@@ -39,6 +39,8 @@ pub struct StmtLet {
 pub enum Pattern {
     Wildcard,
     Var(String),
+    Lit(String),
+    Variant(String, String),
     Struct(PatternStruct),
 }
 
@@ -63,6 +65,20 @@ pub enum Expr {
     Struct(ExprStruct),
     Field(Box<Expr>, String),
     Binary(Box<ExprBinary>),
+    Match(Box<ExprMatch>),
+}
+
+#[derive(Debug, Clone)]
+pub struct ExprMatch {
+    pub scrutinee: Box<Expr>,
+    pub cases: Vec<MatchCase>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MatchCase {
+    pub pattern: Pattern,
+    pub guard: Option<Expr>,
+    pub body: Expr,
 }
 
 #[derive(Debug, Clone, Copy)]

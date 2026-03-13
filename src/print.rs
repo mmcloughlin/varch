@@ -102,7 +102,34 @@ impl Display for bi::Stmt {
         match self {
             bi::Stmt::Assign(a) => write!(f, "{a}"),
             bi::Stmt::Call(c) => write!(f, "{c}"),
+            bi::Stmt::Match(m) => write!(f, "{m}"),
         }
+    }
+}
+
+impl Display for bi::StmtMatch {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        writeln!(f, "match {} <-> {} {{", self.left, self.right)?;
+        for case in &self.cases {
+            writeln!(f, "        {case},")?;
+        }
+        write!(f, "    }}")
+    }
+}
+
+impl Display for bi::MatchCase {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{} <-> {}", self.left, self.right)
+    }
+}
+
+impl Display for bi::MatchArm {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.value)?;
+        if let Some(guard) = &self.guard {
+            write!(f, " if {guard}")?;
+        }
+        Ok(())
     }
 }
 
@@ -169,6 +196,7 @@ impl Display for bi::Value {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
             bi::Value::Var(name) => write!(f, "{name}"),
+            bi::Value::Lit(lit) => write!(f, "{lit}"),
             bi::Value::Struct(s) => write!(f, "{s}"),
         }
     }
@@ -200,6 +228,7 @@ impl Display for bi::FieldValue {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
             bi::FieldValue::Var(name) => write!(f, "{name}"),
+            bi::FieldValue::Variant(enum_name, variant) => write!(f, "{enum_name}::{variant}"),
             bi::FieldValue::Default(expr) => write!(f, "default({expr})"),
         }
     }
@@ -284,6 +313,8 @@ impl Display for uni::Pattern {
         match self {
             uni::Pattern::Wildcard => write!(f, "_"),
             uni::Pattern::Var(name) => write!(f, "{name}"),
+            uni::Pattern::Lit(lit) => write!(f, "{lit}"),
+            uni::Pattern::Variant(enum_name, variant) => write!(f, "{enum_name}::{variant}"),
             uni::Pattern::Struct(s) => write!(f, "{s}"),
         }
     }
@@ -318,7 +349,28 @@ impl Display for uni::Expr {
             uni::Expr::Struct(s) => write!(f, "{s}"),
             uni::Expr::Field(expr, name) => write!(f, "{expr}.{name}"),
             uni::Expr::Binary(b) => write!(f, "{b}"),
+            uni::Expr::Match(m) => write!(f, "{m}"),
         }
+    }
+}
+
+impl Display for uni::ExprMatch {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        writeln!(f, "match {} {{", self.scrutinee)?;
+        for case in &self.cases {
+            writeln!(f, "        {case},")?;
+        }
+        write!(f, "    }}")
+    }
+}
+
+impl Display for uni::MatchCase {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.pattern)?;
+        if let Some(guard) = &self.guard {
+            write!(f, " if {guard}")?;
+        }
+        write!(f, " => {}", self.body)
     }
 }
 

@@ -91,6 +91,7 @@ impl MappingFunctions {
                 bi::Dir::Forward => Self::build_call(stmt_call, &stmt_call.left, &stmt_call.right, dir),
                 bi::Dir::Backward => Self::build_call(stmt_call, &stmt_call.right, &stmt_call.left, dir),
             },
+            bi::Stmt::Match(stmt_match) => Self::build_match(stmt_match, dir),
         }
     }
 
@@ -122,9 +123,37 @@ impl MappingFunctions {
         })
     }
 
+    fn build_match(stmt_match: &bi::StmtMatch, dir: bi::Dir) -> uni::Stmt {
+        let (scrutinee_val, output_val) = match dir {
+            bi::Dir::Forward => (&stmt_match.left, &stmt_match.right),
+            bi::Dir::Backward => (&stmt_match.right, &stmt_match.left),
+        };
+        let cases = stmt_match.cases.iter().map(|case| Self::build_match_case(case, dir)).collect();
+        uni::Stmt::Let(uni::StmtLet {
+            pattern: Self::build_pattern(output_val),
+            value: uni::Expr::Match(Box::new(uni::ExprMatch {
+                scrutinee: Box::new(Self::build_value(scrutinee_val)),
+                cases,
+            })),
+        })
+    }
+
+    fn build_match_case(case: &bi::MatchCase, dir: bi::Dir) -> uni::MatchCase {
+        let (arm, body_arm) = match dir {
+            bi::Dir::Forward => (&case.left, &case.right),
+            bi::Dir::Backward => (&case.right, &case.left),
+        };
+        uni::MatchCase {
+            pattern: Self::build_pattern(&arm.value),
+            guard: arm.guard.as_ref().map(Self::build_expr),
+            body: Self::build_value(&body_arm.value),
+        }
+    }
+
     fn build_pattern(value: &bi::Value) -> uni::Pattern {
         match value {
             bi::Value::Var(name) => uni::Pattern::Var(name.clone()),
+            bi::Value::Lit(lit) => uni::Pattern::Lit(lit.clone()),
             bi::Value::Struct(vs) => {
                 let fields = vs.fields.iter().map(Self::build_pattern_field).collect();
                 uni::Pattern::Struct(uni::PatternStruct {
@@ -139,6 +168,9 @@ impl MappingFunctions {
         let pattern = match &field.value {
             None => uni::Pattern::Var(field.name.clone()),
             Some(bi::FieldValue::Var(var_name)) => uni::Pattern::Var(var_name.clone()),
+            Some(bi::FieldValue::Variant(enum_name, variant)) => {
+                uni::Pattern::Variant(enum_name.clone(), variant.clone())
+            }
             Some(bi::FieldValue::Default(_)) => uni::Pattern::Wildcard,
         };
         uni::PatternField {
@@ -150,6 +182,7 @@ impl MappingFunctions {
     fn build_value(value: &bi::Value) -> uni::Expr {
         match value {
             bi::Value::Var(name) => uni::Expr::Var(name.clone()),
+            bi::Value::Lit(lit) => uni::Expr::Lit(lit.clone()),
             bi::Value::Struct(vs) => {
                 let fields = vs.fields.iter().map(Self::build_value_field).collect();
                 uni::Expr::Struct(uni::ExprStruct {
@@ -164,6 +197,9 @@ impl MappingFunctions {
         let value = match &field.value {
             None => uni::Expr::Var(field.name.clone()),
             Some(bi::FieldValue::Var(var_name)) => uni::Expr::Var(var_name.clone()),
+            Some(bi::FieldValue::Variant(enum_name, variant)) => {
+                uni::Expr::Variant(enum_name.clone(), variant.clone())
+            }
             Some(bi::FieldValue::Default(expr)) => Self::build_expr(expr),
         };
         uni::ExprField {

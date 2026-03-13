@@ -1,7 +1,7 @@
 use bidsl::bi::{
     BinOp, Ctx, CtxParam, Decl, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, ExprBinary, Field,
-    FieldValue, MappingParam, Program, Stmt, StmtAssign, StmtCall, Type, Value, ValueField,
-    ValueStruct,
+    FieldValue, MatchArm, MatchCase, MappingParam, Program, Stmt, StmtAssign, StmtCall, StmtMatch,
+    Type, Value, ValueField, ValueStruct,
 };
 
 fn example() -> Program {
@@ -82,6 +82,168 @@ fn example() -> Program {
                             },
                         ],
                     }),
+                })],
+            }),
+            // Helper: encdec_extend_size
+            Decl::Mapping(DeclMapping {
+                name: "encdec_extend_size".into(),
+                left: MappingParam {
+                    name: "ext_size".into(),
+                    ty: Type::Named("ExtendSize".into()),
+                },
+                right: MappingParam {
+                    name: "option".into(),
+                    ty: Type::Bits(3),
+                },
+                context: vec![
+                    CtxParam {
+                        dir: Some(Dir::Backward),
+                        name: "rd".into(),
+                        ty: Type::Bits(5),
+                    },
+                    CtxParam {
+                        dir: Some(Dir::Backward),
+                        name: "rn".into(),
+                        ty: Type::Bits(5),
+                    },
+                ],
+                body: vec![Stmt::Match(StmtMatch {
+                    left: Value::Var("ext_size".into()),
+                    right: Value::Var("option".into()),
+                    cases: vec![
+                        MatchCase {
+                            left: MatchArm {
+                                value: Value::Struct(ValueStruct {
+                                    name: "ExtendSize".into(),
+                                    fields: vec![
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "UXTB".into())) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "W".into())) },
+                                    ],
+                                }),
+                                guard: None,
+                            },
+                            right: MatchArm { value: Value::Lit("0b000".into()), guard: None },
+                        },
+                        MatchCase {
+                            left: MatchArm {
+                                value: Value::Struct(ValueStruct {
+                                    name: "ExtendSize".into(),
+                                    fields: vec![
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "UXTH".into())) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "W".into())) },
+                                    ],
+                                }),
+                                guard: None,
+                            },
+                            right: MatchArm { value: Value::Lit("0b001".into()), guard: None },
+                        },
+                        MatchCase {
+                            left: MatchArm {
+                                value: Value::Struct(ValueStruct {
+                                    name: "ExtendSize".into(),
+                                    fields: vec![
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "UXTW".into())) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "W".into())) },
+                                    ],
+                                }),
+                                guard: None,
+                            },
+                            right: MatchArm { value: Value::Lit("0b010".into()), guard: None },
+                        },
+                        MatchCase {
+                            left: MatchArm {
+                                value: Value::Struct(ValueStruct {
+                                    name: "ExtendSize".into(),
+                                    fields: vec![
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "LSL".into())) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "X".into())) },
+                                    ],
+                                }),
+                                guard: None,
+                            },
+                            right: MatchArm {
+                                value: Value::Lit("0b011".into()),
+                                guard: Some(Expr::Binary(Box::new(ExprBinary {
+                                    op: BinOp::Or,
+                                    left: Expr::Binary(Box::new(ExprBinary {
+                                        op: BinOp::Eq,
+                                        left: Expr::Var("rd".into()),
+                                        right: Expr::Lit("0b11111".into()),
+                                    })),
+                                    right: Expr::Binary(Box::new(ExprBinary {
+                                        op: BinOp::Eq,
+                                        left: Expr::Var("rn".into()),
+                                        right: Expr::Lit("0b11111".into()),
+                                    })),
+                                }))),
+                            },
+                        },
+                        MatchCase {
+                            left: MatchArm {
+                                value: Value::Struct(ValueStruct {
+                                    name: "ExtendSize".into(),
+                                    fields: vec![
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "UXTX".into())) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "X".into())) },
+                                    ],
+                                }),
+                                guard: None,
+                            },
+                            right: MatchArm { value: Value::Lit("0b011".into()), guard: None },
+                        },
+                        MatchCase {
+                            left: MatchArm {
+                                value: Value::Struct(ValueStruct {
+                                    name: "ExtendSize".into(),
+                                    fields: vec![
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "SXTB".into())) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "W".into())) },
+                                    ],
+                                }),
+                                guard: None,
+                            },
+                            right: MatchArm { value: Value::Lit("0b100".into()), guard: None },
+                        },
+                        MatchCase {
+                            left: MatchArm {
+                                value: Value::Struct(ValueStruct {
+                                    name: "ExtendSize".into(),
+                                    fields: vec![
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "SXTH".into())) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "W".into())) },
+                                    ],
+                                }),
+                                guard: None,
+                            },
+                            right: MatchArm { value: Value::Lit("0b101".into()), guard: None },
+                        },
+                        MatchCase {
+                            left: MatchArm {
+                                value: Value::Struct(ValueStruct {
+                                    name: "ExtendSize".into(),
+                                    fields: vec![
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "SXTW".into())) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "W".into())) },
+                                    ],
+                                }),
+                                guard: None,
+                            },
+                            right: MatchArm { value: Value::Lit("0b110".into()), guard: None },
+                        },
+                        MatchCase {
+                            left: MatchArm {
+                                value: Value::Struct(ValueStruct {
+                                    name: "ExtendSize".into(),
+                                    fields: vec![
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "SXTX".into())) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "X".into())) },
+                                    ],
+                                }),
+                                guard: None,
+                            },
+                            right: MatchArm { value: Value::Lit("0b111".into()), guard: None },
+                        },
+                    ],
                 })],
             }),
             // Assembly IR
@@ -200,23 +362,18 @@ fn example() -> Program {
                             ],
                         }),
                         func: "encdec_extend_size".into(),
-                        context: vec![Ctx {
-                            dir: Some(Dir::Backward),
-                            name: "".into(),
-                            value: Expr::Binary(Box::new(ExprBinary {
-                                op: BinOp::Or,
-                                left: Expr::Binary(Box::new(ExprBinary {
-                                    op: BinOp::Eq,
-                                    left: Expr::Var("rd_enc".into()),
-                                    right: Expr::Lit("0b11111".into()),
-                                })),
-                                right: Expr::Binary(Box::new(ExprBinary {
-                                    op: BinOp::Eq,
-                                    left: Expr::Var("rn_enc".into()),
-                                    right: Expr::Lit("0b11111".into()),
-                                })),
-                            })),
-                        }],
+                        context: vec![
+                            Ctx {
+                                dir: Some(Dir::Backward),
+                                name: "rd".into(),
+                                value: Expr::Var("rd_enc".into()),
+                            },
+                            Ctx {
+                                dir: Some(Dir::Backward),
+                                name: "rn".into(),
+                                value: Expr::Var("rn_enc".into()),
+                            },
+                        ],
                         right: Value::Var("option".into()),
                     }),
                     // EncSubExt { rm: rm_enc, option, imm3: amount, rn: rn_enc, rd: rd_enc } <-> enc;

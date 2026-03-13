@@ -36,6 +36,7 @@ pub struct DeclMapping {
 pub enum Stmt {
     Assign(StmtAssign),
     Call(StmtCall),
+    Match(StmtMatch),
 }
 
 #[derive(Debug, Clone)]
@@ -50,6 +51,25 @@ pub struct StmtCall {
     pub func: String,
     pub context: Vec<Ctx>,
     pub right: Value,
+}
+
+#[derive(Debug, Clone)]
+pub struct StmtMatch {
+    pub left: Value,
+    pub right: Value,
+    pub cases: Vec<MatchCase>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MatchCase {
+    pub left: MatchArm,
+    pub right: MatchArm,
+}
+
+#[derive(Debug, Clone)]
+pub struct MatchArm {
+    pub value: Value,
+    pub guard: Option<Expr>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,6 +111,7 @@ pub struct ExprBinary {
 #[derive(Debug, Clone)]
 pub enum Value {
     Var(String),
+    Lit(String),
     Struct(ValueStruct),
 }
 
@@ -110,6 +131,8 @@ pub struct ValueField {
 pub enum FieldValue {
     /// Variable reference: `field: var_name`
     Var(String),
+    /// Enum variant: `field: EnumName::Variant`
+    Variant(String, String),
     /// Default expression: `field: default(expr)`
     Default(Expr),
 }
