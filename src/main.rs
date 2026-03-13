@@ -146,4 +146,8 @@ fn example() -> Program {
 fn main() {
     let program = example();
     print!("{program}");
+
+    let uni_program = bidsl::linearize::linearize(&program);
+    println!();
+    print!("{uni_program}");
 }

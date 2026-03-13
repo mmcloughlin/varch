@@ -31,8 +31,27 @@ pub enum Stmt {
 
 #[derive(Debug, Clone)]
 pub struct StmtLet {
-    pub name: String,
+    pub pattern: Pattern,
     pub value: Expr,
+}
+
+#[derive(Debug, Clone)]
+pub enum Pattern {
+    Wildcard,
+    Var(String),
+    Struct(PatternStruct),
+}
+
+#[derive(Debug, Clone)]
+pub struct PatternStruct {
+    pub name: String,
+    pub fields: Vec<PatternField>,
+}
+
+#[derive(Debug, Clone)]
+pub struct PatternField {
+    pub name: String,
+    pub pattern: Pattern,
 }
 
 #[derive(Debug, Clone)]

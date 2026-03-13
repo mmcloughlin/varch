@@ -58,10 +58,20 @@ impl MappingFunctions {
         }
 
         // Body.
-        let body = match dir {
-            bi::Dir::Forward => mapping.body.iter().map(Self::build_stmt).collect(),
-            bi::Dir::Backward => mapping.body.iter().rev().map(Self::build_stmt).collect(),
+        let mut body: Vec<uni::Stmt> = match dir {
+            bi::Dir::Forward => mapping
+                .body
+                .iter()
+                .map(|stmt| Self::build_stmt(stmt, dir))
+                .collect(),
+            bi::Dir::Backward => mapping
+                .body
+                .iter()
+                .rev()
+                .map(|stmt| Self::build_stmt(stmt, dir))
+                .collect(),
         };
+        body.push(uni::Stmt::Return(uni::Expr::Var(output.name.clone())));
 
         uni::DeclFunc {
             name,
@@ -71,7 +81,81 @@ impl MappingFunctions {
         }
     }
 
-    fn build_stmt(stmt: &bi::Stmt) -> uni::Stmt {
-        todo!()
+    fn build_stmt(stmt: &bi::Stmt, dir: bi::Dir) -> uni::Stmt {
+        match stmt {
+            bi::Stmt::Assign(bi::StmtAssign { left, right }) => match dir {
+                bi::Dir::Forward => Self::build_assign(right, left),
+                bi::Dir::Backward => Self::build_assign(left, right),
+            },
+            bi::Stmt::Call(_) => todo!(),
+        }
+    }
+
+    fn build_assign(left: &bi::Value, right: &bi::Value) -> uni::Stmt {
+        uni::Stmt::Let(uni::StmtLet {
+            pattern: Self::build_pattern(left),
+            value: Self::build_value(right),
+        })
+    }
+
+    fn build_pattern(value: &bi::Value) -> uni::Pattern {
+        match value {
+            bi::Value::Var(name) => uni::Pattern::Var(name.clone()),
+            bi::Value::Struct(vs) => {
+                let fields = vs.fields.iter().map(Self::build_pattern_field).collect();
+                uni::Pattern::Struct(uni::PatternStruct {
+                    name: vs.name.clone(),
+                    fields,
+                })
+            }
+        }
+    }
+
+    fn build_pattern_field(field: &bi::ValueField) -> uni::PatternField {
+        let pattern = match &field.value {
+            None => uni::Pattern::Var(field.name.clone()),
+            Some(bi::FieldValue::Var(var_name)) => uni::Pattern::Var(var_name.clone()),
+            Some(bi::FieldValue::Default(_)) => uni::Pattern::Wildcard,
+        };
+        uni::PatternField {
+            name: field.name.clone(),
+            pattern,
+        }
+    }
+
+    fn build_value(value: &bi::Value) -> uni::Expr {
+        match value {
+            bi::Value::Var(name) => uni::Expr::Var(name.clone()),
+            bi::Value::Struct(vs) => {
+                let fields = vs.fields.iter().map(Self::build_value_field).collect();
+                uni::Expr::Struct(uni::ExprStruct {
+                    name: vs.name.clone(),
+                    fields,
+                })
+            }
+        }
+    }
+
+    fn build_value_field(field: &bi::ValueField) -> uni::ExprField {
+        let value = match &field.value {
+            None => uni::Expr::Var(field.name.clone()),
+            Some(bi::FieldValue::Var(var_name)) => uni::Expr::Var(var_name.clone()),
+            Some(bi::FieldValue::Default(expr)) => Self::build_expr(expr),
+        };
+        uni::ExprField {
+            name: field.name.clone(),
+            value,
+        }
+    }
+
+    fn build_expr(expr: &bi::Expr) -> uni::Expr {
+        match expr {
+            bi::Expr::Var(name) => uni::Expr::Var(name.clone()),
+            bi::Expr::Lit(lit) => uni::Expr::Lit(lit.clone()),
+            bi::Expr::Variant(enum_name, variant_name) => {
+                uni::Expr::Variant(enum_name.clone(), variant_name.clone())
+            }
+            bi::Expr::Binary(_) => todo!("binary expressions in default values"),
+        }
     }
 }

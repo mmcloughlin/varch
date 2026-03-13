@@ -1,27 +1,26 @@
 use std::fmt::{self, Display, Formatter};
 
-use crate::bi::{
-    BinOp, Ctx, CtxParam, Decl, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, ExprBinary, Field,
-    FieldValue, MappingParam, Program, Stmt, StmtAssign, StmtCall, Type, Value, ValueField,
-    ValueStruct,
-};
+use crate::bi;
+use crate::uni;
 
-impl Display for Type {
+// Shared types
+
+impl Display for bi::Type {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            Type::Bits(n) => write!(f, "bits({n})"),
-            Type::Named(name) => write!(f, "{name}"),
+            bi::Type::Bits(n) => write!(f, "bits({n})"),
+            bi::Type::Named(name) => write!(f, "{name}"),
         }
     }
 }
 
-impl Display for Field {
+impl Display for bi::Field {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(f, "{}: {}", self.name, self.ty)
     }
 }
 
-impl Display for DeclStruct {
+impl Display for bi::DeclStruct {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         writeln!(f, "struct {} {{", self.name)?;
         for field in &self.fields {
@@ -31,7 +30,7 @@ impl Display for DeclStruct {
     }
 }
 
-impl Display for DeclEnum {
+impl Display for bi::DeclEnum {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         writeln!(f, "enum {} {{", self.name)?;
         for variant in &self.variants {
@@ -41,23 +40,25 @@ impl Display for DeclEnum {
     }
 }
 
-impl Display for Decl {
+// Bidirectional AST
+
+impl Display for bi::Decl {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            Decl::Struct(s) => write!(f, "{s}"),
-            Decl::Enum(e) => write!(f, "{e}"),
-            Decl::Mapping(m) => write!(f, "{m}"),
+            bi::Decl::Struct(s) => write!(f, "{s}"),
+            bi::Decl::Enum(e) => write!(f, "{e}"),
+            bi::Decl::Mapping(m) => write!(f, "{m}"),
         }
     }
 }
 
-impl Display for MappingParam {
+impl Display for bi::MappingParam {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(f, "{}: {}", self.name, self.ty)
     }
 }
 
-impl Display for DeclMapping {
+impl Display for bi::DeclMapping {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(
             f,
@@ -85,33 +86,33 @@ impl Display for DeclMapping {
     }
 }
 
-impl Display for CtxParam {
+impl Display for bi::CtxParam {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         let prefix = match self.dir {
             None => "",
-            Some(Dir::Forward) => "fwd ",
-            Some(Dir::Backward) => "back ",
+            Some(bi::Dir::Forward) => "fwd ",
+            Some(bi::Dir::Backward) => "back ",
         };
         write!(f, "{prefix}({}: {})", self.name, self.ty)
     }
 }
 
-impl Display for Stmt {
+impl Display for bi::Stmt {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            Stmt::Assign(a) => write!(f, "{a}"),
-            Stmt::Call(c) => write!(f, "{c}"),
+            bi::Stmt::Assign(a) => write!(f, "{a}"),
+            bi::Stmt::Call(c) => write!(f, "{c}"),
         }
     }
 }
 
-impl Display for StmtAssign {
+impl Display for bi::StmtAssign {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(f, "{} <-> {};", self.left, self.right)
     }
 }
 
-impl Display for StmtCall {
+impl Display for bi::StmtCall {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(f, "{} <-> {}(", self.left, self.func)?;
         for (i, ctx) in self.context.iter().enumerate() {
@@ -124,56 +125,56 @@ impl Display for StmtCall {
     }
 }
 
-impl Display for Ctx {
+impl Display for bi::Ctx {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         let prefix = match self.dir {
             None => "",
-            Some(Dir::Forward) => "fwd ",
-            Some(Dir::Backward) => "back ",
+            Some(bi::Dir::Forward) => "fwd ",
+            Some(bi::Dir::Backward) => "back ",
         };
         write!(f, "{prefix}{}: {}", self.name, self.value)
     }
 }
 
-impl Display for Expr {
+impl Display for bi::Expr {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            Expr::Var(name) => write!(f, "{name}"),
-            Expr::Lit(lit) => write!(f, "{lit}"),
-            Expr::Variant(enum_name, variant) => write!(f, "{enum_name}::{variant}"),
-            Expr::Binary(b) => write!(f, "{b}"),
+            bi::Expr::Var(name) => write!(f, "{name}"),
+            bi::Expr::Lit(lit) => write!(f, "{lit}"),
+            bi::Expr::Variant(enum_name, variant) => write!(f, "{enum_name}::{variant}"),
+            bi::Expr::Binary(b) => write!(f, "{b}"),
         }
     }
 }
 
-impl Display for BinOp {
+impl Display for bi::BinOp {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         let s = match self {
-            BinOp::Eq => "==",
-            BinOp::Ne => "!=",
-            BinOp::Or => "||",
-            BinOp::And => "&&",
+            bi::BinOp::Eq => "==",
+            bi::BinOp::Ne => "!=",
+            bi::BinOp::Or => "||",
+            bi::BinOp::And => "&&",
         };
         write!(f, "{s}")
     }
 }
 
-impl Display for ExprBinary {
+impl Display for bi::ExprBinary {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(f, "{} {} {}", self.left, self.op, self.right)
     }
 }
 
-impl Display for Value {
+impl Display for bi::Value {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            Value::Var(name) => write!(f, "{name}"),
-            Value::Struct(s) => write!(f, "{s}"),
+            bi::Value::Var(name) => write!(f, "{name}"),
+            bi::Value::Struct(s) => write!(f, "{s}"),
         }
     }
 }
 
-impl Display for ValueStruct {
+impl Display for bi::ValueStruct {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(f, "{} {{ ", self.name)?;
         for (i, field) in self.fields.iter().enumerate() {
@@ -186,7 +187,7 @@ impl Display for ValueStruct {
     }
 }
 
-impl Display for ValueField {
+impl Display for bi::ValueField {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match &self.value {
             Some(v) => write!(f, "{}: {v}", self.name),
@@ -195,16 +196,16 @@ impl Display for ValueField {
     }
 }
 
-impl Display for FieldValue {
+impl Display for bi::FieldValue {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            FieldValue::Var(name) => write!(f, "{name}"),
-            FieldValue::Default(expr) => write!(f, "default({expr})"),
+            bi::FieldValue::Var(name) => write!(f, "{name}"),
+            bi::FieldValue::Default(expr) => write!(f, "default({expr})"),
         }
     }
 }
 
-impl Display for Program {
+impl Display for bi::Program {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         for (i, decl) in self.decls.iter().enumerate() {
             if i > 0 {
@@ -213,5 +214,141 @@ impl Display for Program {
             writeln!(f, "{decl}")?;
         }
         Ok(())
+    }
+}
+
+// Unidirectional AST
+
+impl Display for uni::Program {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        for (i, decl) in self.decls.iter().enumerate() {
+            if i > 0 {
+                writeln!(f)?;
+            }
+            writeln!(f, "{decl}")?;
+        }
+        Ok(())
+    }
+}
+
+impl Display for uni::Decl {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            uni::Decl::Struct(s) => write!(f, "{s}"),
+            uni::Decl::Enum(e) => write!(f, "{e}"),
+            uni::Decl::Func(func) => write!(f, "{func}"),
+        }
+    }
+}
+
+impl Display for uni::DeclFunc {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "fn {}(", self.name)?;
+        for (i, param) in self.params.iter().enumerate() {
+            if i > 0 {
+                write!(f, ", ")?;
+            }
+            write!(f, "{param}")?;
+        }
+        writeln!(f, ") -> {} {{", self.ret)?;
+        for stmt in &self.body {
+            writeln!(f, "    {stmt}")?;
+        }
+        write!(f, "}}")
+    }
+}
+
+impl Display for uni::FuncParam {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.name, self.ty)
+    }
+}
+
+impl Display for uni::Stmt {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            uni::Stmt::Let(s) => write!(f, "{s}"),
+            uni::Stmt::Return(e) => write!(f, "return {e};"),
+        }
+    }
+}
+
+impl Display for uni::StmtLet {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "let {} = {};", self.pattern, self.value)
+    }
+}
+
+impl Display for uni::Pattern {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            uni::Pattern::Wildcard => write!(f, "_"),
+            uni::Pattern::Var(name) => write!(f, "{name}"),
+            uni::Pattern::Struct(s) => write!(f, "{s}"),
+        }
+    }
+}
+
+impl Display for uni::PatternStruct {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {{ ", self.name)?;
+        for (i, field) in self.fields.iter().enumerate() {
+            if i > 0 {
+                write!(f, ", ")?;
+            }
+            write!(f, "{field}")?;
+        }
+        write!(f, " }}")
+    }
+}
+
+impl Display for uni::PatternField {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.name, self.pattern)
+    }
+}
+
+impl Display for uni::Expr {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            uni::Expr::Var(name) => write!(f, "{name}"),
+            uni::Expr::Lit(lit) => write!(f, "{lit}"),
+            uni::Expr::Variant(enum_name, variant) => write!(f, "{enum_name}::{variant}"),
+            uni::Expr::Call(c) => write!(f, "{c}"),
+            uni::Expr::Struct(s) => write!(f, "{s}"),
+            uni::Expr::Field(expr, name) => write!(f, "{expr}.{name}"),
+        }
+    }
+}
+
+impl Display for uni::ExprCall {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{}(", self.func)?;
+        for (i, arg) in self.args.iter().enumerate() {
+            if i > 0 {
+                write!(f, ", ")?;
+            }
+            write!(f, "{arg}")?;
+        }
+        write!(f, ")")
+    }
+}
+
+impl Display for uni::ExprStruct {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {{ ", self.name)?;
+        for (i, field) in self.fields.iter().enumerate() {
+            if i > 0 {
+                write!(f, ", ")?;
+            }
+            write!(f, "{field}")?;
+        }
+        write!(f, " }}")
+    }
+}
+
+impl Display for uni::ExprField {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.name, self.value)
     }
 }
