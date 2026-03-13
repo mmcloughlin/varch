@@ -1,6 +1,6 @@
 use std::fmt::{self, Display, Formatter};
 
-use crate::ast::{
+use crate::bi::{
     BinOp, Ctx, CtxParam, Decl, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, ExprBinary, Field,
     FieldValue, MappingParam, Program, Stmt, StmtAssign, StmtCall, Type, Value, ValueField,
     ValueStruct,

@@ -1,4 +1,4 @@
-use bidsl::ast::{
+use bidsl::bi::{
     Ctx, CtxParam, Decl, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, Field, FieldValue,
     MappingParam, Program, Stmt, StmtAssign, StmtCall, Type, Value, ValueField, ValueStruct,
 };
@@ -55,16 +55,16 @@ fn example() -> Program {
                 name: "encdec_reg".into(),
                 left: MappingParam {
                     name: "reg".into(),
-                    ty: "Reg".into(),
+                    ty: Type::Named("Reg".into()),
                 },
                 right: MappingParam {
                     name: "r".into(),
-                    ty: "bits(5)".into(),
+                    ty: Type::Bits(5),
                 },
                 context: vec![CtxParam {
                     dir: Dir::Backward,
                     name: "size".into(),
-                    ty: "Size".into(),
+                    ty: Type::Named("Size".into()),
                 }],
                 body: vec![Stmt::Assign(StmtAssign {
                     left: Value::Var("reg".into()),
@@ -144,11 +144,11 @@ fn example() -> Program {
                 name: "codec_sub_ext".into(),
                 left: MappingParam {
                     name: "asm".into(),
-                    ty: "SubExt".into(),
+                    ty: Type::Named("SubExt".into()),
                 },
                 right: MappingParam {
                     name: "enc".into(),
-                    ty: "EncSubExt".into(),
+                    ty: Type::Named("EncSubExt".into()),
                 },
                 context: vec![],
                 body: vec![

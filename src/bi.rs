@@ -1,22 +1,6 @@
-pub enum Type {
-    Bits(u8),
-    Named(String),
-}
+//! Bidirectional mapping AST.
 
-pub struct Field {
-    pub name: String,
-    pub ty: Type,
-}
-
-pub struct DeclStruct {
-    pub name: String,
-    pub fields: Vec<Field>,
-}
-
-pub struct DeclEnum {
-    pub name: String,
-    pub variants: Vec<String>,
-}
+pub use crate::types::{DeclEnum, DeclStruct, Field, Type};
 
 pub enum Decl {
     Struct(DeclStruct),
@@ -26,14 +10,14 @@ pub enum Decl {
 
 pub struct MappingParam {
     pub name: String,
-    pub ty: String,
+    pub ty: Type,
 }
 
-/// Context parameter declaration for a mapping
+/// Context parameter declaration for a mapping.
 pub struct CtxParam {
     pub dir: Dir,
     pub name: String,
-    pub ty: String,
+    pub ty: Type,
 }
 
 pub struct DeclMapping {
