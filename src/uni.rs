@@ -62,6 +62,22 @@ pub enum Expr {
     Call(ExprCall),
     Struct(ExprStruct),
     Field(Box<Expr>, String),
+    Binary(Box<ExprBinary>),
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum BinOp {
+    Eq,
+    Ne,
+    Or,
+    And,
+}
+
+#[derive(Debug, Clone)]
+pub struct ExprBinary {
+    pub op: BinOp,
+    pub left: Box<Expr>,
+    pub right: Box<Expr>,
 }
 
 #[derive(Debug, Clone)]

@@ -317,6 +317,7 @@ impl Display for uni::Expr {
             uni::Expr::Call(c) => write!(f, "{c}"),
             uni::Expr::Struct(s) => write!(f, "{s}"),
             uni::Expr::Field(expr, name) => write!(f, "{expr}.{name}"),
+            uni::Expr::Binary(b) => write!(f, "{b}"),
         }
     }
 }
@@ -350,5 +351,23 @@ impl Display for uni::ExprStruct {
 impl Display for uni::ExprField {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(f, "{}: {}", self.name, self.value)
+    }
+}
+
+impl Display for uni::BinOp {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let s = match self {
+            uni::BinOp::Eq => "==",
+            uni::BinOp::Ne => "!=",
+            uni::BinOp::Or => "||",
+            uni::BinOp::And => "&&",
+        };
+        write!(f, "{s}")
+    }
+}
+
+impl Display for uni::ExprBinary {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {} {}", self.left, self.op, self.right)
     }
 }

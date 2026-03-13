@@ -87,8 +87,32 @@ impl MappingFunctions {
                 bi::Dir::Forward => Self::build_assign(right, left),
                 bi::Dir::Backward => Self::build_assign(left, right),
             },
-            bi::Stmt::Call(_) => todo!(),
+            bi::Stmt::Call(stmt_call) => match dir {
+                bi::Dir::Forward => Self::build_call(stmt_call, &stmt_call.left, &stmt_call.right, dir),
+                bi::Dir::Backward => Self::build_call(stmt_call, &stmt_call.right, &stmt_call.left, dir),
+            },
         }
+    }
+
+    fn build_call(stmt_call: &bi::StmtCall, input: &bi::Value, output: &bi::Value, dir: bi::Dir) -> uni::Stmt {
+        let func = format!(
+            "{}_{}",
+            stmt_call.func,
+            match dir {
+                bi::Dir::Forward => "fwd",
+                bi::Dir::Backward => "back",
+            }
+        );
+        let mut args = vec![Self::build_value(input)];
+        for ctx in &stmt_call.context {
+            if ctx.dir.is_none() || ctx.dir == Some(dir) {
+                args.push(Self::build_expr(&ctx.value));
+            }
+        }
+        uni::Stmt::Let(uni::StmtLet {
+            pattern: Self::build_pattern(output),
+            value: uni::Expr::Call(uni::ExprCall { func, args }),
+        })
     }
 
     fn build_assign(left: &bi::Value, right: &bi::Value) -> uni::Stmt {
@@ -155,7 +179,16 @@ impl MappingFunctions {
             bi::Expr::Variant(enum_name, variant_name) => {
                 uni::Expr::Variant(enum_name.clone(), variant_name.clone())
             }
-            bi::Expr::Binary(_) => todo!("binary expressions in default values"),
+            bi::Expr::Binary(b) => uni::Expr::Binary(Box::new(uni::ExprBinary {
+                op: match b.op {
+                    bi::BinOp::Eq => uni::BinOp::Eq,
+                    bi::BinOp::Ne => uni::BinOp::Ne,
+                    bi::BinOp::Or => uni::BinOp::Or,
+                    bi::BinOp::And => uni::BinOp::And,
+                },
+                left: Box::new(Self::build_expr(&b.left)),
+                right: Box::new(Self::build_expr(&b.right)),
+            })),
         }
     }
 }
