@@ -88,9 +88,9 @@ impl Display for DeclMapping {
 impl Display for CtxParam {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         let prefix = match self.dir {
-            Dir::Bidirectional => "",
-            Dir::Forward => "fwd ",
-            Dir::Backward => "back ",
+            None => "",
+            Some(Dir::Forward) => "fwd ",
+            Some(Dir::Backward) => "back ",
         };
         write!(f, "{prefix}({}: {})", self.name, self.ty)
     }
@@ -127,9 +127,9 @@ impl Display for StmtCall {
 impl Display for Ctx {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         let prefix = match self.dir {
-            Dir::Bidirectional => "",
-            Dir::Forward => "fwd ",
-            Dir::Backward => "back ",
+            None => "",
+            Some(Dir::Forward) => "fwd ",
+            Some(Dir::Backward) => "back ",
         };
         write!(f, "{prefix}{}: {}", self.name, self.value)
     }

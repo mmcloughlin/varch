@@ -18,7 +18,7 @@ pub struct MappingParam {
 /// Context parameter declaration for a mapping.
 #[derive(Debug, Clone)]
 pub struct CtxParam {
-    pub dir: Dir,
+    pub dir: Option<Dir>,
     pub name: String,
     pub ty: Type,
 }
@@ -52,16 +52,15 @@ pub struct StmtCall {
     pub right: Value,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Dir {
-    Bidirectional,
     Forward,
     Backward,
 }
 
 #[derive(Debug, Clone)]
 pub struct Ctx {
-    pub dir: Dir,
+    pub dir: Option<Dir>,
     pub name: String,
     pub value: Expr,
 }

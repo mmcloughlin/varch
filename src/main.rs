@@ -62,7 +62,7 @@ fn example() -> Program {
                     ty: Type::Bits(5),
                 },
                 context: vec![CtxParam {
-                    dir: Dir::Backward,
+                    dir: Some(Dir::Backward),
                     name: "size".into(),
                     ty: Type::Named("Size".into()),
                 }],
