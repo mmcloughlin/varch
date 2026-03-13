@@ -21,6 +21,83 @@ pub struct DeclEnum {
 pub enum Decl {
     Struct(DeclStruct),
     Enum(DeclEnum),
+    Mapping(DeclMapping),
+}
+
+pub struct MappingParam {
+    pub name: String,
+    pub ty: String,
+}
+
+pub struct DeclMapping {
+    pub name: String,
+    pub left: MappingParam,
+    pub right: MappingParam,
+    pub body: Vec<Stmt>,
+}
+
+pub enum Stmt {
+    Assign(StmtAssign),
+    Call(StmtCall),
+}
+
+pub struct StmtAssign {
+    pub left: Value,
+    pub right: Value,
+}
+
+pub struct StmtCall {
+    pub left: Value,
+    pub func: String,
+    pub context: Vec<Ctx>,
+    pub right: Value,
+}
+
+pub enum Dir {
+    Bidirectional,
+    Forward,
+    Backward,
+}
+
+pub struct Ctx {
+    pub dir: Dir,
+    pub name: String,
+    pub value: Expr,
+}
+
+pub enum Expr {
+    Var(String),
+    Lit(String),
+    Variant(String, String), // (enum_name, variant_name)
+    Binary(Box<ExprBinary>),
+}
+
+pub enum BinOp {
+    Eq,
+    Ne,
+    Or,
+    And,
+}
+
+pub struct ExprBinary {
+    pub op: BinOp,
+    pub left: Expr,
+    pub right: Expr,
+}
+
+pub enum Value {
+    Var(String),
+    Struct(ValueStruct),
+}
+
+pub struct ValueStruct {
+    pub name: String,
+    pub fields: Vec<ValueField>,
+}
+
+pub struct ValueField {
+    pub name: String,
+    pub value: Option<String>,
 }
 
 pub struct Program {
