@@ -2,24 +2,28 @@
 
 pub use crate::types::{DeclEnum, DeclStruct, Field, Type};
 
+#[derive(Debug, Clone)]
 pub enum Decl {
     Struct(DeclStruct),
     Enum(DeclEnum),
     Mapping(DeclMapping),
 }
 
+#[derive(Debug, Clone)]
 pub struct MappingParam {
     pub name: String,
     pub ty: Type,
 }
 
 /// Context parameter declaration for a mapping.
+#[derive(Debug, Clone)]
 pub struct CtxParam {
     pub dir: Dir,
     pub name: String,
     pub ty: Type,
 }
 
+#[derive(Debug, Clone)]
 pub struct DeclMapping {
     pub name: String,
     pub left: MappingParam,
@@ -28,16 +32,19 @@ pub struct DeclMapping {
     pub body: Vec<Stmt>,
 }
 
+#[derive(Debug, Clone)]
 pub enum Stmt {
     Assign(StmtAssign),
     Call(StmtCall),
 }
 
+#[derive(Debug, Clone)]
 pub struct StmtAssign {
     pub left: Value,
     pub right: Value,
 }
 
+#[derive(Debug, Clone)]
 pub struct StmtCall {
     pub left: Value,
     pub func: String,
@@ -45,18 +52,21 @@ pub struct StmtCall {
     pub right: Value,
 }
 
+#[derive(Debug, Clone)]
 pub enum Dir {
     Bidirectional,
     Forward,
     Backward,
 }
 
+#[derive(Debug, Clone)]
 pub struct Ctx {
     pub dir: Dir,
     pub name: String,
     pub value: Expr,
 }
 
+#[derive(Debug, Clone)]
 pub enum Expr {
     Var(String),
     Lit(String),
@@ -64,6 +74,7 @@ pub enum Expr {
     Binary(Box<ExprBinary>),
 }
 
+#[derive(Debug, Clone)]
 pub enum BinOp {
     Eq,
     Ne,
@@ -71,27 +82,32 @@ pub enum BinOp {
     And,
 }
 
+#[derive(Debug, Clone)]
 pub struct ExprBinary {
     pub op: BinOp,
     pub left: Expr,
     pub right: Expr,
 }
 
+#[derive(Debug, Clone)]
 pub enum Value {
     Var(String),
     Struct(ValueStruct),
 }
 
+#[derive(Debug, Clone)]
 pub struct ValueStruct {
     pub name: String,
     pub fields: Vec<ValueField>,
 }
 
+#[derive(Debug, Clone)]
 pub struct ValueField {
     pub name: String,
     pub value: Option<FieldValue>,
 }
 
+#[derive(Debug, Clone)]
 pub enum FieldValue {
     /// Variable reference: `field: var_name`
     Var(String),
@@ -99,6 +115,7 @@ pub enum FieldValue {
     Default(Expr),
 }
 
+#[derive(Debug, Clone)]
 pub struct Program {
     pub decls: Vec<Decl>,
 }
