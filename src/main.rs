@@ -1,3 +1,20 @@
+use clap::Parser;
+
+#[derive(Parser)]
+struct Args {
+    /// Base output path (extensions are added automatically)
+    output: String,
+    /// Write bidirectional mapping output (<output>.bi)
+    #[arg(long)]
+    bi: bool,
+    /// Write unidirectional function output (<output>.uni)
+    #[arg(long)]
+    uni: bool,
+    /// Write generated Rust output (<output>.rs)
+    #[arg(long)]
+    rs: bool,
+}
+
 use bidsl::bi::{
     BinOp, Ctx, CtxParam, Decl, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, ExprBinary, Field,
     FieldValue, MatchArm, MatchCase, MappingParam, Program, Stmt, StmtAssign, StmtCall, StmtMatch,
@@ -82,6 +99,23 @@ fn example() -> Program {
                             },
                         ],
                     }),
+                })],
+            }),
+            // Helper: encdec_reg_index
+            Decl::Mapping(DeclMapping {
+                name: "encdec_reg_index".into(),
+                left: MappingParam {
+                    name: "index".into(),
+                    ty: Type::Bits(5),
+                },
+                right: MappingParam {
+                    name: "r".into(),
+                    ty: Type::Bits(5),
+                },
+                context: vec![],
+                body: vec![Stmt::Assign(StmtAssign {
+                    left: Value::Var("index".into()),
+                    right: Value::Var("r".into()),
                 })],
             }),
             // Helper: encdec_extend_size
@@ -251,10 +285,6 @@ fn example() -> Program {
                 name: "SubExt".into(),
                 fields: vec![
                     Field {
-                        name: "sf".into(),
-                        ty: Type::Named("Size".into()),
-                    },
-                    Field {
                         name: "rd".into(),
                         ty: Type::Named("Reg".into()),
                     },
@@ -276,9 +306,35 @@ fn example() -> Program {
                     },
                 ],
             }),
+            // Encoding Fields
+            Decl::Struct(DeclStruct {
+                name: "EncSubExt".into(),
+                fields: vec![
+                    Field {
+                        name: "rm".into(),
+                        ty: Type::Bits(5),
+                    },
+                    Field {
+                        name: "option".into(),
+                        ty: Type::Bits(3),
+                    },
+                    Field {
+                        name: "imm3".into(),
+                        ty: Type::Bits(3),
+                    },
+                    Field {
+                        name: "rn".into(),
+                        ty: Type::Bits(5),
+                    },
+                    Field {
+                        name: "rd".into(),
+                        ty: Type::Bits(5),
+                    },
+                ],
+            }),
             // Codec: Assembly to Encoding Fields
             Decl::Mapping(DeclMapping {
-                name: "codec_sub_ext".into(),
+                name: "encdec_sub_ext".into(),
                 left: MappingParam {
                     name: "asm".into(),
                     ty: Type::Named("SubExt".into()),
@@ -303,23 +359,23 @@ fn example() -> Program {
                             ],
                         }),
                     }),
-                    // rd <-> encdec_reg(size: X) <-> rd_enc;
+                    // rd <-> encdec_reg(back size: X) <-> rd_enc;
                     Stmt::Call(StmtCall {
                         left: Value::Var("rd".into()),
                         func: "encdec_reg".into(),
                         context: vec![Ctx {
-                            dir: None,
+                            dir: Some(Dir::Backward),
                             name: "size".into(),
                             value: Expr::Variant("Size".into(), "X".into()),
                         }],
                         right: Value::Var("rd_enc".into()),
                     }),
-                    // rn <-> encdec_reg(size: X) <-> rn_enc;
+                    // rn <-> encdec_reg(back size: X) <-> rn_enc;
                     Stmt::Call(StmtCall {
                         left: Value::Var("rn".into()),
                         func: "encdec_reg".into(),
                         context: vec![Ctx {
-                            dir: None,
+                            dir: Some(Dir::Backward),
                             name: "size".into(),
                             value: Expr::Variant("Size".into(), "X".into()),
                         }],
@@ -404,41 +460,29 @@ fn example() -> Program {
                     }),
                 ],
             }),
-            // Encoding Fields
-            Decl::Struct(DeclStruct {
-                name: "EncSubExt".into(),
-                fields: vec![
-                    Field {
-                        name: "rm".into(),
-                        ty: Type::Bits(5),
-                    },
-                    Field {
-                        name: "option".into(),
-                        ty: Type::Bits(3),
-                    },
-                    Field {
-                        name: "imm3".into(),
-                        ty: Type::Bits(3),
-                    },
-                    Field {
-                        name: "rn".into(),
-                        ty: Type::Bits(5),
-                    },
-                    Field {
-                        name: "rd".into(),
-                        ty: Type::Bits(5),
-                    },
-                ],
-            }),
         ],
     }
 }
 
 fn main() {
+    let args = Args::parse();
+    let base = &args.output;
+
     let program = example();
-    print!("{program}");
+    if args.bi {
+        std::fs::write(format!("{base}.bi"), program.to_string()).unwrap();
+    }
 
     let uni_program = bidsl::linearize::linearize(&program);
-    println!();
-    print!("{uni_program}");
+    if args.uni {
+        std::fs::write(format!("{base}.uni"), uni_program.to_string()).unwrap();
+    }
+
+    if args.rs {
+        let mut rust_src = String::new();
+        bidsl::generate::Generator::new(&mut rust_src)
+            .generate(&uni_program)
+            .unwrap();
+        std::fs::write(format!("{base}.rs"), rust_src).unwrap();
+    }
 }

@@ -1,0 +1,114 @@
+enum Size {
+    W,
+    X,
+}
+
+struct Reg {
+    size: Size,
+    index: bits(5),
+}
+
+enum ExtendType {
+    UXTB,
+    UXTH,
+    UXTW,
+    LSL,
+    UXTX,
+    SXTB,
+    SXTH,
+    SXTW,
+    SXTX,
+}
+
+struct ExtendSize {
+    extend: ExtendType,
+    size: Size,
+}
+
+fn encdec_reg_fwd(reg: Reg) -> bits(5) {
+    let Reg { index: r, size: _ } = reg;
+    return r;
+}
+
+fn encdec_reg_back(r: bits(5), size: Size) -> Reg {
+    let reg = Reg { index: r, size: size };
+    return reg;
+}
+
+fn encdec_reg_index_fwd(index: bits(5)) -> bits(5) {
+    let r = index;
+    return r;
+}
+
+fn encdec_reg_index_back(r: bits(5)) -> bits(5) {
+    let index = r;
+    return index;
+}
+
+fn encdec_extend_size_fwd(ext_size: ExtendSize) -> bits(3) {
+    let option = match ext_size {
+        ExtendSize { extend: ExtendType::UXTB, size: Size::W } => 0b000,
+        ExtendSize { extend: ExtendType::UXTH, size: Size::W } => 0b001,
+        ExtendSize { extend: ExtendType::UXTW, size: Size::W } => 0b010,
+        ExtendSize { extend: ExtendType::LSL, size: Size::X } => 0b011,
+        ExtendSize { extend: ExtendType::UXTX, size: Size::X } => 0b011,
+        ExtendSize { extend: ExtendType::SXTB, size: Size::W } => 0b100,
+        ExtendSize { extend: ExtendType::SXTH, size: Size::W } => 0b101,
+        ExtendSize { extend: ExtendType::SXTW, size: Size::W } => 0b110,
+        ExtendSize { extend: ExtendType::SXTX, size: Size::X } => 0b111,
+    };
+    return option;
+}
+
+fn encdec_extend_size_back(option: bits(3), rd: bits(5), rn: bits(5)) -> ExtendSize {
+    let ext_size = match option {
+        0b000 => ExtendSize { extend: ExtendType::UXTB, size: Size::W },
+        0b001 => ExtendSize { extend: ExtendType::UXTH, size: Size::W },
+        0b010 => ExtendSize { extend: ExtendType::UXTW, size: Size::W },
+        0b011 if rd == 0b11111 || rn == 0b11111 => ExtendSize { extend: ExtendType::LSL, size: Size::X },
+        0b011 => ExtendSize { extend: ExtendType::UXTX, size: Size::X },
+        0b100 => ExtendSize { extend: ExtendType::SXTB, size: Size::W },
+        0b101 => ExtendSize { extend: ExtendType::SXTH, size: Size::W },
+        0b110 => ExtendSize { extend: ExtendType::SXTW, size: Size::W },
+        0b111 => ExtendSize { extend: ExtendType::SXTX, size: Size::X },
+    };
+    return ext_size;
+}
+
+struct SubExt {
+    rd: Reg,
+    rn: Reg,
+    rm: Reg,
+    extend: ExtendType,
+    amount: bits(3),
+}
+
+struct EncSubExt {
+    rm: bits(5),
+    option: bits(3),
+    imm3: bits(3),
+    rn: bits(5),
+    rd: bits(5),
+}
+
+fn encdec_sub_ext_fwd(asm: SubExt) -> EncSubExt {
+    let SubExt { rd: rd, rn: rn, rm: rm, extend: extend, amount: amount } = asm;
+    let rd_enc = encdec_reg_fwd(rd);
+    let rn_enc = encdec_reg_fwd(rn);
+    let Reg { size: rm_size, index: rm_index } = rm;
+    let rm_enc = encdec_reg_index_fwd(rm_index);
+    let option = encdec_extend_size_fwd(ExtendSize { extend: extend, size: rm_size });
+    let enc = EncSubExt { rm: rm_enc, option: option, imm3: amount, rn: rn_enc, rd: rd_enc };
+    return enc;
+}
+
+fn encdec_sub_ext_back(enc: EncSubExt) -> SubExt {
+    let EncSubExt { rm: rm_enc, option: option, imm3: amount, rn: rn_enc, rd: rd_enc } = enc;
+    let ExtendSize { extend: extend, size: rm_size } = encdec_extend_size_back(option, rd_enc, rn_enc);
+    let rm_index = encdec_reg_index_back(rm_enc);
+    let rm = Reg { size: rm_size, index: rm_index };
+    let rn = encdec_reg_back(rn_enc, Size::X);
+    let rd = encdec_reg_back(rd_enc, Size::X);
+    let asm = SubExt { rd: rd, rn: rn, rm: rm, extend: extend, amount: amount };
+    return asm;
+}
