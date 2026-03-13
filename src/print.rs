@@ -1,8 +1,9 @@
 use std::fmt::{self, Display, Formatter};
 
 use crate::ast::{
-    BinOp, Ctx, Decl, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, ExprBinary, Field,
-    MappingParam, Program, Stmt, StmtAssign, StmtCall, Type, Value, ValueField, ValueStruct,
+    BinOp, Ctx, CtxParam, Decl, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, ExprBinary, Field,
+    FieldValue, MappingParam, Program, Stmt, StmtAssign, StmtCall, Type, Value, ValueField,
+    ValueStruct,
 };
 
 impl Display for Type {
@@ -58,15 +59,40 @@ impl Display for MappingParam {
 
 impl Display for DeclMapping {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        writeln!(
+        write!(
             f,
-            "mapping {} ({}) <-> ({}) = {{",
+            "mapping {} ({}) <-> ({})",
             self.name, self.left, self.right
         )?;
+        if !self.context.is_empty() {
+            writeln!(f)?;
+            write!(f, "    context ")?;
+            for (i, ctx) in self.context.iter().enumerate() {
+                if i > 0 {
+                    write!(f, ", ")?;
+                }
+                write!(f, "{ctx}")?;
+            }
+            writeln!(f)?;
+            writeln!(f, "{{")?;
+        } else {
+            writeln!(f, " {{")?;
+        }
         for stmt in &self.body {
             writeln!(f, "    {stmt}")?;
         }
         write!(f, "}}")
+    }
+}
+
+impl Display for CtxParam {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let prefix = match self.dir {
+            Dir::Bidirectional => "",
+            Dir::Forward => "fwd ",
+            Dir::Backward => "back ",
+        };
+        write!(f, "{prefix}({}: {})", self.name, self.ty)
     }
 }
 
@@ -165,6 +191,15 @@ impl Display for ValueField {
         match &self.value {
             Some(v) => write!(f, "{}: {v}", self.name),
             None => write!(f, "{}", self.name),
+        }
+    }
+}
+
+impl Display for FieldValue {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            FieldValue::Var(name) => write!(f, "{name}"),
+            FieldValue::Default(expr) => write!(f, "default({expr})"),
         }
     }
 }

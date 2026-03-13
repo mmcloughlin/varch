@@ -1,6 +1,6 @@
 use bidsl::ast::{
-    Ctx, Decl, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, Field, MappingParam, Program, Stmt,
-    StmtAssign, StmtCall, Type, Value, ValueField, ValueStruct,
+    Ctx, CtxParam, Decl, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, Field, FieldValue,
+    MappingParam, Program, Stmt, StmtAssign, StmtCall, Type, Value, ValueField, ValueStruct,
 };
 
 fn example() -> Program {
@@ -49,6 +49,39 @@ fn example() -> Program {
                         ty: Type::Named("Size".into()),
                     },
                 ],
+            }),
+            // Helper: encdec_reg
+            Decl::Mapping(DeclMapping {
+                name: "encdec_reg".into(),
+                left: MappingParam {
+                    name: "reg".into(),
+                    ty: "Reg".into(),
+                },
+                right: MappingParam {
+                    name: "r".into(),
+                    ty: "bits(5)".into(),
+                },
+                context: vec![CtxParam {
+                    dir: Dir::Backward,
+                    name: "size".into(),
+                    ty: "Size".into(),
+                }],
+                body: vec![Stmt::Assign(StmtAssign {
+                    left: Value::Var("reg".into()),
+                    right: Value::Struct(ValueStruct {
+                        name: "Reg".into(),
+                        fields: vec![
+                            ValueField {
+                                name: "index".into(),
+                                value: Some(FieldValue::Var("r".into())),
+                            },
+                            ValueField {
+                                name: "size".into(),
+                                value: Some(FieldValue::Default(Expr::Var("size".into()))),
+                            },
+                        ],
+                    }),
+                })],
             }),
             // Assembly IR
             Decl::Struct(DeclStruct {
@@ -117,6 +150,7 @@ fn example() -> Program {
                     name: "enc".into(),
                     ty: "EncSubExt".into(),
                 },
+                context: vec![],
                 body: vec![
                     // asm <-> SubExt { rd, rn, rm, extend, amount };
                     Stmt::Assign(StmtAssign {
@@ -177,11 +211,11 @@ fn example() -> Program {
                             fields: vec![
                                 ValueField {
                                     name: "size".into(),
-                                    value: Some("rm_size".into()),
+                                    value: Some(FieldValue::Var("rm_size".into())),
                                 },
                                 ValueField {
                                     name: "index".into(),
-                                    value: Some("rm_index".into()),
+                                    value: Some(FieldValue::Var("rm_index".into())),
                                 },
                             ],
                         }),
@@ -204,7 +238,7 @@ fn example() -> Program {
                                 },
                                 ValueField {
                                     name: "size".into(),
-                                    value: Some("rm_size".into()),
+                                    value: Some(FieldValue::Var("rm_size".into())),
                                 },
                             ],
                         }),
@@ -230,7 +264,7 @@ fn example() -> Program {
                             fields: vec![
                                 ValueField {
                                     name: "rm".into(),
-                                    value: Some("rm_enc".into()),
+                                    value: Some(FieldValue::Var("rm_enc".into())),
                                 },
                                 ValueField {
                                     name: "option".into(),
@@ -238,15 +272,15 @@ fn example() -> Program {
                                 },
                                 ValueField {
                                     name: "imm3".into(),
-                                    value: Some("amount".into()),
+                                    value: Some(FieldValue::Var("amount".into())),
                                 },
                                 ValueField {
                                     name: "rn".into(),
-                                    value: Some("rn_enc".into()),
+                                    value: Some(FieldValue::Var("rn_enc".into())),
                                 },
                                 ValueField {
                                     name: "rd".into(),
-                                    value: Some("rd_enc".into()),
+                                    value: Some(FieldValue::Var("rd_enc".into())),
                                 },
                             ],
                         }),

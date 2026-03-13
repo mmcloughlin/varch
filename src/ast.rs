@@ -29,10 +29,18 @@ pub struct MappingParam {
     pub ty: String,
 }
 
+/// Context parameter declaration for a mapping
+pub struct CtxParam {
+    pub dir: Dir,
+    pub name: String,
+    pub ty: String,
+}
+
 pub struct DeclMapping {
     pub name: String,
     pub left: MappingParam,
     pub right: MappingParam,
+    pub context: Vec<CtxParam>,
     pub body: Vec<Stmt>,
 }
 
@@ -97,7 +105,14 @@ pub struct ValueStruct {
 
 pub struct ValueField {
     pub name: String,
-    pub value: Option<String>,
+    pub value: Option<FieldValue>,
+}
+
+pub enum FieldValue {
+    /// Variable reference: `field: var_name`
+    Var(String),
+    /// Default expression: `field: default(expr)`
+    Default(Expr),
 }
 
 pub struct Program {
