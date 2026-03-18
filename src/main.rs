@@ -12,9 +12,9 @@ struct Args {
     /// Write unidirectional function output (<output>.uni)
     #[arg(long)]
     uni: bool,
-    /// Write generated Rust output (<output>.rs)
+    /// Write generated Verus output (<output>.rs)
     #[arg(long)]
-    rs: bool,
+    verus: bool,
 }
 
 fn main() {
@@ -32,8 +32,8 @@ fn main() {
         std::fs::write(format!("{base}.bi"), src).unwrap();
     }
 
-    let uni_program = bidsl::linearize::linearize(&program);
     if args.uni {
+        let uni_program = bidsl::linearize::linearize(&program);
         let mut src = String::new();
         bidsl::print::Printer::new(&mut src)
             .print_uni_program(&uni_program)
@@ -41,11 +41,11 @@ fn main() {
         std::fs::write(format!("{base}.uni"), src).unwrap();
     }
 
-    if args.rs {
-        let mut rust_src = String::new();
-        bidsl::generate::Generator::new(&mut rust_src)
-            .generate(&uni_program)
+    if args.verus {
+        let mut src = String::new();
+        bidsl::generate::Generator::new(&mut src)
+            .generate(&program)
             .unwrap();
-        std::fs::write(format!("{base}.rs"), rust_src).unwrap();
+        std::fs::write(format!("{base}.rs"), src).unwrap();
     }
 }
