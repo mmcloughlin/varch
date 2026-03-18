@@ -218,8 +218,8 @@ impl<W: Write> Printer<W> {
     fn print_bi_field_value(&mut self, fv: &bi::FieldValue) -> fmt::Result {
         match fv {
             bi::FieldValue::Var(name) => write!(self.writer, "{name}"),
-            bi::FieldValue::Variant(enum_name, variant) => {
-                write!(self.writer, "{enum_name}::{variant}")
+            bi::FieldValue::Variant(v) => {
+                write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }
             bi::FieldValue::Default(expr) => {
                 write!(self.writer, "default(")?;
@@ -233,7 +233,7 @@ impl<W: Write> Printer<W> {
         match expr {
             bi::Expr::Var(name) => write!(self.writer, "{name}"),
             bi::Expr::Lit(lit) => write!(self.writer, "{lit}"),
-            bi::Expr::Variant(enum_name, variant) => write!(self.writer, "{enum_name}::{variant}"),
+            bi::Expr::Variant(v) => write!(self.writer, "{}::{}", v.enum_name, v.variant),
             bi::Expr::Binary(b) => {
                 self.print_bi_expr(&b.left)?;
                 let op = match b.op {
@@ -314,8 +314,8 @@ impl<W: Write> Printer<W> {
             uni::Pattern::Wildcard => write!(self.writer, "_"),
             uni::Pattern::Var(name) => write!(self.writer, "{name}"),
             uni::Pattern::Lit(lit) => write!(self.writer, "{lit}"),
-            uni::Pattern::Variant(enum_name, variant) => {
-                write!(self.writer, "{enum_name}::{variant}")
+            uni::Pattern::Variant(v) => {
+                write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }
             uni::Pattern::Struct(s) => {
                 write!(self.writer, "{} {{ ", s.name)?;
@@ -335,8 +335,8 @@ impl<W: Write> Printer<W> {
         match expr {
             uni::Expr::Var(name) => write!(self.writer, "{name}"),
             uni::Expr::Lit(lit) => write!(self.writer, "{lit}"),
-            uni::Expr::Variant(enum_name, variant) => {
-                write!(self.writer, "{enum_name}::{variant}")
+            uni::Expr::Variant(v) => {
+                write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }
             uni::Expr::Call(c) => {
                 write!(self.writer, "{}(", c.func)?;
@@ -359,9 +359,9 @@ impl<W: Write> Printer<W> {
                 }
                 write!(self.writer, " }}")
             }
-            uni::Expr::Field(expr, name) => {
-                self.print_uni_expr(expr)?;
-                write!(self.writer, ".{name}")
+            uni::Expr::Field(fa) => {
+                self.print_uni_expr(&fa.expr)?;
+                write!(self.writer, ".{}", fa.name)
             }
             uni::Expr::Binary(b) => {
                 write!(self.writer, "(")?;

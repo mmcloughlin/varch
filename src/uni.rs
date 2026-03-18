@@ -35,12 +35,19 @@ pub struct StmtLet {
     pub value: Expr,
 }
 
+/// Qualified enum variant reference.
+#[derive(Debug, Clone)]
+pub struct Variant {
+    pub enum_name: String,
+    pub variant: String,
+}
+
 #[derive(Debug, Clone)]
 pub enum Pattern {
     Wildcard,
     Var(String),
     Lit(String),
-    Variant(String, String),
+    Variant(Variant),
     Struct(PatternStruct),
 }
 
@@ -60,12 +67,18 @@ pub struct PatternField {
 pub enum Expr {
     Var(String),
     Lit(String),
-    Variant(String, String),
+    Variant(Variant),
     Call(ExprCall),
     Struct(ExprStruct),
-    Field(Box<Expr>, String),
+    Field(Box<ExprField>),
     Binary(Box<ExprBinary>),
     Match(Box<ExprMatch>),
+}
+
+#[derive(Debug, Clone)]
+pub struct ExprField {
+    pub expr: Expr,
+    pub name: String,
 }
 
 #[derive(Debug, Clone)]
@@ -105,11 +118,11 @@ pub struct ExprCall {
 #[derive(Debug, Clone)]
 pub struct ExprStruct {
     pub name: String,
-    pub fields: Vec<ExprField>,
+    pub fields: Vec<ExprStructField>,
 }
 
 #[derive(Debug, Clone)]
-pub struct ExprField {
+pub struct ExprStructField {
     pub name: String,
     pub value: Expr,
 }

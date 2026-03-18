@@ -168,8 +168,8 @@ impl MappingFunctions {
         let pattern = match &field.value {
             None => uni::Pattern::Var(field.name.clone()),
             Some(bi::FieldValue::Var(var_name)) => uni::Pattern::Var(var_name.clone()),
-            Some(bi::FieldValue::Variant(enum_name, variant)) => {
-                uni::Pattern::Variant(enum_name.clone(), variant.clone())
+            Some(bi::FieldValue::Variant(v)) => {
+                uni::Pattern::Variant(uni::Variant { enum_name: v.enum_name.clone(), variant: v.variant.clone() })
             }
             Some(bi::FieldValue::Default(_)) => uni::Pattern::Wildcard,
         };
@@ -193,16 +193,16 @@ impl MappingFunctions {
         }
     }
 
-    fn build_value_field(field: &bi::ValueField) -> uni::ExprField {
+    fn build_value_field(field: &bi::ValueField) -> uni::ExprStructField {
         let value = match &field.value {
             None => uni::Expr::Var(field.name.clone()),
             Some(bi::FieldValue::Var(var_name)) => uni::Expr::Var(var_name.clone()),
-            Some(bi::FieldValue::Variant(enum_name, variant)) => {
-                uni::Expr::Variant(enum_name.clone(), variant.clone())
+            Some(bi::FieldValue::Variant(v)) => {
+                uni::Expr::Variant(uni::Variant { enum_name: v.enum_name.clone(), variant: v.variant.clone() })
             }
             Some(bi::FieldValue::Default(expr)) => Self::build_expr(expr),
         };
-        uni::ExprField {
+        uni::ExprStructField {
             name: field.name.clone(),
             value,
         }
@@ -212,8 +212,8 @@ impl MappingFunctions {
         match expr {
             bi::Expr::Var(name) => uni::Expr::Var(name.clone()),
             bi::Expr::Lit(lit) => uni::Expr::Lit(lit.clone()),
-            bi::Expr::Variant(enum_name, variant_name) => {
-                uni::Expr::Variant(enum_name.clone(), variant_name.clone())
+            bi::Expr::Variant(v) => {
+                uni::Expr::Variant(uni::Variant { enum_name: v.enum_name.clone(), variant: v.variant.clone() })
             }
             bi::Expr::Binary(b) => uni::Expr::Binary(Box::new(uni::ExprBinary {
                 op: match b.op {

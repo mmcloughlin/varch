@@ -18,7 +18,7 @@ struct Args {
 use bidsl::bi::{
     BinOp, Ctx, CtxParam, Decl, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, ExprBinary, Field,
     FieldValue, MatchArm, MatchCase, MappingParam, Program, Stmt, StmtAssign, StmtCall, StmtMatch,
-    Type, Value, ValueField, ValueStruct,
+    Type, Value, ValueField, ValueStruct, Variant,
 };
 
 fn example() -> Program {
@@ -150,8 +150,8 @@ fn example() -> Program {
                                 value: Value::Struct(ValueStruct {
                                     name: "ExtendSize".into(),
                                     fields: vec![
-                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "UXTB".into())) },
-                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "W".into())) },
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant(Variant { enum_name: "ExtendType".into(), variant: "UXTB".into() })) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant(Variant { enum_name: "Size".into(), variant: "W".into() })) },
                                     ],
                                 }),
                                 guard: None,
@@ -163,8 +163,8 @@ fn example() -> Program {
                                 value: Value::Struct(ValueStruct {
                                     name: "ExtendSize".into(),
                                     fields: vec![
-                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "UXTH".into())) },
-                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "W".into())) },
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant(Variant { enum_name: "ExtendType".into(), variant: "UXTH".into() })) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant(Variant { enum_name: "Size".into(), variant: "W".into() })) },
                                     ],
                                 }),
                                 guard: None,
@@ -176,8 +176,8 @@ fn example() -> Program {
                                 value: Value::Struct(ValueStruct {
                                     name: "ExtendSize".into(),
                                     fields: vec![
-                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "UXTW".into())) },
-                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "W".into())) },
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant(Variant { enum_name: "ExtendType".into(), variant: "UXTW".into() })) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant(Variant { enum_name: "Size".into(), variant: "W".into() })) },
                                     ],
                                 }),
                                 guard: None,
@@ -189,8 +189,8 @@ fn example() -> Program {
                                 value: Value::Struct(ValueStruct {
                                     name: "ExtendSize".into(),
                                     fields: vec![
-                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "LSL".into())) },
-                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "X".into())) },
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant(Variant { enum_name: "ExtendType".into(), variant: "LSL".into() })) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant(Variant { enum_name: "Size".into(), variant: "X".into() })) },
                                     ],
                                 }),
                                 guard: None,
@@ -217,8 +217,8 @@ fn example() -> Program {
                                 value: Value::Struct(ValueStruct {
                                     name: "ExtendSize".into(),
                                     fields: vec![
-                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "UXTX".into())) },
-                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "X".into())) },
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant(Variant { enum_name: "ExtendType".into(), variant: "UXTX".into() })) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant(Variant { enum_name: "Size".into(), variant: "X".into() })) },
                                     ],
                                 }),
                                 guard: None,
@@ -230,8 +230,8 @@ fn example() -> Program {
                                 value: Value::Struct(ValueStruct {
                                     name: "ExtendSize".into(),
                                     fields: vec![
-                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "SXTB".into())) },
-                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "W".into())) },
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant(Variant { enum_name: "ExtendType".into(), variant: "SXTB".into() })) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant(Variant { enum_name: "Size".into(), variant: "W".into() })) },
                                     ],
                                 }),
                                 guard: None,
@@ -243,8 +243,8 @@ fn example() -> Program {
                                 value: Value::Struct(ValueStruct {
                                     name: "ExtendSize".into(),
                                     fields: vec![
-                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "SXTH".into())) },
-                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "W".into())) },
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant(Variant { enum_name: "ExtendType".into(), variant: "SXTH".into() })) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant(Variant { enum_name: "Size".into(), variant: "W".into() })) },
                                     ],
                                 }),
                                 guard: None,
@@ -256,8 +256,8 @@ fn example() -> Program {
                                 value: Value::Struct(ValueStruct {
                                     name: "ExtendSize".into(),
                                     fields: vec![
-                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "SXTW".into())) },
-                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "W".into())) },
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant(Variant { enum_name: "ExtendType".into(), variant: "SXTW".into() })) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant(Variant { enum_name: "Size".into(), variant: "W".into() })) },
                                     ],
                                 }),
                                 guard: None,
@@ -269,8 +269,8 @@ fn example() -> Program {
                                 value: Value::Struct(ValueStruct {
                                     name: "ExtendSize".into(),
                                     fields: vec![
-                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant("ExtendType".into(), "SXTX".into())) },
-                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant("Size".into(), "X".into())) },
+                                        ValueField { name: "extend".into(), value: Some(FieldValue::Variant(Variant { enum_name: "ExtendType".into(), variant: "SXTX".into() })) },
+                                        ValueField { name: "size".into(), value: Some(FieldValue::Variant(Variant { enum_name: "Size".into(), variant: "X".into() })) },
                                     ],
                                 }),
                                 guard: None,
@@ -366,7 +366,7 @@ fn example() -> Program {
                         context: vec![Ctx {
                             dir: Some(Dir::Backward),
                             name: "size".into(),
-                            value: Expr::Variant("Size".into(), "X".into()),
+                            value: Expr::Variant(Variant { enum_name: "Size".into(), variant: "X".into() }),
                         }],
                         right: Value::Var("rd_enc".into()),
                     }),
@@ -377,7 +377,7 @@ fn example() -> Program {
                         context: vec![Ctx {
                             dir: Some(Dir::Backward),
                             name: "size".into(),
-                            value: Expr::Variant("Size".into(), "X".into()),
+                            value: Expr::Variant(Variant { enum_name: "Size".into(), variant: "X".into() }),
                         }],
                         right: Value::Var("rn_enc".into()),
                     }),

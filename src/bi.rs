@@ -85,11 +85,18 @@ pub struct Ctx {
     pub value: Expr,
 }
 
+/// Qualified enum variant reference.
+#[derive(Debug, Clone)]
+pub struct Variant {
+    pub enum_name: String,
+    pub variant: String,
+}
+
 #[derive(Debug, Clone)]
 pub enum Expr {
     Var(String),
     Lit(String),
-    Variant(String, String), // (enum_name, variant_name)
+    Variant(Variant),
     Binary(Box<ExprBinary>),
 }
 
@@ -132,7 +139,7 @@ pub enum FieldValue {
     /// Variable reference: `field: var_name`
     Var(String),
     /// Enum variant: `field: EnumName::Variant`
-    Variant(String, String),
+    Variant(Variant),
     /// Default expression: `field: default(expr)`
     Default(Expr),
 }

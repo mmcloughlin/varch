@@ -108,8 +108,8 @@ impl<W: Write> Generator<W> {
             uni::Pattern::Wildcard => write!(self.writer, "_"),
             uni::Pattern::Var(name) => write!(self.writer, "{name}"),
             uni::Pattern::Lit(lit) => write!(self.writer, "{lit}"),
-            uni::Pattern::Variant(enum_name, variant) => {
-                write!(self.writer, "{enum_name}::{variant}")
+            uni::Pattern::Variant(v) => {
+                write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }
             uni::Pattern::Struct(s) => {
                 write!(self.writer, "{} {{ ", s.name)?;
@@ -129,8 +129,8 @@ impl<W: Write> Generator<W> {
         match expr {
             uni::Expr::Var(name) => write!(self.writer, "{name}"),
             uni::Expr::Lit(lit) => write!(self.writer, "{lit}"),
-            uni::Expr::Variant(enum_name, variant) => {
-                write!(self.writer, "{enum_name}::{variant}")
+            uni::Expr::Variant(v) => {
+                write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }
             uni::Expr::Call(c) => {
                 write!(self.writer, "{}(", c.func)?;
@@ -153,9 +153,9 @@ impl<W: Write> Generator<W> {
                 }
                 write!(self.writer, " }}")
             }
-            uni::Expr::Field(expr, name) => {
-                self.gen_expr(expr)?;
-                write!(self.writer, ".{name}")
+            uni::Expr::Field(fa) => {
+                self.gen_expr(&fa.expr)?;
+                write!(self.writer, ".{}", fa.name)
             }
             uni::Expr::Binary(b) => {
                 write!(self.writer, "(")?;
