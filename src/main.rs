@@ -470,12 +470,16 @@ fn main() {
 
     let program = example();
     if args.bi {
-        std::fs::write(format!("{base}.bi"), program.to_string()).unwrap();
+        let mut src = String::new();
+        bidsl::print::Printer::new(&mut src).print_bi_program(&program).unwrap();
+        std::fs::write(format!("{base}.bi"), src).unwrap();
     }
 
     let uni_program = bidsl::linearize::linearize(&program);
     if args.uni {
-        std::fs::write(format!("{base}.uni"), uni_program.to_string()).unwrap();
+        let mut src = String::new();
+        bidsl::print::Printer::new(&mut src).print_uni_program(&uni_program).unwrap();
+        std::fs::write(format!("{base}.uni"), src).unwrap();
     }
 
     if args.rs {

@@ -132,7 +132,7 @@ impl MappingFunctions {
         uni::Stmt::Let(uni::StmtLet {
             pattern: Self::build_pattern(output_val),
             value: uni::Expr::Match(Box::new(uni::ExprMatch {
-                scrutinee: Box::new(Self::build_value(scrutinee_val)),
+                scrutinee: Self::build_value(scrutinee_val),
                 cases,
             })),
         })
@@ -222,8 +222,8 @@ impl MappingFunctions {
                     bi::BinOp::Or => uni::BinOp::Or,
                     bi::BinOp::And => uni::BinOp::And,
                 },
-                left: Box::new(Self::build_expr(&b.left)),
-                right: Box::new(Self::build_expr(&b.right)),
+                left: Self::build_expr(&b.left),
+                right: Self::build_expr(&b.right),
             })),
         }
     }

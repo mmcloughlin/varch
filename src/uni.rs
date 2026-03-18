@@ -70,7 +70,7 @@ pub enum Expr {
 
 #[derive(Debug, Clone)]
 pub struct ExprMatch {
-    pub scrutinee: Box<Expr>,
+    pub scrutinee: Expr,
     pub cases: Vec<MatchCase>,
 }
 
@@ -92,8 +92,8 @@ pub enum BinOp {
 #[derive(Debug, Clone)]
 pub struct ExprBinary {
     pub op: BinOp,
-    pub left: Box<Expr>,
-    pub right: Box<Expr>,
+    pub left: Expr,
+    pub right: Expr,
 }
 
 #[derive(Debug, Clone)]

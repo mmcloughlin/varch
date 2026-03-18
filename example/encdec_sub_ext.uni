@@ -65,7 +65,7 @@ fn encdec_extend_size_back(option: bits(3), rd: bits(5), rn: bits(5)) -> ExtendS
         0b000 => ExtendSize { extend: ExtendType::UXTB, size: Size::W },
         0b001 => ExtendSize { extend: ExtendType::UXTH, size: Size::W },
         0b010 => ExtendSize { extend: ExtendType::UXTW, size: Size::W },
-        0b011 if rd == 0b11111 || rn == 0b11111 => ExtendSize { extend: ExtendType::LSL, size: Size::X },
+        0b011 if ((rd == 0b11111) || (rn == 0b11111)) => ExtendSize { extend: ExtendType::LSL, size: Size::X },
         0b011 => ExtendSize { extend: ExtendType::UXTX, size: Size::X },
         0b100 => ExtendSize { extend: ExtendType::SXTB, size: Size::W },
         0b101 => ExtendSize { extend: ExtendType::SXTH, size: Size::W },

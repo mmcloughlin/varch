@@ -93,7 +93,7 @@ pub enum Expr {
     Binary(Box<ExprBinary>),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy)]
 pub enum BinOp {
     Eq,
     Ne,

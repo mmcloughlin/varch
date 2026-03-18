@@ -26,7 +26,7 @@ struct ExtendSize {
 }
 
 mapping encdec_reg (reg: Reg) <-> (r: bits(5))
-    context back (size: Size)
+    context (back size: Size)
 {
     reg <-> Reg { index: r, size: default(size) };
 }
@@ -36,7 +36,7 @@ mapping encdec_reg_index (index: bits(5)) <-> (r: bits(5)) {
 }
 
 mapping encdec_extend_size (ext_size: ExtendSize) <-> (option: bits(3))
-    context back (rd: bits(5)), back (rn: bits(5))
+    context (back rd: bits(5), back rn: bits(5))
 {
     match ext_size <-> option {
         ExtendSize { extend: ExtendType::UXTB, size: Size::W } <-> 0b000,
