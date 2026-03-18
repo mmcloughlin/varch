@@ -1,3 +1,8 @@
+use bidsl::bi::{
+    BinOp, Ctx, CtxParam, Decl, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, ExprBinary, Field,
+    FieldValue, MatchArm, MatchCase, MappingParam, Program, Stmt, StmtAssign, StmtCall, StmtMatch,
+    Type, Value, ValueField, ValueStruct, Variant,
+};
 use clap::Parser;
 
 #[derive(Parser)]
@@ -14,12 +19,6 @@ struct Args {
     #[arg(long)]
     rs: bool,
 }
-
-use bidsl::bi::{
-    BinOp, Ctx, CtxParam, Decl, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, ExprBinary, Field,
-    FieldValue, MatchArm, MatchCase, MappingParam, Program, Stmt, StmtAssign, StmtCall, StmtMatch,
-    Type, Value, ValueField, ValueStruct, Variant,
-};
 
 fn example() -> Program {
     Program {
