@@ -1,0 +1,306 @@
+//! Parser for the bidirectional DSL.
+
+use pest::Parser as _;
+use pest::iterators::{Pair, Pairs};
+use pest::pratt_parser::{Assoc, Op, PrattParser};
+use pest_derive::Parser;
+
+use crate::bi::{
+    self, Ctx, CtxParam, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, ExprBinary, Field,
+    FieldValue, MappingParam, MatchArm, MatchCase, Program, Stmt, StmtAssign, StmtCall, StmtMatch,
+    Value, ValueField, ValueStruct, Variant,
+};
+use crate::types::Type;
+
+#[derive(Parser)]
+#[grammar = "src/bidsl.pest"]
+struct BidslParser;
+
+/// Bidirectional DSL parser.
+pub struct Parser {
+    pratt: PrattParser<Rule>,
+}
+
+impl Parser {
+    /// Create a new parser.
+    pub fn new() -> Self {
+        let pratt = PrattParser::new()
+            .op(Op::infix(Rule::op_or, Assoc::Left))
+            .op(Op::infix(Rule::op_and, Assoc::Left))
+            .op(Op::infix(Rule::op_eq, Assoc::Left) | Op::infix(Rule::op_ne, Assoc::Left));
+        Self { pratt }
+    }
+
+    /// Parse a bidirectional DSL source string into a `bi::Program`.
+    ///
+    /// # Errors
+    ///
+    /// Returns a `pest::error::Error` if parsing fails.
+    pub fn parse(&self, input: &str) -> Result<Program, pest::error::Error<Rule>> {
+        let pairs = BidslParser::parse(Rule::program, input)?;
+        let program_pair = pairs.into_iter().next().unwrap();
+        Ok(self.parse_program(program_pair))
+    }
+
+    fn parse_program(&self, pair: Pair<'_, Rule>) -> Program {
+        let decls = pair
+            .into_inner()
+            .filter(|p| p.as_rule() == Rule::decl)
+            .map(|p| self.parse_decl(p.into_inner().next().unwrap()))
+            .collect();
+        Program { decls }
+    }
+
+    fn parse_decl(&self, pair: Pair<'_, Rule>) -> bi::Decl {
+        match pair.as_rule() {
+            Rule::decl_enum => bi::Decl::Enum(self.parse_decl_enum(pair)),
+            Rule::decl_struct => bi::Decl::Struct(self.parse_decl_struct(pair)),
+            Rule::decl_mapping => bi::Decl::Mapping(self.parse_decl_mapping(pair)),
+            _ => unreachable!(),
+        }
+    }
+
+    fn parse_decl_enum(&self, pair: Pair<'_, Rule>) -> DeclEnum {
+        let mut inner = pair.into_inner();
+        let name = inner.next().unwrap().as_str().to_string();
+        let variants = inner
+            .filter(|p| p.as_rule() == Rule::ident)
+            .map(|p| p.as_str().to_string())
+            .collect();
+        DeclEnum { name, variants }
+    }
+
+    fn parse_decl_struct(&self, pair: Pair<'_, Rule>) -> DeclStruct {
+        let mut inner = pair.into_inner();
+        let name = inner.next().unwrap().as_str().to_string();
+        let fields = inner
+            .filter(|p| p.as_rule() == Rule::field)
+            .map(|p| self.parse_field(p))
+            .collect();
+        DeclStruct { name, fields }
+    }
+
+    fn parse_field(&self, pair: Pair<'_, Rule>) -> Field {
+        let mut inner = pair.into_inner();
+        let name = inner.next().unwrap().as_str().to_string();
+        let ty = self.parse_ty(inner.next().unwrap());
+        Field { name, ty }
+    }
+
+    fn parse_ty(&self, pair: Pair<'_, Rule>) -> Type {
+        let inner = pair.into_inner().next().unwrap();
+        match inner.as_rule() {
+            Rule::ty_bits => {
+                let n: u8 = inner
+                    .into_inner()
+                    .next()
+                    .unwrap()
+                    .as_str()
+                    .parse()
+                    .unwrap();
+                Type::Bits(n)
+            }
+            Rule::ty_named => Type::Named(inner.as_str().to_string()),
+            _ => unreachable!(),
+        }
+    }
+
+    fn parse_decl_mapping(&self, pair: Pair<'_, Rule>) -> DeclMapping {
+        let mut inner = pair.into_inner();
+        let name = inner.next().unwrap().as_str().to_string();
+        let left = self.parse_mapping_param(inner.next().unwrap());
+        let right = self.parse_mapping_param(inner.next().unwrap());
+
+        let mut context = Vec::new();
+        let mut body = Vec::new();
+
+        for p in inner {
+            match p.as_rule() {
+                Rule::context_clause => {
+                    context = p.into_inner().map(|p| self.parse_ctx_param(p)).collect();
+                }
+                Rule::stmt => {
+                    body.push(self.parse_stmt(p.into_inner().next().unwrap()));
+                }
+                _ => unreachable!(),
+            }
+        }
+
+        DeclMapping {
+            name,
+            left,
+            right,
+            context,
+            body,
+        }
+    }
+
+    fn parse_mapping_param(&self, pair: Pair<'_, Rule>) -> MappingParam {
+        let mut inner = pair.into_inner();
+        let name = inner.next().unwrap().as_str().to_string();
+        let ty = self.parse_ty(inner.next().unwrap());
+        MappingParam { name, ty }
+    }
+
+    fn parse_ctx_param(&self, pair: Pair<'_, Rule>) -> CtxParam {
+        let mut inner = pair.into_inner();
+        let first = inner.next().unwrap();
+        let (dir, name) = if first.as_rule() == Rule::dir {
+            (Some(self.parse_dir(&first)), inner.next().unwrap().as_str().to_string())
+        } else {
+            (None, first.as_str().to_string())
+        };
+        let ty = self.parse_ty(inner.next().unwrap());
+        CtxParam { dir, name, ty }
+    }
+
+    fn parse_dir(&self, pair: &Pair<'_, Rule>) -> Dir {
+        match pair.as_str() {
+            "back" => Dir::Backward,
+            "fwd" => Dir::Forward,
+            _ => unreachable!(),
+        }
+    }
+
+    fn parse_stmt(&self, pair: Pair<'_, Rule>) -> Stmt {
+        match pair.as_rule() {
+            Rule::stmt_assign => Stmt::Assign(self.parse_stmt_assign(pair)),
+            Rule::stmt_call => Stmt::Call(self.parse_stmt_call(pair)),
+            Rule::stmt_match => Stmt::Match(self.parse_stmt_match(pair)),
+            _ => unreachable!(),
+        }
+    }
+
+    fn parse_stmt_assign(&self, pair: Pair<'_, Rule>) -> StmtAssign {
+        let mut inner = pair.into_inner();
+        let left = self.parse_value(inner.next().unwrap());
+        let right = self.parse_value(inner.next().unwrap());
+        StmtAssign { left, right }
+    }
+
+    fn parse_stmt_call(&self, pair: Pair<'_, Rule>) -> StmtCall {
+        let mut inner = pair.into_inner();
+        let left = self.parse_value(inner.next().unwrap());
+        let func = inner.next().unwrap().as_str().to_string();
+        let next = inner.next().unwrap();
+        let (context, right) = if next.as_rule() == Rule::call_args {
+            let context = next.into_inner().map(|p| self.parse_ctx_arg(p)).collect();
+            (context, self.parse_value(inner.next().unwrap()))
+        } else {
+            (Vec::new(), self.parse_value(next))
+        };
+        StmtCall {
+            left,
+            func,
+            context,
+            right,
+        }
+    }
+
+    fn parse_ctx_arg(&self, pair: Pair<'_, Rule>) -> Ctx {
+        let mut inner = pair.into_inner();
+        let first = inner.next().unwrap();
+        let (dir, name) = if first.as_rule() == Rule::dir {
+            (Some(self.parse_dir(&first)), inner.next().unwrap().as_str().to_string())
+        } else {
+            (None, first.as_str().to_string())
+        };
+        let value = self.parse_expr(inner.next().unwrap().into_inner());
+        Ctx { dir, name, value }
+    }
+
+    fn parse_stmt_match(&self, pair: Pair<'_, Rule>) -> StmtMatch {
+        let mut inner = pair.into_inner();
+        let left_name = inner.next().unwrap().as_str().to_string();
+        let right_name = inner.next().unwrap().as_str().to_string();
+        let cases = inner.map(|p| self.parse_match_case(p)).collect();
+        StmtMatch {
+            left: Value::Var(left_name),
+            right: Value::Var(right_name),
+            cases,
+        }
+    }
+
+    fn parse_match_case(&self, pair: Pair<'_, Rule>) -> MatchCase {
+        let mut inner = pair.into_inner();
+        let left = self.parse_match_arm(inner.next().unwrap());
+        let right = self.parse_match_arm(inner.next().unwrap());
+        MatchCase { left, right }
+    }
+
+    fn parse_match_arm(&self, pair: Pair<'_, Rule>) -> MatchArm {
+        let mut inner = pair.into_inner();
+        let value = self.parse_value(inner.next().unwrap());
+        let guard = inner
+            .next()
+            .map(|p| self.parse_expr(p.into_inner().next().unwrap().into_inner()));
+        MatchArm { value, guard }
+    }
+
+    fn parse_value(&self, pair: Pair<'_, Rule>) -> Value {
+        let inner = pair.into_inner().next().unwrap();
+        match inner.as_rule() {
+            Rule::value_var => Value::Var(inner.as_str().to_string()),
+            Rule::value_lit => Value::Lit(inner.as_str().to_string()),
+            Rule::value_struct => Value::Struct(self.parse_value_struct(inner)),
+            _ => unreachable!(),
+        }
+    }
+
+    fn parse_value_struct(&self, pair: Pair<'_, Rule>) -> ValueStruct {
+        let mut inner = pair.into_inner();
+        let name = inner.next().unwrap().as_str().to_string();
+        let field_list = inner.next().unwrap();
+        let fields = field_list.into_inner().map(|p| self.parse_value_field(p)).collect();
+        ValueStruct { name, fields }
+    }
+
+    fn parse_value_field(&self, pair: Pair<'_, Rule>) -> ValueField {
+        let mut inner = pair.into_inner();
+        let name = inner.next().unwrap().as_str().to_string();
+        let value = inner.next().map(|p| self.parse_field_value(p));
+        ValueField { name, value }
+    }
+
+    fn parse_field_value(&self, pair: Pair<'_, Rule>) -> FieldValue {
+        let inner = pair.into_inner().next().unwrap();
+        match inner.as_rule() {
+            Rule::field_value_var => FieldValue::Var(inner.as_str().to_string()),
+            Rule::field_value_variant => FieldValue::Variant(self.parse_variant(inner)),
+            Rule::field_value_default => {
+                let expr = self.parse_expr(inner.into_inner().next().unwrap().into_inner());
+                FieldValue::Default(expr)
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    fn parse_variant(&self, pair: Pair<'_, Rule>) -> Variant {
+        let mut parts = pair.into_inner();
+        Variant {
+            enum_name: parts.next().unwrap().as_str().to_string(),
+            variant: parts.next().unwrap().as_str().to_string(),
+        }
+    }
+
+    fn parse_expr(&self, pairs: Pairs<'_, Rule>) -> Expr {
+        self.pratt
+            .map_primary(|primary| match primary.as_rule() {
+                Rule::expr_var => Expr::Var(primary.as_str().to_string()),
+                Rule::expr_lit => Expr::Lit(primary.as_str().to_string()),
+                Rule::expr_variant => Expr::Variant(self.parse_variant(primary)),
+                _ => unreachable!(),
+            })
+            .map_infix(|left, op, right| {
+                let op = match op.as_rule() {
+                    Rule::op_eq => bi::BinOp::Eq,
+                    Rule::op_ne => bi::BinOp::Ne,
+                    Rule::op_or => bi::BinOp::Or,
+                    Rule::op_and => bi::BinOp::And,
+                    _ => unreachable!(),
+                };
+                Expr::Binary(Box::new(ExprBinary { op, left, right }))
+            })
+            .parse(pairs)
+    }
+}

@@ -7,6 +7,8 @@ edition = "2024"
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+pest = "2"
+pest_derive = "2"
 
 [lints.rust]
 unused_extern_crates = "warn"
@@ -27,3 +29,4 @@ redundant_type_annotations = "warn"
 non_ascii_literal = "warn"
 precedence_bits = "warn"
 return_and_then = "warn"
+new_without_default = "allow"

@@ -1,0 +1,93 @@
+// Bidirectional DSL grammar
+
+WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
+COMMENT    = _{ "//" ~ (!"\n" ~ ANY)* }
+
+program = { SOI ~ decl* ~ EOI }
+
+decl = { decl_enum | decl_struct | decl_mapping }
+
+// Type declarations
+
+decl_enum = { "enum" ~ ident ~ "{" ~ (ident ~ ",")* ~ "}" }
+
+decl_struct = { "struct" ~ ident ~ "{" ~ (field ~ ",")* ~ "}" }
+
+field = { ident ~ ":" ~ ty }
+
+ty = { ty_bits | ty_named }
+ty_bits = { "bits" ~ "(" ~ number ~ ")" }
+ty_named = @{ ident }
+
+// Mapping declarations
+
+decl_mapping = {
+    "mapping" ~ ident
+    ~ "(" ~ mapping_param ~ ")" ~ "<->" ~ "(" ~ mapping_param ~ ")"
+    ~ context_clause?
+    ~ "{" ~ stmt* ~ "}"
+}
+
+mapping_param = { ident ~ ":" ~ ty }
+
+context_clause = { "context" ~ "(" ~ (ctx_param ~ ",")* ~ ctx_param ~ ")" }
+ctx_param = { dir? ~ ident ~ ":" ~ ty }
+
+dir = { "back" | "fwd" }
+
+// Statements
+
+stmt = { stmt_match | stmt_call | stmt_assign }
+
+stmt_assign = { value ~ "<->" ~ value ~ ";" }
+
+stmt_call = {
+    value ~ "<->" ~ ident ~ "(" ~ call_args? ~ ")" ~ "<->" ~ value ~ ";"
+}
+
+call_args = { ctx_arg ~ ("," ~ ctx_arg)* }
+ctx_arg = { dir? ~ ident ~ ":" ~ expr }
+
+stmt_match = {
+    "match" ~ ident ~ "<->" ~ ident ~ "{" ~ match_case* ~ "}"
+}
+
+match_case = { match_arm ~ "<->" ~ match_arm ~ "," }
+match_arm = { value ~ guard? }
+guard = { "if" ~ expr }
+
+// Values (used in statement positions)
+
+value = { value_struct | value_lit | value_var }
+value_var = @{ ident }
+value_lit = @{ lit }
+value_struct = { ident ~ "{" ~ value_field_list ~ "}" }
+
+value_field_list = { value_field ~ ("," ~ value_field)* }
+value_field = { ident ~ (":" ~ field_value)? }
+field_value = { field_value_default | field_value_variant | field_value_var }
+field_value_var = @{ ident }
+field_value_variant = { ident ~ "::" ~ ident }
+field_value_default = { "default" ~ "(" ~ expr ~ ")" }
+
+// Expressions (precedence handled by PrattParser in Rust)
+
+expr = { primary ~ (infix ~ primary)* }
+  infix = _{ op_or | op_and | op_eq | op_ne }
+    op_or  = { "||" }
+    op_and = { "&&" }
+    op_eq  = { "==" }
+    op_ne  = { "!=" }
+  primary = _{ expr_variant | expr_lit | expr_var }
+
+expr_var = @{ ident }
+expr_lit = @{ lit }
+expr_variant = { ident ~ "::" ~ ident }
+
+// Terminals
+
+ident = @{ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_")* }
+number = @{ ASCII_DIGIT+ }
+lit = @{ bin_lit | dec_lit }
+bin_lit = @{ "0b" ~ ASCII_BIN_DIGIT+ }
+dec_lit = @{ ASCII_DIGIT+ }

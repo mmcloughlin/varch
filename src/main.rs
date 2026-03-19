@@ -1,51 +1,54 @@
+use std::path::PathBuf;
+
 use clap::Parser;
 
 #[derive(Parser)]
 struct Args {
-    /// Input bidirectional mapping JSON file
-    input: String,
-    /// Base output path (extensions are added automatically)
-    output: String,
-    /// Write bidirectional mapping output (<output>.bi)
+    /// Input file (.bi or .bi.json)
     #[arg(long)]
-    bi: bool,
-    /// Write unidirectional function output (<output>.uni)
+    input: PathBuf,
+    /// Output file (.bi, .uni, or .rs)
     #[arg(long)]
-    uni: bool,
-    /// Write generated Verus output (<output>.rs)
-    #[arg(long)]
-    verus: bool,
+    output: PathBuf,
 }
 
 fn main() {
     let args = Args::parse();
-    let base = &args.output;
 
-    let json = std::fs::read_to_string(&args.input).unwrap();
-    let program: bidsl::bi::Program = serde_json::from_str(&json).unwrap();
+    let input_text = std::fs::read_to_string(&args.input).unwrap();
+    let program: bidsl::bi::Program = match args.input.extension() {
+        Some(ext) if ext == "json" => serde_json::from_str(&input_text).unwrap(),
+        _ => bidsl::parse::Parser::new().parse(&input_text).unwrap(),
+    };
 
-    if args.bi {
-        let mut src = String::new();
-        bidsl::print::Printer::new(&mut src)
-            .print_bi_program(&program)
-            .unwrap();
-        std::fs::write(format!("{base}.bi"), src).unwrap();
-    }
+    let output = match args.output.extension() {
+        Some(ext) if ext == "bi" => {
+            let mut src = String::new();
+            bidsl::print::Printer::new(&mut src)
+                .print_bi_program(&program)
+                .unwrap();
+            src
+        }
+        Some(ext) if ext == "uni" => {
+            let uni_program = bidsl::linearize::linearize(&program);
+            let mut src = String::new();
+            bidsl::print::Printer::new(&mut src)
+                .print_uni_program(&uni_program)
+                .unwrap();
+            src
+        }
+        Some(ext) if ext == "rs" => {
+            let mut src = String::new();
+            bidsl::generate::Generator::new(&mut src)
+                .generate(&program)
+                .unwrap();
+            src
+        }
+        _ => {
+            eprintln!("Unknown output extension: {}", args.output.display());
+            std::process::exit(1);
+        }
+    };
 
-    if args.uni {
-        let uni_program = bidsl::linearize::linearize(&program);
-        let mut src = String::new();
-        bidsl::print::Printer::new(&mut src)
-            .print_uni_program(&uni_program)
-            .unwrap();
-        std::fs::write(format!("{base}.uni"), src).unwrap();
-    }
-
-    if args.verus {
-        let mut src = String::new();
-        bidsl::generate::Generator::new(&mut src)
-            .generate(&program)
-            .unwrap();
-        std::fs::write(format!("{base}.rs"), src).unwrap();
-    }
+    std::fs::write(args.output, output).unwrap();
 }
