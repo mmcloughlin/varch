@@ -12,6 +12,39 @@ use crate::bi::{
 };
 use crate::types::Type;
 
+/// A line and column position in source text (1-based).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pos {
+    pub line: usize,
+    pub col: usize,
+}
+
+/// Parse error with source location information.
+#[derive(Debug, thiserror::Error)]
+#[error("{message}")]
+pub struct ParseError {
+    message: String,
+    pos: Pos,
+}
+
+impl ParseError {
+    fn from_pest<R: pest::RuleType>(err: &pest::error::Error<R>) -> Self {
+        let (line, col) = match err.line_col {
+            pest::error::LineColLocation::Pos((line, col)) => (line, col),
+            pest::error::LineColLocation::Span((line, col), _) => (line, col),
+        };
+        Self {
+            message: err.to_string(),
+            pos: Pos { line, col },
+        }
+    }
+
+    /// Position where the error occurred.
+    pub fn pos(&self) -> Pos {
+        self.pos
+    }
+}
+
 #[derive(Parser)]
 #[grammar = "src/bidsl.pest"]
 struct BidslParser;
@@ -35,9 +68,9 @@ impl Parser {
     ///
     /// # Errors
     ///
-    /// Returns a `pest::error::Error` if parsing fails.
-    pub fn parse(&self, input: &str) -> Result<Program, pest::error::Error<Rule>> {
-        let pairs = BidslParser::parse(Rule::program, input)?;
+    /// Returns a `ParseError` if parsing fails.
+    pub fn parse(&self, input: &str) -> Result<Program, ParseError> {
+        let pairs = BidslParser::parse(Rule::program, input).map_err(|e| ParseError::from_pest(&e))?;
         let program_pair = pairs.into_iter().next().unwrap();
         Ok(self.parse_program(program_pair))
     }
