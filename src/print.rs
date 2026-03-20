@@ -75,10 +75,10 @@ impl<W: Write> Printer<W> {
     }
 
     fn print_bi_decl(&mut self, decl: &bi::Decl) -> fmt::Result {
-        match decl {
-            bi::Decl::Struct(s) => self.print_struct(s),
-            bi::Decl::Enum(e) => self.print_enum(e),
-            bi::Decl::Mapping(m) => self.print_bi_mapping(m),
+        match &decl.x {
+            bi::DeclKind::Struct(s) => self.print_struct(s),
+            bi::DeclKind::Enum(e) => self.print_enum(e),
+            bi::DeclKind::Mapping(m) => self.print_bi_mapping(m),
         }
     }
 
@@ -131,14 +131,14 @@ impl<W: Write> Printer<W> {
     }
 
     fn print_bi_stmt(&mut self, stmt: &bi::Stmt) -> fmt::Result {
-        match stmt {
-            bi::Stmt::Assign(a) => {
+        match &stmt.x {
+            bi::StmtKind::Assign(a) => {
                 self.print_bi_value(&a.left)?;
                 write!(self.writer, " <-> ")?;
                 self.print_bi_value(&a.right)?;
                 write!(self.writer, ";")
             }
-            bi::Stmt::Call(c) => {
+            bi::StmtKind::Call(c) => {
                 self.print_bi_value(&c.left)?;
                 write!(self.writer, " <-> {}(", c.func)?;
                 for (i, ctx) in c.context.iter().enumerate() {
@@ -151,7 +151,7 @@ impl<W: Write> Printer<W> {
                 self.print_bi_value(&c.right)?;
                 write!(self.writer, ";")
             }
-            bi::Stmt::Match(m) => self.print_bi_match(m),
+            bi::StmtKind::Match(m) => self.print_bi_match(m),
         }
     }
 
@@ -195,11 +195,11 @@ impl<W: Write> Printer<W> {
     }
 
     fn print_bi_value(&mut self, value: &bi::Value) -> fmt::Result {
-        match value {
-            bi::Value::Var(name) => write!(self.writer, "{name}"),
-            bi::Value::Lit(lit) => write!(self.writer, "{lit}"),
-            bi::Value::Variant(v) => self.print_bi_variant(v),
-            bi::Value::Struct(s) => {
+        match &value.x {
+            bi::ValueKind::Var(name) => write!(self.writer, "{name}"),
+            bi::ValueKind::Lit(lit) => write!(self.writer, "{lit}"),
+            bi::ValueKind::Variant(v) => self.print_bi_variant(v),
+            bi::ValueKind::Struct(s) => {
                 write!(self.writer, "{} {{ ", s.name)?;
                 for (i, field) in s.fields.iter().enumerate() {
                     if i > 0 {
@@ -221,10 +221,10 @@ impl<W: Write> Printer<W> {
     }
 
     fn print_bi_field_value(&mut self, fv: &bi::FieldValue) -> fmt::Result {
-        match fv {
-            bi::FieldValue::Var(name) => write!(self.writer, "{name}"),
-            bi::FieldValue::Variant(v) => self.print_bi_variant(v),
-            bi::FieldValue::Default(expr) => {
+        match &fv.x {
+            bi::FieldValueKind::Var(name) => write!(self.writer, "{name}"),
+            bi::FieldValueKind::Variant(v) => self.print_bi_variant(v),
+            bi::FieldValueKind::Default(expr) => {
                 write!(self.writer, "default(")?;
                 self.print_bi_expr(expr)?;
                 write!(self.writer, ")")
@@ -233,11 +233,11 @@ impl<W: Write> Printer<W> {
     }
 
     fn print_bi_expr(&mut self, expr: &bi::Expr) -> fmt::Result {
-        match expr {
-            bi::Expr::Var(name) => write!(self.writer, "{name}"),
-            bi::Expr::Lit(lit) => write!(self.writer, "{lit}"),
-            bi::Expr::Variant(v) => write!(self.writer, "{}::{}", v.enum_name, v.variant),
-            bi::Expr::Binary(b) => {
+        match &expr.x {
+            bi::ExprKind::Var(name) => write!(self.writer, "{name}"),
+            bi::ExprKind::Lit(lit) => write!(self.writer, "{lit}"),
+            bi::ExprKind::Variant(v) => write!(self.writer, "{}::{}", v.enum_name, v.variant),
+            bi::ExprKind::Binary(b) => {
                 self.print_bi_expr(&b.left)?;
                 let op = match b.op {
                     bi::BinOp::Eq => " == ",

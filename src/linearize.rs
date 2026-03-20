@@ -3,10 +3,10 @@ use crate::{bi, uni};
 pub fn linearize(program: &bi::Program) -> uni::Program {
     let mut decls = Vec::new();
     for decl in &program.decls {
-        match decl {
-            bi::Decl::Struct(decl_struct) => decls.push(uni::Decl::Struct(decl_struct.clone())),
-            bi::Decl::Enum(decl_enum) => decls.push(uni::Decl::Enum(decl_enum.clone())),
-            bi::Decl::Mapping(decl_mapping) => {
+        match &decl.x {
+            bi::DeclKind::Struct(decl_struct) => decls.push(uni::Decl::Struct(decl_struct.clone())),
+            bi::DeclKind::Enum(decl_enum) => decls.push(uni::Decl::Enum(decl_enum.clone())),
+            bi::DeclKind::Mapping(decl_mapping) => {
                 let fns = MappingFunctions::build(decl_mapping);
                 decls.push(uni::Decl::Func(fns.forward));
                 decls.push(uni::Decl::Func(fns.backward));
@@ -82,16 +82,16 @@ impl MappingFunctions {
     }
 
     fn build_stmt(stmt: &bi::Stmt, dir: bi::Dir) -> uni::Stmt {
-        match stmt {
-            bi::Stmt::Assign(bi::StmtAssign { left, right }) => match dir {
+        match &stmt.x {
+            bi::StmtKind::Assign(bi::StmtAssign { left, right }) => match dir {
                 bi::Dir::Forward => Self::build_assign(right, left),
                 bi::Dir::Backward => Self::build_assign(left, right),
             },
-            bi::Stmt::Call(stmt_call) => match dir {
+            bi::StmtKind::Call(stmt_call) => match dir {
                 bi::Dir::Forward => Self::build_call(stmt_call, &stmt_call.left, &stmt_call.right, dir),
                 bi::Dir::Backward => Self::build_call(stmt_call, &stmt_call.right, &stmt_call.left, dir),
             },
-            bi::Stmt::Match(stmt_match) => Self::build_match(stmt_match, dir),
+            bi::StmtKind::Match(stmt_match) => Self::build_match(stmt_match, dir),
         }
     }
 
@@ -151,16 +151,16 @@ impl MappingFunctions {
     }
 
     fn build_pattern(value: &bi::Value) -> uni::Pattern {
-        match value {
-            bi::Value::Var(name) => uni::Pattern::Var(name.clone()),
-            bi::Value::Lit(lit) => uni::Pattern::Lit(lit.clone()),
-            bi::Value::Variant(v) => {
+        match &value.x {
+            bi::ValueKind::Var(name) => uni::Pattern::Var(name.clone()),
+            bi::ValueKind::Lit(lit) => uni::Pattern::Lit(lit.clone()),
+            bi::ValueKind::Variant(v) => {
                 uni::Pattern::Variant(uni::Variant {
                     enum_name: v.enum_name.clone(),
                     variant: v.variant.clone(),
                 })
             }
-            bi::Value::Struct(vs) => {
+            bi::ValueKind::Struct(vs) => {
                 let fields = vs.fields.iter().map(Self::build_pattern_field).collect();
                 uni::Pattern::Struct(uni::PatternStruct {
                     name: vs.name.clone(),
@@ -171,13 +171,13 @@ impl MappingFunctions {
     }
 
     fn build_pattern_field(field: &bi::ValueField) -> uni::PatternField {
-        let pattern = match &field.value {
+        let pattern = match field.value.as_ref().map(|fv| &fv.x) {
             None => uni::Pattern::Var(field.name.clone()),
-            Some(bi::FieldValue::Var(var_name)) => uni::Pattern::Var(var_name.clone()),
-            Some(bi::FieldValue::Variant(v)) => {
+            Some(bi::FieldValueKind::Var(var_name)) => uni::Pattern::Var(var_name.clone()),
+            Some(bi::FieldValueKind::Variant(v)) => {
                 uni::Pattern::Variant(uni::Variant { enum_name: v.enum_name.clone(), variant: v.variant.clone() })
             }
-            Some(bi::FieldValue::Default(_)) => uni::Pattern::Wildcard,
+            Some(bi::FieldValueKind::Default(_)) => uni::Pattern::Wildcard,
         };
         uni::PatternField {
             name: field.name.clone(),
@@ -186,16 +186,16 @@ impl MappingFunctions {
     }
 
     fn build_value(value: &bi::Value) -> uni::Expr {
-        match value {
-            bi::Value::Var(name) => uni::Expr::Var(name.clone()),
-            bi::Value::Lit(lit) => uni::Expr::Lit(lit.clone()),
-            bi::Value::Variant(v) => {
+        match &value.x {
+            bi::ValueKind::Var(name) => uni::Expr::Var(name.clone()),
+            bi::ValueKind::Lit(lit) => uni::Expr::Lit(lit.clone()),
+            bi::ValueKind::Variant(v) => {
                 uni::Expr::Variant(uni::Variant {
                     enum_name: v.enum_name.clone(),
                     variant: v.variant.clone(),
                 })
             }
-            bi::Value::Struct(vs) => {
+            bi::ValueKind::Struct(vs) => {
                 let fields = vs.fields.iter().map(Self::build_value_field).collect();
                 uni::Expr::Struct(uni::ExprStruct {
                     name: vs.name.clone(),
@@ -206,13 +206,13 @@ impl MappingFunctions {
     }
 
     fn build_value_field(field: &bi::ValueField) -> uni::ExprStructField {
-        let value = match &field.value {
+        let value = match field.value.as_ref().map(|fv| &fv.x) {
             None => uni::Expr::Var(field.name.clone()),
-            Some(bi::FieldValue::Var(var_name)) => uni::Expr::Var(var_name.clone()),
-            Some(bi::FieldValue::Variant(v)) => {
+            Some(bi::FieldValueKind::Var(var_name)) => uni::Expr::Var(var_name.clone()),
+            Some(bi::FieldValueKind::Variant(v)) => {
                 uni::Expr::Variant(uni::Variant { enum_name: v.enum_name.clone(), variant: v.variant.clone() })
             }
-            Some(bi::FieldValue::Default(expr)) => Self::build_expr(expr),
+            Some(bi::FieldValueKind::Default(expr)) => Self::build_expr(expr),
         };
         uni::ExprStructField {
             name: field.name.clone(),
@@ -221,13 +221,13 @@ impl MappingFunctions {
     }
 
     fn build_expr(expr: &bi::Expr) -> uni::Expr {
-        match expr {
-            bi::Expr::Var(name) => uni::Expr::Var(name.clone()),
-            bi::Expr::Lit(lit) => uni::Expr::Lit(lit.clone()),
-            bi::Expr::Variant(v) => {
+        match &expr.x {
+            bi::ExprKind::Var(name) => uni::Expr::Var(name.clone()),
+            bi::ExprKind::Lit(lit) => uni::Expr::Lit(lit.clone()),
+            bi::ExprKind::Variant(v) => {
                 uni::Expr::Variant(uni::Variant { enum_name: v.enum_name.clone(), variant: v.variant.clone() })
             }
-            bi::Expr::Binary(b) => uni::Expr::Binary(Box::new(uni::ExprBinary {
+            bi::ExprKind::Binary(b) => uni::Expr::Binary(Box::new(uni::ExprBinary {
                 op: match b.op {
                     bi::BinOp::Eq => uni::BinOp::Eq,
                     bi::BinOp::Ne => uni::BinOp::Ne,

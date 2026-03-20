@@ -6,18 +6,12 @@ use pest::pratt_parser::{Assoc, Op, PrattParser};
 use pest_derive::Parser;
 
 use crate::bi::{
-    self, Ctx, CtxParam, DeclEnum, DeclMapping, DeclStruct, Dir, Expr, ExprBinary, Field,
-    FieldValue, MappingParam, MatchArm, MatchCase, Program, Stmt, StmtAssign, StmtCall, StmtMatch,
-    Value, ValueField, ValueStruct, Variant,
+    self, Ctx, CtxParam, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Dir, Expr, ExprBinary,
+    ExprKind, Field, FieldValue, FieldValueKind, MappingParam, MatchArm, MatchCase, Pos,
+    Positioned, Program, Stmt, StmtAssign, StmtCall, StmtKind, StmtMatch, Value, ValueField,
+    ValueKind, ValueStruct, Variant,
 };
 use crate::types::Type;
-
-/// A line and column position in source text (1-based).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Pos {
-    pub line: usize,
-    pub col: usize,
-}
 
 /// Parse error with source location information.
 #[derive(Debug, thiserror::Error)]
@@ -84,13 +78,20 @@ impl Parser {
         Program { decls }
     }
 
-    fn parse_decl(&self, pair: Pair<'_, Rule>) -> bi::Decl {
-        match pair.as_rule() {
-            Rule::decl_enum => bi::Decl::Enum(self.parse_decl_enum(pair)),
-            Rule::decl_struct => bi::Decl::Struct(self.parse_decl_struct(pair)),
-            Rule::decl_mapping => bi::Decl::Mapping(self.parse_decl_mapping(pair)),
+    fn pos(pair: &Pair<'_, Rule>) -> Pos {
+        let (line, col) = pair.line_col();
+        Pos { line, col }
+    }
+
+    fn parse_decl(&self, pair: Pair<'_, Rule>) -> Decl {
+        let pos = Self::pos(&pair);
+        let kind = match pair.as_rule() {
+            Rule::decl_enum => DeclKind::Enum(self.parse_decl_enum(pair)),
+            Rule::decl_struct => DeclKind::Struct(self.parse_decl_struct(pair)),
+            Rule::decl_mapping => DeclKind::Mapping(self.parse_decl_mapping(pair)),
             _ => unreachable!(),
-        }
+        };
+        Positioned::new(pos, kind)
     }
 
     fn parse_decl_enum(&self, pair: Pair<'_, Rule>) -> DeclEnum {
@@ -196,12 +197,14 @@ impl Parser {
     }
 
     fn parse_stmt(&self, pair: Pair<'_, Rule>) -> Stmt {
-        match pair.as_rule() {
-            Rule::stmt_assign => Stmt::Assign(self.parse_stmt_assign(pair)),
-            Rule::stmt_call => Stmt::Call(self.parse_stmt_call(pair)),
-            Rule::stmt_match => Stmt::Match(self.parse_stmt_match(pair)),
+        let pos = Self::pos(&pair);
+        let kind = match pair.as_rule() {
+            Rule::stmt_assign => StmtKind::Assign(self.parse_stmt_assign(pair)),
+            Rule::stmt_call => StmtKind::Call(self.parse_stmt_call(pair)),
+            Rule::stmt_match => StmtKind::Match(self.parse_stmt_match(pair)),
             _ => unreachable!(),
-        }
+        };
+        Positioned::new(pos, kind)
     }
 
     fn parse_stmt_assign(&self, pair: Pair<'_, Rule>) -> StmtAssign {
@@ -244,14 +247,10 @@ impl Parser {
 
     fn parse_stmt_match(&self, pair: Pair<'_, Rule>) -> StmtMatch {
         let mut inner = pair.into_inner();
-        let left_name = inner.next().unwrap().as_str().to_string();
-        let right_name = inner.next().unwrap().as_str().to_string();
+        let left = Self::parse_var(&inner.next().unwrap());
+        let right = Self::parse_var(&inner.next().unwrap());
         let cases = inner.map(|p| self.parse_match_case(p)).collect();
-        StmtMatch {
-            left: Value::Var(left_name),
-            right: Value::Var(right_name),
-            cases,
-        }
+        StmtMatch { left, right, cases }
     }
 
     fn parse_match_case(&self, pair: Pair<'_, Rule>) -> MatchCase {
@@ -272,13 +271,15 @@ impl Parser {
 
     fn parse_value(&self, pair: Pair<'_, Rule>) -> Value {
         let inner = pair.into_inner().next().unwrap();
-        match inner.as_rule() {
-            Rule::value_var => Value::Var(inner.as_str().to_string()),
-            Rule::value_lit => Value::Lit(inner.as_str().to_string()),
-            Rule::value_variant => Value::Variant(self.parse_variant(inner)),
-            Rule::value_struct => Value::Struct(self.parse_value_struct(inner)),
+        let pos = Self::pos(&inner);
+        let kind = match inner.as_rule() {
+            Rule::value_var => ValueKind::Var(inner.as_str().to_string()),
+            Rule::value_lit => ValueKind::Lit(inner.as_str().to_string()),
+            Rule::value_variant => ValueKind::Variant(self.parse_variant(inner)),
+            Rule::value_struct => ValueKind::Struct(self.parse_value_struct(inner)),
             _ => unreachable!(),
-        }
+        };
+        Positioned::new(pos, kind)
     }
 
     fn parse_value_struct(&self, pair: Pair<'_, Rule>) -> ValueStruct {
@@ -298,15 +299,22 @@ impl Parser {
 
     fn parse_field_value(&self, pair: Pair<'_, Rule>) -> FieldValue {
         let inner = pair.into_inner().next().unwrap();
-        match inner.as_rule() {
-            Rule::field_value_var => FieldValue::Var(inner.as_str().to_string()),
-            Rule::field_value_variant => FieldValue::Variant(self.parse_variant(inner)),
+        let pos = Self::pos(&inner);
+        let kind = match inner.as_rule() {
+            Rule::field_value_var => FieldValueKind::Var(inner.as_str().to_string()),
+            Rule::field_value_variant => FieldValueKind::Variant(self.parse_variant(inner)),
             Rule::field_value_default => {
                 let expr = self.parse_expr(inner.into_inner().next().unwrap().into_inner());
-                FieldValue::Default(expr)
+                FieldValueKind::Default(expr)
             }
             _ => unreachable!(),
-        }
+        };
+        Positioned::new(pos, kind)
+    }
+
+    fn parse_var(pair: &Pair<'_, Rule>) -> Value {
+        let pos = Self::pos(pair);
+        Positioned::new(pos, ValueKind::Var(pair.as_str().to_string()))
     }
 
     fn parse_variant(&self, pair: Pair<'_, Rule>) -> Variant {
@@ -319,13 +327,18 @@ impl Parser {
 
     fn parse_expr(&self, pairs: Pairs<'_, Rule>) -> Expr {
         self.pratt
-            .map_primary(|primary| match primary.as_rule() {
-                Rule::expr_var => Expr::Var(primary.as_str().to_string()),
-                Rule::expr_lit => Expr::Lit(primary.as_str().to_string()),
-                Rule::expr_variant => Expr::Variant(self.parse_variant(primary)),
-                _ => unreachable!(),
+            .map_primary(|primary| {
+                let pos = Self::pos(&primary);
+                let kind = match primary.as_rule() {
+                    Rule::expr_var => ExprKind::Var(primary.as_str().to_string()),
+                    Rule::expr_lit => ExprKind::Lit(primary.as_str().to_string()),
+                    Rule::expr_variant => ExprKind::Variant(self.parse_variant(primary)),
+                    _ => unreachable!(),
+                };
+                Positioned::new(pos, kind)
             })
             .map_infix(|left, op, right| {
+                let pos = left.pos;
                 let op = match op.as_rule() {
                     Rule::op_eq => bi::BinOp::Eq,
                     Rule::op_ne => bi::BinOp::Ne,
@@ -333,7 +346,7 @@ impl Parser {
                     Rule::op_and => bi::BinOp::And,
                     _ => unreachable!(),
                 };
-                Expr::Binary(Box::new(ExprBinary { op, left, right }))
+                Positioned::new(pos, ExprKind::Binary(Box::new(ExprBinary { op, left, right })))
             })
             .parse(pairs)
     }

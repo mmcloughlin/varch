@@ -56,10 +56,10 @@ impl<W: Write> Generator<W> {
 
         for decl in &program.decls {
             writeln!(self.writer)?;
-            match decl {
-                bi::Decl::Struct(s) => self.gen_struct(s)?,
-                bi::Decl::Enum(e) => self.gen_enum(e)?,
-                bi::Decl::Mapping(m) => self.gen_mapping(m)?,
+            match &decl.x {
+                bi::DeclKind::Struct(s) => self.gen_struct(s)?,
+                bi::DeclKind::Enum(e) => self.gen_enum(e)?,
+                bi::DeclKind::Mapping(m) => self.gen_mapping(m)?,
             }
         }
 

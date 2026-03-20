@@ -4,9 +4,39 @@ use serde::{Deserialize, Serialize};
 
 pub use crate::types::{DeclEnum, DeclStruct, Field, Type};
 
+/// A line and column position in source text (1-based).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Pos {
+    pub line: usize,
+    pub col: usize,
+}
+
+/// A node annotated with its source position.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Positioned<T> {
+    #[serde(skip)]
+    pub pos: Pos,
+    #[serde(flatten)]
+    pub x: T,
+}
+
+impl<T> Positioned<T> {
+    pub fn new(pos: Pos, x: T) -> Self {
+        Self { pos, x }
+    }
+}
+
+impl<T: PartialEq> PartialEq for Positioned<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.x == other.x
+    }
+}
+
+pub type Decl = Positioned<DeclKind>;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Decl {
+pub enum DeclKind {
     Struct(DeclStruct),
     Enum(DeclEnum),
     Mapping(DeclMapping),
@@ -35,9 +65,11 @@ pub struct DeclMapping {
     pub body: Vec<Stmt>,
 }
 
+pub type Stmt = Positioned<StmtKind>;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Stmt {
+pub enum StmtKind {
     Assign(StmtAssign),
     Call(StmtCall),
     Match(StmtMatch),
@@ -97,9 +129,11 @@ pub struct Variant {
     pub variant: String,
 }
 
+pub type Expr = Positioned<ExprKind>;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum Expr {
+pub enum ExprKind {
     Var(String),
     Lit(String),
     Variant(Variant),
@@ -122,9 +156,11 @@ pub struct ExprBinary {
     pub right: Expr,
 }
 
+pub type Value = Positioned<ValueKind>;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum Value {
+pub enum ValueKind {
     Var(String),
     Lit(String),
     Variant(Variant),
@@ -143,9 +179,11 @@ pub struct ValueField {
     pub value: Option<FieldValue>,
 }
 
+pub type FieldValue = Positioned<FieldValueKind>;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum FieldValue {
+pub enum FieldValueKind {
     /// Variable reference: `field: var_name`
     Var(String),
     /// Enum variant: `field: EnumName::Variant`
