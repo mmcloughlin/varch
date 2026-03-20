@@ -75,7 +75,7 @@ fn encdec_extend_size_back(option: bits(3), rd: bits(5), rn: bits(5)) -> ExtendS
     return ext_size;
 }
 
-struct SubExt {
+struct SubAddsubExt {
     rd: Reg,
     rn: Reg,
     rm: Reg,
@@ -83,7 +83,7 @@ struct SubExt {
     amount: bits(3),
 }
 
-struct EncSubExt {
+struct EncSubAddsubExt {
     rm: bits(5),
     option: bits(3),
     imm3: bits(3),
@@ -91,24 +91,24 @@ struct EncSubExt {
     rd: bits(5),
 }
 
-fn encdec_sub_ext_fwd(asm: SubExt) -> EncSubExt {
-    let SubExt { rd: rd, rn: rn, rm: rm, extend: extend, amount: amount } = asm;
+fn encdec_sub_addsub_ext_64_fwd(asm: SubAddsubExt) -> EncSubAddsubExt {
+    let SubAddsubExt { rd: rd, rn: rn, rm: rm, extend: extend, amount: amount } = asm;
     let rd_enc = encdec_reg_fwd(rd);
     let rn_enc = encdec_reg_fwd(rn);
     let Reg { size: rm_size, index: rm_index } = rm;
     let rm_enc = encdec_reg_index_fwd(rm_index);
     let option = encdec_extend_size_fwd(ExtendSize { extend: extend, size: rm_size });
-    let enc = EncSubExt { rm: rm_enc, option: option, imm3: amount, rn: rn_enc, rd: rd_enc };
+    let enc = EncSubAddsubExt { rm: rm_enc, option: option, imm3: amount, rn: rn_enc, rd: rd_enc };
     return enc;
 }
 
-fn encdec_sub_ext_back(enc: EncSubExt) -> SubExt {
-    let EncSubExt { rm: rm_enc, option: option, imm3: amount, rn: rn_enc, rd: rd_enc } = enc;
+fn encdec_sub_addsub_ext_64_back(enc: EncSubAddsubExt) -> SubAddsubExt {
+    let EncSubAddsubExt { rm: rm_enc, option: option, imm3: amount, rn: rn_enc, rd: rd_enc } = enc;
     let ExtendSize { extend: extend, size: rm_size } = encdec_extend_size_back(option, rd_enc, rn_enc);
     let rm_index = encdec_reg_index_back(rm_enc);
     let rm = Reg { size: rm_size, index: rm_index };
     let rn = encdec_reg_back(rn_enc, Size::X);
     let rd = encdec_reg_back(rd_enc, Size::X);
-    let asm = SubExt { rd: rd, rn: rn, rm: rm, extend: extend, amount: amount };
+    let asm = SubAddsubExt { rd: rd, rn: rn, rm: rm, extend: extend, amount: amount };
     return asm;
 }

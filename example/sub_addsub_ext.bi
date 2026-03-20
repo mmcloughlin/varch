@@ -51,7 +51,7 @@ mapping encdec_extend_size (ext_size: ExtendSize) <-> (option: bits(3))
     }
 }
 
-struct SubExt {
+struct SubAddsubExt {
     rd: Reg,
     rn: Reg,
     rm: Reg,
@@ -59,7 +59,7 @@ struct SubExt {
     amount: bits(3),
 }
 
-struct EncSubExt {
+struct EncSubAddsubExt {
     rm: bits(5),
     option: bits(3),
     imm3: bits(3),
@@ -67,12 +67,12 @@ struct EncSubExt {
     rd: bits(5),
 }
 
-mapping encdec_sub_ext (asm: SubExt) <-> (enc: EncSubExt) {
-    asm <-> SubExt { rd, rn, rm, extend, amount };
+mapping encdec_sub_addsub_ext_64 (asm: SubAddsubExt) <-> (enc: EncSubAddsubExt) {
+    asm <-> SubAddsubExt { rd, rn, rm, extend, amount };
     rd <-> encdec_reg(back size: Size::X) <-> rd_enc;
     rn <-> encdec_reg(back size: Size::X) <-> rn_enc;
     rm <-> Reg { size: rm_size, index: rm_index };
     rm_index <-> encdec_reg_index() <-> rm_enc;
     ExtendSize { extend, size: rm_size } <-> encdec_extend_size(back rd: rd_enc, back rn: rn_enc) <-> option;
-    EncSubExt { rm: rm_enc, option, imm3: amount, rn: rn_enc, rd: rd_enc } <-> enc;
+    EncSubAddsubExt { rm: rm_enc, option, imm3: amount, rn: rn_enc, rd: rd_enc } <-> enc;
 }

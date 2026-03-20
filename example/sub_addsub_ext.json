@@ -615,7 +615,7 @@
     },
     {
       "kind": "struct",
-      "name": "SubExt",
+      "name": "SubAddsubExt",
       "fields": [
         {
           "name": "rd",
@@ -656,7 +656,7 @@
     },
     {
       "kind": "struct",
-      "name": "EncSubExt",
+      "name": "EncSubAddsubExt",
       "fields": [
         {
           "name": "rm",
@@ -697,19 +697,19 @@
     },
     {
       "kind": "mapping",
-      "name": "encdec_sub_ext",
+      "name": "encdec_sub_addsub_ext_64",
       "left": {
         "name": "asm",
         "ty": {
           "kind": "named",
-          "value": "SubExt"
+          "value": "SubAddsubExt"
         }
       },
       "right": {
         "name": "enc",
         "ty": {
           "kind": "named",
-          "value": "EncSubExt"
+          "value": "EncSubAddsubExt"
         }
       },
       "context": [],
@@ -723,7 +723,7 @@
           "right": {
             "kind": "struct",
             "value": {
-              "name": "SubExt",
+              "name": "SubAddsubExt",
               "fields": [
                 {
                   "name": "rd",
@@ -899,7 +899,7 @@
           "left": {
             "kind": "struct",
             "value": {
-              "name": "EncSubExt",
+              "name": "EncSubAddsubExt",
               "fields": [
                 {
                   "name": "rm",
