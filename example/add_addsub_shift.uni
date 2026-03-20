@@ -1,0 +1,79 @@
+enum Size {
+    W,
+    X,
+}
+
+struct Reg {
+    size: Size,
+    index: bits(5),
+}
+
+enum ShiftType {
+    LSL,
+    LSR,
+    ASR,
+}
+
+fn encdec_reg_fwd(reg: Reg) -> bits(5) {
+    let Reg { index: r, size: _ } = reg;
+    return r;
+}
+
+fn encdec_reg_back(r: bits(5), size: Size) -> Reg {
+    let reg = Reg { index: r, size: size };
+    return reg;
+}
+
+fn encdec_shift_type_fwd(shift_type: ShiftType) -> bits(2) {
+    let shift = match shift_type {
+        ShiftType::LSL => 0b00,
+        ShiftType::LSR => 0b01,
+        ShiftType::ASR => 0b10,
+    };
+    return shift;
+}
+
+fn encdec_shift_type_back(shift: bits(2)) -> ShiftType {
+    let shift_type = match shift {
+        0b00 => ShiftType::LSL,
+        0b01 => ShiftType::LSR,
+        0b10 => ShiftType::ASR,
+    };
+    return shift_type;
+}
+
+struct AddAddsubShift {
+    rd: Reg,
+    rn: Reg,
+    rm: Reg,
+    shift_type: ShiftType,
+    amount: bits(6),
+}
+
+struct EncAddAddsubShift {
+    shift: bits(2),
+    rm: bits(5),
+    imm6: bits(6),
+    rn: bits(5),
+    rd: bits(5),
+}
+
+fn encdec_add_addsub_shift_64_fwd(asm: AddAddsubShift) -> EncAddAddsubShift {
+    let AddAddsubShift { rd: rd, rn: rn, rm: rm, shift_type: shift_type, amount: amount } = asm;
+    let rd_enc = encdec_reg_fwd(rd);
+    let rn_enc = encdec_reg_fwd(rn);
+    let rm_enc = encdec_reg_fwd(rm);
+    let shift = encdec_shift_type_fwd(shift_type);
+    let enc = EncAddAddsubShift { shift: shift, rm: rm_enc, imm6: amount, rn: rn_enc, rd: rd_enc };
+    return enc;
+}
+
+fn encdec_add_addsub_shift_64_back(enc: EncAddAddsubShift) -> AddAddsubShift {
+    let EncAddAddsubShift { shift: shift, rm: rm_enc, imm6: amount, rn: rn_enc, rd: rd_enc } = enc;
+    let shift_type = encdec_shift_type_back(shift);
+    let rm = encdec_reg_back(rm_enc, Size::X);
+    let rn = encdec_reg_back(rn_enc, Size::X);
+    let rd = encdec_reg_back(rd_enc, Size::X);
+    let asm = AddAddsubShift { rd: rd, rn: rn, rm: rm, shift_type: shift_type, amount: amount };
+    return asm;
+}
