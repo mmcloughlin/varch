@@ -1,0 +1,70 @@
+# CLAUDE.md
+
+## BiDSL
+
+A compiler for a bidirectional DSL that describes encode/decode mappings between IR representations and binary encodings of AArch64 instructions. The compiler generates verified Rust code targeting Verus.
+
+## Build, Test, and Verify
+
+```bash
+# Lint (must pass clean)
+cargo clippy --tests
+
+# Run all tests
+cargo test
+
+# Generate Verus code
+cargo run -- --input <file>.bi --output <file>.rs
+
+# Format generated Verus code
+verusfmt <file>.rs
+
+# Verify
+verus <file>.rs --crate-type lib
+```
+
+After any source code change: run clippy, regenerate outputs, run verusfmt, and verify with Verus.
+
+## Pipeline
+
+```
+.bi source → parse → bi::Program → linearize → uni::Program → generate → .rs (Verus)
+                          ↓                         ↓
+                      print (.bi)               print (.uni)
+                      json (.json)
+```
+
+- **bi::Program**: Bidirectional AST
+- **uni::Program**: Unidirectional AST (forward/backward function pairs)
+- **Linearization**: Each `mapping` becomes two functions; backward reverses statement order and swaps left/right
+- **Code generation**: Produces spec functions, exec functions, and round-trip proof lemma stubs
+
+## Design Patterns
+
+### AST
+
+- **`Positioned<T>`** wraps AST nodes with positional information, which is ignored in equality checks and serialization.
+- **`Kind` suffix convention**: Enum AST types use `ExprKind`, `StmtKind`, `ValueKind` etc. Type aliases `type Expr = Positioned<ExprKind>` provide the clean names.
+- **JSON serialization**: using `serde`
+- **Shared types**: `types.rs` holds `DeclStruct`, `DeclEnum`, `Field`, and `Type`, which are shared between `bi` and `uni` modules via `pub use` re-exports.
+
+### Parsing
+
+- **Pest**: uses Pest parser-generator with a PEG grammar in `src/bidsl.pest`. Key rule modifiers: `@{}` atomic, `_{}` silent. Infix operators are silent rules so PrattParser handles them.
+- **PrattParser**: Expression precedence handled by pest's `PrattParser` stored in the `Parser` struct (not rebuilt per expression).
+
+## Tests
+
+Parsing:
+
+- Integration test `tests/parse.rs`
+- Test cases in `tests/cases/*.bi` and `*.bi.json`
+- Tests parsing to expected AST and print/parse roundtrip
+
+## CLI
+
+```bash
+cargo run -- --input <path> --output <path>
+```
+
+Formats inferred from extension: `.bi` (DSL source), `.json` (AST), `.uni` (linearized), `.rs` (Verus code).
