@@ -1,0 +1,130 @@
+{
+  "decls": [
+    {
+      "kind": "mapping",
+      "name": "guarded",
+      "left": {
+        "name": "a",
+        "ty": {
+          "kind": "bits",
+          "value": 3
+        }
+      },
+      "right": {
+        "name": "b",
+        "ty": {
+          "kind": "bits",
+          "value": 3
+        }
+      },
+      "context": [
+        {
+          "dir": {
+            "kind": "backward"
+          },
+          "name": "x",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        },
+        {
+          "dir": {
+            "kind": "backward"
+          },
+          "name": "y",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "match",
+          "left": {
+            "kind": "var",
+            "value": "a"
+          },
+          "right": {
+            "kind": "var",
+            "value": "b"
+          },
+          "cases": [
+            {
+              "left": {
+                "value": {
+                  "kind": "lit",
+                  "value": "0b001"
+                },
+                "guard": null
+              },
+              "right": {
+                "value": {
+                  "kind": "lit",
+                  "value": "0b010"
+                },
+                "guard": {
+                  "kind": "binary",
+                  "value": {
+                    "op": {
+                      "kind": "or"
+                    },
+                    "left": {
+                      "kind": "binary",
+                      "value": {
+                        "op": {
+                          "kind": "eq"
+                        },
+                        "left": {
+                          "kind": "var",
+                          "value": "x"
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": "0b11111"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "binary",
+                      "value": {
+                        "op": {
+                          "kind": "eq"
+                        },
+                        "left": {
+                          "kind": "var",
+                          "value": "y"
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": "0b11111"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "left": {
+                "value": {
+                  "kind": "lit",
+                  "value": "0b001"
+                },
+                "guard": null
+              },
+              "right": {
+                "value": {
+                  "kind": "lit",
+                  "value": "0b011"
+                },
+                "guard": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "decls": [
+    {
+      "kind": "enum",
+      "name": "Color",
+      "variants": [
+        "Red",
+        "Green",
+        "Blue"
+      ]
+    }
+  ]
+}

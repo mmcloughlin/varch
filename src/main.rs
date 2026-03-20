@@ -16,8 +16,8 @@ fn main() {
     let args = Args::parse();
 
     let input_text = std::fs::read_to_string(&args.input).unwrap();
-    let program: bidsl::bi::Program = match args.input.extension() {
-        Some(ext) if ext == "json" => serde_json::from_str(&input_text).unwrap(),
+    let program = match args.input.extension() {
+        Some(ext) if ext == "json" => bidsl::bi::Program::from_json(&input_text).unwrap(),
         _ => bidsl::parse::Parser::new().parse(&input_text).unwrap(),
     };
 
@@ -37,6 +37,7 @@ fn main() {
                 .unwrap();
             src
         }
+        Some(ext) if ext == "json" => program.to_json().unwrap(),
         Some(ext) if ext == "rs" => {
             let mut src = String::new();
             bidsl::generate::Generator::new(&mut src)

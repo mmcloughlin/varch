@@ -1,0 +1,45 @@
+{
+  "decls": [
+    {
+      "kind": "mapping",
+      "name": "both",
+      "left": {
+        "name": "a",
+        "ty": {
+          "kind": "bits",
+          "value": 8
+        }
+      },
+      "right": {
+        "name": "b",
+        "ty": {
+          "kind": "bits",
+          "value": 8
+        }
+      },
+      "context": [
+        {
+          "dir": null,
+          "name": "x",
+          "ty": {
+            "kind": "bits",
+            "value": 8
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "assign",
+          "left": {
+            "kind": "var",
+            "value": "a"
+          },
+          "right": {
+            "kind": "var",
+            "value": "b"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -58,7 +58,8 @@ guard = { "if" ~ expr }
 
 // Values (used in statement positions)
 
-value = { value_struct | value_lit | value_var }
+value = { value_struct | value_variant | value_lit | value_var }
+value_variant = { ident ~ "::" ~ ident }
 value_var = @{ ident }
 value_lit = @{ lit }
 value_struct = { ident ~ "{" ~ value_field_list ~ "}" }

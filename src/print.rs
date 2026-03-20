@@ -198,6 +198,7 @@ impl<W: Write> Printer<W> {
         match value {
             bi::Value::Var(name) => write!(self.writer, "{name}"),
             bi::Value::Lit(lit) => write!(self.writer, "{lit}"),
+            bi::Value::Variant(v) => self.print_bi_variant(v),
             bi::Value::Struct(s) => {
                 write!(self.writer, "{} {{ ", s.name)?;
                 for (i, field) in s.fields.iter().enumerate() {
@@ -215,12 +216,14 @@ impl<W: Write> Printer<W> {
         }
     }
 
+    fn print_bi_variant(&mut self, v: &bi::Variant) -> fmt::Result {
+        write!(self.writer, "{}::{}", v.enum_name, v.variant)
+    }
+
     fn print_bi_field_value(&mut self, fv: &bi::FieldValue) -> fmt::Result {
         match fv {
             bi::FieldValue::Var(name) => write!(self.writer, "{name}"),
-            bi::FieldValue::Variant(v) => {
-                write!(self.writer, "{}::{}", v.enum_name, v.variant)
-            }
+            bi::FieldValue::Variant(v) => self.print_bi_variant(v),
             bi::FieldValue::Default(expr) => {
                 write!(self.writer, "default(")?;
                 self.print_bi_expr(expr)?;

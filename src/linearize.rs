@@ -154,6 +154,12 @@ impl MappingFunctions {
         match value {
             bi::Value::Var(name) => uni::Pattern::Var(name.clone()),
             bi::Value::Lit(lit) => uni::Pattern::Lit(lit.clone()),
+            bi::Value::Variant(v) => {
+                uni::Pattern::Variant(uni::Variant {
+                    enum_name: v.enum_name.clone(),
+                    variant: v.variant.clone(),
+                })
+            }
             bi::Value::Struct(vs) => {
                 let fields = vs.fields.iter().map(Self::build_pattern_field).collect();
                 uni::Pattern::Struct(uni::PatternStruct {
@@ -183,6 +189,12 @@ impl MappingFunctions {
         match value {
             bi::Value::Var(name) => uni::Expr::Var(name.clone()),
             bi::Value::Lit(lit) => uni::Expr::Lit(lit.clone()),
+            bi::Value::Variant(v) => {
+                uni::Expr::Variant(uni::Variant {
+                    enum_name: v.enum_name.clone(),
+                    variant: v.variant.clone(),
+                })
+            }
             bi::Value::Struct(vs) => {
                 let fields = vs.fields.iter().map(Self::build_value_field).collect();
                 uni::Expr::Struct(uni::ExprStruct {

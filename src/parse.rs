@@ -242,6 +242,7 @@ impl Parser {
         match inner.as_rule() {
             Rule::value_var => Value::Var(inner.as_str().to_string()),
             Rule::value_lit => Value::Lit(inner.as_str().to_string()),
+            Rule::value_variant => Value::Variant(self.parse_variant(inner)),
             Rule::value_struct => Value::Struct(self.parse_value_struct(inner)),
             _ => unreachable!(),
         }
