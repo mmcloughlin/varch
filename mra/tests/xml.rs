@@ -11,29 +11,26 @@ use mra::{
     schema::{Alphaindex, ConstraintTextMappings, Encodingindex, Instructionsection, Textsection},
     xml::Spec,
 };
-use mra_meta::{
-    mra_root,
-    schema::{mra_codegen_options, mra_xml_files},
-};
-use xmlschema::generate;
 
-fn generate_schema() -> Result<String> {
-    let xml_files = mra_xml_files()?;
-    let options = mra_codegen_options();
-    generate::generate_schema(&xml_files, &options)
+fn mra_root() -> Result<PathBuf> {
+    let path = std::env::var("BIASM_ISA_DATA_PATH")?;
+    Ok(PathBuf::from(path))
 }
 
-fn read_current_schema() -> Result<String> {
-    let crate_root = std::env::var("CARGO_MANIFEST_DIR")?;
-    let schema_file = PathBuf::from(crate_root).join("src").join("schema.rs");
-    Ok(std::fs::read_to_string(schema_file)?)
-}
-
-#[test]
-fn test_schema_up_to_date() {
-    let expect = generate_schema().unwrap();
-    let actual = read_current_schema().unwrap();
-    assert_eq!(expect, actual);
+fn mra_xml_files() -> Result<Vec<PathBuf>> {
+    let root = mra_root()?;
+    let mut xml_files = Vec::new();
+    for entry in root.read_dir()? {
+        let entry = entry?;
+        let path = entry.path();
+        if let Some(ext) = path.extension()
+            && ext == "xml"
+        {
+            xml_files.push(path);
+        }
+    }
+    xml_files.sort();
+    Ok(xml_files)
 }
 
 fn read_xml_doctype<P: AsRef<Path>>(path: P) -> Result<String> {

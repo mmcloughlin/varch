@@ -267,19 +267,8 @@ name = "mra"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "mra-meta",
  "quick-xml",
  "serde",
- "xmlschema",
-]
-
-[[package]]
-name = "mra-meta"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "env_logger",
- "xmlschema",
 ]
 
 [[package]]
