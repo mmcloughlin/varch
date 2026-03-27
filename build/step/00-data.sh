@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 
-set -exuo pipefail
+set -euo pipefail
 
 # Setup.
 script_directory=$(cd $(dirname ${BASH_SOURCE[0]}) && pwd)
-lib_directory="${script_directory}/../lib"
-
-source "${lib_directory}/config.sh"
+source "${script_directory}/../lib/config.sh"
+cd "${script_directory}/../.."
 
 # Workspace setup.
 rm -rf "${BIASM_DATA_DIR}"
