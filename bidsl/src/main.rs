@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use anyhow::{bail, Context, Result};
 use clap::Parser;
 
 #[derive(Parser)]
@@ -12,13 +13,14 @@ struct Args {
     output: PathBuf,
 }
 
-fn main() {
+fn main() -> Result<()> {
     let args = Args::parse();
 
-    let input_text = std::fs::read_to_string(&args.input).unwrap();
+    let input_text =
+        std::fs::read_to_string(&args.input).context("failed to read input file")?;
     let program = match args.input.extension() {
-        Some(ext) if ext == "json" => bidsl::bi::Program::from_json(&input_text).unwrap(),
-        _ => bidsl::parse::Parser::new().parse(&input_text).unwrap(),
+        Some(ext) if ext == "json" => bidsl::bi::Program::from_json(&input_text)?,
+        _ => bidsl::parse::Parser::new().parse(&input_text)?,
     };
 
     let output = match args.output.extension() {
@@ -37,7 +39,7 @@ fn main() {
                 .unwrap();
             src
         }
-        Some(ext) if ext == "json" => program.to_json().unwrap(),
+        Some(ext) if ext == "json" => program.to_json()?,
         Some(ext) if ext == "rs" => {
             let mut src = String::new();
             bidsl::generate::Generator::new(&mut src)
@@ -45,11 +47,10 @@ fn main() {
                 .unwrap();
             src
         }
-        _ => {
-            eprintln!("Unknown output extension: {}", args.output.display());
-            std::process::exit(1);
-        }
+        _ => bail!("unknown output extension: {}", args.output.display()),
     };
 
-    std::fs::write(args.output, output).unwrap();
+    std::fs::write(&args.output, output).context("failed to write output file")?;
+
+    Ok(())
 }
