@@ -8,6 +8,10 @@ function end_group() {
     echo "::endgroup::"
 }
 
+function log_error() {
+    echo "::error::${1}"
+}
+
 function make_clean_directory() {
     local path="${1}"
 
