@@ -1,0 +1,144 @@
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    str,
+};
+
+use anyhow::{bail, Result};
+use quick_xml::{de::from_str, events::Event, Reader};
+
+use mra::{
+    schema::{Alphaindex, ConstraintTextMappings, Encodingindex, Instructionsection, Textsection},
+    xml::Spec,
+};
+use mra_meta::{
+    mra_root,
+    schema::{mra_codegen_options, mra_xml_files},
+};
+use xmlschema::generate;
+
+fn generate_schema() -> Result<String> {
+    let xml_files = mra_xml_files()?;
+    let options = mra_codegen_options();
+    generate::generate_schema(&xml_files, &options)
+}
+
+fn read_current_schema() -> Result<String> {
+    let crate_root = std::env::var("CARGO_MANIFEST_DIR")?;
+    let schema_file = PathBuf::from(crate_root).join("src").join("schema.rs");
+    Ok(std::fs::read_to_string(schema_file)?)
+}
+
+#[test]
+fn test_schema_up_to_date() {
+    let expect = generate_schema().unwrap();
+    let actual = read_current_schema().unwrap();
+    assert_eq!(expect, actual);
+}
+
+fn read_xml_doctype<P: AsRef<Path>>(path: P) -> Result<String> {
+    let mut reader = Reader::from_file(path)?;
+    let mut buf = Vec::new();
+    loop {
+        let event = reader.read_event_into(&mut buf)?;
+        match event {
+            Event::DocType(text) => return Ok(str::from_utf8(&text)?.to_string()),
+            Event::Eof => bail!("no DOCTYPE found"),
+            _ => {}
+        }
+    }
+}
+
+fn doctype_name(doctype: &str) -> Option<&str> {
+    doctype.split_whitespace().next()
+}
+
+#[test]
+fn test_parse_all_xml() {
+    let xml_files = mra_xml_files().unwrap();
+    assert!(!xml_files.is_empty());
+    for xml_file in xml_files {
+        println!("parsing: {:?}", xml_file.file_name().unwrap());
+
+        // Read input XML.
+        let input = std::fs::read_to_string(&xml_file).unwrap();
+
+        // Determine doctype, and therefore the type to deserialize into.
+        let doctype = read_xml_doctype(&xml_file).unwrap();
+        let doctype_name = doctype_name(&doctype).unwrap();
+
+        // Parse
+        match doctype_name {
+            "instructionsection" => {
+                let _: Instructionsection = from_str(&input).unwrap();
+            }
+            "constraint_text_mappings" => {
+                let _: ConstraintTextMappings = from_str(&input).unwrap();
+            }
+            "encodingindex" => {
+                let _: Encodingindex = from_str(&input).unwrap();
+            }
+            "alphaindex" => {
+                let _: Alphaindex = from_str(&input).unwrap();
+            }
+            "textsection" => {
+                let _: Textsection = from_str(&input).unwrap();
+            }
+            _ => panic!("unhandled DOCTYPE: {doctype_name}"),
+        }
+    }
+}
+
+#[test]
+fn test_parses_all_instruction_sections() {
+    // Expected doctype for instruction sections for iforms.
+    //
+    // Note that the full doctype is needed, because we also see shared
+    // pseudocode with doctype name "instructionsection":
+    //
+    //  <!DOCTYPE instructionsection PUBLIC "-//ARM//DTD instructionsection //EN" "sharedps.dtd">
+    //
+    // The "textsection" type shares the "iform-p.dtd" DTD file.
+    //
+    //  <!DOCTYPE textsection PUBLIC "-//ARM//DTD textsection //EN" "iform-p.dtd">
+    const INSTRUCTION_SECTION_IFORM_DOCTYPE: &str =
+        "instructionsection  PUBLIC '-//ARM//DTD instructionsection //EN'  'iform-p.dtd'";
+
+    // Parse using Spec API.
+    let root = mra_root().unwrap();
+    let spec = Spec::new(root);
+    let instruction_sections = spec.iform_instruction_sections().unwrap();
+
+    // Count files by doctype.
+    let xml_files = mra_xml_files().unwrap();
+    let mut doctype_count = HashMap::<String, usize>::new();
+    for xml_file in xml_files {
+        let doctype = read_xml_doctype(&xml_file).unwrap();
+        let count = doctype_count.entry(doctype).or_default();
+        *count += 1;
+    }
+
+    println!("doctype_count: {doctype_count:?}");
+
+    // Expect that we should have parsed all files with the expected doctype.
+    assert_eq!(
+        instruction_sections.len(),
+        doctype_count[INSTRUCTION_SECTION_IFORM_DOCTYPE]
+    );
+}
+
+#[test]
+fn test_shared_pseudocode() {
+    // Read shared pseudocode.
+    let root = mra_root().unwrap();
+    let spec = Spec::new(root);
+    let shared_pseudocode = spec.shared_pseudocode().unwrap();
+
+    // Confirm it contains pseudocode sections.
+    assert_eq!(shared_pseudocode.ty, "pseudocode");
+    assert!(!shared_pseudocode.ps_section.is_empty());
+    for ps_section in &shared_pseudocode.ps_section {
+        assert!(ps_section.howmany > 0);
+        assert!(ps_section.howmany == ps_section.ps.len().try_into().unwrap());
+    }
+}

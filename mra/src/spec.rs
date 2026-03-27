@@ -1,0 +1,876 @@
+use std::{iter::zip, str::FromStr};
+
+use anyhow::{bail, Context, Result};
+
+use crate::{schema, xml};
+
+#[derive(Debug, Clone)]
+pub struct Spec {
+    pub encodings: Encodings,
+    pub inst_class_sects: Vec<InstClassSect>,
+    pub inst_form_sects: Vec<InstFormSect>,
+}
+
+impl Spec {
+    pub fn from_xml(x: &xml::Spec) -> Result<Self> {
+        let encoding_index = x.encoding_index()?;
+        let iform_instruction_sections = x.iform_instruction_sections()?;
+        Ok(Self {
+            encodings: (&encoding_index).try_into()?,
+            inst_class_sects: encoding_index
+                .iclass_sect()
+                .into_iter()
+                .map(|s| s.try_into())
+                .collect::<Result<_>>()?,
+            inst_form_sects: iform_instruction_sections
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Node {
+    pub header: String,
+    pub decode: Decode,
+    pub encodings: Encodings,
+}
+
+impl TryFrom<&schema::Node> for Node {
+    type Error = anyhow::Error;
+
+    fn try_from(node: &schema::Node) -> Result<Self> {
+        Ok(Self {
+            header: node.header.char_data.clone(),
+            decode: (&node.decode).try_into()?,
+            encodings: node.try_into()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Decode {
+    pub matches: Vec<Match>,
+}
+
+impl Decode {
+    pub fn is_unconditional(&self) -> bool {
+        self.matches.iter().all(|m| m.pattern == Pattern::Any)
+    }
+}
+
+impl TryFrom<&schema::Decode> for Decode {
+    type Error = anyhow::Error;
+
+    fn try_from(decode: &schema::Decode) -> Result<Self> {
+        Ok(Self {
+            matches: decode
+                .bit_field
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Match {
+    pub field: String,
+    pub pattern: Pattern,
+}
+
+impl TryFrom<&schema::BitField> for Match {
+    type Error = anyhow::Error;
+
+    fn try_from(bit_field: &schema::BitField) -> Result<Self> {
+        if bit_field.c.len() != 1 {
+            bail!("expected decode field to have one value");
+        }
+        let pattern = (&bit_field.c[0]).try_into()?;
+        Ok(Self {
+            field: bit_field
+                .name
+                .clone()
+                .context("match bit field should have a name")?,
+            pattern,
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Pattern {
+    Mask(Mask),
+    Not(Mask),
+    Any,
+}
+
+impl Pattern {
+    pub fn concrete(&self) -> bool {
+        match self {
+            Pattern::Mask(mask) => mask.concrete(),
+            Pattern::Not(_) | Pattern::Any => false,
+        }
+    }
+}
+
+impl FromStr for Pattern {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        Ok(if s.is_empty() {
+            Self::Any
+        } else if let Some(mask) = s.strip_prefix("!= ") {
+            Self::Not(mask.parse()?)
+        } else {
+            Self::Mask(s.parse()?)
+        })
+    }
+}
+
+impl TryFrom<&schema::C> for Pattern {
+    type Error = anyhow::Error;
+
+    fn try_from(c: &schema::C) -> Result<Self> {
+        match &c.char_data {
+            Some(c) => c.parse(),
+            None => Ok(Self::Any),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Mask {
+    pub bits: Vec<Bit>,
+}
+
+impl Mask {
+    pub fn concrete(&self) -> bool {
+        self.bits.iter().all(Bit::concrete)
+    }
+
+    pub fn mask(&self) -> u32 {
+        self.bits.iter().fold(0, |mask, bit| {
+            (mask << 1)
+                | match bit {
+                    Bit::Zero | Bit::One => 1,
+                    Bit::Any => 0,
+                }
+        })
+    }
+
+    pub fn value(&self) -> u32 {
+        self.bits.iter().fold(0, |value, bit| {
+            (value << 1)
+                | match bit {
+                    Bit::Zero | Bit::Any => 0,
+                    Bit::One => 1,
+                }
+        })
+    }
+}
+
+impl FromStr for Mask {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        Ok(Self {
+            bits: s.chars().map(TryInto::try_into).collect::<Result<_>>()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Bit {
+    Zero,
+    One,
+    Any,
+}
+
+impl Bit {
+    pub fn concrete(&self) -> bool {
+        match self {
+            Bit::Zero | Bit::One => true,
+            Bit::Any => false,
+        }
+    }
+}
+
+impl TryFrom<char> for Bit {
+    type Error = anyhow::Error;
+
+    fn try_from(c: char) -> Result<Bit> {
+        Ok(match c {
+            '0' => Bit::Zero,
+            '1' => Bit::One,
+            'x' => Bit::Any,
+            _ => bail!("invalid bit pattern: '{c}'"),
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum Encodings {
+    Group {
+        name: Option<String>,
+        reg_diagram: RegDiagram,
+        nodes: Vec<Node>,
+    },
+    InstClass {
+        name: String,
+    },
+    Unallocated {
+        name: String,
+    },
+}
+
+impl TryFrom<&schema::Encodingindex> for Encodings {
+    type Error = anyhow::Error;
+
+    fn try_from(idx: &schema::Encodingindex) -> Result<Self, Self::Error> {
+        let hierarchy = idx
+            .hierarchy()
+            .context("encoding index should have hierarchy")?;
+        Ok(Encodings::Group {
+            name: None,
+            reg_diagram: (&hierarchy.regdiagram).try_into()?,
+            nodes: hierarchy
+                .node
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+        })
+    }
+}
+
+impl TryFrom<&schema::Node> for Encodings {
+    type Error = anyhow::Error;
+
+    fn try_from(node: &schema::Node) -> Result<Encodings> {
+        Ok(
+            match (
+                &node.groupname,
+                &node.iclass,
+                node.unallocated,
+                &node.regdiagram,
+            ) {
+                // Group: should have a group name attribute, and further encoding fields.
+                (Some(groupname), None, None, Some(regdiagram)) => {
+                    if node.node.is_empty() {
+                        bail!("group node should have child nodes");
+                    }
+                    Encodings::Group {
+                        name: Some(groupname.clone()),
+                        reg_diagram: regdiagram.try_into()?,
+                        nodes: node
+                            .node
+                            .iter()
+                            .map(TryInto::try_into)
+                            .collect::<Result<_>>()?,
+                    }
+                }
+
+                // InstClass: should only have an iclass name attribute.
+                (None, Some(iclass), None, None) => {
+                    if !node.node.is_empty() {
+                        bail!("iclass node should not have child nodes");
+                    }
+                    Encodings::InstClass {
+                        name: iclass.clone(),
+                    }
+                }
+
+                // Unallocated: should also have an iclass name attribute.
+                (None, Some(iclass), Some(unallocated), None) => {
+                    if unallocated != 1 {
+                        bail!("unexpected unallocated attribute value");
+                    }
+                    if !node.node.is_empty() {
+                        bail!("iclass node should not have child nodes");
+                    }
+                    Encodings::Unallocated {
+                        name: iclass.clone(),
+                    }
+                }
+
+                _ => bail!("unexpected node parameters"),
+            },
+        )
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct InstClassSect {
+    pub id: String,
+    pub title: String,
+    pub reg_diagram: RegDiagram,
+    pub inst_table: InstTable,
+}
+
+impl TryFrom<&schema::IclassSect> for InstClassSect {
+    type Error = anyhow::Error;
+
+    fn try_from(iclass_sect: &schema::IclassSect) -> Result<Self> {
+        Ok(Self {
+            id: iclass_sect.id.clone(),
+            title: iclass_sect.title.clone(),
+            reg_diagram: (&iclass_sect.regdiagram).try_into()?,
+            inst_table: (&iclass_sect.instructiontable).try_into()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct InstTable {
+    pub iclass: String,
+    pub decode_fields: Vec<String>,
+    pub cases: Vec<InstTableCase>,
+}
+
+impl TryFrom<&schema::Instructiontable> for InstTable {
+    type Error = anyhow::Error;
+
+    fn try_from(table: &schema::Instructiontable) -> Result<Self> {
+        // Extract field names from the table header.
+        //
+        // Field names appear in a second header row, for example:
+        //
+        //  <thead class="instructiontable">
+        //    <tr id="heading1">
+        //      ...
+        //    </tr>
+        //    <tr id="heading2">
+        //      <th class="bitfields">CRm</th>
+        //      <th class="bitfields">op2</th>
+        //      <th class="bitfields">Rt</th>
+        //    </tr>
+        //  </thead>
+        let mut decode_fields = Vec::new();
+        for tr in &table.thead.tr {
+            if tr.id.as_deref() == Some("heading2") {
+                for th in &tr.th {
+                    if th.class.as_deref() == Some("bitfields") {
+                        decode_fields.push(th.char_data.clone());
+                    }
+                }
+            }
+        }
+
+        // Table body lists decoding cases.
+        let mut cases = Vec::new();
+        for tr in &table.tbody.tr {
+            let mut tds = tr.td.iter();
+
+            // First cells should correspond to fields.
+            let mut matches = Vec::new();
+            for field in &decode_fields {
+                let td = tds.next().context("expected field pattern")?;
+                if td.class.as_deref() != Some("bitfield") {
+                    bail!("expected bitfield cell");
+                };
+                let pattern = match td.char_data() {
+                    Some(s) => s.parse()?,
+                    None => Pattern::Any,
+                };
+                matches.push(Match {
+                    field: field.clone(),
+                    pattern,
+                });
+            }
+
+            // Next cell should be the instruction form, unless this class is undefined.
+            let td = tds.next().context("expected instruction form cell")?;
+            if td.class.as_deref() != Some("iformname") {
+                bail!("expected instruction form cell");
+            };
+
+            let form = match (tr.undef, &td.iformid) {
+                (Some(undef), None) => {
+                    if undef != 1 {
+                        bail!("unexpected undef attribute value");
+                    }
+                    Form::Unallocated
+                }
+                (None, Some(id)) => {
+                    let encname = tr.encname.clone().context("expected encname")?;
+                    Form::Form {
+                        id: id.clone(),
+                        encname,
+                    }
+                }
+                _ => bail!("instruction class should be undefined or have a form id"),
+            };
+
+            // Add decoding case.
+            let encname = tr.encname.clone().context("expected encname")?;
+            let case = InstTableCase {
+                encname,
+                decode: Decode { matches },
+                form,
+            };
+            cases.push(case);
+        }
+
+        Ok(Self {
+            iclass: table.iclass.clone(),
+            decode_fields,
+            cases,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct InstTableCase {
+    pub encname: String,
+    pub decode: Decode,
+    pub form: Form,
+}
+
+#[derive(Debug, Clone)]
+pub enum Form {
+    Form { id: String, encname: String },
+    Unallocated,
+}
+
+#[derive(Debug, Clone)]
+pub struct InstFormSect {
+    pub id: String,
+    pub title: String,
+    pub heading: String,
+    pub classes: Classes,
+}
+
+impl TryFrom<&schema::Instructionsection> for InstFormSect {
+    type Error = anyhow::Error;
+
+    fn try_from(inst_sect: &schema::Instructionsection) -> Result<Self> {
+        let classes = inst_sect
+            .classes
+            .as_ref()
+            .context("iform instruction section should have classes")?;
+        Ok(Self {
+            id: inst_sect.id.clone(),
+            title: inst_sect.title.clone(),
+            heading: inst_sect.heading.char_data.to_string(),
+            classes: classes.try_into()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Classes {
+    pub inst_classes: Vec<InstClass>,
+}
+
+impl TryFrom<&schema::Classes> for Classes {
+    type Error = anyhow::Error;
+
+    fn try_from(classes: &schema::Classes) -> Result<Self> {
+        Ok(Self {
+            inst_classes: classes
+                .iclass
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct InstClass {
+    pub name: String,
+    pub id: String,
+    pub doc_vars: DocVars,
+    pub psname: String,
+    pub field_settings: FieldSettings,
+    pub encodings: Vec<Encoding>,
+}
+
+impl InstClass {
+    /// Top-level categorization for the instruction class.
+    pub fn category(&self) -> Option<&str> {
+        // Derive a category from the psname.
+        //
+        // Example: "A64.ldst.ldst_pac.LDRAA_64_ldst_pac"
+        self.psname
+            .strip_prefix("A64.")
+            .and_then(|n| n.split('.').next())
+    }
+}
+
+impl TryFrom<&schema::Iclass> for InstClass {
+    type Error = anyhow::Error;
+
+    fn try_from(iclass: &schema::Iclass) -> Result<Self> {
+        let psname = iclass
+            .regdiagram
+            .psname
+            .clone()
+            .context("iclass should have psname")?;
+        Ok(Self {
+            name: iclass.name.clone(),
+            id: iclass.id.clone(),
+            doc_vars: (&iclass.docvars).try_into()?,
+            psname,
+            field_settings: (&iclass.regdiagram.bit_field).try_into()?,
+            encodings: iclass
+                .encoding
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Encoding {
+    pub name: String,
+    pub label: String,
+    pub field_settings: FieldSettings,
+}
+
+impl TryFrom<&schema::Encoding> for Encoding {
+    type Error = anyhow::Error;
+
+    fn try_from(encoding: &schema::Encoding) -> Result<Self> {
+        Ok(Self {
+            name: encoding.name.clone(),
+            label: encoding.label.clone(),
+            field_settings: (&encoding.bit_field).try_into()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct FieldSettings {
+    pub fields: Vec<FieldSetting>,
+}
+
+impl FieldSettings {
+    pub fn merge(base: &Self, overlay: &Self) -> Result<Self> {
+        let mut merged = base.clone();
+        merged.overlay(overlay)?;
+        Ok(merged)
+    }
+
+    pub fn overlay(&mut self, overlay: &Self) -> Result<()> {
+        for overlay_setting in &overlay.fields {
+            // Lookup corresponding field.
+            let field_setting = self
+                .fields
+                .iter_mut()
+                .find(|f| f.field == overlay_setting.field)
+                .context("field not found")?;
+
+            // Merge.
+            field_setting.setting =
+                Setting::merge(&field_setting.setting, &overlay_setting.setting)?;
+        }
+        Ok(())
+    }
+}
+
+impl TryFrom<&Vec<schema::BitField>> for FieldSettings {
+    type Error = anyhow::Error;
+
+    fn try_from(bit_fields: &Vec<schema::BitField>) -> Result<Self> {
+        Ok(Self {
+            fields: bit_fields
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct FieldSetting {
+    pub field: Field,
+    pub setting: Setting,
+}
+
+impl TryFrom<&schema::BitField> for FieldSetting {
+    type Error = anyhow::Error;
+
+    fn try_from(bit_field: &schema::BitField) -> Result<Self> {
+        Ok(Self {
+            field: bit_field.try_into()?,
+            setting: (&bit_field.c).try_into()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum Setting {
+    Bits { bits: Vec<BitSetting> },
+    Variable { width: usize, pattern: Pattern },
+}
+
+impl Setting {
+    pub fn width(&self) -> usize {
+        match self {
+            Self::Bits { bits } => bits.len(),
+            Self::Variable { width, .. } => *width,
+        }
+    }
+
+    pub fn pattern(&self) -> Result<Pattern> {
+        Ok(match self {
+            Self::Bits { bits } => {
+                // Check whether the bit settings contain negated bits. If so,
+                // all of them should be.  For example, `ZNN` means `!= 011`.
+                // Otherwise, interpret it as a positive mask.
+                let first = bits.first().context("expected at least one bit setting")?;
+                if first.negated().is_some() {
+                    let negated = bits
+                        .iter()
+                        .filter_map(BitSetting::negated)
+                        .collect::<Vec<_>>();
+                    if negated.len() != bits.len() {
+                        bail!("expected all bits to be negated");
+                    }
+                    Pattern::Not(Mask { bits: negated })
+                } else {
+                    Pattern::Mask(Mask {
+                        bits: bits.iter().map(BitSetting::bit).collect(),
+                    })
+                }
+            }
+            Self::Variable { pattern, .. } => pattern.clone(),
+        })
+    }
+
+    pub fn merge(base: &Self, overlay: &Self) -> Result<Self> {
+        match (base, overlay) {
+            (Self::Bits { bits: base_bits }, Self::Bits { bits: overlay_bits }) => {
+                if base_bits.len() != overlay_bits.len() {
+                    bail!("bit settings have different lengths");
+                }
+                let bits = zip(base_bits, overlay_bits)
+                    .map(|(b, o)| BitSetting::merge(b, o))
+                    .collect::<Result<_>>()?;
+                Ok(Self::Bits { bits })
+            }
+            (Setting::Variable { width, pattern }, Setting::Bits { bits }) => {
+                if *width != bits.len() {
+                    bail!("bit settings have different lengths");
+                }
+
+                // Only allow merging into an any pattern.
+                //
+                // It could be possible to merge with a non-trivial pattern, but
+                // that case does not arise in practice in the current spec.
+                // Therefore we avoid it for now.
+                if *pattern != Pattern::Any {
+                    bail!("merge with non-trivial pattern");
+                }
+
+                Ok(overlay.clone())
+            }
+            _ => bail!("unexpected setting merge"),
+        }
+    }
+}
+
+impl TryFrom<&Vec<schema::C>> for Setting {
+    type Error = anyhow::Error;
+
+    fn try_from(cells: &Vec<schema::C>) -> Result<Self> {
+        // Variable setting is a single cell with a span.
+        if let [schema::C {
+            colspan: Some(colspan),
+            char_data,
+        }] = cells.as_slice()
+        {
+            let width = (*colspan).try_into()?;
+            let constraint = match char_data {
+                Some(s) => s.parse()?,
+                None => Pattern::Any,
+            };
+            return Ok(Self::Variable {
+                width,
+                pattern: constraint,
+            });
+        }
+
+        // Otherwise, treat as a sequence of bit settings.
+        Ok(Self::Bits {
+            bits: cells.iter().map(TryInto::try_into).collect::<Result<_>>()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BitSetting {
+    /// Concrete zero value.
+    Zero,
+    /// Concrete one value.
+    One,
+    /// Placeholder `x`. A placeholder means the value of the bit is expected to
+    /// be set by an encoding in the same class.
+    Placeholder,
+    /// Negated setting, and this bit is not zero.
+    NotZero,
+    /// Negated setting, and this bit is not one.
+    NotOne,
+    /// No setting. This may mean the bit position is variable, or has been set
+    /// at a prior stage of the encoding hierarchy.
+    Empty,
+}
+
+impl TryFrom<&schema::C> for BitSetting {
+    type Error = anyhow::Error;
+
+    fn try_from(c: &schema::C) -> Result<Self> {
+        match (c.colspan, c.char_data.as_deref()) {
+            (None, Some(s)) => s.parse(),
+            (Some(_), _) => bail!("bit setting should not have a colspan"),
+            (None, None) => Ok(Self::Empty),
+        }
+    }
+}
+
+impl BitSetting {
+    pub fn bit(&self) -> Bit {
+        match self {
+            BitSetting::Zero => Bit::Zero,
+            BitSetting::One => Bit::One,
+            BitSetting::Placeholder
+            | BitSetting::NotZero
+            | BitSetting::NotOne
+            | BitSetting::Empty => Bit::Any,
+        }
+    }
+
+    pub fn negated(&self) -> Option<Bit> {
+        match self {
+            BitSetting::NotZero => Some(Bit::Zero),
+            BitSetting::NotOne => Some(Bit::One),
+            _ => None,
+        }
+    }
+
+    pub fn merge(base: &Self, sub: &Self) -> Result<Self> {
+        Ok(match (base, sub) {
+            (base, sub) if base == sub => *base,
+            (BitSetting::Placeholder, BitSetting::Zero) => BitSetting::Zero,
+            (BitSetting::Placeholder, BitSetting::One) => BitSetting::One,
+            (base, BitSetting::Empty) => *base,
+            _ => bail!("unexpected bit setting merge"),
+        })
+    }
+}
+
+impl FromStr for BitSetting {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        Ok(match s {
+            // The settings `(0)` and `(1)` appear in the MRA, for example the
+            // ADDG form.  It is not clear whether their interpretation should
+            // differ from `0` and `1`.
+            "0" | "(0)" => Self::Zero,
+            "1" | "(1)" => Self::One,
+            "Z" => Self::NotZero,
+            "N" => Self::NotOne,
+            "x" => Self::Placeholder,
+            _ => bail!("invalid bit setting: '{s}'"),
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct RegDiagram {
+    pub fields: Vec<Field>,
+}
+
+impl TryFrom<&schema::Regdiagram> for RegDiagram {
+    type Error = anyhow::Error;
+
+    fn try_from(diagram: &schema::Regdiagram) -> Result<Self, Self::Error> {
+        Ok(Self {
+            fields: diagram
+                .bit_field
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Field {
+    pub name: Option<String>,
+    pub high_bit: usize,
+    pub width: usize,
+}
+
+impl Field {
+    pub fn shift(&self) -> Result<usize> {
+        let size = self.high_bit + 1;
+        size.checked_sub(self.width)
+            .context("field width too large")
+    }
+
+    pub fn mask(&self) -> Result<u32> {
+        let width = self.width.try_into()?;
+        Ok(1u32.checked_shl(width).context("field width too large")? - 1)
+    }
+}
+
+impl TryFrom<&schema::BitField> for Field {
+    type Error = anyhow::Error;
+
+    fn try_from(bit_field: &schema::BitField) -> Result<Self, Self::Error> {
+        Ok(Self {
+            name: bit_field.name.clone(),
+            high_bit: bit_field.hibit.try_into()?,
+            width: bit_field.width.unwrap_or(1).try_into()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct DocVars {
+    pub docvars: Vec<DocVar>,
+}
+
+impl DocVars {
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.docvars
+            .iter()
+            .find(|doc_var| doc_var.key == key)
+            .map(|doc_var| doc_var.value.as_str())
+    }
+}
+
+impl TryFrom<&schema::Docvars> for DocVars {
+    type Error = anyhow::Error;
+
+    fn try_from(docvars: &schema::Docvars) -> Result<Self> {
+        Ok(Self {
+            docvars: docvars
+                .docvar
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct DocVar {
+    pub key: String,
+    pub value: String,
+}
+
+impl TryFrom<&schema::Docvar> for DocVar {
+    type Error = anyhow::Error;
+
+    fn try_from(docvar: &schema::Docvar) -> Result<Self> {
+        Ok(Self {
+            key: docvar.key.clone(),
+            value: docvar.value.clone(),
+        })
+    }
+}
