@@ -12,10 +12,10 @@ pub fn mra_xml_files() -> Result<Vec<PathBuf>> {
     for entry in root.read_dir()? {
         let entry = entry?;
         let path = entry.path();
-        if let Some(ext) = path.extension() {
-            if ext == "xml" {
-                xml_files.push(path);
-            }
+        if let Some(ext) = path.extension()
+            && ext == "xml"
+        {
+            xml_files.push(path);
         }
     }
 

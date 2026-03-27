@@ -9,7 +9,7 @@ use heck::{ToSnakeCase, ToUpperCamelCase};
 
 use crate::schema::{Field, Quantifier, Schema, Struct, Type};
 
-static CONTENT_FIELD_NAME: &str = "content";
+const CONTENT_FIELD_NAME: &str = "content";
 
 pub struct CodegenOptions {
     pub rustfmt: bool,
@@ -77,7 +77,7 @@ fn write_schema(schema: &Schema, out: &mut dyn Write, options: &CodegenOptions) 
 
 fn write_struct(s: &Struct, out: &mut dyn Write, options: &CodegenOptions) -> Result<()> {
     // Write struct definition.
-    writeln!(out, "#[derive(Debug, Deserialize)]")?;
+    writeln!(out, "#[derive(Debug, Clone, Deserialize)]")?;
     let struct_name = options.type_name(&s.name);
     write!(out, "pub struct {struct_name} {{")?;
     if !s.fields.is_empty() {
@@ -129,7 +129,7 @@ fn write_content_type(
     options: &CodegenOptions,
 ) -> Result<()> {
     // Enum type
-    writeln!(out, "#[derive(Debug, Deserialize)]")?;
+    writeln!(out, "#[derive(Debug, Clone, Deserialize)]")?;
     let type_name = content_type_name(tag_name, options);
     writeln!(out, "pub enum {type_name} {{")?;
     for field in children {

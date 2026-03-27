@@ -123,13 +123,13 @@ impl Field {
         match self {
             Field::Attribute { quantifier, .. }
             | Field::Child { quantifier, .. }
-            | Field::Text { quantifier } => quantifier.clone(),
+            | Field::Text { quantifier } => *quantifier,
             Field::Content { .. } => Quantifier::ZeroOrMore,
         }
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Quantifier {
     ZeroOrMore,
     OneOrMore,

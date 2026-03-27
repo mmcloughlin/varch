@@ -2,7 +2,7 @@
 
 use serde::Deserialize;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Instructionsection {
     #[serde(rename = "@id")]
     pub id: String,
@@ -25,12 +25,12 @@ pub struct Instructionsection {
     pub aliasto: Option<Aliasto>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Docvars {
     pub docvar: Vec<Docvar>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Docvar {
     #[serde(rename = "@key")]
     pub key: String,
@@ -38,13 +38,13 @@ pub struct Docvar {
     pub value: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Heading {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Desc {
     pub brief: Brief,
     pub authored: Option<Authored>,
@@ -63,13 +63,13 @@ pub struct Desc {
     pub syntaxnotes: Option<Syntaxnotes>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Brief {
     #[serde(rename = "$value", default)]
     pub content: Vec<BriefContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum BriefContent {
     #[serde(rename = "para")]
     Para(Box<Para>),
@@ -103,13 +103,13 @@ impl Brief {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Para {
     #[serde(rename = "$value", default)]
     pub content: Vec<ParaContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum ParaContent {
     #[serde(rename = "xref")]
     Xref(Box<Xref>),
@@ -384,13 +384,13 @@ impl Para {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Authored {
     #[serde(rename = "$value", default)]
     pub content: Vec<AuthoredContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum AuthoredContent {
     #[serde(rename = "para")]
     Para(Box<Para>),
@@ -462,25 +462,25 @@ impl Authored {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Operationalnotes {
     #[serde(default)]
     pub operationalnote: Vec<Operationalnote>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Operationalnote {
     pub operationalnote_content: OperationalnoteContent,
     pub operationalnote_titles: Option<OperationalnoteTitles>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct OperationalnoteContent {
     pub para: Vec<Para>,
     pub list: Option<List>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Xref {
     #[serde(rename = "@linkend")]
     pub linkend: String,
@@ -488,7 +488,7 @@ pub struct Xref {
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct AliasList {
     #[serde(rename = "@howmany")]
     pub howmany: i32,
@@ -498,13 +498,13 @@ pub struct AliasList {
     pub alias_list_outro: Option<AliasListOutro>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Classes {
     pub iclass: Vec<Iclass>,
     pub classesintro: Option<Classesintro>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Iclass {
     #[serde(rename = "@name")]
     pub name: String,
@@ -524,18 +524,18 @@ pub struct Iclass {
     pub ps_section: Option<PsSection>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Iclassintro {
     #[serde(rename = "@count")]
     pub count: i32,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct ArchVariants {
     pub arch_variant: ArchVariant,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct ArchVariant {
     #[serde(rename = "@feature")]
     pub feature: String,
@@ -543,7 +543,7 @@ pub struct ArchVariant {
     pub name: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Regdiagram {
     #[serde(rename = "@form")]
     pub form: i32,
@@ -555,7 +555,7 @@ pub struct Regdiagram {
     pub bit_field: Vec<BitField>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct BitField {
     #[serde(rename = "@hibit")]
     pub hibit: i32,
@@ -574,7 +574,7 @@ pub struct BitField {
     pub c: Vec<C>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct C {
     #[serde(rename = "@colspan")]
     pub colspan: Option<i32>,
@@ -582,7 +582,7 @@ pub struct C {
     pub char_data: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Encoding {
     #[serde(rename = "@name")]
     pub name: String,
@@ -602,13 +602,13 @@ pub struct Encoding {
     pub arch_variants: Option<ArchVariants>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Asmtemplate {
     #[serde(rename = "$value", default)]
     pub content: Vec<AsmtemplateContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum AsmtemplateContent {
     #[serde(rename = "text")]
     Text(Box<Text>),
@@ -648,13 +648,13 @@ impl Asmtemplate {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Text {
     #[serde(rename = "$text")]
     pub char_data: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct A {
     #[serde(rename = "@hover")]
     pub hover: Option<String>,
@@ -670,14 +670,14 @@ pub struct A {
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct PsSection {
     #[serde(rename = "@howmany")]
     pub howmany: i32,
     pub ps: Vec<Ps>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Ps {
     #[serde(rename = "@name")]
     pub name: String,
@@ -692,7 +692,7 @@ pub struct Ps {
     pub pstext: Pstext,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Pstext {
     #[serde(rename = "@mayhavelinks")]
     pub mayhavelinks: i32,
@@ -704,7 +704,7 @@ pub struct Pstext {
     pub content: Vec<PstextContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum PstextContent {
     #[serde(rename = "a")]
     A(Box<A>),
@@ -757,7 +757,7 @@ impl Pstext {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Explanations {
     #[serde(rename = "@scope")]
     pub scope: String,
@@ -765,7 +765,7 @@ pub struct Explanations {
     pub explanation: Vec<Explanation>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Explanation {
     #[serde(rename = "@enclist")]
     pub enclist: String,
@@ -776,7 +776,7 @@ pub struct Explanation {
     pub definition: Option<Definition>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Symbol {
     #[serde(rename = "@link")]
     pub link: String,
@@ -784,20 +784,20 @@ pub struct Symbol {
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Account {
     #[serde(rename = "@encodedin")]
     pub encodedin: String,
     pub intro: Intro,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Intro {
     #[serde(rename = "$value", default)]
     pub content: Vec<IntroContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum IntroContent {
     #[serde(rename = "para")]
     Para(Box<Para>),
@@ -860,19 +860,19 @@ impl Intro {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Timestamp {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct CommitId {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct RegisterLink {
     #[serde(rename = "@id")]
     pub id: String,
@@ -882,7 +882,7 @@ pub struct RegisterLink {
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Classesintro {
     #[serde(rename = "@count")]
     pub count: i32,
@@ -890,7 +890,7 @@ pub struct Classesintro {
     pub content: Vec<ClassesintroContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum ClassesintroContent {
     #[serde(rename = "txt")]
     Txt(Box<Txt>),
@@ -930,13 +930,13 @@ impl Classesintro {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Txt {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Definition {
     #[serde(rename = "@encodedin")]
     pub encodedin: String,
@@ -945,14 +945,14 @@ pub struct Definition {
     pub after: Option<After>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Table {
     #[serde(rename = "@class")]
     pub class: Option<String>,
     pub tgroup: Tgroup,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Tgroup {
     #[serde(rename = "@cols")]
     pub cols: i32,
@@ -960,7 +960,7 @@ pub struct Tgroup {
     pub tbody: Tbody,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Thead {
     #[serde(rename = "@class")]
     pub class: Option<String>,
@@ -969,12 +969,12 @@ pub struct Thead {
     pub tr: Vec<Tr>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Row {
     pub entry: Vec<Entry>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Entry {
     #[serde(rename = "@class")]
     pub class: Option<String>,
@@ -982,7 +982,7 @@ pub struct Entry {
     pub content: Vec<EntryContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum EntryContent {
     #[serde(rename = "arch_variants")]
     ArchVariants(Box<ArchVariants>),
@@ -1029,7 +1029,7 @@ impl Entry {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Tbody {
     #[serde(default)]
     pub row: Vec<Row>,
@@ -1037,13 +1037,13 @@ pub struct Tbody {
     pub tr: Vec<Tr>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Predicated {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct UsesDit {
     #[serde(rename = "@condition")]
     pub condition: String,
@@ -1051,56 +1051,56 @@ pub struct UsesDit {
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct TakesMovprfx {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct TakesPredMovprfx {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct TakesMergeMovprfx {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Instruction {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct ArmDefinedWord {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct List {
     #[serde(rename = "@type")]
     pub ty: String,
     pub listitem: Vec<Listitem>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Listitem {
     pub content: Content,
     pub param: Option<Param>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Content {
     #[serde(rename = "$value", default)]
     pub content: Vec<ContentContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum ContentContent {
     #[serde(rename = "instruction")]
     Instruction(Box<Instruction>),
@@ -1313,19 +1313,19 @@ impl Content {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Syntax {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct After {
     #[serde(rename = "$value", default)]
     pub content: Vec<AfterContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum AfterContent {
     #[serde(rename = "binarynumber")]
     Binarynumber(Box<Binarynumber>),
@@ -1362,13 +1362,13 @@ impl After {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct AliasListIntro {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Aliasref {
     #[serde(rename = "@aliaspageid")]
     pub aliaspageid: String,
@@ -1382,7 +1382,7 @@ pub struct Aliasref {
     pub aliaspref: Vec<Aliaspref>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Aliaspref {
     #[serde(rename = "@labels")]
     pub labels: Option<String>,
@@ -1390,13 +1390,13 @@ pub struct Aliaspref {
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct AliasListOutro {
     #[serde(rename = "$value", default)]
     pub content: Vec<AliasListOutroContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum AliasListOutroContent {
     #[serde(rename = "text")]
     Text(Box<Text>),
@@ -1450,10 +1450,10 @@ impl AliasListOutro {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Aliastablelink {}
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Aliastablehook {
     #[serde(rename = "@anchor")]
     pub anchor: String,
@@ -1461,25 +1461,25 @@ pub struct Aliastablehook {
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct SmPolicy {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct IsGovPredPair {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct AffectedBySme {
     #[serde(rename = "@output")]
     pub output: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Aliasto {
     #[serde(rename = "@refiform")]
     pub refiform: String,
@@ -1489,78 +1489,78 @@ pub struct Aliasto {
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct EquivalentTo {
     pub asmtemplate: Asmtemplate,
     pub aliascond: Aliascond,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Aliascond {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct IsWideZm {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Sup {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct AsmCode {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct OperationalnoteTitles {
     pub operationalnote_title: Vec<OperationalnoteTitle>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct OperationalnoteTitle {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Sub {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Hexnumber {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Binarynumber {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Value {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Note {
     #[serde(rename = "$value", default)]
     pub content: Vec<NoteContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum NoteContent {
     #[serde(rename = "para")]
     Para(Box<Para>),
@@ -1597,30 +1597,30 @@ impl Note {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct ConstraintTextMappings {
     pub constraint_text_mapping: Vec<ConstraintTextMapping>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct ConstraintTextMapping {
     pub constraint_id: ConstraintId,
     pub constraint_text: ConstraintText,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct ConstraintId {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct ConstraintText {
     #[serde(rename = "$value", default)]
     pub content: Vec<ConstraintTextContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum ConstraintTextContent {
     #[serde(rename = "arm-defined-word")]
     ArmDefinedWord(Box<ArmDefinedWord>),
@@ -1673,18 +1673,18 @@ impl ConstraintText {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Encodingnotes {
     pub para: Para,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Param {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Encodingindex {
     #[serde(rename = "@instructionset")]
     pub instructionset: String,
@@ -1692,7 +1692,7 @@ pub struct Encodingindex {
     pub content: Vec<EncodingindexContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum EncodingindexContent {
     #[serde(rename = "hierarchy")]
     Hierarchy(Box<Hierarchy>),
@@ -1777,13 +1777,13 @@ impl Encodingindex {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Hierarchy {
     pub regdiagram: Regdiagram,
     pub node: Vec<Node>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Node {
     #[serde(rename = "@groupname")]
     pub groupname: Option<String>,
@@ -1798,26 +1798,26 @@ pub struct Node {
     pub node: Vec<Node>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Header {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Decode {
     #[serde(rename = "box")]
     pub bit_field: Vec<BitField>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Groups {
     #[serde(rename = "@heading")]
     pub heading: String,
     pub maintable: Maintable,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Maintable {
     #[serde(rename = "@class")]
     pub class: String,
@@ -1830,7 +1830,7 @@ pub struct Maintable {
     pub tablebody: Tablebody,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Col {
     #[serde(rename = "@colno")]
     pub colno: i32,
@@ -1840,12 +1840,12 @@ pub struct Col {
     pub bitno: Option<i32>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Tableheader {
     pub tr: Vec<Tr>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Tr {
     #[serde(rename = "@class")]
     pub class: Option<String>,
@@ -1879,7 +1879,7 @@ pub struct Tr {
     pub td: Vec<Td>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Th {
     #[serde(rename = "@colno")]
     pub colno: Option<i32>,
@@ -1893,13 +1893,13 @@ pub struct Th {
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Tablebody {
     #[serde(rename = "$value", default)]
     pub content: Vec<TablebodyContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum TablebodyContent {
     #[serde(rename = "tr")]
     Tr(Box<Tr>),
@@ -1939,7 +1939,7 @@ impl Tablebody {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Td {
     #[serde(rename = "@class")]
     pub class: Option<String>,
@@ -1955,7 +1955,7 @@ pub struct Td {
     pub content: Vec<TdContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum TdContent {
     #[serde(rename = "a")]
     A(Box<A>),
@@ -1989,7 +1989,7 @@ impl Td {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Maintablesect {
     #[serde(rename = "@linkref")]
     pub linkref: String,
@@ -1997,7 +1997,7 @@ pub struct Maintablesect {
     pub sect: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Funcgroupheader {
     #[serde(rename = "@id")]
     pub id: String,
@@ -2005,7 +2005,7 @@ pub struct Funcgroupheader {
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct IclassSect {
     #[serde(rename = "@id")]
     pub id: String,
@@ -2016,7 +2016,7 @@ pub struct IclassSect {
     pub decode_constraints: Option<DecodeConstraints>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Instructiontable {
     #[serde(rename = "@iclass")]
     pub iclass: String,
@@ -2027,12 +2027,12 @@ pub struct Instructiontable {
     pub tbody: Tbody,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct DecodeConstraints {
     pub decode_constraint: DecodeConstraint,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct DecodeConstraint {
     #[serde(rename = "@name")]
     pub name: String,
@@ -2042,7 +2042,7 @@ pub struct DecodeConstraint {
     pub val: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Image {
     #[serde(rename = "@file")]
     pub file: String,
@@ -2050,26 +2050,26 @@ pub struct Image {
     pub label: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Alphaindex {
     pub toptitle: Toptitle,
     pub iforms: Iforms,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Toptitle {
     #[serde(rename = "@instructionset")]
     pub instructionset: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Iforms {
     #[serde(rename = "@title")]
     pub title: String,
     pub iform: Vec<Iform>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Iform {
     #[serde(rename = "@iformfile")]
     pub iformfile: String,
@@ -2081,38 +2081,38 @@ pub struct Iform {
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct IsLoad {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Field {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Textsection {
     #[serde(rename = "@title")]
     pub title: String,
     pub para: Vec<Para>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct B {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Url {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Anchor {
     #[serde(rename = "@link")]
     pub link: String,
@@ -2122,22 +2122,22 @@ pub struct Anchor {
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Br {}
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct IsStore {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Syntaxnotes {
     #[serde(rename = "$value", default)]
     pub content: Vec<SyntaxnotesContent>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum SyntaxnotesContent {
     #[serde(rename = "para")]
     Para(Box<Para>),
@@ -2177,7 +2177,7 @@ impl Syntaxnotes {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Function {
     #[serde(rename = "$text")]
     pub char_data: String,

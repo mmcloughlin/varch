@@ -492,9 +492,8 @@ impl InstClass {
         // Derive a category from the psname.
         //
         // Example: "A64.ldst.ldst_pac.LDRAA_64_ldst_pac"
-        self.psname
-            .strip_prefix("A64.")
-            .and_then(|n| n.split('.').next())
+        let n = self.psname.strip_prefix("A64.")?;
+        n.split('.').next()
     }
 }
 
