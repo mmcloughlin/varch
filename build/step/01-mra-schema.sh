@@ -7,8 +7,10 @@ source "${script_directory}/../lib/config.sh"
 
 # Generate the MRA schema from the ISA XML data.
 cargo run --quiet --bin xmlschema -- \
-    --rustfmt \
     --rename type=ty \
     --rename box=bit_field \
     "${BIASM_ISA_DATA_PATH}"/*.xml \
     > mra/src/schema.rs
+
+# Format generated code.
+cargo fmt -- mra/src/schema.rs

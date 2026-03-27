@@ -15,10 +15,6 @@ struct Options {
     /// Rename tag 'from=to'. Multiple renames can be specified.
     #[arg(long = "rename")]
     renames: Vec<Rename>,
-
-    /// Format the generated code with rustfmt.
-    #[arg(long)]
-    rustfmt: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -47,7 +43,6 @@ fn main() -> Result<()> {
 
     // Setup options
     let mut options = CodegenOptions::new();
-    options.rustfmt = opts.rustfmt;
     for rename in opts.renames {
         options.rename(&rename.from, &rename.to);
     }

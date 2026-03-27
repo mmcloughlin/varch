@@ -1,10 +1,6 @@
-use std::{
-    collections::HashMap,
-    io::Write,
-    process::{Command, Stdio},
-};
+use std::{collections::HashMap, io::Write};
 
-use anyhow::{Context, Result, bail};
+use anyhow::Result;
 use heck::{ToSnakeCase, ToUpperCamelCase};
 
 use crate::schema::{Field, Quantifier, Schema, Struct, Type};
@@ -12,14 +8,12 @@ use crate::schema::{Field, Quantifier, Schema, Struct, Type};
 const CONTENT_FIELD_NAME: &str = "content";
 
 pub struct CodegenOptions {
-    pub rustfmt: bool,
     pub rename: HashMap<String, String>,
 }
 
 impl CodegenOptions {
     pub fn new() -> Self {
         Self {
-            rustfmt: false,
             rename: HashMap::new(),
         }
     }
@@ -49,15 +43,8 @@ impl CodegenOptions {
 }
 
 pub fn codegen(schema: &Schema, options: &CodegenOptions) -> Result<String> {
-    // Write schema.
     let mut out = Vec::new();
     write_schema(schema, &mut out, options)?;
-
-    // Format, if requested.
-    if options.rustfmt {
-        out = rustfmt(&out)?;
-    }
-
     Ok(String::from_utf8(out)?)
 }
 
@@ -211,32 +198,4 @@ fn rust_type(ty: &Type, options: &CodegenOptions) -> String {
 
 fn content_type_name(tag_name: &str, options: &CodegenOptions) -> String {
     format!("{}Content", options.type_name(tag_name))
-}
-
-fn rustfmt(src: &[u8]) -> Result<Vec<u8>> {
-    log::debug!("running rustfmt");
-
-    // Start rustfmt.
-    let mut rustfmt = Command::new("rustfmt")
-        .arg("--emit=stdout")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()?;
-
-    // Write source to stdin.
-    {
-        let mut stdin = rustfmt
-            .stdin
-            .take()
-            .context("failed to open rustfmt stdin")?;
-        stdin.write_all(src)?;
-    }
-
-    // Read formatted output.
-    let output = rustfmt.wait_with_output()?;
-    if !output.status.success() {
-        bail!("rustfmt failed");
-    }
-
-    Ok(output.stdout)
 }
