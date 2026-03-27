@@ -37,7 +37,11 @@ fn expected_ast() {
     assert!(!cases.is_empty(), "No .bi test cases found");
     for path in &cases {
         let ast_path = path.with_extension("bi.json");
-        assert!(ast_path.exists(), "Missing AST fixture: {}", ast_path.display());
+        assert!(
+            ast_path.exists(),
+            "Missing AST fixture: {}",
+            ast_path.display()
+        );
         let parsed = parse(&fs::read_to_string(path).unwrap());
         let expected = Program::from_json(&fs::read_to_string(&ast_path).unwrap()).unwrap();
         assert_eq!(parsed, expected, "AST mismatch for {}", path.display());
@@ -54,7 +58,8 @@ fn print_parse_round_trip() {
         let printed = print(&ast);
         let reparsed = parse(&printed);
         assert_eq!(
-            ast, reparsed,
+            ast,
+            reparsed,
             "Print-parse round-trip failed for {}:\n{printed}",
             path.display(),
         );

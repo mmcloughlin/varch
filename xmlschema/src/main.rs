@@ -1,6 +1,6 @@
 use std::{path::PathBuf, str::FromStr};
 
-use anyhow::{format_err, Result};
+use anyhow::{Result, format_err};
 use clap::Parser as ClapParser;
 
 use xmlschema::{codegen::CodegenOptions, generate};

@@ -4,8 +4,8 @@ use std::{
     str,
 };
 
-use anyhow::{bail, Result};
-use quick_xml::{de::from_str, events::Event, Reader};
+use anyhow::{Result, bail};
+use quick_xml::{Reader, de::from_str, events::Event};
 
 use mra::{
     schema::{Alphaindex, ConstraintTextMappings, Encodingindex, Instructionsection, Textsection},

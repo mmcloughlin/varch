@@ -1,9 +1,9 @@
 use std::{collections::HashSet, io::BufRead, path::Path};
 
-use anyhow::{bail, format_err, Result};
+use anyhow::{Result, bail, format_err};
 use quick_xml::{
-    events::{BytesEnd, BytesStart, BytesText, Event},
     Reader,
+    events::{BytesEnd, BytesStart, BytesText, Event},
 };
 
 use crate::{

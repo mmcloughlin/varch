@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use clap::Parser;
 
 #[derive(Parser)]
@@ -16,8 +16,7 @@ struct Args {
 fn main() -> Result<()> {
     let args = Args::parse();
 
-    let input_text =
-        std::fs::read_to_string(&args.input).context("failed to read input file")?;
+    let input_text = std::fs::read_to_string(&args.input).context("failed to read input file")?;
     let program = match args.input.extension() {
         Some(ext) if ext == "json" => bidsl::bi::Program::from_json(&input_text)?,
         _ => bidsl::parse::Parser::new().parse(&input_text)?,

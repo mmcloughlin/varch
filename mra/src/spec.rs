@@ -1,6 +1,6 @@
 use std::{iter::zip, str::FromStr};
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 
 use crate::{schema, xml};
 
@@ -676,10 +676,12 @@ impl TryFrom<&[schema::C]> for Setting {
 
     fn try_from(cells: &[schema::C]) -> Result<Self> {
         // Variable setting is a single cell with a span.
-        if let [schema::C {
-            colspan: Some(colspan),
-            char_data,
-        }] = cells
+        if let [
+            schema::C {
+                colspan: Some(colspan),
+                char_data,
+            },
+        ] = cells
         {
             let width = (*colspan).try_into()?;
             let constraint = match char_data {

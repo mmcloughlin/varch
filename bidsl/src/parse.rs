@@ -64,7 +64,8 @@ impl Parser {
     ///
     /// Returns a `ParseError` if parsing fails.
     pub fn parse(&self, input: &str) -> Result<Program, ParseError> {
-        let pairs = BidslParser::parse(Rule::program, input).map_err(|e| ParseError::from_pest(&e))?;
+        let pairs =
+            BidslParser::parse(Rule::program, input).map_err(|e| ParseError::from_pest(&e))?;
         let program_pair = pairs.into_iter().next().unwrap();
         Ok(self.parse_program(program_pair))
     }
@@ -125,13 +126,7 @@ impl Parser {
         let inner = pair.into_inner().next().unwrap();
         match inner.as_rule() {
             Rule::ty_bits => {
-                let n: u8 = inner
-                    .into_inner()
-                    .next()
-                    .unwrap()
-                    .as_str()
-                    .parse()
-                    .unwrap();
+                let n: u8 = inner.into_inner().next().unwrap().as_str().parse().unwrap();
                 Type::Bits(n)
             }
             Rule::ty_named => Type::Named(inner.as_str().to_string()),
@@ -180,7 +175,10 @@ impl Parser {
         let mut inner = pair.into_inner();
         let first = inner.next().unwrap();
         let (dir, name) = if first.as_rule() == Rule::dir {
-            (Some(self.parse_dir(&first)), inner.next().unwrap().as_str().to_string())
+            (
+                Some(self.parse_dir(&first)),
+                inner.next().unwrap().as_str().to_string(),
+            )
         } else {
             (None, first.as_str().to_string())
         };
@@ -237,7 +235,10 @@ impl Parser {
         let mut inner = pair.into_inner();
         let first = inner.next().unwrap();
         let (dir, name) = if first.as_rule() == Rule::dir {
-            (Some(self.parse_dir(&first)), inner.next().unwrap().as_str().to_string())
+            (
+                Some(self.parse_dir(&first)),
+                inner.next().unwrap().as_str().to_string(),
+            )
         } else {
             (None, first.as_str().to_string())
         };
@@ -286,7 +287,10 @@ impl Parser {
         let mut inner = pair.into_inner();
         let name = inner.next().unwrap().as_str().to_string();
         let field_list = inner.next().unwrap();
-        let fields = field_list.into_inner().map(|p| self.parse_value_field(p)).collect();
+        let fields = field_list
+            .into_inner()
+            .map(|p| self.parse_value_field(p))
+            .collect();
         ValueStruct { name, fields }
     }
 
@@ -346,7 +350,10 @@ impl Parser {
                     Rule::op_and => bi::BinOp::And,
                     _ => unreachable!(),
                 };
-                Positioned::new(pos, ExprKind::Binary(Box::new(ExprBinary { op, left, right })))
+                Positioned::new(
+                    pos,
+                    ExprKind::Binary(Box::new(ExprBinary { op, left, right })),
+                )
             })
             .parse(pairs)
     }
