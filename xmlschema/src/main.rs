@@ -1,6 +1,6 @@
 use std::{path::PathBuf, str::FromStr};
 
-use anyhow::{Result, format_err};
+use anyhow::{Context, Result, format_err};
 use clap::Parser as ClapParser;
 
 use xmlschema::{codegen::CodegenOptions, generate};
@@ -8,7 +8,7 @@ use xmlschema::{codegen::CodegenOptions, generate};
 #[derive(ClapParser, Debug)]
 #[command(version, about)]
 struct Options {
-    /// Input XML.
+    /// Input XML files or directories containing XML files.
     #[arg(trailing_var_arg = true, required = true)]
     input: Vec<PathBuf>,
 
@@ -47,8 +47,26 @@ fn main() -> Result<()> {
         options.rename(&rename.from, &rename.to);
     }
 
+    // Resolve input files.
+    let mut inputs = Vec::new();
+    for path in &opts.input {
+        if path.is_dir() {
+            for entry in path.read_dir().context("failed to read input directory")? {
+                let path = entry?.path();
+                if let Some(ext) = path.extension()
+                    && ext == "xml"
+                {
+                    inputs.push(path);
+                }
+            }
+        } else {
+            inputs.push(path.clone());
+        }
+    }
+    inputs.sort();
+
     // Generate
-    let src = generate::generate_schema(&opts.input, &options)?;
+    let src = generate::generate_schema(&inputs, &options)?;
     print!("{src}");
 
     Ok(())

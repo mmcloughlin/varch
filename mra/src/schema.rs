@@ -111,10 +111,10 @@ pub struct Para {
 
 #[derive(Debug, Clone, Deserialize)]
 pub enum ParaContent {
-    #[serde(rename = "register_link")]
-    RegisterLink(Box<RegisterLink>),
     #[serde(rename = "xref")]
     Xref(Box<Xref>),
+    #[serde(rename = "register_link")]
+    RegisterLink(Box<RegisterLink>),
     #[serde(rename = "instruction")]
     Instruction(Box<Instruction>),
     #[serde(rename = "arm-defined-word")]
@@ -150,16 +150,16 @@ pub enum ParaContent {
 }
 
 impl ParaContent {
-    pub fn as_register_link(&self) -> Option<&RegisterLink> {
+    pub fn as_xref(&self) -> Option<&Xref> {
         match self {
-            ParaContent::RegisterLink(register_link) => Some(register_link),
+            ParaContent::Xref(xref) => Some(xref),
             _ => None,
         }
     }
 
-    pub fn as_xref(&self) -> Option<&Xref> {
+    pub fn as_register_link(&self) -> Option<&RegisterLink> {
         match self {
-            ParaContent::Xref(xref) => Some(xref),
+            ParaContent::RegisterLink(register_link) => Some(register_link),
             _ => None,
         }
     }
@@ -278,17 +278,17 @@ impl ParaContent {
 }
 
 impl Para {
-    pub fn register_link(&self) -> Vec<&RegisterLink> {
-        self.content
-            .iter()
-            .filter_map(ParaContent::as_register_link)
-            .collect()
-    }
-
     pub fn xref(&self) -> Vec<&Xref> {
         self.content
             .iter()
             .filter_map(ParaContent::as_xref)
+            .collect()
+    }
+
+    pub fn register_link(&self) -> Vec<&RegisterLink> {
+        self.content
+            .iter()
+            .filter_map(ParaContent::as_register_link)
             .collect()
     }
 
@@ -463,16 +463,6 @@ impl Authored {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct RegisterLink {
-    #[serde(rename = "@id")]
-    pub id: String,
-    #[serde(rename = "@state")]
-    pub state: String,
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
 pub struct Operationalnotes {
     #[serde(default)]
     pub operationalnote: Vec<Operationalnote>,
@@ -510,78 +500,8 @@ pub struct AliasList {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Classes {
-    pub classesintro: Option<Classesintro>,
     pub iclass: Vec<Iclass>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Classesintro {
-    #[serde(rename = "@count")]
-    pub count: i32,
-    #[serde(rename = "$value", default)]
-    pub content: Vec<ClassesintroContent>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub enum ClassesintroContent {
-    #[serde(rename = "txt")]
-    Txt(Box<Txt>),
-    #[serde(rename = "a")]
-    A(Box<A>),
-}
-
-impl ClassesintroContent {
-    pub fn as_txt(&self) -> Option<&Txt> {
-        match self {
-            ClassesintroContent::Txt(txt) => Some(txt),
-            _ => None,
-        }
-    }
-
-    pub fn as_a(&self) -> Option<&A> {
-        match self {
-            ClassesintroContent::A(a) => Some(a),
-            _ => None,
-        }
-    }
-}
-
-impl Classesintro {
-    pub fn txt(&self) -> Vec<&Txt> {
-        self.content
-            .iter()
-            .filter_map(ClassesintroContent::as_txt)
-            .collect()
-    }
-
-    pub fn a(&self) -> Vec<&A> {
-        self.content
-            .iter()
-            .filter_map(ClassesintroContent::as_a)
-            .collect()
-    }
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Txt {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct A {
-    #[serde(rename = "@href")]
-    pub href: Option<String>,
-    #[serde(rename = "@hover")]
-    pub hover: Option<String>,
-    #[serde(rename = "@link")]
-    pub link: Option<String>,
-    #[serde(rename = "@file")]
-    pub file: Option<String>,
-    #[serde(rename = "@classid")]
-    pub classid: Option<String>,
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub classesintro: Option<Classesintro>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -641,12 +561,12 @@ pub struct BitField {
     pub hibit: i32,
     #[serde(rename = "@width")]
     pub width: Option<i32>,
-    #[serde(rename = "@settings")]
-    pub settings: Option<i32>,
     #[serde(rename = "@name")]
     pub name: Option<String>,
     #[serde(rename = "@usename")]
     pub usename: Option<i32>,
+    #[serde(rename = "@settings")]
+    pub settings: Option<i32>,
     #[serde(rename = "@psbits")]
     pub psbits: Option<String>,
     #[serde(rename = "@constraint")]
@@ -675,9 +595,9 @@ pub struct Encoding {
     #[serde(rename = "@bitdiffs")]
     pub bitdiffs: Option<String>,
     pub docvars: Docvars,
-    pub asmtemplate: Asmtemplate,
     #[serde(rename = "box", default)]
     pub bit_field: Vec<BitField>,
+    pub asmtemplate: Asmtemplate,
     pub equivalent_to: Option<EquivalentTo>,
     pub arch_variants: Option<ArchVariants>,
 }
@@ -732,6 +652,22 @@ impl Asmtemplate {
 pub struct Text {
     #[serde(rename = "$text")]
     pub char_data: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct A {
+    #[serde(rename = "@hover")]
+    pub hover: Option<String>,
+    #[serde(rename = "@link")]
+    pub link: Option<String>,
+    #[serde(rename = "@file")]
+    pub file: Option<String>,
+    #[serde(rename = "@href")]
+    pub href: Option<String>,
+    #[serde(rename = "@classid")]
+    pub classid: Option<String>,
+    #[serde(rename = "$text")]
+    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -925,6 +861,82 @@ impl Intro {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct Timestamp {
+    #[serde(rename = "$text")]
+    pub char_data: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CommitId {
+    #[serde(rename = "$text")]
+    pub char_data: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct RegisterLink {
+    #[serde(rename = "@id")]
+    pub id: String,
+    #[serde(rename = "@state")]
+    pub state: String,
+    #[serde(rename = "$text")]
+    pub char_data: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Classesintro {
+    #[serde(rename = "@count")]
+    pub count: i32,
+    #[serde(rename = "$value", default)]
+    pub content: Vec<ClassesintroContent>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub enum ClassesintroContent {
+    #[serde(rename = "txt")]
+    Txt(Box<Txt>),
+    #[serde(rename = "a")]
+    A(Box<A>),
+}
+
+impl ClassesintroContent {
+    pub fn as_txt(&self) -> Option<&Txt> {
+        match self {
+            ClassesintroContent::Txt(txt) => Some(txt),
+            _ => None,
+        }
+    }
+
+    pub fn as_a(&self) -> Option<&A> {
+        match self {
+            ClassesintroContent::A(a) => Some(a),
+            _ => None,
+        }
+    }
+}
+
+impl Classesintro {
+    pub fn txt(&self) -> Vec<&Txt> {
+        self.content
+            .iter()
+            .filter_map(ClassesintroContent::as_txt)
+            .collect()
+    }
+
+    pub fn a(&self) -> Vec<&A> {
+        self.content
+            .iter()
+            .filter_map(ClassesintroContent::as_a)
+            .collect()
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Txt {
+    #[serde(rename = "$text")]
+    pub char_data: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct Definition {
     #[serde(rename = "@encodedin")]
     pub encodedin: String,
@@ -1023,18 +1035,6 @@ pub struct Tbody {
     pub row: Vec<Row>,
     #[serde(default)]
     pub tr: Vec<Tr>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Timestamp {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct CommitId {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]

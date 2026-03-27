@@ -9,7 +9,7 @@ source "${script_directory}/../lib/config.sh"
 cargo run --quiet --bin xmlschema -- \
     --rename type=ty \
     --rename box=bit_field \
-    "${BIASM_ISA_DATA_PATH}"/*.xml \
+    "${BIASM_ISA_DATA_PATH}" \
     > mra/src/schema.rs
 
 # Format generated code.
