@@ -14,6 +14,7 @@ function download_data() {
     local name="${1}"
     local dir="${2}"
     local base="${3}"
+    local sha256="${4}"
 
     archive="${base}.tar.gz"
     url="https://developer.arm.com/-/cdn-downloads/permalink/${dir}/${archive}"
@@ -24,10 +25,11 @@ function download_data() {
     (
         cd "${path}"
         wget --quiet "${url}"
+        echo "${sha256}  ${archive}" | sha256sum --check --quiet
         tar -xzf "${archive}"
     )
 }
 
 # ISA XML specification.
-download_data "${BIASM_ISA_DATA_NAME}" "Exploration-Tools-A64-ISA/ISA_A64" "${BIASM_ISA_SPEC_NAME}"
+download_data "${BIASM_ISA_DATA_NAME}" "Exploration-Tools-A64-ISA/ISA_A64" "${BIASM_ISA_SPEC_NAME}" "${BIASM_ISA_SPEC_SHA256}"
 [[ -d "${BIASM_ISA_DATA_PATH}" ]]
