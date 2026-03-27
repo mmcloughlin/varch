@@ -23,10 +23,11 @@ function download_data() {
     path="${BIASM_DATA_DIR}/${name}"
     rm -rf "${path}"
     mkdir -p "${path}"
-    pushd "${path}"
-    wget --quiet "${url}"
-    tar -xzf "${archive}"
-    popd
+    (
+        cd "${path}"
+        wget --quiet "${url}"
+        tar -xzf "${archive}"
+    )
 }
 
 # ISA XML specification.
