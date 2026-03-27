@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Rust
-        run: rustup show
+        run: rustup toolchain install
       - name: Rust Cache
         uses: Swatinem/rust-cache@v2
       - name: Setup Work Directory
