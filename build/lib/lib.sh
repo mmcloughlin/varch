@@ -5,6 +5,10 @@ YELLOW=$'\033[33m'
 CYAN=$'\033[36m'
 RESET=$'\033[0m'
 
+function in_ci() {
+    [[ -n "${CI:-}" ]]
+}
+
 function in_github_actions() {
     [[ "${GITHUB_ACTIONS:-}" == "true" ]]
 }
@@ -47,19 +51,4 @@ function log_notice() {
     else
         echo "${BOLD}${CYAN}notice:${RESET} ${1}" >&2
     fi
-}
-
-function make_clean_directory() {
-    local path="${1}"
-
-    rm -rf "${path}"
-    mkdir -p "${path}"
-}
-
-function enter_working_directory() {
-    local name="${1}"
-
-    working_dir="${VASM_TMP_DIR}/${name}"
-    make_clean_directory "${working_dir}"
-    pushd "${working_dir}"
 }
