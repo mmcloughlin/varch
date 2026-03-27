@@ -509,9 +509,9 @@ impl TryFrom<&schema::Iclass> for InstClass {
         Ok(Self {
             name: iclass.name.clone(),
             id: iclass.id.clone(),
-            doc_vars: (&iclass.docvars).try_into()?,
+            doc_vars: (&iclass.docvars).into(),
             psname,
-            field_settings: (&iclass.regdiagram.bit_field).try_into()?,
+            field_settings: iclass.regdiagram.bit_field.as_slice().try_into()?,
             encodings: iclass
                 .encoding
                 .iter()
@@ -535,7 +535,7 @@ impl TryFrom<&schema::Encoding> for Encoding {
         Ok(Self {
             name: encoding.name.clone(),
             label: encoding.label.clone(),
-            field_settings: (&encoding.bit_field).try_into()?,
+            field_settings: encoding.bit_field.as_slice().try_into()?,
         })
     }
 }
@@ -569,10 +569,10 @@ impl FieldSettings {
     }
 }
 
-impl TryFrom<&Vec<schema::BitField>> for FieldSettings {
+impl TryFrom<&[schema::BitField]> for FieldSettings {
     type Error = anyhow::Error;
 
-    fn try_from(bit_fields: &Vec<schema::BitField>) -> Result<Self> {
+    fn try_from(bit_fields: &[schema::BitField]) -> Result<Self> {
         Ok(Self {
             fields: bit_fields
                 .iter()
@@ -594,7 +594,7 @@ impl TryFrom<&schema::BitField> for FieldSetting {
     fn try_from(bit_field: &schema::BitField) -> Result<Self> {
         Ok(Self {
             field: bit_field.try_into()?,
-            setting: (&bit_field.c).try_into()?,
+            setting: bit_field.c.as_slice().try_into()?,
         })
     }
 }
@@ -646,7 +646,7 @@ impl Setting {
                     bail!("bit settings have different lengths");
                 }
                 let bits = zip(base_bits, overlay_bits)
-                    .map(|(b, o)| BitSetting::merge(b, o))
+                    .map(|(b, o)| BitSetting::merge(*b, *o))
                     .collect::<Result<_>>()?;
                 Ok(Self::Bits { bits })
             }
@@ -671,15 +671,15 @@ impl Setting {
     }
 }
 
-impl TryFrom<&Vec<schema::C>> for Setting {
+impl TryFrom<&[schema::C]> for Setting {
     type Error = anyhow::Error;
 
-    fn try_from(cells: &Vec<schema::C>) -> Result<Self> {
+    fn try_from(cells: &[schema::C]) -> Result<Self> {
         // Variable setting is a single cell with a span.
         if let [schema::C {
             colspan: Some(colspan),
             char_data,
-        }] = cells.as_slice()
+        }] = cells
         {
             let width = (*colspan).try_into()?;
             let constraint = match char_data {
@@ -749,12 +749,12 @@ impl BitSetting {
         }
     }
 
-    pub fn merge(base: &Self, sub: &Self) -> Result<Self> {
+    pub fn merge(base: Self, sub: Self) -> Result<Self> {
         Ok(match (base, sub) {
-            (base, sub) if base == sub => *base,
+            (base, sub) if base == sub => base,
             (BitSetting::Placeholder, BitSetting::Zero) => BitSetting::Zero,
             (BitSetting::Placeholder, BitSetting::One) => BitSetting::One,
-            (base, BitSetting::Empty) => *base,
+            (base, BitSetting::Empty) => base,
             _ => bail!("unexpected bit setting merge"),
         })
     }
@@ -843,17 +843,11 @@ impl DocVars {
     }
 }
 
-impl TryFrom<&schema::Docvars> for DocVars {
-    type Error = anyhow::Error;
-
-    fn try_from(docvars: &schema::Docvars) -> Result<Self> {
-        Ok(Self {
-            docvars: docvars
-                .docvar
-                .iter()
-                .map(TryInto::try_into)
-                .collect::<Result<_>>()?,
-        })
+impl From<&schema::Docvars> for DocVars {
+    fn from(docvars: &schema::Docvars) -> Self {
+        Self {
+            docvars: docvars.docvar.iter().map(Into::into).collect(),
+        }
     }
 }
 
@@ -863,13 +857,11 @@ pub struct DocVar {
     pub value: String,
 }
 
-impl TryFrom<&schema::Docvar> for DocVar {
-    type Error = anyhow::Error;
-
-    fn try_from(docvar: &schema::Docvar) -> Result<Self> {
-        Ok(Self {
+impl From<&schema::Docvar> for DocVar {
+    fn from(docvar: &schema::Docvar) -> Self {
+        Self {
             key: docvar.key.clone(),
             value: docvar.value.clone(),
-        })
+        }
     }
 }
