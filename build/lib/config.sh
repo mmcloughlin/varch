@@ -1,0 +1,11 @@
+# Working directory structure.
+[[ -d "${BIASM_WORK_DIR}" ]]
+
+BIASM_DATA_DIR="${BIASM_WORK_DIR}/data"
+
+# Data configuration for AArch64 architecture.
+BIASM_SPEC_RELEASE="2025-12"
+
+BIASM_ISA_DATA_NAME="aarch64"
+BIASM_ISA_SPEC_NAME="ISA_A64_xml_A_profile-${BIASM_SPEC_RELEASE}"
+BIASM_ISA_DATA_PATH="${BIASM_DATA_DIR}/${BIASM_ISA_DATA_NAME}/${BIASM_ISA_SPEC_NAME}"

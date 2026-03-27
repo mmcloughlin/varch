@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+set -exuo pipefail
+
+# Setup.
+script_directory=$(cd $(dirname ${BASH_SOURCE[0]}) && pwd)
+lib_directory="${script_directory}/../lib"
+
+source "${lib_directory}/config.sh"
+
+# Workspace setup.
+rm -rf "${BIASM_DATA_DIR}"
+mkdir -p "${BIASM_DATA_DIR}"
+
+# Download data files.
+function download_data() {
+    local name="${1}"
+    local dir="${2}"
+    local base="${3}"
+
+    archive="${base}.tar.gz"
+    url="https://developer.arm.com/-/cdn-downloads/permalink/${dir}/${archive}"
+
+    path="${BIASM_DATA_DIR}/${name}"
+    rm -rf "${path}"
+    mkdir -p "${path}"
+    pushd "${path}"
+    wget --quiet "${url}"
+    tar -xzf "${archive}"
+    popd
+}
+
+# ISA XML specification.
+download_data "${BIASM_ISA_DATA_NAME}" "Exploration-Tools-A64-ISA/ISA_A64" "${BIASM_ISA_SPEC_NAME}"
+[[ -d "${BIASM_ISA_DATA_PATH}" ]]
