@@ -15,6 +15,7 @@ if in_ci; then
     log_error "uncommitted changes detected"
     log_notice "generated files may be out of date"
     git diff --stat
+    git diff
     exit 1
 else
     log_warning "uncommitted changes detected"
