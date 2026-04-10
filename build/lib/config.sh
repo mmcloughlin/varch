@@ -2,6 +2,7 @@
 [[ -d "${BIASM_WORK_DIR}" ]]
 
 BIASM_DATA_DIR="${BIASM_WORK_DIR}/data"
+BIASM_CACHE_DIR="${BIASM_WORK_DIR}/cache"
 
 # Data configuration for AArch64 architecture.
 BIASM_SPEC_RELEASE="2025-12"

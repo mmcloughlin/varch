@@ -8,26 +8,38 @@ source "${script_directory}/../lib/config.sh"
 # Workspace setup.
 rm -rf "${BIASM_DATA_DIR}"
 mkdir -p "${BIASM_DATA_DIR}"
+mkdir -p "${BIASM_CACHE_DIR}"
 
-# Download data files.
+# Verify that a file matches an expected SHA256 hash.
+function check_sha256() {
+    local path="${1}"
+    local sha256="${2}"
+    echo "${sha256}  ${path}" | sha256sum --check --quiet
+}
+
+# Download a data archive, using a hash-addressed cache.
 function download_data() {
     local name="${1}"
     local dir="${2}"
     local base="${3}"
     local sha256="${4}"
 
-    archive="${base}.tar.gz"
-    url="https://developer.arm.com/-/cdn-downloads/permalink/${dir}/${archive}"
+    local archive="${base}.tar.gz"
+    local url="https://developer.arm.com/-/cdn-downloads/permalink/${dir}/${archive}"
+    local cached="${BIASM_CACHE_DIR}/${sha256}.tar.gz"
 
-    path="${BIASM_DATA_DIR}/${name}"
+    if [[ -f "${cached}" ]]; then
+        echo "using cached archive: ${cached}"
+    else
+        echo "downloading: ${url}"
+        wget --quiet --output-document "${cached}" "${url}"
+    fi
+    check_sha256 "${cached}" "${sha256}"
+
+    local path="${BIASM_DATA_DIR}/${name}"
     rm -rf "${path}"
     mkdir -p "${path}"
-    (
-        cd "${path}"
-        wget --quiet "${url}"
-        echo "${sha256}  ${archive}" | sha256sum --check --quiet
-        tar -xzf "${archive}"
-    )
+    tar -xzf "${cached}" -C "${path}"
 }
 
 # ISA XML specification.
