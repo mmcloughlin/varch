@@ -25,6 +25,9 @@ pub enum TypeKind {
     Struct { fields: Vec<Field> },
     /// A `#[serde(tag = "...")]` tagged enum.
     TaggedEnum { tag: String, variants: Vec<Variant> },
+    /// A `#[serde(untagged)]` enum where each variant is distinguished by
+    /// its own shape.
+    UntaggedEnum { variants: Vec<UntaggedVariant> },
     /// A type alias or newtype wrapper.
     Newtype { inner: Ty },
 }
@@ -44,6 +47,14 @@ pub struct Field {
 pub struct Variant {
     pub name: String,
     pub tag: String,
+    pub doc: Vec<String>,
+    pub inner: Ty,
+}
+
+/// An untagged-enum variant.
+#[derive(Debug)]
+pub struct UntaggedVariant {
+    pub name: String,
     pub doc: Vec<String>,
     pub inner: Ty,
 }

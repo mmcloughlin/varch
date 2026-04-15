@@ -58,6 +58,22 @@ pub struct Schema {
     pub deprecated: Option<Deprecated>,
 }
 
+impl Schema {
+    /// True if the schema contains no structural or type keywords, meaning
+    /// it accepts any JSON value.
+    pub fn is_empty(&self) -> bool {
+        self.ref_.is_none()
+            && self.one_of.is_empty()
+            && self.any_of.is_empty()
+            && self.type_.is_none()
+            && self.properties.is_empty()
+            && self.pattern_properties.is_empty()
+            && self.additional_properties.is_none()
+            && self.items.is_none()
+            && self.enum_.is_empty()
+    }
+}
+
 /// The `items` keyword: either a single schema (applies to all elements) or
 /// an array of schemas (tuple validation).
 #[derive(Debug, Deserialize)]
