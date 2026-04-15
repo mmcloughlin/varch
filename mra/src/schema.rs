@@ -801,10 +801,10 @@ pub struct Intro {
 pub enum IntroContent {
     #[serde(rename = "para")]
     Para(Box<Para>),
-    #[serde(rename = "list")]
-    List(Box<List>),
     #[serde(rename = "note")]
     Note(Box<Note>),
+    #[serde(rename = "list")]
+    List(Box<List>),
     #[serde(rename = "$text")]
     CharData(Box<String>),
 }
@@ -817,16 +817,16 @@ impl IntroContent {
         }
     }
 
-    pub fn as_list(&self) -> Option<&List> {
+    pub fn as_note(&self) -> Option<&Note> {
         match self {
-            IntroContent::List(list) => Some(list),
+            IntroContent::Note(note) => Some(note),
             _ => None,
         }
     }
 
-    pub fn as_note(&self) -> Option<&Note> {
+    pub fn as_list(&self) -> Option<&List> {
         match self {
-            IntroContent::Note(note) => Some(note),
+            IntroContent::List(list) => Some(list),
             _ => None,
         }
     }
@@ -847,12 +847,12 @@ impl Intro {
             .collect()
     }
 
-    pub fn list(&self) -> Option<&List> {
-        self.content.iter().find_map(IntroContent::as_list)
-    }
-
     pub fn note(&self) -> Option<&Note> {
         self.content.iter().find_map(IntroContent::as_note)
+    }
+
+    pub fn list(&self) -> Option<&List> {
+        self.content.iter().find_map(IntroContent::as_list)
     }
 
     pub fn char_data(&self) -> Option<&String> {
@@ -984,25 +984,25 @@ pub struct Entry {
 
 #[derive(Debug, Clone, Deserialize)]
 pub enum EntryContent {
-    #[serde(rename = "arch_variants")]
-    ArchVariants(Box<ArchVariants>),
     #[serde(rename = "para")]
     Para(Box<Para>),
+    #[serde(rename = "arch_variants")]
+    ArchVariants(Box<ArchVariants>),
     #[serde(rename = "$text")]
     CharData(Box<String>),
 }
 
 impl EntryContent {
-    pub fn as_arch_variants(&self) -> Option<&ArchVariants> {
+    pub fn as_para(&self) -> Option<&Para> {
         match self {
-            EntryContent::ArchVariants(arch_variants) => Some(arch_variants),
+            EntryContent::Para(para) => Some(para),
             _ => None,
         }
     }
 
-    pub fn as_para(&self) -> Option<&Para> {
+    pub fn as_arch_variants(&self) -> Option<&ArchVariants> {
         match self {
-            EntryContent::Para(para) => Some(para),
+            EntryContent::ArchVariants(arch_variants) => Some(arch_variants),
             _ => None,
         }
     }
@@ -1016,12 +1016,12 @@ impl EntryContent {
 }
 
 impl Entry {
-    pub fn arch_variants(&self) -> Option<&ArchVariants> {
-        self.content.iter().find_map(EntryContent::as_arch_variants)
-    }
-
     pub fn para(&self) -> Option<&Para> {
         self.content.iter().find_map(EntryContent::as_para)
+    }
+
+    pub fn arch_variants(&self) -> Option<&ArchVariants> {
+        self.content.iter().find_map(EntryContent::as_arch_variants)
     }
 
     pub fn char_data(&self) -> Option<&String> {
@@ -1120,10 +1120,10 @@ pub enum ContentContent {
     Para(Box<Para>),
     #[serde(rename = "arm-defined-word")]
     ArmDefinedWord(Box<ArmDefinedWord>),
-    #[serde(rename = "binarynumber")]
-    Binarynumber(Box<Binarynumber>),
     #[serde(rename = "sup")]
     Sup(Box<Sup>),
+    #[serde(rename = "binarynumber")]
+    Binarynumber(Box<Binarynumber>),
     #[serde(rename = "function")]
     Function(Box<Function>),
     #[serde(rename = "asm-code")]
@@ -1196,16 +1196,16 @@ impl ContentContent {
         }
     }
 
-    pub fn as_binarynumber(&self) -> Option<&Binarynumber> {
+    pub fn as_sup(&self) -> Option<&Sup> {
         match self {
-            ContentContent::Binarynumber(binarynumber) => Some(binarynumber),
+            ContentContent::Sup(sup) => Some(sup),
             _ => None,
         }
     }
 
-    pub fn as_sup(&self) -> Option<&Sup> {
+    pub fn as_binarynumber(&self) -> Option<&Binarynumber> {
         match self {
-            ContentContent::Sup(sup) => Some(sup),
+            ContentContent::Binarynumber(binarynumber) => Some(binarynumber),
             _ => None,
         }
     }
@@ -1286,15 +1286,15 @@ impl Content {
             .find_map(ContentContent::as_arm_defined_word)
     }
 
+    pub fn sup(&self) -> Option<&Sup> {
+        self.content.iter().find_map(ContentContent::as_sup)
+    }
+
     pub fn binarynumber(&self) -> Vec<&Binarynumber> {
         self.content
             .iter()
             .filter_map(ContentContent::as_binarynumber)
             .collect()
-    }
-
-    pub fn sup(&self) -> Option<&Sup> {
-        self.content.iter().find_map(ContentContent::as_sup)
     }
 
     pub fn function(&self) -> Option<&Function> {
@@ -1676,12 +1676,6 @@ impl ConstraintText {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Encodingnotes {
     pub para: Para,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Param {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2082,6 +2076,12 @@ pub struct Iform {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct Param {
+    #[serde(rename = "$text")]
+    pub char_data: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct IsLoad {
     #[serde(rename = "$text")]
     pub char_data: String,
@@ -2113,17 +2113,15 @@ pub struct Url {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct Br {}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct Anchor {
     #[serde(rename = "@link")]
     pub link: String,
-    #[serde(rename = "@hover")]
-    pub hover: Option<String>,
     #[serde(rename = "$text")]
     pub char_data: String,
 }
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Br {}
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct IsStore {
