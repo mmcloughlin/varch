@@ -36,16 +36,16 @@ pub struct Schema {
     pub type_: Option<TypeTag>,
     pub properties: IndexMap<String, Schema>,
     pub required: Vec<String>,
-    pub additional_properties: Option<bool>,
+    pub additional_properties: Option<SchemaOrBool>,
     pub pattern_properties: IndexMap<String, Schema>,
     pub property_names: Option<Box<Schema>>,
     pub min_properties: Option<i64>,
-    pub items: Option<Box<Schema>>,
+    pub items: Option<ItemsSchema>,
     pub additional_items: Option<bool>,
     pub min_items: Option<i64>,
     pub unique_items: Option<bool>,
     #[serde(rename = "enum")]
-    pub enum_: Vec<serde_json::Value>,
+    pub enum_: Vec<Option<String>>,
     pub title: Option<String>,
     pub minimum: Option<i64>,
     pub pattern: Option<String>,
@@ -56,6 +56,25 @@ pub struct Schema {
     pub examples: Vec<serde_json::Value>,
     pub see: Option<String>,
     pub deprecated: Option<Deprecated>,
+}
+
+/// The `items` keyword: either a single schema (applies to all elements) or
+/// an array of schemas (tuple validation).
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum ItemsSchema {
+    Single(Box<Schema>),
+    Tuple(Vec<Schema>),
+}
+
+/// A schema expressed as either a boolean or a nested schema object. Used by
+/// keywords like `additionalProperties` where `true`/`false` are shorthand
+/// for "match anything" / "match nothing".
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum SchemaOrBool {
+    Bool(bool),
+    Schema(Box<Schema>),
 }
 
 /// The `deprecated` annotation: either a boolean flag or a prose reason.

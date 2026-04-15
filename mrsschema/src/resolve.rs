@@ -19,7 +19,9 @@ pub enum RefTarget {
 /// Resolve a `$ref` string against the file it appears in.
 pub fn resolve(files: &FileMap, from_key: &str, raw: &str) -> Result<RefTarget> {
     if raw == "#" {
-        return Ok(RefTarget::FileRoot { file_key: from_key.to_string() });
+        return Ok(RefTarget::FileRoot {
+            file_key: from_key.to_string(),
+        });
     }
 
     if let Some(fragment) = raw.strip_prefix('#') {
@@ -35,7 +37,9 @@ pub fn resolve(files: &FileMap, from_key: &str, raw: &str) -> Result<RefTarget> 
         .with_context(|| format!("resolving `$ref` {raw:?} from {from_key}"))?;
 
     match fragment {
-        None => Ok(RefTarget::FileRoot { file_key: target_key }),
+        None => Ok(RefTarget::FileRoot {
+            file_key: target_key,
+        }),
         Some(frag) => resolve_fragment(&target_key, frag),
     }
 }
@@ -61,19 +65,21 @@ fn resolve_fragment(file_key: &str, fragment: &str) -> Result<RefTarget> {
     let second = tokens.next();
     let rest = tokens.next();
 
-    match (first.as_ref().map(Token::decoded), second.as_ref().map(Token::decoded), rest) {
+    match (
+        first.as_ref().map(Token::decoded),
+        second.as_ref().map(Token::decoded),
+        rest,
+    ) {
         (Some(section), Some(name), None) if section == "definitions" => {
             Ok(RefTarget::Definition {
                 file_key: file_key.to_string(),
                 name: name.into_owned(),
             })
         }
-        (Some(section), Some(name), None) if section == "properties" => {
-            Ok(RefTarget::Property {
-                file_key: file_key.to_string(),
-                name: name.into_owned(),
-            })
-        }
+        (Some(section), Some(name), None) if section == "properties" => Ok(RefTarget::Property {
+            file_key: file_key.to_string(),
+            name: name.into_owned(),
+        }),
         _ => bail!("unsupported `$ref` fragment {pointer_str:?} in {file_key}"),
     }
 }

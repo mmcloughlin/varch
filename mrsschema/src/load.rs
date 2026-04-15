@@ -28,8 +28,8 @@ pub fn load(schema_root: &Path) -> Result<FileMap> {
     let mut files = FileMap::new();
     for path in paths {
         let key = relative_key(&schema_root, &path)?;
-        let file = load_file(&path)
-            .with_context(|| format!("load schema file {}", path.display()))?;
+        let file =
+            load_file(&path).with_context(|| format!("load schema file {}", path.display()))?;
         files.insert(key, file);
     }
 
@@ -65,6 +65,9 @@ fn relative_key(schema_root: &Path, path: &Path) -> Result<String> {
 
 fn load_file(path: &Path) -> Result<File> {
     let text = fs::read_to_string(path)?;
-    let file: File = serde_json::from_str(&text).context("deserialize schema file")?;
+    let de = &mut serde_json::Deserializer::from_str(&text);
+    let file: File = serde_path_to_error::deserialize(de)
+        .map_err(|e| anyhow::anyhow!("at {}: {}", e.path(), e.inner()))
+        .context("deserialize schema file")?;
     Ok(file)
 }
