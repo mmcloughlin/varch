@@ -45,3 +45,7 @@ function download_data() {
 # ISA XML specification.
 download_data "${BIASM_ISA_DATA_NAME}" "Exploration-Tools-A64-ISA/ISA_A64" "${BIASM_ISA_SPEC_NAME}" "${BIASM_ISA_SPEC_SHA256}"
 [[ -d "${BIASM_ISA_DATA_PATH}" ]]
+
+# AARCHMRS JSON specification.
+download_data "${BIASM_AARCHMRS_DATA_NAME}" "Exploration-Tools-OS-Machine-Readable-Data/AARCHMRS_BSD" "${BIASM_AARCHMRS_SPEC_NAME}" "${BIASM_AARCHMRS_SPEC_SHA256}"
+[[ -d "${BIASM_AARCHMRS_DATA_PATH}" ]]

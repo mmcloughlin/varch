@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+script_directory=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+source "${script_directory}/../lib/config.sh"
+
+# Generate the AARCHMRS instructions schema from the JSON Schema.
+cargo run --quiet --bin mrsschema -- \
+    --entry "${BIASM_AARCHMRS_DATA_PATH}/schema/Instruction/Instructions.json" \
+    --schema-root "${BIASM_AARCHMRS_DATA_PATH}/schema" \
+    > aarchmrs/src/instructions.rs
+
+# Format generated code.
+cargo fmt -- aarchmrs/src/instructions.rs
