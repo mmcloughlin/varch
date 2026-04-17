@@ -396,7 +396,7 @@ impl<'a> Builder<'a> {
         file_key: &str,
         path: &PathCtx,
     ) -> Result<Field> {
-        let (rust_name, rename) = match self.options.renames.get(key) {
+        let (name, rename) = match self.options.renames.get(key) {
             Some(to) => (to.clone(), Some(key.to_string())),
             None => rust_field_name(key),
         };
@@ -404,12 +404,12 @@ impl<'a> Builder<'a> {
         let ty = self
             .ty_for(schema, file_key, &field_path)
             .with_context(|| format!("field {key:?}"))?;
-        let is_required = required.iter().any(|r| r == key);
+        let required = required.iter().any(|r| r == key);
         Ok(Field {
-            name: rust_name,
+            name,
             rename,
             ty,
-            required: is_required,
+            required,
         })
     }
 
@@ -417,18 +417,14 @@ impl<'a> Builder<'a> {
     fn ty_for(&mut self, schema: &Schema, file_key: &str, path: &PathCtx) -> Result<Ty> {
         if let Some(ref_) = &schema.ref_ {
             let target = resolve::resolve(self.files, file_key, ref_)?;
-            if let RefTarget::Property {
-                file_key: k,
-                name: n,
-            } = &target
-            {
+            if let RefTarget::Property { file_key, name } = &target {
                 // Inline the referenced property's schema.
-                let prop = self.files[k]
+                let prop = self.files[file_key]
                     .root
                     .properties
-                    .get(n)
-                    .with_context(|| format!("property {n:?} not found in {k}"))?;
-                return self.ty_for(prop, k, path);
+                    .get(name)
+                    .with_context(|| format!("property {name:?} not found in {file_key}"))?;
+                return self.ty_for(prop, file_key, path);
             }
             let target_ref = named_ref(&target)?;
             let name = self.enqueue(target_ref);
@@ -570,8 +566,9 @@ fn infer_primitive(schema: &Schema) -> Option<PrimitiveType> {
     }
 }
 
-/// Destructure a `RefTarget` into a named-schema reference, rejecting property
-/// refs (not supported in v1).
+/// Destructure a `RefTarget` into a named-schema reference. Property refs
+/// are handled separately by `ty_for` (inlined at the use site) and are not
+/// valid here, where a name in the IR is required.
 fn named_ref(t: &RefTarget) -> Result<SchemaRef> {
     match t {
         RefTarget::FileRoot { file_key } => Ok(SchemaRef::FileRoot(file_key.clone())),
@@ -580,7 +577,10 @@ fn named_ref(t: &RefTarget) -> Result<SchemaRef> {
             name: name.clone(),
         }),
         RefTarget::Property { file_key, name } => {
-            bail!("property refs not supported (file {file_key}, property {name})")
+            bail!(
+                "property ref `{file_key}#/properties/{name}` cannot be named; \
+                 inline it at the use site via `ty_for`"
+            )
         }
     }
 }

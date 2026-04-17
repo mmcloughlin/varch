@@ -22,9 +22,10 @@ fn deserialize_instructions() {
 /// Serialize then deserialize is the identity at the typed level.
 #[test]
 fn typed_round_trip() {
-    let t1 = load_instructions();
-    let json1 = serde_json::to_value(&t1).expect("serialize t1");
-    let t2: InstructionInstructions = serde_json::from_value(json1.clone()).expect("reparse");
-    let json2 = serde_json::to_value(&t2).expect("serialize t2");
-    assert_json_eq!(json1, json2);
+    let original = load_instructions();
+    let serialized = serde_json::to_value(&original).expect("serialize");
+    let reparsed: InstructionInstructions =
+        serde_json::from_value(serialized.clone()).expect("reparse");
+    let reserialized = serde_json::to_value(&reparsed).expect("reserialize");
+    assert_json_eq!(serialized, reserialized);
 }

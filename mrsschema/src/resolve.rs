@@ -1,6 +1,6 @@
 //! `$ref` resolution over a [`FileMap`].
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, format_err};
 use jsonptr::{Pointer, Token};
 
 use crate::load::FileMap;
@@ -89,7 +89,7 @@ fn resolve_fragment(file_key: &str, fragment: &str) -> Result<RefTarget> {
 fn resolve_file_key(files: &FileMap, from_key: &str, rel: &str) -> Result<String> {
     let rel = rel
         .strip_suffix(".json")
-        .ok_or_else(|| anyhow::anyhow!("file ref {rel:?} does not end in .json"))?;
+        .ok_or_else(|| format_err!("file ref {rel:?} does not end in .json"))?;
 
     let mut stack: Vec<&str> = match from_key.rsplit_once('/') {
         Some((dir, _)) => dir.split('/').collect(),
@@ -101,7 +101,7 @@ fn resolve_file_key(files: &FileMap, from_key: &str, rel: &str) -> Result<String
             "." | "" => {}
             ".." => {
                 stack.pop().ok_or_else(|| {
-                    anyhow::anyhow!("ref {rel:?} escapes schema root from {from_key}")
+                    format_err!("ref {rel:?} escapes schema root from {from_key}")
                 })?;
             }
             other => stack.push(other),

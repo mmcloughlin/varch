@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, format_err};
 
 use crate::jsonschema::File;
 
@@ -58,7 +58,7 @@ fn relative_key(schema_root: &Path, path: &Path) -> Result<String> {
     let stem = rel
         .with_extension("")
         .to_str()
-        .ok_or_else(|| anyhow::anyhow!("non-UTF-8 path {}", rel.display()))?
+        .ok_or_else(|| format_err!("non-UTF-8 path {}", rel.display()))?
         .replace('\\', "/");
     Ok(stem)
 }
@@ -67,7 +67,7 @@ fn load_file(path: &Path) -> Result<File> {
     let text = fs::read_to_string(path)?;
     let de = &mut serde_json::Deserializer::from_str(&text);
     let file: File = serde_path_to_error::deserialize(de)
-        .map_err(|e| anyhow::anyhow!("at {}: {}", e.path(), e.inner()))
+        .map_err(|e| format_err!("at {}: {}", e.path(), e.inner()))
         .context("deserialize schema file")?;
     Ok(file)
 }
