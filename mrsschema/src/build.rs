@@ -351,7 +351,10 @@ impl<'a> Builder<'a> {
             .with_context(|| format!("determine variant tag for {type_name}"))?
             .with_context(|| format!("{type_name} has no `_type` discriminator"))?;
         Ok(Variant {
-            name: tag.rsplit('.').next().unwrap_or(&tag).to_upper_camel_case(),
+            // UpperCamelCase of the full dotted path so variants in different
+            // namespaces (e.g. `AST.Integer` and `Parameters.Integer`) don't
+            // collide on a shared suffix.
+            name: tag.to_upper_camel_case(),
             tag,
             doc: Vec::new(),
             inner: Ty::Boxed(Box::new(Ty::Named(type_name))),

@@ -31,19 +31,19 @@ pub struct Assignment {
 #[serde(tag = "_type")]
 pub enum AssignmentVar {
     #[serde(rename = "AST.SquareOp")]
-    SquareOp(Box<SquareOp>),
+    AstSquareOp(Box<SquareOp>),
     #[serde(rename = "AST.ArrayAccessOp")]
-    ArrayAccessOp(Box<ArrayAccessOp>),
+    AstArrayAccessOp(Box<ArrayAccessOp>),
     #[serde(rename = "AST.DotAtom")]
-    DotAtom(Box<DotAtom>),
+    AstDotAtom(Box<DotAtom>),
     #[serde(rename = "AST.Identifier")]
-    Identifier(Box<Identifier>),
+    AstIdentifier(Box<Identifier>),
     #[serde(rename = "AST.Concat")]
-    Concat(Box<Concat>),
+    AstConcat(Box<Concat>),
     #[serde(rename = "AST.Tuple")]
-    Tuple(Box<Tuple>),
+    AstTuple(Box<Tuple>),
     #[serde(rename = "AST.Function")]
-    Function(Box<Function>),
+    AstFunction(Box<Function>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -230,9 +230,9 @@ pub struct InstructionAssembly {
 #[serde(tag = "_type")]
 pub enum InstructionAssemblySymbolsItem {
     #[serde(rename = "Instruction.Symbols.Literal")]
-    Literal(Box<InstructionSymbolsLiteral>),
+    InstructionSymbolsLiteral(Box<InstructionSymbolsLiteral>),
     #[serde(rename = "Instruction.Symbols.RuleReference")]
-    RuleReference(Box<InstructionSymbolsRuleReference>),
+    InstructionSymbolsRuleReference(Box<InstructionSymbolsRuleReference>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -262,11 +262,11 @@ pub struct InstructionEncodesetEncodeset {
 #[serde(tag = "_type")]
 pub enum InstructionEncodesetEncodesetValuesItem {
     #[serde(rename = "Instruction.Encodeset.Bits")]
-    Bits(Box<InstructionEncodesetBits>),
+    InstructionEncodesetBits(Box<InstructionEncodesetBits>),
     #[serde(rename = "Instruction.Encodeset.Field")]
-    Field(Box<InstructionEncodesetField>),
+    InstructionEncodesetField(Box<InstructionEncodesetField>),
     #[serde(rename = "Instruction.Encodeset.ShouldBeBits")]
-    ShouldBeBits(Box<InstructionEncodesetShouldBeBits>),
+    InstructionEncodesetShouldBeBits(Box<InstructionEncodesetShouldBeBits>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -365,11 +365,11 @@ pub struct InstructionInstructionAlias {
 #[serde(tag = "_type")]
 pub enum InstructionInstructionChildrenItem {
     #[serde(rename = "Instruction.Instruction")]
-    Instruction(Box<InstructionInstruction>),
+    InstructionInstruction(Box<InstructionInstruction>),
     #[serde(rename = "Instruction.InstructionInstance")]
-    InstructionInstance(Box<InstructionInstructionInstance>),
+    InstructionInstructionInstance(Box<InstructionInstructionInstance>),
     #[serde(rename = "Instruction.InstructionAlias")]
-    InstructionAlias(Box<InstructionInstructionAlias>),
+    InstructionInstructionAlias(Box<InstructionInstructionAlias>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -395,9 +395,9 @@ pub struct InstructionInstructionGroup {
 #[serde(tag = "_type")]
 pub enum InstructionInstructionGroupChildrenItem {
     #[serde(rename = "Instruction.InstructionGroup")]
-    InstructionGroup(Box<InstructionInstructionGroup>),
+    InstructionInstructionGroup(Box<InstructionInstructionGroup>),
     #[serde(rename = "Instruction.Instruction")]
-    Instruction(Box<InstructionInstruction>),
+    InstructionInstruction(Box<InstructionInstruction>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -438,9 +438,9 @@ pub struct InstructionInstructionSet {
 #[serde(tag = "_type")]
 pub enum InstructionInstructionSetChildrenItem {
     #[serde(rename = "Instruction.InstructionGroup")]
-    InstructionGroup(Box<InstructionInstructionGroup>),
+    InstructionInstructionGroup(Box<InstructionInstructionGroup>),
     #[serde(rename = "Instruction.Instruction")]
-    Instruction(Box<InstructionInstruction>),
+    InstructionInstruction(Box<InstructionInstruction>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -462,20 +462,20 @@ pub struct InstructionInstructions {
 #[serde(tag = "_type")]
 pub enum InstructionInstructionsAssemblyRulesValue {
     #[serde(rename = "Instruction.Rules.Choice")]
-    Choice(Box<InstructionRulesChoice>),
+    InstructionRulesChoice(Box<InstructionRulesChoice>),
     #[serde(rename = "Instruction.Rules.Rule")]
-    Rule(Box<InstructionRulesRule>),
+    InstructionRulesRule(Box<InstructionRulesRule>),
     #[serde(rename = "Instruction.Rules.Token")]
-    Token(Box<InstructionRulesToken>),
+    InstructionRulesToken(Box<InstructionRulesToken>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(tag = "_type")]
 pub enum InstructionInstructionsOperationsValue {
     #[serde(rename = "Instruction.Operation")]
-    Operation(Box<InstructionOperation>),
+    InstructionOperation(Box<InstructionOperation>),
     #[serde(rename = "Instruction.OperationAlias")]
-    OperationAlias(Box<InstructionOperationAlias>),
+    InstructionOperationAlias(Box<InstructionOperationAlias>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -698,19 +698,19 @@ pub struct StatementBlock {
 #[serde(tag = "_type")]
 pub enum StatementBlockStatementsItem {
     #[serde(rename = "AST.StatementBlock")]
-    StatementBlock(Box<StatementBlock>),
+    AstStatementBlock(Box<StatementBlock>),
     #[serde(rename = "AST.Assignment")]
-    Assignment(Box<Assignment>),
+    AstAssignment(Box<Assignment>),
     #[serde(rename = "AST.Return")]
-    Return(Box<Return>),
+    AstReturn(Box<Return>),
     #[serde(rename = "AST.Function")]
-    Function(Box<Function>),
+    AstFunction(Box<Function>),
     #[serde(rename = "AST.If")]
-    If(Box<IfBlock>),
+    AstIf(Box<IfBlock>),
     #[serde(rename = "AST.ForLoop")]
-    ForLoop(Box<ForLoop>),
+    AstForLoop(Box<ForLoop>),
     #[serde(rename = "AST.VariableDeclaration")]
-    VariableDeclaration(Box<VariableDeclaration>),
+    AstVariableDeclaration(Box<VariableDeclaration>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -779,9 +779,9 @@ pub struct TypeAnnotationVariant0 {
 #[serde(tag = "_type")]
 pub enum TypeAnnotationVariant0Var {
     #[serde(rename = "AST.Identifier")]
-    Identifier(Box<Identifier>),
+    AstIdentifier(Box<Identifier>),
     #[serde(rename = "AST.DotAtom")]
-    DotAtom(Box<DotAtom>),
+    AstDotAtom(Box<DotAtom>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -798,9 +798,9 @@ pub struct TypeVariant0 {
 #[serde(tag = "_type")]
 pub enum TypeVariant0Name {
     #[serde(rename = "AST.Identifier")]
-    Identifier(Box<Identifier>),
+    AstIdentifier(Box<Identifier>),
     #[serde(rename = "AST.Function")]
-    Function(Box<Function>),
+    AstFunction(Box<Function>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
