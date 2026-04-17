@@ -217,14 +217,7 @@ impl<'a> Builder<'a> {
                 inner: Ty::Option(Box::new(inner)),
             });
         }
-        if let Some(kind) = self.try_classify_union_body(&non_null, file_key, path)? {
-            return Ok(kind);
-        }
-        log::warn!(
-            "{}: unclassifiable union at top level; falling back to Ty::Json",
-            path.joined()
-        );
-        Ok(TypeKind::Newtype { inner: Ty::Json })
+        self.classify_union_body(&non_null, file_key, path)
     }
 
     /// Resolve a union (`oneOf`/`anyOf`) to a [`Ty`], synthesizing a named
@@ -233,27 +226,21 @@ impl<'a> Builder<'a> {
         match variants {
             [] => bail!("nullable union with no non-null variants"),
             [only] => self.ty_for(only, file_key, path),
-            _ => match self.try_classify_union_body(variants, file_key, path)? {
-                Some(kind) => Ok(Ty::Named(self.synthesize_type_def(path, kind))),
-                None => {
-                    log::warn!(
-                        "{}: unclassifiable union; falling back to Ty::Json",
-                        path.joined()
-                    );
-                    Ok(Ty::Json)
-                }
-            },
+            _ => {
+                let kind = self.classify_union_body(variants, file_key, path)?;
+                Ok(Ty::Named(self.synthesize_type_def(path, kind)))
+            }
         }
     }
 
-    /// Try to classify a non-null variant list as either a tagged or
-    /// untagged enum. Returns `None` if no scheme applies.
-    fn try_classify_union_body(
+    /// Classify a non-null variant list as either a tagged or untagged enum,
+    /// or fail with a descriptive error if neither scheme applies.
+    fn classify_union_body(
         &mut self,
         variants: &[&Schema],
         file_key: &str,
         path: &PathCtx,
-    ) -> Result<Option<TypeKind>> {
+    ) -> Result<TypeKind> {
         // Tagged: every variant is a ref to a struct with a `_type`
         // discriminator we can statically extract.
         if variants.iter().all(|s| s.ref_.is_some())
@@ -263,15 +250,18 @@ impl<'a> Builder<'a> {
                 .iter()
                 .map(|s| self.build_variant(s, file_key))
                 .collect::<Result<Vec<_>>>()?;
-            return Ok(Some(TypeKind::TaggedEnum {
+            return Ok(TypeKind::TaggedEnum {
                 tag: "_type".to_string(),
                 variants: vs,
-            }));
+            });
         }
         if let Some(vs) = self.try_untagged_variants(variants, file_key, path)? {
-            return Ok(Some(TypeKind::UntaggedEnum { variants: vs }));
+            return Ok(TypeKind::UntaggedEnum { variants: vs });
         }
-        Ok(None)
+        bail!(
+            "{}: unclassifiable union (not all refs with tags, not all nameable primitives)",
+            path.joined()
+        )
     }
 
     /// Check whether every ref-bodied variant resolves to a schema with a
