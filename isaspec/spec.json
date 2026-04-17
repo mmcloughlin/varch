@@ -3,12 +3,22 @@
     "Reg": {
       "kind": "struct",
       "fields": [
-        { "name": "index", "type": { "kind": "bits", "width": 5 } }
+        {
+          "name": "index",
+          "type": {
+            "kind": "bits",
+            "width": 5
+          }
+        }
       ]
     },
     "AddsubShiftOp": {
       "kind": "enum",
-      "variants": ["LSL", "LSR", "ASR"]
+      "variants": [
+        "LSL",
+        "LSR",
+        "ASR"
+      ]
     }
   },
   "entries": [
@@ -16,24 +26,70 @@
       "encoding": "ADD_64_addsub_shift",
       "width": 32,
       "fixed": [
-        { "lsb": 24, "width": 8, "value": "10001011" },
-        { "lsb": 21, "width": 1, "value": "0" }
+        {
+          "lsb": 24,
+          "width": 8,
+          "value": "10001011"
+        },
+        {
+          "lsb": 21,
+          "width": 1,
+          "value": "0"
+        }
       ],
       "fields": [
-        { "name": "shift", "lsb": 22, "width": 2 },
-        { "name": "Rm",    "lsb": 16, "width": 5 },
-        { "name": "imm6",  "lsb": 10, "width": 6 },
-        { "name": "Rn",    "lsb": 5,  "width": 5 },
-        { "name": "Rd",    "lsb": 0,  "width": 5 }
+        {
+          "name": "shift",
+          "lsb": 22,
+          "width": 2
+        },
+        {
+          "name": "Rm",
+          "lsb": 16,
+          "width": 5
+        },
+        {
+          "name": "imm6",
+          "lsb": 10,
+          "width": 6
+        },
+        {
+          "name": "Rn",
+          "lsb": 5,
+          "width": 5
+        },
+        {
+          "name": "Rd",
+          "lsb": 0,
+          "width": 5
+        }
       ],
       "ir": {
         "name": "Add64AddsubShift",
         "fields": [
-          { "name": "rd",     "type": "Reg" },
-          { "name": "rn",     "type": "Reg" },
-          { "name": "rm",     "type": "Reg" },
-          { "name": "shift",  "type": "AddsubShiftOp" },
-          { "name": "amount", "type": { "kind": "bits", "width": 6 } }
+          {
+            "name": "rd",
+            "type": "Reg"
+          },
+          {
+            "name": "rm",
+            "type": "Reg"
+          },
+          {
+            "name": "rn",
+            "type": "Reg"
+          },
+          {
+            "name": "amount",
+            "type": {
+              "kind": "bits",
+              "width": 6
+            }
+          },
+          {
+            "name": "shift",
+            "type": "AddsubShiftOp"
+          }
         ]
       },
       "mapping": "encdec_add_64_addsub_shift"

@@ -23,8 +23,8 @@ impl Spec {
     /// Load and parse `Instructions.json` from the given path.
     pub fn from_path(path: impl AsRef<Path>) -> Result<Self> {
         let path = path.as_ref();
-        let text = std::fs::read_to_string(path)
-            .with_context(|| format!("read {}", path.display()))?;
+        let text =
+            std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
         let instructions = serde_json::from_str(&text).context("parse Instructions.json")?;
         Ok(Self { instructions })
     }
