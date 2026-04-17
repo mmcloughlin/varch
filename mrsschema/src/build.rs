@@ -273,7 +273,7 @@ impl<'a> Builder<'a> {
             };
             let target = resolve::resolve(self.files, file_key, ref_)?;
             let target_ref = named_ref(&target)?;
-            if variant_tag(self.schema_of(&target_ref)).is_err() {
+            if variant_tag(self.schema_of(&target_ref))?.is_none() {
                 return Ok(false);
             }
         }
@@ -348,7 +348,8 @@ impl<'a> Builder<'a> {
         let target_ref = named_ref(&target)?;
         let type_name = self.enqueue(target_ref.clone());
         let tag = variant_tag(self.schema_of(&target_ref))
-            .with_context(|| format!("determine variant tag for {type_name}"))?;
+            .with_context(|| format!("determine variant tag for {type_name}"))?
+            .with_context(|| format!("{type_name} has no `_type` discriminator"))?;
         Ok(Variant {
             name: tag.rsplit('.').next().unwrap_or(&tag).to_upper_camel_case(),
             tag,
@@ -601,13 +602,14 @@ fn variant_name_for_ty(ty: &Ty) -> Option<String> {
 }
 
 /// Extract the single-value `_type` enum tag from a schema's `properties`.
-fn variant_tag(schema: &Schema) -> Result<String> {
-    let type_prop = schema
-        .properties
-        .get("_type")
-        .context("variant target has no `_type` property")?;
+/// `Ok(None)` means the property is absent; `Err` means it exists but is
+/// malformed.
+fn variant_tag(schema: &Schema) -> Result<Option<String>> {
+    let Some(type_prop) = schema.properties.get("_type") else {
+        return Ok(None);
+    };
     match type_prop.enum_.as_slice() {
-        [Some(tag)] => Ok(tag.clone()),
+        [Some(tag)] => Ok(Some(tag.clone())),
         _ => bail!("`_type` property does not have a single-string enum"),
     }
 }
