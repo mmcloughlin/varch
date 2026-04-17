@@ -2,10 +2,11 @@
 
 use std::{
     collections::{HashMap, HashSet, VecDeque},
+    fmt,
     path::{Path, PathBuf},
 };
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, format_err};
 use heck::{ToSnakeCase, ToUpperCamelCase};
 use indexmap::IndexMap;
 
@@ -41,14 +42,15 @@ pub fn build(
     options: &BuildOptions,
 ) -> Result<Module> {
     let entry_key = entry_file_key(entry, schema_root, files)?;
-    let mut b = Builder::new(files, options);
-    b.enqueue(SchemaRef::FileRoot(entry_key));
-    while let Some(r) = b.queue.pop_front() {
-        b.process(&r)
-            .with_context(|| format!("build {}", describe(&r)))?;
+    let mut builder = Builder::new(files, options);
+    builder.enqueue(SchemaRef::FileRoot(entry_key));
+    while let Some(r) = builder.queue.pop_front() {
+        builder.process(&r).with_context(|| format!("build {r}"))?;
     }
-    b.defs.sort_by(|a, b| a.name.cmp(&b.name));
-    Ok(Module { types: b.defs })
+    builder.defs.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(Module {
+        types: builder.defs,
+    })
 }
 
 fn entry_file_key(entry: &Path, schema_root: &Path, files: &FileMap) -> Result<String> {
@@ -77,10 +79,14 @@ enum SchemaRef {
     Definition { file_key: String, name: String },
 }
 
-fn describe(r: &SchemaRef) -> String {
-    match r {
-        SchemaRef::FileRoot(k) => format!("file {k}"),
-        SchemaRef::Definition { file_key, name } => format!("definition {name} in file {file_key}"),
+impl fmt::Display for SchemaRef {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::FileRoot(k) => write!(f, "file {k}"),
+            Self::Definition { file_key, name } => {
+                write!(f, "definition {name} in file {file_key}")
+            }
+        }
     }
 }
 
@@ -181,10 +187,9 @@ impl<'a> Builder<'a> {
         let schema = self.schema_of(r);
         let file_key = self.key_of(r).to_string();
         let name = self.names[r].clone();
-        let doc = collect_doc(self.file_of(r), schema, matches!(r, SchemaRef::FileRoot(_)));
         let path = PathCtx::default().push(name.clone());
         let kind = self.classify_top(schema, &file_key, &path)?;
-        self.defs.push(TypeDef { name, doc, kind });
+        self.defs.push(TypeDef { name, kind });
         Ok(())
     }
 
@@ -321,7 +326,6 @@ impl<'a> Builder<'a> {
             };
             out.push(UntaggedVariant {
                 name,
-                doc: schema_doc(v),
                 inner: box_if_named(inner),
             });
         }
@@ -335,7 +339,6 @@ impl<'a> Builder<'a> {
         if self.synthetic.insert(name.clone()) {
             self.defs.push(TypeDef {
                 name: name.clone(),
-                doc: Vec::new(),
                 kind,
             });
         }
@@ -372,8 +375,8 @@ impl<'a> Builder<'a> {
         let target_ref = named_ref(&target)?;
         let type_name = self.enqueue(target_ref.clone());
         let tag = variant_tag(self.schema_of(&target_ref))
-            .with_context(|| format!("determine variant tag for {type_name}"))?
-            .with_context(|| format!("{type_name} has no `_type` discriminator"))?;
+            .with_context(|| format!("malformed `_type` in {type_name}"))?
+            .ok_or_else(|| format_err!("{type_name} has no `_type` discriminator"))?;
         Ok(Variant {
             // Target Rust type name as the variant name; the wire tag is
             // preserved via `#[serde(rename = ...)]`. Shares the convention
@@ -381,7 +384,6 @@ impl<'a> Builder<'a> {
             // invariant that struct emission already depends on.
             name: type_name.clone(),
             tag,
-            doc: Vec::new(),
             inner: Ty::Boxed(Box::new(Ty::Named(type_name))),
         })
     }
@@ -399,7 +401,6 @@ impl<'a> Builder<'a> {
             None => rust_field_name(key),
         };
         let field_path = path.push(key);
-        let doc = schema_doc(schema);
         let ty = self
             .ty_for(schema, file_key, &field_path)
             .with_context(|| format!("field {key:?}"))?;
@@ -407,7 +408,6 @@ impl<'a> Builder<'a> {
         Ok(Field {
             name: rust_name,
             rename,
-            doc,
             ty,
             required: is_required,
         })
@@ -653,30 +653,6 @@ fn variant_tag(schema: &Schema) -> Result<Option<String>> {
         [Some(tag)] => Ok(Some(tag.clone())),
         _ => bail!("`_type` property does not have a single-string enum"),
     }
-}
-
-/// Collect doc lines for a file-level or definition-level schema.
-fn collect_doc(file: &File, schema: &Schema, is_root: bool) -> Vec<String> {
-    let mut out = Vec::new();
-    if is_root && let Some(title) = &file.title {
-        out.push(title.clone());
-    }
-    out.extend(schema_doc(schema));
-    out
-}
-
-fn schema_doc(schema: &Schema) -> Vec<String> {
-    let mut out = Vec::new();
-    if let Some(info) = &schema.info {
-        out.extend(info.lines());
-    }
-    if let Some(desc) = &schema.description {
-        if !out.is_empty() {
-            out.push(String::new());
-        }
-        out.push(desc.clone());
-    }
-    out
 }
 
 /// Translate a JSON property key to a valid Rust identifier, returning a

@@ -14,7 +14,6 @@ pub struct Module {
 #[derive(Debug)]
 pub struct TypeDef {
     pub name: String,
-    pub doc: Vec<String>,
     pub kind: TypeKind,
 }
 
@@ -37,7 +36,6 @@ pub enum TypeKind {
 pub struct Field {
     pub name: String,
     pub rename: Option<String>,
-    pub doc: Vec<String>,
     pub ty: Ty,
     pub required: bool,
 }
@@ -47,7 +45,6 @@ pub struct Field {
 pub struct Variant {
     pub name: String,
     pub tag: String,
-    pub doc: Vec<String>,
     pub inner: Ty,
 }
 
@@ -55,7 +52,6 @@ pub struct Variant {
 #[derive(Debug)]
 pub struct UntaggedVariant {
     pub name: String,
-    pub doc: Vec<String>,
     pub inner: Ty,
 }
 
