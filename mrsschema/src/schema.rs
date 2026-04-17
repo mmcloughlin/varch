@@ -3,11 +3,27 @@
 //! Built from the JSON Schema input by [`crate::build`] and consumed by
 //! [`crate::codegen`].
 
+use std::collections::HashMap;
+
 /// A module is the top-level container: a flat list of type definitions,
 /// ordered for deterministic output.
 #[derive(Debug, Default)]
 pub struct Module {
     pub types: Vec<TypeDef>,
+    /// Every schema known to the builder, keyed by its dotted path
+    /// (e.g. `"Parameters.Boolean"`).
+    pub schemas: HashMap<String, Mapping>,
+}
+
+/// How a schema corresponds (or not) to a generated type.
+#[derive(Debug, Clone)]
+pub enum Mapping {
+    /// A type was generated for this schema; the string is its name.
+    TypeName(String),
+    /// The schema is known (present in the source tree) but no type was
+    /// generated for it -- typically ARM's "reference schema" files
+    /// that exist for documentation grouping.
+    NotGenerated,
 }
 
 /// A single named Rust type.
@@ -15,6 +31,7 @@ pub struct Module {
 pub struct TypeDef {
     pub name: String,
     pub kind: TypeKind,
+    pub doc: Vec<String>,
 }
 
 /// The shape of a type definition.
@@ -38,6 +55,7 @@ pub struct Field {
     pub rename: Option<String>,
     pub ty: Ty,
     pub required: bool,
+    pub doc: Vec<String>,
 }
 
 /// A tagged-enum variant.
@@ -46,6 +64,7 @@ pub struct Variant {
     pub name: String,
     pub tag: String,
     pub inner: Ty,
+    pub doc: Vec<String>,
 }
 
 /// An untagged-enum variant.
@@ -53,6 +72,7 @@ pub struct Variant {
 pub struct UntaggedVariant {
     pub name: String,
     pub inner: Ty,
+    pub doc: Vec<String>,
 }
 
 /// A Rust type expression referenced by a field or variant.

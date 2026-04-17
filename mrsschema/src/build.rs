@@ -14,7 +14,7 @@ use crate::{
     jsonschema::{File, ItemsSchema, PrimitiveType, Schema, SchemaOrBool, TypeTag},
     load::FileMap,
     resolve::{self, RefTarget},
-    schema::{Field, Module, Ty, TypeDef, TypeKind, UntaggedVariant, Variant},
+    schema::{Field, Mapping, Module, Ty, TypeDef, TypeKind, UntaggedVariant, Variant},
 };
 
 /// Runtime-configurable options for [`build`].
@@ -49,6 +49,7 @@ pub fn build(
     }
     builder.defs.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(Module {
+        schemas: builder.schema_mappings(),
         types: builder.defs,
     })
 }
@@ -77,6 +78,19 @@ fn entry_file_key(entry: &Path, schema_root: &Path, files: &FileMap) -> Result<S
 enum SchemaRef {
     FileRoot(String),
     Definition { file_key: String, name: String },
+}
+
+impl SchemaRef {
+    /// Render as the dotted path form used by ARM's schema cross-references
+    /// (e.g. `"Parameters.Boolean"`).
+    fn dotted_path(&self) -> String {
+        match self {
+            Self::FileRoot(k) => k.replace('/', "."),
+            Self::Definition { file_key, name } => {
+                format!("{}.{name}", file_key.replace('/', "."))
+            }
+        }
+    }
 }
 
 impl fmt::Display for SchemaRef {
@@ -183,13 +197,40 @@ impl<'a> Builder<'a> {
         }
     }
 
+    /// Catalog every schema present in the source tree (file roots and
+    /// definitions), recording for each whether the builder generated a
+    /// corresponding type.
+    fn schema_mappings(&self) -> HashMap<String, Mapping> {
+        let mut out = HashMap::new();
+        for (file_key, file) in self.files {
+            let root = SchemaRef::FileRoot(file_key.clone());
+            out.insert(root.dotted_path(), self.mapping_for(&root));
+            for name in file.definitions.keys() {
+                let def = SchemaRef::Definition {
+                    file_key: file_key.clone(),
+                    name: name.clone(),
+                };
+                out.insert(def.dotted_path(), self.mapping_for(&def));
+            }
+        }
+        out
+    }
+
+    fn mapping_for(&self, r: &SchemaRef) -> Mapping {
+        match self.names.get(r) {
+            Some(name) => Mapping::TypeName(name.clone()),
+            None => Mapping::NotGenerated,
+        }
+    }
+
     fn process(&mut self, r: &SchemaRef) -> Result<()> {
         let schema = self.schema_of(r);
         let file_key = self.key_of(r).to_string();
         let name = self.names[r].clone();
+        let doc = schema_doc(schema);
         let path = PathCtx::default().push(name.clone());
         let kind = self.classify_top(schema, &file_key, &path)?;
-        self.defs.push(TypeDef { name, kind });
+        self.defs.push(TypeDef { name, kind, doc });
         Ok(())
     }
 
@@ -327,6 +368,7 @@ impl<'a> Builder<'a> {
             out.push(UntaggedVariant {
                 name,
                 inner: box_if_named(inner),
+                doc: schema_doc(v),
             });
         }
         Ok(Some(out))
@@ -340,6 +382,7 @@ impl<'a> Builder<'a> {
             self.defs.push(TypeDef {
                 name: name.clone(),
                 kind,
+                doc: Vec::new(),
             });
         }
         name
@@ -385,6 +428,7 @@ impl<'a> Builder<'a> {
             name: type_name.clone(),
             tag,
             inner: Ty::Boxed(Box::new(Ty::Named(type_name))),
+            doc: Vec::new(),
         })
     }
 
@@ -401,6 +445,7 @@ impl<'a> Builder<'a> {
             None => rust_field_name(key),
         };
         let field_path = path.push(key);
+        let doc = schema_doc(schema);
         let ty = self
             .ty_for(schema, file_key, &field_path)
             .with_context(|| format!("field {key:?}"))?;
@@ -410,6 +455,7 @@ impl<'a> Builder<'a> {
             rename,
             ty,
             required,
+            doc,
         })
     }
 
@@ -653,6 +699,20 @@ fn variant_tag(schema: &Schema) -> Result<Option<String>> {
         [Some(tag)] => Ok(Some(tag.clone())),
         _ => bail!("`_type` property does not have a single-string enum"),
     }
+}
+
+fn schema_doc(schema: &Schema) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Some(info) = &schema.info {
+        out.extend(info.lines());
+    }
+    if let Some(desc) = &schema.description {
+        if !out.is_empty() {
+            out.push(String::new());
+        }
+        out.push(desc.clone());
+    }
+    out
 }
 
 /// Translate a JSON property key to a valid Rust identifier, returning a
