@@ -7,5 +7,9 @@ edition.workspace = true
 workspace = true
 
 [dependencies]
+indexmap = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+assert-json-diff = "2"

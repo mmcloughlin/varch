@@ -180,16 +180,15 @@ impl<'a> Builder<'a> {
             }
         }
 
-        // Object with declared properties is a struct.
+        // Object with declared properties is a struct. `_type` is kept as a
+        // regular field; for tagged-enum variants, serde consumes the tag
+        // before the struct sees it, so the field defaults to `None`.
         let is_struct = matches!(&schema.type_, Some(TypeTag::Single(PrimitiveType::Object)))
             && !schema.properties.is_empty();
         if is_struct {
-            // Skip the `_type` discriminator; it is materialized by the
-            // enclosing tagged enum via `#[serde(tag = "_type")]`.
             let fields = schema
                 .properties
                 .iter()
-                .filter(|(k, _)| k.as_str() != "_type")
                 .map(|(k, v)| self.build_field(k, v, &schema.required, file_key, path))
                 .collect::<Result<Vec<_>>>()?;
             return Ok(TypeKind::Struct { fields });
@@ -210,7 +209,10 @@ impl<'a> Builder<'a> {
     ) -> Result<TypeKind> {
         let (non_null, has_null) = split_nullable(variants);
         if has_null {
-            let inner = self.union_to_ty(&non_null, file_key, path)?;
+            // Push an extra segment so any synthetic inner type doesn't
+            // collide with the outer named type wrapping it.
+            let inner_path = path.push("Inner");
+            let inner = self.union_to_ty(&non_null, file_key, &inner_path)?;
             return Ok(TypeKind::Newtype {
                 inner: Ty::Option(Box::new(inner)),
             });
@@ -306,7 +308,7 @@ impl<'a> Builder<'a> {
             out.push(UntaggedVariant {
                 name,
                 doc: schema_doc(v),
-                inner,
+                inner: box_if_named(inner),
             });
         }
         Ok(Some(out))
@@ -361,7 +363,7 @@ impl<'a> Builder<'a> {
             name: tag.rsplit('.').next().unwrap_or(&tag).to_upper_camel_case(),
             tag,
             doc: Vec::new(),
-            inner: Ty::Named(type_name),
+            inner: Ty::Boxed(Box::new(Ty::Named(type_name))),
         })
     }
 
@@ -464,12 +466,13 @@ impl<'a> Builder<'a> {
                 if let Some(inner) = self.map_value_ty(schema, file_key, path)? {
                     return Ok(Ty::Map(Box::new(inner)));
                 }
-                // Inline struct: lift to a synthetic named type.
+                // Inline struct: lift to a synthetic named type. These are
+                // untagged-enum variants; serde doesn't consume `_type`, so
+                // we keep it as a struct field.
                 if !schema.properties.is_empty() {
                     let fields = schema
                         .properties
                         .iter()
-                        .filter(|(k, _)| k.as_str() != "_type")
                         .map(|(k, v)| self.build_field(k, v, &schema.required, file_key, path))
                         .collect::<Result<Vec<_>>>()?;
                     let name = self.synthesize_type_def(path, TypeKind::Struct { fields });
@@ -583,6 +586,16 @@ fn is_null_variant(schema: &Schema) -> bool {
         && schema.any_of.is_empty()
 }
 
+/// Wrap a direct [`Ty::Named`] in [`Ty::Boxed`] to break recursive cycles
+/// when it appears as an enum variant's inner type. Other shapes pass
+/// through unchanged: `Vec`/`Map` already break cycles via heap storage.
+fn box_if_named(ty: Ty) -> Ty {
+    match ty {
+        Ty::Named(_) => Ty::Boxed(Box::new(ty)),
+        other => other,
+    }
+}
+
 /// Derive a Rust variant name for an untagged-enum member from its resolved
 /// [`Ty`]. Returns `None` for unnameable shapes (e.g. maps, `Ty::Json`).
 fn variant_name_for_ty(ty: &Ty) -> Option<String> {
@@ -636,7 +649,13 @@ fn schema_doc(schema: &Schema) -> Vec<String> {
 /// Translate a JSON property key to a valid Rust identifier, returning a
 /// `#[serde(rename)]` if the translated name differs.
 fn rust_field_name(key: &str) -> (String, Option<String>) {
-    let snake = key.to_snake_case();
+    // Preserve a leading underscore so schema-internal keys like `_type` and
+    // `_meta` don't collide with their un-prefixed counterparts after
+    // snake_casing.
+    let snake = match key.strip_prefix('_') {
+        Some(body) => format!("_{}", body.to_snake_case()),
+        None => key.to_snake_case(),
+    };
     let name = match syn::parse_str::<syn::Ident>(&snake) {
         Ok(_) => snake,
         // Leading digit or empty: prepend underscore to produce a valid ident.
