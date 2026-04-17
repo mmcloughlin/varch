@@ -1,7 +1,7 @@
 //! Translate loaded JSON Schema files into the [`crate::schema`] IR.
 
 use std::{
-    collections::{HashSet, VecDeque},
+    collections::{HashMap, HashSet, VecDeque},
     path::{Path, PathBuf},
 };
 
@@ -16,10 +16,32 @@ use crate::{
     schema::{Field, Module, Ty, TypeDef, TypeKind, UntaggedVariant, Variant},
 };
 
+/// Runtime-configurable options for [`build`].
+#[derive(Debug, Default)]
+pub struct BuildOptions {
+    renames: HashMap<String, String>,
+}
+
+impl BuildOptions {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Map a JSON property key to a different Rust field name.
+    pub fn rename(&mut self, from: &str, to: &str) {
+        self.renames.insert(from.to_string(), to.to_string());
+    }
+}
+
 /// Build a [`Module`] from the reachable subset of schemas starting at `entry`.
-pub fn build(files: &FileMap, entry: &Path, schema_root: &Path) -> Result<Module> {
+pub fn build(
+    files: &FileMap,
+    entry: &Path,
+    schema_root: &Path,
+    options: &BuildOptions,
+) -> Result<Module> {
     let entry_key = entry_file_key(entry, schema_root, files)?;
-    let mut b = Builder::new(files);
+    let mut b = Builder::new(files, options);
     b.enqueue(SchemaRef::FileRoot(entry_key));
     while let Some(r) = b.queue.pop_front() {
         b.process(&r)
@@ -64,6 +86,7 @@ fn describe(r: &SchemaRef) -> String {
 
 struct Builder<'a> {
     files: &'a FileMap,
+    options: &'a BuildOptions,
     /// Assigned Rust type name for each discovered named schema, in the order
     /// they were first seen.
     names: IndexMap<SchemaRef, String>,
@@ -98,9 +121,10 @@ impl PathCtx {
 }
 
 impl<'a> Builder<'a> {
-    fn new(files: &'a FileMap) -> Self {
+    fn new(files: &'a FileMap, options: &'a BuildOptions) -> Self {
         Self {
             files,
+            options,
             names: IndexMap::new(),
             queue: VecDeque::new(),
             synthetic: HashSet::new(),
@@ -369,7 +393,10 @@ impl<'a> Builder<'a> {
         file_key: &str,
         path: &PathCtx,
     ) -> Result<Field> {
-        let (rust_name, rename) = rust_field_name(key);
+        let (rust_name, rename) = match self.options.renames.get(key) {
+            Some(to) => (to.clone(), Some(key.to_string())),
+            None => rust_field_name(key),
+        };
         let field_path = path.push(key);
         let doc = schema_doc(schema);
         let ty = self

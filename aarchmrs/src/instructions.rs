@@ -8,10 +8,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArrayAccessOp {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub var: BinaryOpExpression,
     pub index: BinaryOpExpression,
 }
@@ -19,10 +19,10 @@ pub struct ArrayAccessOp {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Assignment {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub var: AssignmentVar,
     pub val: BinaryOpExpression,
 }
@@ -81,10 +81,10 @@ pub enum BinaryOpExpression {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BinaryOpVariant0 {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub left: BinaryOpExpression,
     pub op: String,
     pub right: BinaryOpExpression,
@@ -93,10 +93,10 @@ pub struct BinaryOpVariant0 {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BinaryOpVariant1 {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub left: BinaryOpExpression,
     pub op: String,
     pub right: BinaryOpExpression,
@@ -105,30 +105,30 @@ pub struct BinaryOpVariant1 {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bool {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub value: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Concat {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub values: Vec<BinaryOpExpression>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Description {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after: Option<Text>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -138,30 +138,30 @@ pub struct Description {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DotAtom {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub values: Vec<BinaryOpExpression>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExpressionRange {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub expression: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ForLoop {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub variable: Identifier,
     pub start: BinaryOpExpression,
     pub ascending: bool,
@@ -172,10 +172,10 @@ pub struct ForLoop {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Function {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub name: serde_json::Value,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub arguments: Option<Vec<BinaryOpExpression>>,
@@ -186,10 +186,10 @@ pub struct Function {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Identifier {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub value: IdentifierRegex,
 }
 
@@ -204,10 +204,10 @@ pub struct IdentifierRegex(pub String);
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct IfBlock {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub condition: TraitsHasConditionCondition,
     pub if_clause: StatementBlock,
     #[serde(default)]
@@ -217,10 +217,10 @@ pub struct IfBlock {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionAssembly {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<Description>,
     pub symbols: Vec<InstructionAssemblySymbolsItem>,
@@ -238,10 +238,10 @@ pub enum InstructionAssemblySymbolsItem {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionEncodesetBits {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<InstructionEncodesetFieldAbstractMeta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<InstructionEncodesetFieldAbstractMeta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub value: Value,
     pub range: InstructionEncodesetFieldAbstractRange,
     pub should_be_mask: InstructionEncodesetFieldAbstractShouldBeMask,
@@ -250,10 +250,10 @@ pub struct InstructionEncodesetBits {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionEncodesetEncodeset {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub values: Vec<InstructionEncodesetEncodesetValuesItem>,
     pub width: i64,
 }
@@ -272,10 +272,10 @@ pub enum InstructionEncodesetEncodesetValuesItem {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionEncodesetField {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<InstructionEncodesetFieldAbstractMeta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<InstructionEncodesetFieldAbstractMeta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub name: IdentifierCIdentifierRegex,
     pub range: InstructionEncodesetFieldAbstractRange,
     pub value: InstructionEncodesetFieldAbstractValue,
@@ -301,10 +301,10 @@ pub struct InstructionEncodesetFieldAbstractValue(pub Value);
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionEncodesetShouldBeBits {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<InstructionEncodesetFieldAbstractMeta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<InstructionEncodesetFieldAbstractMeta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub value: Value,
     pub range: InstructionEncodesetFieldAbstractRange,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -314,10 +314,10 @@ pub struct InstructionEncodesetShouldBeBits {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionInstruction {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub name: IdentifierCIdentifierRegex,
     pub encoding: InstructionEncodesetEncodeset,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -348,10 +348,10 @@ pub struct InstructionInstruction {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionInstructionAlias {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub name: IdentifierCIdentifierRegex,
     pub operation_id: IdentifierCIdentifierRegex,
     pub assembly: InstructionAssembly,
@@ -375,10 +375,10 @@ pub enum InstructionInstructionChildrenItem {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionInstructionGroup {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub name: IdentifierCIdentifierRegex,
     #[serde(default)]
     pub title: Option<String>,
@@ -403,10 +403,10 @@ pub enum InstructionInstructionGroupChildrenItem {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionInstructionInstance {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub name: IdentifierCIdentifierRegex,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub properties: Option<IndexMap<String, serde_json::Value>>,
@@ -419,10 +419,10 @@ pub struct InstructionInstructionInstance {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionInstructionSet {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub name: IdentifierCIdentifierRegex,
     pub encoding: InstructionEncodesetEncodeset,
     pub read_width: i64,
@@ -446,10 +446,10 @@ pub enum InstructionInstructionSetChildrenItem {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionInstructions {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assembly_rules: Option<IndexMap<String, InstructionInstructionsAssemblyRulesValue>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -481,10 +481,10 @@ pub enum InstructionInstructionsOperationsValue {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionOperation {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub operation: Text,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decode: Option<Text>,
@@ -508,10 +508,10 @@ pub struct InstructionOperationAbstractTitle(pub String);
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionOperationAlias {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub operation_id: IdentifierCIdentifierRegex,
     pub description: InstructionOperationAbstractDescription,
     pub brief: InstructionOperationAbstractBrief,
@@ -521,10 +521,10 @@ pub struct InstructionOperationAlias {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionRulesChoice {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub choices: Vec<Option<InstructionAssembly>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<Description>,
@@ -535,10 +535,10 @@ pub struct InstructionRulesChoice {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionRulesRule {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     #[serde(default)]
     pub assemble: Option<StatementBlock>,
     #[serde(default)]
@@ -555,10 +555,10 @@ pub struct InstructionRulesRule {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionRulesToken {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     #[serde(default)]
     pub default: Option<String>,
     pub pattern: String,
@@ -567,30 +567,30 @@ pub struct InstructionRulesToken {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionSymbolsLiteral {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub value: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InstructionSymbolsRuleReference {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub rule_id: IdentifierCIdentifierRegex,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Integer {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub value: i64,
 }
 
@@ -601,10 +601,10 @@ pub struct Meta(pub serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Range {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub start: i64,
     pub width: i64,
 }
@@ -625,30 +625,30 @@ pub enum RangesetItem {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Real {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub value: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Return {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub val: Option<BinaryOpExpression>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Set {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub values: Option<Vec<BinaryOpExpression>>,
 }
@@ -656,10 +656,10 @@ pub struct Set {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Slice {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub left: BinaryOpExpression,
     pub right: BinaryOpExpression,
 }
@@ -667,10 +667,10 @@ pub struct Slice {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SquareOp {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub var: BinaryOpExpression,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub arguments: Option<Vec<SquareOpArgumentsItem>>,
@@ -686,10 +686,10 @@ pub enum SquareOpArgumentsItem {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StatementBlock {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub statements: Option<Vec<StatementBlockStatementsItem>>,
 }
@@ -742,10 +742,10 @@ pub struct TraitsHasConstraintsConstraints(pub Vec<BinaryOpExpression>);
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tuple {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub values: Vec<BinaryOpExpression>,
 }
 
@@ -766,10 +766,10 @@ pub enum TypeAnnotation {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TypeAnnotationVariant0 {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub var: TypeAnnotationVariant0Var,
     #[serde(rename = "type")]
     pub type_: Type,
@@ -787,10 +787,10 @@ pub enum TypeAnnotationVariant0Var {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TypeVariant0 {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub name: TypeVariant0Name,
 }
 
@@ -806,10 +806,10 @@ pub enum TypeVariant0Name {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TypesField {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub value: TypesFieldValue,
 }
 
@@ -828,10 +828,10 @@ pub struct TypesFieldValue {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TypesPstateField {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub value: TypesPstateFieldValue,
 }
 
@@ -846,10 +846,10 @@ pub struct TypesPstateFieldValue {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TypesRegisterMultiFields {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub value: TypesRegisterMultiFieldsValue,
 }
 
@@ -868,10 +868,10 @@ pub struct TypesRegisterMultiFieldsValue {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TypesRegisterType {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub value: TypesRegisterTypeValue,
 }
 
@@ -901,20 +901,20 @@ pub struct TypesRegisterTypeValue {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TypesString {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub value: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct UnaryOp {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub op: String,
     pub expr: BinaryOpExpression,
 }
@@ -922,10 +922,10 @@ pub struct UnaryOp {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Value {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meaning: Option<Text>,
     pub value: String,
@@ -934,10 +934,10 @@ pub struct Value {
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct VariableDeclaration {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _meta: Option<Meta>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+    #[serde(rename = "_meta", default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+    #[serde(rename = "_type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub var: Identifier,
     pub val: BinaryOpExpression,
 }
