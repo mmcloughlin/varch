@@ -469,7 +469,17 @@ impl<'a> Builder<'a> {
                     let name = self.synthesize_type_def(path, TypeKind::Struct { fields });
                     return Ok(Ty::Named(name));
                 }
-                // Unconstrained object: accept arbitrary JSON.
+                // No properties, no map: interpret the bool form explicitly
+                // so "strict empty" doesn't silently become "accept anything".
+                if matches!(
+                    schema.additional_properties,
+                    Some(SchemaOrBool::Bool(false))
+                ) {
+                    bail!(
+                        "{}: strict-empty object (`additionalProperties: false` with no `properties`) has no Rust representation",
+                        path.joined()
+                    );
+                }
                 Ok(Ty::Json)
             }
         }
