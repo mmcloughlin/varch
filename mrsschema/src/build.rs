@@ -375,10 +375,11 @@ impl<'a> Builder<'a> {
             .with_context(|| format!("determine variant tag for {type_name}"))?
             .with_context(|| format!("{type_name} has no `_type` discriminator"))?;
         Ok(Variant {
-            // UpperCamelCase of the full dotted path so variants in different
-            // namespaces (e.g. `AST.Integer` and `Parameters.Integer`) don't
-            // collide on a shared suffix.
-            name: tag.to_upper_camel_case(),
+            // Target Rust type name as the variant name; the wire tag is
+            // preserved via `#[serde(rename = ...)]`. Shares the convention
+            // with untagged variants and relies on the file-title uniqueness
+            // invariant that struct emission already depends on.
+            name: type_name.clone(),
             tag,
             doc: Vec::new(),
             inner: Ty::Boxed(Box::new(Ty::Named(type_name))),

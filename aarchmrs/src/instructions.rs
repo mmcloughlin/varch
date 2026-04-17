@@ -31,19 +31,19 @@ pub struct Assignment {
 #[serde(tag = "_type")]
 pub enum AssignmentVar {
     #[serde(rename = "AST.SquareOp")]
-    AstSquareOp(Box<SquareOp>),
+    SquareOp(Box<SquareOp>),
     #[serde(rename = "AST.ArrayAccessOp")]
-    AstArrayAccessOp(Box<ArrayAccessOp>),
+    ArrayAccessOp(Box<ArrayAccessOp>),
     #[serde(rename = "AST.DotAtom")]
-    AstDotAtom(Box<DotAtom>),
+    DotAtom(Box<DotAtom>),
     #[serde(rename = "AST.Identifier")]
-    AstIdentifier(Box<Identifier>),
+    Identifier(Box<Identifier>),
     #[serde(rename = "AST.Concat")]
-    AstConcat(Box<Concat>),
+    Concat(Box<Concat>),
     #[serde(rename = "AST.Tuple")]
-    AstTuple(Box<Tuple>),
+    Tuple(Box<Tuple>),
     #[serde(rename = "AST.Function")]
-    AstFunction(Box<Function>),
+    Function(Box<Function>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -698,19 +698,19 @@ pub struct StatementBlock {
 #[serde(tag = "_type")]
 pub enum StatementBlockStatementsItem {
     #[serde(rename = "AST.StatementBlock")]
-    AstStatementBlock(Box<StatementBlock>),
+    StatementBlock(Box<StatementBlock>),
     #[serde(rename = "AST.Assignment")]
-    AstAssignment(Box<Assignment>),
+    Assignment(Box<Assignment>),
     #[serde(rename = "AST.Return")]
-    AstReturn(Box<Return>),
+    Return(Box<Return>),
     #[serde(rename = "AST.Function")]
-    AstFunction(Box<Function>),
+    Function(Box<Function>),
     #[serde(rename = "AST.If")]
-    AstIf(Box<IfBlock>),
+    IfBlock(Box<IfBlock>),
     #[serde(rename = "AST.ForLoop")]
-    AstForLoop(Box<ForLoop>),
+    ForLoop(Box<ForLoop>),
     #[serde(rename = "AST.VariableDeclaration")]
-    AstVariableDeclaration(Box<VariableDeclaration>),
+    VariableDeclaration(Box<VariableDeclaration>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -779,9 +779,9 @@ pub struct TypeAnnotationVariant0 {
 #[serde(tag = "_type")]
 pub enum TypeAnnotationVariant0Var {
     #[serde(rename = "AST.Identifier")]
-    AstIdentifier(Box<Identifier>),
+    Identifier(Box<Identifier>),
     #[serde(rename = "AST.DotAtom")]
-    AstDotAtom(Box<DotAtom>),
+    DotAtom(Box<DotAtom>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -798,9 +798,9 @@ pub struct TypeVariant0 {
 #[serde(tag = "_type")]
 pub enum TypeVariant0Name {
     #[serde(rename = "AST.Identifier")]
-    AstIdentifier(Box<Identifier>),
+    Identifier(Box<Identifier>),
     #[serde(rename = "AST.Function")]
-    AstFunction(Box<Function>),
+    Function(Box<Function>),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
