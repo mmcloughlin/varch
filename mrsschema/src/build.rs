@@ -428,7 +428,7 @@ impl<'a> Builder<'a> {
             name: type_name.clone(),
             tag,
             inner: Ty::Boxed(Box::new(Ty::Named(type_name))),
-            doc: Vec::new(),
+            doc: schema_doc(schema),
         })
     }
 
