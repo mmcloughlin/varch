@@ -110,19 +110,32 @@ pub enum InfoDoc {
 }
 
 impl InfoDoc {
-    /// Flatten into a list of lines, depth-first.
+    /// Flatten into a list of lines. Top-level array elements become
+    /// separate paragraphs (separated by a blank line); nested arrays
+    /// flatten into lines of the enclosing paragraph. This mirrors
+    /// ARM's `Text` format documented in `schema/Text.json`.
     pub fn lines(&self) -> Vec<String> {
-        let mut out = Vec::new();
-        self.collect_lines(&mut out);
-        out
+        match self {
+            Self::Line(s) => vec![s.clone()],
+            Self::Lines(xs) => {
+                let mut out = Vec::new();
+                for (i, x) in xs.iter().enumerate() {
+                    if i > 0 {
+                        out.push(String::new());
+                    }
+                    x.flatten(&mut out);
+                }
+                out
+            }
+        }
     }
 
-    fn collect_lines(&self, out: &mut Vec<String>) {
+    fn flatten(&self, out: &mut Vec<String>) {
         match self {
             Self::Line(s) => out.push(s.clone()),
             Self::Lines(xs) => {
                 for x in xs {
-                    x.collect_lines(out);
+                    x.flatten(out);
                 }
             }
         }

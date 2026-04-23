@@ -1,7 +1,6 @@
 //! Process schema prose documentation into rustdoc format.
 
 use std::collections::HashMap;
-use std::io::Write;
 
 use anyhow::{Context, Result, format_err};
 use pulldown_cmark::{CodeBlockKind, CowStr, Event, Options, Parser, Tag};
@@ -9,8 +8,8 @@ use pulldown_cmark_to_cmark::cmark;
 
 use crate::schema::Mapping;
 
-/// Write `doc` lines to `out` as `{indent}/// ...` comments.
-pub fn emit_doc(out: &mut dyn Write, doc: &[String], indent: &str, linker: &Linker) -> Result<()> {
+/// Format `doc` lines as a block of `{indent}/// ...` rustdoc comments.
+pub fn format_doc(doc: &[String], indent: &str, linker: &Linker) -> Result<String> {
     // Admonition rewrite and Markdown round-trip run first; the parser
     // treats `$(...)` as plain text, which round-trips cleanly. Linking
     // happens last so the emitted intra-doc links don't get escaped by
@@ -19,14 +18,19 @@ pub fn emit_doc(out: &mut dyn Write, doc: &[String], indent: &str, linker: &Link
     let admonition_out = preprocess_admonitions(&joined);
     let rewritten = markdown_pass(&admonition_out)?;
     let linked = linker.link(&rewritten)?;
+    let mut out = String::new();
     for line in linked.lines() {
         if line.is_empty() {
-            writeln!(out, "{indent}///")?;
+            out.push_str(indent);
+            out.push_str("///\n");
         } else {
-            writeln!(out, "{indent}/// {line}")?;
+            out.push_str(indent);
+            out.push_str("/// ");
+            out.push_str(line);
+            out.push('\n');
         }
     }
-    Ok(())
+    Ok(out)
 }
 
 /// Resolves ARM schema cross-references (`$(...)`) to rustdoc intra-doc
@@ -42,11 +46,40 @@ impl<'a> Linker<'a> {
 
     pub fn link(&self, text: &str) -> Result<String> {
         let segments = parse(text)?;
-        render(&segments, self)
+        self.render(&segments)
+    }
+
+    fn render(&self, segments: &[Segment<'_>]) -> Result<String> {
+        let mut out = String::new();
+        for seg in segments {
+            match seg {
+                Segment::Text(t) => out.push_str(t),
+                Segment::Ref(r) => out.push_str(&self.render_ref(r)?),
+            }
+        }
+        Ok(out)
+    }
+
+    fn render_ref(&self, r: &DocRef<'_>) -> Result<String> {
+        let display = match r.display {
+            DisplayMode::Dotted => r.body,
+            DisplayMode::LastSegment => r.body.rsplit('.').next().unwrap_or(r.body),
+        };
+        if r.trailing_dot {
+            // Module reference; flat-module world has no type target.
+            return Ok(format!("`{display}`"));
+        }
+        let mapping = self
+            .schemas
+            .get(r.body)
+            .ok_or_else(|| format_err!("unknown schema `{}`", r.body))?;
+        Ok(match mapping {
+            Mapping::TypeName(rust_name) if rust_name == display => format!("[`{display}`]"),
+            Mapping::TypeName(rust_name) => format!("[`{display}`]({rust_name})"),
+            Mapping::NotGenerated => format!("`{display}`"),
+        })
     }
 }
-
-// --- $(...) parse ---
 
 #[derive(Debug)]
 enum Segment<'a> {
@@ -102,41 +135,6 @@ fn parse_ref(inner: &str) -> DocRef<'_> {
     }
 }
 
-// --- $(...) render ---
-
-fn render(segments: &[Segment<'_>], linker: &Linker) -> Result<String> {
-    let mut out = String::new();
-    for seg in segments {
-        match seg {
-            Segment::Text(t) => out.push_str(t),
-            Segment::Ref(r) => out.push_str(&render_ref(r, linker)?),
-        }
-    }
-    Ok(out)
-}
-
-fn render_ref(r: &DocRef<'_>, linker: &Linker) -> Result<String> {
-    let display = match r.display {
-        DisplayMode::Dotted => r.body,
-        DisplayMode::LastSegment => r.body.rsplit('.').next().unwrap_or(r.body),
-    };
-    if r.trailing_dot {
-        // Module reference; flat-module world has no type target.
-        return Ok(format!("`{display}`"));
-    }
-    let mapping = linker
-        .schemas
-        .get(r.body)
-        .ok_or_else(|| format_err!("unknown schema `{}`", r.body))?;
-    Ok(match mapping {
-        Mapping::TypeName(rust_name) if rust_name == display => format!("[`{display}`]"),
-        Mapping::TypeName(rust_name) => format!("[`{display}`]({rust_name})"),
-        Mapping::NotGenerated => format!("`{display}`"),
-    })
-}
-
-// --- admonition preprocessor ---
-
 /// Rewrite Python-Markdown admonitions (`!!! kind` + 4-space-indented body)
 /// as CommonMark blockquotes prefixed with a bold `**Kind:**` label.
 fn preprocess_admonitions(text: &str) -> String {
@@ -183,14 +181,11 @@ fn title_case(s: &str) -> String {
     }
 }
 
-// --- Markdown pass: parse + fence rewrite + re-emit ---
-
 /// Round-trip `text` through pulldown-cmark, rewriting fenced code blocks
 /// with an empty info string to `text` so rustdoc does not treat them as
 /// Rust (no doctest, no syntax-highlight attempt).
 fn markdown_pass(text: &str) -> Result<String> {
-    let opts = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
-    let parser = Parser::new_ext(text, opts);
+    let parser = Parser::new_ext(text, Options::empty());
     let rewritten = parser.map(|e| match e {
         Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(info))) if info.is_empty() => {
             Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(CowStr::Borrowed(

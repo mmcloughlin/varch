@@ -26,6 +26,7 @@ fn emit_header(out: &mut dyn Write) -> Result<()> {
         "//! Types for the AARCHMRS machine-readable architecture data."
     )?;
     writeln!(out)?;
+    // Validate documentation references.
     writeln!(out, "#![deny(rustdoc::broken_intra_doc_links)]")?;
     writeln!(out, "#![deny(clippy::doc_broken_link)]")?;
     writeln!(out)?;
@@ -35,7 +36,7 @@ fn emit_header(out: &mut dyn Write) -> Result<()> {
 }
 
 fn emit_type_def(out: &mut dyn Write, def: &TypeDef, linker: &Linker) -> Result<()> {
-    docs::emit_doc(out, &def.doc, "", linker)?;
+    write!(out, "{}", docs::format_doc(&def.doc, "", linker)?)?;
     match &def.kind {
         TypeKind::Struct { fields } => emit_struct(out, &def.name, fields, linker),
         TypeKind::TaggedEnum { tag, variants } => {
@@ -61,7 +62,7 @@ fn emit_struct(out: &mut dyn Write, name: &str, fields: &[Field], linker: &Linke
 }
 
 fn emit_field(out: &mut dyn Write, field: &Field, linker: &Linker) -> Result<()> {
-    docs::emit_doc(out, &field.doc, "    ", linker)?;
+    write!(out, "{}", docs::format_doc(&field.doc, "    ", linker)?)?;
     // A field is "wrap-optional" when the schema says it's optional (absent
     // allowed) but the value type isn't already nullable. We emit `Option<T>`
     // and skip serialization when `None` so absent fields remain absent on
@@ -114,7 +115,7 @@ fn emit_tagged_enum(
     writeln!(out, "#[serde(tag = {tag:?})]")?;
     writeln!(out, "pub enum {name} {{")?;
     for v in variants {
-        docs::emit_doc(out, &v.doc, "    ", linker)?;
+        write!(out, "{}", docs::format_doc(&v.doc, "    ", linker)?)?;
         writeln!(out, "    #[serde(rename = {:?})]", v.tag)?;
         writeln!(out, "    {}({}),", v.name, render_ty(&v.inner))?;
     }
@@ -135,7 +136,7 @@ fn emit_untagged_enum(
     writeln!(out, "#[serde(untagged)]")?;
     writeln!(out, "pub enum {name} {{")?;
     for v in variants {
-        docs::emit_doc(out, &v.doc, "    ", linker)?;
+        write!(out, "{}", docs::format_doc(&v.doc, "    ", linker)?)?;
         writeln!(out, "    {}({}),", v.name, render_ty(&v.inner))?;
     }
     writeln!(out, "}}")?;
