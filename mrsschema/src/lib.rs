@@ -1,5 +1,6 @@
 pub mod build;
 pub mod codegen;
+pub mod docs;
 pub mod jsonschema;
 pub mod load;
 pub mod resolve;

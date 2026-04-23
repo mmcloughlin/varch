@@ -48,3 +48,7 @@ non_ascii_literal = "warn"
 precedence_bits = "warn"
 return_and_then = "warn"
 new_without_default = "allow"
+doc_broken_link = "warn"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "warn"
