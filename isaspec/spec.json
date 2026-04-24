@@ -13,19 +13,21 @@
   },
   "entries": [
     {
-      "encoding": "ADD_64_addsub_shift",
-      "width": 32,
-      "fixed": [
-        { "lsb": 24, "width": 8, "value": "10001011" },
-        { "lsb": 21, "width": 1, "value": "0" }
-      ],
-      "fields": [
-        { "name": "shift", "lsb": 22, "width": 2 },
-        { "name": "Rm",    "lsb": 16, "width": 5 },
-        { "name": "imm6",  "lsb": 10, "width": 6 },
-        { "name": "Rn",    "lsb":  5, "width": 5 },
-        { "name": "Rd",    "lsb":  0, "width": 5 }
-      ],
+      "name": "ADD_64_addsub_shift",
+      "encoding": {
+        "segments": [
+          { "lsb": 31, "width": 1, "name": "sf",    "value": "1" },
+          { "lsb": 30, "width": 1, "name": "op",    "value": "0" },
+          { "lsb": 29, "width": 1, "name": "S",     "value": "0" },
+          { "lsb": 24, "width": 5,                  "value": "01011" },
+          { "lsb": 22, "width": 2, "name": "shift", "value": "xx" },
+          { "lsb": 21, "width": 1,                  "value": "0" },
+          { "lsb": 16, "width": 5, "name": "Rm",    "value": "xxxxx" },
+          { "lsb": 10, "width": 6, "name": "imm6",  "value": "xxxxxx" },
+          { "lsb":  5, "width": 5, "name": "Rn",    "value": "xxxxx" },
+          { "lsb":  0, "width": 5, "name": "Rd",    "value": "xxxxx" }
+        ]
+      },
       "ir": {
         "name": "Add64AddsubShift",
         "fields": [

@@ -1,0 +1,12 @@
+[package]
+name = "specgen"
+version = "0.1.0"
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+isaspec = { workspace = true }
+mra = { workspace = true }

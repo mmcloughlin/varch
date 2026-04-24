@@ -1,4 +1,8 @@
-use std::{iter::zip, str::FromStr};
+use std::{
+    fmt::{self, Write},
+    iter::zip,
+    str::FromStr,
+};
 
 use anyhow::{Context, Result, bail};
 
@@ -145,6 +149,13 @@ pub struct Mask {
 }
 
 impl Mask {
+    /// All-`Any` mask of the given width.
+    pub fn any(width: usize) -> Self {
+        Self {
+            bits: vec![Bit::Any; width],
+        }
+    }
+
     pub fn concrete(&self) -> bool {
         self.bits.iter().all(Bit::concrete)
     }
@@ -180,6 +191,15 @@ impl FromStr for Mask {
     }
 }
 
+impl fmt::Display for Mask {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for bit in &self.bits {
+            write!(f, "{bit}")?;
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Bit {
     Zero,
@@ -193,6 +213,17 @@ impl Bit {
             Bit::Zero | Bit::One => true,
             Bit::Any => false,
         }
+    }
+}
+
+impl fmt::Display for Bit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let c = match self {
+            Bit::Zero => '0',
+            Bit::One => '1',
+            Bit::Any => 'x',
+        };
+        f.write_char(c)
     }
 }
 

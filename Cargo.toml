@@ -6,6 +6,7 @@ members = [
     "isaspec",
     "mra",
     "mrsschema",
+    "specgen",
     "xmlschema",
 ]
 
@@ -29,6 +30,7 @@ aarchmrs = { path = "aarchmrs" }
 isaspec = { path = "isaspec" }
 mra = { path = "mra" }
 mrsschema = { path = "mrsschema" }
+specgen = { path = "specgen" }
 xmlschema = { path = "xmlschema" }
 
 [workspace.lints.rust]
