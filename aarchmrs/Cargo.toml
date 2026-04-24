@@ -12,4 +12,4 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-assert-json-diff = "2"
+assert-json-diff = { workspace = true }

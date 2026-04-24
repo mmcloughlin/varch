@@ -1,0 +1,15 @@
+[package]
+name = "isaspec"
+version = "0.1.0"
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+indexmap = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+assert-json-diff = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,41 @@
+{
+  "types": {
+    "GPR": {
+      "kind": "struct",
+      "fields": [
+        { "name": "index", "type": { "kind": "bits", "width": 5 } }
+      ]
+    },
+    "AddsubShiftOp": {
+      "kind": "enum",
+      "variants": ["LSL", "LSR", "ASR"]
+    }
+  },
+  "entries": [
+    {
+      "encoding": "ADD_64_addsub_shift",
+      "width": 32,
+      "fixed": [
+        { "lsb": 24, "width": 8, "value": "10001011" },
+        { "lsb": 21, "width": 1, "value": "0" }
+      ],
+      "fields": [
+        { "name": "shift", "lsb": 22, "width": 2 },
+        { "name": "Rm",    "lsb": 16, "width": 5 },
+        { "name": "imm6",  "lsb": 10, "width": 6 },
+        { "name": "Rn",    "lsb":  5, "width": 5 },
+        { "name": "Rd",    "lsb":  0, "width": 5 }
+      ],
+      "ir": {
+        "name": "Add64AddsubShift",
+        "fields": [
+          { "name": "xd",     "type": "GPR" },
+          { "name": "xn",     "type": "GPR" },
+          { "name": "xm",     "type": "GPR" },
+          { "name": "shift",  "type": "AddsubShiftOp" },
+          { "name": "amount", "type": { "kind": "bits", "width": 6 } }
+        ]
+      }
+    }
+  ]
+}
