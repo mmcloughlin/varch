@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "aarchmrs",
     "bidsl",
+    "isaspec",
     "mra",
     "mrsschema",
     "xmlschema",
@@ -24,6 +25,7 @@ syn = "2"
 thiserror = "2"
 
 aarchmrs = { path = "aarchmrs" }
+isaspec = { path = "isaspec" }
 mra = { path = "mra" }
 mrsschema = { path = "mrsschema" }
 xmlschema = { path = "xmlschema" }
