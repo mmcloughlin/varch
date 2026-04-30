@@ -624,7 +624,7 @@ impl Setting {
                     Pattern::Not(Mask { bits: negated })
                 } else {
                     Pattern::Mask(Mask {
-                        bits: bits.iter().map(BitSetting::bit).collect(),
+                        bits: bits.iter().map(BitSetting::required_bit).collect(),
                     })
                 }
             }
@@ -700,6 +700,12 @@ pub enum BitSetting {
     Zero,
     /// Concrete one value.
     One,
+    /// Should-be zero. Architecturally recommended 0, but a decoder accepts
+    /// either value. Written `(0)` in the MRA.
+    ShouldBeZero,
+    /// Should-be one. Architecturally recommended 1, but a decoder accepts
+    /// either value. Written `(1)` in the MRA.
+    ShouldBeOne,
     /// Placeholder `x`. A placeholder means the value of the bit is expected to
     /// be set by an encoding in the same class.
     Placeholder,
@@ -725,10 +731,27 @@ impl TryFrom<&schema::C> for BitSetting {
 }
 
 impl BitSetting {
-    pub fn bit(&self) -> Bit {
+    /// Bit value the decoder must enforce. Should-be bits return `Any`, since
+    /// the decoder accepts either value.
+    pub fn required_bit(&self) -> Bit {
         match self {
             BitSetting::Zero => Bit::Zero,
             BitSetting::One => Bit::One,
+            BitSetting::ShouldBeZero
+            | BitSetting::ShouldBeOne
+            | BitSetting::Placeholder
+            | BitSetting::NotZero
+            | BitSetting::NotOne
+            | BitSetting::Empty => Bit::Any,
+        }
+    }
+
+    /// Bit value the encoder should emit. Should-be bits return their
+    /// recommended value.
+    pub fn canonical_bit(&self) -> Bit {
+        match self {
+            BitSetting::Zero | BitSetting::ShouldBeZero => Bit::Zero,
+            BitSetting::One | BitSetting::ShouldBeOne => Bit::One,
             BitSetting::Placeholder
             | BitSetting::NotZero
             | BitSetting::NotOne
@@ -760,11 +783,10 @@ impl FromStr for BitSetting {
 
     fn from_str(s: &str) -> Result<Self> {
         Ok(match s {
-            // The settings `(0)` and `(1)` appear in the MRA, for example the
-            // ADDG form.  It is not clear whether their interpretation should
-            // differ from `0` and `1`.
-            "0" | "(0)" => Self::Zero,
-            "1" | "(1)" => Self::One,
+            "0" => Self::Zero,
+            "1" => Self::One,
+            "(0)" => Self::ShouldBeZero,
+            "(1)" => Self::ShouldBeOne,
             "Z" => Self::NotZero,
             "N" => Self::NotOne,
             "x" => Self::Placeholder,
