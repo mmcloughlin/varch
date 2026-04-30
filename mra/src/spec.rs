@@ -481,18 +481,17 @@ pub struct InstClass {
     pub name: String,
     pub id: String,
     pub doc_vars: DocVars,
-    pub psname: String,
-    pub field_settings: FieldSettings,
+    pub reg_diagram: RegDiagram,
     pub encodings: Vec<Encoding>,
 }
 
 impl InstClass {
     /// Top-level categorization for the instruction class.
     pub fn category(&self) -> Option<&str> {
-        // Derive a category from the psname.
+        // Derive a category from the regdiagram psname.
         //
         // Example: "A64.ldst.ldst_pac.LDRAA_64_ldst_pac"
-        let n = self.psname.strip_prefix("A64.")?;
+        let n = self.reg_diagram.psname.as_deref()?.strip_prefix("A64.")?;
         n.split('.').next()
     }
 }
@@ -501,17 +500,11 @@ impl TryFrom<&schema::Iclass> for InstClass {
     type Error = anyhow::Error;
 
     fn try_from(iclass: &schema::Iclass) -> Result<Self> {
-        let psname = iclass
-            .regdiagram
-            .psname
-            .clone()
-            .context("iclass should have psname")?;
         Ok(Self {
             name: iclass.name.clone(),
             id: iclass.id.clone(),
             doc_vars: (&iclass.docvars).into(),
-            psname,
-            field_settings: iclass.regdiagram.bit_field.as_slice().try_into()?,
+            reg_diagram: (&iclass.regdiagram).try_into()?,
             encodings: iclass
                 .encoding
                 .iter()
@@ -782,7 +775,8 @@ impl FromStr for BitSetting {
 
 #[derive(Debug, Clone)]
 pub struct RegDiagram {
-    pub fields: Vec<Field>,
+    pub psname: Option<String>,
+    pub field_settings: FieldSettings,
 }
 
 impl TryFrom<&schema::Regdiagram> for RegDiagram {
@@ -790,11 +784,8 @@ impl TryFrom<&schema::Regdiagram> for RegDiagram {
 
     fn try_from(diagram: &schema::Regdiagram) -> Result<Self, Self::Error> {
         Ok(Self {
-            fields: diagram
-                .bit_field
-                .iter()
-                .map(TryInto::try_into)
-                .collect::<Result<_>>()?,
+            psname: diagram.psname.clone(),
+            field_settings: diagram.bit_field.as_slice().try_into()?,
         })
     }
 }
