@@ -4,11 +4,7 @@ use anyhow::{Context, Result, bail};
 use isaspec::{Encoding, Segment};
 use mra::spec::{Bit, BitSetting, FieldSettings, InstClass, Mask, Pattern, Setting};
 
-/// Produce the encoding layout for `encoding` within `iclass`.
-///
-/// The iclass-level regdiagram is merged with the encoding's
-/// per-field overlays; the merged regdiagram is projected one
-/// segment per box, MSB-first.
+/// Encoding layout for `encoding` within `iclass`.
 pub fn compose_encoding(iclass: &InstClass, encoding: &mra::spec::Encoding) -> Result<Encoding> {
     let merged = FieldSettings::merge(&iclass.reg_diagram.field_settings, &encoding.field_settings)
         .with_context(|| {
@@ -21,21 +17,26 @@ pub fn compose_encoding(iclass: &InstClass, encoding: &mra::spec::Encoding) -> R
         .fields
         .iter()
         .map(|fs| {
+            let mask = setting_mask(&fs.setting).with_context(|| {
+                format!("field `{}`", fs.field.name.as_deref().unwrap_or("<unnamed>"))
+            })?;
             Ok(Segment {
                 lsb: fs.field.shift().context("field position")?.try_into()?,
-                width: fs.field.width.try_into()?,
+                width: mask.bits.len().try_into()?,
                 name: fs.field.name.clone(),
-                value: setting_mask(&fs.setting)?.to_string(),
+                value: mask.to_string(),
             })
         })
         .collect::<Result<_>>()?;
     Ok(Encoding { segments })
 }
 
-/// Project a regdiagram-box [`Setting`] to a [`Mask`].
+/// Project a [`Setting`] to a [`Mask`].
 ///
 /// Bails on bit settings the layout does not yet model: should-be
-/// bits, negated cell-level constraints, and per-bit Z/N markers.
+/// bits, negated cell-level constraints, per-bit Z/N markers, and
+/// unrefined placeholders that survived the merge (which typically
+/// indicates a missing encoding overlay).
 fn setting_mask(setting: &Setting) -> Result<Mask> {
     match setting {
         Setting::Bits { bits } => {
@@ -44,7 +45,8 @@ fn setting_mask(setting: &Setting) -> Result<Mask> {
                 .map(|b| match b {
                     BitSetting::Zero => Ok(Bit::Zero),
                     BitSetting::One => Ok(Bit::One),
-                    BitSetting::Placeholder | BitSetting::Empty => Ok(Bit::Any),
+                    BitSetting::Empty => Ok(Bit::Any),
+                    BitSetting::Placeholder => bail!("unrefined placeholder bit"),
                     BitSetting::ShouldBeZero | BitSetting::ShouldBeOne => {
                         bail!("should-be bits not yet supported")
                     }

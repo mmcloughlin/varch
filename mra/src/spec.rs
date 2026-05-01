@@ -149,7 +149,7 @@ pub struct Mask {
 }
 
 impl Mask {
-    /// All-`Any` mask of the given width.
+    /// Mask of `width` unconstrained bits.
     pub fn any(width: usize) -> Self {
         Self {
             bits: vec![Bit::Any; width],
@@ -214,16 +214,19 @@ impl Bit {
             Bit::Any => false,
         }
     }
+
+    pub fn to_char(&self) -> char {
+        match self {
+            Bit::Zero => '0',
+            Bit::One => '1',
+            Bit::Any => 'x',
+        }
+    }
 }
 
 impl fmt::Display for Bit {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let c = match self {
-            Bit::Zero => '0',
-            Bit::One => '1',
-            Bit::Any => 'x',
-        };
-        f.write_char(c)
+        f.write_char(self.to_char())
     }
 }
 

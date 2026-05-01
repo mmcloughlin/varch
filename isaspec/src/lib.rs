@@ -36,20 +36,19 @@ pub struct Encoding {
 }
 
 /// A contiguous slice of an instruction encoding.
-///
-/// Segments are listed MSB-first.  `lsb` is LSB-based.  `value` is
-/// an MSB-first bit string of length `width`, with characters in
-/// `{'0', '1', 'x'}`: `0`/`1` pin a bit to a concrete value, `x`
-/// leaves it unconstrained.  `name` is set when the regdiagram box
-/// names this slice (typically a variable operand field, but a
-/// pinned-by-overlay box keeps its name too).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Segment {
+    /// LSB-based position of the slice's least-significant bit.
     pub lsb: u8,
+    /// Number of bits in the slice.
     pub width: u8,
+    /// Name of the slice, when set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// MSB-first bit string of length `width` with characters in
+    /// `{'0', '1', 'x'}`. `0` and `1` pin the bit to a concrete
+    /// value; `x` leaves it unconstrained.
     pub value: String,
 }
 
