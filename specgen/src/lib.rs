@@ -18,7 +18,10 @@ pub fn compose_encoding(iclass: &InstClass, encoding: &mra::spec::Encoding) -> R
         .iter()
         .map(|fs| {
             let mask = setting_mask(&fs.setting).with_context(|| {
-                format!("field `{}`", fs.field.name.as_deref().unwrap_or("<unnamed>"))
+                format!(
+                    "field `{}`",
+                    fs.field.name.as_deref().unwrap_or("<unnamed>")
+                )
             })?;
             Ok(Segment {
                 lsb: fs.field.shift().context("field position")?.try_into()?,
