@@ -18,6 +18,8 @@
 #include "llvm/Support/TargetSelect.h"
 #include "llvm/Support/raw_ostream.h"
 
+#include <cassert>
+
 using namespace llvm;
 
 static cl::opt<std::string> HexWord(cl::Positional, cl::Required,
@@ -50,19 +52,21 @@ int main(int argc, char **argv) {
 
   MCTargetOptions Opts;
   std::unique_ptr<MCRegisterInfo> MRI(T->createMCRegInfo(Triple));
+  assert(MRI && "Unable to create target register info");
   std::unique_ptr<MCAsmInfo> MAI(T->createMCAsmInfo(*MRI, Triple, Opts));
+  assert(MAI && "Unable to create target asm info");
   std::unique_ptr<MCSubtargetInfo> STI(
       T->createMCSubtargetInfo(Triple, "", ""));
+  assert(STI && "Unable to create target subtarget info");
   std::unique_ptr<MCInstrInfo> MII(T->createMCInstrInfo());
+  assert(MII && "Unable to create target instr info");
 
   MCContext Ctx(llvm::Triple(Triple), MAI.get(), MRI.get(), STI.get());
   std::unique_ptr<MCDisassembler> DisAsm(T->createMCDisassembler(*STI, Ctx));
-  if (!DisAsm) {
-    errs() << "createMCDisassembler failed\n";
-    return 1;
-  }
+  assert(DisAsm && "Unable to create target disassembler");
   std::unique_ptr<MCInstPrinter> IP(
       T->createMCInstPrinter(llvm::Triple(Triple), 0, *MAI, *MII, *MRI));
+  assert(IP && "Unable to create target instr printer");
 
   MCInst Inst;
   uint64_t Size = 0;
