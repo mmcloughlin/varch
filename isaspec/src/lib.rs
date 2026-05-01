@@ -23,32 +23,33 @@ pub enum SharedType {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Entry {
-    pub encoding: String,
-    pub width: u8,
-    pub fixed: Vec<FixedBits>,
-    pub fields: Vec<EncodingField>,
+    pub name: String,
+    pub encoding: Encoding,
     pub ir: IrType,
 }
 
-/// A run of bits pinned to a constant value.
-///
-/// `lsb` is LSB-based; `value` is an MSB-first bit string of
-/// length `width`.
+/// Bit-level layout of an instruction encoding.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct FixedBits {
-    pub lsb: u8,
-    pub width: u8,
-    pub value: String,
+pub struct Encoding {
+    pub segments: Vec<Segment>,
 }
 
-/// A named variable field in the encoding.
+/// A contiguous slice of an instruction encoding.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct EncodingField {
-    pub name: String,
+pub struct Segment {
+    /// LSB-based position of the slice's least-significant bit.
     pub lsb: u8,
+    /// Number of bits in the slice.
     pub width: u8,
+    /// Name of the slice, when set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// MSB-first bit string of length `width` with characters in
+    /// `{'0', '1', 'x'}`. `0` and `1` pin the bit to a concrete
+    /// value; `x` leaves it unconstrained.
+    pub value: String,
 }
 
 /// IR type description: a named struct with ordered fields.
