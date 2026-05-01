@@ -1,15 +1,18 @@
-LLVM_CONFIG ?= llvm-config-17
+BIN := specgen-ir-llvm
 
-CXX ?= c++
-CXXFLAGS := -std=c++17 -Wall $(shell $(LLVM_CONFIG) --cxxflags) -fno-rtti
+LLVM_CONFIG ?= llvm-config
+CXX := clang++
+
+CXXFLAGS := $(shell $(LLVM_CONFIG) --cxxflags) -Wall -fno-rtti
 LDFLAGS := $(shell $(LLVM_CONFIG) --ldflags)
-LDLIBS := $(shell $(LLVM_CONFIG) --libs aarch64desc aarch64disassembler aarch64info aarch64utils mc mcdisassembler support targetparser) \
-          $(shell $(LLVM_CONFIG) --system-libs)
+LDLIBS := $(shell $(LLVM_CONFIG) --libs --system-libs \
+    aarch64desc aarch64disassembler aarch64info aarch64utils \
+    mc mcdisassembler support targetparser)
 
-specgen-ir-llvm: main.cpp
+$(BIN): main.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $< $(LDFLAGS) $(LDLIBS)
 
 clean:
-	rm -f specgen-ir-llvm
+	$(RM) $(BIN)
 
 .PHONY: clean
