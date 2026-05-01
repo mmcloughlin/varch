@@ -8,6 +8,7 @@
 #include "llvm/MC/MCContext.h"
 #include "llvm/MC/MCDisassembler/MCDisassembler.h"
 #include "llvm/MC/MCInst.h"
+#include "llvm/MC/MCInstPrinter.h"
 #include "llvm/MC/MCInstrInfo.h"
 #include "llvm/MC/MCRegisterInfo.h"
 #include "llvm/MC/MCSubtargetInfo.h"
@@ -15,6 +16,7 @@
 #include "llvm/MC/TargetRegistry.h"
 #include "llvm/Support/Endian.h"
 #include "llvm/Support/TargetSelect.h"
+#include "llvm/Support/raw_ostream.h"
 
 #include <cstdint>
 #include <iostream>
@@ -59,6 +61,8 @@ int main(int argc, char** argv) {
         std::cerr << "createMCDisassembler failed\n";
         return 1;
     }
+    std::unique_ptr<llvm::MCInstPrinter> ip(
+        target->createMCInstPrinter(llvm::Triple(triple), 0, *mai, *mii, *mri));
 
     llvm::MCInst inst;
     uint64_t size = 0;
@@ -68,18 +72,8 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    std::cout << "opcode " << mii->getName(inst.getOpcode()).str() << "\n";
-    for (unsigned i = 0; i < inst.getNumOperands(); ++i) {
-        const auto& op = inst.getOperand(i);
-        std::cout << "operand[" << i << "] ";
-        if (op.isReg()) {
-            std::cout << "reg " << mri->getName(op.getReg()) << "\n";
-        } else if (op.isImm()) {
-            std::cout << "imm " << op.getImm() << "\n";
-        } else {
-            std::cout << "other\n";
-        }
-    }
+    inst.dump_pretty(llvm::outs(), ip.get(), " ", mri.get());
+    llvm::outs() << "\n";
 
     return 0;
 }
