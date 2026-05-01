@@ -1,9 +1,8 @@
 // Disassemble a single AArch64 instruction word and print LLVM's
-// internal representation: the opcode mnemonic from the AArch64
-// target tablegen plus the operand list with registers resolved by
-// name and immediates printed raw.
+// internal MCInst representation: opcode mnemonic from the AArch64
+// target tablegen plus operands with registers resolved by name and
+// immediates printed raw.
 
-#include "llvm/ADT/StringRef.h"
 #include "llvm/MC/MCAsmInfo.h"
 #include "llvm/MC/MCContext.h"
 #include "llvm/MC/MCDisassembler/MCDisassembler.h"
@@ -14,66 +13,68 @@
 #include "llvm/MC/MCSubtargetInfo.h"
 #include "llvm/MC/MCTargetOptions.h"
 #include "llvm/MC/TargetRegistry.h"
+#include "llvm/Support/CommandLine.h"
 #include "llvm/Support/Endian.h"
 #include "llvm/Support/TargetSelect.h"
 #include "llvm/Support/raw_ostream.h"
 
-#include <cstdint>
-#include <iostream>
+using namespace llvm;
 
-int main(int argc, char** argv) {
-    if (argc != 2) {
-        std::cerr << "usage: " << argv[0] << " <hex-word>\n";
-        std::cerr << "  hex-word is 8 hex digits (e.g. 8b020020 for ADD X0, X1, X2)\n";
-        return 2;
-    }
+static cl::opt<std::string> HexWord(cl::Positional, cl::Required,
+                                    cl::desc("<hex-word>"));
 
-    uint32_t word;
-    if (llvm::StringRef(argv[1]).getAsInteger(16, word)) {
-        std::cerr << "expected hex word: " << argv[1] << "\n";
-        return 2;
-    }
+int main(int argc, char **argv) {
+  cl::ParseCommandLineOptions(argc, argv,
+                              "Disassemble an AArch64 instruction word.\n");
 
-    uint8_t bytes[4];
-    llvm::support::endian::write32le(bytes, word);
+  uint32_t Word;
+  if (StringRef(HexWord).getAsInteger(16, Word)) {
+    errs() << "expected hex word: " << HexWord << "\n";
+    return 2;
+  }
 
-    LLVMInitializeAArch64TargetInfo();
-    LLVMInitializeAArch64TargetMC();
-    LLVMInitializeAArch64Disassembler();
+  uint8_t Bytes[4];
+  support::endian::write32le(Bytes, Word);
 
-    const std::string triple = "aarch64";
-    std::string err;
-    const llvm::Target* target = llvm::TargetRegistry::lookupTarget(triple, err);
-    if (!target) {
-        std::cerr << "lookup target: " << err << "\n";
-        return 1;
-    }
+  LLVMInitializeAArch64TargetInfo();
+  LLVMInitializeAArch64TargetMC();
+  LLVMInitializeAArch64Disassembler();
 
-    llvm::MCTargetOptions opts;
-    std::unique_ptr<llvm::MCRegisterInfo> mri(target->createMCRegInfo(triple));
-    std::unique_ptr<llvm::MCAsmInfo> mai(target->createMCAsmInfo(*mri, triple, opts));
-    std::unique_ptr<llvm::MCSubtargetInfo> sti(target->createMCSubtargetInfo(triple, "", ""));
-    std::unique_ptr<llvm::MCInstrInfo> mii(target->createMCInstrInfo());
+  const std::string Triple = "aarch64";
+  std::string Err;
+  const Target *T = TargetRegistry::lookupTarget(Triple, Err);
+  if (!T) {
+    errs() << "lookup target: " << Err << "\n";
+    return 1;
+  }
 
-    llvm::MCContext ctx(llvm::Triple(triple), mai.get(), mri.get(), sti.get());
-    std::unique_ptr<llvm::MCDisassembler> dis(target->createMCDisassembler(*sti, ctx));
-    if (!dis) {
-        std::cerr << "createMCDisassembler failed\n";
-        return 1;
-    }
-    std::unique_ptr<llvm::MCInstPrinter> ip(
-        target->createMCInstPrinter(llvm::Triple(triple), 0, *mai, *mii, *mri));
+  MCTargetOptions Opts;
+  std::unique_ptr<MCRegisterInfo> MRI(T->createMCRegInfo(Triple));
+  std::unique_ptr<MCAsmInfo> MAI(T->createMCAsmInfo(*MRI, Triple, Opts));
+  std::unique_ptr<MCSubtargetInfo> STI(
+      T->createMCSubtargetInfo(Triple, "", ""));
+  std::unique_ptr<MCInstrInfo> MII(T->createMCInstrInfo());
 
-    llvm::MCInst inst;
-    uint64_t size = 0;
-    auto status = dis->getInstruction(inst, size, llvm::ArrayRef<uint8_t>(bytes, 4), 0, llvm::nulls());
-    if (status != llvm::MCDisassembler::Success || size != 4) {
-        std::cerr << "decode failed\n";
-        return 1;
-    }
+  MCContext Ctx(llvm::Triple(Triple), MAI.get(), MRI.get(), STI.get());
+  std::unique_ptr<MCDisassembler> DisAsm(T->createMCDisassembler(*STI, Ctx));
+  if (!DisAsm) {
+    errs() << "createMCDisassembler failed\n";
+    return 1;
+  }
+  std::unique_ptr<MCInstPrinter> IP(
+      T->createMCInstPrinter(llvm::Triple(Triple), 0, *MAI, *MII, *MRI));
 
-    inst.dump_pretty(llvm::outs(), ip.get(), " ", mri.get());
-    llvm::outs() << "\n";
+  MCInst Inst;
+  uint64_t Size = 0;
+  auto Status = DisAsm->getInstruction(Inst, Size, ArrayRef<uint8_t>(Bytes, 4),
+                                       0, nulls());
+  if (Status != MCDisassembler::Success || Size != 4) {
+    errs() << "decode failed\n";
+    return 1;
+  }
 
-    return 0;
+  Inst.dump_pretty(outs(), IP.get(), " ", MRI.get());
+  outs() << "\n";
+
+  return 0;
 }
