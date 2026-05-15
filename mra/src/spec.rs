@@ -553,6 +553,7 @@ pub struct Encoding {
     pub name: String,
     pub label: String,
     pub field_settings: FieldSettings,
+    pub asmtemplate: Asmtemplate,
 }
 
 impl TryFrom<&schema::Encoding> for Encoding {
@@ -563,6 +564,80 @@ impl TryFrom<&schema::Encoding> for Encoding {
             name: encoding.name.clone(),
             label: encoding.label.clone(),
             field_settings: encoding.bit_field.as_slice().try_into()?,
+            asmtemplate: (&encoding.asmtemplate).try_into()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Asmtemplate {
+    pub items: Vec<AsmtemplateItem>,
+}
+
+impl Asmtemplate {
+    /// Iterate placeholder items, skipping interleaved text runs.
+    pub fn placeholders(&self) -> impl Iterator<Item = &Placeholder> {
+        self.items.iter().filter_map(|item| match item {
+            AsmtemplateItem::Placeholder(p) => Some(p),
+            AsmtemplateItem::Text(_) => None,
+        })
+    }
+}
+
+impl TryFrom<&schema::Asmtemplate> for Asmtemplate {
+    type Error = anyhow::Error;
+
+    fn try_from(asmtemplate: &schema::Asmtemplate) -> Result<Self> {
+        Ok(Self {
+            items: asmtemplate
+                .content
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum AsmtemplateItem {
+    Text(String),
+    Placeholder(Placeholder),
+}
+
+impl TryFrom<&schema::AsmtemplateContent> for AsmtemplateItem {
+    type Error = anyhow::Error;
+
+    fn try_from(content: &schema::AsmtemplateContent) -> Result<Self> {
+        match content {
+            schema::AsmtemplateContent::Text(text) => Ok(AsmtemplateItem::Text(
+                text.char_data
+                    .clone()
+                    .context("asmtemplate text item missing content")?,
+            )),
+            schema::AsmtemplateContent::A(a) => {
+                Ok(AsmtemplateItem::Placeholder(a.as_ref().try_into()?))
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Placeholder {
+    pub link: String,
+    pub text: String,
+}
+
+impl TryFrom<&schema::A> for Placeholder {
+    type Error = anyhow::Error;
+
+    fn try_from(a: &schema::A) -> Result<Self> {
+        let link = a
+            .link
+            .clone()
+            .context("asmtemplate placeholder missing link attribute")?;
+        Ok(Self {
+            link,
+            text: a.char_data.clone(),
         })
     }
 }
