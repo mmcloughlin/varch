@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+# Run clippy lints.
+
 set -euo pipefail
 
 cargo clippy --all-targets -- -D warnings

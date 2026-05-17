@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 
+# Download and stage Arm ISA data archives.
+
 set -euo pipefail
 
-script_directory=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-source "${script_directory}/../lib/config.sh"
+source build/lib/config.sh
 
 # Workspace setup.
 rm -rf "${BIASM_DATA_DIR}"
@@ -30,11 +31,14 @@ function download_data() {
 
     if [[ -f "${cached}" ]]; then
         echo "using cached archive: ${cached}"
+        check_sha256 "${cached}" "${sha256}"
     else
         echo "downloading: ${url}"
-        wget --quiet --output-document "${cached}" "${url}"
+        local tmp="${cached}.download"
+        wget --quiet --output-document "${tmp}" "${url}"
+        check_sha256 "${tmp}" "${sha256}"
+        mv "${tmp}" "${cached}"
     fi
-    check_sha256 "${cached}" "${sha256}"
 
     local path="${BIASM_DATA_DIR}/${name}"
     rm -rf "${path}"

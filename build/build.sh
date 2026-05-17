@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
 
+# Run all build steps in order.
+
 set -euo pipefail
+shopt -s nullglob
 
-# Setup.
-script_directory=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-steps_directory="${script_directory}/step"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-source "${script_directory}/lib/lib.sh"
+source build/lib/lib.sh
 
-cd "${script_directory}/.."
-
-# Run steps.
-for step in "${steps_directory}"/*.sh; do
+for step in build/step/*.sh; do
     name=$(basename "${step}")
     begin_group "${name}"
     "${step}"
