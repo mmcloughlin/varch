@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 
+# Generate the MRA schema from the ISA XML data.
+
 set -euo pipefail
 
-script_directory=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-source "${script_directory}/../lib/config.sh"
+source build/lib/config.sh
 
 # Generate the MRA schema from the ISA XML data.
 cargo run --quiet --bin xmlschema -- \

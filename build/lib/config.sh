@@ -1,3 +1,5 @@
+# Build configuration.
+
 # Working directory structure.
 [[ -d "${BIASM_WORK_DIR}" ]]
 

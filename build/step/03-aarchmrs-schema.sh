@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 
+# Generate the AARCHMRS instructions schema from JSON Schema.
+
 set -euo pipefail
 
-script_directory=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-source "${script_directory}/../lib/config.sh"
+source build/lib/config.sh
 
 # Generate the AARCHMRS instructions schema from the JSON Schema.
 cargo run --quiet --bin mrsschema -- \

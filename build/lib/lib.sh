@@ -1,3 +1,5 @@
+# Build helpers.
+
 # ANSI escape codes.
 BOLD=$'\033[1m'
 RED=$'\033[31m'

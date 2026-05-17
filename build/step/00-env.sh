@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+# Report toolchain versions.
+
 set -euo pipefail
 
 rustc --version
