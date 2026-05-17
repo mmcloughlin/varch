@@ -31,6 +31,7 @@ function download_data() {
 
     if [[ -f "${cached}" ]]; then
         echo "using cached archive: ${cached}"
+        check_sha256 "${cached}" "${sha256}"
     else
         echo "downloading: ${url}"
         local tmp="${cached}.download"
@@ -38,7 +39,6 @@ function download_data() {
         check_sha256 "${tmp}" "${sha256}"
         mv "${tmp}" "${cached}"
     fi
-    check_sha256 "${cached}" "${sha256}"
 
     local path="${BIASM_DATA_DIR}/${name}"
     rm -rf "${path}"
