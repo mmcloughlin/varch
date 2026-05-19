@@ -472,6 +472,16 @@ pub struct InstFormSect {
     pub title: String,
     pub heading: String,
     pub classes: Classes,
+    pub explanations: Vec<Explanation>,
+}
+
+impl InstFormSect {
+    pub fn explanations_for(&self, encoding_name: &str) -> Vec<&Explanation> {
+        self.explanations
+            .iter()
+            .filter(|e| e.encoding_names.iter().any(|n| n == encoding_name))
+            .collect()
+    }
 }
 
 impl TryFrom<&schema::Instructionsection> for InstFormSect {
@@ -482,11 +492,23 @@ impl TryFrom<&schema::Instructionsection> for InstFormSect {
             .classes
             .as_ref()
             .context("iform instruction section should have classes")?;
+        let explanations = match inst_sect.explanations.as_ref() {
+            Some(e) if e.scope != "all" => {
+                bail!("unexpected explanations scope: {:?}", e.scope)
+            }
+            Some(e) => e
+                .explanation
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+            None => Vec::new(),
+        };
         Ok(Self {
             id: inst_sect.id.clone(),
             title: inst_sect.title.clone(),
             heading: inst_sect.heading.char_data.to_string(),
             classes: classes.try_into()?,
+            explanations,
         })
     }
 }
@@ -638,6 +660,54 @@ impl TryFrom<&schema::A> for Placeholder {
         Ok(Self {
             link,
             text: a.char_data.clone(),
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Explanation {
+    pub encoding_names: Vec<String>,
+    pub link: String,
+    pub encodedin: String,
+    pub kind: ExplanationKind,
+}
+
+#[derive(Debug, Clone)]
+pub enum ExplanationKind {
+    Account,
+    Definition,
+}
+
+impl TryFrom<&schema::Explanation> for Explanation {
+    type Error = anyhow::Error;
+
+    fn try_from(explanation: &schema::Explanation) -> Result<Self> {
+        let encoding_names: Vec<String> = explanation
+            .enclist
+            .split(',')
+            .map(|s| s.trim().to_string())
+            .collect();
+        if encoding_names.iter().any(|s| s.is_empty()) {
+            bail!(
+                "explanation enclist contains empty name: {:?}",
+                explanation.enclist
+            );
+        }
+        let (kind, encodedin) = match (&explanation.account, &explanation.definition) {
+            (Some(account), None) => (ExplanationKind::Account, account.encodedin.clone()),
+            (None, Some(definition)) => (ExplanationKind::Definition, definition.encodedin.clone()),
+            (Some(_), Some(_)) => {
+                bail!("explanation has both account and definition")
+            }
+            (None, None) => {
+                bail!("explanation has neither account nor definition")
+            }
+        };
+        Ok(Self {
+            encoding_names,
+            link: explanation.symbol.link.clone(),
+            encodedin,
+            kind,
         })
     }
 }
