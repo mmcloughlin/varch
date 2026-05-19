@@ -476,10 +476,7 @@ pub struct InstFormSect {
 }
 
 impl InstFormSect {
-    pub fn explanations_for(
-        &self,
-        encoding_name: &str,
-    ) -> impl Iterator<Item = &Explanation> + '_ {
+    pub fn explanations_for(&self, encoding_name: &str) -> impl Iterator<Item = &Explanation> + '_ {
         let encoding_name = encoding_name.to_string();
         self.explanations
             .iter()
