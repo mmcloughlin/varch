@@ -482,7 +482,7 @@ impl InstFormSect {
     ) -> impl Iterator<Item = &'a Explanation> + 'a {
         self.explanations
             .iter()
-            .filter(move |e| e.enclist.iter().any(|n| n == encoding_name))
+            .filter(move |e| e.encoding_names.iter().any(|n| n == encoding_name))
     }
 }
 
@@ -668,7 +668,7 @@ impl TryFrom<&schema::A> for Placeholder {
 
 #[derive(Debug, Clone)]
 pub struct Explanation {
-    pub enclist: Vec<String>,
+    pub encoding_names: Vec<String>,
     pub link: String,
     pub encodedin: String,
     pub kind: ExplanationKind,
@@ -684,12 +684,12 @@ impl TryFrom<&schema::Explanation> for Explanation {
     type Error = anyhow::Error;
 
     fn try_from(explanation: &schema::Explanation) -> Result<Self> {
-        let enclist: Vec<String> = explanation
+        let encoding_names: Vec<String> = explanation
             .enclist
             .split(',')
             .map(|s| s.trim().to_string())
             .collect();
-        if enclist.iter().any(|s| s.is_empty()) {
+        if encoding_names.iter().any(|s| s.is_empty()) {
             bail!(
                 "explanation enclist contains empty name: {:?}",
                 explanation.enclist
@@ -706,7 +706,7 @@ impl TryFrom<&schema::Explanation> for Explanation {
             }
         };
         Ok(Self {
-            enclist,
+            encoding_names,
             link: explanation.symbol.link.clone(),
             encodedin,
             kind,
