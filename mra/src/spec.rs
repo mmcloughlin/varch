@@ -476,13 +476,14 @@ pub struct InstFormSect {
 }
 
 impl InstFormSect {
-    pub fn explanations_for<'a>(
-        &'a self,
-        encoding_name: &'a str,
-    ) -> impl Iterator<Item = &'a Explanation> + 'a {
+    pub fn explanations_for(
+        &self,
+        encoding_name: &str,
+    ) -> impl Iterator<Item = &Explanation> + '_ {
+        let encoding_name = encoding_name.to_string();
         self.explanations
             .iter()
-            .filter(move |e| e.encoding_names.iter().any(|n| n == encoding_name))
+            .filter(move |e| e.encoding_names.iter().any(|n| n == &encoding_name))
     }
 }
 
