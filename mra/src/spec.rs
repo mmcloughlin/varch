@@ -476,11 +476,11 @@ pub struct InstFormSect {
 }
 
 impl InstFormSect {
-    pub fn explanations_for(&self, encoding_name: &str) -> impl Iterator<Item = &Explanation> + '_ {
-        let encoding_name = encoding_name.to_string();
+    pub fn explanations_for(&self, encoding_name: &str) -> Vec<&Explanation> {
         self.explanations
             .iter()
-            .filter(move |e| e.encoding_names.iter().any(|n| n == &encoding_name))
+            .filter(|e| e.encoding_names.iter().any(|n| n == encoding_name))
+            .collect()
     }
 }
 
