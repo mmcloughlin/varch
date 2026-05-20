@@ -499,7 +499,10 @@ impl TryFrom<&schema::Instructionsection> for InstFormSect {
             Some(e) => e
                 .explanation
                 .iter()
-                .map(TryInto::try_into)
+                .map(|x| {
+                    Explanation::try_from(x)
+                        .with_context(|| format!("explanation `{}`", x.symbol.link))
+                })
                 .collect::<Result<_>>()?,
             None => Vec::new(),
         };
