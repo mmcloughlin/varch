@@ -499,7 +499,10 @@ impl TryFrom<&schema::Instructionsection> for InstFormSect {
             Some(e) => e
                 .explanation
                 .iter()
-                .map(TryInto::try_into)
+                .map(|x| {
+                    Explanation::try_from(x)
+                        .with_context(|| format!("explanation `{}`", x.symbol.link))
+                })
                 .collect::<Result<_>>()?,
             None => Vec::new(),
         };
@@ -675,7 +678,29 @@ pub struct Explanation {
 #[derive(Debug, Clone)]
 pub enum ExplanationKind {
     Account,
-    Definition,
+    Definition(Definition),
+}
+
+/// Explanation body for an encoded field whose values are
+/// enumerated, listing each alternative the field may take in
+/// source order. Lifted from the XML `<definition>` element.
+#[derive(Debug, Clone)]
+pub struct Definition {
+    pub cases: Vec<Case>,
+}
+
+/// One alternative value the encoded field may take, in source
+/// order. Mirrors a row of the definition's value table in the XML.
+#[derive(Debug, Clone)]
+pub enum Case {
+    /// The bit pattern has no architecturally defined value; a
+    /// decoder must treat it as unallocated. Labelled `RESERVED`
+    /// in the value table.
+    Reserved,
+    /// The field's symbolic form for this bit pattern: a mnemonic,
+    /// arrangement specifier, immediate literal, or ASL-expression
+    /// text, depending on the iclass.
+    Symbol(String),
 }
 
 impl TryFrom<&schema::Explanation> for Explanation {
@@ -695,7 +720,10 @@ impl TryFrom<&schema::Explanation> for Explanation {
         }
         let (kind, encodedin) = match (&explanation.account, &explanation.definition) {
             (Some(account), None) => (ExplanationKind::Account, account.encodedin.clone()),
-            (None, Some(definition)) => (ExplanationKind::Definition, definition.encodedin.clone()),
+            (None, Some(definition)) => (
+                ExplanationKind::Definition(definition.try_into()?),
+                definition.encodedin.clone(),
+            ),
             (Some(_), Some(_)) => {
                 bail!("explanation has both account and definition")
             }
@@ -708,6 +736,60 @@ impl TryFrom<&schema::Explanation> for Explanation {
             link: explanation.symbol.link.clone(),
             encodedin,
             kind,
+        })
+    }
+}
+
+impl TryFrom<&schema::Definition> for Definition {
+    type Error = anyhow::Error;
+
+    fn try_from(definition: &schema::Definition) -> Result<Self> {
+        let table = &definition.table;
+        if table.class.as_deref() != Some("valuetable") {
+            bail!(
+                "definition table class should be valuetable, got {:?}",
+                table.class
+            );
+        }
+        let tbody = &table.tgroup.tbody;
+        if !tbody.tr.is_empty() {
+            bail!("definition tbody uses newer <tr>/<td> form, expected <row>/<entry>");
+        }
+        let cases = tbody
+            .row
+            .iter()
+            .map(TryInto::try_into)
+            .collect::<Result<_>>()
+            .context("definition valuetable rows")?;
+        Ok(Self { cases })
+    }
+}
+
+impl TryFrom<&schema::Row> for Case {
+    type Error = anyhow::Error;
+
+    fn try_from(row: &schema::Row) -> Result<Self> {
+        let mut symbols = row
+            .entry
+            .iter()
+            .filter(|e| e.class.as_deref() == Some("symbol"));
+        let symbol = symbols
+            .next()
+            .context("valuetable row missing symbol entry")?;
+        if symbols.next().is_some() {
+            bail!("valuetable row has multiple symbol entries");
+        }
+        let text = symbol
+            .char_data()
+            .context("valuetable symbol entry missing char data")?
+            .trim();
+        if text.is_empty() {
+            bail!("valuetable symbol entry is empty");
+        }
+        Ok(if text == "RESERVED" {
+            Case::Reserved
+        } else {
+            Case::Symbol(text.to_string())
         })
     }
 }
