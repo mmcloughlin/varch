@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+
+"""Lint CLAUDE.md Layout sections against directory contents."""
+
+import argparse
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+@dataclass
+class Config:
+    exclude: set[str] = field(default_factory=set)
+    flatten: set[str] = field(default_factory=set)
+
+    def merge(self, other: "Config") -> "Config":
+        return Config(
+            exclude=self.exclude | other.exclude,
+            flatten=self.flatten | other.flatten,
+        )
+
+
+BASE_CONFIG = Config(exclude={"CLAUDE.md", "LICENSE", "README.md"})
+
+RUST_CONFIG = Config(
+    exclude={
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        "target",
+        "lib.rs",
+        "main.rs",
+    },
+    flatten={"src", "tests"},
+)
+
+
+def build_config(directory: Path) -> Config:
+    cfg = BASE_CONFIG
+    if (directory / "Cargo.toml").is_file():
+        cfg = cfg.merge(RUST_CONFIG)
+    return cfg
+
+
+def expected_entries(directory: Path, cfg: Config) -> set[str]:
+    entries: set[str] = set()
+    for child in directory.iterdir():
+        if child.name.startswith(".") or child.name in cfg.exclude:
+            continue
+        if child.is_dir():
+            if child.name in cfg.flatten:
+                for grandchild in child.iterdir():
+                    if grandchild.name.startswith(".") or grandchild.name in cfg.exclude:
+                        continue
+                    suffix = "/" if grandchild.is_dir() else ""
+                    entries.add(f"{child.name}/{grandchild.name}{suffix}")
+            else:
+                entries.add(f"{child.name}/")
+        else:
+            entries.add(child.name)
+    return entries
+
+
+ENTRY_RE = re.compile(r"^- `([^`]+)` - .+\.$")
+
+
+@dataclass
+class ParseResult:
+    found_heading: bool
+    entries: set[str]
+    malformed: list[str]
+
+
+def parse_layout(path: Path) -> ParseResult:
+    found = False
+    in_section = False
+    entries: set[str] = set()
+    malformed: list[str] = []
+    for line in path.read_text().splitlines():
+        stripped = line.strip()
+        if stripped == "## Layout":
+            found = True
+            in_section = True
+            continue
+        if in_section and stripped.startswith(("# ", "## ")):
+            in_section = False
+            continue
+        if not in_section or not stripped or stripped.startswith("#"):
+            continue
+        m = ENTRY_RE.match(line)
+        if not m:
+            malformed.append(line)
+            continue
+        entries.add(m.group(1))
+    return ParseResult(found, entries, malformed)
+
+
+@dataclass
+class Finding:
+    path: Path
+    message: str
+
+
+def lint(claude_md: Path) -> list[Finding]:
+    findings: list[Finding] = []
+    cfg = build_config(claude_md.parent)
+    expected = expected_entries(claude_md.parent, cfg)
+    parsed = parse_layout(claude_md)
+    if not parsed.found_heading:
+        findings.append(Finding(claude_md, "missing '## Layout' section"))
+        return findings
+    for line in parsed.malformed:
+        findings.append(Finding(claude_md, f"malformed entry: {line!r}"))
+    for name in sorted(expected - parsed.entries):
+        findings.append(Finding(claude_md, f"missing entry for {name!r}"))
+    for name in sorted(parsed.entries - expected):
+        findings.append(Finding(claude_md, f"extra entry {name!r} (no such file)"))
+    return findings
+
+
+def find_claude_mds(root: Path) -> list[Path]:
+    return sorted(
+        p for p in root.rglob("CLAUDE.md")
+        if not any(part.startswith(".") for part in p.relative_to(root).parts)
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path.cwd(),
+        help="repo root to search (default: cwd)",
+    )
+    args = parser.parse_args()
+    root = args.root.resolve()
+    findings: list[Finding] = []
+    for claude_md in find_claude_mds(root):
+        findings.extend(lint(claude_md))
+    for finding in findings:
+        rel = finding.path.relative_to(root)
+        print(f"{rel}: {finding.message}", file=sys.stderr)
+    return 1 if findings else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

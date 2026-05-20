@@ -2,6 +2,13 @@
 
 Typed access to the Arm Machine Readable Architecture XML.
 
+## Layout
+
+- `src/schema.rs` - generated Rust types for deserializing the MRA XML.
+- `src/spec.rs` - consumer-facing typed view of the MRA contents.
+- `src/xml.rs` - loads MRA XML files into schema types.
+- `tests/integration.rs` - integration tests of the spec layer against the real MRA data.
+
 ## Rules
 
 - **`schema.rs` is generated; do not hand-edit.**

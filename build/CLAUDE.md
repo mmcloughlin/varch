@@ -2,6 +2,14 @@
 
 Shell-driven build pipeline.
 
+## Layout
+
+- `build.sh` - run the full build pipeline end to end.
+- `ci.sh` - CI entry point invoking the pipeline.
+- `lib/` - library functions for build steps.
+- `lint/` - standalone repo linters invoked from step scripts.
+- `step/` - numbered pipeline steps run in lexical order.
+
 ## Rules
 
 - **Steps assume cwd is the repo root.**
