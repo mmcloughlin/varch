@@ -1,2 +1,3 @@
 [tools]
+rumdl = "0.1.95"
 shellcheck = "0.10.0"

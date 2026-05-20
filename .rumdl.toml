@@ -1,0 +1,9 @@
+[global]
+flavor = "gfm"
+line-length = 100
+
+[MD004]
+style = "dash"
+
+[MD040]
+unknown-language-action = "error"
