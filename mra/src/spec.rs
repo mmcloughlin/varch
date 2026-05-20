@@ -635,9 +635,7 @@ impl TryFrom<&schema::AsmtemplateContent> for AsmtemplateItem {
     fn try_from(content: &schema::AsmtemplateContent) -> Result<Self> {
         match content {
             schema::AsmtemplateContent::Text(text) => Ok(AsmtemplateItem::Text(
-                text.char_data
-                    .clone()
-                    .context("asmtemplate text item missing content")?,
+                text.char_data.clone().unwrap_or_default(),
             )),
             schema::AsmtemplateContent::A(a) => {
                 Ok(AsmtemplateItem::Placeholder(a.as_ref().try_into()?))
