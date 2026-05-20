@@ -62,7 +62,7 @@ def expected_entries(directory: Path, cfg: Config) -> set[str]:
     return entries
 
 
-ENTRY_RE = re.compile(r"^- `(?P<name>[^`]+)` - .+")
+BULLET_PATTERN = re.compile(r"^- `(?P<name>[^`]+)` - \S+")
 
 
 @dataclass
@@ -86,8 +86,8 @@ def parse_layout(path: Path) -> ParseResult:
             continue
         if not in_section:
             continue
-        if m := ENTRY_RE.match(raw):
-            entries.add(m["name"])
+        if m := BULLET_PATTERN.match(raw):
+            entries.add(m.group("name"))
     return ParseResult(found, entries)
 
 
