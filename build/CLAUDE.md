@@ -13,30 +13,30 @@ Shell-driven build pipeline.
 ## Rules
 
 - **Steps assume cwd is the repo root.**
-    Entry points (`ci.sh`, `build.sh`) cd there at startup; steps inherit.
-    Reference files via repo-root-relative paths.
-    Don't compute a script directory.
+  Entry points (`ci.sh`, `build.sh`) cd there at startup; steps inherit.
+  Reference files via repo-root-relative paths.
+  Don't compute a script directory.
 - **Each step does one thing.**
-    The filename describes the operation: `02-mra-schema.sh`, `12-fmt.sh`.
-    New operations get new files, not extra logic in existing steps.
+  The filename describes the operation: `02-mra-schema.sh`, `12-fmt.sh`.
+  New operations get new files, not extra logic in existing steps.
 - **Step numbering encodes order.**
-    `build.sh` runs `build/step/*.sh` in lexical order.
-    Cluster phases use leading-digit groups (`0X` setup/data, `1X` build/lint).
-    Leave gaps so steps can be inserted between existing ones.
+  `build.sh` runs `build/step/*.sh` in lexical order.
+  Cluster phases use leading-digit groups (`0X` setup/data, `1X` build/lint).
+  Leave gaps so steps can be inserted between existing ones.
 - **Steps are independently runnable from repo root.**
-    `./build/step/NN-name.sh` works standalone for development.
-    Steps don't share shell state.
+  `./build/step/NN-name.sh` works standalone for development.
+  Steps don't share shell state.
 - **Library files live in `build/lib/`.**
-    `config.sh` declares variables; `lib.sh` defines helpers.
-    Steps source the file they need explicitly.
+  `config.sh` declares variables; `lib.sh` defines helpers.
+  Steps source the file they need explicitly.
 - **Configuration comes from the environment.**
-    `BIASM_WORK_DIR` and any future build config is read from env.
-    No hardcoded workspace paths.
+  `BIASM_WORK_DIR` and any future build config is read from env.
+  No hardcoded workspace paths.
 - **Generated code lives in the consuming crate.**
-    `02-mra-schema.sh` writes to `mra/`; `03-aarchmrs-schema.sh` to `aarchmrs/`.
-    Generated files are committed; `04-check-generated.sh` enforces drift.
+  `02-mra-schema.sh` writes to `mra/`; `03-aarchmrs-schema.sh` to `aarchmrs/`.
+  Generated files are committed; `04-check-generated.sh` enforces drift.
 - **`00-env.sh` verifies and reports tool versions.**
-    Each required tool is invoked with `--version` (or equivalent).
-    A new tool dependency adds a line here; the build doesn't install tools.
+  Each required tool is invoked with `--version` (or equivalent).
+  A new tool dependency adds a line here; the build doesn't install tools.
 - **Steps run unattended.**
-    No prompts, no interactive tools.
+  No prompts, no interactive tools.
