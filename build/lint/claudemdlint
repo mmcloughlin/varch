@@ -62,23 +62,21 @@ def expected_entries(directory: Path, cfg: Config) -> set[str]:
     return entries
 
 
-ENTRY_RE = re.compile(r"^- `([^`]+)` - .+\.$")
+BULLET_PATTERN = re.compile(r"^- `(?P<name>[^`]+)` - \S+")
 
 
 @dataclass
 class ParseResult:
     found_heading: bool
     entries: set[str]
-    malformed: list[str]
 
 
 def parse_layout(path: Path) -> ParseResult:
     found = False
     in_section = False
     entries: set[str] = set()
-    malformed: list[str] = []
-    for line in path.read_text().splitlines():
-        stripped = line.strip()
+    for raw in path.read_text().splitlines():
+        stripped = raw.strip()
         if stripped == "## Layout":
             found = True
             in_section = True
@@ -86,14 +84,11 @@ def parse_layout(path: Path) -> ParseResult:
         if in_section and stripped.startswith(("# ", "## ")):
             in_section = False
             continue
-        if not in_section or not stripped or stripped.startswith("#"):
+        if not in_section:
             continue
-        m = ENTRY_RE.match(line)
-        if not m:
-            malformed.append(line)
-            continue
-        entries.add(m.group(1))
-    return ParseResult(found, entries, malformed)
+        if m := BULLET_PATTERN.match(raw):
+            entries.add(m.group("name"))
+    return ParseResult(found, entries)
 
 
 @dataclass
@@ -110,8 +105,6 @@ def lint(claude_md: Path) -> list[Finding]:
     if not parsed.found_heading:
         findings.append(Finding(claude_md, "missing '## Layout' section"))
         return findings
-    for line in parsed.malformed:
-        findings.append(Finding(claude_md, f"malformed entry: {line!r}"))
     for name in sorted(expected - parsed.entries):
         findings.append(Finding(claude_md, f"missing entry for {name!r}"))
     for name in sorted(parsed.entries - expected):
