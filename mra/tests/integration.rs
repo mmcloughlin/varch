@@ -9,7 +9,7 @@ use quick_xml::{Reader, de::from_str, events::Event};
 
 use mra::{
     schema::{Alphaindex, ConstraintTextMappings, Encodingindex, Instructionsection, Textsection},
-    xml::Spec,
+    spec, xml,
 };
 
 fn mra_root() -> Result<PathBuf> {
@@ -103,8 +103,8 @@ fn test_parses_all_instruction_sections() {
 
     // Parse using Spec API.
     let root = mra_root().unwrap();
-    let spec = Spec::new(root);
-    let instruction_sections = spec.iform_instruction_sections().unwrap();
+    let xml_spec = xml::Spec::new(root);
+    let instruction_sections = xml_spec.iform_instruction_sections().unwrap();
 
     // Count files by doctype.
     let xml_files = mra_xml_files().unwrap();
@@ -128,8 +128,8 @@ fn test_parses_all_instruction_sections() {
 fn test_shared_pseudocode() {
     // Read shared pseudocode.
     let root = mra_root().unwrap();
-    let spec = Spec::new(root);
-    let shared_pseudocode = spec.shared_pseudocode().unwrap();
+    let xml_spec = xml::Spec::new(root);
+    let shared_pseudocode = xml_spec.shared_pseudocode().unwrap();
 
     // Confirm it contains pseudocode sections.
     assert_eq!(shared_pseudocode.ty, "pseudocode");
@@ -138,4 +138,13 @@ fn test_shared_pseudocode() {
         assert!(ps_section.howmany > 0);
         assert!(ps_section.howmany == ps_section.ps.len().try_into().unwrap());
     }
+}
+
+#[test]
+fn test_spec_from_xml() {
+    let root = mra_root().unwrap();
+    let xml_spec = xml::Spec::new(root);
+    let spec = spec::Spec::from_xml(&xml_spec).unwrap();
+    assert!(!spec.inst_form_sects.is_empty());
+    assert!(!spec.inst_class_sects.is_empty());
 }
