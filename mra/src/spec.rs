@@ -647,7 +647,7 @@ impl TryFrom<&schema::AsmtemplateContent> for AsmtemplateItem {
 #[derive(Debug, Clone)]
 pub struct Placeholder {
     pub link: String,
-    pub text: String,
+    pub notation: Notation,
 }
 
 impl TryFrom<&schema::A> for Placeholder {
@@ -658,10 +658,49 @@ impl TryFrom<&schema::A> for Placeholder {
             .link
             .clone()
             .context("asmtemplate placeholder missing link attribute")?;
-        Ok(Self {
-            link,
-            text: a.char_data.clone(),
-        })
+        let notation = a.char_data.parse()?;
+        Ok(Self { link, notation })
+    }
+}
+
+/// Assembly-source notation for an asmtemplate placeholder.
+///
+/// [`Notation::Variable`] holds a bracketed parameter name (`<Xd>`
+/// in the XML becomes `Variable("Xd")`); [`Notation::Literal`]
+/// holds bare literal text (`PH` in the XML stays `Literal("PH")`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Notation {
+    Variable(String),
+    Literal(String),
+}
+
+impl FromStr for Notation {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        match s.strip_prefix('<') {
+            Some(rest) => {
+                let inner = rest.strip_suffix('>').with_context(|| {
+                    format!("placeholder notation missing closing bracket: {s:?}")
+                })?;
+                Ok(Self::Variable(inner.to_string()))
+            }
+            None => {
+                if s.ends_with('>') {
+                    bail!("placeholder notation missing opening bracket: {s:?}");
+                }
+                Ok(Self::Literal(s.to_string()))
+            }
+        }
+    }
+}
+
+impl fmt::Display for Notation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Variable(s) => write!(f, "<{s}>"),
+            Self::Literal(s) => write!(f, "{s}"),
+        }
     }
 }
 
