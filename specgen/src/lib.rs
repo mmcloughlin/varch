@@ -1,5 +1,7 @@
 //! Derive `isaspec` building blocks from the MRA data.
 
+pub mod operand;
+
 use anyhow::{Context, Result, bail};
 use isaspec::{Encoding, Segment};
 use mra::spec::{Bit, BitSetting, FieldSettings, InstClass, Mask, Pattern, Setting};
