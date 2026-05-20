@@ -5,3 +5,4 @@
 set -euo pipefail
 
 cargo fmt --check
+shfmt --diff .

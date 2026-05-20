@@ -8,4 +8,5 @@ rustc --version
 rustfmt --version
 cargo --version
 shellcheck --version
+shfmt --version
 rumdl --version
