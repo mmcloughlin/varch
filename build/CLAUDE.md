@@ -38,5 +38,9 @@ Shell-driven build pipeline.
 - **`00-env.sh` verifies and reports tool versions.**
   Each required tool is invoked with `--version` (or equivalent).
   A new tool dependency adds a line here; the build doesn't install tools.
+- **Auxiliary build tools pinned in `.mise.toml`.**
+  Linters, formatters, and other tools the build steps invoke get a
+  version-pinned entry there. The Rust toolchain is managed separately
+  via `rust-toolchain.toml` and rustup.
 - **Steps run unattended.**
   No prompts, no interactive tools.
