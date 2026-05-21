@@ -42,3 +42,7 @@ paths:
 - **Run `shellcheck` clean.**
   Any project-specific config lives in `.shellcheckrc` at the repo root; absent that, defaults apply.
   `# shellcheck disable=SCxxxx` directives require a one-line justification.
+- **Prefer `--long-options` for non-POSIX tools.**
+  `cargo --quiet`, `wget --output-document`. POSIX utilities (`rm`,
+  `mkdir`, `tar`, etc.) keep short flags - their long forms are
+  GNU extensions and not portable.

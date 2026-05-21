@@ -4,4 +4,4 @@
 
 set -euo pipefail
 
-cargo clippy --all-targets -- -D warnings
+cargo clippy --all-targets -- --deny warnings
