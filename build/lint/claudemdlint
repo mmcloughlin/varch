@@ -108,6 +108,8 @@ def lint(claude_md: Path) -> list[Finding]:
     for name in sorted(expected - parsed.entries):
         findings.append(Finding(claude_md, f"missing entry for {name!r}"))
     for name in sorted(parsed.entries - expected):
+        if (claude_md.parent / name).exists():
+            continue
         findings.append(Finding(claude_md, f"extra entry {name!r} (no such file)"))
     return findings
 
