@@ -53,14 +53,17 @@ pub fn classify_operand(
     field_settings: &FieldSettings,
 ) -> Result<Operand> {
     if let ExplanationKind::Definition(definition) = &explanation.kind {
+        // Reserved cases mark bit patterns that decode to UNDEFINED;
+        // they are not valid IR values and are dropped from the variant
+        // list.
         let variants = definition
             .cases
             .iter()
-            .map(|c| match c {
-                Case::Symbol(s) => Ok(s.clone()),
-                Case::Reserved => bail!("reserved case not yet supported"),
+            .filter_map(|c| match c {
+                Case::Symbol(s) => Some(s.clone()),
+                Case::Reserved => None,
             })
-            .collect::<Result<_>>()?;
+            .collect();
         return Ok(Operand::Enum(EnumOperand { variants }));
     }
 

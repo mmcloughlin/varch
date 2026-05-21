@@ -571,9 +571,11 @@ name = "specgen"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "clap",
  "heck",
  "isaspec",
  "mra",
+ "serde_json",
 ]
 
 [[package]]
