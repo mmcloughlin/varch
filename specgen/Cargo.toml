@@ -8,6 +8,8 @@ workspace = true
 
 [dependencies]
 anyhow = { workspace = true }
+clap = { workspace = true }
 heck = { workspace = true }
 isaspec = { workspace = true }
 mra = { workspace = true }
+serde_json = { workspace = true }

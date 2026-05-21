@@ -6,8 +6,8 @@ describing instruction encodings and their IR shapes.
 ## Layout
 
 - `src/lib.rs` - the typed schema.
-- `spec.json` - committed reference instance of the format.
-- `tests/spec.rs` - roundtrip test against `spec.json`.
+- `tests/spec.rs` - roundtrip test against the generated AArch64
+  ISA specification.
 
 ## Rules
 

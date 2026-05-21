@@ -18,5 +18,6 @@ Arm's Machine Readable Architecture (MRA).
   aarchmrs schema.
 - `specgen/` - consumes MRA data, applies classification and
   extraction logic, produces isaspec entries.
+- `specs/` - generated ISA specifications.
 - `xmlschema/` - infers Rust schema types for the mra crate from
   sample XML.

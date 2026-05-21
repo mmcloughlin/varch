@@ -1,5 +1,8 @@
 # Build configuration.
 
+# Repository root.
+BIASM_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
 # Working directory structure.
 [[ -d "${BIASM_WORK_DIR}" ]]
 
@@ -18,3 +21,6 @@ BIASM_AARCHMRS_DATA_NAME="aarchmrs"
 BIASM_AARCHMRS_SPEC_NAME="AARCHMRS_OPENSOURCE_A_profile_FAT-${BIASM_SPEC_RELEASE}"
 BIASM_AARCHMRS_SPEC_SHA256="bf355d263eed08ef6b3e4e680e6bba3642fa7c3dd0be77ffb4783420041a0860"
 BIASM_AARCHMRS_DATA_PATH="${BIASM_DATA_DIR}/${BIASM_AARCHMRS_DATA_NAME}"
+
+# Generated ISA specifications.
+BIASM_AARCH64_SPEC_PATH="${BIASM_REPO_ROOT}/specs/aarch64.json"

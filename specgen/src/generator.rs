@@ -52,7 +52,7 @@ impl<'a> Generator<'a> {
             .inst_form_sect
             .explanations_for(&target.encoding.name);
         let ir = self.compose_ir(
-            target.inst_class,
+            target.inst_form_sect,
             target.encoding,
             &explanations,
             &field_settings,
@@ -96,7 +96,7 @@ impl<'a> Generator<'a> {
 
     fn compose_ir(
         &mut self,
-        iclass: &InstClass,
+        inst_form_sect: &InstFormSect,
         encoding: &mra::spec::Encoding,
         explanations: &[&Explanation],
         field_settings: &FieldSettings,
@@ -104,7 +104,7 @@ impl<'a> Generator<'a> {
         let fields = encoding
             .asmtemplate
             .placeholders()
-            .map(|p| self.compose_field(p, iclass, explanations, field_settings))
+            .map(|p| self.compose_field(p, inst_form_sect, explanations, field_settings))
             .collect::<Result<_>>()?;
         Ok(StructType {
             name: ir_type_name(encoding),
@@ -115,7 +115,7 @@ impl<'a> Generator<'a> {
     fn compose_field(
         &mut self,
         placeholder: &Placeholder,
-        iclass: &InstClass,
+        inst_form_sect: &InstFormSect,
         explanations: &[&Explanation],
         field_settings: &FieldSettings,
     ) -> Result<Field> {
@@ -133,14 +133,18 @@ impl<'a> Generator<'a> {
             );
         }
         let operand = classify_operand(placeholder, explanation, field_settings)?;
-        let ty = self.type_for_operand(operand, iclass)?;
+        let ty = self.type_for_operand(operand, inst_form_sect)?;
         Ok(Field {
             name: field_name(variable),
             ty,
         })
     }
 
-    fn type_for_operand(&mut self, operand: Operand, iclass: &InstClass) -> Result<FieldType> {
+    fn type_for_operand(
+        &mut self,
+        operand: Operand,
+        inst_form_sect: &InstFormSect,
+    ) -> Result<FieldType> {
         match operand {
             Operand::Register(RegisterOperand { class, index_bits }) => {
                 let ty = register_type(class, index_bits);
@@ -149,11 +153,9 @@ impl<'a> Generator<'a> {
                 Ok(FieldType::Named(name))
             }
             Operand::Enum(EnumOperand { variants }) => {
-                let name = enum_type_name(iclass);
-                self.insert_type(Type::Enum(EnumType {
-                    name: name.clone(),
-                    variants,
-                }))?;
+                let ty = enum_type(inst_form_sect, variants);
+                let name = ty.name().to_string();
+                self.insert_type(ty)?;
                 Ok(FieldType::Named(name))
             }
             Operand::Immediate(ImmediateOperand { width }) => {
@@ -243,8 +245,15 @@ fn register_type(class: RegisterClass, index_bits: u8) -> Type {
     })
 }
 
-fn enum_type_name(iclass: &InstClass) -> String {
-    let mut name = iclass.id.to_upper_camel_case();
+fn enum_type(inst_form_sect: &InstFormSect, variants: Vec<String>) -> Type {
+    Type::Enum(EnumType {
+        name: enum_type_name(inst_form_sect),
+        variants,
+    })
+}
+
+fn enum_type_name(inst_form_sect: &InstFormSect) -> String {
+    let mut name = inst_form_sect.id.to_upper_camel_case();
     name.push_str("Op");
     name
 }

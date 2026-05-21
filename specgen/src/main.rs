@@ -1,0 +1,30 @@
+//! Generate the ISA specification from the MRA corpus.
+
+use std::path::PathBuf;
+
+use anyhow::{Context, Result};
+use clap::Parser as ClapParser;
+
+use specgen::generator::Generator;
+
+#[derive(ClapParser, Debug)]
+#[command(version, about)]
+struct Options {
+    /// Root directory of the unpacked Arm MRA XML corpus.
+    #[arg(long = "mra-path")]
+    mra_path: PathBuf,
+}
+
+fn main() -> Result<()> {
+    let opts = Options::parse();
+    let xml_spec = mra::xml::Spec::new(opts.mra_path);
+    let spec = mra::spec::Spec::from_xml(&xml_spec).context("load MRA spec")?;
+
+    let mut generator = Generator::new(&spec);
+    generator.add_encoding("ADD_64_addsub_shift")?;
+    let module = generator.build();
+
+    let json = serde_json::to_string_pretty(&module).context("serialize module")?;
+    println!("{json}");
+    Ok(())
+}
