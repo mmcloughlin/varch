@@ -10,7 +10,7 @@ workspace = true
 anyhow = { workspace = true }
 clap = { workspace = true }
 env_logger = { workspace = true }
-heck = "0.5"
+heck = { workspace = true }
 indexmap = { workspace = true }
 jsonptr = "0.7"
 log = { workspace = true }
