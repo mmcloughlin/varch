@@ -15,10 +15,12 @@ pub enum Operand {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegisterOperand {
     pub class: RegisterClass,
+    /// Width of the register-index bit-field in the encoding.
+    pub index_bits: u8,
 }
 
 /// The register file an operand draws from.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RegisterClass {
     /// 64-bit general-purpose register, ZR-encoded at index 31.
     Gpr,
@@ -43,7 +45,8 @@ pub struct ImmediateOperand {
 /// `placeholder.link == explanation.link`.
 ///
 /// `field_settings` provides the bit-field widths used when deriving
-/// an immediate operand's width from `explanation.encodedin`.
+/// register index widths and immediate widths from
+/// `explanation.encodedin`.
 pub fn classify_operand(
     placeholder: &Placeholder,
     explanation: &Explanation,
@@ -69,8 +72,9 @@ pub fn classify_operand(
     };
     let class = match name.as_str() {
         "Xd" | "Xn" | "Xm" => RegisterClass::Gpr,
+        "Xd|SP" | "Xn|SP" | "Xm|SP" => RegisterClass::GprSp,
         "amount" => {
-            let width = immediate_width(&explanation.encodedin, field_settings)?;
+            let width = bit_field_width(&explanation.encodedin, field_settings)?;
             return Ok(Operand::Immediate(ImmediateOperand { width }));
         }
         _ => bail!(
@@ -78,20 +82,21 @@ pub fn classify_operand(
             placeholder.notation
         ),
     };
-    Ok(Operand::Register(RegisterOperand { class }))
+    let index_bits = bit_field_width(&explanation.encodedin, field_settings)?;
+    Ok(Operand::Register(RegisterOperand { class, index_bits }))
 }
 
-fn immediate_width(encodedin: &str, field_settings: &FieldSettings) -> Result<u8> {
+fn bit_field_width(name: &str, field_settings: &FieldSettings) -> Result<u8> {
     // Out of scope: compound encodedin expressions like `(a :: b)`
     // or slice notation `cmode[2:1]`.
-    if !is_bare_identifier(encodedin) {
-        bail!("unsupported encodedin expression: {encodedin}");
+    if !is_bare_identifier(name) {
+        bail!("unsupported encodedin expression: {name}");
     }
     let setting = field_settings
         .fields
         .iter()
-        .find(|fs| fs.field.name.as_deref() == Some(encodedin))
-        .ok_or_else(|| anyhow::anyhow!("field `{encodedin}` not in field settings"))?;
+        .find(|fs| fs.field.name.as_deref() == Some(name))
+        .ok_or_else(|| anyhow::anyhow!("field `{name}` not in field settings"))?;
     Ok(setting.setting.width().try_into()?)
 }
 

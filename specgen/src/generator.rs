@@ -1,0 +1,262 @@
+//! Generator that composes isaspec entries from MRA spec data.
+
+use anyhow::{Context, Result, bail};
+use heck::ToUpperCamelCase;
+use isaspec::{Entry, EnumType, Field, FieldType, Module, Primitive, StructType, Type};
+use mra::spec::{
+    Bit, BitSetting, Explanation, FieldSettings, InstClass, InstFormSect, Mask, Notation, Pattern,
+    Placeholder, Setting, Spec,
+};
+
+use crate::operand::{
+    EnumOperand, ImmediateOperand, Operand, RegisterClass, RegisterOperand, classify_operand,
+};
+
+/// Builds an [`isaspec::Module`] by composing entries from MRA data.
+pub struct Generator<'a> {
+    spec: &'a Spec,
+    types: Vec<Type>,
+    entries: Vec<Entry>,
+}
+
+struct EncodingRef<'a> {
+    inst_form_sect: &'a InstFormSect,
+    inst_class: &'a InstClass,
+    encoding: &'a mra::spec::Encoding,
+}
+
+impl<'a> Generator<'a> {
+    pub fn new(spec: &'a Spec) -> Self {
+        Self {
+            spec,
+            types: Vec::new(),
+            entries: Vec::new(),
+        }
+    }
+
+    /// Compose the named encoding into a new entry.
+    pub fn add_encoding(&mut self, name: &str) -> Result<()> {
+        let target = self.find_encoding(name)?;
+        let field_settings = FieldSettings::merge(
+            &target.inst_class.reg_diagram.field_settings,
+            &target.encoding.field_settings,
+        )
+        .with_context(|| {
+            format!(
+                "merge encoding `{}` in iclass `{}`",
+                target.encoding.name, target.inst_class.id
+            )
+        })?;
+        let encoding_layout = compose_encoding(&field_settings)?;
+        let explanations = target
+            .inst_form_sect
+            .explanations_for(&target.encoding.name);
+        let ir = self.compose_ir(
+            target.inst_class,
+            target.encoding,
+            &explanations,
+            &field_settings,
+        )?;
+        self.entries.push(Entry {
+            name: target.encoding.name.clone(),
+            encoding: encoding_layout,
+            ir,
+        });
+        Ok(())
+    }
+
+    /// Consume the generator and return the assembled module.
+    pub fn build(self) -> Module {
+        Module {
+            types: self.types,
+            entries: self.entries,
+        }
+    }
+
+    fn find_encoding(&self, name: &str) -> Result<EncodingRef<'a>> {
+        let mut found = None;
+        for ifs in &self.spec.inst_form_sects {
+            for iclass in &ifs.classes.inst_classes {
+                for encoding in &iclass.encodings {
+                    if encoding.name == name {
+                        if found.is_some() {
+                            bail!("encoding `{name}` matched more than once");
+                        }
+                        found = Some(EncodingRef {
+                            inst_form_sect: ifs,
+                            inst_class: iclass,
+                            encoding,
+                        });
+                    }
+                }
+            }
+        }
+        found.with_context(|| format!("encoding `{name}` not found"))
+    }
+
+    fn compose_ir(
+        &mut self,
+        iclass: &InstClass,
+        encoding: &mra::spec::Encoding,
+        explanations: &[&Explanation],
+        field_settings: &FieldSettings,
+    ) -> Result<StructType> {
+        let fields = encoding
+            .asmtemplate
+            .placeholders()
+            .map(|p| self.compose_field(p, iclass, explanations, field_settings))
+            .collect::<Result<_>>()?;
+        Ok(StructType {
+            name: ir_type_name(encoding),
+            fields,
+        })
+    }
+
+    fn compose_field(
+        &mut self,
+        placeholder: &Placeholder,
+        iclass: &InstClass,
+        explanations: &[&Explanation],
+        field_settings: &FieldSettings,
+    ) -> Result<Field> {
+        let Notation::Variable(variable) = &placeholder.notation else {
+            bail!("unexpected placeholder: {}", placeholder.notation);
+        };
+        let mut matches = explanations.iter().filter(|e| e.link == placeholder.link);
+        let explanation = matches
+            .next()
+            .with_context(|| format!("no explanation for placeholder `{}`", placeholder.link))?;
+        if matches.next().is_some() {
+            bail!(
+                "multiple explanations for placeholder `{}`",
+                placeholder.link
+            );
+        }
+        let operand = classify_operand(placeholder, explanation, field_settings)?;
+        let ty = self.type_for_operand(operand, iclass)?;
+        Ok(Field {
+            name: field_name(variable),
+            ty,
+        })
+    }
+
+    fn type_for_operand(&mut self, operand: Operand, iclass: &InstClass) -> Result<FieldType> {
+        match operand {
+            Operand::Register(RegisterOperand { class, index_bits }) => {
+                let ty = register_type(class, index_bits);
+                let name = ty.name().to_string();
+                self.insert_type(ty)?;
+                Ok(FieldType::Named(name))
+            }
+            Operand::Enum(EnumOperand { variants }) => {
+                let name = enum_type_name(iclass);
+                self.insert_type(Type::Enum(EnumType {
+                    name: name.clone(),
+                    variants,
+                }))?;
+                Ok(FieldType::Named(name))
+            }
+            Operand::Immediate(ImmediateOperand { width }) => {
+                Ok(FieldType::Primitive(Primitive::Bits { width }))
+            }
+        }
+    }
+
+    fn insert_type(&mut self, ty: Type) -> Result<()> {
+        if let Some(existing) = self.types.iter().find(|t| t.name() == ty.name()) {
+            if existing != &ty {
+                bail!("type `{}` defined with conflicting shape", ty.name());
+            }
+            return Ok(());
+        }
+        self.types.push(ty);
+        Ok(())
+    }
+}
+
+fn compose_encoding(field_settings: &FieldSettings) -> Result<isaspec::Encoding> {
+    let segments = field_settings
+        .fields
+        .iter()
+        .map(|fs| {
+            let mask = setting_mask(&fs.setting).with_context(|| {
+                format!(
+                    "field `{}`",
+                    fs.field.name.as_deref().unwrap_or("<unnamed>")
+                )
+            })?;
+            Ok(isaspec::Segment {
+                lsb: fs.field.shift().context("field position")?.try_into()?,
+                width: mask.bits.len().try_into()?,
+                name: fs.field.name.clone(),
+                value: mask.to_string(),
+            })
+        })
+        .collect::<Result<_>>()?;
+    Ok(isaspec::Encoding { segments })
+}
+
+/// Project a [`Setting`] to a [`Mask`].
+///
+/// Bails on bit settings the layout does not yet model: should-be
+/// bits, negated cell-level constraints, per-bit Z/N markers, and
+/// unrefined placeholders that survived the merge (which typically
+/// indicates a missing encoding overlay).
+fn setting_mask(setting: &Setting) -> Result<Mask> {
+    match setting {
+        Setting::Bits { bits } => {
+            let bits: Vec<Bit> = bits
+                .iter()
+                .map(|b| match b {
+                    BitSetting::Zero => Ok(Bit::Zero),
+                    BitSetting::One => Ok(Bit::One),
+                    BitSetting::Empty => Ok(Bit::Any),
+                    BitSetting::Placeholder => bail!("unrefined placeholder bit"),
+                    BitSetting::ShouldBeZero | BitSetting::ShouldBeOne => {
+                        bail!("should-be bits not yet supported")
+                    }
+                    BitSetting::NotZero | BitSetting::NotOne => {
+                        bail!("negated bits not yet supported")
+                    }
+                })
+                .collect::<Result<_>>()?;
+            Ok(Mask { bits })
+        }
+        Setting::Variable { width, pattern } => match pattern {
+            Pattern::Mask(m) => Ok(m.clone()),
+            Pattern::Not(_) => bail!("!= constraints not yet supported"),
+            Pattern::Any => Ok(Mask::any(*width)),
+        },
+    }
+}
+
+fn register_type(class: RegisterClass, index_bits: u8) -> Type {
+    Type::Struct(StructType {
+        name: match class {
+            RegisterClass::Gpr => "Gpr".to_string(),
+            RegisterClass::GprSp => "GprSp".to_string(),
+        },
+        fields: vec![Field {
+            name: "index".to_string(),
+            ty: FieldType::Primitive(Primitive::Bits { width: index_bits }),
+        }],
+    })
+}
+
+fn enum_type_name(iclass: &InstClass) -> String {
+    let mut name = iclass.id.to_upper_camel_case();
+    name.push_str("Op");
+    name
+}
+
+fn ir_type_name(encoding: &mra::spec::Encoding) -> String {
+    encoding.name.to_upper_camel_case()
+}
+
+fn field_name(variable: &str) -> String {
+    variable
+        .split('|')
+        .next()
+        .expect("non-empty split")
+        .to_ascii_lowercase()
+}
