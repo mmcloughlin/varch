@@ -10,6 +10,6 @@ workspace = true
 anyhow = { workspace = true }
 clap = { workspace = true }
 env_logger = { workspace = true }
-heck = "0.5"
+heck = { workspace = true }
 log = { workspace = true }
 quick-xml = { workspace = true }

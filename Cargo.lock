@@ -270,7 +270,6 @@ name = "isaspec"
 version = "0.1.0"
 dependencies = [
  "assert-json-diff",
- "indexmap",
  "serde",
  "serde_json",
 ]
@@ -572,6 +571,7 @@ name = "specgen"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "heck",
  "isaspec",
  "mra",
 ]
