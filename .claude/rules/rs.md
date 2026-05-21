@@ -111,10 +111,6 @@ paths:
   One-sentence summary on the first line, under 15 words. Fields,
   variants, and method names that read clearly from context need
   no separate prose.
-- **`# Errors`, `# Panics`, and `# Safety` sections where they apply.**
-  Document failure modes explicitly. `# Errors` for `Result`
-  returns, `# Panics` for any reachable panic, `# Safety` for
-  every `unsafe fn`.
 - **Doc examples use `?`, never `.unwrap()`.**
   They are compiled as tests and model how callers should write
   the code. Wrap in `fn main() -> Result<(), Box<dyn Error>>` if
