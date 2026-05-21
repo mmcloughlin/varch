@@ -1,4 +1,5 @@
 [tools]
+actionlint = "1.7.12"
 rumdl = "0.1.95"
 shellcheck = "0.10.0"
 shfmt = "3.13.1"

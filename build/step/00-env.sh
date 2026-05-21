@@ -10,3 +10,4 @@ cargo --version
 shellcheck --version
 shfmt --version
 rumdl --version
+actionlint --version
