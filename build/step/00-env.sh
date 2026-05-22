@@ -13,4 +13,4 @@ shellcheck --version
 shfmt --version
 rumdl --version
 actionlint --version
-python --version
+python3 --version
