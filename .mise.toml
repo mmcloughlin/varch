@@ -3,3 +3,12 @@ actionlint = "1.7.12"
 rumdl = "0.1.95"
 shellcheck = "0.10.0"
 shfmt = "3.13.1"
+
+[tools."github:verus-lang/verus"]
+version = "0.2026.05.17.e479cce"
+version_prefix = "release/"
+strip_components = 1
+
+[tools."github:verus-lang/verus".platforms]
+linux-x64 = { asset_pattern = "verus-*-x86-linux.zip" }
+macos-arm64 = { asset_pattern = "verus-*-arm64-macos.zip" }
