@@ -37,7 +37,9 @@ verusfmt <file>.rs
 verus <file>.rs --crate-type lib
 ```
 
-After any source code change: run clippy, regenerate outputs, run verusfmt, and verify with Verus.
+The main build pipeline automates this cycle: it regenerates and formats
+every committed `example/*` output, enforces drift detection on them, and
+verifies the regenerated `.rs` files with verus.
 
 ## Pipeline
 
