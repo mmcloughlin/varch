@@ -32,9 +32,9 @@ Shell-driven build pipeline.
 - **Configuration comes from the environment.**
   `BIASM_WORK_DIR` and any future build config is read from env.
   No hardcoded workspace paths.
-- **Generated code lives in the consuming crate.**
-  `02-mra-schema.sh` writes to `mra/`; `03-aarchmrs-schema.sh` to `aarchmrs/`.
-  Generated files are committed; `04-check-generated.sh` enforces drift.
+- **Committed generated files are regenerated on every build.**
+  `06-check-generated.sh` fails on drift between the committed
+  state and a fresh regeneration.
 - **`00-env.sh` verifies and reports tool versions.**
   Each required tool is invoked with `--version` (or equivalent).
   A new tool dependency adds a line here; the build doesn't install tools.
