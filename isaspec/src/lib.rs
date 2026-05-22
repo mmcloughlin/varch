@@ -27,6 +27,23 @@ impl Sources {
         self.spec_path.with_file_name("mappings")
     }
 
+    /// Paths to every `.bi` mapping file, sorted lexicographically.
+    pub fn mapping_paths(&self) -> Result<Vec<PathBuf>> {
+        let dir = self.mappings_dir();
+        let mut paths = Vec::new();
+        let entries = fs::read_dir(&dir).with_context(|| format!("reading {}", dir.display()))?;
+        for entry in entries {
+            let path = entry
+                .with_context(|| format!("listing {}", dir.display()))?
+                .path();
+            if path.extension().is_some_and(|ext| ext == "bi") {
+                paths.push(path);
+            }
+        }
+        paths.sort();
+        Ok(paths)
+    }
+
     /// Load and parse the spec [`Module`] from disk.
     pub fn module(&self) -> Result<Module> {
         let text = fs::read_to_string(&self.spec_path)
@@ -108,6 +125,13 @@ pub struct Segment {
     /// `{'0', '1', 'x'}`. `0` and `1` pin the bit to a concrete
     /// value; `x` leaves it unconstrained.
     pub value: String,
+}
+
+impl Segment {
+    /// True iff the segment has any unconstrained bit.
+    pub fn is_variable(&self) -> bool {
+        self.value.chars().any(|c| c == 'x')
+    }
 }
 
 /// A named field within a struct.

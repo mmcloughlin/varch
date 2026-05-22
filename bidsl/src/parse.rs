@@ -1,5 +1,8 @@
 //! Parser for the bidirectional DSL.
 
+use std::path::Path;
+
+use anyhow::{Context, Result};
 use pest::Parser as _;
 use pest::iterators::{Pair, Pairs};
 use pest::pratt_parser::{Assoc, Op, PrattParser};
@@ -59,18 +62,22 @@ impl Parser {
     }
 
     /// Parse a bidirectional DSL source string into a `bi::File`.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `ParseError` if parsing fails.
-    pub fn parse(&self, input: &str, origin: Origin) -> Result<File, ParseError> {
+    pub fn parse(&self, input: &str, origin: Origin) -> std::result::Result<File, ParseError> {
         let pairs =
             BidslParser::parse(Rule::program, input).map_err(|e| ParseError::from_pest(&e))?;
         let program_pair = pairs.into_iter().next().unwrap();
-        Ok(self.parse_file(program_pair, origin))
+        Ok(self.build_file(program_pair, origin))
     }
 
-    fn parse_file(&self, pair: Pair<'_, Rule>, origin: Origin) -> File {
+    /// Read and parse the file at `path` with [`Origin::Path`].
+    pub fn parse_file(&self, path: &Path) -> Result<File> {
+        let text =
+            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        self.parse(&text, Origin::Path(path.to_owned()))
+            .with_context(|| format!("parsing {}", path.display()))
+    }
+
+    fn build_file(&self, pair: Pair<'_, Rule>, origin: Origin) -> File {
         let decls = pair
             .into_inner()
             .filter(|p| p.as_rule() == Rule::decl)

@@ -28,6 +28,15 @@ impl<T> Positioned<T> {
     }
 }
 
+impl<T> From<T> for Positioned<T> {
+    fn from(x: T) -> Self {
+        Self {
+            pos: Pos::default(),
+            x,
+        }
+    }
+}
+
 impl<T: PartialEq> PartialEq for Positioned<T> {
     fn eq(&self, other: &Self) -> bool {
         self.x == other.x
