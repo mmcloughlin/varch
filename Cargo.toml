@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "aarchmrs",
+    "asmgen",
     "bidsl",
     "isaspec",
     "mra",
@@ -28,6 +29,8 @@ syn = "2"
 thiserror = "2"
 
 aarchmrs = { path = "aarchmrs" }
+asmgen = { path = "asmgen" }
+bidsl = { path = "bidsl" }
 isaspec = { path = "isaspec" }
 mra = { path = "mra" }
 mrsschema = { path = "mrsschema" }
