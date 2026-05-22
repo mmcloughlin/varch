@@ -78,6 +78,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c"
 
 [[package]]
+name = "asmgen"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bidsl",
+ "clap",
+ "heck",
+ "isaspec",
+]
+
+[[package]]
 name = "assert-json-diff"
 version = "2.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -269,6 +280,7 @@ checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
 name = "isaspec"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "assert-json-diff",
  "serde",
  "serde_json",
