@@ -1,126 +1,130 @@
 {
-  "decls": [
+  "files": [
     {
-      "kind": "mapping",
-      "name": "guarded",
-      "left": {
-        "name": "a",
-        "ty": {
-          "kind": "bits",
-          "value": 3
-        }
-      },
-      "right": {
-        "name": "b",
-        "ty": {
-          "kind": "bits",
-          "value": 3
-        }
-      },
-      "context": [
+      "decls": [
         {
-          "dir": {
-            "kind": "backward"
-          },
-          "name": "x",
-          "ty": {
-            "kind": "bits",
-            "value": 5
-          }
-        },
-        {
-          "dir": {
-            "kind": "backward"
-          },
-          "name": "y",
-          "ty": {
-            "kind": "bits",
-            "value": 5
-          }
-        }
-      ],
-      "body": [
-        {
-          "kind": "match",
+          "kind": "mapping",
+          "name": "guarded",
           "left": {
-            "kind": "var",
-            "value": "a"
+            "name": "a",
+            "ty": {
+              "kind": "bits",
+              "value": 3
+            }
           },
           "right": {
-            "kind": "var",
-            "value": "b"
+            "name": "b",
+            "ty": {
+              "kind": "bits",
+              "value": 3
+            }
           },
-          "cases": [
+          "context": [
             {
+              "dir": {
+                "kind": "backward"
+              },
+              "name": "x",
+              "ty": {
+                "kind": "bits",
+                "value": 5
+              }
+            },
+            {
+              "dir": {
+                "kind": "backward"
+              },
+              "name": "y",
+              "ty": {
+                "kind": "bits",
+                "value": 5
+              }
+            }
+          ],
+          "body": [
+            {
+              "kind": "match",
               "left": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b001"
-                },
-                "guard": null
+                "kind": "var",
+                "value": "a"
               },
               "right": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b010"
-                },
-                "guard": {
-                  "kind": "binary",
-                  "value": {
-                    "op": {
-                      "kind": "or"
+                "kind": "var",
+                "value": "b"
+              },
+              "cases": [
+                {
+                  "left": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b001"
                     },
-                    "left": {
+                    "guard": null
+                  },
+                  "right": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b010"
+                    },
+                    "guard": {
                       "kind": "binary",
                       "value": {
                         "op": {
-                          "kind": "eq"
+                          "kind": "or"
                         },
                         "left": {
-                          "kind": "var",
-                          "value": "x"
+                          "kind": "binary",
+                          "value": {
+                            "op": {
+                              "kind": "eq"
+                            },
+                            "left": {
+                              "kind": "var",
+                              "value": "x"
+                            },
+                            "right": {
+                              "kind": "lit",
+                              "value": "0b11111"
+                            }
+                          }
                         },
                         "right": {
-                          "kind": "lit",
-                          "value": "0b11111"
-                        }
-                      }
-                    },
-                    "right": {
-                      "kind": "binary",
-                      "value": {
-                        "op": {
-                          "kind": "eq"
-                        },
-                        "left": {
-                          "kind": "var",
-                          "value": "y"
-                        },
-                        "right": {
-                          "kind": "lit",
-                          "value": "0b11111"
+                          "kind": "binary",
+                          "value": {
+                            "op": {
+                              "kind": "eq"
+                            },
+                            "left": {
+                              "kind": "var",
+                              "value": "y"
+                            },
+                            "right": {
+                              "kind": "lit",
+                              "value": "0b11111"
+                            }
+                          }
                         }
                       }
                     }
                   }
+                },
+                {
+                  "left": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b001"
+                    },
+                    "guard": null
+                  },
+                  "right": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b011"
+                    },
+                    "guard": null
+                  }
                 }
-              }
-            },
-            {
-              "left": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b001"
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b011"
-                },
-                "guard": null
-              }
+              ]
             }
           ]
         }

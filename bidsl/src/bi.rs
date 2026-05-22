@@ -1,5 +1,7 @@
 //! Bidirectional mapping AST.
 
+use std::path::PathBuf;
+
 use serde::{Deserialize, Serialize};
 
 pub use crate::types::{DeclEnum, DeclStruct, Field, Type};
@@ -192,12 +194,50 @@ pub enum FieldValueKind {
     Default(Expr),
 }
 
+/// Where a [`File`] came from.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Origin {
+    /// Parsed from a file on disk at this path.
+    Path(PathBuf),
+    /// Generated in-memory.
+    Synthetic,
+    /// No origin information.
+    #[default]
+    Unknown,
+}
+
+impl Origin {
+    fn is_unknown(&self) -> bool {
+        matches!(self, Self::Unknown)
+    }
+}
+
+/// A single source file's declarations.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Program {
+pub struct File {
+    #[serde(default, skip_serializing_if = "Origin::is_unknown")]
+    pub origin: Origin,
     pub decls: Vec<Decl>,
 }
 
+/// A bidirectional program composed of one or more source files.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Program {
+    pub files: Vec<File>,
+}
+
 impl Program {
+    /// Construct a program from a single file.
+    pub fn from_file(file: File) -> Self {
+        Self { files: vec![file] }
+    }
+
+    /// Iterate over every declaration across all files, in file order.
+    pub fn decls(&self) -> impl Iterator<Item = &Decl> {
+        self.files.iter().flat_map(|f| f.decls.iter())
+    }
+
     /// Deserialize a program from a JSON string.
     ///
     /// # Errors
