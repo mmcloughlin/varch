@@ -19,7 +19,11 @@ fn main() -> Result<()> {
     let input_text = std::fs::read_to_string(&args.input).context("failed to read input file")?;
     let program = match args.input.extension() {
         Some(ext) if ext == "json" => bidsl::bi::Program::from_json(&input_text)?,
-        _ => bidsl::parse::Parser::new().parse(&input_text)?,
+        _ => {
+            let origin = bidsl::bi::Origin::Path(args.input.clone());
+            let file = bidsl::parse::Parser::new().parse(&input_text, origin)?;
+            bidsl::bi::Program::from_file(file)
+        }
     };
 
     let output = match args.output.extension() {

@@ -64,7 +64,7 @@ impl<W: Write> Printer<W> {
     // Bidirectional AST
 
     pub fn print_bi_program(&mut self, program: &bi::Program) -> fmt::Result {
-        for (i, decl) in program.decls.iter().enumerate() {
+        for (i, decl) in program.decls().enumerate() {
             if i > 0 {
                 writeln!(self.writer)?;
             }

@@ -1,881 +1,195 @@
 {
-  "decls": [
+  "files": [
     {
-      "kind": "enum",
-      "name": "Size",
-      "variants": [
-        "W",
-        "X"
-      ]
-    },
-    {
-      "kind": "struct",
-      "name": "Reg",
-      "fields": [
+      "origin": {
+        "path": "bidsl/example/sub_addsub_ext.bi"
+      },
+      "decls": [
         {
-          "name": "size",
-          "ty": {
-            "kind": "named",
-            "value": "Size"
-          }
+          "kind": "enum",
+          "name": "Size",
+          "variants": [
+            "W",
+            "X"
+          ]
         },
         {
-          "name": "index",
-          "ty": {
-            "kind": "bits",
-            "value": 5
-          }
-        }
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "ExtendType",
-      "variants": [
-        "UXTB",
-        "UXTH",
-        "UXTW",
-        "LSL",
-        "UXTX",
-        "SXTB",
-        "SXTH",
-        "SXTW",
-        "SXTX"
-      ]
-    },
-    {
-      "kind": "struct",
-      "name": "ExtendSize",
-      "fields": [
-        {
-          "name": "extend",
-          "ty": {
-            "kind": "named",
-            "value": "ExtendType"
-          }
-        },
-        {
-          "name": "size",
-          "ty": {
-            "kind": "named",
-            "value": "Size"
-          }
-        }
-      ]
-    },
-    {
-      "kind": "mapping",
-      "name": "encdec_reg",
-      "left": {
-        "name": "reg",
-        "ty": {
-          "kind": "named",
-          "value": "Reg"
-        }
-      },
-      "right": {
-        "name": "r",
-        "ty": {
-          "kind": "bits",
-          "value": 5
-        }
-      },
-      "context": [
-        {
-          "dir": {
-            "kind": "backward"
-          },
-          "name": "size",
-          "ty": {
-            "kind": "named",
-            "value": "Size"
-          }
-        }
-      ],
-      "body": [
-        {
-          "kind": "assign",
-          "left": {
-            "kind": "var",
-            "value": "reg"
-          },
-          "right": {
-            "kind": "struct",
-            "value": {
-              "name": "Reg",
-              "fields": [
-                {
-                  "name": "index",
-                  "value": {
-                    "kind": "var",
-                    "value": "r"
-                  }
-                },
-                {
-                  "name": "size",
-                  "value": {
-                    "kind": "default",
-                    "value": {
-                      "kind": "var",
-                      "value": "size"
-                    }
-                  }
-                }
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "kind": "mapping",
-      "name": "encdec_reg_index",
-      "left": {
-        "name": "index",
-        "ty": {
-          "kind": "bits",
-          "value": 5
-        }
-      },
-      "right": {
-        "name": "r",
-        "ty": {
-          "kind": "bits",
-          "value": 5
-        }
-      },
-      "context": [],
-      "body": [
-        {
-          "kind": "assign",
-          "left": {
-            "kind": "var",
-            "value": "index"
-          },
-          "right": {
-            "kind": "var",
-            "value": "r"
-          }
-        }
-      ]
-    },
-    {
-      "kind": "mapping",
-      "name": "encdec_extend_size",
-      "left": {
-        "name": "ext_size",
-        "ty": {
-          "kind": "named",
-          "value": "ExtendSize"
-        }
-      },
-      "right": {
-        "name": "option",
-        "ty": {
-          "kind": "bits",
-          "value": 3
-        }
-      },
-      "context": [
-        {
-          "dir": {
-            "kind": "backward"
-          },
-          "name": "rd",
-          "ty": {
-            "kind": "bits",
-            "value": 5
-          }
-        },
-        {
-          "dir": {
-            "kind": "backward"
-          },
-          "name": "rn",
-          "ty": {
-            "kind": "bits",
-            "value": 5
-          }
-        }
-      ],
-      "body": [
-        {
-          "kind": "match",
-          "left": {
-            "kind": "var",
-            "value": "ext_size"
-          },
-          "right": {
-            "kind": "var",
-            "value": "option"
-          },
-          "cases": [
+          "kind": "struct",
+          "name": "Reg",
+          "fields": [
             {
-              "left": {
-                "value": {
-                  "kind": "struct",
-                  "value": {
-                    "name": "ExtendSize",
-                    "fields": [
-                      {
-                        "name": "extend",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "ExtendType",
-                            "variant": "UXTB"
-                          }
-                        }
-                      },
-                      {
-                        "name": "size",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "Size",
-                            "variant": "W"
-                          }
-                        }
-                      }
-                    ]
-                  }
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b000"
-                },
-                "guard": null
+              "name": "size",
+              "ty": {
+                "kind": "named",
+                "value": "Size"
               }
             },
             {
-              "left": {
-                "value": {
-                  "kind": "struct",
-                  "value": {
-                    "name": "ExtendSize",
-                    "fields": [
-                      {
-                        "name": "extend",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "ExtendType",
-                            "variant": "UXTH"
-                          }
-                        }
-                      },
-                      {
-                        "name": "size",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "Size",
-                            "variant": "W"
-                          }
-                        }
-                      }
-                    ]
-                  }
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b001"
-                },
-                "guard": null
-              }
-            },
-            {
-              "left": {
-                "value": {
-                  "kind": "struct",
-                  "value": {
-                    "name": "ExtendSize",
-                    "fields": [
-                      {
-                        "name": "extend",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "ExtendType",
-                            "variant": "UXTW"
-                          }
-                        }
-                      },
-                      {
-                        "name": "size",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "Size",
-                            "variant": "W"
-                          }
-                        }
-                      }
-                    ]
-                  }
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b010"
-                },
-                "guard": null
-              }
-            },
-            {
-              "left": {
-                "value": {
-                  "kind": "struct",
-                  "value": {
-                    "name": "ExtendSize",
-                    "fields": [
-                      {
-                        "name": "extend",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "ExtendType",
-                            "variant": "LSL"
-                          }
-                        }
-                      },
-                      {
-                        "name": "size",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "Size",
-                            "variant": "X"
-                          }
-                        }
-                      }
-                    ]
-                  }
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b011"
-                },
-                "guard": {
-                  "kind": "binary",
-                  "value": {
-                    "op": {
-                      "kind": "or"
-                    },
-                    "left": {
-                      "kind": "binary",
-                      "value": {
-                        "op": {
-                          "kind": "eq"
-                        },
-                        "left": {
-                          "kind": "var",
-                          "value": "rd"
-                        },
-                        "right": {
-                          "kind": "lit",
-                          "value": "0b11111"
-                        }
-                      }
-                    },
-                    "right": {
-                      "kind": "binary",
-                      "value": {
-                        "op": {
-                          "kind": "eq"
-                        },
-                        "left": {
-                          "kind": "var",
-                          "value": "rn"
-                        },
-                        "right": {
-                          "kind": "lit",
-                          "value": "0b11111"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "left": {
-                "value": {
-                  "kind": "struct",
-                  "value": {
-                    "name": "ExtendSize",
-                    "fields": [
-                      {
-                        "name": "extend",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "ExtendType",
-                            "variant": "UXTX"
-                          }
-                        }
-                      },
-                      {
-                        "name": "size",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "Size",
-                            "variant": "X"
-                          }
-                        }
-                      }
-                    ]
-                  }
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b011"
-                },
-                "guard": null
-              }
-            },
-            {
-              "left": {
-                "value": {
-                  "kind": "struct",
-                  "value": {
-                    "name": "ExtendSize",
-                    "fields": [
-                      {
-                        "name": "extend",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "ExtendType",
-                            "variant": "SXTB"
-                          }
-                        }
-                      },
-                      {
-                        "name": "size",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "Size",
-                            "variant": "W"
-                          }
-                        }
-                      }
-                    ]
-                  }
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b100"
-                },
-                "guard": null
-              }
-            },
-            {
-              "left": {
-                "value": {
-                  "kind": "struct",
-                  "value": {
-                    "name": "ExtendSize",
-                    "fields": [
-                      {
-                        "name": "extend",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "ExtendType",
-                            "variant": "SXTH"
-                          }
-                        }
-                      },
-                      {
-                        "name": "size",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "Size",
-                            "variant": "W"
-                          }
-                        }
-                      }
-                    ]
-                  }
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b101"
-                },
-                "guard": null
-              }
-            },
-            {
-              "left": {
-                "value": {
-                  "kind": "struct",
-                  "value": {
-                    "name": "ExtendSize",
-                    "fields": [
-                      {
-                        "name": "extend",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "ExtendType",
-                            "variant": "SXTW"
-                          }
-                        }
-                      },
-                      {
-                        "name": "size",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "Size",
-                            "variant": "W"
-                          }
-                        }
-                      }
-                    ]
-                  }
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b110"
-                },
-                "guard": null
-              }
-            },
-            {
-              "left": {
-                "value": {
-                  "kind": "struct",
-                  "value": {
-                    "name": "ExtendSize",
-                    "fields": [
-                      {
-                        "name": "extend",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "ExtendType",
-                            "variant": "SXTX"
-                          }
-                        }
-                      },
-                      {
-                        "name": "size",
-                        "value": {
-                          "kind": "variant",
-                          "value": {
-                            "enum_name": "Size",
-                            "variant": "X"
-                          }
-                        }
-                      }
-                    ]
-                  }
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "lit",
-                  "value": "0b111"
-                },
-                "guard": null
+              "name": "index",
+              "ty": {
+                "kind": "bits",
+                "value": 5
               }
             }
           ]
-        }
-      ]
-    },
-    {
-      "kind": "struct",
-      "name": "SubAddsubExt",
-      "fields": [
-        {
-          "name": "rd",
-          "ty": {
-            "kind": "named",
-            "value": "Reg"
-          }
         },
         {
-          "name": "rn",
-          "ty": {
-            "kind": "named",
-            "value": "Reg"
-          }
+          "kind": "enum",
+          "name": "ExtendType",
+          "variants": [
+            "UXTB",
+            "UXTH",
+            "UXTW",
+            "LSL",
+            "UXTX",
+            "SXTB",
+            "SXTH",
+            "SXTW",
+            "SXTX"
+          ]
         },
         {
-          "name": "rm",
-          "ty": {
-            "kind": "named",
-            "value": "Reg"
-          }
+          "kind": "struct",
+          "name": "ExtendSize",
+          "fields": [
+            {
+              "name": "extend",
+              "ty": {
+                "kind": "named",
+                "value": "ExtendType"
+              }
+            },
+            {
+              "name": "size",
+              "ty": {
+                "kind": "named",
+                "value": "Size"
+              }
+            }
+          ]
         },
         {
-          "name": "extend",
-          "ty": {
-            "kind": "named",
-            "value": "ExtendType"
-          }
-        },
-        {
-          "name": "amount",
-          "ty": {
-            "kind": "bits",
-            "value": 3
-          }
-        }
-      ]
-    },
-    {
-      "kind": "struct",
-      "name": "EncSubAddsubExt",
-      "fields": [
-        {
-          "name": "rm",
-          "ty": {
-            "kind": "bits",
-            "value": 5
-          }
-        },
-        {
-          "name": "option",
-          "ty": {
-            "kind": "bits",
-            "value": 3
-          }
-        },
-        {
-          "name": "imm3",
-          "ty": {
-            "kind": "bits",
-            "value": 3
-          }
-        },
-        {
-          "name": "rn",
-          "ty": {
-            "kind": "bits",
-            "value": 5
-          }
-        },
-        {
-          "name": "rd",
-          "ty": {
-            "kind": "bits",
-            "value": 5
-          }
-        }
-      ]
-    },
-    {
-      "kind": "mapping",
-      "name": "encdec_sub_addsub_ext_64",
-      "left": {
-        "name": "asm",
-        "ty": {
-          "kind": "named",
-          "value": "SubAddsubExt"
-        }
-      },
-      "right": {
-        "name": "enc",
-        "ty": {
-          "kind": "named",
-          "value": "EncSubAddsubExt"
-        }
-      },
-      "context": [],
-      "body": [
-        {
-          "kind": "assign",
+          "kind": "mapping",
+          "name": "encdec_reg",
           "left": {
-            "kind": "var",
-            "value": "asm"
+            "name": "reg",
+            "ty": {
+              "kind": "named",
+              "value": "Reg"
+            }
           },
           "right": {
-            "kind": "struct",
-            "value": {
-              "name": "SubAddsubExt",
-              "fields": [
-                {
-                  "name": "rd",
-                  "value": null
-                },
-                {
-                  "name": "rn",
-                  "value": null
-                },
-                {
-                  "name": "rm",
-                  "value": null
-                },
-                {
-                  "name": "extend",
-                  "value": null
-                },
-                {
-                  "name": "amount",
-                  "value": null
-                }
-              ]
+            "name": "r",
+            "ty": {
+              "kind": "bits",
+              "value": 5
             }
-          }
-        },
-        {
-          "kind": "call",
-          "left": {
-            "kind": "var",
-            "value": "rd"
           },
-          "func": "encdec_reg",
           "context": [
             {
               "dir": {
                 "kind": "backward"
               },
               "name": "size",
-              "value": {
-                "kind": "variant",
-                "value": {
-                  "enum_name": "Size",
-                  "variant": "X"
-                }
+              "ty": {
+                "kind": "named",
+                "value": "Size"
               }
             }
           ],
-          "right": {
-            "kind": "var",
-            "value": "rd_enc"
-          }
-        },
-        {
-          "kind": "call",
-          "left": {
-            "kind": "var",
-            "value": "rn"
-          },
-          "func": "encdec_reg",
-          "context": [
+          "body": [
             {
-              "dir": {
-                "kind": "backward"
+              "kind": "assign",
+              "left": {
+                "kind": "var",
+                "value": "reg"
               },
-              "name": "size",
-              "value": {
-                "kind": "variant",
+              "right": {
+                "kind": "struct",
                 "value": {
-                  "enum_name": "Size",
-                  "variant": "X"
+                  "name": "Reg",
+                  "fields": [
+                    {
+                      "name": "index",
+                      "value": {
+                        "kind": "var",
+                        "value": "r"
+                      }
+                    },
+                    {
+                      "name": "size",
+                      "value": {
+                        "kind": "default",
+                        "value": {
+                          "kind": "var",
+                          "value": "size"
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
-          ],
-          "right": {
-            "kind": "var",
-            "value": "rn_enc"
-          }
+          ]
         },
         {
-          "kind": "assign",
+          "kind": "mapping",
+          "name": "encdec_reg_index",
           "left": {
-            "kind": "var",
-            "value": "rm"
-          },
-          "right": {
-            "kind": "struct",
-            "value": {
-              "name": "Reg",
-              "fields": [
-                {
-                  "name": "size",
-                  "value": {
-                    "kind": "var",
-                    "value": "rm_size"
-                  }
-                },
-                {
-                  "name": "index",
-                  "value": {
-                    "kind": "var",
-                    "value": "rm_index"
-                  }
-                }
-              ]
+            "name": "index",
+            "ty": {
+              "kind": "bits",
+              "value": 5
             }
-          }
-        },
-        {
-          "kind": "call",
-          "left": {
-            "kind": "var",
-            "value": "rm_index"
           },
-          "func": "encdec_reg_index",
+          "right": {
+            "name": "r",
+            "ty": {
+              "kind": "bits",
+              "value": 5
+            }
+          },
           "context": [],
-          "right": {
-            "kind": "var",
-            "value": "rm_enc"
-          }
+          "body": [
+            {
+              "kind": "assign",
+              "left": {
+                "kind": "var",
+                "value": "index"
+              },
+              "right": {
+                "kind": "var",
+                "value": "r"
+              }
+            }
+          ]
         },
         {
-          "kind": "call",
+          "kind": "mapping",
+          "name": "encdec_extend_size",
           "left": {
-            "kind": "struct",
-            "value": {
-              "name": "ExtendSize",
-              "fields": [
-                {
-                  "name": "extend",
-                  "value": null
-                },
-                {
-                  "name": "size",
-                  "value": {
-                    "kind": "var",
-                    "value": "rm_size"
-                  }
-                }
-              ]
+            "name": "ext_size",
+            "ty": {
+              "kind": "named",
+              "value": "ExtendSize"
             }
           },
-          "func": "encdec_extend_size",
+          "right": {
+            "name": "option",
+            "ty": {
+              "kind": "bits",
+              "value": 3
+            }
+          },
           "context": [
             {
               "dir": {
                 "kind": "backward"
               },
               "name": "rd",
-              "value": {
-                "kind": "var",
-                "value": "rd_enc"
+              "ty": {
+                "kind": "bits",
+                "value": 5
               }
             },
             {
@@ -883,63 +197,756 @@
                 "kind": "backward"
               },
               "name": "rn",
-              "value": {
-                "kind": "var",
-                "value": "rn_enc"
+              "ty": {
+                "kind": "bits",
+                "value": 5
               }
             }
           ],
-          "right": {
-            "kind": "var",
-            "value": "option"
-          }
+          "body": [
+            {
+              "kind": "match",
+              "left": {
+                "kind": "var",
+                "value": "ext_size"
+              },
+              "right": {
+                "kind": "var",
+                "value": "option"
+              },
+              "cases": [
+                {
+                  "left": {
+                    "value": {
+                      "kind": "struct",
+                      "value": {
+                        "name": "ExtendSize",
+                        "fields": [
+                          {
+                            "name": "extend",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "ExtendType",
+                                "variant": "UXTB"
+                              }
+                            }
+                          },
+                          {
+                            "name": "size",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "Size",
+                                "variant": "W"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "guard": null
+                  },
+                  "right": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b000"
+                    },
+                    "guard": null
+                  }
+                },
+                {
+                  "left": {
+                    "value": {
+                      "kind": "struct",
+                      "value": {
+                        "name": "ExtendSize",
+                        "fields": [
+                          {
+                            "name": "extend",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "ExtendType",
+                                "variant": "UXTH"
+                              }
+                            }
+                          },
+                          {
+                            "name": "size",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "Size",
+                                "variant": "W"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "guard": null
+                  },
+                  "right": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b001"
+                    },
+                    "guard": null
+                  }
+                },
+                {
+                  "left": {
+                    "value": {
+                      "kind": "struct",
+                      "value": {
+                        "name": "ExtendSize",
+                        "fields": [
+                          {
+                            "name": "extend",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "ExtendType",
+                                "variant": "UXTW"
+                              }
+                            }
+                          },
+                          {
+                            "name": "size",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "Size",
+                                "variant": "W"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "guard": null
+                  },
+                  "right": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b010"
+                    },
+                    "guard": null
+                  }
+                },
+                {
+                  "left": {
+                    "value": {
+                      "kind": "struct",
+                      "value": {
+                        "name": "ExtendSize",
+                        "fields": [
+                          {
+                            "name": "extend",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "ExtendType",
+                                "variant": "LSL"
+                              }
+                            }
+                          },
+                          {
+                            "name": "size",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "Size",
+                                "variant": "X"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "guard": null
+                  },
+                  "right": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b011"
+                    },
+                    "guard": {
+                      "kind": "binary",
+                      "value": {
+                        "op": {
+                          "kind": "or"
+                        },
+                        "left": {
+                          "kind": "binary",
+                          "value": {
+                            "op": {
+                              "kind": "eq"
+                            },
+                            "left": {
+                              "kind": "var",
+                              "value": "rd"
+                            },
+                            "right": {
+                              "kind": "lit",
+                              "value": "0b11111"
+                            }
+                          }
+                        },
+                        "right": {
+                          "kind": "binary",
+                          "value": {
+                            "op": {
+                              "kind": "eq"
+                            },
+                            "left": {
+                              "kind": "var",
+                              "value": "rn"
+                            },
+                            "right": {
+                              "kind": "lit",
+                              "value": "0b11111"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "left": {
+                    "value": {
+                      "kind": "struct",
+                      "value": {
+                        "name": "ExtendSize",
+                        "fields": [
+                          {
+                            "name": "extend",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "ExtendType",
+                                "variant": "UXTX"
+                              }
+                            }
+                          },
+                          {
+                            "name": "size",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "Size",
+                                "variant": "X"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "guard": null
+                  },
+                  "right": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b011"
+                    },
+                    "guard": null
+                  }
+                },
+                {
+                  "left": {
+                    "value": {
+                      "kind": "struct",
+                      "value": {
+                        "name": "ExtendSize",
+                        "fields": [
+                          {
+                            "name": "extend",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "ExtendType",
+                                "variant": "SXTB"
+                              }
+                            }
+                          },
+                          {
+                            "name": "size",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "Size",
+                                "variant": "W"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "guard": null
+                  },
+                  "right": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b100"
+                    },
+                    "guard": null
+                  }
+                },
+                {
+                  "left": {
+                    "value": {
+                      "kind": "struct",
+                      "value": {
+                        "name": "ExtendSize",
+                        "fields": [
+                          {
+                            "name": "extend",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "ExtendType",
+                                "variant": "SXTH"
+                              }
+                            }
+                          },
+                          {
+                            "name": "size",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "Size",
+                                "variant": "W"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "guard": null
+                  },
+                  "right": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b101"
+                    },
+                    "guard": null
+                  }
+                },
+                {
+                  "left": {
+                    "value": {
+                      "kind": "struct",
+                      "value": {
+                        "name": "ExtendSize",
+                        "fields": [
+                          {
+                            "name": "extend",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "ExtendType",
+                                "variant": "SXTW"
+                              }
+                            }
+                          },
+                          {
+                            "name": "size",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "Size",
+                                "variant": "W"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "guard": null
+                  },
+                  "right": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b110"
+                    },
+                    "guard": null
+                  }
+                },
+                {
+                  "left": {
+                    "value": {
+                      "kind": "struct",
+                      "value": {
+                        "name": "ExtendSize",
+                        "fields": [
+                          {
+                            "name": "extend",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "ExtendType",
+                                "variant": "SXTX"
+                              }
+                            }
+                          },
+                          {
+                            "name": "size",
+                            "value": {
+                              "kind": "variant",
+                              "value": {
+                                "enum_name": "Size",
+                                "variant": "X"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "guard": null
+                  },
+                  "right": {
+                    "value": {
+                      "kind": "lit",
+                      "value": "0b111"
+                    },
+                    "guard": null
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
-          "kind": "assign",
+          "kind": "struct",
+          "name": "SubAddsubExt",
+          "fields": [
+            {
+              "name": "rd",
+              "ty": {
+                "kind": "named",
+                "value": "Reg"
+              }
+            },
+            {
+              "name": "rn",
+              "ty": {
+                "kind": "named",
+                "value": "Reg"
+              }
+            },
+            {
+              "name": "rm",
+              "ty": {
+                "kind": "named",
+                "value": "Reg"
+              }
+            },
+            {
+              "name": "extend",
+              "ty": {
+                "kind": "named",
+                "value": "ExtendType"
+              }
+            },
+            {
+              "name": "amount",
+              "ty": {
+                "kind": "bits",
+                "value": 3
+              }
+            }
+          ]
+        },
+        {
+          "kind": "struct",
+          "name": "EncSubAddsubExt",
+          "fields": [
+            {
+              "name": "rm",
+              "ty": {
+                "kind": "bits",
+                "value": 5
+              }
+            },
+            {
+              "name": "option",
+              "ty": {
+                "kind": "bits",
+                "value": 3
+              }
+            },
+            {
+              "name": "imm3",
+              "ty": {
+                "kind": "bits",
+                "value": 3
+              }
+            },
+            {
+              "name": "rn",
+              "ty": {
+                "kind": "bits",
+                "value": 5
+              }
+            },
+            {
+              "name": "rd",
+              "ty": {
+                "kind": "bits",
+                "value": 5
+              }
+            }
+          ]
+        },
+        {
+          "kind": "mapping",
+          "name": "encdec_sub_addsub_ext_64",
           "left": {
-            "kind": "struct",
-            "value": {
-              "name": "EncSubAddsubExt",
-              "fields": [
+            "name": "asm",
+            "ty": {
+              "kind": "named",
+              "value": "SubAddsubExt"
+            }
+          },
+          "right": {
+            "name": "enc",
+            "ty": {
+              "kind": "named",
+              "value": "EncSubAddsubExt"
+            }
+          },
+          "context": [],
+          "body": [
+            {
+              "kind": "assign",
+              "left": {
+                "kind": "var",
+                "value": "asm"
+              },
+              "right": {
+                "kind": "struct",
+                "value": {
+                  "name": "SubAddsubExt",
+                  "fields": [
+                    {
+                      "name": "rd",
+                      "value": null
+                    },
+                    {
+                      "name": "rn",
+                      "value": null
+                    },
+                    {
+                      "name": "rm",
+                      "value": null
+                    },
+                    {
+                      "name": "extend",
+                      "value": null
+                    },
+                    {
+                      "name": "amount",
+                      "value": null
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "kind": "call",
+              "left": {
+                "kind": "var",
+                "value": "rd"
+              },
+              "func": "encdec_reg",
+              "context": [
                 {
-                  "name": "rm",
+                  "dir": {
+                    "kind": "backward"
+                  },
+                  "name": "size",
                   "value": {
-                    "kind": "var",
-                    "value": "rm_enc"
+                    "kind": "variant",
+                    "value": {
+                      "enum_name": "Size",
+                      "variant": "X"
+                    }
                   }
-                },
+                }
+              ],
+              "right": {
+                "kind": "var",
+                "value": "rd_enc"
+              }
+            },
+            {
+              "kind": "call",
+              "left": {
+                "kind": "var",
+                "value": "rn"
+              },
+              "func": "encdec_reg",
+              "context": [
                 {
-                  "name": "option",
-                  "value": null
-                },
-                {
-                  "name": "imm3",
+                  "dir": {
+                    "kind": "backward"
+                  },
+                  "name": "size",
                   "value": {
-                    "kind": "var",
-                    "value": "amount"
+                    "kind": "variant",
+                    "value": {
+                      "enum_name": "Size",
+                      "variant": "X"
+                    }
                   }
-                },
+                }
+              ],
+              "right": {
+                "kind": "var",
+                "value": "rn_enc"
+              }
+            },
+            {
+              "kind": "assign",
+              "left": {
+                "kind": "var",
+                "value": "rm"
+              },
+              "right": {
+                "kind": "struct",
+                "value": {
+                  "name": "Reg",
+                  "fields": [
+                    {
+                      "name": "size",
+                      "value": {
+                        "kind": "var",
+                        "value": "rm_size"
+                      }
+                    },
+                    {
+                      "name": "index",
+                      "value": {
+                        "kind": "var",
+                        "value": "rm_index"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "kind": "call",
+              "left": {
+                "kind": "var",
+                "value": "rm_index"
+              },
+              "func": "encdec_reg_index",
+              "context": [],
+              "right": {
+                "kind": "var",
+                "value": "rm_enc"
+              }
+            },
+            {
+              "kind": "call",
+              "left": {
+                "kind": "struct",
+                "value": {
+                  "name": "ExtendSize",
+                  "fields": [
+                    {
+                      "name": "extend",
+                      "value": null
+                    },
+                    {
+                      "name": "size",
+                      "value": {
+                        "kind": "var",
+                        "value": "rm_size"
+                      }
+                    }
+                  ]
+                }
+              },
+              "func": "encdec_extend_size",
+              "context": [
                 {
-                  "name": "rn",
-                  "value": {
-                    "kind": "var",
-                    "value": "rn_enc"
-                  }
-                },
-                {
+                  "dir": {
+                    "kind": "backward"
+                  },
                   "name": "rd",
                   "value": {
                     "kind": "var",
                     "value": "rd_enc"
                   }
+                },
+                {
+                  "dir": {
+                    "kind": "backward"
+                  },
+                  "name": "rn",
+                  "value": {
+                    "kind": "var",
+                    "value": "rn_enc"
+                  }
                 }
-              ]
+              ],
+              "right": {
+                "kind": "var",
+                "value": "option"
+              }
+            },
+            {
+              "kind": "assign",
+              "left": {
+                "kind": "struct",
+                "value": {
+                  "name": "EncSubAddsubExt",
+                  "fields": [
+                    {
+                      "name": "rm",
+                      "value": {
+                        "kind": "var",
+                        "value": "rm_enc"
+                      }
+                    },
+                    {
+                      "name": "option",
+                      "value": null
+                    },
+                    {
+                      "name": "imm3",
+                      "value": {
+                        "kind": "var",
+                        "value": "amount"
+                      }
+                    },
+                    {
+                      "name": "rn",
+                      "value": {
+                        "kind": "var",
+                        "value": "rn_enc"
+                      }
+                    },
+                    {
+                      "name": "rd",
+                      "value": {
+                        "kind": "var",
+                        "value": "rd_enc"
+                      }
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "kind": "var",
+                "value": "enc"
+              }
             }
-          },
-          "right": {
-            "kind": "var",
-            "value": "enc"
-          }
+          ]
         }
       ]
     }

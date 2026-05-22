@@ -1,12 +1,16 @@
 {
-  "decls": [
+  "files": [
     {
-      "kind": "enum",
-      "name": "Color",
-      "variants": [
-        "Red",
-        "Green",
-        "Blue"
+      "decls": [
+        {
+          "kind": "enum",
+          "name": "Color",
+          "variants": [
+            "Red",
+            "Green",
+            "Blue"
+          ]
+        }
       ]
     }
   ]

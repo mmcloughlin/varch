@@ -7,9 +7,9 @@ use pest_derive::Parser;
 
 use crate::bi::{
     self, Ctx, CtxParam, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Dir, Expr, ExprBinary,
-    ExprKind, Field, FieldValue, FieldValueKind, MappingParam, MatchArm, MatchCase, Pos,
-    Positioned, Program, Stmt, StmtAssign, StmtCall, StmtKind, StmtMatch, Value, ValueField,
-    ValueKind, ValueStruct, Variant,
+    ExprKind, Field, FieldValue, FieldValueKind, File, MappingParam, MatchArm, MatchCase, Origin,
+    Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind, StmtMatch, Value, ValueField, ValueKind,
+    ValueStruct, Variant,
 };
 use crate::types::Type;
 
@@ -58,25 +58,25 @@ impl Parser {
         Self { pratt }
     }
 
-    /// Parse a bidirectional DSL source string into a `bi::Program`.
+    /// Parse a bidirectional DSL source string into a `bi::File`.
     ///
     /// # Errors
     ///
     /// Returns a `ParseError` if parsing fails.
-    pub fn parse(&self, input: &str) -> Result<Program, ParseError> {
+    pub fn parse(&self, input: &str, origin: Origin) -> Result<File, ParseError> {
         let pairs =
             BidslParser::parse(Rule::program, input).map_err(|e| ParseError::from_pest(&e))?;
         let program_pair = pairs.into_iter().next().unwrap();
-        Ok(self.parse_program(program_pair))
+        Ok(self.parse_file(program_pair, origin))
     }
 
-    fn parse_program(&self, pair: Pair<'_, Rule>) -> Program {
+    fn parse_file(&self, pair: Pair<'_, Rule>, origin: Origin) -> File {
         let decls = pair
             .into_inner()
             .filter(|p| p.as_rule() == Rule::decl)
             .map(|p| self.parse_decl(p.into_inner().next().unwrap()))
             .collect();
-        Program { decls }
+        File { origin, decls }
     }
 
     fn pos(pair: &Pair<'_, Rule>) -> Pos {

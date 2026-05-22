@@ -1,34 +1,38 @@
 {
-  "decls": [
+  "files": [
     {
-      "kind": "mapping",
-      "name": "identity",
-      "left": {
-        "name": "a",
-        "ty": {
-          "kind": "bits",
-          "value": 8
-        }
-      },
-      "right": {
-        "name": "b",
-        "ty": {
-          "kind": "bits",
-          "value": 8
-        }
-      },
-      "context": [],
-      "body": [
+      "decls": [
         {
-          "kind": "assign",
+          "kind": "mapping",
+          "name": "identity",
           "left": {
-            "kind": "var",
-            "value": "a"
+            "name": "a",
+            "ty": {
+              "kind": "bits",
+              "value": 8
+            }
           },
           "right": {
-            "kind": "var",
-            "value": "b"
-          }
+            "name": "b",
+            "ty": {
+              "kind": "bits",
+              "value": 8
+            }
+          },
+          "context": [],
+          "body": [
+            {
+              "kind": "assign",
+              "left": {
+                "kind": "var",
+                "value": "a"
+              },
+              "right": {
+                "kind": "var",
+                "value": "b"
+              }
+            }
+          ]
         }
       ]
     }

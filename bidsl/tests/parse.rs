@@ -1,13 +1,14 @@
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
-use bidsl::bi::Program;
+use bidsl::bi::{Origin, Program};
 use bidsl::parse::Parser;
 use bidsl::print::Printer;
 
 /// Parse a .bi source string into a Program.
 fn parse(src: &str) -> Program {
-    Parser::new().parse(src).unwrap()
+    let file = Parser::new().parse(src, Origin::Unknown).unwrap();
+    Program::from_file(file)
 }
 
 /// Print a Program back to .bi source.

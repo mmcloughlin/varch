@@ -1,66 +1,70 @@
 {
-  "decls": [
+  "files": [
     {
-      "kind": "mapping",
-      "name": "with_default",
-      "left": {
-        "name": "a",
-        "ty": {
-          "kind": "bits",
-          "value": 8
-        }
-      },
-      "right": {
-        "name": "b",
-        "ty": {
-          "kind": "bits",
-          "value": 8
-        }
-      },
-      "context": [
+      "decls": [
         {
-          "dir": {
-            "kind": "backward"
-          },
-          "name": "c",
-          "ty": {
-            "kind": "bits",
-            "value": 8
-          }
-        }
-      ],
-      "body": [
-        {
-          "kind": "assign",
+          "kind": "mapping",
+          "name": "with_default",
           "left": {
-            "kind": "var",
-            "value": "a"
+            "name": "a",
+            "ty": {
+              "kind": "bits",
+              "value": 8
+            }
           },
           "right": {
-            "kind": "struct",
-            "value": {
-              "name": "Foo",
-              "fields": [
-                {
-                  "name": "x",
-                  "value": {
-                    "kind": "default",
-                    "value": {
-                      "kind": "var",
-                      "value": "c"
-                    }
-                  }
-                },
-                {
-                  "name": "y",
-                  "value": {
-                    "kind": "var",
-                    "value": "b"
-                  }
-                }
-              ]
+            "name": "b",
+            "ty": {
+              "kind": "bits",
+              "value": 8
             }
-          }
+          },
+          "context": [
+            {
+              "dir": {
+                "kind": "backward"
+              },
+              "name": "c",
+              "ty": {
+                "kind": "bits",
+                "value": 8
+              }
+            }
+          ],
+          "body": [
+            {
+              "kind": "assign",
+              "left": {
+                "kind": "var",
+                "value": "a"
+              },
+              "right": {
+                "kind": "struct",
+                "value": {
+                  "name": "Foo",
+                  "fields": [
+                    {
+                      "name": "x",
+                      "value": {
+                        "kind": "default",
+                        "value": {
+                          "kind": "var",
+                          "value": "c"
+                        }
+                      }
+                    },
+                    {
+                      "name": "y",
+                      "value": {
+                        "kind": "var",
+                        "value": "b"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
         }
       ]
     }

@@ -1,91 +1,95 @@
 {
-  "decls": [
+  "files": [
     {
-      "kind": "enum",
-      "name": "Tag",
-      "variants": [
-        "A",
-        "B"
-      ]
-    },
-    {
-      "kind": "struct",
-      "name": "Foo",
-      "fields": [
+      "decls": [
         {
-          "name": "tag",
-          "ty": {
-            "kind": "named",
-            "value": "Tag"
-          }
+          "kind": "enum",
+          "name": "Tag",
+          "variants": [
+            "A",
+            "B"
+          ]
         },
         {
-          "name": "val",
-          "ty": {
-            "kind": "bits",
-            "value": 4
-          }
-        }
-      ]
-    },
-    {
-      "kind": "mapping",
-      "name": "enc_foo",
-      "left": {
-        "name": "f",
-        "ty": {
-          "kind": "named",
-          "value": "Foo"
-        }
-      },
-      "right": {
-        "name": "e",
-        "ty": {
-          "kind": "bits",
-          "value": 5
-        }
-      },
-      "context": [],
-      "body": [
-        {
-          "kind": "assign",
-          "left": {
-            "kind": "var",
-            "value": "f"
-          },
-          "right": {
-            "kind": "struct",
-            "value": {
-              "name": "Foo",
-              "fields": [
-                {
-                  "name": "tag",
-                  "value": {
-                    "kind": "variant",
-                    "value": {
-                      "enum_name": "Tag",
-                      "variant": "A"
-                    }
-                  }
-                },
-                {
-                  "name": "val",
-                  "value": null
-                }
-              ]
+          "kind": "struct",
+          "name": "Foo",
+          "fields": [
+            {
+              "name": "tag",
+              "ty": {
+                "kind": "named",
+                "value": "Tag"
+              }
+            },
+            {
+              "name": "val",
+              "ty": {
+                "kind": "bits",
+                "value": 4
+              }
             }
-          }
+          ]
         },
         {
-          "kind": "assign",
+          "kind": "mapping",
+          "name": "enc_foo",
           "left": {
-            "kind": "var",
-            "value": "val"
+            "name": "f",
+            "ty": {
+              "kind": "named",
+              "value": "Foo"
+            }
           },
           "right": {
-            "kind": "var",
-            "value": "e"
-          }
+            "name": "e",
+            "ty": {
+              "kind": "bits",
+              "value": 5
+            }
+          },
+          "context": [],
+          "body": [
+            {
+              "kind": "assign",
+              "left": {
+                "kind": "var",
+                "value": "f"
+              },
+              "right": {
+                "kind": "struct",
+                "value": {
+                  "name": "Foo",
+                  "fields": [
+                    {
+                      "name": "tag",
+                      "value": {
+                        "kind": "variant",
+                        "value": {
+                          "enum_name": "Tag",
+                          "variant": "A"
+                        }
+                      }
+                    },
+                    {
+                      "name": "val",
+                      "value": null
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "kind": "assign",
+              "left": {
+                "kind": "var",
+                "value": "val"
+              },
+              "right": {
+                "kind": "var",
+                "value": "e"
+              }
+            }
+          ]
         }
       ]
     }
