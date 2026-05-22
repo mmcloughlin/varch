@@ -7,6 +7,8 @@ Arm's Machine Readable Architecture (MRA).
 
 - `aarchmrs/` - typed access to AARCHMRS JSON. Mechanical;
   classification belongs in specgen.
+- `asmgen/` - generates the verified assembler/disassembler
+  from isaspec data and bidsl mappings.
 - `bidsl/` - compiler for a bidirectional DSL that describes
   encode/decode mappings. Generates verified Rust code targeting
   Verus.
