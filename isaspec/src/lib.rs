@@ -1,6 +1,39 @@
 //! Typed representation of the `isaspec` format.
 
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
+
+/// Handle to an isaspec source tree on disk.
+#[derive(Debug, Clone)]
+pub struct Sources {
+    spec_path: PathBuf,
+}
+
+impl Sources {
+    pub fn new(spec_path: PathBuf) -> Self {
+        Self { spec_path }
+    }
+
+    /// Path to the spec JSON.
+    pub fn spec_path(&self) -> &Path {
+        &self.spec_path
+    }
+
+    /// Directory containing per-encoding bidsl mappings.
+    pub fn mappings_dir(&self) -> PathBuf {
+        self.spec_path.with_file_name("mappings")
+    }
+
+    /// Load and parse the spec [`Module`] from disk.
+    pub fn module(&self) -> Result<Module> {
+        let text = fs::read_to_string(&self.spec_path)
+            .with_context(|| format!("reading {}", self.spec_path.display()))?;
+        serde_json::from_str(&text).with_context(|| format!("parsing {}", self.spec_path.display()))
+    }
+}
 
 /// An ISA defined by its named types and per-encoding entries.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

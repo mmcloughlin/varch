@@ -7,8 +7,9 @@ edition.workspace = true
 workspace = true
 
 [dependencies]
+anyhow = { workspace = true }
 serde = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 assert-json-diff = { workspace = true }
-serde_json = { workspace = true }
