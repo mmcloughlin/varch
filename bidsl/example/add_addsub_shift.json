@@ -1,480 +1,476 @@
 {
-  "files": [
+  "origin": {
+    "path": "bidsl/example/add_addsub_shift.bi"
+  },
+  "decls": [
     {
-      "origin": {
-        "path": "bidsl/example/add_addsub_shift.bi"
-      },
-      "decls": [
+      "kind": "enum",
+      "name": "Size",
+      "variants": [
+        "W",
+        "X"
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Reg",
+      "fields": [
         {
-          "kind": "enum",
-          "name": "Size",
-          "variants": [
-            "W",
-            "X"
-          ]
+          "name": "size",
+          "ty": {
+            "kind": "named",
+            "value": "Size"
+          }
         },
         {
-          "kind": "struct",
-          "name": "Reg",
-          "fields": [
+          "name": "index",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        }
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "ShiftType",
+      "variants": [
+        "LSL",
+        "LSR",
+        "ASR"
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_reg",
+      "left": {
+        "name": "reg",
+        "ty": {
+          "kind": "named",
+          "value": "Reg"
+        }
+      },
+      "right": {
+        "name": "r",
+        "ty": {
+          "kind": "bits",
+          "value": 5
+        }
+      },
+      "context": [
+        {
+          "dir": {
+            "kind": "backward"
+          },
+          "name": "size",
+          "ty": {
+            "kind": "named",
+            "value": "Size"
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "assign",
+          "left": {
+            "kind": "var",
+            "value": "reg"
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "Reg",
+              "fields": [
+                {
+                  "name": "index",
+                  "value": {
+                    "kind": "var",
+                    "value": "r"
+                  }
+                },
+                {
+                  "name": "size",
+                  "value": {
+                    "kind": "default",
+                    "value": {
+                      "kind": "var",
+                      "value": "size"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_shift_type",
+      "left": {
+        "name": "shift_type",
+        "ty": {
+          "kind": "named",
+          "value": "ShiftType"
+        }
+      },
+      "right": {
+        "name": "shift",
+        "ty": {
+          "kind": "bits",
+          "value": 2
+        }
+      },
+      "context": [],
+      "body": [
+        {
+          "kind": "match",
+          "left": {
+            "kind": "var",
+            "value": "shift_type"
+          },
+          "right": {
+            "kind": "var",
+            "value": "shift"
+          },
+          "cases": [
             {
-              "name": "size",
-              "ty": {
-                "kind": "named",
-                "value": "Size"
+              "left": {
+                "value": {
+                  "kind": "variant",
+                  "value": {
+                    "enum_name": "ShiftType",
+                    "variant": "LSL"
+                  }
+                },
+                "guard": null
+              },
+              "right": {
+                "value": {
+                  "kind": "lit",
+                  "value": "0b00"
+                },
+                "guard": null
               }
             },
             {
-              "name": "index",
-              "ty": {
-                "kind": "bits",
-                "value": 5
+              "left": {
+                "value": {
+                  "kind": "variant",
+                  "value": {
+                    "enum_name": "ShiftType",
+                    "variant": "LSR"
+                  }
+                },
+                "guard": null
+              },
+              "right": {
+                "value": {
+                  "kind": "lit",
+                  "value": "0b01"
+                },
+                "guard": null
+              }
+            },
+            {
+              "left": {
+                "value": {
+                  "kind": "variant",
+                  "value": {
+                    "enum_name": "ShiftType",
+                    "variant": "ASR"
+                  }
+                },
+                "guard": null
+              },
+              "right": {
+                "value": {
+                  "kind": "lit",
+                  "value": "0b10"
+                },
+                "guard": null
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "AddAddsubShift",
+      "fields": [
+        {
+          "name": "rd",
+          "ty": {
+            "kind": "named",
+            "value": "Reg"
+          }
         },
         {
-          "kind": "enum",
-          "name": "ShiftType",
-          "variants": [
-            "LSL",
-            "LSR",
-            "ASR"
-          ]
+          "name": "rn",
+          "ty": {
+            "kind": "named",
+            "value": "Reg"
+          }
         },
         {
-          "kind": "mapping",
-          "name": "encdec_reg",
+          "name": "rm",
+          "ty": {
+            "kind": "named",
+            "value": "Reg"
+          }
+        },
+        {
+          "name": "shift_type",
+          "ty": {
+            "kind": "named",
+            "value": "ShiftType"
+          }
+        },
+        {
+          "name": "amount",
+          "ty": {
+            "kind": "bits",
+            "value": 6
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EncAddAddsubShift",
+      "fields": [
+        {
+          "name": "shift",
+          "ty": {
+            "kind": "bits",
+            "value": 2
+          }
+        },
+        {
+          "name": "rm",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        },
+        {
+          "name": "imm6",
+          "ty": {
+            "kind": "bits",
+            "value": 6
+          }
+        },
+        {
+          "name": "rn",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        },
+        {
+          "name": "rd",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_add_addsub_shift_64",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "AddAddsubShift"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncAddAddsubShift"
+        }
+      },
+      "context": [],
+      "body": [
+        {
+          "kind": "assign",
           "left": {
-            "name": "reg",
-            "ty": {
-              "kind": "named",
-              "value": "Reg"
-            }
+            "kind": "var",
+            "value": "asm"
           },
           "right": {
-            "name": "r",
-            "ty": {
-              "kind": "bits",
-              "value": 5
+            "kind": "struct",
+            "value": {
+              "name": "AddAddsubShift",
+              "fields": [
+                {
+                  "name": "rd",
+                  "value": null
+                },
+                {
+                  "name": "rn",
+                  "value": null
+                },
+                {
+                  "name": "rm",
+                  "value": null
+                },
+                {
+                  "name": "shift_type",
+                  "value": null
+                },
+                {
+                  "name": "amount",
+                  "value": null
+                }
+              ]
             }
+          }
+        },
+        {
+          "kind": "call",
+          "left": {
+            "kind": "var",
+            "value": "rd"
           },
+          "func": "encdec_reg",
           "context": [
             {
               "dir": {
                 "kind": "backward"
               },
               "name": "size",
-              "ty": {
-                "kind": "named",
-                "value": "Size"
-              }
-            }
-          ],
-          "body": [
-            {
-              "kind": "assign",
-              "left": {
-                "kind": "var",
-                "value": "reg"
-              },
-              "right": {
-                "kind": "struct",
+              "value": {
+                "kind": "variant",
                 "value": {
-                  "name": "Reg",
-                  "fields": [
-                    {
-                      "name": "index",
-                      "value": {
-                        "kind": "var",
-                        "value": "r"
-                      }
-                    },
-                    {
-                      "name": "size",
-                      "value": {
-                        "kind": "default",
-                        "value": {
-                          "kind": "var",
-                          "value": "size"
-                        }
-                      }
-                    }
-                  ]
+                  "enum_name": "Size",
+                  "variant": "X"
                 }
               }
             }
-          ]
+          ],
+          "right": {
+            "kind": "var",
+            "value": "rd_enc"
+          }
         },
         {
-          "kind": "mapping",
-          "name": "encdec_shift_type",
+          "kind": "call",
           "left": {
-            "name": "shift_type",
-            "ty": {
-              "kind": "named",
-              "value": "ShiftType"
-            }
+            "kind": "var",
+            "value": "rn"
           },
-          "right": {
-            "name": "shift",
-            "ty": {
-              "kind": "bits",
-              "value": 2
-            }
-          },
-          "context": [],
-          "body": [
+          "func": "encdec_reg",
+          "context": [
             {
-              "kind": "match",
-              "left": {
-                "kind": "var",
-                "value": "shift_type"
+              "dir": {
+                "kind": "backward"
               },
-              "right": {
-                "kind": "var",
-                "value": "shift"
+              "name": "size",
+              "value": {
+                "kind": "variant",
+                "value": {
+                  "enum_name": "Size",
+                  "variant": "X"
+                }
+              }
+            }
+          ],
+          "right": {
+            "kind": "var",
+            "value": "rn_enc"
+          }
+        },
+        {
+          "kind": "call",
+          "left": {
+            "kind": "var",
+            "value": "rm"
+          },
+          "func": "encdec_reg",
+          "context": [
+            {
+              "dir": {
+                "kind": "backward"
               },
-              "cases": [
+              "name": "size",
+              "value": {
+                "kind": "variant",
+                "value": {
+                  "enum_name": "Size",
+                  "variant": "X"
+                }
+              }
+            }
+          ],
+          "right": {
+            "kind": "var",
+            "value": "rm_enc"
+          }
+        },
+        {
+          "kind": "call",
+          "left": {
+            "kind": "var",
+            "value": "shift_type"
+          },
+          "func": "encdec_shift_type",
+          "context": [],
+          "right": {
+            "kind": "var",
+            "value": "shift"
+          }
+        },
+        {
+          "kind": "assign",
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "EncAddAddsubShift",
+              "fields": [
                 {
-                  "left": {
-                    "value": {
-                      "kind": "variant",
-                      "value": {
-                        "enum_name": "ShiftType",
-                        "variant": "LSL"
-                      }
-                    },
-                    "guard": null
-                  },
-                  "right": {
-                    "value": {
-                      "kind": "lit",
-                      "value": "0b00"
-                    },
-                    "guard": null
+                  "name": "shift",
+                  "value": null
+                },
+                {
+                  "name": "rm",
+                  "value": {
+                    "kind": "var",
+                    "value": "rm_enc"
                   }
                 },
                 {
-                  "left": {
-                    "value": {
-                      "kind": "variant",
-                      "value": {
-                        "enum_name": "ShiftType",
-                        "variant": "LSR"
-                      }
-                    },
-                    "guard": null
-                  },
-                  "right": {
-                    "value": {
-                      "kind": "lit",
-                      "value": "0b01"
-                    },
-                    "guard": null
+                  "name": "imm6",
+                  "value": {
+                    "kind": "var",
+                    "value": "amount"
                   }
                 },
                 {
-                  "left": {
-                    "value": {
-                      "kind": "variant",
-                      "value": {
-                        "enum_name": "ShiftType",
-                        "variant": "ASR"
-                      }
-                    },
-                    "guard": null
-                  },
-                  "right": {
-                    "value": {
-                      "kind": "lit",
-                      "value": "0b10"
-                    },
-                    "guard": null
+                  "name": "rn",
+                  "value": {
+                    "kind": "var",
+                    "value": "rn_enc"
+                  }
+                },
+                {
+                  "name": "rd",
+                  "value": {
+                    "kind": "var",
+                    "value": "rd_enc"
                   }
                 }
               ]
             }
-          ]
-        },
-        {
-          "kind": "struct",
-          "name": "AddAddsubShift",
-          "fields": [
-            {
-              "name": "rd",
-              "ty": {
-                "kind": "named",
-                "value": "Reg"
-              }
-            },
-            {
-              "name": "rn",
-              "ty": {
-                "kind": "named",
-                "value": "Reg"
-              }
-            },
-            {
-              "name": "rm",
-              "ty": {
-                "kind": "named",
-                "value": "Reg"
-              }
-            },
-            {
-              "name": "shift_type",
-              "ty": {
-                "kind": "named",
-                "value": "ShiftType"
-              }
-            },
-            {
-              "name": "amount",
-              "ty": {
-                "kind": "bits",
-                "value": 6
-              }
-            }
-          ]
-        },
-        {
-          "kind": "struct",
-          "name": "EncAddAddsubShift",
-          "fields": [
-            {
-              "name": "shift",
-              "ty": {
-                "kind": "bits",
-                "value": 2
-              }
-            },
-            {
-              "name": "rm",
-              "ty": {
-                "kind": "bits",
-                "value": 5
-              }
-            },
-            {
-              "name": "imm6",
-              "ty": {
-                "kind": "bits",
-                "value": 6
-              }
-            },
-            {
-              "name": "rn",
-              "ty": {
-                "kind": "bits",
-                "value": 5
-              }
-            },
-            {
-              "name": "rd",
-              "ty": {
-                "kind": "bits",
-                "value": 5
-              }
-            }
-          ]
-        },
-        {
-          "kind": "mapping",
-          "name": "encdec_add_addsub_shift_64",
-          "left": {
-            "name": "asm",
-            "ty": {
-              "kind": "named",
-              "value": "AddAddsubShift"
-            }
           },
           "right": {
-            "name": "enc",
-            "ty": {
-              "kind": "named",
-              "value": "EncAddAddsubShift"
-            }
-          },
-          "context": [],
-          "body": [
-            {
-              "kind": "assign",
-              "left": {
-                "kind": "var",
-                "value": "asm"
-              },
-              "right": {
-                "kind": "struct",
-                "value": {
-                  "name": "AddAddsubShift",
-                  "fields": [
-                    {
-                      "name": "rd",
-                      "value": null
-                    },
-                    {
-                      "name": "rn",
-                      "value": null
-                    },
-                    {
-                      "name": "rm",
-                      "value": null
-                    },
-                    {
-                      "name": "shift_type",
-                      "value": null
-                    },
-                    {
-                      "name": "amount",
-                      "value": null
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "kind": "call",
-              "left": {
-                "kind": "var",
-                "value": "rd"
-              },
-              "func": "encdec_reg",
-              "context": [
-                {
-                  "dir": {
-                    "kind": "backward"
-                  },
-                  "name": "size",
-                  "value": {
-                    "kind": "variant",
-                    "value": {
-                      "enum_name": "Size",
-                      "variant": "X"
-                    }
-                  }
-                }
-              ],
-              "right": {
-                "kind": "var",
-                "value": "rd_enc"
-              }
-            },
-            {
-              "kind": "call",
-              "left": {
-                "kind": "var",
-                "value": "rn"
-              },
-              "func": "encdec_reg",
-              "context": [
-                {
-                  "dir": {
-                    "kind": "backward"
-                  },
-                  "name": "size",
-                  "value": {
-                    "kind": "variant",
-                    "value": {
-                      "enum_name": "Size",
-                      "variant": "X"
-                    }
-                  }
-                }
-              ],
-              "right": {
-                "kind": "var",
-                "value": "rn_enc"
-              }
-            },
-            {
-              "kind": "call",
-              "left": {
-                "kind": "var",
-                "value": "rm"
-              },
-              "func": "encdec_reg",
-              "context": [
-                {
-                  "dir": {
-                    "kind": "backward"
-                  },
-                  "name": "size",
-                  "value": {
-                    "kind": "variant",
-                    "value": {
-                      "enum_name": "Size",
-                      "variant": "X"
-                    }
-                  }
-                }
-              ],
-              "right": {
-                "kind": "var",
-                "value": "rm_enc"
-              }
-            },
-            {
-              "kind": "call",
-              "left": {
-                "kind": "var",
-                "value": "shift_type"
-              },
-              "func": "encdec_shift_type",
-              "context": [],
-              "right": {
-                "kind": "var",
-                "value": "shift"
-              }
-            },
-            {
-              "kind": "assign",
-              "left": {
-                "kind": "struct",
-                "value": {
-                  "name": "EncAddAddsubShift",
-                  "fields": [
-                    {
-                      "name": "shift",
-                      "value": null
-                    },
-                    {
-                      "name": "rm",
-                      "value": {
-                        "kind": "var",
-                        "value": "rm_enc"
-                      }
-                    },
-                    {
-                      "name": "imm6",
-                      "value": {
-                        "kind": "var",
-                        "value": "amount"
-                      }
-                    },
-                    {
-                      "name": "rn",
-                      "value": {
-                        "kind": "var",
-                        "value": "rn_enc"
-                      }
-                    },
-                    {
-                      "name": "rd",
-                      "value": {
-                        "kind": "var",
-                        "value": "rd_enc"
-                      }
-                    }
-                  ]
-                }
-              },
-              "right": {
-                "kind": "var",
-                "value": "enc"
-              }
-            }
-          ]
+            "kind": "var",
+            "value": "enc"
+          }
         }
       ]
     }

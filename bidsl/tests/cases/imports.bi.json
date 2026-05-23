@@ -1,0 +1,40 @@
+{
+  "imports": [
+    "types",
+    "operands"
+  ],
+  "decls": [
+    {
+      "kind": "mapping",
+      "name": "identity",
+      "left": {
+        "name": "a",
+        "ty": {
+          "kind": "bits",
+          "value": 8
+        }
+      },
+      "right": {
+        "name": "b",
+        "ty": {
+          "kind": "bits",
+          "value": 8
+        }
+      },
+      "context": [],
+      "body": [
+        {
+          "kind": "assign",
+          "left": {
+            "kind": "var",
+            "value": "a"
+          },
+          "right": {
+            "kind": "var",
+            "value": "b"
+          }
+        }
+      ]
+    }
+  ]
+}

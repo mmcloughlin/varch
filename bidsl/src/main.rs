@@ -16,38 +16,37 @@ struct Args {
 fn main() -> Result<()> {
     let args = Args::parse();
 
-    let program = match args.input.extension() {
+    let file = match args.input.extension() {
         Some(ext) if ext == "json" => {
             let text = std::fs::read_to_string(&args.input).context("failed to read input file")?;
-            bidsl::bi::Program::from_json(&text)?
+            serde_json::from_str(&text).context("failed to parse JSON")?
         }
-        _ => {
-            let file = bidsl::parse::Parser::new().parse_file(&args.input)?;
-            bidsl::bi::Program::from_file(file)
-        }
+        _ => bidsl::parse::Parser::new().parse_file(&args.input)?,
     };
 
     let output = match args.output.extension() {
         Some(ext) if ext == "bi" => {
             let mut src = String::new();
             bidsl::print::Printer::new(&mut src)
-                .print_bi_program(&program)
+                .print_bi_file(&file)
                 .unwrap();
             src
         }
         Some(ext) if ext == "uni" => {
-            let uni_program = bidsl::linearize::linearize(&program);
+            let uni_program = bidsl::linearize::linearize(&file);
             let mut src = String::new();
             bidsl::print::Printer::new(&mut src)
                 .print_uni_program(&uni_program)
                 .unwrap();
             src
         }
-        Some(ext) if ext == "json" => program.to_json()?,
+        Some(ext) if ext == "json" => {
+            serde_json::to_string_pretty(&file).context("failed to serialize JSON")?
+        }
         Some(ext) if ext == "rs" => {
             let mut src = String::new();
             bidsl::generate::Generator::new(&mut src)
-                .generate(&program)
+                .generate_file(&file)
                 .unwrap();
             src
         }

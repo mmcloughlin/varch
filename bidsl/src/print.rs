@@ -63,8 +63,14 @@ impl<W: Write> Printer<W> {
 
     // Bidirectional AST
 
-    pub fn print_bi_program(&mut self, program: &bi::Program) -> fmt::Result {
-        for (i, decl) in program.decls().enumerate() {
+    pub fn print_bi_file(&mut self, file: &bi::File) -> fmt::Result {
+        for import in &file.imports {
+            writeln!(self.writer, "import {};", import.name)?;
+        }
+        if !file.imports.is_empty() && !file.decls.is_empty() {
+            writeln!(self.writer)?;
+        }
+        for (i, decl) in file.decls.iter().enumerate() {
             if i > 0 {
                 writeln!(self.writer)?;
             }

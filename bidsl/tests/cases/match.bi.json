@@ -1,84 +1,80 @@
 {
-  "files": [
+  "decls": [
     {
-      "decls": [
+      "kind": "enum",
+      "name": "Dir",
+      "variants": [
+        "Left",
+        "Right"
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "enc_dir",
+      "left": {
+        "name": "d",
+        "ty": {
+          "kind": "named",
+          "value": "Dir"
+        }
+      },
+      "right": {
+        "name": "b",
+        "ty": {
+          "kind": "bits",
+          "value": 1
+        }
+      },
+      "context": [],
+      "body": [
         {
-          "kind": "enum",
-          "name": "Dir",
-          "variants": [
-            "Left",
-            "Right"
-          ]
-        },
-        {
-          "kind": "mapping",
-          "name": "enc_dir",
+          "kind": "match",
           "left": {
-            "name": "d",
-            "ty": {
-              "kind": "named",
-              "value": "Dir"
-            }
+            "kind": "var",
+            "value": "d"
           },
           "right": {
-            "name": "b",
-            "ty": {
-              "kind": "bits",
-              "value": 1
-            }
+            "kind": "var",
+            "value": "b"
           },
-          "context": [],
-          "body": [
+          "cases": [
             {
-              "kind": "match",
               "left": {
-                "kind": "var",
-                "value": "d"
-              },
-              "right": {
-                "kind": "var",
-                "value": "b"
-              },
-              "cases": [
-                {
-                  "left": {
-                    "value": {
-                      "kind": "variant",
-                      "value": {
-                        "enum_name": "Dir",
-                        "variant": "Left"
-                      }
-                    },
-                    "guard": null
-                  },
-                  "right": {
-                    "value": {
-                      "kind": "lit",
-                      "value": "0b0"
-                    },
-                    "guard": null
+                "value": {
+                  "kind": "variant",
+                  "value": {
+                    "enum_name": "Dir",
+                    "variant": "Left"
                   }
                 },
-                {
-                  "left": {
-                    "value": {
-                      "kind": "variant",
-                      "value": {
-                        "enum_name": "Dir",
-                        "variant": "Right"
-                      }
-                    },
-                    "guard": null
-                  },
-                  "right": {
-                    "value": {
-                      "kind": "lit",
-                      "value": "0b1"
-                    },
-                    "guard": null
+                "guard": null
+              },
+              "right": {
+                "value": {
+                  "kind": "lit",
+                  "value": "0b0"
+                },
+                "guard": null
+              }
+            },
+            {
+              "left": {
+                "value": {
+                  "kind": "variant",
+                  "value": {
+                    "enum_name": "Dir",
+                    "variant": "Right"
                   }
-                }
-              ]
+                },
+                "guard": null
+              },
+              "right": {
+                "value": {
+                  "kind": "lit",
+                  "value": "0b1"
+                },
+                "guard": null
+              }
             }
           ]
         }

@@ -1,26 +1,22 @@
 {
-  "files": [
+  "decls": [
     {
-      "decls": [
+      "kind": "struct",
+      "name": "Pair",
+      "fields": [
         {
-          "kind": "struct",
-          "name": "Pair",
-          "fields": [
-            {
-              "name": "x",
-              "ty": {
-                "kind": "bits",
-                "value": 8
-              }
-            },
-            {
-              "name": "y",
-              "ty": {
-                "kind": "bits",
-                "value": 16
-              }
-            }
-          ]
+          "name": "x",
+          "ty": {
+            "kind": "bits",
+            "value": 8
+          }
+        },
+        {
+          "name": "y",
+          "ty": {
+            "kind": "bits",
+            "value": 16
+          }
         }
       ]
     }
