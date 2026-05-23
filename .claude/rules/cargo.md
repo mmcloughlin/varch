@@ -23,3 +23,8 @@ paths:
 - **Cargo features are additive.**
   Enabling a feature only adds capability, never removes it.
   No `no-std` flags; have a `std` feature that defaults on.
+- **`cargo-deny` enforces the dependency policy.**
+  Dependency licenses are restricted to a small set of permissive
+  licenses configured in `deny.toml`. Multiple versions of any
+  crate and wildcard versions are denied. Widen the policy only
+  after deliberation, not to silence a single failing dependency.
