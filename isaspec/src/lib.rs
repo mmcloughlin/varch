@@ -111,6 +111,47 @@ pub struct Encoding {
     pub segments: Vec<Segment>,
 }
 
+impl Encoding {
+    /// Mask and value of the bits the encoding pins to a concrete
+    /// value: `mask` covers every `0` or `1` bit, `value` carries
+    /// the `1` bits.
+    pub fn fixed(&self) -> Fixed {
+        let mut fixed = Fixed::default();
+        for seg in &self.segments {
+            for (i, c) in seg.value.chars().rev().enumerate() {
+                let offset = u32::try_from(i).expect("segment width fits in u32");
+                let bit = 1u32 << (u32::from(seg.lsb) + offset);
+                match c {
+                    '1' => {
+                        fixed.mask |= bit;
+                        fixed.value |= bit;
+                    }
+                    '0' => fixed.mask |= bit,
+                    _ => {}
+                }
+            }
+        }
+        fixed
+    }
+
+    /// Variable segments carrying an instruction operand: those
+    /// that contain at least one unconstrained bit and have a name.
+    pub fn variable_named_segments(&self) -> impl Iterator<Item = &Segment> {
+        self.segments
+            .iter()
+            .filter(|s| s.is_variable() && s.name.is_some())
+    }
+}
+
+/// The fixed-bit footprint of an [`Encoding`].
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Fixed {
+    /// Bits pinned to a concrete value.
+    pub mask: u32,
+    /// Concrete value of those bits.
+    pub value: u32,
+}
+
 /// A contiguous slice of an instruction encoding.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
