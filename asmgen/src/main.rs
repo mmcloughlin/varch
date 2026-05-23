@@ -1,3 +1,4 @@
+use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
@@ -24,6 +25,8 @@ fn main() -> Result<()> {
         if i > 0 {
             output.push('\n');
         }
+        writeln!(output, "===== {} =====", file.origin).unwrap();
+        output.push('\n');
         bidsl::print::Printer::new(&mut output)
             .print_bi_file(file)
             .unwrap();

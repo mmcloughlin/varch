@@ -1,5 +1,6 @@
 //! Bidirectional mapping AST.
 
+use std::fmt;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
@@ -219,6 +220,16 @@ pub enum Origin {
 impl Origin {
     fn is_unknown(&self) -> bool {
         matches!(self, Self::Unknown)
+    }
+}
+
+impl fmt::Display for Origin {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Path(p) => write!(f, "{}", p.display()),
+            Self::Synthetic => write!(f, "<synthetic>"),
+            Self::Unknown => write!(f, "<unknown>"),
+        }
     }
 }
 
