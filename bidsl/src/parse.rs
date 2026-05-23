@@ -10,9 +10,9 @@ use pest_derive::Parser;
 
 use crate::bi::{
     self, Ctx, CtxParam, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Dir, Expr, ExprBinary,
-    ExprKind, Field, FieldValue, FieldValueKind, File, MappingParam, MatchArm, MatchCase, Origin,
-    Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind, StmtMatch, Value, ValueField, ValueKind,
-    ValueStruct, Variant,
+    ExprKind, Field, FieldValue, FieldValueKind, File, Import, MappingParam, MatchArm, MatchCase,
+    Origin, Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind, StmtMatch, Value, ValueField,
+    ValueKind, ValueStruct, Variant,
 };
 use crate::types::Type;
 
@@ -78,12 +78,26 @@ impl Parser {
     }
 
     fn build_file(&self, pair: Pair<'_, Rule>, origin: Origin) -> File {
-        let decls = pair
-            .into_inner()
-            .filter(|p| p.as_rule() == Rule::decl)
-            .map(|p| self.parse_decl(p.into_inner().next().unwrap()))
-            .collect();
-        File { origin, decls }
+        let mut imports = Vec::new();
+        let mut decls = Vec::new();
+        for p in pair.into_inner() {
+            match p.as_rule() {
+                Rule::import => imports.push(self.parse_import(p)),
+                Rule::decl => decls.push(self.parse_decl(p.into_inner().next().unwrap())),
+                _ => {}
+            }
+        }
+        File {
+            origin,
+            imports,
+            decls,
+        }
+    }
+
+    fn parse_import(&self, pair: Pair<'_, Rule>) -> Import {
+        let pos = Self::pos(&pair);
+        let name = pair.into_inner().next().unwrap().as_str().to_string();
+        Import { pos, name }
     }
 
     fn pos(pair: &Pair<'_, Rule>) -> Pos {

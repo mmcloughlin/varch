@@ -20,9 +20,14 @@ fn main() -> Result<()> {
     let program = asmgen::generate(&sources)?;
 
     let mut output = String::new();
-    bidsl::print::Printer::new(&mut output)
-        .print_bi_program(&program)
-        .unwrap();
+    for (i, file) in program.files.iter().enumerate() {
+        if i > 0 {
+            output.push('\n');
+        }
+        bidsl::print::Printer::new(&mut output)
+            .print_bi_file(file)
+            .unwrap();
+    }
 
     std::fs::write(&args.output, output).context("failed to write output file")?;
 

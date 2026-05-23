@@ -18,6 +18,7 @@ pub fn synthesize_types(module: &isaspec::Module) -> File {
     }
     File {
         origin: Origin::Synthetic,
+        imports: Vec::new(),
         decls,
     }
 }

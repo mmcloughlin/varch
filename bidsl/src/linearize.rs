@@ -1,8 +1,8 @@
 use crate::{bi, uni};
 
-pub fn linearize(program: &bi::Program) -> uni::Program {
+pub fn linearize(file: &bi::File) -> uni::Program {
     let mut decls = Vec::new();
-    for decl in program.decls() {
+    for decl in &file.decls {
         match &decl.x {
             bi::DeclKind::Struct(decl_struct) => decls.push(uni::Decl::Struct(decl_struct.clone())),
             bi::DeclKind::Enum(decl_enum) => decls.push(uni::Decl::Enum(decl_enum.clone())),

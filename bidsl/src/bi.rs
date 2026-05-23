@@ -222,16 +222,33 @@ impl Origin {
     }
 }
 
-/// A single source file's declarations.
+/// An `import <name>;` directive at the head of a [`File`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Import {
+    #[serde(skip)]
+    pub pos: Pos,
+    pub name: String,
+}
+
+impl PartialEq for Import {
+    fn eq(&self, other: &Self) -> bool {
+        self.name == other.name
+    }
+}
+
+/// A single source file's imports and declarations.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct File {
     #[serde(default, skip_serializing_if = "Origin::is_unknown")]
     pub origin: Origin,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub imports: Vec<Import>,
     pub decls: Vec<Decl>,
 }
 
 /// A bidirectional program composed of one or more source files.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Program {
     pub files: Vec<File>,
 }
@@ -245,23 +262,5 @@ impl Program {
     /// Iterate over every declaration across all files, in file order.
     pub fn decls(&self) -> impl Iterator<Item = &Decl> {
         self.files.iter().flat_map(|f| f.decls.iter())
-    }
-
-    /// Deserialize a program from a JSON string.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `serde_json::Error` if deserialization fails.
-    pub fn from_json(s: &str) -> Result<Self, serde_json::Error> {
-        serde_json::from_str(s)
-    }
-
-    /// Serialize a program to a JSON string.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `serde_json::Error` if serialization fails.
-    pub fn to_json(&self) -> Result<String, serde_json::Error> {
-        serde_json::to_string_pretty(self)
     }
 }

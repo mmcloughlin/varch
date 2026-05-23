@@ -1,51 +1,47 @@
 {
-  "files": [
+  "decls": [
     {
-      "decls": [
+      "kind": "mapping",
+      "name": "outer",
+      "left": {
+        "name": "a",
+        "ty": {
+          "kind": "bits",
+          "value": 5
+        }
+      },
+      "right": {
+        "name": "b",
+        "ty": {
+          "kind": "bits",
+          "value": 5
+        }
+      },
+      "context": [],
+      "body": [
         {
-          "kind": "mapping",
-          "name": "outer",
+          "kind": "call",
           "left": {
-            "name": "a",
-            "ty": {
-              "kind": "bits",
-              "value": 5
-            }
+            "kind": "var",
+            "value": "a"
           },
-          "right": {
-            "name": "b",
-            "ty": {
-              "kind": "bits",
-              "value": 5
-            }
-          },
-          "context": [],
-          "body": [
+          "func": "inner",
+          "context": [
             {
-              "kind": "call",
-              "left": {
-                "kind": "var",
-                "value": "a"
+              "dir": {
+                "kind": "backward"
               },
-              "func": "inner",
-              "context": [
-                {
-                  "dir": {
-                    "kind": "backward"
-                  },
-                  "name": "x",
-                  "value": {
-                    "kind": "lit",
-                    "value": "0b11"
-                  }
-                }
-              ],
-              "right": {
-                "kind": "var",
-                "value": "b"
+              "name": "x",
+              "value": {
+                "kind": "lit",
+                "value": "0b11"
               }
             }
-          ]
+          ],
+          "right": {
+            "kind": "var",
+            "value": "b"
+          }
         }
       ]
     }

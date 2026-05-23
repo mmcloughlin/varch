@@ -49,12 +49,15 @@ impl<W: Write> Generator<W> {
         }
     }
 
-    pub fn generate(&mut self, program: &bi::Program) -> fmt::Result {
+    pub fn generate_file(&mut self, file: &bi::File) -> fmt::Result {
         writeln!(self.writer, "use vstd::prelude::*;")?;
+        for import in &file.imports {
+            writeln!(self.writer, "use crate::{}::*;", import.name)?;
+        }
         writeln!(self.writer)?;
         writeln!(self.writer, "verus! {{")?;
 
-        for decl in program.decls() {
+        for decl in &file.decls {
             writeln!(self.writer)?;
             match &decl.x {
                 bi::DeclKind::Struct(s) => self.gen_struct(s)?,

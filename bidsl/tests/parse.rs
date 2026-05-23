@@ -1,20 +1,19 @@
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
-use bidsl::bi::{Origin, Program};
+use bidsl::bi::{File, Origin};
 use bidsl::parse::Parser;
 use bidsl::print::Printer;
 
-/// Parse a .bi source string into a Program.
-fn parse(src: &str) -> Program {
-    let file = Parser::new().parse(src, Origin::Unknown).unwrap();
-    Program::from_file(file)
+/// Parse a .bi source string into a File.
+fn parse(src: &str) -> File {
+    Parser::new().parse(src, Origin::Unknown).unwrap()
 }
 
-/// Print a Program back to .bi source.
-fn print(program: &Program) -> String {
+/// Print a File back to .bi source.
+fn print(file: &File) -> String {
     let mut out = String::new();
-    Printer::new(&mut out).print_bi_program(program).unwrap();
+    Printer::new(&mut out).print_bi_file(file).unwrap();
     out
 }
 
@@ -44,7 +43,7 @@ fn expected_ast() {
             ast_path.display()
         );
         let parsed = parse(&fs::read_to_string(path).unwrap());
-        let expected = Program::from_json(&fs::read_to_string(&ast_path).unwrap()).unwrap();
+        let expected: File = serde_json::from_str(&fs::read_to_string(&ast_path).unwrap()).unwrap();
         assert_eq!(parsed, expected, "AST mismatch for {}", path.display());
     }
 }
@@ -55,7 +54,7 @@ fn print_parse_round_trip() {
     let cases = list_files_with_extension(Path::new("tests/cases"), "json").unwrap();
     assert!(!cases.is_empty(), "No AST test cases found");
     for path in &cases {
-        let ast = Program::from_json(&fs::read_to_string(path).unwrap()).unwrap();
+        let ast: File = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
         let printed = print(&ast);
         let reparsed = parse(&printed);
         assert_eq!(
