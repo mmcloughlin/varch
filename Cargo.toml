@@ -13,6 +13,8 @@ members = [
 
 [workspace.package]
 edition = "2024"
+license = "MIT"
+publish = false
 
 [workspace.dependencies]
 anyhow = { version = "1", features = ["std"] }
