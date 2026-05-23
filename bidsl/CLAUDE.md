@@ -10,8 +10,8 @@ Rust code targeting Verus.
 - `src/bi.rs` - bidirectional mapping AST.
 - `src/bidsl.pest` - PEG grammar for the bidirectional DSL.
 - `src/generate.rs` - code generation from the `uni` AST to Verus Rust output.
-- `src/linearize.rs` - lowers `bi::Program` to `uni::Program`.
-- `src/parse.rs` - pest-driven parser producing `bi::Program`.
+- `src/linearize.rs` - lowers `bi::File` to `uni::Program`.
+- `src/parse.rs` - pest-driven parser producing `bi::File`.
 - `src/print.rs` - pretty-printer for `bi`, `uni`, and shared types.
 - `src/types.rs` - shared type representations used by `bi` and `uni`.
 - `src/uni.rs` - unidirectional function AST.
@@ -44,17 +44,21 @@ verifies the regenerated `.rs` files with verus.
 ## Pipeline
 
 ```text
-.bi source → parse → bi::Program → linearize → uni::Program → generate → .rs (Verus)
-                          ↓                         ↓
-                      print (.bi)               print (.uni)
+.bi source -> parse -> bi::File -> linearize -> uni::Program -> generate -> .rs (Verus)
+                          |                          |
+                          v                          v
+                      print (.bi)                print (.uni)
                       json (.json)
 ```
 
-- **bi::Program**: Bidirectional AST
-- **uni::Program**: Unidirectional AST (forward/backward function pairs)
+- **bi::File**: Bidirectional AST for a single source file. Carries
+  imports and decls.
+- **bi::Program**: Aggregate of multiple `bi::File`s, used when
+  generating across more than one input file.
+- **uni::Program**: Unidirectional AST (forward/backward function pairs).
 - **Linearization**: Each `mapping` becomes two functions; backward reverses statement order
-  and swaps left/right
-- **Code generation**: Produces spec functions, exec functions, and round-trip proof lemma stubs
+  and swaps left/right.
+- **Code generation**: Produces spec functions, exec functions, and round-trip proof lemma stubs.
 
 ## Design Patterns
 
