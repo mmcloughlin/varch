@@ -1,3 +1,5 @@
+import types;
+
 mapping encdec_gpr (reg: Gpr) <-> (r: bits(5)) {
     reg <-> Gpr { index: r };
 }

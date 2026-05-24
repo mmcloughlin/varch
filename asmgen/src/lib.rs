@@ -1,7 +1,6 @@
 //! Generate a bidirectional assembler/disassembler from isaspec data.
 
-pub mod generate;
+pub mod emit;
 pub mod synthesize;
 
-pub use crate::generate::generate;
-pub use crate::synthesize::synthesize_types;
+pub use crate::emit::emit_crate;

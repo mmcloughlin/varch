@@ -1,3 +1,6 @@
+import types;
+import operands;
+
 mapping encdec_add_64_addsub_shift (asm: Add64AddsubShift) <-> (enc: EncAdd64AddsubShift) {
     asm <-> Add64AddsubShift { xd, xn, xm, shift, amount };
     xd <-> encdec_gpr() <-> rd;
