@@ -22,13 +22,12 @@ const CODE_GENERATION_WARNING: &str = concat!(
 pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     let module = sources.module()?;
 
-    let encodings_dir = output_dir.join("encodings");
-    if encodings_dir.exists() {
-        fs::remove_dir_all(&encodings_dir)
-            .with_context(|| format!("removing {}", encodings_dir.display()))?;
+    if output_dir.exists() {
+        fs::remove_dir_all(output_dir)
+            .with_context(|| format!("removing {}", output_dir.display()))?;
     }
-    fs::create_dir_all(&encodings_dir)
-        .with_context(|| format!("creating {}", encodings_dir.display()))?;
+    fs::create_dir_all(output_dir.join("encodings"))
+        .with_context(|| format!("creating {}", output_dir.display()))?;
 
     let types = synthesize_types(&module);
     generate::write_file(&output_dir.join("types.rs"), &types)?;
@@ -43,7 +42,7 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
             .with_context(|| format!("mapping path has no stem: {}", mapping.path.display()))?;
         let dest = match mapping.role {
             MappingRole::Support => output_dir.join(format!("{stem}.rs")),
-            MappingRole::Encoding => encodings_dir.join(format!("{stem}.rs")),
+            MappingRole::Encoding => output_dir.join("encodings").join(format!("{stem}.rs")),
         };
         generate::write_file(&dest, &file)?;
     }
@@ -69,7 +68,7 @@ pub fn table(module: &Module) -> Result<String> {
     writeln!(out, "    ($mac:ident) => {{")?;
     writeln!(out, "        $mac! {{")?;
     for entry in &module.entries {
-        let fixed = entry.encoding.fixed();
+        let fixed = entry.encoding.fixed()?;
         writeln!(
             out,
             "            {} (0x{:08x}u32, 0x{:08x}u32);",
@@ -117,7 +116,7 @@ pub fn codec(module: &Module) -> Result<String> {
 fn codec_impl(out: &mut String, entry: &Entry) -> Result<()> {
     let ir = &entry.ir.name;
     let snake = encoding_module_name(entry);
-    let fixed = entry.encoding.fixed();
+    let fixed = entry.encoding.fixed()?;
     let variables: Vec<&Segment> = entry.encoding.variable_named_segments().collect();
 
     writeln!(out, "impl Mapping for {ir} {{")?;

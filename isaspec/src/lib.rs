@@ -173,12 +173,20 @@ impl Encoding {
     /// Mask and value of the bits the encoding pins to a concrete
     /// value: `mask` covers every `0` or `1` bit, `value` carries
     /// the `1` bits.
-    pub fn fixed(&self) -> Fixed {
+    pub fn fixed(&self) -> Result<Fixed> {
         let mut fixed = Fixed::default();
         for seg in &self.segments {
             for (i, c) in seg.value.chars().rev().enumerate() {
-                let offset = u32::try_from(i).expect("segment width fits in u32");
-                let bit = 1u32 << (u32::from(seg.lsb) + offset);
+                let shift = usize::from(seg.lsb) + i;
+                let bit = u32::try_from(shift)
+                    .ok()
+                    .and_then(|s| 1u32.checked_shl(s))
+                    .with_context(|| {
+                        format!(
+                            "segment lsb={} width={} overflows u32 encoding",
+                            seg.lsb, seg.width,
+                        )
+                    })?;
                 match c {
                     '1' => {
                         fixed.mask |= bit;
@@ -189,7 +197,7 @@ impl Encoding {
                 }
             }
         }
-        fixed
+        Ok(fixed)
     }
 
     /// Variable segments carrying an instruction operand: those
