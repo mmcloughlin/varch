@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "aarchmrs",
+    "asm",
     "asmgen",
     "bidsl",
     "isaspec",
@@ -31,6 +32,7 @@ syn = "2"
 thiserror = "2"
 
 aarchmrs = { path = "aarchmrs" }
+asm = { path = "asm" }
 asmgen = { path = "asmgen" }
 bidsl = { path = "bidsl" }
 isaspec = { path = "isaspec" }
@@ -50,6 +52,7 @@ unreachable_pub = "warn"
 unused_qualifications = "warn"
 
 [workspace.lints.clippy]
+allow_attributes_without_reason = "warn"
 needless_pass_by_value = "warn"
 cloned_instead_of_copied = "warn"
 cast_possible_truncation = "warn"
