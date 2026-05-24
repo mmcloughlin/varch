@@ -13,6 +13,6 @@ multiple-versions = "deny"
 wildcards = "deny"
 allow-wildcard-paths = true
 skip = [
-    { name = "hashbrown", reason = "vstd's tooling pulls in an older version" },
-    { name = "indexmap", reason = "vstd's tooling pulls in an older version" },
+    { name = "hashbrown", version = "=0.12.3", reason = "vstd's tooling pulls in this older version" },
+    { name = "indexmap", version = "=1.9.3", reason = "vstd's tooling pulls in this older version" },
 ]
