@@ -18,13 +18,13 @@ const CODE_GENERATION_WARNING: &str = concat!(
     "`. DO NOT EDIT.",
 );
 
-/// Write the asm crate's source tree to `output_dir`.
+/// Write the asm crate's source tree to `output_dir`. The
+/// directory must not already exist.
 pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     let module = sources.module()?;
 
     if output_dir.exists() {
-        fs::remove_dir_all(output_dir)
-            .with_context(|| format!("removing {}", output_dir.display()))?;
+        bail!("{} already exists", output_dir.display());
     }
     fs::create_dir_all(output_dir.join("encodings"))
         .with_context(|| format!("creating {}", output_dir.display()))?;

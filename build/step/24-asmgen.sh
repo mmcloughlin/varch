@@ -10,7 +10,8 @@ source build/lib/config.sh
 
 cargo run --quiet --bin asmgen -- \
     --input-spec "${BIASM_AARCH64_SPEC_PATH}" \
-    --output-dir asm/src/generated
+    --output-dir asm/src/generated \
+    --clobber
 
 # Format generated code.
 verusfmt asm/src/generated/**/*.rs
