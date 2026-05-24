@@ -12,3 +12,7 @@ allow = [
 multiple-versions = "deny"
 wildcards = "deny"
 allow-wildcard-paths = true
+skip = [
+    { name = "hashbrown", reason = "vstd's tooling pulls in an older version" },
+    { name = "indexmap", reason = "vstd's tooling pulls in an older version" },
+]
