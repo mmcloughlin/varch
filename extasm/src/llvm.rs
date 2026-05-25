@@ -66,15 +66,15 @@ fn run(extra_args: &[&str], input: String, expected_count: usize) -> Result<Vec<
     let writer = thread::spawn(move || child_stdin.write_all(input.as_bytes()));
 
     let output = child.wait_with_output().context("waiting for llvm-mc")?;
-    writer
+    let writer_result = writer
         .join()
-        .map_err(|_| anyhow!("stdin writer thread panicked"))?
-        .context("writing to llvm-mc stdin")?;
+        .map_err(|_| anyhow!("stdin writer thread panicked"))?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         bail!("llvm-mc failed: {stderr}");
     }
+    writer_result.context("writing to llvm-mc stdin")?;
 
     let pairs = parse_encoding_lines(&output.stdout)?;
     ensure!(
