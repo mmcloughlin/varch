@@ -4,4 +4,4 @@
 
 set -euo pipefail
 
-cargo build
+cargo build --all-features
