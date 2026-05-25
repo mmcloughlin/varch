@@ -5,6 +5,7 @@ members = [
     "asm",
     "asmgen",
     "bidsl",
+    "extasm",
     "isaspec",
     "mra",
     "mrsschema",
@@ -35,6 +36,7 @@ aarchmrs = { path = "aarchmrs" }
 asm = { path = "asm" }
 asmgen = { path = "asmgen" }
 bidsl = { path = "bidsl" }
+extasm = { path = "extasm" }
 isaspec = { path = "isaspec" }
 mra = { path = "mra" }
 mrsschema = { path = "mrsschema" }
