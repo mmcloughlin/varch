@@ -15,3 +15,12 @@ fn add_64_addsub_shift() {
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
+
+#[test]
+fn decode_encode_round_trip() {
+    for bits in 0u32..=u32::MAX {
+        if let Some(inst) = Inst::decode(bits) {
+            assert_eq!(inst.encode(), Some(bits), "bits = {bits:#010x}");
+        }
+    }
+}
