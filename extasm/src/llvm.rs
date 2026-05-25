@@ -48,9 +48,11 @@ impl Disassembler for LlvmMc {
 }
 
 fn run(extra_args: &[&str], input: String, expected_count: usize) -> Result<Vec<(String, u32)>> {
+    // Pin the triple rather than just `--arch=aarch64` because the
+    // comment character is host platform dependent.
     let mut child = Command::new("llvm-mc")
         .args(extra_args)
-        .arg("--arch=aarch64")
+        .arg("--triple=aarch64-none-elf")
         .arg("--mattr=+all")
         .arg("--show-encoding")
         .stdin(Stdio::piped())
