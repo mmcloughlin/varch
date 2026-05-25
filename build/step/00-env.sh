@@ -10,6 +10,7 @@ cargo --version
 verus --version
 verusfmt --version
 cargo deny --version
+llvm-mc --version
 shellcheck --version
 shfmt --version
 rumdl --version
