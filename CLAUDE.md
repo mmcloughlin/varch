@@ -15,6 +15,8 @@ Arm's Machine Readable Architecture (MRA).
   encode/decode mappings. Generates verified Rust code targeting
   Verus.
 - `build/` - shell-driven build pipeline.
+- `extasm/` - interface to third-party assembler and disassembler
+  implementations.
 - `isaspec/` - Rust serde types defining the target-agnostic
   intermediate format. The canonical definition of the format.
 - `mra/` - typed access to the Arm MRA XML.
