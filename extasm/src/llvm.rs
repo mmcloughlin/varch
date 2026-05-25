@@ -124,7 +124,6 @@ fn normalize_asm(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Assembler, Disassembler};
 
     #[test]
     fn disassemble() {

@@ -47,7 +47,6 @@ fn format_insn(insn: &capstone::Insn) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Disassembler;
 
     #[test]
     fn disassemble() {
