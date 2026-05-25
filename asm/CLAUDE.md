@@ -12,6 +12,8 @@ Bidirectional assembler/disassembler for AArch64.
 - `src/generated/` - asmgen-emitted source tree; do not edit by
   hand.
 - `tests/encode_decode.rs` - test cases for encode and decode.
+- `tests/diff.rs` - differential tests against external
+  assemblers via the extasm crate. Feature-gated.
 
 ## Rules
 

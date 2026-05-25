@@ -11,5 +11,11 @@ verify = true
 [lints]
 workspace = true
 
+[features]
+llvm = ["extasm/llvm"]
+
 [dependencies]
 vstd = "0.0.0-2026-05-17-0151"
+
+[dev-dependencies]
+extasm = { workspace = true }
