@@ -31,7 +31,7 @@ impl Assembler for LlvmMc {
 
 impl Disassembler for LlvmMc {
     fn disassemble_all(&self, bits: &[u32]) -> Result<Vec<String>> {
-        let input: String = bits
+        let input = bits
             .iter()
             .map(|b| {
                 let bytes = b.to_le_bytes();
