@@ -41,3 +41,16 @@ fn format_insn(insn: &capstone::Insn) -> Result<String> {
     let op_str = insn.op_str().context("instruction missing op_str")?;
     Ok(format!("{mnemonic} {op_str}").trim_end().to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Disassembler;
+
+    #[test]
+    fn disassemble() {
+        let cs = Capstone::new().unwrap();
+        let text = cs.disassemble(0x8b430441).unwrap();
+        assert_eq!(text, "add x1, x2, x3, lsr #1");
+    }
+}

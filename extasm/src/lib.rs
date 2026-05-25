@@ -3,6 +3,9 @@ use anyhow::{Result, ensure};
 #[cfg(feature = "capstone")]
 pub mod capstone;
 
+#[cfg(feature = "llvm")]
+pub mod llvm;
+
 pub trait Assembler {
     fn assemble_all(&self, asm: &[&str]) -> Result<Vec<u32>>;
 

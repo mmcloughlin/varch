@@ -10,6 +10,7 @@ workspace = true
 
 [features]
 capstone = ["dep:capstone"]
+llvm = []
 
 [dependencies]
 anyhow = { workspace = true }
