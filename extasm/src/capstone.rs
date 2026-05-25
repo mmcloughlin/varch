@@ -38,8 +38,10 @@ impl Disassembler for Capstone {
 
 fn format_insn(insn: &capstone::Insn) -> Result<String> {
     let mnemonic = insn.mnemonic().context("instruction missing mnemonic")?;
-    let op_str = insn.op_str().context("instruction missing op_str")?;
-    Ok(format!("{mnemonic} {op_str}").trim_end().to_string())
+    Ok(match insn.op_str() {
+        Some(op) if !op.is_empty() => format!("{mnemonic} {op}"),
+        _ => mnemonic.to_string(),
+    })
 }
 
 #[cfg(test)]
@@ -52,5 +54,12 @@ mod tests {
         let cs = Capstone::new().unwrap();
         let text = cs.disassemble(0x8b430441).unwrap();
         assert_eq!(text, "add x1, x2, x3, lsr #1");
+    }
+
+    #[test]
+    fn disassemble_no_operands() {
+        let cs = Capstone::new().unwrap();
+        let text = cs.disassemble(0xd503201f).unwrap();
+        assert_eq!(text, "nop");
     }
 }
