@@ -1,0 +1,43 @@
+use anyhow::{Context, Result, ensure};
+use capstone::arch::BuildsCapstone;
+use capstone::arch::arm64::ArchMode;
+
+use crate::Disassembler;
+
+pub struct Capstone {
+    inner: capstone::Capstone,
+}
+
+impl Capstone {
+    pub fn new() -> Result<Self> {
+        let inner = capstone::Capstone::new()
+            .arm64()
+            .mode(ArchMode::Arm)
+            .build()
+            .context("building capstone instance")?;
+        Ok(Self { inner })
+    }
+}
+
+impl Disassembler for Capstone {
+    fn disassemble_all(&self, bits: &[u32]) -> Result<Vec<String>> {
+        let bytes: Vec<u8> = bits.iter().flat_map(|b| b.to_le_bytes()).collect();
+        let insns = self
+            .inner
+            .disasm_all(&bytes, 0)
+            .context("capstone disassembly failed")?;
+        ensure!(
+            insns.len() == bits.len(),
+            "capstone returned {} instructions for {} inputs",
+            insns.len(),
+            bits.len()
+        );
+        insns.iter().map(format_insn).collect()
+    }
+}
+
+fn format_insn(insn: &capstone::Insn) -> Result<String> {
+    let mnemonic = insn.mnemonic().context("instruction missing mnemonic")?;
+    let op_str = insn.op_str().context("instruction missing op_str")?;
+    Ok(format!("{mnemonic} {op_str}").trim_end().to_string())
+}

@@ -1,5 +1,8 @@
 use anyhow::{Result, ensure};
 
+#[cfg(feature = "capstone")]
+pub mod capstone;
+
 pub trait Assembler {
     fn assemble_all(&self, asm: &[&str]) -> Result<Vec<u32>>;
 

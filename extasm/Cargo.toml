@@ -8,5 +8,9 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+capstone = ["dep:capstone"]
+
 [dependencies]
 anyhow = { workspace = true }
+capstone = { version = "0.14", optional = true }
