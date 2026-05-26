@@ -74,7 +74,7 @@ pub fn classify_operand(
         );
     };
     let class = match name.as_str() {
-        "Xd" | "Xn" | "Xm" => RegisterClass::Gpr,
+        "Xd" | "Xn" | "Xm" | "Wd" | "Wn" | "Wm" => RegisterClass::Gpr,
         "Xd|SP" | "Xn|SP" | "Xm|SP" => RegisterClass::GprSp,
         "amount" => {
             let width = bit_field_width(&explanation.encodedin, field_settings)?;

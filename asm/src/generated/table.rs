@@ -3,6 +3,8 @@ macro_rules! for_each_inst {
     ($mac:ident) => {
         $mac! {
             Add64AddsubShift (0xff200000u32, 0x8b000000u32);
+            Adds64AddsubShift (0xff200000u32, 0xab000000u32);
+            And32LogShift (0xff200000u32, 0x0a000000u32);
         }
     };
 }

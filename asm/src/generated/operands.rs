@@ -93,4 +93,122 @@ proof fn lemma_encdec_add_addsub_shift_op_decode_encode_round_trip(shift: u8)
 {
 }
 
+pub open spec fn spec_encdec_adds_addsub_shift_op_fwd(op: AddsAddsubShiftOp) -> Option<u8> {
+    match match op {
+        AddsAddsubShiftOp::LSL => Some(0b00),
+        AddsAddsubShiftOp::LSR => Some(0b01),
+        AddsAddsubShiftOp::ASR => Some(0b10),
+        _ => None,
+    } {
+        Some(shift) => { Some(shift) },
+        _ => None,
+    }
+}
+
+pub exec fn encdec_adds_addsub_shift_op_fwd(op: AddsAddsubShiftOp) -> Option<u8>
+    returns
+        spec_encdec_adds_addsub_shift_op_fwd(op),
+{
+    let shift = match op {
+        AddsAddsubShiftOp::LSL => Some(0b00),
+        AddsAddsubShiftOp::LSR => Some(0b01),
+        AddsAddsubShiftOp::ASR => Some(0b10),
+        _ => None,
+    }?;
+    Some(shift)
+}
+
+pub open spec fn spec_encdec_adds_addsub_shift_op_back(shift: u8) -> Option<AddsAddsubShiftOp> {
+    match match shift {
+        0b00 => Some(AddsAddsubShiftOp::LSL),
+        0b01 => Some(AddsAddsubShiftOp::LSR),
+        0b10 => Some(AddsAddsubShiftOp::ASR),
+        _ => None,
+    } {
+        Some(op) => { Some(op) },
+        _ => None,
+    }
+}
+
+pub exec fn encdec_adds_addsub_shift_op_back(shift: u8) -> Option<AddsAddsubShiftOp>
+    returns
+        spec_encdec_adds_addsub_shift_op_back(shift),
+{
+    let op = match shift {
+        0b00 => Some(AddsAddsubShiftOp::LSL),
+        0b01 => Some(AddsAddsubShiftOp::LSR),
+        0b10 => Some(AddsAddsubShiftOp::ASR),
+        _ => None,
+    }?;
+    Some(op)
+}
+
+proof fn lemma_encdec_adds_addsub_shift_op_decode_encode_round_trip(shift: u8)
+    ensures
+        spec_encdec_adds_addsub_shift_op_back(shift) matches Some(op)
+            ==> spec_encdec_adds_addsub_shift_op_fwd(op) == Some(shift),
+{
+}
+
+pub open spec fn spec_encdec_and_log_shift_op_fwd(op: AndLogShiftOp) -> Option<u8> {
+    match match op {
+        AndLogShiftOp::LSL => Some(0b00),
+        AndLogShiftOp::LSR => Some(0b01),
+        AndLogShiftOp::ASR => Some(0b10),
+        AndLogShiftOp::ROR => Some(0b11),
+        _ => None,
+    } {
+        Some(shift) => { Some(shift) },
+        _ => None,
+    }
+}
+
+pub exec fn encdec_and_log_shift_op_fwd(op: AndLogShiftOp) -> Option<u8>
+    returns
+        spec_encdec_and_log_shift_op_fwd(op),
+{
+    let shift = match op {
+        AndLogShiftOp::LSL => Some(0b00),
+        AndLogShiftOp::LSR => Some(0b01),
+        AndLogShiftOp::ASR => Some(0b10),
+        AndLogShiftOp::ROR => Some(0b11),
+        _ => None,
+    }?;
+    Some(shift)
+}
+
+pub open spec fn spec_encdec_and_log_shift_op_back(shift: u8) -> Option<AndLogShiftOp> {
+    match match shift {
+        0b00 => Some(AndLogShiftOp::LSL),
+        0b01 => Some(AndLogShiftOp::LSR),
+        0b10 => Some(AndLogShiftOp::ASR),
+        0b11 => Some(AndLogShiftOp::ROR),
+        _ => None,
+    } {
+        Some(op) => { Some(op) },
+        _ => None,
+    }
+}
+
+pub exec fn encdec_and_log_shift_op_back(shift: u8) -> Option<AndLogShiftOp>
+    returns
+        spec_encdec_and_log_shift_op_back(shift),
+{
+    let op = match shift {
+        0b00 => Some(AndLogShiftOp::LSL),
+        0b01 => Some(AndLogShiftOp::LSR),
+        0b10 => Some(AndLogShiftOp::ASR),
+        0b11 => Some(AndLogShiftOp::ROR),
+        _ => None,
+    }?;
+    Some(op)
+}
+
+proof fn lemma_encdec_and_log_shift_op_decode_encode_round_trip(shift: u8)
+    ensures
+        spec_encdec_and_log_shift_op_back(shift) matches Some(op)
+            ==> spec_encdec_and_log_shift_op_fwd(op) == Some(shift),
+{
+}
+
 } // verus!
