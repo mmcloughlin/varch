@@ -1,4 +1,4 @@
-use asm::types::{Add64AddsubShift, AddAddsubShiftOp, Gpr};
+use asm::types::{Add64AddsubShift, AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, Gpr};
 use asm::{Inst, Mapping};
 
 #[test]
@@ -12,6 +12,21 @@ fn add_64_addsub_shift() {
         amount: 1,
     });
     let bits = 0x8b430441u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn adds_64_addsub_shift() {
+    // ADDS X1, X2, X3, LSR #1
+    let inst = Inst::Adds64AddsubShift(Adds64AddsubShift {
+        xd: Gpr { index: 1 },
+        xn: Gpr { index: 2 },
+        xm: Gpr { index: 3 },
+        shift: AddsAddsubShiftOp::LSR,
+        amount: 1,
+    });
+    let bits = 0xab430441u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }

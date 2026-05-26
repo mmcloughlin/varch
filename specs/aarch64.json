@@ -21,6 +21,15 @@
         "LSR",
         "ASR"
       ]
+    },
+    {
+      "kind": "enum",
+      "name": "AddsAddsubShiftOp",
+      "variants": [
+        "LSL",
+        "LSR",
+        "ASR"
+      ]
     }
   ],
   "entries": [
@@ -106,6 +115,99 @@
           {
             "name": "shift",
             "type": "AddAddsubShiftOp"
+          },
+          {
+            "name": "amount",
+            "type": {
+              "kind": "bits",
+              "width": 6
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ADDS_64_addsub_shift",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "width": 1,
+            "name": "sf",
+            "value": "1"
+          },
+          {
+            "lsb": 30,
+            "width": 1,
+            "name": "op",
+            "value": "0"
+          },
+          {
+            "lsb": 29,
+            "width": 1,
+            "name": "S",
+            "value": "1"
+          },
+          {
+            "lsb": 24,
+            "width": 5,
+            "value": "01011"
+          },
+          {
+            "lsb": 22,
+            "width": 2,
+            "name": "shift",
+            "value": "xx"
+          },
+          {
+            "lsb": 21,
+            "width": 1,
+            "value": "0"
+          },
+          {
+            "lsb": 16,
+            "width": 5,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 10,
+            "width": 6,
+            "name": "imm6",
+            "value": "xxxxxx"
+          },
+          {
+            "lsb": 5,
+            "width": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "width": 5,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Adds64AddsubShift",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "Gpr"
+          },
+          {
+            "name": "xm",
+            "type": "Gpr"
+          },
+          {
+            "name": "shift",
+            "type": "AddsAddsubShiftOp"
           },
           {
             "name": "amount",

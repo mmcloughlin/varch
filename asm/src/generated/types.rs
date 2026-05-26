@@ -16,6 +16,13 @@ pub enum AddAddsubShiftOp {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AddsAddsubShiftOp {
+    LSL,
+    LSR,
+    ASR,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Add64AddsubShift {
     pub xd: Gpr,
     pub xn: Gpr,
@@ -26,6 +33,24 @@ pub struct Add64AddsubShift {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EncAdd64AddsubShift {
+    pub shift: u8,
+    pub rm: u8,
+    pub imm6: u8,
+    pub rn: u8,
+    pub rd: u8,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Adds64AddsubShift {
+    pub xd: Gpr,
+    pub xn: Gpr,
+    pub xm: Gpr,
+    pub shift: AddsAddsubShiftOp,
+    pub amount: u8,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EncAdds64AddsubShift {
     pub shift: u8,
     pub rm: u8,
     pub imm6: u8,
