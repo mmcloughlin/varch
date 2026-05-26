@@ -30,6 +30,16 @@
         "LSR",
         "ASR"
       ]
+    },
+    {
+      "kind": "enum",
+      "name": "AndLogShiftOp",
+      "variants": [
+        "LSL",
+        "LSR",
+        "ASR",
+        "ROR"
+      ]
     }
   ],
   "entries": [
@@ -208,6 +218,94 @@
           {
             "name": "shift",
             "type": "AddsAddsubShiftOp"
+          },
+          {
+            "name": "amount",
+            "type": {
+              "kind": "bits",
+              "width": 6
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "AND_32_log_shift",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "width": 1,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "lsb": 29,
+            "width": 2,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 24,
+            "width": 5,
+            "value": "01010"
+          },
+          {
+            "lsb": 22,
+            "width": 2,
+            "name": "shift",
+            "value": "xx"
+          },
+          {
+            "lsb": 21,
+            "width": 1,
+            "name": "N",
+            "value": "0"
+          },
+          {
+            "lsb": 16,
+            "width": 5,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 10,
+            "width": 6,
+            "name": "imm6",
+            "value": "xxxxxx"
+          },
+          {
+            "lsb": 5,
+            "width": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "width": 5,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "And32LogShift",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "Gpr"
+          },
+          {
+            "name": "wn",
+            "type": "Gpr"
+          },
+          {
+            "name": "wm",
+            "type": "Gpr"
+          },
+          {
+            "name": "shift",
+            "type": "AndLogShiftOp"
           },
           {
             "name": "amount",

@@ -19,3 +19,12 @@ mapping encdec_adds_addsub_shift_op (op: AddsAddsubShiftOp) <-> (shift: bits(2))
         AddsAddsubShiftOp::ASR <-> 0b10,
     }
 }
+
+mapping encdec_and_log_shift_op (op: AndLogShiftOp) <-> (shift: bits(2)) {
+    match op <-> shift {
+        AndLogShiftOp::LSL <-> 0b00,
+        AndLogShiftOp::LSR <-> 0b01,
+        AndLogShiftOp::ASR <-> 0b10,
+        AndLogShiftOp::ROR <-> 0b11,
+    }
+}

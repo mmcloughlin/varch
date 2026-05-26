@@ -1,4 +1,7 @@
-use asm::types::{Add64AddsubShift, AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, Gpr};
+use asm::types::{
+    Add64AddsubShift, AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogShift,
+    AndLogShiftOp, Gpr,
+};
 use asm::{Inst, Mapping};
 
 #[test]
@@ -27,6 +30,21 @@ fn adds_64_addsub_shift() {
         amount: 1,
     });
     let bits = 0xab430441u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn and_32_log_shift() {
+    // AND W1, W2, W3, LSR #1
+    let inst = Inst::And32LogShift(And32LogShift {
+        wd: Gpr { index: 1 },
+        wn: Gpr { index: 2 },
+        wm: Gpr { index: 3 },
+        shift: AndLogShiftOp::LSR,
+        amount: 1,
+    });
+    let bits = 0x0a430441u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }

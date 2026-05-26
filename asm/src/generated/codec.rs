@@ -2,6 +2,7 @@
 use crate::Mapping;
 use crate::encodings::add_64_addsub_shift::*;
 use crate::encodings::adds_64_addsub_shift::*;
+use crate::encodings::and_32_log_shift::*;
 use crate::types::*;
 
 impl Mapping for Add64AddsubShift {
@@ -61,5 +62,35 @@ impl Mapping for Adds64AddsubShift {
             rd: (bits & 0x1f) as u8,
         };
         encdec_adds_64_addsub_shift_back(e)
+    }
+}
+
+impl Mapping for And32LogShift {
+    type Enc = u32;
+
+    fn encode(&self) -> Option<u32> {
+        let e = encdec_and_32_log_shift_fwd(self.clone())?;
+        Some(
+            0x0a000000u32
+                | ((e.shift as u32) << 22)
+                | ((e.rm as u32) << 16)
+                | ((e.imm6 as u32) << 10)
+                | ((e.rn as u32) << 5)
+                | e.rd as u32,
+        )
+    }
+
+    fn decode(bits: u32) -> Option<Self> {
+        if (bits & 0xff200000) != 0x0a000000 {
+            return None;
+        }
+        let e = EncAnd32LogShift {
+            shift: ((bits >> 22) & 0x3) as u8,
+            rm: ((bits >> 16) & 0x1f) as u8,
+            imm6: ((bits >> 10) & 0x3f) as u8,
+            rn: ((bits >> 5) & 0x1f) as u8,
+            rd: (bits & 0x1f) as u8,
+        };
+        encdec_and_32_log_shift_back(e)
     }
 }
