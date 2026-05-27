@@ -1,8 +1,8 @@
 #![cfg(feature = "llvm")]
 
 use asm::types::{
-    Add64AddsubShift, AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogShift,
-    AndLogShiftOp, Gpr,
+    Add64AddsubImm, Add64AddsubShift, AddAddsubImmOp, AddAddsubShiftOp, Adds64AddsubShift,
+    AddsAddsubShiftOp, And32LogShift, AndLogShiftOp, Gpr, GprSp,
 };
 use asm::{Inst, Mapping};
 use extasm::Assembler;
@@ -13,22 +13,34 @@ const DIFF_CASES: &[Inst] = &[
         xd: Gpr { index: 1 },
         xn: Gpr { index: 2 },
         xm: Gpr { index: 31 },
-        shift: AddAddsubShiftOp::LSR,
+        shift: AddAddsubShiftOp::Lsr,
         amount: 1,
     }),
     Inst::Adds64AddsubShift(Adds64AddsubShift {
         xd: Gpr { index: 1 },
         xn: Gpr { index: 2 },
         xm: Gpr { index: 31 },
-        shift: AddsAddsubShiftOp::LSR,
+        shift: AddsAddsubShiftOp::Lsr,
         amount: 1,
     }),
     Inst::And32LogShift(And32LogShift {
         wd: Gpr { index: 1 },
         wn: Gpr { index: 2 },
         wm: Gpr { index: 31 },
-        shift: AndLogShiftOp::LSR,
+        shift: AndLogShiftOp::Lsr,
         amount: 1,
+    }),
+    Inst::Add64AddsubImm(Add64AddsubImm {
+        xd: GprSp { index: 1 },
+        xn: GprSp { index: 2 },
+        imm: 0xabc,
+        shift: AddAddsubImmOp::Lsl0,
+    }),
+    Inst::Add64AddsubImm(Add64AddsubImm {
+        xd: GprSp { index: 3 },
+        xn: GprSp { index: 31 },
+        imm: 0x123,
+        shift: AddAddsubImmOp::Lsl12,
     }),
 ];
 
@@ -48,13 +60,21 @@ fn wreg(r: &Gpr) -> String {
     }
 }
 
+fn xsp(r: &GprSp) -> String {
+    if r.index == 31 {
+        "sp".to_string()
+    } else {
+        format!("x{}", r.index)
+    }
+}
+
 fn format(inst: &Inst) -> String {
     match inst {
         Inst::Add64AddsubShift(i) => {
             let shift = match i.shift {
-                AddAddsubShiftOp::LSL => "lsl",
-                AddAddsubShiftOp::LSR => "lsr",
-                AddAddsubShiftOp::ASR => "asr",
+                AddAddsubShiftOp::Lsl => "lsl",
+                AddAddsubShiftOp::Lsr => "lsr",
+                AddAddsubShiftOp::Asr => "asr",
             };
             format!(
                 "add {}, {}, {}, {shift} #{}",
@@ -66,9 +86,9 @@ fn format(inst: &Inst) -> String {
         }
         Inst::Adds64AddsubShift(i) => {
             let shift = match i.shift {
-                AddsAddsubShiftOp::LSL => "lsl",
-                AddsAddsubShiftOp::LSR => "lsr",
-                AddsAddsubShiftOp::ASR => "asr",
+                AddsAddsubShiftOp::Lsl => "lsl",
+                AddsAddsubShiftOp::Lsr => "lsr",
+                AddsAddsubShiftOp::Asr => "asr",
             };
             format!(
                 "adds {}, {}, {}, {shift} #{}",
@@ -80,10 +100,10 @@ fn format(inst: &Inst) -> String {
         }
         Inst::And32LogShift(i) => {
             let shift = match i.shift {
-                AndLogShiftOp::LSL => "lsl",
-                AndLogShiftOp::LSR => "lsr",
-                AndLogShiftOp::ASR => "asr",
-                AndLogShiftOp::ROR => "ror",
+                AndLogShiftOp::Lsl => "lsl",
+                AndLogShiftOp::Lsr => "lsr",
+                AndLogShiftOp::Asr => "asr",
+                AndLogShiftOp::Ror => "ror",
             };
             format!(
                 "and {}, {}, {}, {shift} #{}",
@@ -91,6 +111,18 @@ fn format(inst: &Inst) -> String {
                 wreg(&i.wn),
                 wreg(&i.wm),
                 i.amount,
+            )
+        }
+        Inst::Add64AddsubImm(i) => {
+            let shift = match i.shift {
+                AddAddsubImmOp::Lsl0 => 0,
+                AddAddsubImmOp::Lsl12 => 12,
+            };
+            format!(
+                "add {}, {}, #{}, lsl #{shift}",
+                xsp(&i.xd),
+                xsp(&i.xn),
+                i.imm,
             )
         }
     }

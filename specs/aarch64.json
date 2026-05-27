@@ -17,28 +17,49 @@
       "kind": "enum",
       "name": "AddAddsubShiftOp",
       "variants": [
-        "LSL",
-        "LSR",
-        "ASR"
+        "Lsl",
+        "Lsr",
+        "Asr"
       ]
     },
     {
       "kind": "enum",
       "name": "AddsAddsubShiftOp",
       "variants": [
-        "LSL",
-        "LSR",
-        "ASR"
+        "Lsl",
+        "Lsr",
+        "Asr"
       ]
     },
     {
       "kind": "enum",
       "name": "AndLogShiftOp",
       "variants": [
-        "LSL",
-        "LSR",
-        "ASR",
-        "ROR"
+        "Lsl",
+        "Lsr",
+        "Asr",
+        "Ror"
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "GprSp",
+      "fields": [
+        {
+          "name": "index",
+          "type": {
+            "kind": "bits",
+            "width": 5
+          }
+        }
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "AddAddsubImmOp",
+      "variants": [
+        "Lsl0",
+        "Lsl12"
       ]
     }
   ],
@@ -313,6 +334,84 @@
               "kind": "bits",
               "width": 6
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ADD_64_addsub_imm",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "width": 1,
+            "name": "sf",
+            "value": "1"
+          },
+          {
+            "lsb": 30,
+            "width": 1,
+            "name": "op",
+            "value": "0"
+          },
+          {
+            "lsb": 29,
+            "width": 1,
+            "name": "S",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "width": 6,
+            "value": "100010"
+          },
+          {
+            "lsb": 22,
+            "width": 1,
+            "name": "sh",
+            "value": "x"
+          },
+          {
+            "lsb": 10,
+            "width": 12,
+            "name": "imm12",
+            "value": "xxxxxxxxxxxx"
+          },
+          {
+            "lsb": 5,
+            "width": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "width": 5,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Add64AddsubImm",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "GprSp"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 12
+            }
+          },
+          {
+            "name": "shift",
+            "type": "AddAddsubImmOp"
           }
         ]
       }
