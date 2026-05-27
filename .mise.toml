@@ -1,15 +1,15 @@
 [tools]
 actionlint = "1.7.12"
 python = "3.13.13"
-rumdl = "0.1.95"
-shellcheck = "0.10.0"
+rumdl = "0.2.3"
+shellcheck = "0.11.0"
 shfmt = "3.13.1"
 "github:EmbarkStudios/cargo-deny" = "0.19.7"
 "github:llvm/llvm-project" = { version = "22.1.6", version_prefix = "llvmorg-" }
 "github:verus-lang/verusfmt" = "0.7.0"
 
 [tools."github:verus-lang/verus"]
-version = "0.2026.05.17.e479cce"
+version = "0.2026.05.24.ecee80a"
 version_prefix = "release/"
 strip_components = 1
 
