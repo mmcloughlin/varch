@@ -1,6 +1,6 @@
 //! Operand classification for instruction encodings.
 
-use anyhow::{Result, bail};
+use anyhow::{Result, anyhow, bail};
 use heck::ToUpperCamelCase;
 use mra::spec::{Case, Explanation, ExplanationKind, FieldSettings, Notation, Placeholder};
 
@@ -78,7 +78,7 @@ pub fn classify_operand(
         "Xd" | "Xn" | "Xm" | "Wd" | "Wn" | "Wm" => RegisterClass::Gpr,
         "Xd|SP" | "Xn|SP" | "Xm|SP" => RegisterClass::GprSp,
         "amount" | "imm" => {
-            let width = bit_field_width(&explanation.encodedin, field_settings)?;
+            let width = encoded_width(explanation, field_settings)?;
             return Ok(Operand::Immediate(ImmediateOperand { width }));
         }
         _ => bail!(
@@ -86,33 +86,16 @@ pub fn classify_operand(
             placeholder.notation
         ),
     };
-    let index_bits = bit_field_width(&explanation.encodedin, field_settings)?;
+    let index_bits = encoded_width(explanation, field_settings)?;
     Ok(Operand::Register(RegisterOperand { class, index_bits }))
 }
 
-fn bit_field_width(name: &str, field_settings: &FieldSettings) -> Result<u8> {
-    // Out of scope: compound encodedin expressions like `(a :: b)`
-    // or slice notation `cmode[2:1]`.
-    if !is_bare_identifier(name) {
-        bail!("unsupported encodedin expression: {name}");
-    }
-    let setting = field_settings
-        .fields
-        .iter()
-        .find(|fs| fs.field.name.as_deref() == Some(name))
-        .ok_or_else(|| anyhow::anyhow!("field `{name}` not in field settings"))?;
-    Ok(setting.setting.width().try_into()?)
-}
-
-fn is_bare_identifier(s: &str) -> bool {
-    let mut chars = s.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-    if !(first.is_ascii_alphabetic() || first == '_') {
-        return false;
-    }
-    chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+fn encoded_width(explanation: &Explanation, field_settings: &FieldSettings) -> Result<u8> {
+    explanation
+        .encodedin
+        .as_ref()
+        .ok_or_else(|| anyhow!("explanation `{}` has no encodedin", explanation.link))?
+        .width(field_settings)
 }
 
 /// Normalise a raw valuetable symbol to an UpperCamelCase Rust
