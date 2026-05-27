@@ -11,8 +11,8 @@ workspace = true
 [dependencies]
 anyhow = { workspace = true }
 clap = { workspace = true }
-pest = "2"
-pest_derive = "2"
+pest = { workspace = true }
+pest_derive = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

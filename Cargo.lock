@@ -422,6 +422,8 @@ name = "mra"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "pest",
+ "pest_derive",
  "quick-xml",
  "serde",
 ]

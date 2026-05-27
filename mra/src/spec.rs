@@ -6,6 +6,7 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 
+use crate::encodedin::EncodedIn;
 use crate::{schema, xml};
 
 #[derive(Debug, Clone)]
@@ -708,7 +709,9 @@ impl fmt::Display for Notation {
 pub struct Explanation {
     pub encoding_names: Vec<String>,
     pub link: String,
-    pub encodedin: String,
+    /// Parsed `encodedin`. `None` if the placeholder is not tied to
+    /// a bit field (the source carries an empty `encodedin`).
+    pub encodedin: Option<EncodedIn>,
     pub kind: ExplanationKind,
 }
 
@@ -756,10 +759,13 @@ impl TryFrom<&schema::Explanation> for Explanation {
             );
         }
         let (kind, encodedin) = match (&explanation.account, &explanation.definition) {
-            (Some(account), None) => (ExplanationKind::Account, account.encodedin.clone()),
+            (Some(account), None) => (
+                ExplanationKind::Account,
+                parse_encodedin(&account.encodedin)?,
+            ),
             (None, Some(definition)) => (
                 ExplanationKind::Definition(definition.try_into()?),
-                definition.encodedin.clone(),
+                parse_encodedin(&definition.encodedin)?,
             ),
             (Some(_), Some(_)) => {
                 bail!("explanation has both account and definition")
@@ -775,6 +781,15 @@ impl TryFrom<&schema::Explanation> for Explanation {
             kind,
         })
     }
+}
+
+fn parse_encodedin(s: &str) -> Result<Option<EncodedIn>> {
+    if s.is_empty() {
+        return Ok(None);
+    }
+    s.parse()
+        .map(Some)
+        .with_context(|| format!("parsing encodedin {s:?}"))
 }
 
 impl TryFrom<&schema::Definition> for Definition {
@@ -841,6 +856,14 @@ impl FieldSettings {
         let mut merged = base.clone();
         merged.overlay(overlay)?;
         Ok(merged)
+    }
+
+    /// Look up a field by name. Returns `None` if no field has the
+    /// given name (anonymous bit-fields carry `name: None`).
+    pub fn field(&self, name: &str) -> Option<&FieldSetting> {
+        self.fields
+            .iter()
+            .find(|fs| fs.field.name.as_deref() == Some(name))
     }
 
     pub fn overlay(&mut self, overlay: &Self) -> Result<()> {
