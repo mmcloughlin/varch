@@ -94,7 +94,7 @@ fn encoded_width(explanation: &Explanation, field_settings: &FieldSettings) -> R
     explanation
         .encodedin
         .as_ref()
-        .ok_or_else(|| anyhow!("explanation has no encodedin"))?
+        .ok_or_else(|| anyhow!("explanation `{}` has no encodedin", explanation.link))?
         .width(field_settings)
 }
 

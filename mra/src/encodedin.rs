@@ -74,7 +74,12 @@ impl EncodedIn {
                     .ok_or_else(|| anyhow!("field `{name}` not in field settings"))?;
                 Ok(setting.setting.width().try_into()?)
             }
-            EncodedIn::Slice(slice) => Ok(slice.bits.width()),
+            EncodedIn::Slice(slice) => {
+                field_settings
+                    .field(&slice.name)
+                    .ok_or_else(|| anyhow!("field `{}` not in field settings", slice.name))?;
+                Ok(slice.bits.width())
+            }
             EncodedIn::Concat(parts) => {
                 let mut total: u32 = 0;
                 for part in parts {
