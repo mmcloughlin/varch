@@ -4,4 +4,4 @@
 
 set -euo pipefail
 
-cargo verus verify -p asm
+cargo verus verify -p asm -- --no-cheating
