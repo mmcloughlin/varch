@@ -41,8 +41,9 @@ pub enum SliceBits {
 }
 
 impl SliceBits {
-    /// Construct a range slice from `[hi:lo]` raw values, enforcing
-    /// the `hi >= lo` invariant. Collapses `hi == lo` to `Bit`.
+    /// Construct a slice from `[hi:lo]` raw values. Accepts
+    /// `hi >= lo`; `hi == lo` collapses to `Bit(hi)`, so a returned
+    /// `Range` always has `hi > lo`.
     pub fn range(hi: u8, lo: u8) -> Result<Self> {
         match hi.cmp(&lo) {
             std::cmp::Ordering::Less => bail!("slice range: hi {hi} < lo {lo}"),
