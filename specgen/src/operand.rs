@@ -1,6 +1,7 @@
 //! Operand classification for instruction encodings.
 
 use anyhow::{Result, bail};
+use heck::ToUpperCamelCase;
 use mra::spec::{Case, Explanation, ExplanationKind, FieldSettings, Notation, Placeholder};
 
 /// The kind of an instruction operand.
@@ -60,7 +61,7 @@ pub fn classify_operand(
             .cases
             .iter()
             .filter_map(|c| match c {
-                Case::Symbol(s) => Some(s.clone()),
+                Case::Symbol(s) => Some(sanitize_variant_ident(s)),
                 Case::Reserved => None,
             })
             .collect();
@@ -76,7 +77,7 @@ pub fn classify_operand(
     let class = match name.as_str() {
         "Xd" | "Xn" | "Xm" | "Wd" | "Wn" | "Wm" => RegisterClass::Gpr,
         "Xd|SP" | "Xn|SP" | "Xm|SP" => RegisterClass::GprSp,
-        "amount" => {
+        "amount" | "imm" => {
             let width = bit_field_width(&explanation.encodedin, field_settings)?;
             return Ok(Operand::Immediate(ImmediateOperand { width }));
         }
@@ -112,4 +113,26 @@ fn is_bare_identifier(s: &str) -> bool {
         return false;
     }
     chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// Normalise a raw valuetable symbol to an UpperCamelCase Rust
+/// identifier. Examples: `"LSL"` -> `"Lsl"`, `"LSL #12"` ->
+/// `"Lsl12"`.
+fn sanitize_variant_ident(symbol: &str) -> String {
+    symbol.to_upper_camel_case()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitize_variant_ident_examples() {
+        assert_eq!(sanitize_variant_ident("LSL"), "Lsl");
+        assert_eq!(sanitize_variant_ident("LSR"), "Lsr");
+        assert_eq!(sanitize_variant_ident("ASR"), "Asr");
+        assert_eq!(sanitize_variant_ident("ROR"), "Ror");
+        assert_eq!(sanitize_variant_ident("LSL #0"), "Lsl0");
+        assert_eq!(sanitize_variant_ident("LSL #12"), "Lsl12");
+    }
 }

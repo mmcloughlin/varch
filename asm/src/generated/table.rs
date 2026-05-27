@@ -5,6 +5,7 @@ macro_rules! for_each_inst {
             Add64AddsubShift (0xff200000u32, 0x8b000000u32);
             Adds64AddsubShift (0xff200000u32, 0xab000000u32);
             And32LogShift (0xff200000u32, 0x0a000000u32);
+            Add64AddsubImm (0xff800000u32, 0x91000000u32);
         }
     };
 }
