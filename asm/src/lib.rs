@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 mod generated;
+mod imm;
 
 pub use generated::{codec, encodings, operands, types};
 
