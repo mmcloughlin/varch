@@ -1,7 +1,7 @@
 //! Operand classification for instruction encodings.
 
 use anyhow::{Result, anyhow, bail};
-use heck::ToUpperCamelCase;
+use heck::{ToSnakeCase, ToUpperCamelCase};
 use mra::spec::{Case, Explanation, ExplanationKind, FieldSettings, Notation, Placeholder};
 
 /// The kind of an instruction operand.
@@ -10,6 +10,9 @@ pub enum Operand {
     Register(RegisterOperand),
     Enum(EnumOperand),
     Immediate(ImmediateOperand),
+    /// An immediate split across several encoding fields, carried as
+    /// a named struct.
+    SplitImmediate(SplitImmediate),
 }
 
 /// A register operand classified by its register file.
@@ -41,6 +44,20 @@ pub struct ImmediateOperand {
     pub width: u8,
 }
 
+/// A named struct type assembled from several encoding fields.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SplitImmediate {
+    pub name: String,
+    pub fields: Vec<SplitField>,
+}
+
+/// One field of a [`SplitImmediate`]: name and bit width.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SplitField {
+    pub name: String,
+    pub width: u8,
+}
+
 /// Classify the operand identified by `placeholder` and its paired
 /// `explanation`. The caller pairs the two by matching
 /// `placeholder.link == explanation.link`.
@@ -53,6 +70,16 @@ pub fn classify_operand(
     explanation: &Explanation,
     field_settings: &FieldSettings,
 ) -> Result<Operand> {
+    // Some placeholder links get curated handling that takes priority
+    // over the notation-based classification below.
+    if placeholder.link == "imm__bitmask" {
+        return classify_split_immediate(
+            "LogicalImmediate64",
+            &["N", "imms", "immr"],
+            field_settings,
+        );
+    }
+
     if let ExplanationKind::Definition(definition) = &explanation.kind {
         // Reserved cases mark bit patterns that decode to UNDEFINED;
         // they are not valid IR values and are dropped from the variant
@@ -88,6 +115,34 @@ pub fn classify_operand(
     };
     let index_bits = encoded_width(explanation, field_settings)?;
     Ok(Operand::Register(RegisterOperand { class, index_bits }))
+}
+
+/// Build a [`SplitImmediate`] from the named encoding fields it
+/// spans, taking each field's width from the regdiagram. Bails if a
+/// spanned field is absent or not variable.
+fn classify_split_immediate(
+    name: &str,
+    field_names: &[&str],
+    field_settings: &FieldSettings,
+) -> Result<Operand> {
+    let mut fields = Vec::with_capacity(field_names.len());
+    for &field_name in field_names {
+        let setting = field_settings.field(field_name).ok_or_else(|| {
+            anyhow!("split immediate `{name}`: encoding has no `{field_name}` field")
+        })?;
+        if setting.setting.pattern()?.concrete() {
+            bail!("split immediate `{name}`: expected field `{field_name}` to be variable");
+        }
+        let width = setting.setting.width().try_into()?;
+        fields.push(SplitField {
+            name: field_name.to_snake_case(),
+            width,
+        });
+    }
+    Ok(Operand::SplitImmediate(SplitImmediate {
+        name: name.to_string(),
+        fields,
+    }))
 }
 
 fn encoded_width(explanation: &Explanation, field_settings: &FieldSettings) -> Result<u8> {

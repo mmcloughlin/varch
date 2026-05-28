@@ -2,14 +2,15 @@
 
 use anyhow::{Context, Result, bail};
 use heck::ToUpperCamelCase;
-use isaspec::{Entry, EnumType, Field, FieldType, Module, Primitive, StructType, Type};
+use isaspec::{Entry, EnumType, Field, FieldType, Module, StructType, Type};
 use mra::spec::{
     Bit, BitSetting, Explanation, FieldSettings, InstClass, InstFormSect, Mask, Notation, Pattern,
     Placeholder, Setting, Spec,
 };
 
 use crate::operand::{
-    EnumOperand, ImmediateOperand, Operand, RegisterClass, RegisterOperand, classify_operand,
+    EnumOperand, ImmediateOperand, Operand, RegisterClass, RegisterOperand, SplitImmediate,
+    classify_operand,
 };
 
 /// Builds an [`isaspec::Module`] by composing entries from MRA data.
@@ -145,23 +146,26 @@ impl<'a> Generator<'a> {
         operand: Operand,
         inst_form_sect: &InstFormSect,
     ) -> Result<FieldType> {
-        match operand {
+        let ty = match operand {
             Operand::Register(RegisterOperand { class, index_bits }) => {
-                let ty = register_type(class, index_bits);
-                let name = ty.name().to_string();
-                self.insert_type(ty)?;
-                Ok(FieldType::Named(name))
+                register_type(class, index_bits)
             }
-            Operand::Enum(EnumOperand { variants }) => {
-                let ty = enum_type(inst_form_sect, variants);
-                let name = ty.name().to_string();
-                self.insert_type(ty)?;
-                Ok(FieldType::Named(name))
-            }
-            Operand::Immediate(ImmediateOperand { width }) => {
-                Ok(FieldType::Primitive(Primitive::Bits { width }))
-            }
-        }
+            Operand::Enum(EnumOperand { variants }) => enum_type(inst_form_sect, variants),
+            Operand::SplitImmediate(SplitImmediate { name, fields }) => Type::Struct(StructType {
+                name,
+                fields: fields
+                    .into_iter()
+                    .map(|field| Field {
+                        name: field.name,
+                        ty: FieldType::bits(field.width),
+                    })
+                    .collect(),
+            }),
+            Operand::Immediate(ImmediateOperand { width }) => return Ok(FieldType::bits(width)),
+        };
+        let name = ty.name().to_string();
+        self.insert_type(ty)?;
+        Ok(FieldType::Named(name))
     }
 
     fn insert_type(&mut self, ty: Type) -> Result<()> {
@@ -240,7 +244,7 @@ fn register_type(class: RegisterClass, index_bits: u8) -> Type {
         },
         fields: vec![Field {
             name: "index".to_string(),
-            ty: FieldType::Primitive(Primitive::Bits { width: index_bits }),
+            ty: FieldType::bits(index_bits),
         }],
     })
 }
