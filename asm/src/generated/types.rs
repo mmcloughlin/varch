@@ -42,6 +42,13 @@ pub enum AddAddsubImmOp {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LogicalImmediate64 {
+    pub n: u8,
+    pub imms: u8,
+    pub immr: u8,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Add64AddsubShift {
     pub xd: Gpr,
     pub xn: Gpr,
@@ -107,6 +114,22 @@ pub struct Add64AddsubImm {
 pub struct EncAdd64AddsubImm {
     pub sh: u8,
     pub imm12: u16,
+    pub rn: u8,
+    pub rd: u8,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct And64LogImm {
+    pub xd: GprSp,
+    pub xn: Gpr,
+    pub imm: LogicalImmediate64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EncAnd64LogImm {
+    pub n: u8,
+    pub immr: u8,
+    pub imms: u8,
     pub rn: u8,
     pub rd: u8,
 }

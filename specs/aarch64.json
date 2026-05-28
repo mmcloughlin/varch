@@ -61,6 +61,33 @@
         "Lsl0",
         "Lsl12"
       ]
+    },
+    {
+      "kind": "struct",
+      "name": "LogicalImmediate64",
+      "fields": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "bits",
+            "width": 1
+          }
+        },
+        {
+          "name": "imms",
+          "type": {
+            "kind": "bits",
+            "width": 6
+          }
+        },
+        {
+          "name": "immr",
+          "type": {
+            "kind": "bits",
+            "width": 6
+          }
+        }
+      ]
     }
   ],
   "entries": [
@@ -412,6 +439,77 @@
           {
             "name": "shift",
             "type": "AddAddsubImmOp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AND_64_log_imm",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "width": 1,
+            "name": "sf",
+            "value": "1"
+          },
+          {
+            "lsb": 29,
+            "width": 2,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 23,
+            "width": 6,
+            "value": "100100"
+          },
+          {
+            "lsb": 22,
+            "width": 1,
+            "name": "N",
+            "value": "x"
+          },
+          {
+            "lsb": 16,
+            "width": 6,
+            "name": "immr",
+            "value": "xxxxxx"
+          },
+          {
+            "lsb": 10,
+            "width": 6,
+            "name": "imms",
+            "value": "xxxxxx"
+          },
+          {
+            "lsb": 5,
+            "width": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "width": 5,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "And64LogImm",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "GprSp"
+          },
+          {
+            "name": "xn",
+            "type": "Gpr"
+          },
+          {
+            "name": "imm",
+            "type": "LogicalImmediate64"
           }
         ]
       }

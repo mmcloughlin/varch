@@ -258,6 +258,13 @@ pub enum FieldType {
     Primitive(Primitive),
 }
 
+impl FieldType {
+    /// An inline `bits(width)` primitive field.
+    pub fn bits(width: u8) -> Self {
+        Self::Primitive(Primitive::Bits { width })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Primitive {

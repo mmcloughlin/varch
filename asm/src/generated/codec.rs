@@ -4,6 +4,7 @@ use crate::encodings::add_64_addsub_imm::*;
 use crate::encodings::add_64_addsub_shift::*;
 use crate::encodings::adds_64_addsub_shift::*;
 use crate::encodings::and_32_log_shift::*;
+use crate::encodings::and_64_log_imm::*;
 use crate::types::*;
 
 impl Mapping for Add64AddsubShift {
@@ -121,5 +122,35 @@ impl Mapping for Add64AddsubImm {
             rd: (bits & 0x1f) as u8,
         };
         encdec_add_64_addsub_imm_back(e)
+    }
+}
+
+impl Mapping for And64LogImm {
+    type Enc = u32;
+
+    fn encode(&self) -> Option<u32> {
+        let e = encdec_and_64_log_imm_fwd(self.clone())?;
+        Some(
+            0x92000000u32
+                | ((e.n as u32) << 22)
+                | ((e.immr as u32) << 16)
+                | ((e.imms as u32) << 10)
+                | ((e.rn as u32) << 5)
+                | e.rd as u32,
+        )
+    }
+
+    fn decode(bits: u32) -> Option<Self> {
+        if (bits & 0xff800000) != 0x92000000 {
+            return None;
+        }
+        let e = EncAnd64LogImm {
+            n: ((bits >> 22) & 0x1) as u8,
+            immr: ((bits >> 16) & 0x3f) as u8,
+            imms: ((bits >> 10) & 0x3f) as u8,
+            rn: ((bits >> 5) & 0x1f) as u8,
+            rd: (bits & 0x1f) as u8,
+        };
+        encdec_and_64_log_imm_back(e)
     }
 }
