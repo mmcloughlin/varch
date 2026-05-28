@@ -8,6 +8,7 @@ rustc --version
 rustfmt --version
 cargo --version
 verus --version
+z3 --version
 verusfmt --version
 cargo deny --version
 llvm-mc --version
