@@ -21,6 +21,9 @@ paths:
 - **`bool` parameters become descriptive enums.**
   `print_page(Sides::Both, Output::BlackAndWhite)` reads at the
   call site; `print_page(true, false)` does not.
+- **Avoid bare tuples in data-carrying types.**
+  Prefer `struct Field { name: String, width: u8 }` to `(String, u8)`
+  for struct fields and public signatures.
 
 ## Errors
 
