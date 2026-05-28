@@ -34,7 +34,7 @@ def canonical_vstd_version() -> str:
 
 def resolved_vstd_version() -> str | None:
     output = subprocess.check_output(
-        ["cargo", "metadata", "--format-version", "1"], text=True
+        ["cargo", "metadata", "--format-version", "1", "--locked"], text=True
     )
     metadata = json.loads(output)
     for package in metadata["packages"]:
