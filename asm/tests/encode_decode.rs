@@ -1,6 +1,6 @@
 use asm::types::{
     Add64AddsubImm, Add64AddsubShift, AddAddsubImmOp, AddAddsubShiftOp, Adds64AddsubShift,
-    AddsAddsubShiftOp, And32LogShift, AndLogShiftOp, Gpr, GprSp,
+    AddsAddsubShiftOp, And32LogShift, And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate64,
 };
 use asm::{Inst, Mapping};
 
@@ -59,6 +59,19 @@ fn add_64_addsub_imm() {
         shift: AddAddsubImmOp::Lsl12,
     });
     let bits = 0x916af041u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn and_64_log_imm() {
+    // AND X1, X2, #0xff
+    let inst = Inst::And64LogImm(And64LogImm {
+        xd: GprSp { index: 1 },
+        xn: Gpr { index: 2 },
+        imm: LogicalImmediate64::from_u64(0xff).expect("valid logical immediate"),
+    });
+    let bits = 0x92401c41u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }

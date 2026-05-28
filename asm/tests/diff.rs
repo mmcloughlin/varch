@@ -2,47 +2,66 @@
 
 use asm::types::{
     Add64AddsubImm, Add64AddsubShift, AddAddsubImmOp, AddAddsubShiftOp, Adds64AddsubShift,
-    AddsAddsubShiftOp, And32LogShift, AndLogShiftOp, Gpr, GprSp,
+    AddsAddsubShiftOp, And32LogShift, And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate64,
 };
 use asm::{Inst, Mapping};
 use extasm::Assembler;
 use extasm::llvm::LlvmMc;
 
-const DIFF_CASES: &[Inst] = &[
-    Inst::Add64AddsubShift(Add64AddsubShift {
-        xd: Gpr { index: 1 },
-        xn: Gpr { index: 2 },
-        xm: Gpr { index: 31 },
-        shift: AddAddsubShiftOp::Lsr,
-        amount: 1,
-    }),
-    Inst::Adds64AddsubShift(Adds64AddsubShift {
-        xd: Gpr { index: 1 },
-        xn: Gpr { index: 2 },
-        xm: Gpr { index: 31 },
-        shift: AddsAddsubShiftOp::Lsr,
-        amount: 1,
-    }),
-    Inst::And32LogShift(And32LogShift {
-        wd: Gpr { index: 1 },
-        wn: Gpr { index: 2 },
-        wm: Gpr { index: 31 },
-        shift: AndLogShiftOp::Lsr,
-        amount: 1,
-    }),
-    Inst::Add64AddsubImm(Add64AddsubImm {
-        xd: GprSp { index: 1 },
-        xn: GprSp { index: 2 },
-        imm: 0xabc,
-        shift: AddAddsubImmOp::Lsl0,
-    }),
-    Inst::Add64AddsubImm(Add64AddsubImm {
-        xd: GprSp { index: 3 },
-        xn: GprSp { index: 31 },
-        imm: 0x123,
-        shift: AddAddsubImmOp::Lsl12,
-    }),
-];
+fn diff_cases() -> Vec<Inst> {
+    vec![
+        Inst::Add64AddsubShift(Add64AddsubShift {
+            xd: Gpr { index: 1 },
+            xn: Gpr { index: 2 },
+            xm: Gpr { index: 31 },
+            shift: AddAddsubShiftOp::Lsr,
+            amount: 1,
+        }),
+        Inst::Adds64AddsubShift(Adds64AddsubShift {
+            xd: Gpr { index: 1 },
+            xn: Gpr { index: 2 },
+            xm: Gpr { index: 31 },
+            shift: AddsAddsubShiftOp::Lsr,
+            amount: 1,
+        }),
+        Inst::And32LogShift(And32LogShift {
+            wd: Gpr { index: 1 },
+            wn: Gpr { index: 2 },
+            wm: Gpr { index: 31 },
+            shift: AndLogShiftOp::Lsr,
+            amount: 1,
+        }),
+        Inst::Add64AddsubImm(Add64AddsubImm {
+            xd: GprSp { index: 1 },
+            xn: GprSp { index: 2 },
+            imm: 0xabc,
+            shift: AddAddsubImmOp::Lsl0,
+        }),
+        Inst::Add64AddsubImm(Add64AddsubImm {
+            xd: GprSp { index: 3 },
+            xn: GprSp { index: 31 },
+            imm: 0x123,
+            shift: AddAddsubImmOp::Lsl12,
+        }),
+        Inst::And64LogImm(And64LogImm {
+            xd: GprSp { index: 31 },
+            xn: Gpr { index: 31 },
+            imm: LogicalImmediate64::from_u64(0xff).expect("valid logical immediate"),
+        }),
+        Inst::And64LogImm(And64LogImm {
+            xd: GprSp { index: 5 },
+            xn: Gpr { index: 6 },
+            imm: LogicalImmediate64::from_u64(0x0f0f_0f0f_0f0f_0f0f)
+                .expect("valid logical immediate"),
+        }),
+        Inst::And64LogImm(And64LogImm {
+            xd: GprSp { index: 1 },
+            xn: Gpr { index: 2 },
+            imm: LogicalImmediate64::from_u64(0xffff_ffff_ffff_fffe)
+                .expect("valid logical immediate"),
+        }),
+    ]
+}
 
 fn xreg(r: &Gpr) -> String {
     if r.index == 31 {
@@ -125,13 +144,21 @@ fn format(inst: &Inst) -> String {
                 i.imm,
             )
         }
+        Inst::And64LogImm(i) => {
+            format!(
+                "and {}, {}, #0x{:x}",
+                xsp(&i.xd),
+                xreg(&i.xn),
+                i.imm.value().expect("valid logical immediate"),
+            )
+        }
     }
 }
 
 #[test]
 fn diff_llvm() {
     let llvm = LlvmMc::new().unwrap();
-    for inst in DIFF_CASES {
+    for inst in &diff_cases() {
         let our_bits = inst.encode().unwrap();
         let text = format(inst);
         let llvm_bits = llvm.assemble(&text).unwrap();
