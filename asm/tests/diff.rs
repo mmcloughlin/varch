@@ -2,7 +2,8 @@
 
 use asm::types::{
     Add64AddsubImm, Add64AddsubShift, AddAddsubImmOp, AddAddsubShiftOp, Adds64AddsubShift,
-    AddsAddsubShiftOp, And32LogShift, And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate64,
+    AddsAddsubShiftOp, And32LogImm, And32LogShift, And64LogImm, AndLogShiftOp, Gpr, GprSp,
+    LogicalImmediate32, LogicalImmediate64,
 };
 use asm::{Inst, Mapping};
 use extasm::Assembler;
@@ -60,6 +61,21 @@ fn diff_cases() -> Vec<Inst> {
             imm: LogicalImmediate64::from_u64(0xffff_ffff_ffff_fffe)
                 .expect("valid logical immediate"),
         }),
+        Inst::And32LogImm(And32LogImm {
+            wd: GprSp { index: 31 },
+            wn: Gpr { index: 31 },
+            imm: LogicalImmediate32::from_u32(0xff).expect("valid logical immediate"),
+        }),
+        Inst::And32LogImm(And32LogImm {
+            wd: GprSp { index: 5 },
+            wn: Gpr { index: 6 },
+            imm: LogicalImmediate32::from_u32(0x0f0f_0f0f).expect("valid logical immediate"),
+        }),
+        Inst::And32LogImm(And32LogImm {
+            wd: GprSp { index: 1 },
+            wn: Gpr { index: 2 },
+            imm: LogicalImmediate32::from_u32(0xffff_fffe).expect("valid logical immediate"),
+        }),
     ]
 }
 
@@ -84,6 +100,14 @@ fn xsp(r: &GprSp) -> String {
         "sp".to_string()
     } else {
         format!("x{}", r.index)
+    }
+}
+
+fn wsp(r: &GprSp) -> String {
+    if r.index == 31 {
+        "wsp".to_string()
+    } else {
+        format!("w{}", r.index)
     }
 }
 
@@ -149,6 +173,14 @@ fn format(inst: &Inst) -> String {
                 "and {}, {}, #0x{:x}",
                 xsp(&i.xd),
                 xreg(&i.xn),
+                i.imm.value().expect("valid logical immediate"),
+            )
+        }
+        Inst::And32LogImm(i) => {
+            format!(
+                "and {}, {}, #0x{:x}",
+                wsp(&i.wd),
+                wreg(&i.wn),
                 i.imm.value().expect("valid logical immediate"),
             )
         }

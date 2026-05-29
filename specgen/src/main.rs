@@ -26,6 +26,7 @@ fn main() -> Result<()> {
     generator.add_encoding("AND_32_log_shift")?;
     generator.add_encoding("ADD_64_addsub_imm")?;
     generator.add_encoding("AND_64_log_imm")?;
+    generator.add_encoding("AND_32_log_imm")?;
     let module = generator.build();
 
     let json = serde_json::to_string_pretty(&module).context("serialize module")?;

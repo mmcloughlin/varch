@@ -73,11 +73,7 @@ pub fn classify_operand(
     // Some placeholder links get curated handling that takes priority
     // over the notation-based classification below.
     if placeholder.link == "imm__bitmask" {
-        return classify_split_immediate(
-            "LogicalImmediate64",
-            &["N", "imms", "immr"],
-            field_settings,
-        );
+        return classify_logical_immediate(field_settings);
     }
 
     if let ExplanationKind::Definition(definition) = &explanation.kind {
@@ -103,7 +99,7 @@ pub fn classify_operand(
     };
     let class = match name.as_str() {
         "Xd" | "Xn" | "Xm" | "Wd" | "Wn" | "Wm" => RegisterClass::Gpr,
-        "Xd|SP" | "Xn|SP" | "Xm|SP" => RegisterClass::GprSp,
+        "Xd|SP" | "Xn|SP" | "Xm|SP" | "Wd|WSP" => RegisterClass::GprSp,
         "amount" | "imm" => {
             let width = encoded_width(explanation, field_settings)?;
             return Ok(Operand::Immediate(ImmediateOperand { width }));
@@ -115,6 +111,20 @@ pub fn classify_operand(
     };
     let index_bits = encoded_width(explanation, field_settings)?;
     Ok(Operand::Register(RegisterOperand { class, index_bits }))
+}
+
+/// Classify the logical (bitmask) immediate. A variable `N` field
+/// selects the 64-bit form; a fixed `N`, the 32-bit form.
+fn classify_logical_immediate(field_settings: &FieldSettings) -> Result<Operand> {
+    let n_variable = match field_settings.field("N") {
+        Some(n) => !n.setting.pattern()?.concrete(),
+        None => false,
+    };
+    if n_variable {
+        classify_split_immediate("LogicalImmediate64", &["N", "imms", "immr"], field_settings)
+    } else {
+        classify_split_immediate("LogicalImmediate32", &["imms", "immr"], field_settings)
+    }
 }
 
 /// Build a [`SplitImmediate`] from the named encoding fields it

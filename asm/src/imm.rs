@@ -1,6 +1,6 @@
 //! Encoding and decoding of immediate operand values.
 
-use crate::types::LogicalImmediate64;
+use crate::types::{LogicalImmediate32, LogicalImmediate64};
 
 // Logical immediate encoding and decoding for AArch64.
 //
@@ -102,6 +102,32 @@ impl LogicalImmediate64 {
     }
 }
 
+impl LogicalImmediate32 {
+    pub fn from_u32(val: u32) -> Option<Self> {
+        // A 32-bit logical immediate encodes exactly as the 64-bit immediate
+        // formed by replicating the value into both halves, which always
+        // yields N=0.
+        let wide = ((val as u64) << 32) | val as u64;
+        let imm = LogicalImmediate64::from_u64(wide)?;
+        if imm.n != 0 {
+            return None;
+        }
+        Some(Self {
+            imms: imm.imms,
+            immr: imm.immr,
+        })
+    }
+
+    pub fn value(&self) -> Option<u32> {
+        let imm = LogicalImmediate64 {
+            n: 0,
+            imms: self.imms,
+            immr: self.immr,
+        };
+        Some((imm.value()? & 0xffff_ffff) as u32)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     // The crate is `no_std`; the test harness links `std`.
@@ -133,6 +159,17 @@ mod tests {
         unique_values.sort_unstable();
         unique_values.dedup();
         assert_eq!(values.len(), unique_values.len());
+    }
+
+    #[test]
+    fn logical_immediate_32_cases() {
+        // Spot-check the wrapper; the 64-bit kernel is exhaustively tested.
+        for value in [0xffu32, 0x0f0f_0f0f, 0xffff_fffe, 0x3, 0xf000_000f] {
+            let imm = LogicalImmediate32::from_u32(value).expect("valid encoding");
+            assert_eq!(imm.value(), Some(value));
+        }
+        assert_eq!(LogicalImmediate32::from_u32(0), None);
+        assert_eq!(LogicalImmediate32::from_u32(u32::MAX), None);
     }
 
     fn all_logical_immediate_values() -> Vec<u64> {

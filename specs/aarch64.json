@@ -88,6 +88,26 @@
           }
         }
       ]
+    },
+    {
+      "kind": "struct",
+      "name": "LogicalImmediate32",
+      "fields": [
+        {
+          "name": "imms",
+          "type": {
+            "kind": "bits",
+            "width": 6
+          }
+        },
+        {
+          "name": "immr",
+          "type": {
+            "kind": "bits",
+            "width": 6
+          }
+        }
+      ]
     }
   ],
   "entries": [
@@ -510,6 +530,77 @@
           {
             "name": "imm",
             "type": "LogicalImmediate64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AND_32_log_imm",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "width": 1,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "lsb": 29,
+            "width": 2,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 23,
+            "width": 6,
+            "value": "100100"
+          },
+          {
+            "lsb": 22,
+            "width": 1,
+            "name": "N",
+            "value": "0"
+          },
+          {
+            "lsb": 16,
+            "width": 6,
+            "name": "immr",
+            "value": "xxxxxx"
+          },
+          {
+            "lsb": 10,
+            "width": 6,
+            "name": "imms",
+            "value": "xxxxxx"
+          },
+          {
+            "lsb": 5,
+            "width": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "width": 5,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "And32LogImm",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "GprSp"
+          },
+          {
+            "name": "wn",
+            "type": "Gpr"
+          },
+          {
+            "name": "imm",
+            "type": "LogicalImmediate32"
           }
         ]
       }

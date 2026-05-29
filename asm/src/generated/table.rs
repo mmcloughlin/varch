@@ -7,6 +7,7 @@ macro_rules! for_each_inst {
             And32LogShift (0xff200000u32, 0x0a000000u32);
             Add64AddsubImm (0xff800000u32, 0x91000000u32);
             And64LogImm (0xff800000u32, 0x92000000u32);
+            And32LogImm (0xffc00000u32, 0x12000000u32);
         }
     };
 }

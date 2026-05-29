@@ -2,5 +2,6 @@
 pub mod add_64_addsub_imm;
 pub mod add_64_addsub_shift;
 pub mod adds_64_addsub_shift;
+pub mod and_32_log_imm;
 pub mod and_32_log_shift;
 pub mod and_64_log_imm;
