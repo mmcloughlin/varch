@@ -8,6 +8,7 @@ macro_rules! for_each_inst {
             Add64AddsubImm (0xff800000u32, 0x91000000u32);
             And64LogImm (0xff800000u32, 0x92000000u32);
             And32LogImm (0xffc00000u32, 0x12000000u32);
+            Add64AddsubExt (0xffe00000u32, 0x8b200000u32);
         }
     };
 }

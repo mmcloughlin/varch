@@ -55,6 +55,18 @@ pub struct LogicalImmediate32 {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AddAddsubExtOp {
+    Uxtb,
+    Uxth,
+    Uxtw,
+    Uxtx,
+    Sxtb,
+    Sxth,
+    Sxtw,
+    Sxtx,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Add64AddsubShift {
     pub xd: Gpr,
     pub xn: Gpr,
@@ -151,6 +163,24 @@ pub struct And32LogImm {
 pub struct EncAnd32LogImm {
     pub immr: u8,
     pub imms: u8,
+    pub rn: u8,
+    pub rd: u8,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Add64AddsubExt {
+    pub xd: GprSp,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: AddAddsubExtOp,
+    pub amount: u8,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EncAdd64AddsubExt {
+    pub rm: u8,
+    pub option: u8,
+    pub imm3: u8,
     pub rn: u8,
     pub rd: u8,
 }

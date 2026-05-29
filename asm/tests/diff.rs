@@ -1,9 +1,9 @@
 #![cfg(feature = "llvm")]
 
 use asm::types::{
-    Add64AddsubImm, Add64AddsubShift, AddAddsubImmOp, AddAddsubShiftOp, Adds64AddsubShift,
-    AddsAddsubShiftOp, And32LogImm, And32LogShift, And64LogImm, AndLogShiftOp, Gpr, GprSp,
-    LogicalImmediate32, LogicalImmediate64,
+    Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
+    AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
+    And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64,
 };
 use asm::{Inst, Mapping};
 use extasm::Assembler;
@@ -75,6 +75,41 @@ fn diff_cases() -> Vec<Inst> {
             wd: GprSp { index: 1 },
             wn: Gpr { index: 2 },
             imm: LogicalImmediate32::from_u32(0xffff_fffe).expect("valid logical immediate"),
+        }),
+        Inst::Add64AddsubExt(Add64AddsubExt {
+            xd: GprSp { index: 1 },
+            xn: GprSp { index: 2 },
+            m: Gpr { index: 3 },
+            extend: AddAddsubExtOp::Uxtw,
+            amount: 2,
+        }),
+        Inst::Add64AddsubExt(Add64AddsubExt {
+            xd: GprSp { index: 5 },
+            xn: GprSp { index: 6 },
+            m: Gpr { index: 7 },
+            extend: AddAddsubExtOp::Uxtx,
+            amount: 3,
+        }),
+        Inst::Add64AddsubExt(Add64AddsubExt {
+            xd: GprSp { index: 31 },
+            xn: GprSp { index: 2 },
+            m: Gpr { index: 3 },
+            extend: AddAddsubExtOp::Uxtb,
+            amount: 0,
+        }),
+        Inst::Add64AddsubExt(Add64AddsubExt {
+            xd: GprSp { index: 1 },
+            xn: GprSp { index: 31 },
+            m: Gpr { index: 31 },
+            extend: AddAddsubExtOp::Sxth,
+            amount: 4,
+        }),
+        Inst::Add64AddsubExt(Add64AddsubExt {
+            xd: GprSp { index: 1 },
+            xn: GprSp { index: 2 },
+            m: Gpr { index: 3 },
+            extend: AddAddsubExtOp::Sxtx,
+            amount: 1,
         }),
     ]
 }
@@ -182,6 +217,30 @@ fn format(inst: &Inst) -> String {
                 wsp(&i.wd),
                 wreg(&i.wn),
                 i.imm.value().expect("valid logical immediate"),
+            )
+        }
+        Inst::Add64AddsubExt(i) => {
+            let extend = match i.extend {
+                AddAddsubExtOp::Uxtb => "uxtb",
+                AddAddsubExtOp::Uxth => "uxth",
+                AddAddsubExtOp::Uxtw => "uxtw",
+                AddAddsubExtOp::Uxtx => "uxtx",
+                AddAddsubExtOp::Sxtb => "sxtb",
+                AddAddsubExtOp::Sxth => "sxth",
+                AddAddsubExtOp::Sxtw => "sxtw",
+                AddAddsubExtOp::Sxtx => "sxtx",
+            };
+            // Rm prints as X for the doubleword extends (UXTX, SXTX)
+            // and as W for all others.
+            let m = match i.extend {
+                AddAddsubExtOp::Uxtx | AddAddsubExtOp::Sxtx => xreg(&i.m),
+                _ => wreg(&i.m),
+            };
+            format!(
+                "add {}, {}, {m}, {extend} #{}",
+                xsp(&i.xd),
+                xsp(&i.xn),
+                i.amount
             )
         }
     }

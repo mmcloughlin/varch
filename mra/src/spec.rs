@@ -731,7 +731,7 @@ pub struct Definition {
 
 /// One alternative value the encoded field may take, in source
 /// order. Mirrors a row of the definition's value table in the XML.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Case {
     /// The bit pattern has no architecturally defined value; a
     /// decoder must treat it as unallocated. Labelled `RESERVED`
@@ -741,6 +741,10 @@ pub enum Case {
     /// arrangement specifier, immediate literal, or ASL-expression
     /// text, depending on the iclass.
     Symbol(String),
+    /// Several alternative spellings for one bit pattern, in source
+    /// order, lifted from a `|`-separated cell such as `LSL|UXTX`.
+    /// Higher layers choose which spelling to use.
+    Alternatives(Vec<String>),
 }
 
 impl TryFrom<&schema::Explanation> for Explanation {
@@ -838,12 +842,30 @@ impl TryFrom<&schema::Row> for Case {
         if text.is_empty() {
             bail!("valuetable symbol entry is empty");
         }
-        Ok(if text == "RESERVED" {
-            Case::Reserved
-        } else {
-            Case::Symbol(text.to_string())
-        })
+        symbol_case(text)
     }
+}
+
+/// Classify a value-table symbol cell. `RESERVED` marks an unallocated
+/// pattern; a `|`-separated cell lists alternative spellings, becoming
+/// `Symbol` for one and `Alternatives` for two or more.
+fn symbol_case(text: &str) -> Result<Case> {
+    if text == "RESERVED" {
+        return Ok(Case::Reserved);
+    }
+    let mut spellings = Vec::new();
+    for part in text.split('|') {
+        let part = part.trim();
+        if part.is_empty() {
+            bail!("value-table symbol has an empty alternative: {text:?}");
+        }
+        spellings.push(part.to_string());
+    }
+    Ok(if spellings.len() == 1 {
+        Case::Symbol(spellings[0].clone())
+    } else {
+        Case::Alternatives(spellings)
+    })
 }
 
 #[derive(Debug, Clone)]
@@ -1199,5 +1221,24 @@ impl From<&schema::Docvar> for DocVar {
             key: docvar.key.clone(),
             value: docvar.value.clone(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn symbol_case_splits_alternatives() {
+        assert_eq!(symbol_case("RESERVED").unwrap(), Case::Reserved);
+        assert_eq!(
+            symbol_case("UXTB").unwrap(),
+            Case::Symbol("UXTB".to_string())
+        );
+        assert_eq!(
+            symbol_case("LSL|UXTX").unwrap(),
+            Case::Alternatives(vec!["LSL".to_string(), "UXTX".to_string()])
+        );
+        assert!(symbol_case("LSL|").is_err());
     }
 }

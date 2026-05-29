@@ -1,7 +1,7 @@
 use asm::types::{
-    Add64AddsubImm, Add64AddsubShift, AddAddsubImmOp, AddAddsubShiftOp, Adds64AddsubShift,
-    AddsAddsubShiftOp, And32LogImm, And32LogShift, And64LogImm, AndLogShiftOp, Gpr, GprSp,
-    LogicalImmediate32, LogicalImmediate64,
+    Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
+    AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
+    And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64,
 };
 use asm::{Inst, Mapping};
 
@@ -86,6 +86,21 @@ fn and_32_log_imm() {
         imm: LogicalImmediate32::from_u32(0xff).expect("valid logical immediate"),
     });
     let bits = 0x12001c41u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn add_64_addsub_ext() {
+    // ADD X1, X2, W3, UXTW #2
+    let inst = Inst::Add64AddsubExt(Add64AddsubExt {
+        xd: GprSp { index: 1 },
+        xn: GprSp { index: 2 },
+        m: Gpr { index: 3 },
+        extend: AddAddsubExtOp::Uxtw,
+        amount: 2,
+    });
+    let bits = 0x8b234841u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
