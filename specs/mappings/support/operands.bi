@@ -39,3 +39,16 @@ mapping encdec_add_addsub_imm_shift (op: AddAddsubImmOp) <-> (sh: bits(1)) {
         AddAddsubImmOp::Lsl12 <-> 0b1,
     }
 }
+
+mapping encdec_add_addsub_ext_op (op: AddAddsubExtOp) <-> (option: bits(3)) {
+    match op <-> option {
+        AddAddsubExtOp::Uxtb <-> 0b000,
+        AddAddsubExtOp::Uxth <-> 0b001,
+        AddAddsubExtOp::Uxtw <-> 0b010,
+        AddAddsubExtOp::Uxtx <-> 0b011,
+        AddAddsubExtOp::Sxtb <-> 0b100,
+        AddAddsubExtOp::Sxth <-> 0b101,
+        AddAddsubExtOp::Sxtw <-> 0b110,
+        AddAddsubExtOp::Sxtx <-> 0b111,
+    }
+}

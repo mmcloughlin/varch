@@ -296,4 +296,81 @@ proof fn lemma_encdec_add_addsub_imm_shift_decode_encode_round_trip(sh: u8)
 {
 }
 
+pub open spec fn spec_encdec_add_addsub_ext_op_fwd(op: AddAddsubExtOp) -> Option<u8> {
+    match match op {
+        AddAddsubExtOp::Uxtb => Some(0b000),
+        AddAddsubExtOp::Uxth => Some(0b001),
+        AddAddsubExtOp::Uxtw => Some(0b010),
+        AddAddsubExtOp::Uxtx => Some(0b011),
+        AddAddsubExtOp::Sxtb => Some(0b100),
+        AddAddsubExtOp::Sxth => Some(0b101),
+        AddAddsubExtOp::Sxtw => Some(0b110),
+        AddAddsubExtOp::Sxtx => Some(0b111),
+        _ => None,
+    } {
+        Some(option) => { Some(option) },
+        _ => None,
+    }
+}
+
+pub exec fn encdec_add_addsub_ext_op_fwd(op: AddAddsubExtOp) -> Option<u8>
+    returns
+        spec_encdec_add_addsub_ext_op_fwd(op),
+{
+    let option = match op {
+        AddAddsubExtOp::Uxtb => Some(0b000),
+        AddAddsubExtOp::Uxth => Some(0b001),
+        AddAddsubExtOp::Uxtw => Some(0b010),
+        AddAddsubExtOp::Uxtx => Some(0b011),
+        AddAddsubExtOp::Sxtb => Some(0b100),
+        AddAddsubExtOp::Sxth => Some(0b101),
+        AddAddsubExtOp::Sxtw => Some(0b110),
+        AddAddsubExtOp::Sxtx => Some(0b111),
+        _ => None,
+    }?;
+    Some(option)
+}
+
+pub open spec fn spec_encdec_add_addsub_ext_op_back(option: u8) -> Option<AddAddsubExtOp> {
+    match match option {
+        0b000 => Some(AddAddsubExtOp::Uxtb),
+        0b001 => Some(AddAddsubExtOp::Uxth),
+        0b010 => Some(AddAddsubExtOp::Uxtw),
+        0b011 => Some(AddAddsubExtOp::Uxtx),
+        0b100 => Some(AddAddsubExtOp::Sxtb),
+        0b101 => Some(AddAddsubExtOp::Sxth),
+        0b110 => Some(AddAddsubExtOp::Sxtw),
+        0b111 => Some(AddAddsubExtOp::Sxtx),
+        _ => None,
+    } {
+        Some(op) => { Some(op) },
+        _ => None,
+    }
+}
+
+pub exec fn encdec_add_addsub_ext_op_back(option: u8) -> Option<AddAddsubExtOp>
+    returns
+        spec_encdec_add_addsub_ext_op_back(option),
+{
+    let op = match option {
+        0b000 => Some(AddAddsubExtOp::Uxtb),
+        0b001 => Some(AddAddsubExtOp::Uxth),
+        0b010 => Some(AddAddsubExtOp::Uxtw),
+        0b011 => Some(AddAddsubExtOp::Uxtx),
+        0b100 => Some(AddAddsubExtOp::Sxtb),
+        0b101 => Some(AddAddsubExtOp::Sxth),
+        0b110 => Some(AddAddsubExtOp::Sxtw),
+        0b111 => Some(AddAddsubExtOp::Sxtx),
+        _ => None,
+    }?;
+    Some(op)
+}
+
+proof fn lemma_encdec_add_addsub_ext_op_decode_encode_round_trip(option: u8)
+    ensures
+        spec_encdec_add_addsub_ext_op_back(option) matches Some(op)
+            ==> spec_encdec_add_addsub_ext_op_fwd(op) == Some(option),
+{
+}
+
 } // verus!

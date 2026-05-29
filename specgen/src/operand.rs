@@ -119,6 +119,8 @@ fn classify_enum(placeholder: &Placeholder, explanation: &Explanation) -> Result
         .iter()
         .filter_map(|c| match c {
             Case::Symbol(s) => Some(sanitize_variant_ident(s)),
+            // Heuristic: take the last of the alternative spellings.
+            Case::Alternatives(spellings) => spellings.last().map(|s| sanitize_variant_ident(s)),
             Case::Reserved => None,
         })
         .collect();
