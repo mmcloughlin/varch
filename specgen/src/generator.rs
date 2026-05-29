@@ -106,6 +106,7 @@ impl<'a> Generator<'a> {
             .asmtemplate
             .placeholders()
             .map(|p| self.compose_field(p, inst_form_sect, explanations, field_settings))
+            .filter_map(Result::transpose)
             .collect::<Result<_>>()?;
         Ok(StructType {
             name: ir_type_name(encoding),
@@ -119,7 +120,7 @@ impl<'a> Generator<'a> {
         inst_form_sect: &InstFormSect,
         explanations: &[&Explanation],
         field_settings: &FieldSettings,
-    ) -> Result<Field> {
+    ) -> Result<Option<Field>> {
         let Notation::Variable(variable) = &placeholder.notation else {
             bail!("unexpected placeholder: {}", placeholder.notation);
         };
@@ -134,11 +135,13 @@ impl<'a> Generator<'a> {
             );
         }
         let operand = classify_operand(placeholder, explanation, field_settings)?;
-        let ty = self.type_for_operand(operand, inst_form_sect)?;
-        Ok(Field {
-            name: field_name(variable),
-            ty,
-        })
+        match operand {
+            Operand::WidthSelector => Ok(None),
+            operand => Ok(Some(Field {
+                name: field_name(variable),
+                ty: self.type_for_operand(operand, inst_form_sect)?,
+            })),
+        }
     }
 
     fn type_for_operand(
@@ -162,6 +165,9 @@ impl<'a> Generator<'a> {
                     .collect(),
             }),
             Operand::Immediate(ImmediateOperand { width }) => return Ok(FieldType::bits(width)),
+            Operand::WidthSelector => {
+                bail!("width selector has no IR type; should be filtered before type_for_operand")
+            }
         };
         let name = ty.name().to_string();
         self.insert_type(ty)?;

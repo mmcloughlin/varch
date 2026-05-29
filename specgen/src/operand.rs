@@ -13,6 +13,8 @@ pub enum Operand {
     /// An immediate split across several encoding fields, carried as
     /// a named struct.
     SplitImmediate(SplitImmediate),
+    /// A width specifier: the `<R>` of a `<R><m>` register pair.
+    WidthSelector,
 }
 
 /// A register operand classified by its register file.
@@ -76,41 +78,51 @@ pub fn classify_operand(
         return classify_logical_immediate(field_settings);
     }
 
-    if let ExplanationKind::Definition(definition) = &explanation.kind {
-        // Reserved cases mark bit patterns that decode to UNDEFINED;
-        // they are not valid IR values and are dropped from the variant
-        // list.
-        let variants = definition
-            .cases
-            .iter()
-            .filter_map(|c| match c {
-                Case::Symbol(s) => Some(sanitize_variant_ident(s)),
-                Case::Reserved => None,
-            })
-            .collect();
-        return Ok(Operand::Enum(EnumOperand { variants }));
-    }
-
     let Notation::Variable(name) = &placeholder.notation else {
         bail!(
             "unrecognised asmtemplate placeholder: {}",
             placeholder.notation
         );
     };
-    let class = match name.as_str() {
-        "Xd" | "Xn" | "Xm" | "Wd" | "Wn" | "Wm" => RegisterClass::Gpr,
-        "Xd|SP" | "Xn|SP" | "Xm|SP" | "Wd|WSP" => RegisterClass::GprSp,
-        "amount" | "imm" => {
-            let width = encoded_width(explanation, field_settings)?;
-            return Ok(Operand::Immediate(ImmediateOperand { width }));
-        }
-        _ => bail!(
+    match name.as_str() {
+        // `<R>` is the width specifier of a `<R><m>` register pair.
+        "R" => Ok(Operand::WidthSelector),
+        "Xd" | "Xn" | "Xm" | "Wd" | "Wn" | "Wm" | "m" => Ok(Operand::Register(RegisterOperand {
+            class: RegisterClass::Gpr,
+            index_bits: encoded_width(explanation, field_settings)?,
+        })),
+        "Xd|SP" | "Xn|SP" | "Xm|SP" | "Wd|WSP" => Ok(Operand::Register(RegisterOperand {
+            class: RegisterClass::GprSp,
+            index_bits: encoded_width(explanation, field_settings)?,
+        })),
+        "amount" | "imm" => Ok(Operand::Immediate(ImmediateOperand {
+            width: encoded_width(explanation, field_settings)?,
+        })),
+        // Enumerable fields (shift, extend, ...) carry a value-table
+        // definition rather than a known register or immediate name.
+        _ => classify_enum(placeholder, explanation),
+    }
+}
+
+/// Classify an enumerable field from its value-table definition.
+fn classify_enum(placeholder: &Placeholder, explanation: &Explanation) -> Result<Operand> {
+    let ExplanationKind::Definition(definition) = &explanation.kind else {
+        bail!(
             "unrecognised asmtemplate placeholder: {}",
             placeholder.notation
-        ),
+        );
     };
-    let index_bits = encoded_width(explanation, field_settings)?;
-    Ok(Operand::Register(RegisterOperand { class, index_bits }))
+    // Reserved cases mark bit patterns that decode to UNDEFINED; they
+    // are not valid IR values and are dropped from the variant list.
+    let variants = definition
+        .cases
+        .iter()
+        .filter_map(|c| match c {
+            Case::Symbol(s) => Some(sanitize_variant_ident(s)),
+            Case::Reserved => None,
+        })
+        .collect();
+    Ok(Operand::Enum(EnumOperand { variants }))
 }
 
 /// Classify the logical (bitmask) immediate. A variable `N` field
