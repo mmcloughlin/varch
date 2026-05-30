@@ -4,6 +4,7 @@ members = [
     "aarchmrs",
     "asm",
     "asmgen",
+    "bidir",
     "bidsl",
     "extasm",
     "isaspec",
@@ -33,10 +34,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 syn = "2"
 thiserror = "2"
+vstd = "0.0.0-2026-05-24-0157"
 
 aarchmrs = { path = "aarchmrs" }
 asm = { path = "asm" }
 asmgen = { path = "asmgen" }
+bidir = { path = "bidir" }
 bidsl = { path = "bidsl" }
 extasm = { path = "extasm" }
 isaspec = { path = "isaspec" }
