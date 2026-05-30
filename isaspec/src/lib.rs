@@ -1,11 +1,12 @@
 //! Typed representation of the `isaspec` format.
 
+use std::fmt::{self, Write};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// Handle to an isaspec source tree on disk.
 #[derive(Debug, Clone)]
@@ -176,24 +177,25 @@ impl Encoding {
     pub fn fixed(&self) -> Result<Fixed> {
         let mut fixed = Fixed::default();
         for seg in &self.segments {
-            for (i, c) in seg.value.chars().rev().enumerate() {
+            for (i, bit) in seg.value.bits().iter().rev().enumerate() {
                 let shift = usize::from(seg.lsb) + i;
-                let bit = u32::try_from(shift)
+                let pos = u32::try_from(shift)
                     .ok()
                     .and_then(|s| 1u32.checked_shl(s))
                     .with_context(|| {
                         format!(
                             "segment lsb={} width={} overflows u32 encoding",
-                            seg.lsb, seg.width,
+                            seg.lsb,
+                            seg.value.width(),
                         )
                     })?;
-                match c {
-                    '1' => {
-                        fixed.mask |= bit;
-                        fixed.value |= bit;
+                match bit {
+                    Bit::One => {
+                        fixed.mask |= pos;
+                        fixed.value |= pos;
                     }
-                    '0' => fixed.mask |= bit,
-                    _ => {}
+                    Bit::Zero => fixed.mask |= pos,
+                    Bit::Any => {}
                 }
             }
         }
@@ -218,26 +220,138 @@ pub struct Fixed {
     pub value: u32,
 }
 
+/// A single bit of a [`BitPattern`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Bit {
+    /// Pinned to `0`.
+    Zero,
+    /// Pinned to `1`.
+    One,
+    /// Unconstrained.
+    Any,
+}
+
+impl Bit {
+    fn to_char(self) -> char {
+        match self {
+            Bit::Zero => '0',
+            Bit::One => '1',
+            Bit::Any => 'x',
+        }
+    }
+}
+
+impl TryFrom<char> for Bit {
+    type Error = anyhow::Error;
+
+    fn try_from(c: char) -> Result<Self> {
+        Ok(match c {
+            '0' => Bit::Zero,
+            '1' => Bit::One,
+            'x' => Bit::Any,
+            _ => bail!("invalid bit-pattern character: {c:?}"),
+        })
+    }
+}
+
+/// An MSB-first `{0, 1, x}` bit pattern, at most 32 bits wide.
+///
+/// `0`/`1` pin a bit, `x` leaves it unconstrained; it serializes as
+/// the bare string form (e.g. `"100x"`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BitPattern {
+    bits: Vec<Bit>,
+}
+
+impl BitPattern {
+    /// Build a pattern from its bits, most-significant first.
+    ///
+    /// Errors if wider than 32 bits, the width of an instruction
+    /// word.
+    pub fn from_bits(bits: Vec<Bit>) -> Result<Self> {
+        if bits.len() > 32 {
+            bail!("bit pattern wider than 32 bits: {}", bits.len());
+        }
+        Ok(Self { bits })
+    }
+
+    /// The bits, most-significant first.
+    pub fn bits(&self) -> &[Bit] {
+        &self.bits
+    }
+
+    /// Number of bits.
+    pub fn width(&self) -> u8 {
+        u8::try_from(self.bits.len()).expect("from_bits caps width at 32 bits")
+    }
+
+    /// True iff any bit is unconstrained.
+    pub fn is_variable(&self) -> bool {
+        self.bits.contains(&Bit::Any)
+    }
+
+    /// Mask of pinned bits, LSB-aligned: `1` where `0`/`1`, `0`
+    /// where `x`.
+    pub fn mask(&self) -> u32 {
+        self.bits
+            .iter()
+            .fold(0, |mask, b| (mask << 1) | u32::from(*b != Bit::Any))
+    }
+
+    /// Pinned values, LSB-aligned: the `1` bits only.
+    pub fn value(&self) -> u32 {
+        self.bits
+            .iter()
+            .fold(0, |value, b| (value << 1) | u32::from(*b == Bit::One))
+    }
+}
+
+impl fmt::Display for BitPattern {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for b in &self.bits {
+            f.write_char(b.to_char())?;
+        }
+        Ok(())
+    }
+}
+
+impl FromStr for BitPattern {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        Self::from_bits(s.chars().map(Bit::try_from).collect::<Result<_>>()?)
+    }
+}
+
+impl Serialize for BitPattern {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for BitPattern {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        s.parse().map_err(serde::de::Error::custom)
+    }
+}
+
 /// A contiguous slice of an instruction encoding.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Segment {
     /// LSB-based position of the slice's least-significant bit.
     pub lsb: u8,
-    /// Number of bits in the slice.
-    pub width: u8,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// MSB-first bit string of length `width` with characters in
-    /// `{'0', '1', 'x'}`. `0` and `1` pin the bit to a concrete
-    /// value; `x` leaves it unconstrained.
-    pub value: String,
+    /// MSB-first bit pattern. Its width is the slice width.
+    pub value: BitPattern,
 }
 
 impl Segment {
     /// True iff the segment has any unconstrained bit.
     pub fn is_variable(&self) -> bool {
-        self.value.chars().any(|c| c == 'x')
+        self.value.is_variable()
     }
 }
 

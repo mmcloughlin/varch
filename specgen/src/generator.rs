@@ -2,7 +2,7 @@
 
 use anyhow::{Context, Result, bail};
 use heck::ToUpperCamelCase;
-use isaspec::{Entry, EnumType, Field, FieldType, Module, StructType, Type};
+use isaspec::{BitPattern, Entry, EnumType, Field, FieldType, Module, StructType, Type};
 use mra::spec::{
     Bit, BitSetting, Explanation, FieldSettings, InstClass, InstFormSect, Mask, Notation, Pattern,
     Placeholder, Setting, Spec,
@@ -197,15 +197,29 @@ fn compose_encoding(field_settings: &FieldSettings) -> Result<isaspec::Encoding>
                     fs.field.name.as_deref().unwrap_or("<unnamed>")
                 )
             })?;
+            let value = bit_pattern(&mask)?;
             Ok(isaspec::Segment {
                 lsb: fs.field.shift().context("field position")?.try_into()?,
-                width: mask.bits.len().try_into()?,
                 name: fs.field.name.clone(),
-                value: mask.to_string(),
+                value,
             })
         })
         .collect::<Result<_>>()?;
     Ok(isaspec::Encoding { segments })
+}
+
+/// Convert an MRA bit [`Mask`] into an isaspec [`BitPattern`].
+fn bit_pattern(mask: &Mask) -> Result<BitPattern> {
+    BitPattern::from_bits(
+        mask.bits
+            .iter()
+            .map(|bit| match bit {
+                Bit::Zero => isaspec::Bit::Zero,
+                Bit::One => isaspec::Bit::One,
+                Bit::Any => isaspec::Bit::Any,
+            })
+            .collect(),
+    )
 }
 
 /// Project a [`Setting`] to a [`Mask`].
