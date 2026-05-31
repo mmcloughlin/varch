@@ -4,8 +4,6 @@
 BIASM_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 # Working directory structure.
-[[ -d "${BIASM_WORK_DIR}" ]]
-
 BIASM_DATA_DIR="${BIASM_WORK_DIR}/data"
 BIASM_CACHE_DIR="${BIASM_WORK_DIR}/cache"
 
@@ -24,3 +22,8 @@ BIASM_AARCHMRS_DATA_PATH="${BIASM_DATA_DIR}/${BIASM_AARCHMRS_DATA_NAME}"
 
 # Generated ISA specifications.
 BIASM_AARCH64_SPEC_PATH="${BIASM_REPO_ROOT}/specs/aarch64.json"
+
+# Exported configuration.
+export BIASM_ISA_DATA_PATH
+export BIASM_AARCHMRS_DATA_PATH
+export BIASM_AARCH64_SPEC_PATH

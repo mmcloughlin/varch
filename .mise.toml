@@ -1,3 +1,6 @@
+[env]
+_.source = "build/lib/config.sh"
+
 [tools]
 actionlint = "1.7.12"
 python = "3.13.13"

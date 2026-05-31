@@ -28,7 +28,8 @@ Shell-driven build pipeline.
   `./build/step/NN-name.sh` works standalone for development.
   Steps don't share shell state.
 - **Library files live in `build/lib/`.**
-  `config.sh` declares variables; `lib.sh` defines helpers.
+  `config.sh` declares and exports configuration variables;
+  `lib.sh` defines helpers.
   Steps source the file they need explicitly.
 - **Configuration comes from the environment.**
   `BIASM_WORK_DIR` and any future build config is read from env.
