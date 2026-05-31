@@ -21,10 +21,7 @@ pub(crate) fn bit_pattern(mask: &Mask) -> Result<BitPattern> {
 /// An MRA [`Field`] as a decode-tree [`Discriminator`].
 pub(crate) fn discriminator(field: &Field) -> Result<Discriminator> {
     Ok(Discriminator {
-        name: field
-            .name
-            .clone()
-            .context("decode field has no name")?,
+        name: field.name.clone().context("decode field has no name")?,
         lsb: field.shift()?.try_into()?,
         width: field.width.try_into()?,
     })

@@ -3,9 +3,7 @@
 use anyhow::{Context, Result, bail};
 use heck::ToUpperCamelCase;
 use isaspec::{Entry, EnumType, Field, FieldType, Module, StructType, Type};
-use mra::spec::{
-    Explanation, FieldSettings, InstClass, InstFormSect, Notation, Placeholder, Spec,
-};
+use mra::spec::{Explanation, FieldSettings, InstClass, InstFormSect, Notation, Placeholder, Spec};
 
 use crate::convert::encoding;
 use crate::decode_tree::build_decode_tree;
