@@ -6,11 +6,19 @@ use vstd::prelude::*;
 
 verus! {
 
+/// Marks the canonical values of a type. Canonical values are the preferred
+/// representatives of classes of values. By default, all values are canonical.
+pub trait Canonical: Sized {
+    open spec fn is_canonical(self) -> bool {
+        true
+    }
+}
+
 /// A specification-level bidirectional mapping between a value of
 /// `Self` and its encoded form `Self::Enc`.
 pub trait SpecMapping: Sized {
     /// The encoded form.
-    type Enc;
+    type Enc: Canonical;
 
     spec fn spec_encode(self) -> Option<Self::Enc>;
 
@@ -31,12 +39,27 @@ pub trait Mapping: SpecMapping {
     ;
 }
 
-/// The Enc-side round-trip law: encoding a decoded value recovers the
-/// encoding it came from.
+/// The round-trip laws relating encoding and decoding.
 pub trait RoundTrip: SpecMapping {
-    proof fn lemma_round_trip(enc: Self::Enc)
+    /// Encoding a value then decoding the result returns the original,
+    /// wherever encoding succeeds.
+    proof fn round_trip(self)
         ensures
-            Self::spec_decode(enc) matches Some(v) ==> v.spec_encode() == Some(enc),
+            self.spec_encode() matches Some(enc) ==> Self::spec_decode(enc) == Some(self),
+    ;
+
+    /// Encode lands on a canonical encoding.
+    proof fn encode_canonical(self)
+        ensures
+            self.spec_encode() matches Some(enc) ==> enc.is_canonical(),
+    ;
+
+    /// A canonical encoding is recovered by decoding it and encoding the
+    /// result back.
+    proof fn canonical_round_trip(enc: Self::Enc)
+        ensures
+            enc.is_canonical() ==> (Self::spec_decode(enc) matches Some(v) ==> v.spec_encode()
+                == Some(enc)),
     ;
 }
 

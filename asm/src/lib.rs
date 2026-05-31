@@ -6,7 +6,7 @@
 mod generated;
 mod imm;
 
-pub use bidir::{Mapping, RoundTrip, SpecMapping};
+pub use bidir::{Canonical, Mapping, RoundTrip, SpecMapping};
 pub use generated::{encodings, operands, types};
 
 use generated::table::for_each_inst;
@@ -41,8 +41,17 @@ macro_rules! impl_codec {
                     }
                 }
 
+                impl Canonical for paste!(crate::types::[< Enc $ir >]) {
+                }
+
                 impl RoundTrip for types::$ir {
-                    proof fn lemma_round_trip(enc: Self::Enc) {
+                    proof fn round_trip(self) {
+                    }
+
+                    proof fn encode_canonical(self) {
+                    }
+
+                    proof fn canonical_round_trip(enc: Self::Enc) {
                     }
                 }
             )+
