@@ -6,47 +6,111 @@
 mod generated;
 mod imm;
 
-pub use generated::{codec, encodings, operands, types};
+pub use bidir::{Mapping, RoundTrip, SpecMapping};
+pub use generated::{encodings, operands, types};
 
 use generated::table::for_each_inst;
+use paste::paste;
+use vstd::prelude::*;
 
-/// A bidirectional mapping between a value of `Self` and its
-/// encoded form `Self::Enc`.
-pub trait Mapping: Sized {
-    type Enc;
-    fn encode(&self) -> Option<Self::Enc>;
-    fn decode(enc: Self::Enc) -> Option<Self>;
+/// Implement the mapping traits for each encoding in terms of the
+/// bidsl-generated mappings.
+macro_rules! impl_codec {
+    ( $( $ir:ident $stem:ident ; )+ ) => {
+        verus! {
+            $(
+                impl SpecMapping for types::$ir {
+                    type Enc = paste!(crate::types::[< Enc $ir >]);
+
+                    open spec fn spec_encode(self) -> Option<Self::Enc> {
+                        paste!(crate::encodings::$stem::[< spec_encdec_ $stem _fwd >])(self)
+                    }
+
+                    open spec fn spec_decode(enc: Self::Enc) -> Option<Self> {
+                        paste!(crate::encodings::$stem::[< spec_encdec_ $stem _back >])(enc)
+                    }
+                }
+
+                impl Mapping for types::$ir {
+                    fn encode(self) -> Option<Self::Enc> {
+                        paste!(crate::encodings::$stem::[< encdec_ $stem _fwd >])(self)
+                    }
+
+                    fn decode(enc: Self::Enc) -> Option<Self> {
+                        paste!(crate::encodings::$stem::[< encdec_ $stem _back >])(enc)
+                    }
+                }
+
+                impl RoundTrip for types::$ir {
+                    proof fn lemma_round_trip(enc: Self::Enc) {
+                    }
+                }
+            )+
+        }
+    };
+}
+
+/// Build the `Fields` sum over the encodings and dispatch `pack`/`unpack`
+/// to the matching encoding struct.
+macro_rules! impl_fields {
+    ( $( $ir:ident $stem:ident ; )+ ) => {
+        pub(crate) enum Fields {
+            $( $ir(<types::$ir as SpecMapping>::Enc), )+
+        }
+
+        impl Fields {
+            pub(crate) fn unpack(bits: u32) -> Option<Self> {
+                $(
+                    if let Some(e) = <<types::$ir as SpecMapping>::Enc>::unpack(bits) {
+                        return Some(Self::$ir(e));
+                    }
+                )+
+                None
+            }
+
+            pub(crate) fn pack(&self) -> u32 {
+                match self {
+                    $( Self::$ir(e) => e.pack(), )+
+                }
+            }
+        }
+    };
 }
 
 macro_rules! impl_inst {
-    ( $( $name:ident ($mask:literal, $value:literal) ; )+ ) => {
+    ( $( $name:ident $stem:ident ; )+ ) => {
         /// An assembled AArch64 instruction in its IR form.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Inst {
             $( $name(types::$name), )+
         }
 
-        impl Mapping for Inst {
-            type Enc = u32;
-
-            fn encode(&self) -> Option<u32> {
+        impl Inst {
+            /// Encode this instruction to its 32-bit word.
+            pub fn encode(self) -> Option<u32> {
                 match self {
-                    $( Self::$name(x) => x.encode(), )+
+                    $(
+                        Self::$name(x) => Some(
+                            Fields::$name(<types::$name as Mapping>::encode(x)?).pack(),
+                        ),
+                    )+
                 }
             }
 
-            fn decode(bits: u32) -> Option<Self> {
-                $(
-                    if (bits & $mask) == $value {
-                        return Some(Self::$name(
-                            <types::$name as Mapping>::decode(bits)?,
-                        ));
-                    }
-                )+
-                None
+            /// Decode a 32-bit word into an instruction.
+            pub fn decode(bits: u32) -> Option<Self> {
+                match Fields::unpack(bits)? {
+                    $(
+                        Fields::$name(e) => Some(Self::$name(
+                            <types::$name as Mapping>::decode(e)?,
+                        )),
+                    )+
+                }
             }
         }
     };
 }
 
+for_each_inst!(impl_fields);
+for_each_inst!(impl_codec);
 for_each_inst!(impl_inst);

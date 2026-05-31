@@ -20,7 +20,7 @@ pub trait SpecMapping: Sized {
 /// An executable bidirectional mapping, proved to agree with its
 /// specification.
 pub trait Mapping: SpecMapping {
-    fn encode(&self) -> Option<Self::Enc>
+    fn encode(self) -> Option<Self::Enc>
         returns
             self.spec_encode(),
     ;

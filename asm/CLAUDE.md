@@ -4,9 +4,8 @@ Bidirectional assembler/disassembler for AArch64.
 
 ## Layout
 
-- `src/lib.rs` - handwritten core: the `Mapping` trait and the
-  `Inst` enum built from the asmgen-emitted `for_each_inst!`
-  macro.
+- `src/lib.rs` - handwritten core: the `Inst` enum and its
+  `encode`/`decode`, built on the bidir mapping traits.
 - `src/imm.rs` - handwritten logical-immediate decode/encode
   algorithm.
 - `src/generated.rs` - declares the asmgen-emitted submodules

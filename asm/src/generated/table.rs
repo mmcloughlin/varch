@@ -2,13 +2,13 @@
 macro_rules! for_each_inst {
     ($mac:ident) => {
         $mac! {
-            Add64AddsubShift (0xff200000u32, 0x8b000000u32);
-            Adds64AddsubShift (0xff200000u32, 0xab000000u32);
-            And32LogShift (0xff200000u32, 0x0a000000u32);
-            Add64AddsubImm (0xff800000u32, 0x91000000u32);
-            And64LogImm (0xff800000u32, 0x92000000u32);
-            And32LogImm (0xffc00000u32, 0x12000000u32);
-            Add64AddsubExt (0xffe00000u32, 0x8b200000u32);
+            Add64AddsubShift add_64_addsub_shift;
+            Adds64AddsubShift adds_64_addsub_shift;
+            And32LogShift and_32_log_shift;
+            Add64AddsubImm add_64_addsub_imm;
+            And64LogImm and_64_log_imm;
+            And32LogImm and_32_log_imm;
+            Add64AddsubExt add_64_addsub_ext;
         }
     };
 }
