@@ -4,5 +4,6 @@
 
 set -euo pipefail
 
+build/lint/verusfmtall --check
 cargo fmt --check
-shfmt --diff .
+shfmt --indent 4 --diff .
