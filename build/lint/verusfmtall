@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+# Run verusfmt over every Verus-source file, forwarding arguments.
+
+set -euo pipefail
+
+# The ^ anchor matches top-level verus! blocks, not string-literal mentions.
+grep --recursive --files-with-matches --null \
+    --include='*.rs' --exclude-dir=target -- '^verus! {' . |
+    xargs -0 verusfmt "$@"
