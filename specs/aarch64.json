@@ -131,59 +131,49 @@
         "segments": [
           {
             "lsb": 31,
-            "width": 1,
             "name": "sf",
             "value": "1"
           },
           {
             "lsb": 30,
-            "width": 1,
             "name": "op",
             "value": "0"
           },
           {
             "lsb": 29,
-            "width": 1,
             "name": "S",
             "value": "0"
           },
           {
             "lsb": 24,
-            "width": 5,
             "value": "01011"
           },
           {
             "lsb": 22,
-            "width": 2,
             "name": "shift",
             "value": "xx"
           },
           {
             "lsb": 21,
-            "width": 1,
             "value": "0"
           },
           {
             "lsb": 16,
-            "width": 5,
             "name": "Rm",
             "value": "xxxxx"
           },
           {
             "lsb": 10,
-            "width": 6,
             "name": "imm6",
             "value": "xxxxxx"
           },
           {
             "lsb": 5,
-            "width": 5,
             "name": "Rn",
             "value": "xxxxx"
           },
           {
             "lsb": 0,
-            "width": 5,
             "name": "Rd",
             "value": "xxxxx"
           }
@@ -224,59 +214,49 @@
         "segments": [
           {
             "lsb": 31,
-            "width": 1,
             "name": "sf",
             "value": "1"
           },
           {
             "lsb": 30,
-            "width": 1,
             "name": "op",
             "value": "0"
           },
           {
             "lsb": 29,
-            "width": 1,
             "name": "S",
             "value": "1"
           },
           {
             "lsb": 24,
-            "width": 5,
             "value": "01011"
           },
           {
             "lsb": 22,
-            "width": 2,
             "name": "shift",
             "value": "xx"
           },
           {
             "lsb": 21,
-            "width": 1,
             "value": "0"
           },
           {
             "lsb": 16,
-            "width": 5,
             "name": "Rm",
             "value": "xxxxx"
           },
           {
             "lsb": 10,
-            "width": 6,
             "name": "imm6",
             "value": "xxxxxx"
           },
           {
             "lsb": 5,
-            "width": 5,
             "name": "Rn",
             "value": "xxxxx"
           },
           {
             "lsb": 0,
-            "width": 5,
             "name": "Rd",
             "value": "xxxxx"
           }
@@ -317,54 +297,45 @@
         "segments": [
           {
             "lsb": 31,
-            "width": 1,
             "name": "sf",
             "value": "0"
           },
           {
             "lsb": 29,
-            "width": 2,
             "name": "opc",
             "value": "00"
           },
           {
             "lsb": 24,
-            "width": 5,
             "value": "01010"
           },
           {
             "lsb": 22,
-            "width": 2,
             "name": "shift",
             "value": "xx"
           },
           {
             "lsb": 21,
-            "width": 1,
             "name": "N",
             "value": "0"
           },
           {
             "lsb": 16,
-            "width": 5,
             "name": "Rm",
             "value": "xxxxx"
           },
           {
             "lsb": 10,
-            "width": 6,
             "name": "imm6",
             "value": "xxxxxx"
           },
           {
             "lsb": 5,
-            "width": 5,
             "name": "Rn",
             "value": "xxxxx"
           },
           {
             "lsb": 0,
-            "width": 5,
             "name": "Rd",
             "value": "xxxxx"
           }
@@ -405,48 +376,40 @@
         "segments": [
           {
             "lsb": 31,
-            "width": 1,
             "name": "sf",
             "value": "1"
           },
           {
             "lsb": 30,
-            "width": 1,
             "name": "op",
             "value": "0"
           },
           {
             "lsb": 29,
-            "width": 1,
             "name": "S",
             "value": "0"
           },
           {
             "lsb": 23,
-            "width": 6,
             "value": "100010"
           },
           {
             "lsb": 22,
-            "width": 1,
             "name": "sh",
             "value": "x"
           },
           {
             "lsb": 10,
-            "width": 12,
             "name": "imm12",
             "value": "xxxxxxxxxxxx"
           },
           {
             "lsb": 5,
-            "width": 5,
             "name": "Rn",
             "value": "xxxxx"
           },
           {
             "lsb": 0,
-            "width": 5,
             "name": "Rd",
             "value": "xxxxx"
           }
@@ -483,48 +446,40 @@
         "segments": [
           {
             "lsb": 31,
-            "width": 1,
             "name": "sf",
             "value": "1"
           },
           {
             "lsb": 29,
-            "width": 2,
             "name": "opc",
             "value": "00"
           },
           {
             "lsb": 23,
-            "width": 6,
             "value": "100100"
           },
           {
             "lsb": 22,
-            "width": 1,
             "name": "N",
             "value": "x"
           },
           {
             "lsb": 16,
-            "width": 6,
             "name": "immr",
             "value": "xxxxxx"
           },
           {
             "lsb": 10,
-            "width": 6,
             "name": "imms",
             "value": "xxxxxx"
           },
           {
             "lsb": 5,
-            "width": 5,
             "name": "Rn",
             "value": "xxxxx"
           },
           {
             "lsb": 0,
-            "width": 5,
             "name": "Rd",
             "value": "xxxxx"
           }
@@ -554,48 +509,40 @@
         "segments": [
           {
             "lsb": 31,
-            "width": 1,
             "name": "sf",
             "value": "0"
           },
           {
             "lsb": 29,
-            "width": 2,
             "name": "opc",
             "value": "00"
           },
           {
             "lsb": 23,
-            "width": 6,
             "value": "100100"
           },
           {
             "lsb": 22,
-            "width": 1,
             "name": "N",
             "value": "0"
           },
           {
             "lsb": 16,
-            "width": 6,
             "name": "immr",
             "value": "xxxxxx"
           },
           {
             "lsb": 10,
-            "width": 6,
             "name": "imms",
             "value": "xxxxxx"
           },
           {
             "lsb": 5,
-            "width": 5,
             "name": "Rn",
             "value": "xxxxx"
           },
           {
             "lsb": 0,
-            "width": 5,
             "name": "Rd",
             "value": "xxxxx"
           }
@@ -625,65 +572,54 @@
         "segments": [
           {
             "lsb": 31,
-            "width": 1,
             "name": "sf",
             "value": "1"
           },
           {
             "lsb": 30,
-            "width": 1,
             "name": "op",
             "value": "0"
           },
           {
             "lsb": 29,
-            "width": 1,
             "name": "S",
             "value": "0"
           },
           {
             "lsb": 24,
-            "width": 5,
             "value": "01011"
           },
           {
             "lsb": 22,
-            "width": 2,
             "name": "opt",
             "value": "00"
           },
           {
             "lsb": 21,
-            "width": 1,
             "value": "1"
           },
           {
             "lsb": 16,
-            "width": 5,
             "name": "Rm",
             "value": "xxxxx"
           },
           {
             "lsb": 13,
-            "width": 3,
             "name": "option",
             "value": "xxx"
           },
           {
             "lsb": 10,
-            "width": 3,
             "name": "imm3",
             "value": "xxx"
           },
           {
             "lsb": 5,
-            "width": 5,
             "name": "Rn",
             "value": "xxxxx"
           },
           {
             "lsb": 0,
-            "width": 5,
             "name": "Rd",
             "value": "xxxxx"
           }
@@ -718,5 +654,309 @@
         ]
       }
     }
-  ]
+  ],
+  "decode_tree": {
+    "root": {
+      "kind": "branch",
+      "fields": [
+        {
+          "name": "op0",
+          "lsb": 31,
+          "width": 1
+        },
+        {
+          "name": "op1",
+          "lsb": 25,
+          "width": 4
+        }
+      ],
+      "edges": [
+        {
+          "patterns": [
+            "x",
+            "100x"
+          ],
+          "child": {
+            "kind": "branch",
+            "fields": [
+              {
+                "name": "op0",
+                "lsb": 29,
+                "width": 2
+              },
+              {
+                "name": "op1",
+                "lsb": 22,
+                "width": 4
+              }
+            ],
+            "edges": [
+              {
+                "patterns": [
+                  "xx",
+                  "010x"
+                ],
+                "child": {
+                  "kind": "branch",
+                  "fields": [
+                    {
+                      "name": "sf",
+                      "lsb": 31,
+                      "width": 1
+                    },
+                    {
+                      "name": "op",
+                      "lsb": 30,
+                      "width": 1
+                    },
+                    {
+                      "name": "S",
+                      "lsb": 29,
+                      "width": 1
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "patterns": [
+                        "1",
+                        "0",
+                        "0"
+                      ],
+                      "child": {
+                        "kind": "leaf",
+                        "entry": "ADD_64_addsub_imm"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "patterns": [
+                  "xx",
+                  "100x"
+                ],
+                "child": {
+                  "kind": "branch",
+                  "fields": [
+                    {
+                      "name": "sf",
+                      "lsb": 31,
+                      "width": 1
+                    },
+                    {
+                      "name": "opc",
+                      "lsb": 29,
+                      "width": 2
+                    },
+                    {
+                      "name": "N",
+                      "lsb": 22,
+                      "width": 1
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "patterns": [
+                        "0",
+                        "00",
+                        "0"
+                      ],
+                      "child": {
+                        "kind": "leaf",
+                        "entry": "AND_32_log_imm"
+                      }
+                    },
+                    {
+                      "patterns": [
+                        "1",
+                        "00",
+                        "x"
+                      ],
+                      "child": {
+                        "kind": "leaf",
+                        "entry": "AND_64_log_imm"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "patterns": [
+            "x",
+            "x101"
+          ],
+          "child": {
+            "kind": "branch",
+            "fields": [
+              {
+                "name": "op0",
+                "lsb": 30,
+                "width": 1
+              },
+              {
+                "name": "op1",
+                "lsb": 28,
+                "width": 1
+              },
+              {
+                "name": "op2",
+                "lsb": 21,
+                "width": 4
+              },
+              {
+                "name": "op3",
+                "lsb": 10,
+                "width": 6
+              }
+            ],
+            "edges": [
+              {
+                "patterns": [
+                  "x",
+                  "0",
+                  "0xxx",
+                  "xxxxxx"
+                ],
+                "child": {
+                  "kind": "branch",
+                  "fields": [
+                    {
+                      "name": "sf",
+                      "lsb": 31,
+                      "width": 1
+                    },
+                    {
+                      "name": "opc",
+                      "lsb": 29,
+                      "width": 2
+                    },
+                    {
+                      "name": "N",
+                      "lsb": 21,
+                      "width": 1
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "patterns": [
+                        "0",
+                        "00",
+                        "0"
+                      ],
+                      "child": {
+                        "kind": "leaf",
+                        "entry": "AND_32_log_shift"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "patterns": [
+                  "x",
+                  "0",
+                  "1xx0",
+                  "xxxxxx"
+                ],
+                "child": {
+                  "kind": "branch",
+                  "fields": [
+                    {
+                      "name": "sf",
+                      "lsb": 31,
+                      "width": 1
+                    },
+                    {
+                      "name": "op",
+                      "lsb": 30,
+                      "width": 1
+                    },
+                    {
+                      "name": "S",
+                      "lsb": 29,
+                      "width": 1
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "patterns": [
+                        "1",
+                        "0",
+                        "0"
+                      ],
+                      "child": {
+                        "kind": "leaf",
+                        "entry": "ADD_64_addsub_shift"
+                      }
+                    },
+                    {
+                      "patterns": [
+                        "1",
+                        "0",
+                        "1"
+                      ],
+                      "child": {
+                        "kind": "leaf",
+                        "entry": "ADDS_64_addsub_shift"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "patterns": [
+                  "x",
+                  "0",
+                  "1xx1",
+                  "xxxxxx"
+                ],
+                "child": {
+                  "kind": "branch",
+                  "fields": [
+                    {
+                      "name": "sf",
+                      "lsb": 31,
+                      "width": 1
+                    },
+                    {
+                      "name": "op",
+                      "lsb": 30,
+                      "width": 1
+                    },
+                    {
+                      "name": "S",
+                      "lsb": 29,
+                      "width": 1
+                    },
+                    {
+                      "name": "opt",
+                      "lsb": 22,
+                      "width": 2
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "patterns": [
+                        "1",
+                        "0",
+                        "0",
+                        "00"
+                      ],
+                      "child": {
+                        "kind": "leaf",
+                        "entry": "ADD_64_addsub_ext"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
 }

@@ -3,11 +3,10 @@
 use anyhow::{Context, Result, bail};
 use heck::ToUpperCamelCase;
 use isaspec::{Entry, EnumType, Field, FieldType, Module, StructType, Type};
-use mra::spec::{
-    Bit, BitSetting, Explanation, FieldSettings, InstClass, InstFormSect, Mask, Notation, Pattern,
-    Placeholder, Setting, Spec,
-};
+use mra::spec::{Explanation, FieldSettings, InstClass, InstFormSect, Notation, Placeholder, Spec};
 
+use crate::convert::encoding;
+use crate::decode_tree::build_decode_tree;
 use crate::operand::{
     EnumOperand, ImmediateOperand, Operand, RegisterClass, RegisterOperand, SplitImmediate,
     classify_operand,
@@ -48,7 +47,7 @@ impl<'a> Generator<'a> {
                 target.encoding.name, target.inst_class.id
             )
         })?;
-        let encoding_layout = compose_encoding(&field_settings)?;
+        let encoding_layout = encoding(&field_settings)?;
         let explanations = target
             .inst_form_sect
             .explanations_for(&target.encoding.name);
@@ -67,11 +66,14 @@ impl<'a> Generator<'a> {
     }
 
     /// Consume the generator and return the assembled module.
-    pub fn build(self) -> Module {
-        Module {
+    pub fn build(self) -> Result<Module> {
+        let encoding_names: Vec<&str> = self.entries.iter().map(|e| e.name.as_str()).collect();
+        let decode_tree = build_decode_tree(self.spec, &encoding_names)?;
+        Ok(Module {
             types: self.types,
             entries: self.entries,
-        }
+            decode_tree,
+        })
     }
 
     fn find_encoding(&self, name: &str) -> Result<EncodingRef<'a>> {
@@ -183,62 +185,6 @@ impl<'a> Generator<'a> {
         }
         self.types.push(ty);
         Ok(())
-    }
-}
-
-fn compose_encoding(field_settings: &FieldSettings) -> Result<isaspec::Encoding> {
-    let segments = field_settings
-        .fields
-        .iter()
-        .map(|fs| {
-            let mask = setting_mask(&fs.setting).with_context(|| {
-                format!(
-                    "field `{}`",
-                    fs.field.name.as_deref().unwrap_or("<unnamed>")
-                )
-            })?;
-            Ok(isaspec::Segment {
-                lsb: fs.field.shift().context("field position")?.try_into()?,
-                width: mask.bits.len().try_into()?,
-                name: fs.field.name.clone(),
-                value: mask.to_string(),
-            })
-        })
-        .collect::<Result<_>>()?;
-    Ok(isaspec::Encoding { segments })
-}
-
-/// Project a [`Setting`] to a [`Mask`].
-///
-/// Bails on bit settings the layout does not yet model: should-be
-/// bits, negated cell-level constraints, per-bit Z/N markers, and
-/// unrefined placeholders that survived the merge (which typically
-/// indicates a missing encoding overlay).
-fn setting_mask(setting: &Setting) -> Result<Mask> {
-    match setting {
-        Setting::Bits { bits } => {
-            let bits: Vec<Bit> = bits
-                .iter()
-                .map(|b| match b {
-                    BitSetting::Zero => Ok(Bit::Zero),
-                    BitSetting::One => Ok(Bit::One),
-                    BitSetting::Empty => Ok(Bit::Any),
-                    BitSetting::Placeholder => bail!("unrefined placeholder bit"),
-                    BitSetting::ShouldBeZero | BitSetting::ShouldBeOne => {
-                        bail!("should-be bits not yet supported")
-                    }
-                    BitSetting::NotZero | BitSetting::NotOne => {
-                        bail!("negated bits not yet supported")
-                    }
-                })
-                .collect::<Result<_>>()?;
-            Ok(Mask { bits })
-        }
-        Setting::Variable { width, pattern } => match pattern {
-            Pattern::Mask(m) => Ok(m.clone()),
-            Pattern::Not(_) => bail!("!= constraints not yet supported"),
-            Pattern::Any => Ok(Mask::any(*width)),
-        },
     }
 }
 

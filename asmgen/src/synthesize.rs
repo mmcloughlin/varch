@@ -69,7 +69,7 @@ fn encoding_struct(entry: &isaspec::Entry) -> DeclStruct {
             let name = segment.name.as_ref()?;
             Some(Field {
                 name: name.to_snake_case(),
-                ty: Type::Bits(segment.width),
+                ty: Type::Bits(segment.value.width()),
             })
         })
         .collect();

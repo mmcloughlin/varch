@@ -128,11 +128,12 @@ fn pack_unpack_impl(out: &mut String, entry: &Entry) -> Result<()> {
             .as_deref()
             .expect("variable_named_segments yields named segments")
             .to_snake_case();
-        let intty = bits_rust_type(seg.width)?;
-        let mask: u32 = if seg.width >= 32 {
+        let width = seg.value.width();
+        let intty = bits_rust_type(width)?;
+        let mask: u32 = if width >= 32 {
             u32::MAX
         } else {
-            (1u32 << seg.width) - 1
+            (1u32 << width) - 1
         };
         if seg.lsb == 0 {
             writeln!(out, "            {field}: (bits & 0x{mask:x}) as {intty},")?;
