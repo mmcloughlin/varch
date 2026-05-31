@@ -15,7 +15,9 @@ workspace = true
 llvm = ["extasm/llvm"]
 
 [dependencies]
-vstd = "0.0.0-2026-05-24-0157"
+bidir = { workspace = true }
+paste = { workspace = true }
+vstd = { workspace = true }
 
 [dev-dependencies]
 extasm = { workspace = true }

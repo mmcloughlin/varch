@@ -58,8 +58,8 @@ fn write(path: &Path, contents: &str) -> Result<()> {
     fs::write(path, contents).with_context(|| format!("writing {}", path.display()))
 }
 
-/// Define the dispatch table over every entry, keyed by mask
-/// and value of the entry's fixed bits.
+/// Define the per-entry table, carrying the IR type and its snake-case
+/// identifier. The codec and instruction macros derive the rest.
 pub fn table(module: &Module) -> Result<String> {
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
@@ -68,12 +68,7 @@ pub fn table(module: &Module) -> Result<String> {
     writeln!(out, "    ($mac:ident) => {{")?;
     writeln!(out, "        $mac! {{")?;
     for entry in &module.entries {
-        let fixed = entry.encoding.fixed()?;
-        writeln!(
-            out,
-            "            {} (0x{:08x}u32, 0x{:08x}u32);",
-            entry.ir.name, fixed.mask, fixed.value,
-        )?;
+        writeln!(out, "            {} {};", entry.ir.name, entry_ident(entry),)?;
     }
     writeln!(out, "        }}")?;
     writeln!(out, "    }};")?;
@@ -88,65 +83,37 @@ pub fn encodings(module: &Module) -> Result<String> {
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
     for entry in &module.entries {
-        writeln!(out, "pub mod {};", encoding_module_name(entry))?;
+        writeln!(out, "pub mod {};", entry_ident(entry))?;
     }
     Ok(out)
 }
 
-/// Implement `Mapping` for each entry, bridging the IR type to
-/// its packed `u32` encoding through the bidsl-emitted mappings.
+/// Emit the per-encoding `pack`/`unpack` between `u32` and the encoding
+/// structs. The mapping traits and the `Fields` dispatch are generated
+/// from the table in the hand-written core.
 pub fn codec(module: &Module) -> Result<String> {
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
-    writeln!(out, "use crate::Mapping;")?;
-    let mut module_paths: Vec<String> = module.entries.iter().map(encoding_module_name).collect();
-    module_paths.sort();
-    for path in &module_paths {
-        writeln!(out, "use crate::encodings::{path}::*;")?;
-    }
     writeln!(out, "use crate::types::*;")?;
     for entry in &module.entries {
         writeln!(out)?;
-        codec_impl(&mut out, entry)?;
+        pack_unpack_impl(&mut out, entry)?;
     }
     Ok(out)
 }
 
-fn codec_impl(out: &mut String, entry: &Entry) -> Result<()> {
+/// Pack and unpack one encoding struct to and from its `u32` bit pattern.
+fn pack_unpack_impl(out: &mut String, entry: &Entry) -> Result<()> {
     let ir = &entry.ir.name;
-    let snake = encoding_module_name(entry);
     let fixed = entry.encoding.fixed()?;
     let variables: Vec<&Segment> = entry.encoding.variable_named_segments().collect();
 
-    writeln!(out, "impl Mapping for {ir} {{")?;
-    writeln!(out, "    type Enc = u32;")?;
-    writeln!(out)?;
-    writeln!(out, "    fn encode(&self) -> Option<u32> {{")?;
-    writeln!(out, "        let e = encdec_{snake}_fwd(self.clone())?;")?;
-    writeln!(out, "        Some(")?;
-    write!(out, "            0x{:08x}u32", fixed.value)?;
-    for seg in &variables {
-        let field = seg
-            .name
-            .as_deref()
-            .expect("variable_named_segments yields named segments")
-            .to_snake_case();
-        if seg.lsb == 0 {
-            write!(out, "\n                | e.{field} as u32")?;
-        } else {
-            write!(
-                out,
-                "\n                | ((e.{field} as u32) << {})",
-                seg.lsb
-            )?;
-        }
-    }
-    writeln!(out, ",")?;
-    writeln!(out, "        )")?;
-    writeln!(out, "    }}")?;
-    writeln!(out)?;
-    writeln!(out, "    fn decode(bits: u32) -> Option<Self> {{")?;
+    writeln!(out, "impl Enc{ir} {{")?;
+    writeln!(
+        out,
+        "    pub(crate) fn unpack(bits: u32) -> Option<Self> {{"
+    )?;
     writeln!(
         out,
         "        if (bits & 0x{:08x}) != 0x{:08x} {{",
@@ -154,7 +121,7 @@ fn codec_impl(out: &mut String, entry: &Entry) -> Result<()> {
     )?;
     writeln!(out, "            return None;")?;
     writeln!(out, "        }}")?;
-    writeln!(out, "        let e = Enc{ir} {{")?;
+    writeln!(out, "        Some(Self {{")?;
     for seg in &variables {
         let field = seg
             .name
@@ -177,15 +144,35 @@ fn codec_impl(out: &mut String, entry: &Entry) -> Result<()> {
             )?;
         }
     }
-    writeln!(out, "        }};")?;
-    writeln!(out, "        encdec_{snake}_back(e)")?;
+    writeln!(out, "        }})")?;
+    writeln!(out, "    }}")?;
+    writeln!(out)?;
+    writeln!(out, "    pub(crate) fn pack(&self) -> u32 {{")?;
+    write!(out, "        0x{:08x}u32", fixed.value)?;
+    for seg in &variables {
+        let field = seg
+            .name
+            .as_deref()
+            .expect("variable_named_segments yields named segments")
+            .to_snake_case();
+        if seg.lsb == 0 {
+            write!(out, "\n            | self.{field} as u32")?;
+        } else {
+            write!(
+                out,
+                "\n            | ((self.{field} as u32) << {})",
+                seg.lsb
+            )?;
+        }
+    }
+    writeln!(out)?;
     writeln!(out, "    }}")?;
     writeln!(out, "}}")?;
     Ok(())
 }
 
-/// Module-path name for an entry's encoding submodule.
-pub fn encoding_module_name(entry: &Entry) -> String {
+/// The entry's snake-case identifier.
+pub fn entry_ident(entry: &Entry) -> String {
     entry.name.to_snake_case()
 }
 

@@ -10,7 +10,7 @@
     reason = "bidsl emits patterns and signatures that trigger these lints"
 )]
 
-pub mod codec;
+pub(crate) mod codec;
 pub mod encodings;
 pub mod operands;
 pub(super) mod table;

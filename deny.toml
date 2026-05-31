@@ -1,6 +1,11 @@
 [graph]
 all-features = true
 
+[advisories]
+ignore = [
+    { id = "RUSTSEC-2024-0436", reason = "paste is unmaintained but stable and feature-complete" },
+]
+
 [licenses]
 allow = [
     "Apache-2.0",

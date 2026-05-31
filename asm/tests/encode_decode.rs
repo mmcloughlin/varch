@@ -1,9 +1,9 @@
+use asm::Inst;
 use asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
     And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64,
 };
-use asm::{Inst, Mapping};
 
 #[test]
 fn add_64_addsub_shift() {
@@ -16,7 +16,7 @@ fn add_64_addsub_shift() {
         amount: 1,
     });
     let bits = 0x8b430441u32;
-    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(inst.clone().encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -31,7 +31,7 @@ fn adds_64_addsub_shift() {
         amount: 1,
     });
     let bits = 0xab430441u32;
-    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(inst.clone().encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -46,7 +46,7 @@ fn and_32_log_shift() {
         amount: 1,
     });
     let bits = 0x0a430441u32;
-    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(inst.clone().encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -60,7 +60,7 @@ fn add_64_addsub_imm() {
         shift: AddAddsubImmOp::Lsl12,
     });
     let bits = 0x916af041u32;
-    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(inst.clone().encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -73,7 +73,7 @@ fn and_64_log_imm() {
         imm: LogicalImmediate64::from_u64(0xff).expect("valid logical immediate"),
     });
     let bits = 0x92401c41u32;
-    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(inst.clone().encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -86,7 +86,7 @@ fn and_32_log_imm() {
         imm: LogicalImmediate32::from_u32(0xff).expect("valid logical immediate"),
     });
     let bits = 0x12001c41u32;
-    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(inst.clone().encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -101,7 +101,7 @@ fn add_64_addsub_ext() {
         amount: 2,
     });
     let bits = 0x8b234841u32;
-    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(inst.clone().encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 

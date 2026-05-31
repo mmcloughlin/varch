@@ -1,11 +1,11 @@
 #![cfg(feature = "llvm")]
 
+use asm::Inst;
 use asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
     And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64,
 };
-use asm::{Inst, Mapping};
 use extasm::Assembler;
 use extasm::llvm::LlvmMc;
 
@@ -250,7 +250,7 @@ fn format(inst: &Inst) -> String {
 fn diff_llvm() {
     let llvm = LlvmMc::new().unwrap();
     for inst in &diff_cases() {
-        let our_bits = inst.encode().unwrap();
+        let our_bits = inst.clone().encode().unwrap();
         let text = format(inst);
         let llvm_bits = llvm.assemble(&text).unwrap();
         assert_eq!(our_bits, llvm_bits, "us and llvm-mc disagree for {text}");
