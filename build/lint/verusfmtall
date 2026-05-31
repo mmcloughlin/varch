@@ -6,5 +6,5 @@ set -euo pipefail
 
 # The ^ anchor matches top-level verus! blocks, not string-literal mentions.
 grep --recursive --files-with-matches --null \
-    --include='*.rs' --exclude-dir=target -- '^verus! {' . |
+    --include='*.rs' --exclude-dir=target --exclude-dir=.git -- '^verus! {' . |
     xargs -0 verusfmt "$@"
