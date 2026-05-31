@@ -111,12 +111,14 @@ fn collect_bi(dir: &Path, role: MappingRole) -> Result<Vec<MappingFile>> {
     Ok(files)
 }
 
-/// An ISA defined by its named types and per-encoding entries.
+/// An ISA defined by its named types, per-encoding entries, and the
+/// decode tree that dispatches a word to an entry.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Module {
     pub types: Vec<Type>,
     pub entries: Vec<Entry>,
+    pub decode_tree: DecodeTree,
 }
 
 /// A named IR type.
@@ -275,6 +277,11 @@ impl BitPattern {
         Ok(Self { bits })
     }
 
+    /// A pattern of `width` unconstrained bits.
+    pub fn any(width: u8) -> Result<Self> {
+        Self::from_bits(vec![Bit::Any; usize::from(width)])
+    }
+
     /// The bits, most-significant first.
     pub fn bits(&self) -> &[Bit] {
         &self.bits
@@ -383,4 +390,65 @@ impl FieldType {
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Primitive {
     Bits { width: u8 },
+}
+
+/// A guarded partition tree mapping an instruction word to its entry.
+///
+/// Branch nodes route on bit-slices; leaves name an [`Entry`]. The
+/// tree is pruned to the supported encodings.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DecodeTree {
+    pub root: DecodeNode,
+}
+
+/// A decode-tree node: a branch, an entry leaf, or unallocated.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+pub enum DecodeNode {
+    Branch(Branch),
+    Leaf(Leaf),
+    /// An architecturally unallocated region: the input is UNDEF.
+    Unallocated,
+}
+
+/// Routes by matching shared discriminators against per-edge patterns.
+///
+/// Edges are pairwise disjoint and need not be exhaustive; unmatched
+/// input is unsupported.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Branch {
+    /// The discriminators tested, shared by every edge.
+    pub fields: Vec<Discriminator>,
+    pub edges: Vec<Edge>,
+}
+
+/// One disjoint route out of a [`Branch`]: a per-discriminator guard
+/// and the child it selects.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Edge {
+    /// One pattern per [`Branch`] discriminator, in order.
+    pub patterns: Vec<BitPattern>,
+    pub child: Box<DecodeNode>,
+}
+
+/// A named bit-field a branch routes on, positioned by its
+/// least-significant bit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Discriminator {
+    /// The field tested, e.g. `op0` or `sf`.
+    pub name: String,
+    pub lsb: u8,
+    pub width: u8,
+}
+
+/// A terminal node: the input decodes to this [`Entry`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Leaf {
+    /// The matched entry's name.
+    pub entry: String,
 }

@@ -81,7 +81,7 @@ impl TryFrom<&schema::Decode> for Decode {
 
 #[derive(Debug, Clone)]
 pub struct Match {
-    pub field: String,
+    pub field: Field,
     pub pattern: Pattern,
 }
 
@@ -92,13 +92,9 @@ impl TryFrom<&schema::BitField> for Match {
         if bit_field.c.len() != 1 {
             bail!("expected decode field to have one value");
         }
-        let pattern = (&bit_field.c[0]).try_into()?;
         Ok(Self {
-            field: bit_field
-                .name
-                .clone()
-                .context("match bit field should have a name")?,
-            pattern,
+            field: bit_field.try_into()?,
+            pattern: (&bit_field.c[0]).try_into()?,
         })
     }
 }
@@ -396,9 +392,10 @@ impl TryFrom<&schema::Instructiontable> for InstTable {
         for tr in &table.tbody.tr {
             let mut tds = tr.td.iter();
 
-            // First cells should correspond to fields.
-            let mut matches = Vec::new();
-            for field in &decode_fields {
+            // First cells correspond to the decode fields, in order;
+            // each carries that field's pattern for this case.
+            let mut patterns = Vec::new();
+            for _ in &decode_fields {
                 let td = tds.next().context("expected field pattern")?;
                 if td.class.as_deref() != Some("bitfield") {
                     bail!("expected bitfield cell");
@@ -407,10 +404,7 @@ impl TryFrom<&schema::Instructiontable> for InstTable {
                     Some(s) => s.parse()?,
                     None => Pattern::Any,
                 };
-                matches.push(Match {
-                    field: field.clone(),
-                    pattern,
-                });
+                patterns.push(pattern);
             }
 
             // Next cell should be the instruction form, unless this class is undefined.
@@ -440,7 +434,7 @@ impl TryFrom<&schema::Instructiontable> for InstTable {
             let encname = tr.encname.clone().context("expected encname")?;
             let case = InstTableCase {
                 encname,
-                decode: Decode { matches },
+                patterns,
                 form,
             };
             cases.push(case);
@@ -457,7 +451,8 @@ impl TryFrom<&schema::Instructiontable> for InstTable {
 #[derive(Debug, Clone)]
 pub struct InstTableCase {
     pub encname: String,
-    pub decode: Decode,
+    /// One pattern per [`InstTable::decode_fields`], in order.
+    pub patterns: Vec<Pattern>,
     pub form: Form,
 }
 
