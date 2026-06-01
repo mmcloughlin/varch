@@ -8,11 +8,6 @@ source build/lib/config.sh
 source build/lib/lib.sh
 
 # Workspace setup.
-if [[ -z "${BIASM_WORK_DIR:-}" ]]; then
-    log_error "BIASM_WORK_DIR must be set to a non-empty path"
-    exit 1
-fi
-
 if [[ ! -d "${BIASM_WORK_DIR}" ]]; then
     log_error "working directory does not exist: ${BIASM_WORK_DIR}"
     log_notice "create it before building, e.g.: mkdir -p \"${BIASM_WORK_DIR}\""
