@@ -104,57 +104,9 @@ impl RoundTrip for EncAdd64AddsubShift {
             let rn = self.rn;
             let rd = self.rd;
             let w = spec_pack_add_64_addsub_shift(self);
-            assert((w & 0xff200000u32) == 0x8b000000u32) by (bit_vector)
-                requires
-                    w == 0x8b000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 22) & 0x3) as u8 == shift) by (bit_vector)
-                requires
-                    w == 0x8b000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 16) & 0x1f) as u8 == rm) by (bit_vector)
-                requires
-                    w == 0x8b000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 10) & 0x3f) as u8 == imm6) by (bit_vector)
-                requires
-                    w == 0x8b000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 5) & 0x1f) as u8 == rn) by (bit_vector)
-                requires
-                    w == 0x8b000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert((w & 0x1f) as u8 == rd) by (bit_vector)
+            assert((w & 0xff200000u32) == 0x8b000000u32 && ((w >> 22) & 0x3) as u8 == shift && ((w
+                >> 16) & 0x1f) as u8 == rm && ((w >> 10) & 0x3f) as u8 == imm6 && ((w >> 5)
+                & 0x1f) as u8 == rn && (w & 0x1f) as u8 == rd) by (bit_vector)
                 requires
                     w == 0x8b000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
                     imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
@@ -174,11 +126,9 @@ impl RoundTrip for EncAdd64AddsubShift {
         let w = enc.0;
         lemma_enc_side_add_64_addsub_shift(w);
         if (w & 0xff200000u32) == 0x8b000000u32 {
-            assert((((w >> 22) & 0x3) as u8 as u32) < 4) by (bit_vector);
-            assert((((w >> 16) & 0x1f) as u8 as u32) < 32) by (bit_vector);
-            assert((((w >> 10) & 0x3f) as u8 as u32) < 64) by (bit_vector);
-            assert((((w >> 5) & 0x1f) as u8 as u32) < 32) by (bit_vector);
-            assert(((w & 0x1f) as u8 as u32) < 32) by (bit_vector);
+            assert((((w >> 22) & 0x3) as u8 as u32) < 4 && (((w >> 16) & 0x1f) as u8 as u32) < 32
+                && (((w >> 10) & 0x3f) as u8 as u32) < 64 && (((w >> 5) & 0x1f) as u8 as u32) < 32
+                && ((w & 0x1f) as u8 as u32) < 32) by (bit_vector);
         }
     }
 }
@@ -282,57 +232,9 @@ impl RoundTrip for EncAdds64AddsubShift {
             let rn = self.rn;
             let rd = self.rd;
             let w = spec_pack_adds_64_addsub_shift(self);
-            assert((w & 0xff200000u32) == 0xab000000u32) by (bit_vector)
-                requires
-                    w == 0xab000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 22) & 0x3) as u8 == shift) by (bit_vector)
-                requires
-                    w == 0xab000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 16) & 0x1f) as u8 == rm) by (bit_vector)
-                requires
-                    w == 0xab000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 10) & 0x3f) as u8 == imm6) by (bit_vector)
-                requires
-                    w == 0xab000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 5) & 0x1f) as u8 == rn) by (bit_vector)
-                requires
-                    w == 0xab000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert((w & 0x1f) as u8 == rd) by (bit_vector)
+            assert((w & 0xff200000u32) == 0xab000000u32 && ((w >> 22) & 0x3) as u8 == shift && ((w
+                >> 16) & 0x1f) as u8 == rm && ((w >> 10) & 0x3f) as u8 == imm6 && ((w >> 5)
+                & 0x1f) as u8 == rn && (w & 0x1f) as u8 == rd) by (bit_vector)
                 requires
                     w == 0xab000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
                     imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
@@ -352,11 +254,9 @@ impl RoundTrip for EncAdds64AddsubShift {
         let w = enc.0;
         lemma_enc_side_adds_64_addsub_shift(w);
         if (w & 0xff200000u32) == 0xab000000u32 {
-            assert((((w >> 22) & 0x3) as u8 as u32) < 4) by (bit_vector);
-            assert((((w >> 16) & 0x1f) as u8 as u32) < 32) by (bit_vector);
-            assert((((w >> 10) & 0x3f) as u8 as u32) < 64) by (bit_vector);
-            assert((((w >> 5) & 0x1f) as u8 as u32) < 32) by (bit_vector);
-            assert(((w & 0x1f) as u8 as u32) < 32) by (bit_vector);
+            assert((((w >> 22) & 0x3) as u8 as u32) < 4 && (((w >> 16) & 0x1f) as u8 as u32) < 32
+                && (((w >> 10) & 0x3f) as u8 as u32) < 64 && (((w >> 5) & 0x1f) as u8 as u32) < 32
+                && ((w & 0x1f) as u8 as u32) < 32) by (bit_vector);
         }
     }
 }
@@ -460,57 +360,9 @@ impl RoundTrip for EncAnd32LogShift {
             let rn = self.rn;
             let rd = self.rd;
             let w = spec_pack_and_32_log_shift(self);
-            assert((w & 0xff200000u32) == 0x0a000000u32) by (bit_vector)
-                requires
-                    w == 0x0a000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 22) & 0x3) as u8 == shift) by (bit_vector)
-                requires
-                    w == 0x0a000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 16) & 0x1f) as u8 == rm) by (bit_vector)
-                requires
-                    w == 0x0a000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 10) & 0x3f) as u8 == imm6) by (bit_vector)
-                requires
-                    w == 0x0a000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 5) & 0x1f) as u8 == rn) by (bit_vector)
-                requires
-                    w == 0x0a000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
-                    imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (shift as u32) < 4,
-                    (rm as u32) < 32,
-                    (imm6 as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert((w & 0x1f) as u8 == rd) by (bit_vector)
+            assert((w & 0xff200000u32) == 0x0a000000u32 && ((w >> 22) & 0x3) as u8 == shift && ((w
+                >> 16) & 0x1f) as u8 == rm && ((w >> 10) & 0x3f) as u8 == imm6 && ((w >> 5)
+                & 0x1f) as u8 == rn && (w & 0x1f) as u8 == rd) by (bit_vector)
                 requires
                     w == 0x0a000000u32 | ((shift as u32) << 22) | ((rm as u32) << 16) | ((
                     imm6 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
@@ -530,11 +382,9 @@ impl RoundTrip for EncAnd32LogShift {
         let w = enc.0;
         lemma_enc_side_and_32_log_shift(w);
         if (w & 0xff200000u32) == 0x0a000000u32 {
-            assert((((w >> 22) & 0x3) as u8 as u32) < 4) by (bit_vector);
-            assert((((w >> 16) & 0x1f) as u8 as u32) < 32) by (bit_vector);
-            assert((((w >> 10) & 0x3f) as u8 as u32) < 64) by (bit_vector);
-            assert((((w >> 5) & 0x1f) as u8 as u32) < 32) by (bit_vector);
-            assert(((w & 0x1f) as u8 as u32) < 32) by (bit_vector);
+            assert((((w >> 22) & 0x3) as u8 as u32) < 4 && (((w >> 16) & 0x1f) as u8 as u32) < 32
+                && (((w >> 10) & 0x3f) as u8 as u32) < 64 && (((w >> 5) & 0x1f) as u8 as u32) < 32
+                && ((w & 0x1f) as u8 as u32) < 32) by (bit_vector);
         }
     }
 }
@@ -633,43 +483,9 @@ impl RoundTrip for EncAdd64AddsubImm {
             let rn = self.rn;
             let rd = self.rd;
             let w = spec_pack_add_64_addsub_imm(self);
-            assert((w & 0xff800000u32) == 0x91000000u32) by (bit_vector)
-                requires
-                    w == 0x91000000u32 | ((sh as u32) << 22) | ((imm12 as u32) << 10) | ((rn as u32)
-                        << 5) | (rd as u32),
-                    (sh as u32) < 2,
-                    (imm12 as u32) < 4096,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 22) & 0x1) as u8 == sh) by (bit_vector)
-                requires
-                    w == 0x91000000u32 | ((sh as u32) << 22) | ((imm12 as u32) << 10) | ((rn as u32)
-                        << 5) | (rd as u32),
-                    (sh as u32) < 2,
-                    (imm12 as u32) < 4096,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 10) & 0xfff) as u16 == imm12) by (bit_vector)
-                requires
-                    w == 0x91000000u32 | ((sh as u32) << 22) | ((imm12 as u32) << 10) | ((rn as u32)
-                        << 5) | (rd as u32),
-                    (sh as u32) < 2,
-                    (imm12 as u32) < 4096,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 5) & 0x1f) as u8 == rn) by (bit_vector)
-                requires
-                    w == 0x91000000u32 | ((sh as u32) << 22) | ((imm12 as u32) << 10) | ((rn as u32)
-                        << 5) | (rd as u32),
-                    (sh as u32) < 2,
-                    (imm12 as u32) < 4096,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert((w & 0x1f) as u8 == rd) by (bit_vector)
+            assert((w & 0xff800000u32) == 0x91000000u32 && ((w >> 22) & 0x1) as u8 == sh && ((w
+                >> 10) & 0xfff) as u16 == imm12 && ((w >> 5) & 0x1f) as u8 == rn && (w & 0x1f) as u8
+                == rd) by (bit_vector)
                 requires
                     w == 0x91000000u32 | ((sh as u32) << 22) | ((imm12 as u32) << 10) | ((rn as u32)
                         << 5) | (rd as u32),
@@ -688,10 +504,9 @@ impl RoundTrip for EncAdd64AddsubImm {
         let w = enc.0;
         lemma_enc_side_add_64_addsub_imm(w);
         if (w & 0xff800000u32) == 0x91000000u32 {
-            assert((((w >> 22) & 0x1) as u8 as u32) < 2) by (bit_vector);
-            assert((((w >> 10) & 0xfff) as u16 as u32) < 4096) by (bit_vector);
-            assert((((w >> 5) & 0x1f) as u8 as u32) < 32) by (bit_vector);
-            assert(((w & 0x1f) as u8 as u32) < 32) by (bit_vector);
+            assert((((w >> 22) & 0x1) as u8 as u32) < 2 && (((w >> 10) & 0xfff) as u16 as u32)
+                < 4096 && (((w >> 5) & 0x1f) as u8 as u32) < 32 && ((w & 0x1f) as u8 as u32) < 32)
+                by (bit_vector);
         }
     }
 }
@@ -794,57 +609,9 @@ impl RoundTrip for EncAnd64LogImm {
             let rn = self.rn;
             let rd = self.rd;
             let w = spec_pack_and_64_log_imm(self);
-            assert((w & 0xff800000u32) == 0x92000000u32) by (bit_vector)
-                requires
-                    w == 0x92000000u32 | ((n as u32) << 22) | ((immr as u32) << 16) | ((imms as u32)
-                        << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (n as u32) < 2,
-                    (immr as u32) < 64,
-                    (imms as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 22) & 0x1) as u8 == n) by (bit_vector)
-                requires
-                    w == 0x92000000u32 | ((n as u32) << 22) | ((immr as u32) << 16) | ((imms as u32)
-                        << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (n as u32) < 2,
-                    (immr as u32) < 64,
-                    (imms as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 16) & 0x3f) as u8 == immr) by (bit_vector)
-                requires
-                    w == 0x92000000u32 | ((n as u32) << 22) | ((immr as u32) << 16) | ((imms as u32)
-                        << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (n as u32) < 2,
-                    (immr as u32) < 64,
-                    (imms as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 10) & 0x3f) as u8 == imms) by (bit_vector)
-                requires
-                    w == 0x92000000u32 | ((n as u32) << 22) | ((immr as u32) << 16) | ((imms as u32)
-                        << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (n as u32) < 2,
-                    (immr as u32) < 64,
-                    (imms as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 5) & 0x1f) as u8 == rn) by (bit_vector)
-                requires
-                    w == 0x92000000u32 | ((n as u32) << 22) | ((immr as u32) << 16) | ((imms as u32)
-                        << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (n as u32) < 2,
-                    (immr as u32) < 64,
-                    (imms as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert((w & 0x1f) as u8 == rd) by (bit_vector)
+            assert((w & 0xff800000u32) == 0x92000000u32 && ((w >> 22) & 0x1) as u8 == n && ((w
+                >> 16) & 0x3f) as u8 == immr && ((w >> 10) & 0x3f) as u8 == imms && ((w >> 5)
+                & 0x1f) as u8 == rn && (w & 0x1f) as u8 == rd) by (bit_vector)
                 requires
                     w == 0x92000000u32 | ((n as u32) << 22) | ((immr as u32) << 16) | ((imms as u32)
                         << 10) | ((rn as u32) << 5) | (rd as u32),
@@ -864,11 +631,9 @@ impl RoundTrip for EncAnd64LogImm {
         let w = enc.0;
         lemma_enc_side_and_64_log_imm(w);
         if (w & 0xff800000u32) == 0x92000000u32 {
-            assert((((w >> 22) & 0x1) as u8 as u32) < 2) by (bit_vector);
-            assert((((w >> 16) & 0x3f) as u8 as u32) < 64) by (bit_vector);
-            assert((((w >> 10) & 0x3f) as u8 as u32) < 64) by (bit_vector);
-            assert((((w >> 5) & 0x1f) as u8 as u32) < 32) by (bit_vector);
-            assert(((w & 0x1f) as u8 as u32) < 32) by (bit_vector);
+            assert((((w >> 22) & 0x1) as u8 as u32) < 2 && (((w >> 16) & 0x3f) as u8 as u32) < 64
+                && (((w >> 10) & 0x3f) as u8 as u32) < 64 && (((w >> 5) & 0x1f) as u8 as u32) < 32
+                && ((w & 0x1f) as u8 as u32) < 32) by (bit_vector);
         }
     }
 }
@@ -966,43 +731,9 @@ impl RoundTrip for EncAnd32LogImm {
             let rn = self.rn;
             let rd = self.rd;
             let w = spec_pack_and_32_log_imm(self);
-            assert((w & 0xffc00000u32) == 0x12000000u32) by (bit_vector)
-                requires
-                    w == 0x12000000u32 | ((immr as u32) << 16) | ((imms as u32) << 10) | ((
-                    rn as u32) << 5) | (rd as u32),
-                    (immr as u32) < 64,
-                    (imms as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 16) & 0x3f) as u8 == immr) by (bit_vector)
-                requires
-                    w == 0x12000000u32 | ((immr as u32) << 16) | ((imms as u32) << 10) | ((
-                    rn as u32) << 5) | (rd as u32),
-                    (immr as u32) < 64,
-                    (imms as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 10) & 0x3f) as u8 == imms) by (bit_vector)
-                requires
-                    w == 0x12000000u32 | ((immr as u32) << 16) | ((imms as u32) << 10) | ((
-                    rn as u32) << 5) | (rd as u32),
-                    (immr as u32) < 64,
-                    (imms as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 5) & 0x1f) as u8 == rn) by (bit_vector)
-                requires
-                    w == 0x12000000u32 | ((immr as u32) << 16) | ((imms as u32) << 10) | ((
-                    rn as u32) << 5) | (rd as u32),
-                    (immr as u32) < 64,
-                    (imms as u32) < 64,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert((w & 0x1f) as u8 == rd) by (bit_vector)
+            assert((w & 0xffc00000u32) == 0x12000000u32 && ((w >> 16) & 0x3f) as u8 == immr && ((w
+                >> 10) & 0x3f) as u8 == imms && ((w >> 5) & 0x1f) as u8 == rn && (w & 0x1f) as u8
+                == rd) by (bit_vector)
                 requires
                     w == 0x12000000u32 | ((immr as u32) << 16) | ((imms as u32) << 10) | ((
                     rn as u32) << 5) | (rd as u32),
@@ -1021,10 +752,9 @@ impl RoundTrip for EncAnd32LogImm {
         let w = enc.0;
         lemma_enc_side_and_32_log_imm(w);
         if (w & 0xffc00000u32) == 0x12000000u32 {
-            assert((((w >> 16) & 0x3f) as u8 as u32) < 64) by (bit_vector);
-            assert((((w >> 10) & 0x3f) as u8 as u32) < 64) by (bit_vector);
-            assert((((w >> 5) & 0x1f) as u8 as u32) < 32) by (bit_vector);
-            assert(((w & 0x1f) as u8 as u32) < 32) by (bit_vector);
+            assert((((w >> 16) & 0x3f) as u8 as u32) < 64 && (((w >> 10) & 0x3f) as u8 as u32) < 64
+                && (((w >> 5) & 0x1f) as u8 as u32) < 32 && ((w & 0x1f) as u8 as u32) < 32)
+                by (bit_vector);
         }
     }
 }
@@ -1128,57 +858,9 @@ impl RoundTrip for EncAdd64AddsubExt {
             let rn = self.rn;
             let rd = self.rd;
             let w = spec_pack_add_64_addsub_ext(self);
-            assert((w & 0xffe00000u32) == 0x8b200000u32) by (bit_vector)
-                requires
-                    w == 0x8b200000u32 | ((rm as u32) << 16) | ((option as u32) << 13) | ((
-                    imm3 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (rm as u32) < 32,
-                    (option as u32) < 8,
-                    (imm3 as u32) < 8,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 16) & 0x1f) as u8 == rm) by (bit_vector)
-                requires
-                    w == 0x8b200000u32 | ((rm as u32) << 16) | ((option as u32) << 13) | ((
-                    imm3 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (rm as u32) < 32,
-                    (option as u32) < 8,
-                    (imm3 as u32) < 8,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 13) & 0x7) as u8 == option) by (bit_vector)
-                requires
-                    w == 0x8b200000u32 | ((rm as u32) << 16) | ((option as u32) << 13) | ((
-                    imm3 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (rm as u32) < 32,
-                    (option as u32) < 8,
-                    (imm3 as u32) < 8,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 10) & 0x7) as u8 == imm3) by (bit_vector)
-                requires
-                    w == 0x8b200000u32 | ((rm as u32) << 16) | ((option as u32) << 13) | ((
-                    imm3 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (rm as u32) < 32,
-                    (option as u32) < 8,
-                    (imm3 as u32) < 8,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert(((w >> 5) & 0x1f) as u8 == rn) by (bit_vector)
-                requires
-                    w == 0x8b200000u32 | ((rm as u32) << 16) | ((option as u32) << 13) | ((
-                    imm3 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
-                    (rm as u32) < 32,
-                    (option as u32) < 8,
-                    (imm3 as u32) < 8,
-                    (rn as u32) < 32,
-                    (rd as u32) < 32,
-            ;
-            assert((w & 0x1f) as u8 == rd) by (bit_vector)
+            assert((w & 0xffe00000u32) == 0x8b200000u32 && ((w >> 16) & 0x1f) as u8 == rm && ((w
+                >> 13) & 0x7) as u8 == option && ((w >> 10) & 0x7) as u8 == imm3 && ((w >> 5)
+                & 0x1f) as u8 == rn && (w & 0x1f) as u8 == rd) by (bit_vector)
                 requires
                     w == 0x8b200000u32 | ((rm as u32) << 16) | ((option as u32) << 13) | ((
                     imm3 as u32) << 10) | ((rn as u32) << 5) | (rd as u32),
@@ -1198,11 +880,9 @@ impl RoundTrip for EncAdd64AddsubExt {
         let w = enc.0;
         lemma_enc_side_add_64_addsub_ext(w);
         if (w & 0xffe00000u32) == 0x8b200000u32 {
-            assert((((w >> 16) & 0x1f) as u8 as u32) < 32) by (bit_vector);
-            assert((((w >> 13) & 0x7) as u8 as u32) < 8) by (bit_vector);
-            assert((((w >> 10) & 0x7) as u8 as u32) < 8) by (bit_vector);
-            assert((((w >> 5) & 0x1f) as u8 as u32) < 32) by (bit_vector);
-            assert(((w & 0x1f) as u8 as u32) < 32) by (bit_vector);
+            assert((((w >> 16) & 0x1f) as u8 as u32) < 32 && (((w >> 13) & 0x7) as u8 as u32) < 8
+                && (((w >> 10) & 0x7) as u8 as u32) < 8 && (((w >> 5) & 0x1f) as u8 as u32) < 32
+                && ((w & 0x1f) as u8 as u32) < 32) by (bit_vector);
         }
     }
 }

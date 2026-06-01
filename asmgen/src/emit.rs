@@ -301,28 +301,20 @@ fn codec_impl(out: &mut String, entry: &Entry) -> Result<()> {
         writeln!(out, "            let {field} = self.{field};")?;
     }
     writeln!(out, "            let w = spec_pack_{stem}(self);")?;
+    // One bit-vector goal recovers the fixed bits and every field at once,
+    // sharing the precondition instead of restating it per field.
+    let mut conj = format!("(w & 0x{:08x}u32) == 0x{:08x}u32", fixed.mask, fixed.value);
+    for seg in &variables {
+        conj.push_str(&format!(
+            " && {} == {}",
+            extract_expr(seg, "w")?,
+            field_name(seg)
+        ));
+    }
     writeln!(
         out,
-        "            assert((w & 0x{:08x}u32) == 0x{:08x}u32) by (bit_vector) requires {req};",
-        fixed.mask, fixed.value
+        "            assert({conj}) by (bit_vector) requires {req};"
     )?;
-    for seg in &variables {
-        let field = field_name(seg);
-        let intty = bits_rust_type(seg.value.width())?;
-        let mask = field_mask(seg.value.width());
-        if seg.lsb == 0 {
-            writeln!(
-                out,
-                "            assert((w & 0x{mask:x}) as {intty} == {field}) by (bit_vector) requires {req};"
-            )?;
-        } else {
-            writeln!(
-                out,
-                "            assert(((w >> {}) & 0x{mask:x}) as {intty} == {field}) by (bit_vector) requires {req};",
-                seg.lsb
-            )?;
-        }
-    }
     writeln!(out, "        }}")?;
     writeln!(out, "    }}")?;
     writeln!(out)?;
@@ -337,24 +329,24 @@ fn codec_impl(out: &mut String, entry: &Entry) -> Result<()> {
         "        if (w & 0x{:08x}u32) == 0x{:08x}u32 {{",
         fixed.mask, fixed.value
     )?;
+    // Bound every field of the unpacked value in one goal so the re-encode
+    // stays in range.
+    let mut bounds = Vec::new();
     for seg in &variables {
         if seg.value.width() < 32 {
-            let intty = bits_rust_type(seg.value.width())?;
-            let mask = field_mask(seg.value.width());
-            let pow = 1u32 << seg.value.width();
-            if seg.lsb == 0 {
-                writeln!(
-                    out,
-                    "            assert(((w & 0x{mask:x}) as {intty} as u32) < {pow}) by (bit_vector);"
-                )?;
-            } else {
-                writeln!(
-                    out,
-                    "            assert((((w >> {}) & 0x{mask:x}) as {intty} as u32) < {pow}) by (bit_vector);",
-                    seg.lsb
-                )?;
-            }
+            bounds.push(format!(
+                "({} as u32) < {}",
+                extract_expr(seg, "w")?,
+                1u32 << seg.value.width()
+            ));
         }
+    }
+    if !bounds.is_empty() {
+        writeln!(
+            out,
+            "            assert({}) by (bit_vector);",
+            bounds.join(" && ")
+        )?;
     }
     writeln!(out, "        }}")?;
     writeln!(out, "    }}")?;
@@ -379,16 +371,25 @@ fn field_mask(width: u8) -> u32 {
     }
 }
 
-/// A `field: <extraction>` initializer reading the field out of `bits`.
-fn unpack_field(seg: &Segment) -> Result<String> {
-    let field = field_name(seg);
+/// The field extracted out of `src`, narrowed to its field type:
+/// `(src & mask) as ty` or `((src >> lsb) & mask) as ty`.
+fn extract_expr(seg: &Segment, src: &str) -> Result<String> {
     let intty = bits_rust_type(seg.value.width())?;
     let mask = field_mask(seg.value.width());
     Ok(if seg.lsb == 0 {
-        format!("{field}: (bits & 0x{mask:x}) as {intty}")
+        format!("({src} & 0x{mask:x}) as {intty}")
     } else {
-        format!("{field}: ((bits >> {}) & 0x{mask:x}) as {intty}", seg.lsb)
+        format!("(({src} >> {}) & 0x{mask:x}) as {intty}", seg.lsb)
     })
+}
+
+/// A `field: <extraction>` initializer reading the field out of `bits`.
+fn unpack_field(seg: &Segment) -> Result<String> {
+    Ok(format!(
+        "{}: {}",
+        field_name(seg),
+        extract_expr(seg, "bits")?
+    ))
 }
 
 /// The field's contribution to the packed word re-expressed over `bits`
