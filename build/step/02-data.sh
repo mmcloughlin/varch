@@ -5,15 +5,8 @@
 set -euo pipefail
 
 source build/lib/config.sh
-source build/lib/lib.sh
 
 # Workspace setup.
-if [[ ! -d "${BIASM_WORK_DIR}" ]]; then
-    log_error "working directory does not exist: ${BIASM_WORK_DIR}"
-    log_notice "create it before building, e.g.: mkdir -p \"${BIASM_WORK_DIR}\""
-    exit 1
-fi
-
 rm -rf "${BIASM_DATA_DIR}"
 mkdir -p "${BIASM_DATA_DIR}"
 mkdir -p "${BIASM_CACHE_DIR}"
