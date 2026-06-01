@@ -1,5 +1,4 @@
 //! AArch64 assembler/disassembler.
-
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -13,6 +12,16 @@ use generated::table::for_each_inst;
 use paste::paste;
 use vstd::prelude::*;
 
+verus! {
+
+/// An instruction word.
+pub struct Word(pub u32);
+
+impl Canonical for Word {
+
+}
+
+} // verus!
 /// Implement the mapping traits for each encoding in terms of the
 /// bidsl-generated mappings.
 macro_rules! impl_codec {

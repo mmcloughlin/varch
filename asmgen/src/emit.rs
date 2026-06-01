@@ -96,6 +96,7 @@ pub fn codec(module: &Module) -> Result<String> {
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
     writeln!(out, "use crate::types::*;")?;
+    writeln!(out, "use crate::{{RoundTrip, SpecMapping, Word}};")?;
     writeln!(out, "use vstd::prelude::*;")?;
     writeln!(out)?;
     writeln!(out, "verus! {{")?;
@@ -108,10 +109,10 @@ pub fn codec(module: &Module) -> Result<String> {
     Ok(out)
 }
 
-/// Emit the spec and exec pack/unpack for one encoding, plus the
-/// Enc-side round-trip lemma. The exec functions are tied to the spec by
-/// `returns`; the lemma proves a word unpacks only to a struct that packs
-/// back to it. The `Fields` dispatch and the trait impls live in the
+/// Emit one encoding's codec: the spec and exec pack/unpack (tied by
+/// `returns`), the round-trip lemma, the field-fits predicate, and the
+/// SpecMapping and RoundTrip impls mapping the encoding struct to a word.
+/// The `Fields` dispatch and the IR-side trait impls live in the
 /// hand-written core.
 fn codec_impl(out: &mut String, entry: &Entry) -> Result<()> {
     let ir = &entry.ir.name;
@@ -223,6 +224,139 @@ fn codec_impl(out: &mut String, entry: &Entry) -> Result<()> {
         "            requires (bits & 0x{:08x}u32) == 0x{:08x}u32;",
         fixed.mask, fixed.value
     )?;
+    writeln!(out, "    }}")?;
+    writeln!(out, "}}")?;
+    writeln!(out)?;
+
+    // Field-fits-width predicate: the precondition for self-class.
+    writeln!(out, "pub open spec fn wf_{stem}(e: Enc{ir}) -> bool {{")?;
+    let wf_terms: Vec<String> = variables
+        .iter()
+        .filter(|seg| seg.value.width() < 32)
+        .map(|seg| {
+            format!(
+                "(e.{} as u32) < {}",
+                field_name(seg),
+                1u32 << seg.value.width()
+            )
+        })
+        .collect();
+    if wf_terms.is_empty() {
+        writeln!(out, "    true")?;
+    } else {
+        for term in &wf_terms {
+            writeln!(out, "    &&& {term}")?;
+        }
+    }
+    writeln!(out, "}}")?;
+    writeln!(out)?;
+
+    // The encoding-struct to word mapping.
+    writeln!(out, "impl SpecMapping for Enc{ir} {{")?;
+    writeln!(out, "    type Enc = Word;")?;
+    writeln!(out)?;
+    writeln!(out, "    open spec fn spec_encode(self) -> Option<Word> {{")?;
+    writeln!(out, "        if wf_{stem}(self) {{")?;
+    writeln!(out, "            Some(Word(spec_pack_{stem}(self)))")?;
+    writeln!(out, "        }} else {{")?;
+    writeln!(out, "            None")?;
+    writeln!(out, "        }}")?;
+    writeln!(out, "    }}")?;
+    writeln!(out)?;
+    writeln!(
+        out,
+        "    open spec fn spec_decode(enc: Word) -> Option<Self> {{"
+    )?;
+    writeln!(out, "        spec_unpack_{stem}(enc.0)")?;
+    writeln!(out, "    }}")?;
+    writeln!(out, "}}")?;
+    writeln!(out)?;
+
+    // Shared bit-vector preconditions for the value-side proof: the pack
+    // equation over locals plus the field bounds.
+    let mut req = format!("w == 0x{:08x}u32", fixed.value);
+    for seg in &variables {
+        let field = field_name(seg);
+        if seg.lsb == 0 {
+            req.push_str(&format!(" | ({field} as u32)"));
+        } else {
+            req.push_str(&format!(" | (({field} as u32) << {})", seg.lsb));
+        }
+    }
+    for seg in &variables {
+        if seg.value.width() < 32 {
+            req.push_str(&format!(
+                ", ({} as u32) < {}",
+                field_name(seg),
+                1u32 << seg.value.width()
+            ));
+        }
+    }
+
+    writeln!(out, "impl RoundTrip for Enc{ir} {{")?;
+    writeln!(out, "    proof fn round_trip(self) {{")?;
+    writeln!(out, "        if wf_{stem}(self) {{")?;
+    for seg in &variables {
+        let field = field_name(seg);
+        writeln!(out, "            let {field} = self.{field};")?;
+    }
+    writeln!(out, "            let w = spec_pack_{stem}(self);")?;
+    writeln!(
+        out,
+        "            assert((w & 0x{:08x}u32) == 0x{:08x}u32) by (bit_vector) requires {req};",
+        fixed.mask, fixed.value
+    )?;
+    for seg in &variables {
+        let field = field_name(seg);
+        let intty = bits_rust_type(seg.value.width())?;
+        let mask = field_mask(seg.value.width());
+        if seg.lsb == 0 {
+            writeln!(
+                out,
+                "            assert((w & 0x{mask:x}) as {intty} == {field}) by (bit_vector) requires {req};"
+            )?;
+        } else {
+            writeln!(
+                out,
+                "            assert(((w >> {}) & 0x{mask:x}) as {intty} == {field}) by (bit_vector) requires {req};",
+                seg.lsb
+            )?;
+        }
+    }
+    writeln!(out, "        }}")?;
+    writeln!(out, "    }}")?;
+    writeln!(out)?;
+    writeln!(out, "    proof fn encode_canonical(self) {{")?;
+    writeln!(out, "    }}")?;
+    writeln!(out)?;
+    writeln!(out, "    proof fn canonical_round_trip(enc: Word) {{")?;
+    writeln!(out, "        let w = enc.0;")?;
+    writeln!(out, "        lemma_enc_side_{stem}(w);")?;
+    writeln!(
+        out,
+        "        if (w & 0x{:08x}u32) == 0x{:08x}u32 {{",
+        fixed.mask, fixed.value
+    )?;
+    for seg in &variables {
+        if seg.value.width() < 32 {
+            let intty = bits_rust_type(seg.value.width())?;
+            let mask = field_mask(seg.value.width());
+            let pow = 1u32 << seg.value.width();
+            if seg.lsb == 0 {
+                writeln!(
+                    out,
+                    "            assert(((w & 0x{mask:x}) as {intty} as u32) < {pow}) by (bit_vector);"
+                )?;
+            } else {
+                writeln!(
+                    out,
+                    "            assert((((w >> {}) & 0x{mask:x}) as {intty} as u32) < {pow}) by (bit_vector);",
+                    seg.lsb
+                )?;
+            }
+        }
+    }
+    writeln!(out, "        }}")?;
     writeln!(out, "    }}")?;
     writeln!(out, "}}")?;
     Ok(())
