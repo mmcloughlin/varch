@@ -96,68 +96,97 @@ pub fn codec(module: &Module) -> Result<String> {
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
     writeln!(out, "use crate::types::*;")?;
+    writeln!(out, "use vstd::prelude::*;")?;
+    writeln!(out)?;
+    writeln!(out, "verus! {{")?;
     for entry in &module.entries {
         writeln!(out)?;
-        pack_unpack_impl(&mut out, entry)?;
+        codec_impl(&mut out, entry)?;
     }
+    writeln!(out)?;
+    writeln!(out, "}} // verus!")?;
     Ok(out)
 }
 
-/// Pack and unpack one encoding struct to and from its `u32` bit pattern.
-fn pack_unpack_impl(out: &mut String, entry: &Entry) -> Result<()> {
+/// Emit the spec and exec pack/unpack for one encoding, plus the
+/// Enc-side round-trip lemma. The exec functions are tied to the spec by
+/// `returns`; the lemma proves a word unpacks only to a struct that packs
+/// back to it. The `Fields` dispatch and the trait impls live in the
+/// hand-written core.
+fn codec_impl(out: &mut String, entry: &Entry) -> Result<()> {
     let ir = &entry.ir.name;
+    let stem = entry_ident(entry);
     let fixed = entry.encoding.fixed()?;
     let variables: Vec<&Segment> = entry.encoding.variable_named_segments().collect();
 
-    writeln!(out, "impl Enc{ir} {{")?;
+    assert_partition(entry, fixed.mask, &variables)?;
+
     writeln!(
         out,
-        "    pub(crate) fn unpack(bits: u32) -> Option<Self> {{"
+        "pub open spec fn spec_pack_{stem}(e: Enc{ir}) -> u32 {{"
     )?;
-    writeln!(
-        out,
-        "        if (bits & 0x{:08x}) != 0x{:08x} {{",
-        fixed.mask, fixed.value,
-    )?;
-    writeln!(out, "            return None;")?;
-    writeln!(out, "        }}")?;
-    writeln!(out, "        Some(Self {{")?;
+    write!(out, "    0x{:08x}u32", fixed.value)?;
     for seg in &variables {
-        let field = seg
-            .name
-            .as_deref()
-            .expect("variable_named_segments yields named segments")
-            .to_snake_case();
-        let width = seg.value.width();
-        let intty = bits_rust_type(width)?;
-        let mask: u32 = if width >= 32 {
-            u32::MAX
-        } else {
-            (1u32 << width) - 1
-        };
+        let field = field_name(seg);
         if seg.lsb == 0 {
-            writeln!(out, "            {field}: (bits & 0x{mask:x}) as {intty},")?;
+            write!(out, "\n        | (e.{field} as u32)")?;
         } else {
-            writeln!(
-                out,
-                "            {field}: ((bits >> {}) & 0x{mask:x}) as {intty},",
-                seg.lsb,
-            )?;
+            write!(out, "\n        | ((e.{field} as u32) << {})", seg.lsb)?;
         }
+    }
+    writeln!(out)?;
+    writeln!(out, "}}")?;
+    writeln!(out)?;
+
+    writeln!(
+        out,
+        "pub open spec fn spec_unpack_{stem}(bits: u32) -> Option<Enc{ir}> {{"
+    )?;
+    writeln!(
+        out,
+        "    if (bits & 0x{:08x}u32) != 0x{:08x}u32 {{",
+        fixed.mask, fixed.value
+    )?;
+    writeln!(out, "        None")?;
+    writeln!(out, "    }} else {{")?;
+    writeln!(out, "        Some(Enc{ir} {{")?;
+    for seg in &variables {
+        writeln!(out, "            {},", unpack_field(seg)?)?;
     }
     writeln!(out, "        }})")?;
     writeln!(out, "    }}")?;
+    writeln!(out, "}}")?;
     writeln!(out)?;
-    writeln!(out, "    pub(crate) fn pack(&self) -> u32 {{")?;
+
+    writeln!(out, "impl Enc{ir} {{")?;
+    writeln!(out, "    pub(crate) fn unpack(bits: u32) -> Option<Self>")?;
+    writeln!(out, "        returns")?;
+    writeln!(out, "            spec_unpack_{stem}(bits),")?;
+    writeln!(out, "    {{")?;
+    writeln!(
+        out,
+        "        if (bits & 0x{:08x}u32) != 0x{:08x}u32 {{",
+        fixed.mask, fixed.value
+    )?;
+    writeln!(out, "            None")?;
+    writeln!(out, "        }} else {{")?;
+    writeln!(out, "            Some(Self {{")?;
+    for seg in &variables {
+        writeln!(out, "                {},", unpack_field(seg)?)?;
+    }
+    writeln!(out, "            }})")?;
+    writeln!(out, "        }}")?;
+    writeln!(out, "    }}")?;
+    writeln!(out)?;
+    writeln!(out, "    pub(crate) fn pack(&self) -> u32")?;
+    writeln!(out, "        returns")?;
+    writeln!(out, "            spec_pack_{stem}(*self),")?;
+    writeln!(out, "    {{")?;
     write!(out, "        0x{:08x}u32", fixed.value)?;
     for seg in &variables {
-        let field = seg
-            .name
-            .as_deref()
-            .expect("variable_named_segments yields named segments")
-            .to_snake_case();
+        let field = field_name(seg);
         if seg.lsb == 0 {
-            write!(out, "\n            | self.{field} as u32")?;
+            write!(out, "\n            | (self.{field} as u32)")?;
         } else {
             write!(
                 out,
@@ -169,6 +198,110 @@ fn pack_unpack_impl(out: &mut String, entry: &Entry) -> Result<()> {
     writeln!(out)?;
     writeln!(out, "    }}")?;
     writeln!(out, "}}")?;
+    writeln!(out)?;
+
+    writeln!(out, "proof fn lemma_enc_side_{stem}(bits: u32)")?;
+    writeln!(out, "    ensures")?;
+    writeln!(
+        out,
+        "        spec_unpack_{stem}(bits) matches Some(f) ==> spec_pack_{stem}(f) == bits,"
+    )?;
+    writeln!(out, "{{")?;
+    writeln!(
+        out,
+        "    if (bits & 0x{:08x}u32) == 0x{:08x}u32 {{",
+        fixed.mask, fixed.value
+    )?;
+    write!(out, "        assert(\n            0x{:08x}u32", fixed.value)?;
+    for seg in &variables {
+        write!(out, "\n                | {}", lemma_pack_term(seg)?)?;
+    }
+    writeln!(out, " == bits")?;
+    writeln!(out, "        ) by (bit_vector)")?;
+    writeln!(
+        out,
+        "            requires (bits & 0x{:08x}u32) == 0x{:08x}u32;",
+        fixed.mask, fixed.value
+    )?;
+    writeln!(out, "    }}")?;
+    writeln!(out, "}}")?;
+    Ok(())
+}
+
+/// The snake-case field name of a named variable segment.
+fn field_name(seg: &Segment) -> String {
+    seg.name
+        .as_deref()
+        .expect("variable_named_segments yields named segments")
+        .to_snake_case()
+}
+
+/// The mask selecting a field's `width` low bits.
+fn field_mask(width: u8) -> u32 {
+    if width >= 32 {
+        u32::MAX
+    } else {
+        (1u32 << width) - 1
+    }
+}
+
+/// A `field: <extraction>` initializer reading the field out of `bits`.
+fn unpack_field(seg: &Segment) -> Result<String> {
+    let field = field_name(seg);
+    let intty = bits_rust_type(seg.value.width())?;
+    let mask = field_mask(seg.value.width());
+    Ok(if seg.lsb == 0 {
+        format!("{field}: (bits & 0x{mask:x}) as {intty}")
+    } else {
+        format!("{field}: ((bits >> {}) & 0x{mask:x}) as {intty}", seg.lsb)
+    })
+}
+
+/// The field's contribution to the packed word re-expressed over `bits`
+/// as it appears after unpacking: extract, narrow to the field type,
+/// widen to u32, and shift back into place.
+fn lemma_pack_term(seg: &Segment) -> Result<String> {
+    let intty = bits_rust_type(seg.value.width())?;
+    let mask = field_mask(seg.value.width());
+    Ok(if seg.lsb == 0 {
+        format!("((((bits & 0x{mask:x}) as {intty}) as u32))")
+    } else {
+        format!(
+            "(((((bits >> {lsb}) & 0x{mask:x}) as {intty}) as u32) << {lsb})",
+            lsb = seg.lsb
+        )
+    })
+}
+
+/// Fail generation unless the fixed mask and the field masks partition
+/// all 32 bits with no overlap and no gap. The Enc-side law depends on
+/// this.
+fn assert_partition(entry: &Entry, fixed_mask: u32, variables: &[&Segment]) -> Result<()> {
+    let mut covered = fixed_mask;
+    for seg in variables {
+        let width = seg.value.width();
+        let placed = if width >= 32 {
+            u32::MAX
+        } else {
+            field_mask(width) << seg.lsb
+        };
+        if covered & placed != 0 {
+            bail!(
+                "encoding {}: field {:?} at lsb {} overlaps the fixed bits or another field",
+                entry.name,
+                seg.name,
+                seg.lsb
+            );
+        }
+        covered |= placed;
+    }
+    if covered != u32::MAX {
+        bail!(
+            "encoding {}: bits {:#010x} are neither fixed nor a field (partition gap)",
+            entry.name,
+            !covered
+        );
+    }
     Ok(())
 }
 
