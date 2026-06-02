@@ -4,6 +4,7 @@
 
 import argparse
 import re
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,23 +45,47 @@ def build_config(directory: Path) -> Config:
     return cfg
 
 
+def ignored_paths(base: Path, paths: list[Path]) -> set[Path]:
+    """Return the subset of paths, all under base, that git ignores."""
+    if not paths:
+        return set()
+    rel = {p.relative_to(base).as_posix(): p for p in paths}
+    stdin = "\0".join(rel) + "\0"
+    try:
+        proc = subprocess.run(
+            ["git", "check-ignore", "--stdin", "-z"],
+            cwd=base,
+            input=stdin,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError:
+        return set()
+    if proc.returncode not in (0, 1):  # 1 = none ignored; 128 = not a repo
+        return set()
+    return {rel[r] for r in proc.stdout.split("\0") if r in rel}
+
+
+def included(name: str, cfg: Config) -> bool:
+    return not name.startswith(".") and name not in cfg.exclude
+
+
+def entry_name(path: Path, directory: Path) -> str:
+    rel = path.relative_to(directory).as_posix()
+    return f"{rel}/" if path.is_dir() else rel
+
+
 def expected_entries(directory: Path, cfg: Config) -> set[str]:
-    entries: set[str] = set()
+    candidates: list[Path] = []
     for child in directory.iterdir():
-        if child.name.startswith(".") or child.name in cfg.exclude:
+        if not included(child.name, cfg):
             continue
-        if child.is_dir():
-            if child.name in cfg.flatten:
-                for grandchild in child.iterdir():
-                    if grandchild.name.startswith(".") or grandchild.name in cfg.exclude:
-                        continue
-                    suffix = "/" if grandchild.is_dir() else ""
-                    entries.add(f"{child.name}/{grandchild.name}{suffix}")
-            else:
-                entries.add(f"{child.name}/")
+        if child.is_dir() and child.name in cfg.flatten:
+            candidates += [g for g in child.iterdir() if included(g.name, cfg)]
         else:
-            entries.add(child.name)
-    return entries
+            candidates.append(child)
+    ignored = ignored_paths(directory, candidates)
+    return {entry_name(p, directory) for p in candidates if p not in ignored}
 
 
 BULLET_PATTERN = re.compile(r"^- `(?P<name>[^`]+)` - \S+")
