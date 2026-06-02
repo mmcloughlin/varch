@@ -12,7 +12,7 @@ shfmt = "3.13.1"
 "github:verus-lang/verusfmt" = "0.7.0"
 
 [tools."github:verus-lang/verus"]
-version = "0.2026.05.24.ecee80a"
+version = "0.2026.05.31.5dd6d83"
 version_prefix = "release/"
 strip_components = 1
 
