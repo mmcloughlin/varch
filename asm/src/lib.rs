@@ -51,9 +51,6 @@ macro_rules! impl_codec {
                     }
                 }
 
-                impl Canonical for paste!(crate::types::[< Enc $ir >]) {
-                }
-
                 impl RoundTrip for types::$ir {
                     proof fn round_trip(self) {
                     }
@@ -197,6 +194,9 @@ macro_rules! codec_impl {
                     }
                 }
 
+                impl Canonical for crate::types::$enc {
+                }
+
                 impl SpecMapping for crate::types::$enc {
                     type Enc = Word;
 
@@ -218,10 +218,10 @@ macro_rules! codec_impl {
                         if self.wf() {
                             $( let $field = self.$field; )+
                             let w = self.spec_pack();
-                            assert(
-                                (w & $mask) == $value
-                                $( && ((w >> $lsb) & $fmask) as $ty == $field )+
-                            ) by (bit_vector)
+                            assert({
+                                &&& (w & $mask) == $value
+                                $( &&& ((w >> $lsb) & $fmask) as $ty == $field )+
+                            }) by (bit_vector)
                                 requires
                                     w == $value $( | (($field as u32) << $lsb) )+,
                                     $( ($field as u32) <= $fmask, )+
@@ -236,10 +236,9 @@ macro_rules! codec_impl {
                         let w = enc.0;
                         Self::lemma_enc_side(w);
                         if (w & $mask) == $value {
-                            assert(
-                                true
-                                $( && (((w >> $lsb) & $fmask) as $ty as u32) <= $fmask )+
-                            ) by (bit_vector);
+                            assert({
+                                $( &&& (((w >> $lsb) & $fmask) as $ty as u32) <= $fmask )+
+                            }) by (bit_vector);
                         }
                     }
                 }

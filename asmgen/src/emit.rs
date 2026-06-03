@@ -88,11 +88,8 @@ pub fn encodings(module: &Module) -> Result<String> {
     Ok(out)
 }
 
-/// Emit the per-encoding codec data table.
-///
-/// Each row is one encoding: its fixed `(mask, value)` and a braced list
-/// with a tuple per variable field giving the field name, its
-/// least-significant bit, its integer type, and its mask.
+/// Emit the per-encoding codec data table that the asm core stamps into
+/// the verified codec. See `codec_row` for the row format.
 pub fn codec(module: &Module) -> Result<String> {
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
@@ -172,8 +169,7 @@ fn field_name(seg: &Segment) -> String {
 fn field_mask(width: u8) -> Result<u32> {
     Ok(match width {
         0..=31 => (1u32 << width) - 1,
-        32 => u32::MAX,
-        _ => bail!("field width {width} exceeds 32 bits"),
+        _ => bail!("field width {width} is not under 32 bits"),
     })
 }
 
