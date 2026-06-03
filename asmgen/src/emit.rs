@@ -88,269 +88,75 @@ pub fn encodings(module: &Module) -> Result<String> {
     Ok(out)
 }
 
-/// Emit the per-encoding `pack`/`unpack` between `u32` and the encoding
-/// structs. The mapping traits and the `Fields` dispatch are generated
-/// from the table in the hand-written core.
+/// Emit the per-encoding codec data table.
+///
+/// Each row is one encoding: its fixed `(mask, value)` and a braced list
+/// with a tuple per variable field giving the field name, its
+/// least-significant bit, its integer type, and its mask.
 pub fn codec(module: &Module) -> Result<String> {
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
-    writeln!(out, "use crate::types::*;")?;
-    writeln!(out, "use crate::{{RoundTrip, SpecMapping, Word}};")?;
-    writeln!(out, "use vstd::prelude::*;")?;
-    writeln!(out)?;
-    writeln!(out, "verus! {{")?;
+    writeln!(out, "macro_rules! for_each_codec {{")?;
+    writeln!(out, "    ($mac:ident) => {{")?;
+    writeln!(out, "        $mac! {{")?;
     for entry in &module.entries {
-        writeln!(out)?;
-        codec_impl(&mut out, entry)?;
+        codec_row(&mut out, entry)?;
     }
-    writeln!(out)?;
-    writeln!(out, "}} // verus!")?;
+    writeln!(out, "        }}")?;
+    writeln!(out, "    }};")?;
+    writeln!(out, "}}")?;
+    writeln!(out, "pub(crate) use for_each_codec;")?;
     Ok(out)
 }
 
-/// Emit one encoding's codec: the spec and exec pack/unpack (tied by
-/// `returns`), the round-trip lemma, the field-fits predicate, and the
-/// SpecMapping and RoundTrip impls mapping the encoding struct to a word.
-/// The `Fields` dispatch and the IR-side trait impls live in the
-/// hand-written core.
-fn codec_impl(out: &mut String, entry: &Entry) -> Result<()> {
+/// Emit one codec table row.
+///
+/// The row is the encoding type, its fixed `(mask, value)`, and a braced
+/// list with a `(field, lsb, ty, mask)` tuple per variable field.
+/// Generation fails unless the encoding has at least one field, every
+/// field is under 32 bits, and the fixed and field masks partition all 32
+/// bits with no overlap or gap.
+fn codec_row(out: &mut String, entry: &Entry) -> Result<()> {
     let ir = &entry.ir.name;
-    let stem = entry_ident(entry);
     let fixed = entry.encoding.fixed()?;
     let variables: Vec<&Segment> = entry.encoding.variable_named_segments().collect();
 
-    assert_partition(entry, fixed.mask, &variables)?;
-
-    writeln!(
-        out,
-        "pub open spec fn spec_pack_{stem}(e: Enc{ir}) -> u32 {{"
-    )?;
-    write!(out, "    0x{:08x}u32", fixed.value)?;
+    if variables.is_empty() {
+        bail!(
+            "encoding {}: the codec requires at least one variable field",
+            entry.name
+        );
+    }
     for seg in &variables {
-        let field = field_name(seg);
-        if seg.lsb == 0 {
-            write!(out, "\n        | (e.{field} as u32)")?;
-        } else {
-            write!(out, "\n        | ((e.{field} as u32) << {})", seg.lsb)?;
+        if seg.value.width() >= 32 {
+            bail!(
+                "encoding {}: field {:?} is {} bits wide; the codec requires \
+                 every variable field to be under 32 bits",
+                entry.name,
+                seg.name,
+                seg.value.width()
+            );
         }
     }
-    writeln!(out)?;
-    writeln!(out, "}}")?;
-    writeln!(out)?;
+    check_partition(entry, fixed.mask, &variables)?;
 
     writeln!(
         out,
-        "pub open spec fn spec_unpack_{stem}(bits: u32) -> Option<Enc{ir}> {{"
-    )?;
-    writeln!(
-        out,
-        "    if (bits & 0x{:08x}u32) != 0x{:08x}u32 {{",
+        "            Enc{ir} (0x{:08x}u32, 0x{:08x}u32) {{",
         fixed.mask, fixed.value
     )?;
-    writeln!(out, "        None")?;
-    writeln!(out, "    }} else {{")?;
-    writeln!(out, "        Some(Enc{ir} {{")?;
     for seg in &variables {
-        writeln!(out, "            {},", unpack_field(seg)?)?;
-    }
-    writeln!(out, "        }})")?;
-    writeln!(out, "    }}")?;
-    writeln!(out, "}}")?;
-    writeln!(out)?;
-
-    writeln!(out, "impl Enc{ir} {{")?;
-    writeln!(out, "    pub(crate) fn unpack(bits: u32) -> Option<Self>")?;
-    writeln!(out, "        returns")?;
-    writeln!(out, "            spec_unpack_{stem}(bits),")?;
-    writeln!(out, "    {{")?;
-    writeln!(
-        out,
-        "        if (bits & 0x{:08x}u32) != 0x{:08x}u32 {{",
-        fixed.mask, fixed.value
-    )?;
-    writeln!(out, "            None")?;
-    writeln!(out, "        }} else {{")?;
-    writeln!(out, "            Some(Self {{")?;
-    for seg in &variables {
-        writeln!(out, "                {},", unpack_field(seg)?)?;
-    }
-    writeln!(out, "            }})")?;
-    writeln!(out, "        }}")?;
-    writeln!(out, "    }}")?;
-    writeln!(out)?;
-    writeln!(out, "    pub(crate) fn pack(&self) -> u32")?;
-    writeln!(out, "        returns")?;
-    writeln!(out, "            spec_pack_{stem}(*self),")?;
-    writeln!(out, "    {{")?;
-    write!(out, "        0x{:08x}u32", fixed.value)?;
-    for seg in &variables {
-        let field = field_name(seg);
-        if seg.lsb == 0 {
-            write!(out, "\n            | (self.{field} as u32)")?;
-        } else {
-            write!(
-                out,
-                "\n            | ((self.{field} as u32) << {})",
-                seg.lsb
-            )?;
-        }
-    }
-    writeln!(out)?;
-    writeln!(out, "    }}")?;
-    writeln!(out, "}}")?;
-    writeln!(out)?;
-
-    writeln!(out, "proof fn lemma_enc_side_{stem}(bits: u32)")?;
-    writeln!(out, "    ensures")?;
-    writeln!(
-        out,
-        "        spec_unpack_{stem}(bits) matches Some(f) ==> spec_pack_{stem}(f) == bits,"
-    )?;
-    writeln!(out, "{{")?;
-    writeln!(
-        out,
-        "    if (bits & 0x{:08x}u32) == 0x{:08x}u32 {{",
-        fixed.mask, fixed.value
-    )?;
-    write!(out, "        assert(\n            0x{:08x}u32", fixed.value)?;
-    for seg in &variables {
-        write!(out, "\n                | {}", lemma_pack_term(seg)?)?;
-    }
-    writeln!(out, " == bits")?;
-    writeln!(out, "        ) by (bit_vector)")?;
-    writeln!(
-        out,
-        "            requires (bits & 0x{:08x}u32) == 0x{:08x}u32;",
-        fixed.mask, fixed.value
-    )?;
-    writeln!(out, "    }}")?;
-    writeln!(out, "}}")?;
-    writeln!(out)?;
-
-    // Field-fits-width predicate: the precondition for self-class.
-    writeln!(out, "pub open spec fn wf_{stem}(e: Enc{ir}) -> bool {{")?;
-    let wf_terms: Vec<String> = variables
-        .iter()
-        .filter(|seg| seg.value.width() < 32)
-        .map(|seg| {
-            format!(
-                "(e.{} as u32) < {}",
-                field_name(seg),
-                1u32 << seg.value.width()
-            )
-        })
-        .collect();
-    if wf_terms.is_empty() {
-        writeln!(out, "    true")?;
-    } else {
-        for term in &wf_terms {
-            writeln!(out, "    &&& {term}")?;
-        }
-    }
-    writeln!(out, "}}")?;
-    writeln!(out)?;
-
-    // The encoding-struct to word mapping.
-    writeln!(out, "impl SpecMapping for Enc{ir} {{")?;
-    writeln!(out, "    type Enc = Word;")?;
-    writeln!(out)?;
-    writeln!(out, "    open spec fn spec_encode(self) -> Option<Word> {{")?;
-    writeln!(out, "        if wf_{stem}(self) {{")?;
-    writeln!(out, "            Some(Word(spec_pack_{stem}(self)))")?;
-    writeln!(out, "        }} else {{")?;
-    writeln!(out, "            None")?;
-    writeln!(out, "        }}")?;
-    writeln!(out, "    }}")?;
-    writeln!(out)?;
-    writeln!(
-        out,
-        "    open spec fn spec_decode(enc: Word) -> Option<Self> {{"
-    )?;
-    writeln!(out, "        spec_unpack_{stem}(enc.0)")?;
-    writeln!(out, "    }}")?;
-    writeln!(out, "}}")?;
-    writeln!(out)?;
-
-    // Shared bit-vector preconditions for the value-side proof: the pack
-    // equation over locals plus the field bounds.
-    let mut req = format!("w == 0x{:08x}u32", fixed.value);
-    for seg in &variables {
-        let field = field_name(seg);
-        if seg.lsb == 0 {
-            req.push_str(&format!(" | ({field} as u32)"));
-        } else {
-            req.push_str(&format!(" | (({field} as u32) << {})", seg.lsb));
-        }
-    }
-    for seg in &variables {
-        if seg.value.width() < 32 {
-            req.push_str(&format!(
-                ", ({} as u32) < {}",
-                field_name(seg),
-                1u32 << seg.value.width()
-            ));
-        }
-    }
-
-    writeln!(out, "impl RoundTrip for Enc{ir} {{")?;
-    writeln!(out, "    proof fn round_trip(self) {{")?;
-    writeln!(out, "        if wf_{stem}(self) {{")?;
-    for seg in &variables {
-        let field = field_name(seg);
-        writeln!(out, "            let {field} = self.{field};")?;
-    }
-    writeln!(out, "            let w = spec_pack_{stem}(self);")?;
-    // One bit-vector goal recovers the fixed bits and every field at once,
-    // sharing the precondition instead of restating it per field.
-    let mut conj = format!("(w & 0x{:08x}u32) == 0x{:08x}u32", fixed.mask, fixed.value);
-    for seg in &variables {
-        conj.push_str(&format!(
-            " && {} == {}",
-            extract_expr(seg, "w")?,
-            field_name(seg)
-        ));
-    }
-    writeln!(
-        out,
-        "            assert({conj}) by (bit_vector) requires {req};"
-    )?;
-    writeln!(out, "        }}")?;
-    writeln!(out, "    }}")?;
-    writeln!(out)?;
-    writeln!(out, "    proof fn encode_canonical(self) {{")?;
-    writeln!(out, "    }}")?;
-    writeln!(out)?;
-    writeln!(out, "    proof fn canonical_round_trip(enc: Word) {{")?;
-    writeln!(out, "        let w = enc.0;")?;
-    writeln!(out, "        lemma_enc_side_{stem}(w);")?;
-    writeln!(
-        out,
-        "        if (w & 0x{:08x}u32) == 0x{:08x}u32 {{",
-        fixed.mask, fixed.value
-    )?;
-    // Bound every field of the unpacked value in one goal so the re-encode
-    // stays in range.
-    let mut bounds = Vec::new();
-    for seg in &variables {
-        if seg.value.width() < 32 {
-            bounds.push(format!(
-                "({} as u32) < {}",
-                extract_expr(seg, "w")?,
-                1u32 << seg.value.width()
-            ));
-        }
-    }
-    if !bounds.is_empty() {
         writeln!(
             out,
-            "            assert({}) by (bit_vector);",
-            bounds.join(" && ")
+            "                ({}, {}, {}, 0x{:x}),",
+            field_name(seg),
+            seg.lsb,
+            bits_rust_type(seg.value.width())?,
+            field_mask(seg.value.width())?,
         )?;
     }
-    writeln!(out, "        }}")?;
-    writeln!(out, "    }}")?;
-    writeln!(out, "}}")?;
+    writeln!(out, "            }}")?;
     Ok(())
 }
 
@@ -363,63 +169,21 @@ fn field_name(seg: &Segment) -> String {
 }
 
 /// The mask selecting a field's `width` low bits.
-fn field_mask(width: u8) -> u32 {
-    if width >= 32 {
-        u32::MAX
-    } else {
-        (1u32 << width) - 1
-    }
-}
-
-/// The field extracted out of `src`, narrowed to its field type:
-/// `(src & mask) as ty` or `((src >> lsb) & mask) as ty`.
-fn extract_expr(seg: &Segment, src: &str) -> Result<String> {
-    let intty = bits_rust_type(seg.value.width())?;
-    let mask = field_mask(seg.value.width());
-    Ok(if seg.lsb == 0 {
-        format!("({src} & 0x{mask:x}) as {intty}")
-    } else {
-        format!("(({src} >> {}) & 0x{mask:x}) as {intty}", seg.lsb)
-    })
-}
-
-/// A `field: <extraction>` initializer reading the field out of `bits`.
-fn unpack_field(seg: &Segment) -> Result<String> {
-    Ok(format!(
-        "{}: {}",
-        field_name(seg),
-        extract_expr(seg, "bits")?
-    ))
-}
-
-/// The field's contribution to the packed word re-expressed over `bits`
-/// as it appears after unpacking: extract, narrow to the field type,
-/// widen to u32, and shift back into place.
-fn lemma_pack_term(seg: &Segment) -> Result<String> {
-    let intty = bits_rust_type(seg.value.width())?;
-    let mask = field_mask(seg.value.width());
-    Ok(if seg.lsb == 0 {
-        format!("((((bits & 0x{mask:x}) as {intty}) as u32))")
-    } else {
-        format!(
-            "(((((bits >> {lsb}) & 0x{mask:x}) as {intty}) as u32) << {lsb})",
-            lsb = seg.lsb
-        )
+fn field_mask(width: u8) -> Result<u32> {
+    Ok(match width {
+        0..=31 => (1u32 << width) - 1,
+        32 => u32::MAX,
+        _ => bail!("field width {width} exceeds 32 bits"),
     })
 }
 
 /// Fail generation unless the fixed mask and the field masks partition
-/// all 32 bits with no overlap and no gap. The Enc-side law depends on
-/// this.
-fn assert_partition(entry: &Entry, fixed_mask: u32, variables: &[&Segment]) -> Result<()> {
+/// all 32 bits with no overlap and no gap. The proof that unpacking a
+/// word and packing it back yields the original relies on this.
+fn check_partition(entry: &Entry, fixed_mask: u32, variables: &[&Segment]) -> Result<()> {
     let mut covered = fixed_mask;
     for seg in variables {
-        let width = seg.value.width();
-        let placed = if width >= 32 {
-            u32::MAX
-        } else {
-            field_mask(width) << seg.lsb
-        };
+        let placed = field_mask(seg.value.width())? << seg.lsb;
         if covered & placed != 0 {
             bail!(
                 "encoding {}: field {:?} at lsb {} overlaps the fixed bits or another field",
