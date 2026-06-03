@@ -1,5 +1,4 @@
 //! AArch64 assembler/disassembler.
-
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -9,10 +8,21 @@ mod imm;
 pub use bidir::{Canonical, Mapping, RoundTrip, SpecMapping};
 pub use generated::{encodings, operands, types};
 
+use generated::codec::for_each_codec;
 use generated::table::for_each_inst;
 use paste::paste;
 use vstd::prelude::*;
 
+verus! {
+
+/// An instruction word.
+pub struct Word(pub u32);
+
+impl Canonical for Word {
+
+}
+
+} // verus!
 /// Implement the mapping traits for each encoding in terms of the
 /// bidsl-generated mappings.
 macro_rules! impl_codec {
@@ -39,9 +49,6 @@ macro_rules! impl_codec {
                     fn decode(enc: Self::Enc) -> Option<Self> {
                         paste!(crate::encodings::$stem::[< encdec_ $stem _back >])(enc)
                     }
-                }
-
-                impl Canonical for paste!(crate::types::[< Enc $ir >]) {
                 }
 
                 impl RoundTrip for types::$ir {
@@ -120,6 +127,127 @@ macro_rules! impl_inst {
     };
 }
 
+/// Implement the verified `u32` <-> encoding-struct bit codec for each row
+/// of the codec table.
+///
+/// A row is an encoding type, its fixed `(mask, value)`, and a `(field,
+/// lsb, ty, mask)` tuple per variable field. The exec `pack`/`unpack` are
+/// proved to agree with their specs and to round-trip.
+macro_rules! codec_impl {
+    (
+        $(
+            $enc:ident ( $mask:literal, $value:literal ) {
+                $( ( $field:ident, $lsb:literal, $ty:ty, $fmask:literal ), )+
+            }
+        )+
+    ) => {
+        verus! {
+            $(
+                impl crate::types::$enc {
+                    pub open spec fn spec_pack(self) -> u32 {
+                        $value $( | ((self.$field as u32) << $lsb) )+
+                    }
+
+                    pub open spec fn spec_unpack(bits: u32) -> Option<Self> {
+                        if (bits & $mask) != $value {
+                            None
+                        } else {
+                            Some(Self { $( $field: ((bits >> $lsb) & $fmask) as $ty, )+ })
+                        }
+                    }
+
+                    pub open spec fn wf(self) -> bool {
+                        $( &&& (self.$field as u32) <= $fmask )+
+                    }
+
+                    pub(crate) fn unpack(bits: u32) -> Option<Self>
+                        returns
+                            Self::spec_unpack(bits),
+                    {
+                        if (bits & $mask) != $value {
+                            None
+                        } else {
+                            Some(Self { $( $field: ((bits >> $lsb) & $fmask) as $ty, )+ })
+                        }
+                    }
+
+                    pub(crate) fn pack(&self) -> u32
+                        returns
+                            (*self).spec_pack(),
+                    {
+                        $value $( | ((self.$field as u32) << $lsb) )+
+                    }
+
+                    proof fn lemma_enc_side(bits: u32)
+                        ensures
+                            Self::spec_unpack(bits) matches Some(f) ==> f.spec_pack() == bits,
+                    {
+                        if (bits & $mask) == $value {
+                            assert(
+                                $value $( | (((((bits >> $lsb) & $fmask) as $ty) as u32) << $lsb) )+
+                                    == bits
+                            ) by (bit_vector)
+                                requires
+                                    (bits & $mask) == $value,
+                            ;
+                        }
+                    }
+                }
+
+                impl Canonical for crate::types::$enc {
+                }
+
+                impl SpecMapping for crate::types::$enc {
+                    type Enc = Word;
+
+                    open spec fn spec_encode(self) -> Option<Word> {
+                        if self.wf() {
+                            Some(Word(self.spec_pack()))
+                        } else {
+                            None
+                        }
+                    }
+
+                    open spec fn spec_decode(enc: Word) -> Option<Self> {
+                        Self::spec_unpack(enc.0)
+                    }
+                }
+
+                impl RoundTrip for crate::types::$enc {
+                    proof fn round_trip(self) {
+                        if self.wf() {
+                            $( let $field = self.$field; )+
+                            let w = self.spec_pack();
+                            assert({
+                                &&& (w & $mask) == $value
+                                $( &&& ((w >> $lsb) & $fmask) as $ty == $field )+
+                            }) by (bit_vector)
+                                requires
+                                    w == $value $( | (($field as u32) << $lsb) )+,
+                                    $( ($field as u32) <= $fmask, )+
+                            ;
+                        }
+                    }
+
+                    proof fn encode_canonical(self) {
+                    }
+
+                    proof fn canonical_round_trip(enc: Word) {
+                        let w = enc.0;
+                        Self::lemma_enc_side(w);
+                        if (w & $mask) == $value {
+                            assert({
+                                $( &&& (((w >> $lsb) & $fmask) as $ty as u32) <= $fmask )+
+                            }) by (bit_vector);
+                        }
+                    }
+                }
+            )+
+        }
+    };
+}
+
 for_each_inst!(impl_fields);
 for_each_inst!(impl_codec);
 for_each_inst!(impl_inst);
+for_each_codec!(codec_impl);

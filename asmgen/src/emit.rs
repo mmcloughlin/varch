@@ -88,87 +88,115 @@ pub fn encodings(module: &Module) -> Result<String> {
     Ok(out)
 }
 
-/// Emit the per-encoding `pack`/`unpack` between `u32` and the encoding
-/// structs. The mapping traits and the `Fields` dispatch are generated
-/// from the table in the hand-written core.
+/// Emit the per-encoding codec data table that the asm core stamps into
+/// the verified codec. See `codec_row` for the row format.
 pub fn codec(module: &Module) -> Result<String> {
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
-    writeln!(out, "use crate::types::*;")?;
+    writeln!(out, "macro_rules! for_each_codec {{")?;
+    writeln!(out, "    ($mac:ident) => {{")?;
+    writeln!(out, "        $mac! {{")?;
     for entry in &module.entries {
-        writeln!(out)?;
-        pack_unpack_impl(&mut out, entry)?;
+        codec_row(&mut out, entry)?;
     }
+    writeln!(out, "        }}")?;
+    writeln!(out, "    }};")?;
+    writeln!(out, "}}")?;
+    writeln!(out, "pub(crate) use for_each_codec;")?;
     Ok(out)
 }
 
-/// Pack and unpack one encoding struct to and from its `u32` bit pattern.
-fn pack_unpack_impl(out: &mut String, entry: &Entry) -> Result<()> {
+/// Emit one codec table row.
+///
+/// The row is the encoding type, its fixed `(mask, value)`, and a braced
+/// list with a `(field, lsb, ty, mask)` tuple per variable field.
+/// Generation fails unless the encoding has at least one field, every
+/// field is under 32 bits, and the fixed and field masks partition all 32
+/// bits with no overlap or gap.
+fn codec_row(out: &mut String, entry: &Entry) -> Result<()> {
     let ir = &entry.ir.name;
     let fixed = entry.encoding.fixed()?;
     let variables: Vec<&Segment> = entry.encoding.variable_named_segments().collect();
 
-    writeln!(out, "impl Enc{ir} {{")?;
-    writeln!(
-        out,
-        "    pub(crate) fn unpack(bits: u32) -> Option<Self> {{"
-    )?;
-    writeln!(
-        out,
-        "        if (bits & 0x{:08x}) != 0x{:08x} {{",
-        fixed.mask, fixed.value,
-    )?;
-    writeln!(out, "            return None;")?;
-    writeln!(out, "        }}")?;
-    writeln!(out, "        Some(Self {{")?;
+    if variables.is_empty() {
+        bail!(
+            "encoding {}: the codec requires at least one variable field",
+            entry.name
+        );
+    }
     for seg in &variables {
-        let field = seg
-            .name
-            .as_deref()
-            .expect("variable_named_segments yields named segments")
-            .to_snake_case();
-        let width = seg.value.width();
-        let intty = bits_rust_type(width)?;
-        let mask: u32 = if width >= 32 {
-            u32::MAX
-        } else {
-            (1u32 << width) - 1
-        };
-        if seg.lsb == 0 {
-            writeln!(out, "            {field}: (bits & 0x{mask:x}) as {intty},")?;
-        } else {
-            writeln!(
-                out,
-                "            {field}: ((bits >> {}) & 0x{mask:x}) as {intty},",
-                seg.lsb,
-            )?;
+        if seg.value.width() >= 32 {
+            bail!(
+                "encoding {}: field {:?} is {} bits wide; the codec requires \
+                 every variable field to be under 32 bits",
+                entry.name,
+                seg.name,
+                seg.value.width()
+            );
         }
     }
-    writeln!(out, "        }})")?;
-    writeln!(out, "    }}")?;
-    writeln!(out)?;
-    writeln!(out, "    pub(crate) fn pack(&self) -> u32 {{")?;
-    write!(out, "        0x{:08x}u32", fixed.value)?;
+    check_partition(entry, fixed.mask, &variables)?;
+
+    writeln!(
+        out,
+        "            Enc{ir} (0x{:08x}u32, 0x{:08x}u32) {{",
+        fixed.mask, fixed.value
+    )?;
     for seg in &variables {
-        let field = seg
-            .name
-            .as_deref()
-            .expect("variable_named_segments yields named segments")
-            .to_snake_case();
-        if seg.lsb == 0 {
-            write!(out, "\n            | self.{field} as u32")?;
-        } else {
-            write!(
-                out,
-                "\n            | ((self.{field} as u32) << {})",
+        writeln!(
+            out,
+            "                ({}, {}, {}, 0x{:x}),",
+            field_name(seg),
+            seg.lsb,
+            bits_rust_type(seg.value.width())?,
+            field_mask(seg.value.width())?,
+        )?;
+    }
+    writeln!(out, "            }}")?;
+    Ok(())
+}
+
+/// The snake-case field name of a named variable segment.
+fn field_name(seg: &Segment) -> String {
+    seg.name
+        .as_deref()
+        .expect("variable_named_segments yields named segments")
+        .to_snake_case()
+}
+
+/// The mask selecting a field's `width` low bits.
+fn field_mask(width: u8) -> Result<u32> {
+    Ok(match width {
+        0..=31 => (1u32 << width) - 1,
+        _ => bail!("field width {width} is not under 32 bits"),
+    })
+}
+
+/// Fail generation unless the fixed mask and the field masks partition
+/// all 32 bits with no overlap and no gap. The proof that unpacking a
+/// word and packing it back yields the original relies on this.
+fn check_partition(entry: &Entry, fixed_mask: u32, variables: &[&Segment]) -> Result<()> {
+    let mut covered = fixed_mask;
+    for seg in variables {
+        let placed = field_mask(seg.value.width())? << seg.lsb;
+        if covered & placed != 0 {
+            bail!(
+                "encoding {}: field {:?} at lsb {} overlaps the fixed bits or another field",
+                entry.name,
+                seg.name,
                 seg.lsb
-            )?;
+            );
         }
+        covered |= placed;
     }
-    writeln!(out)?;
-    writeln!(out, "    }}")?;
-    writeln!(out, "}}")?;
+    if covered != u32::MAX {
+        bail!(
+            "encoding {}: bits {:#010x} are neither fixed nor a field (partition gap)",
+            entry.name,
+            !covered
+        );
+    }
     Ok(())
 }
 
