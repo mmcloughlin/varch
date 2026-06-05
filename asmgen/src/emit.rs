@@ -29,8 +29,11 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     fs::create_dir_all(output_dir.join("encodings"))
         .with_context(|| format!("creating {}", output_dir.display()))?;
 
+    // We supply proof lemmas, so we skip bidsl's defaults.
+    let options = generate::CodegenOptions { proofs: false };
+
     let types = synthesize_types(&module);
-    generate::write_file(&output_dir.join("types.rs"), &types)?;
+    generate::write_file(&output_dir.join("types.rs"), &types, options)?;
 
     let parser = Parser::new();
     for mapping in sources.mapping_files()? {
@@ -44,7 +47,7 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
             MappingRole::Support => output_dir.join(format!("{stem}.rs")),
             MappingRole::Encoding => output_dir.join("encodings").join(format!("{stem}.rs")),
         };
-        generate::write_file(&dest, &file)?;
+        generate::write_file(&dest, &file, options)?;
     }
 
     write(&output_dir.join("table.rs"), &table(&module)?)?;
@@ -212,7 +215,10 @@ fn canonical_clauses(entry: &Entry) -> Result<Vec<String>> {
         if sb.mask == full {
             clauses.push(format!("self.{field} == 0x{:x}", sb.value));
         } else {
-            clauses.push(format!("(self.{field} & 0x{:x}) == 0x{:x}", sb.mask, sb.value));
+            clauses.push(format!(
+                "(self.{field} & 0x{:x}) == 0x{:x}",
+                sb.mask, sb.value
+            ));
         }
     }
     Ok(clauses)

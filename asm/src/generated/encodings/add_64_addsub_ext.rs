@@ -99,11 +99,4 @@ pub exec fn encdec_add_64_addsub_ext_back(enc: EncAdd64AddsubExt) -> Option<Add6
     Some(asm)
 }
 
-proof fn lemma_encdec_add_64_addsub_ext_decode_encode_round_trip(enc: EncAdd64AddsubExt)
-    ensures
-        spec_encdec_add_64_addsub_ext_back(enc) matches Some(asm)
-            ==> spec_encdec_add_64_addsub_ext_fwd(asm) == Some(enc),
-{
-}
-
 } // verus!

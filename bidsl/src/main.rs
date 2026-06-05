@@ -11,6 +11,9 @@ struct Args {
     /// Output file (.bi, .uni, or .rs)
     #[arg(long)]
     output: PathBuf,
+    /// Suppress the per-mapping round-trip proof lemmas (emitted by default).
+    #[arg(long = "no-proofs", action = clap::ArgAction::SetFalse)]
+    proofs: bool,
 }
 
 fn main() -> Result<()> {
@@ -44,8 +47,12 @@ fn main() -> Result<()> {
             serde_json::to_string_pretty(&file).context("failed to serialize JSON")?
         }
         Some(ext) if ext == "rs" => {
+            let options = bidsl::generate::CodegenOptions {
+                proofs: args.proofs,
+            };
             let mut src = String::new();
             bidsl::generate::Generator::new(&mut src)
+                .with_options(options)
                 .generate_file(&file)
                 .unwrap();
             src
