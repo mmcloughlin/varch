@@ -50,6 +50,7 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     write(&output_dir.join("table.rs"), &table(&module)?)?;
     write(&output_dir.join("encodings.rs"), &encodings(&module)?)?;
     write(&output_dir.join("codec.rs"), &codec(&module)?)?;
+    write(&output_dir.join("canonical.rs"), &canonical(&module)?)?;
 
     Ok(())
 }
@@ -150,11 +151,71 @@ fn codec_row(out: &mut String, entry: &Entry) -> Result<()> {
             field_name(seg),
             seg.lsb,
             bits_rust_type(seg.value.width())?,
-            field_mask(seg.value.width())?,
+            low_bits_mask(seg.value.width())?,
         )?;
     }
     writeln!(out, "            }}")?;
     Ok(())
+}
+
+/// Emit a `Canonical` implementation for each encoding struct.
+///
+/// An encoding whose `Enc` carries only fixed and operand bits is
+/// canonical by default. A should-be field overrides `is_canonical` to
+/// pin its bits to the recommended value, so the decode-then-encode
+/// canonicalization has a fixed point at the recommended encoding.
+pub fn canonical(module: &Module) -> Result<String> {
+    let mut out = String::new();
+    writeln!(out, "{CODE_GENERATION_WARNING}")?;
+    writeln!(out)?;
+    writeln!(out, "use vstd::prelude::*;")?;
+    writeln!(out)?;
+    writeln!(out, "use bidir::Canonical;")?;
+    writeln!(out)?;
+    writeln!(out, "use crate::types::*;")?;
+    writeln!(out)?;
+    writeln!(out, "verus! {{")?;
+    for entry in &module.entries {
+        writeln!(out)?;
+        let clauses = canonical_clauses(entry)?;
+        if clauses.is_empty() {
+            writeln!(out, "impl Canonical for Enc{} {{}}", entry.ir.name)?;
+        } else {
+            writeln!(out, "impl Canonical for Enc{} {{", entry.ir.name)?;
+            writeln!(out, "    open spec fn is_canonical(self) -> bool {{")?;
+            if let [clause] = clauses.as_slice() {
+                writeln!(out, "        {clause}")?;
+            } else {
+                for clause in &clauses {
+                    writeln!(out, "        &&& {clause}")?;
+                }
+            }
+            writeln!(out, "    }}")?;
+            writeln!(out, "}}")?;
+        }
+    }
+    writeln!(out)?;
+    writeln!(out, "}} // verus!")?;
+    Ok(out)
+}
+
+/// The `is_canonical` clauses for an encoding: one per should-be field,
+/// pinning it to its recommended value. Empty when no field is should-be.
+fn canonical_clauses(entry: &Entry) -> Result<Vec<String>> {
+    let mut clauses = Vec::new();
+    for seg in entry.encoding.variable_named_segments() {
+        let Some(sb) = seg.value.should_be() else {
+            continue;
+        };
+        let field = field_name(seg);
+        let full = low_bits_mask(seg.value.width())?;
+        if sb.mask == full {
+            clauses.push(format!("self.{field} == 0x{:x}", sb.value));
+        } else {
+            clauses.push(format!("(self.{field} & 0x{:x}) == 0x{:x}", sb.mask, sb.value));
+        }
+    }
+    Ok(clauses)
 }
 
 /// The snake-case field name of a named variable segment.
@@ -165,8 +226,8 @@ fn field_name(seg: &Segment) -> String {
         .to_snake_case()
 }
 
-/// The mask selecting a field's `width` low bits.
-fn field_mask(width: u8) -> Result<u32> {
+/// The mask of the low `width` bits.
+fn low_bits_mask(width: u8) -> Result<u32> {
     Ok(match width {
         0..=31 => (1u32 << width) - 1,
         _ => bail!("field width {width} is not under 32 bits"),
@@ -179,7 +240,7 @@ fn field_mask(width: u8) -> Result<u32> {
 fn check_partition(entry: &Entry, fixed_mask: u32, variables: &[&Segment]) -> Result<()> {
     let mut covered = fixed_mask;
     for seg in variables {
-        let placed = field_mask(seg.value.width())? << seg.lsb;
+        let placed = low_bits_mask(seg.value.width())? << seg.lsb;
         if covered & placed != 0 {
             bail!(
                 "encoding {}: field {:?} at lsb {} overlaps the fixed bits or another field",

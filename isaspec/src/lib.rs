@@ -331,6 +331,29 @@ impl BitPattern {
             .iter()
             .fold(0, |value, b| (value << 1) | u32::from(*b == Bit::One))
     }
+
+    /// The should-be footprint, LSB-aligned: `mask` marks the should-be
+    /// bit positions and `value` carries their recommended values.
+    /// `None` if no bit is should-be.
+    pub fn should_be(&self) -> Option<Fixed> {
+        let mut fixed = Fixed::default();
+        for b in &self.bits {
+            fixed.mask <<= 1;
+            fixed.value <<= 1;
+            match b {
+                Bit::ShouldBeOne => {
+                    fixed.mask |= 1;
+                    fixed.value |= 1;
+                }
+                Bit::ShouldBeZero => fixed.mask |= 1,
+                Bit::Zero | Bit::One | Bit::Any => {}
+            }
+        }
+        if fixed.mask == 0 {
+            return None;
+        }
+        Some(fixed)
+    }
 }
 
 impl fmt::Display for BitPattern {

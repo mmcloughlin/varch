@@ -194,9 +194,6 @@ macro_rules! codec_impl {
                     }
                 }
 
-                impl Canonical for crate::types::$enc {
-                }
-
                 impl SpecMapping for crate::types::$enc {
                     type Enc = Word;
 
