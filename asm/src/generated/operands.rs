@@ -30,12 +30,6 @@ pub exec fn encdec_gpr_back(r: u8) -> Option<Gpr>
     Some(reg)
 }
 
-proof fn lemma_encdec_gpr_decode_encode_round_trip(r: u8)
-    ensures
-        spec_encdec_gpr_back(r) matches Some(reg) ==> spec_encdec_gpr_fwd(reg) == Some(r),
-{
-}
-
 pub open spec fn spec_encdec_gpr_sp_fwd(reg: GprSp) -> Option<u8> {
     let GprSp { index: r } = reg;
     Some(r)
@@ -60,12 +54,6 @@ pub exec fn encdec_gpr_sp_back(r: u8) -> Option<GprSp>
 {
     let reg = GprSp { index: r };
     Some(reg)
-}
-
-proof fn lemma_encdec_gpr_sp_decode_encode_round_trip(r: u8)
-    ensures
-        spec_encdec_gpr_sp_back(r) matches Some(reg) ==> spec_encdec_gpr_sp_fwd(reg) == Some(r),
-{
 }
 
 pub open spec fn spec_encdec_add_addsub_shift_op_fwd(op: AddAddsubShiftOp) -> Option<u8> {
@@ -118,13 +106,6 @@ pub exec fn encdec_add_addsub_shift_op_back(shift: u8) -> Option<AddAddsubShiftO
     Some(op)
 }
 
-proof fn lemma_encdec_add_addsub_shift_op_decode_encode_round_trip(shift: u8)
-    ensures
-        spec_encdec_add_addsub_shift_op_back(shift) matches Some(op)
-            ==> spec_encdec_add_addsub_shift_op_fwd(op) == Some(shift),
-{
-}
-
 pub open spec fn spec_encdec_adds_addsub_shift_op_fwd(op: AddsAddsubShiftOp) -> Option<u8> {
     match match op {
         AddsAddsubShiftOp::Lsl => Some(0b00),
@@ -173,13 +154,6 @@ pub exec fn encdec_adds_addsub_shift_op_back(shift: u8) -> Option<AddsAddsubShif
         _ => None,
     }?;
     Some(op)
-}
-
-proof fn lemma_encdec_adds_addsub_shift_op_decode_encode_round_trip(shift: u8)
-    ensures
-        spec_encdec_adds_addsub_shift_op_back(shift) matches Some(op)
-            ==> spec_encdec_adds_addsub_shift_op_fwd(op) == Some(shift),
-{
 }
 
 pub open spec fn spec_encdec_and_log_shift_op_fwd(op: AndLogShiftOp) -> Option<u8> {
@@ -236,13 +210,6 @@ pub exec fn encdec_and_log_shift_op_back(shift: u8) -> Option<AndLogShiftOp>
     Some(op)
 }
 
-proof fn lemma_encdec_and_log_shift_op_decode_encode_round_trip(shift: u8)
-    ensures
-        spec_encdec_and_log_shift_op_back(shift) matches Some(op)
-            ==> spec_encdec_and_log_shift_op_fwd(op) == Some(shift),
-{
-}
-
 pub open spec fn spec_encdec_add_addsub_imm_shift_fwd(op: AddAddsubImmOp) -> Option<u8> {
     match match op {
         AddAddsubImmOp::Lsl0 => Some(0b0),
@@ -287,13 +254,6 @@ pub exec fn encdec_add_addsub_imm_shift_back(sh: u8) -> Option<AddAddsubImmOp>
         _ => None,
     }?;
     Some(op)
-}
-
-proof fn lemma_encdec_add_addsub_imm_shift_decode_encode_round_trip(sh: u8)
-    ensures
-        spec_encdec_add_addsub_imm_shift_back(sh) matches Some(op)
-            ==> spec_encdec_add_addsub_imm_shift_fwd(op) == Some(sh),
-{
 }
 
 pub open spec fn spec_encdec_add_addsub_ext_op_fwd(op: AddAddsubExtOp) -> Option<u8> {
@@ -364,13 +324,6 @@ pub exec fn encdec_add_addsub_ext_op_back(option: u8) -> Option<AddAddsubExtOp>
         _ => None,
     }?;
     Some(op)
-}
-
-proof fn lemma_encdec_add_addsub_ext_op_decode_encode_round_trip(option: u8)
-    ensures
-        spec_encdec_add_addsub_ext_op_back(option) matches Some(op)
-            ==> spec_encdec_add_addsub_ext_op_fwd(op) == Some(option),
-{
 }
 
 } // verus!

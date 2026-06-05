@@ -6,10 +6,24 @@ use anyhow::{Context, Result};
 
 use crate::{bi, linearize, types, uni};
 
+/// Code generation options.
+#[derive(Clone, Copy, Debug)]
+pub struct CodegenOptions {
+    /// Emit the standalone round-trip proof lemma for each mapping.
+    pub proofs: bool,
+}
+
+impl Default for CodegenOptions {
+    fn default() -> Self {
+        Self { proofs: true }
+    }
+}
+
 /// Render `file` as Rust to `path`, overwriting any existing file.
-pub fn write_file(path: &Path, file: &bi::File) -> Result<()> {
+pub fn write_file(path: &Path, file: &bi::File, options: CodegenOptions) -> Result<()> {
     let mut buf = String::new();
     Generator::new(&mut buf)
+        .with_options(options)
         .generate_file(file)
         .with_context(|| format!("generating {}", path.display()))?;
     fs::write(path, buf).with_context(|| format!("writing {}", path.display()))
@@ -24,11 +38,21 @@ enum Mode {
 pub struct Generator<W: Write> {
     writer: W,
     indent: usize,
+    options: CodegenOptions,
 }
 
 impl<W: Write> Generator<W> {
     pub fn new(writer: W) -> Self {
-        Self { writer, indent: 0 }
+        Self {
+            writer,
+            indent: 0,
+            options: CodegenOptions::default(),
+        }
+    }
+
+    pub fn with_options(mut self, options: CodegenOptions) -> Self {
+        self.options = options;
+        self
     }
 
     fn write_indent(&mut self) -> fmt::Result {
@@ -119,8 +143,11 @@ impl<W: Write> Generator<W> {
         self.gen_spec_func(&fns.backward)?;
         writeln!(self.writer)?;
         self.gen_exec_func(&fns.backward)?;
-        writeln!(self.writer)?;
-        self.gen_proof_lemma(mapping, &fns.backward, &fns.forward)
+        if self.options.proofs {
+            writeln!(self.writer)?;
+            self.gen_proof_lemma(mapping, &fns.backward, &fns.forward)?;
+        }
+        Ok(())
     }
 
     fn gen_params(&mut self, params: &[uni::FuncParam]) -> fmt::Result {

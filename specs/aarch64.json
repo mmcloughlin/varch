@@ -653,6 +653,86 @@
           }
         ]
       }
+    },
+    {
+      "name": "UMULH_64_dp_3src",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "1"
+          },
+          {
+            "lsb": 29,
+            "name": "op54",
+            "value": "00"
+          },
+          {
+            "lsb": 28,
+            "value": "1"
+          },
+          {
+            "lsb": 25,
+            "value": "101"
+          },
+          {
+            "lsb": 24,
+            "value": "1"
+          },
+          {
+            "lsb": 23,
+            "name": "U",
+            "value": "1"
+          },
+          {
+            "lsb": 21,
+            "value": "10"
+          },
+          {
+            "lsb": 16,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "0"
+          },
+          {
+            "lsb": 10,
+            "name": "Ra",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Umulh64Dp3src",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "Gpr"
+          },
+          {
+            "name": "xm",
+            "type": "Gpr"
+          }
+        ]
+      }
     }
   ],
   "decode_tree": {
@@ -948,6 +1028,53 @@
                       "child": {
                         "kind": "leaf",
                         "entry": "ADD_64_addsub_ext"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "patterns": [
+                  "x",
+                  "1",
+                  "1xxx",
+                  "xxxxxx"
+                ],
+                "child": {
+                  "kind": "branch",
+                  "fields": [
+                    {
+                      "name": "sf",
+                      "lsb": 31,
+                      "width": 1
+                    },
+                    {
+                      "name": "op54",
+                      "lsb": 29,
+                      "width": 2
+                    },
+                    {
+                      "name": "op31",
+                      "lsb": 21,
+                      "width": 3
+                    },
+                    {
+                      "name": "o0",
+                      "lsb": 15,
+                      "width": 1
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "patterns": [
+                        "1",
+                        "00",
+                        "110",
+                        "0"
+                      ],
+                      "child": {
+                        "kind": "leaf",
+                        "entry": "UMULH_64_dp_3src"
                       }
                     }
                   ]

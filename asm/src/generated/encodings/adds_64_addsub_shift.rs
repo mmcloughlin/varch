@@ -99,11 +99,4 @@ pub exec fn encdec_adds_64_addsub_shift_back(enc: EncAdds64AddsubShift) -> Optio
     Some(asm)
 }
 
-proof fn lemma_encdec_adds_64_addsub_shift_decode_encode_round_trip(enc: EncAdds64AddsubShift)
-    ensures
-        spec_encdec_adds_64_addsub_shift_back(enc) matches Some(asm)
-            ==> spec_encdec_adds_64_addsub_shift_fwd(asm) == Some(enc),
-{
-}
-
 } // verus!

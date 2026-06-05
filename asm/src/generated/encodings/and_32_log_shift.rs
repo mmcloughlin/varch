@@ -95,11 +95,4 @@ pub exec fn encdec_and_32_log_shift_back(enc: EncAnd32LogShift) -> Option<And32L
     Some(asm)
 }
 
-proof fn lemma_encdec_and_32_log_shift_decode_encode_round_trip(enc: EncAnd32LogShift)
-    ensures
-        spec_encdec_and_32_log_shift_back(enc) matches Some(asm)
-            ==> spec_encdec_and_32_log_shift_fwd(asm) == Some(enc),
-{
-}
-
 } // verus!

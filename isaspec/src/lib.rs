@@ -197,15 +197,17 @@ impl Encoding {
                         fixed.value |= pos;
                     }
                     Bit::Zero => fixed.mask |= pos,
-                    Bit::Any => {}
+                    // Should-be bits are decoder-tolerant: not in the mask.
+                    Bit::Any | Bit::ShouldBeZero | Bit::ShouldBeOne => {}
                 }
             }
         }
         Ok(fixed)
     }
 
-    /// Variable segments carrying an instruction operand: those
-    /// that contain at least one unconstrained bit and have a name.
+    /// Named segments that carry an encoding field: a non-fixed run
+    /// (operand bits, or a should-be field like a reserved register)
+    /// with a name.
     pub fn variable_named_segments(&self) -> impl Iterator<Item = &Segment> {
         self.segments
             .iter()
@@ -231,6 +233,12 @@ pub enum Bit {
     One,
     /// Unconstrained.
     Any,
+    /// Should-be-zero: recommended value `0`, but a decoder must accept
+    /// either value. Serialized as `z`.
+    ShouldBeZero,
+    /// Should-be-one: recommended value `1`, but a decoder must accept
+    /// either value. Serialized as `u`.
+    ShouldBeOne,
 }
 
 impl Bit {
@@ -239,7 +247,15 @@ impl Bit {
             Bit::Zero => '0',
             Bit::One => '1',
             Bit::Any => 'x',
+            Bit::ShouldBeZero => 'z',
+            Bit::ShouldBeOne => 'u',
         }
+    }
+
+    /// True iff the bit is pinned to a concrete value a decoder must
+    /// enforce. Should-be bits are not fixed: a decoder tolerates either.
+    fn is_fixed(self) -> bool {
+        matches!(self, Bit::Zero | Bit::One)
     }
 }
 
@@ -251,15 +267,19 @@ impl TryFrom<char> for Bit {
             '0' => Bit::Zero,
             '1' => Bit::One,
             'x' => Bit::Any,
+            'z' => Bit::ShouldBeZero,
+            'u' => Bit::ShouldBeOne,
             _ => bail!("invalid bit-pattern character: {c:?}"),
         })
     }
 }
 
-/// An MSB-first `{0, 1, x}` bit pattern, at most 32 bits wide.
+/// An MSB-first bit pattern, at most 32 bits wide.
 ///
-/// `0`/`1` pin a bit, `x` leaves it unconstrained; it serializes as
-/// the bare string form (e.g. `"100x"`).
+/// One character per bit: `0`/`1` pin a bit, `x` leaves it unconstrained,
+/// and `z`/`u` mark a should-be-zero/should-be-one bit (recommended value,
+/// decoder-tolerant). It serializes as the bare string (e.g. `"100x"`,
+/// `"1u0"`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BitPattern {
     bits: Vec<Bit>,
@@ -292,17 +312,17 @@ impl BitPattern {
         u8::try_from(self.bits.len()).expect("from_bits caps width at 32 bits")
     }
 
-    /// True iff any bit is unconstrained.
+    /// True iff any bit is not fixed: unconstrained or should-be.
     pub fn is_variable(&self) -> bool {
-        self.bits.contains(&Bit::Any)
+        self.bits.iter().any(|b| !b.is_fixed())
     }
 
-    /// Mask of pinned bits, LSB-aligned: `1` where `0`/`1`, `0`
-    /// where `x`.
+    /// Mask of fixed bits, LSB-aligned: `1` where `0`/`1`, `0` where
+    /// `x` or a should-be bit.
     pub fn mask(&self) -> u32 {
         self.bits
             .iter()
-            .fold(0, |mask, b| (mask << 1) | u32::from(*b != Bit::Any))
+            .fold(0, |mask, b| (mask << 1) | u32::from(b.is_fixed()))
     }
 
     /// Pinned values, LSB-aligned: the `1` bits only.
@@ -310,6 +330,29 @@ impl BitPattern {
         self.bits
             .iter()
             .fold(0, |value, b| (value << 1) | u32::from(*b == Bit::One))
+    }
+
+    /// The should-be footprint, LSB-aligned: `mask` marks the should-be
+    /// bit positions and `value` carries their recommended values.
+    /// `None` if no bit is should-be.
+    pub fn should_be(&self) -> Option<Fixed> {
+        let mut fixed = Fixed::default();
+        for b in &self.bits {
+            fixed.mask <<= 1;
+            fixed.value <<= 1;
+            match b {
+                Bit::ShouldBeOne => {
+                    fixed.mask |= 1;
+                    fixed.value |= 1;
+                }
+                Bit::ShouldBeZero => fixed.mask |= 1,
+                Bit::Zero | Bit::One | Bit::Any => {}
+            }
+        }
+        if fixed.mask == 0 {
+            return None;
+        }
+        Some(fixed)
     }
 }
 
@@ -356,7 +399,8 @@ pub struct Segment {
 }
 
 impl Segment {
-    /// True iff the segment has any unconstrained bit.
+    /// True iff the segment has any non-fixed bit (unconstrained or
+    /// should-be).
     pub fn is_variable(&self) -> bool {
         self.value.is_variable()
     }

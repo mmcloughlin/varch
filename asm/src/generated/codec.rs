@@ -49,6 +49,12 @@ macro_rules! for_each_codec {
                 (rn, 5, u8, 0x1f),
                 (rd, 0, u8, 0x1f),
             }
+            EncUmulh64Dp3src (0xffe08000u32, 0x9bc00000u32) {
+                (rm, 16, u8, 0x1f),
+                (ra, 10, u8, 0x1f),
+                (rn, 5, u8, 0x1f),
+                (rd, 0, u8, 0x1f),
+            }
         }
     };
 }

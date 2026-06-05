@@ -9,6 +9,7 @@ macro_rules! for_each_inst {
             And64LogImm and_64_log_imm;
             And32LogImm and_32_log_imm;
             Add64AddsubExt add_64_addsub_ext;
+            Umulh64Dp3src umulh_64_dp_3src;
         }
     };
 }

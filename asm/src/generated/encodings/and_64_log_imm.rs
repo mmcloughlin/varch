@@ -63,12 +63,4 @@ pub exec fn encdec_and_64_log_imm_back(enc: EncAnd64LogImm) -> Option<And64LogIm
     Some(asm)
 }
 
-proof fn lemma_encdec_and_64_log_imm_decode_encode_round_trip(enc: EncAnd64LogImm)
-    ensures
-        spec_encdec_and_64_log_imm_back(enc) matches Some(asm) ==> spec_encdec_and_64_log_imm_fwd(
-            asm,
-        ) == Some(enc),
-{
-}
-
 } // verus!

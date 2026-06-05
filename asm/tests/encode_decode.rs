@@ -2,7 +2,7 @@ use asm::Inst;
 use asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64,
+    And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64, Umulh64Dp3src,
 };
 
 #[test]
@@ -106,10 +106,62 @@ fn add_64_addsub_ext() {
 }
 
 #[test]
-fn decode_encode_round_trip() {
+fn umulh_64_dp_3src() {
+    // UMULH X3, X5, X7
+    let inst = Inst::Umulh64Dp3src(Umulh64Dp3src {
+        xd: Gpr { index: 3 },
+        xn: Gpr { index: 5 },
+        xm: Gpr { index: 7 },
+    });
+    let bits = 0x9bc77ca3u32;
+    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn umulh_64_dp_3src_zr() {
+    // UMULH XZR, XZR, XZR
+    let inst = Inst::Umulh64Dp3src(Umulh64Dp3src {
+        xd: Gpr { index: 31 },
+        xn: Gpr { index: 31 },
+        xm: Gpr { index: 31 },
+    });
+    let bits = 0x9bdf7fffu32;
+    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn umulh_64_dp_3src_should_be_tolerance() {
+    // Ra (14:10) is should-be-one: any Ra decodes; encode emits 0b11111.
+    let umulh = Inst::Umulh64Dp3src(Umulh64Dp3src {
+        xd: Gpr { index: 0 },
+        xn: Gpr { index: 0 },
+        xm: Gpr { index: 0 },
+    });
+    let canonical = 0x9bc07c00u32;
+    for word in [0x9bc00000u32, 0x9bc02800u32, canonical] {
+        assert_eq!(
+            Inst::decode(word),
+            Some(umulh.clone()),
+            "word = {word:#010x}"
+        );
+        let inst = Inst::decode(word).expect("decodes to umulh");
+        assert_eq!(inst.encode(), Some(canonical), "word = {word:#010x}");
+    }
+}
+
+#[test]
+fn round_trip() {
     for bits in 0u32..=u32::MAX {
         if let Some(inst) = Inst::decode(bits) {
-            assert_eq!(inst.encode(), Some(bits), "bits = {bits:#010x}");
+            // Re-encode canonicalizes should-be bits; assert it decodes back,
+            // not exact word equality.
+            let enc = inst
+                .clone()
+                .encode()
+                .expect("decoded instruction re-encodes");
+            assert_eq!(Inst::decode(enc), Some(inst), "bits = {bits:#010x}");
         }
     }
 }

@@ -185,4 +185,19 @@ pub struct EncAdd64AddsubExt {
     pub rd: u8,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Umulh64Dp3src {
+    pub xd: Gpr,
+    pub xn: Gpr,
+    pub xm: Gpr,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EncUmulh64Dp3src {
+    pub rm: u8,
+    pub ra: u8,
+    pub rn: u8,
+    pub rd: u8,
+}
+
 } // verus!

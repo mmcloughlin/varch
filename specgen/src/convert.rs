@@ -51,13 +51,12 @@ pub(crate) fn encoding(field_settings: &FieldSettings) -> Result<Encoding> {
         .fields
         .iter()
         .map(|fs| {
-            let mask = setting_mask(&fs.setting).with_context(|| {
+            let value = setting_pattern(&fs.setting).with_context(|| {
                 format!(
                     "field `{}`",
                     fs.field.name.as_deref().unwrap_or("<unnamed>")
                 )
             })?;
-            let value = bit_pattern(&mask)?;
             Ok(Segment {
                 lsb: fs.field.shift().context("field position")?.try_into()?,
                 name: fs.field.name.clone(),
@@ -68,36 +67,33 @@ pub(crate) fn encoding(field_settings: &FieldSettings) -> Result<Encoding> {
     Ok(Encoding { segments })
 }
 
-/// Project a [`Setting`] to a [`Mask`].
+/// Project a [`Setting`] to an isaspec [`BitPattern`].
 ///
-/// Bails on bit settings the layout does not yet model: should-be
-/// bits, negated cell-level constraints, per-bit Z/N markers, and
-/// unrefined placeholders that survived the merge (which typically
-/// indicates a missing encoding overlay).
-fn setting_mask(setting: &Setting) -> Result<Mask> {
+/// Bails on bit settings the layout does not yet model: negated
+/// cell-level constraints, per-bit Z/N markers, and unrefined
+/// placeholders that survived the merge (which typically indicates a
+/// missing encoding overlay).
+fn setting_pattern(setting: &Setting) -> Result<BitPattern> {
     match setting {
-        Setting::Bits { bits } => {
-            let bits: Vec<mra::spec::Bit> = bits
-                .iter()
+        Setting::Bits { bits } => BitPattern::from_bits(
+            bits.iter()
                 .map(|b| match b {
-                    BitSetting::Zero => Ok(mra::spec::Bit::Zero),
-                    BitSetting::One => Ok(mra::spec::Bit::One),
-                    BitSetting::Empty => Ok(mra::spec::Bit::Any),
+                    BitSetting::Zero => Ok(Bit::Zero),
+                    BitSetting::One => Ok(Bit::One),
+                    BitSetting::Empty => Ok(Bit::Any),
+                    BitSetting::ShouldBeZero => Ok(Bit::ShouldBeZero),
+                    BitSetting::ShouldBeOne => Ok(Bit::ShouldBeOne),
                     BitSetting::Placeholder => bail!("unrefined placeholder bit"),
-                    BitSetting::ShouldBeZero | BitSetting::ShouldBeOne => {
-                        bail!("should-be bits not yet supported")
-                    }
                     BitSetting::NotZero | BitSetting::NotOne => {
                         bail!("negated bits not yet supported")
                     }
                 })
-                .collect::<Result<_>>()?;
-            Ok(Mask { bits })
-        }
+                .collect::<Result<_>>()?,
+        ),
         Setting::Variable { width, pattern } => match pattern {
-            Pattern::Mask(m) => Ok(m.clone()),
+            Pattern::Mask(m) => bit_pattern(m),
             Pattern::Not(_) => bail!("!= constraints not yet supported"),
-            Pattern::Any => Ok(Mask::any(*width)),
+            Pattern::Any => BitPattern::any((*width).try_into()?),
         },
     }
 }
