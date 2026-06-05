@@ -211,13 +211,20 @@ fn canonical_clauses(entry: &Entry) -> Result<Vec<String>> {
             continue;
         };
         let field = field_name(seg);
+        let width = usize::from(seg.value.width());
         let full = low_bits_mask(seg.value.width())?;
         if sb.mask == full {
-            clauses.push(format!("self.{field} == 0x{:x}", sb.value));
+            clauses.push(format!(
+                "self.{field} == 0b{:0width$b}",
+                sb.value,
+                width = width
+            ));
         } else {
             clauses.push(format!(
-                "(self.{field} & 0x{:x}) == 0x{:x}",
-                sb.mask, sb.value
+                "(self.{field} & 0b{:0width$b}) == 0b{:0width$b}",
+                sb.mask,
+                sb.value,
+                width = width
             ));
         }
     }

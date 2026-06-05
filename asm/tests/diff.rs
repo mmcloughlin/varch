@@ -4,7 +4,7 @@ use asm::Inst;
 use asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64,
+    And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64, Umulh64Dp3src,
 };
 use extasm::Assembler;
 use extasm::llvm::LlvmMc;
@@ -110,6 +110,16 @@ fn diff_cases() -> Vec<Inst> {
             m: Gpr { index: 3 },
             extend: AddAddsubExtOp::Sxtx,
             amount: 1,
+        }),
+        Inst::Umulh64Dp3src(Umulh64Dp3src {
+            xd: Gpr { index: 3 },
+            xn: Gpr { index: 5 },
+            xm: Gpr { index: 7 },
+        }),
+        Inst::Umulh64Dp3src(Umulh64Dp3src {
+            xd: Gpr { index: 31 },
+            xn: Gpr { index: 31 },
+            xm: Gpr { index: 31 },
         }),
     ]
 }
@@ -242,6 +252,9 @@ fn format(inst: &Inst) -> String {
                 xsp(&i.xn),
                 i.amount
             )
+        }
+        Inst::Umulh64Dp3src(i) => {
+            format!("umulh {}, {}, {}", xreg(&i.xd), xreg(&i.xn), xreg(&i.xm))
         }
     }
 }
