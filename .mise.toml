@@ -4,7 +4,7 @@ _.source = "build/lib/config.sh"
 [tools]
 actionlint = "1.7.12"
 python = "3.13.13"
-rumdl = "0.2.7"
+rumdl = "0.2.9"
 shellcheck = "0.11.0"
 shfmt = "3.13.1"
 "github:EmbarkStudios/cargo-deny" = "0.19.8"
@@ -12,7 +12,7 @@ shfmt = "3.13.1"
 "github:verus-lang/verusfmt" = "0.7.1"
 
 [tools."github:verus-lang/verus"]
-version = "0.2026.05.31.5dd6d83"
+version = "0.2026.06.07.cd03505"
 version_prefix = "release/"
 strip_components = 1
 
