@@ -12,6 +12,7 @@
 
 mod canonical;
 pub(crate) mod codec;
+pub(crate) mod decode_tree;
 pub mod encodings;
 pub mod operands;
 pub(super) mod table;

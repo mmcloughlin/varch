@@ -68,25 +68,60 @@ macro_rules! impl_codec {
 
 /// Build the `Fields` sum over the encodings and dispatch `pack`/`unpack`
 /// to the matching encoding struct.
+///
+/// `unpack` routes through the verified decode tree: `route` selects a
+/// variant, then that encoding's verified `unpack` reads its fields. The
+/// dispatch is proved well-defined -- whenever an encoding accepts a
+/// word, it is the variant returned -- by the per-leaf `route` lemmas, so
+/// the routing never disagrees with a per-encoding match.
 macro_rules! impl_fields {
     ( $( $ir:ident $stem:ident ; )+ ) => {
-        pub(crate) enum Fields {
-            $( $ir(<types::$ir as SpecMapping>::Enc), )+
-        }
-
-        impl Fields {
-            pub(crate) fn unpack(bits: u32) -> Option<Self> {
-                $(
-                    if let Some(e) = <<types::$ir as SpecMapping>::Enc>::unpack(bits) {
-                        return Some(Self::$ir(e));
-                    }
-                )+
-                None
+        verus! {
+            // A data-carrying enum in `verus!` needs `pub` for its
+            // generated field accessors; the crate root keeps it out of
+            // the public path regardless.
+            pub enum Fields {
+                $( $ir(<types::$ir as SpecMapping>::Enc), )+
             }
 
-            pub(crate) fn pack(&self) -> u32 {
-                match self {
-                    $( Self::$ir(e) => e.pack(), )+
+            impl Fields {
+                pub(crate) fn unpack(bits: u32) -> (r: Option<Self>)
+                    ensures
+                        match r {
+                            $(
+                                Some(Self::$ir(e)) =>
+                                    <<types::$ir as SpecMapping>::Enc>::spec_unpack(bits)
+                                        == Some(e),
+                            )+
+                            None => true,
+                        },
+                        $(
+                            <<types::$ir as SpecMapping>::Enc>::spec_unpack(bits).is_some()
+                                ==> r matches Some(Self::$ir(_)),
+                        )+
+                {
+                    proof {
+                        $(
+                            paste!(crate::generated::decode_tree::[< lemma_route_ $stem >])(bits);
+                        )+
+                    }
+                    match crate::generated::decode_tree::route(bits) {
+                        $(
+                            Some(crate::generated::decode_tree::EncodingId::$ir) => {
+                                match <<types::$ir as SpecMapping>::Enc>::unpack(bits) {
+                                    Some(e) => Some(Self::$ir(e)),
+                                    None => None,
+                                }
+                            }
+                        )+
+                        None => None,
+                    }
+                }
+
+                pub(crate) fn pack(&self) -> u32 {
+                    match self {
+                        $( Self::$ir(e) => e.pack(), )+
+                    }
                 }
             }
         }

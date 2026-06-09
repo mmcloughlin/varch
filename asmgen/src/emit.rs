@@ -1,5 +1,6 @@
 //! Generate the asm crate's Rust source from isaspec data.
 
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 use std::fs;
 use std::path::Path;
@@ -8,7 +9,7 @@ use anyhow::{Context, Result, bail};
 use bidsl::generate;
 use bidsl::parse::Parser;
 use heck::ToSnakeCase;
-use isaspec::{Entry, MappingRole, Module, Segment, Sources};
+use isaspec::{Child, Edge, Entry, MappingRole, Module, Node, Segment, Sources};
 
 use crate::synthesize::synthesize_types;
 
@@ -54,6 +55,7 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     write(&output_dir.join("encodings.rs"), &encodings(&module)?)?;
     write(&output_dir.join("codec.rs"), &codec(&module)?)?;
     write(&output_dir.join("canonical.rs"), &canonical(&module)?)?;
+    write(&output_dir.join("decode_tree.rs"), &decode_tree(&module)?)?;
 
     Ok(())
 }
@@ -229,6 +231,350 @@ fn canonical_clauses(entry: &Entry) -> Result<Vec<String>> {
         }
     }
     Ok(clauses)
+}
+
+/// Emit the verified decode-tree dispatcher.
+///
+/// One spec+exec `route` function per tree node (named after the region
+/// it heads; the root is the public `route`), a fieldless `EncodingId`
+/// naming each supported encoding, and one `route` lemma per leaf
+/// establishing that a word an encoding accepts routes to that leaf.
+/// `Fields::unpack` in the asm core composes `route` with the verified
+/// per-encoding codec.
+pub fn decode_tree(module: &Module) -> Result<String> {
+    let by_encname: HashMap<&str, &Entry> =
+        module.entries.iter().map(|e| (e.name.as_str(), e)).collect();
+    let mut emitter = TreeEmitter {
+        by_encname,
+        used: HashSet::new(),
+        fns: String::new(),
+        leaves: Vec::new(),
+    };
+    let mut path = Vec::new();
+    emitter.emit_node(&module.decode_tree.root, "spec_route", "route", &mut path)?;
+
+    let mut out = String::new();
+    writeln!(out, "{CODE_GENERATION_WARNING}")?;
+    writeln!(out)?;
+    writeln!(out, "use vstd::prelude::*;")?;
+    writeln!(out)?;
+    writeln!(out, "verus! {{")?;
+    writeln!(out)?;
+    writeln!(out, "/// Identifies the supported encoding a word decodes to.")?;
+    writeln!(out, "pub(crate) enum EncodingId {{")?;
+    for entry in &module.entries {
+        writeln!(out, "    {},", entry.ir.name)?;
+    }
+    writeln!(out, "}}")?;
+    out.push_str(&emitter.fns);
+    out.push_str(&emitter.proofs()?);
+    writeln!(out)?;
+    writeln!(out, "}} // verus!")?;
+    Ok(out)
+}
+
+/// Accumulates the emitted route functions and per-leaf proofs while
+/// walking the decode tree.
+struct TreeEmitter<'a> {
+    by_encname: HashMap<&'a str, &'a Entry>,
+    used: HashSet<String>,
+    fns: String,
+    leaves: Vec<LeafProof>,
+}
+
+/// One edge's footprint: the bits it pins and the exec guard testing them.
+struct EdgeInfo {
+    mask: u32,
+    value: u32,
+    guard: String,
+}
+
+/// One node on a leaf's path: the edge taken and the siblings excluded,
+/// carried both as exec guards (for the proof) and as the taken edge's
+/// pinned bits (for the leaf-consistency check).
+#[derive(Clone)]
+struct BranchStep {
+    taken_guard: String,
+    sibling_guards: Vec<String>,
+    mask: u32,
+    value: u32,
+}
+
+/// A leaf's `route` lemma: the encoding's fixed bits route to its id.
+struct LeafProof {
+    ir: String,
+    ident: String,
+    mask: u32,
+    value: u32,
+    steps: Vec<BranchStep>,
+}
+
+impl<'a> TreeEmitter<'a> {
+    /// Emit a node's spec and exec `route` functions, recording leaves
+    /// and recursing into region children.
+    fn emit_node(
+        &mut self,
+        node: &'a Node,
+        spec_name: &str,
+        exec_name: &str,
+        path: &mut Vec<BranchStep>,
+    ) -> Result<()> {
+        let infos = node
+            .edges
+            .iter()
+            .map(|edge| edge_info(node, edge))
+            .collect::<Result<Vec<_>>>()?;
+        check_node_partition(node, &infos)?;
+
+        let mut spec_arms = Vec::new();
+        let mut exec_arms = Vec::new();
+        let mut regions = Vec::new();
+        for (i, edge) in node.edges.iter().enumerate() {
+            let (spec_expr, exec_expr) = match &edge.child {
+                Child::Region(region) => {
+                    let suffix = self.alloc_suffix(&region.name);
+                    let spec = format!("spec_route_{suffix}");
+                    let exec = format!("route_{suffix}");
+                    let spec_call = format!("{spec}(bits)");
+                    let exec_call = format!("{exec}(bits)");
+                    regions.push((i, spec, exec, &region.node));
+                    (spec_call, exec_call)
+                }
+                Child::Leaf(leaf) => {
+                    let entry = self.entry_for(&leaf.entry)?;
+                    let mut leaf_path = path.clone();
+                    leaf_path.push(step_for(i, &infos));
+                    self.record_leaf(entry, leaf_path)?;
+                    let expr = format!("Some(EncodingId::{})", entry.ir.name);
+                    (expr.clone(), expr)
+                }
+                Child::Unallocated => ("None".to_string(), "None".to_string()),
+            };
+            spec_arms.push((infos[i].guard.clone(), spec_expr));
+            exec_arms.push((infos[i].guard.clone(), exec_expr));
+        }
+
+        write!(
+            self.fns,
+            "\npub(crate) open spec fn {spec_name}(bits: u32) -> Option<EncodingId> {{\n    {}\n}}\n",
+            build_if_chain(&spec_arms),
+        )?;
+        write!(
+            self.fns,
+            "\npub(crate) fn {exec_name}(bits: u32) -> Option<EncodingId>\n    \
+             returns {spec_name}(bits),\n{{\n    {}\n}}\n",
+            build_if_chain(&exec_arms),
+        )?;
+
+        for (i, spec, exec, child) in regions {
+            path.push(step_for(i, &infos));
+            self.emit_node(child, &spec, &exec, path)?;
+            path.pop();
+        }
+        Ok(())
+    }
+
+    /// Emit the per-leaf `route` lemmas.
+    fn proofs(&self) -> Result<String> {
+        let mut out = String::new();
+        for leaf in &self.leaves {
+            writeln!(out)?;
+            writeln!(out, "pub(crate) proof fn lemma_route_{}(bits: u32)", leaf.ident)?;
+            writeln!(out, "    ensures")?;
+            writeln!(
+                out,
+                "        (bits & 0x{:08x}u32) == 0x{:08x}u32 ==> spec_route(bits) == Some(EncodingId::{}),",
+                leaf.mask, leaf.value, leaf.ir,
+            )?;
+            writeln!(out, "{{")?;
+            writeln!(
+                out,
+                "    if (bits & 0x{:08x}u32) == 0x{:08x}u32 {{",
+                leaf.mask, leaf.value,
+            )?;
+            if let Some(conjunction) = leaf.conjunction() {
+                writeln!(out, "        assert({conjunction}) by (bit_vector)")?;
+                writeln!(out, "            requires")?;
+                writeln!(
+                    out,
+                    "                (bits & 0x{:08x}u32) == 0x{:08x}u32,",
+                    leaf.mask, leaf.value,
+                )?;
+                writeln!(out, "        ;")?;
+            }
+            writeln!(
+                out,
+                "        assert(spec_route(bits) == Some(EncodingId::{}));",
+                leaf.ir,
+            )?;
+            writeln!(out, "    }}")?;
+            writeln!(out, "}}")?;
+        }
+        Ok(out)
+    }
+
+    /// The entry a leaf names, by its encoding name.
+    fn entry_for(&self, encname: &str) -> Result<&'a Entry> {
+        self.by_encname
+            .get(encname)
+            .copied()
+            .with_context(|| format!("decode-tree leaf references unknown encoding `{encname}`"))
+    }
+
+    /// Record a leaf's `route` lemma after checking leaf-consistency:
+    /// the encoding's fixed bits must pin every discriminator on its path.
+    fn record_leaf(&mut self, entry: &Entry, steps: Vec<BranchStep>) -> Result<()> {
+        let fixed = entry.encoding.fixed()?;
+        for step in &steps {
+            if (fixed.mask & step.mask) != step.mask || (fixed.value & step.mask) != step.value {
+                bail!(
+                    "leaf {}: encoding fixed bits do not pin a decode-tree discriminator \
+                     on its path; the leaf is not reachable by routing",
+                    entry.name,
+                );
+            }
+        }
+        self.leaves.push(LeafProof {
+            ir: entry.ir.name.clone(),
+            ident: entry_ident(entry),
+            mask: fixed.mask,
+            value: fixed.value,
+            steps,
+        });
+        Ok(())
+    }
+
+    /// A unique snake-case identifier for a region name, suffixed on the
+    /// rare collision so generated function names stay distinct.
+    fn alloc_suffix(&mut self, name: &str) -> String {
+        let base = name.to_snake_case();
+        if self.used.insert(base.clone()) {
+            return base;
+        }
+        let mut n = 1;
+        loop {
+            let candidate = format!("{base}_{n}");
+            if self.used.insert(candidate.clone()) {
+                return candidate;
+            }
+            n += 1;
+        }
+    }
+}
+
+impl LeafProof {
+    /// The `by (bit_vector)` conjunction proving this leaf's path: each
+    /// node's taken guard holds and its siblings are excluded. `None`
+    /// when the path pins nothing (every node routes unconditionally).
+    fn conjunction(&self) -> Option<String> {
+        let mut terms = Vec::new();
+        for step in &self.steps {
+            if step.taken_guard != "true" {
+                terms.push(format!("({})", step.taken_guard));
+            }
+            for sibling in &step.sibling_guards {
+                terms.push(format!("!({sibling})"));
+            }
+        }
+        (!terms.is_empty()).then(|| terms.join("\n            && "))
+    }
+}
+
+/// The pinned bits and exec guard for one edge of a node.
+fn edge_info(node: &Node, edge: &Edge) -> Result<EdgeInfo> {
+    if edge.patterns.len() != node.fields.len() {
+        bail!(
+            "decode-tree edge has {} patterns for {} discriminators",
+            edge.patterns.len(),
+            node.fields.len(),
+        );
+    }
+    let mut mask = 0u32;
+    let mut value = 0u32;
+    let mut terms = Vec::new();
+    for (disc, pat) in node.fields.iter().zip(&edge.patterns) {
+        if pat.width() != disc.width {
+            bail!(
+                "decode-tree pattern width {} does not match discriminator `{}` width {}",
+                pat.width(),
+                disc.name,
+                disc.width,
+            );
+        }
+        let pat_mask = pat.mask();
+        mask |= pat_mask << disc.lsb;
+        value |= pat.value() << disc.lsb;
+        if pat_mask != 0 {
+            terms.push(format!(
+                "((bits >> {}) & 0x{:x}) == 0x{:x}",
+                disc.lsb,
+                pat_mask,
+                pat.value(),
+            ));
+        }
+    }
+    let guard = if terms.is_empty() {
+        "true".to_string()
+    } else {
+        terms.join(" && ")
+    };
+    Ok(EdgeInfo { mask, value, guard })
+}
+
+/// Fail generation unless a node's edges are pairwise disjoint: some bit
+/// both pin to differing values. Disjointness is what makes routing
+/// well-defined and order-independent.
+fn check_node_partition(node: &Node, infos: &[EdgeInfo]) -> Result<()> {
+    for i in 0..infos.len() {
+        for j in (i + 1)..infos.len() {
+            let (a, b) = (&infos[i], &infos[j]);
+            if (a.mask & b.mask) & (a.value ^ b.value) == 0 {
+                let fields: Vec<&str> = node.fields.iter().map(|f| f.name.as_str()).collect();
+                bail!(
+                    "decode-tree node on {fields:?}: edges {i} and {j} are not disjoint \
+                     (a word could match both)",
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The path step selecting edge `i`: its guard taken, the rest excluded.
+fn step_for(i: usize, infos: &[EdgeInfo]) -> BranchStep {
+    BranchStep {
+        taken_guard: infos[i].guard.clone(),
+        sibling_guards: infos
+            .iter()
+            .enumerate()
+            .filter(|(j, _)| *j != i)
+            .map(|(_, info)| info.guard.clone())
+            .collect(),
+        mask: infos[i].mask,
+        value: infos[i].value,
+    }
+}
+
+/// Build a `route` body: an if-chain over the edge arms, `None` on no
+/// match. A lone unconditional edge collapses to its expression.
+fn build_if_chain(arms: &[(String, String)]) -> String {
+    if arms.is_empty() {
+        return "None".to_string();
+    }
+    if let [(guard, expr)] = arms {
+        if guard == "true" {
+            return expr.clone();
+        }
+    }
+    let mut out = String::new();
+    for (i, (guard, expr)) in arms.iter().enumerate() {
+        if i > 0 {
+            out.push_str(" else ");
+        }
+        out.push_str(&format!("if {guard} {{ {expr} }}"));
+    }
+    out.push_str(" else { None }");
+    out
 }
 
 /// The snake-case field name of a named variable segment.
