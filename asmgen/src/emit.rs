@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail};
 use bidsl::generate;
 use bidsl::parse::Parser;
 use heck::ToSnakeCase;
-use isaspec::{Child, Edge, Entry, MappingRole, Module, Node, Segment, Sources};
+use isaspec::{Child, Discriminator, Edge, Entry, MappingRole, Module, Node, Segment, Sources};
 
 use crate::synthesize::synthesize_types;
 
@@ -237,10 +237,10 @@ fn canonical_clauses(entry: &Entry) -> Result<Vec<String>> {
 ///
 /// One spec+exec `route` function per tree node (named after the region
 /// it heads; the root is the public `route`), a fieldless `EncodingId`
-/// naming each supported encoding, and one `route` lemma per leaf
-/// establishing that a word an encoding accepts routes to that leaf.
-/// `Fields::unpack` in the asm core composes `route` with the verified
-/// per-encoding codec.
+/// naming each supported encoding, and a leaf data table the asm core
+/// stamps into per-leaf `route` lemmas establishing that a word an
+/// encoding accepts routes to that leaf. `Fields::unpack` in the asm
+/// core composes `route` with the verified per-encoding codec.
 pub fn decode_tree(module: &Module) -> Result<String> {
     let by_encname: HashMap<&str, &Entry> =
         module.entries.iter().map(|e| (e.name.as_str(), e)).collect();
@@ -267,9 +267,10 @@ pub fn decode_tree(module: &Module) -> Result<String> {
     }
     writeln!(out, "}}")?;
     out.push_str(&emitter.fns);
-    out.push_str(&emitter.proofs()?);
     writeln!(out)?;
     writeln!(out, "}} // verus!")?;
+    writeln!(out)?;
+    out.push_str(&emitter.leaf_table()?);
     Ok(out)
 }
 
@@ -282,20 +283,44 @@ struct TreeEmitter<'a> {
     leaves: Vec<LeafProof>,
 }
 
-/// One edge's footprint: the bits it pins and the exec guard testing them.
+/// One discriminator term of an edge guard: the named field at `lsb`
+/// pins `mask` to `value` (both within the field's `width`).
+#[derive(Clone)]
+struct Term {
+    name: String,
+    lsb: u8,
+    width: u8,
+    mask: u32,
+    value: u32,
+}
+
+impl Term {
+    /// The table form `(name, lsb, mask, value)`, mask and value as
+    /// binary literals zero-padded to the field width.
+    fn table_entry(&self) -> String {
+        let width = self.width as usize;
+        format!(
+            "({}, {}, 0b{:0width$b}, 0b{:0width$b})",
+            self.name, self.lsb, self.mask, self.value,
+        )
+    }
+}
+
+/// One edge's footprint: the combined bits it pins and the per-field
+/// terms testing them.
 struct EdgeInfo {
     mask: u32,
     value: u32,
-    guard: String,
+    terms: Vec<Term>,
 }
 
 /// One node on a leaf's path: the edge taken and the siblings excluded,
-/// carried both as exec guards (for the proof) and as the taken edge's
+/// carried as guard terms (for the proof table) and as the taken edge's
 /// pinned bits (for the leaf-consistency check).
 #[derive(Clone)]
 struct BranchStep {
-    taken_guard: String,
-    sibling_guards: Vec<String>,
+    taken: Vec<Term>,
+    siblings: Vec<Vec<Term>>,
     mask: u32,
     value: u32,
 }
@@ -350,8 +375,8 @@ impl<'a> TreeEmitter<'a> {
                 }
                 Child::Unallocated => ("None".to_string(), "None".to_string()),
             };
-            spec_arms.push((infos[i].guard.clone(), spec_expr));
-            exec_arms.push((infos[i].guard.clone(), exec_expr));
+            spec_arms.push((guard_expr(&infos[i].terms), spec_expr));
+            exec_arms.push((guard_expr(&infos[i].terms), exec_expr));
         }
 
         write!(
@@ -374,42 +399,27 @@ impl<'a> TreeEmitter<'a> {
         Ok(())
     }
 
-    /// Emit the per-leaf `route` lemmas.
-    fn proofs(&self) -> Result<String> {
+    /// Emit the per-leaf data table that the asm core stamps into the
+    /// per-leaf `route` lemmas. See `leaf_row` for the row format.
+    fn leaf_table(&self) -> Result<String> {
         let mut out = String::new();
+        writeln!(out, "// One row per decode-tree leaf.")?;
+        writeln!(out, "//")?;
+        writeln!(out, "// A row is the encoding's IR name, its entry stem, its fixed (mask,")?;
+        writeln!(out, "// value), then one step per node on its path: the taken edge's terms")?;
+        writeln!(out, "// and each excluded sibling edge's term list. A term is")?;
+        writeln!(out, "// (discriminator, lsb, mask, value), the mask and value zero-padded")?;
+        writeln!(out, "// to the field width.")?;
+        writeln!(out, "macro_rules! for_each_route_leaf {{")?;
+        writeln!(out, "    ($mac:ident) => {{")?;
+        writeln!(out, "        $mac! {{")?;
         for leaf in &self.leaves {
-            writeln!(out)?;
-            writeln!(out, "pub(crate) proof fn lemma_route_{}(bits: u32)", leaf.ident)?;
-            writeln!(out, "    ensures")?;
-            writeln!(
-                out,
-                "        (bits & 0x{:08x}u32) == 0x{:08x}u32 ==> spec_route(bits) == Some(EncodingId::{}),",
-                leaf.mask, leaf.value, leaf.ir,
-            )?;
-            writeln!(out, "{{")?;
-            writeln!(
-                out,
-                "    if (bits & 0x{:08x}u32) == 0x{:08x}u32 {{",
-                leaf.mask, leaf.value,
-            )?;
-            if let Some(conjunction) = leaf.conjunction() {
-                writeln!(out, "        assert({conjunction}) by (bit_vector)")?;
-                writeln!(out, "            requires")?;
-                writeln!(
-                    out,
-                    "                (bits & 0x{:08x}u32) == 0x{:08x}u32,",
-                    leaf.mask, leaf.value,
-                )?;
-                writeln!(out, "        ;")?;
-            }
-            writeln!(
-                out,
-                "        assert(spec_route(bits) == Some(EncodingId::{}));",
-                leaf.ir,
-            )?;
-            writeln!(out, "    }}")?;
-            writeln!(out, "}}")?;
+            leaf_row(&mut out, leaf)?;
         }
+        writeln!(out, "        }}")?;
+        writeln!(out, "    }};")?;
+        writeln!(out, "}}")?;
+        writeln!(out, "pub(crate) use for_each_route_leaf;")?;
         Ok(out)
     }
 
@@ -462,25 +472,49 @@ impl<'a> TreeEmitter<'a> {
     }
 }
 
-impl LeafProof {
-    /// The `by (bit_vector)` conjunction proving this leaf's path: each
-    /// node's taken guard holds and its siblings are excluded. `None`
-    /// when the path pins nothing (every node routes unconditionally).
-    fn conjunction(&self) -> Option<String> {
-        let mut terms = Vec::new();
-        for step in &self.steps {
-            if step.taken_guard != "true" {
-                terms.push(format!("({})", step.taken_guard));
+/// Emit one leaf table row. See `TreeEmitter::leaf_table` for the row
+/// format. One line per term list, unconditionally.
+fn leaf_row(out: &mut String, leaf: &LeafProof) -> Result<()> {
+    writeln!(
+        out,
+        "            {} {} (0x{:08x}u32, 0x{:08x}u32) {{",
+        leaf.ir, leaf.ident, leaf.mask, leaf.value,
+    )?;
+    for step in &leaf.steps {
+        writeln!(out, "                {{")?;
+        writeln!(out, "                    take {}", terms_list(&step.taken))?;
+        if step.siblings.is_empty() {
+            writeln!(out, "                    not []")?;
+        } else {
+            writeln!(out, "                    not [")?;
+            for sibling in &step.siblings {
+                writeln!(out, "                        {},", terms_list(sibling))?;
             }
-            for sibling in &step.sibling_guards {
-                terms.push(format!("!({sibling})"));
-            }
+            writeln!(out, "                    ]")?;
         }
-        (!terms.is_empty()).then(|| terms.join("\n            && "))
+        writeln!(out, "                }}")?;
     }
+    writeln!(out, "            }}")?;
+    Ok(())
 }
 
-/// The pinned bits and exec guard for one edge of a node.
+/// The bracketed table form of a term list.
+fn terms_list(terms: &[Term]) -> String {
+    let entries = terms.iter().map(Term::table_entry).collect::<Vec<_>>().join(", ");
+    format!("[{entries}]")
+}
+
+/// The guard expression testing an edge's terms, for the emitted route
+/// functions.
+fn guard_expr(terms: &[Term]) -> String {
+    terms
+        .iter()
+        .map(|t| format!("((bits >> {}) & 0x{:x}) == 0x{:x}", t.lsb, t.mask, t.value))
+        .collect::<Vec<_>>()
+        .join(" && ")
+}
+
+/// The pinned bits and guard terms for one edge of a node.
 fn edge_info(node: &Node, edge: &Edge) -> Result<EdgeInfo> {
     if edge.patterns.len() != node.fields.len() {
         bail!(
@@ -505,20 +539,32 @@ fn edge_info(node: &Node, edge: &Edge) -> Result<EdgeInfo> {
         mask |= pat_mask << disc.lsb;
         value |= pat.value() << disc.lsb;
         if pat_mask != 0 {
-            terms.push(format!(
-                "((bits >> {}) & 0x{:x}) == 0x{:x}",
-                disc.lsb,
-                pat_mask,
-                pat.value(),
-            ));
+            terms.push(Term {
+                name: term_name(disc)?,
+                lsb: disc.lsb,
+                width: disc.width,
+                mask: pat_mask,
+                value: pat.value(),
+            });
         }
     }
-    let guard = if terms.is_empty() {
-        "true".to_string()
-    } else {
-        terms.join(" && ")
-    };
-    Ok(EdgeInfo { mask, value, guard })
+    if terms.is_empty() {
+        bail!("decode-tree edge pins no bits; unconditional edges are not supported");
+    }
+    Ok(EdgeInfo { mask, value, terms })
+}
+
+/// A discriminator's snake-case name, validated as an identifier for
+/// the data tables.
+fn term_name(disc: &Discriminator) -> Result<String> {
+    let name = disc.name.to_snake_case();
+    let mut chars = name.chars();
+    let valid = matches!(chars.next(), Some(c) if c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_');
+    if !valid {
+        bail!("decode-tree discriminator `{}` is not an identifier", disc.name);
+    }
+    Ok(name)
 }
 
 /// Fail generation unless a node's edges are pairwise disjoint: some bit
@@ -543,12 +589,12 @@ fn check_node_partition(node: &Node, infos: &[EdgeInfo]) -> Result<()> {
 /// The path step selecting edge `i`: its guard taken, the rest excluded.
 fn step_for(i: usize, infos: &[EdgeInfo]) -> BranchStep {
     BranchStep {
-        taken_guard: infos[i].guard.clone(),
-        sibling_guards: infos
+        taken: infos[i].terms.clone(),
+        siblings: infos
             .iter()
             .enumerate()
             .filter(|(j, _)| *j != i)
-            .map(|(_, info)| info.guard.clone())
+            .map(|(_, info)| info.terms.clone())
             .collect(),
         mask: infos[i].mask,
         value: infos[i].value,

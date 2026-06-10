@@ -220,159 +220,180 @@ pub(crate) fn route_dp_3src(bits: u32) -> Option<EncodingId>
     }
 }
 
-pub(crate) proof fn lemma_route_add_64_addsub_imm(bits: u32)
-    ensures
-        (bits & 0xff800000u32) == 0x91000000u32 ==> spec_route(bits) == Some(
-            EncodingId::Add64AddsubImm,
-        ),
-{
-    if (bits & 0xff800000u32) == 0x91000000u32 {
-        assert((((bits >> 25) & 0xe) == 0x8) && !(((bits >> 25) & 0x7) == 0x5) && (((bits >> 22)
-            & 0xe) == 0x4) && !(((bits >> 22) & 0xe) == 0x8) && (((bits >> 31) & 0x1) == 0x1 && ((
-        bits >> 30) & 0x1) == 0x0 && ((bits >> 29) & 0x1) == 0x0)) by (bit_vector)
-            requires
-                (bits & 0xff800000u32) == 0x91000000u32,
-        ;
-        assert(spec_route(bits) == Some(EncodingId::Add64AddsubImm));
-    }
-}
-
-pub(crate) proof fn lemma_route_and_32_log_imm(bits: u32)
-    ensures
-        (bits & 0xffc00000u32) == 0x12000000u32 ==> spec_route(bits) == Some(
-            EncodingId::And32LogImm,
-        ),
-{
-    if (bits & 0xffc00000u32) == 0x12000000u32 {
-        assert((((bits >> 25) & 0xe) == 0x8) && !(((bits >> 25) & 0x7) == 0x5) && (((bits >> 22)
-            & 0xe) == 0x8) && !(((bits >> 22) & 0xe) == 0x4) && (((bits >> 31) & 0x1) == 0x0 && ((
-        bits >> 29) & 0x3) == 0x0 && ((bits >> 22) & 0x1) == 0x0) && !(((bits >> 31) & 0x1) == 0x1
-            && ((bits >> 29) & 0x3) == 0x0)) by (bit_vector)
-            requires
-                (bits & 0xffc00000u32) == 0x12000000u32,
-        ;
-        assert(spec_route(bits) == Some(EncodingId::And32LogImm));
-    }
-}
-
-pub(crate) proof fn lemma_route_and_64_log_imm(bits: u32)
-    ensures
-        (bits & 0xff800000u32) == 0x92000000u32 ==> spec_route(bits) == Some(
-            EncodingId::And64LogImm,
-        ),
-{
-    if (bits & 0xff800000u32) == 0x92000000u32 {
-        assert((((bits >> 25) & 0xe) == 0x8) && !(((bits >> 25) & 0x7) == 0x5) && (((bits >> 22)
-            & 0xe) == 0x8) && !(((bits >> 22) & 0xe) == 0x4) && (((bits >> 31) & 0x1) == 0x1 && ((
-        bits >> 29) & 0x3) == 0x0) && !(((bits >> 31) & 0x1) == 0x0 && ((bits >> 29) & 0x3) == 0x0
-            && ((bits >> 22) & 0x1) == 0x0)) by (bit_vector)
-            requires
-                (bits & 0xff800000u32) == 0x92000000u32,
-        ;
-        assert(spec_route(bits) == Some(EncodingId::And64LogImm));
-    }
-}
-
-pub(crate) proof fn lemma_route_and_32_log_shift(bits: u32)
-    ensures
-        (bits & 0xff200000u32) == 0x0a000000u32 ==> spec_route(bits) == Some(
-            EncodingId::And32LogShift,
-        ),
-{
-    if (bits & 0xff200000u32) == 0x0a000000u32 {
-        assert((((bits >> 25) & 0x7) == 0x5) && !(((bits >> 25) & 0xe) == 0x8) && (((bits >> 28)
-            & 0x1) == 0x0 && ((bits >> 21) & 0x8) == 0x0) && !(((bits >> 28) & 0x1) == 0x0 && ((bits
-            >> 21) & 0x9) == 0x8) && !(((bits >> 28) & 0x1) == 0x0 && ((bits >> 21) & 0x9) == 0x9)
-            && !(((bits >> 28) & 0x1) == 0x1 && ((bits >> 21) & 0x8) == 0x8) && (((bits >> 31)
-            & 0x1) == 0x0 && ((bits >> 29) & 0x3) == 0x0 && ((bits >> 21) & 0x1) == 0x0))
-            by (bit_vector)
-            requires
-                (bits & 0xff200000u32) == 0x0a000000u32,
-        ;
-        assert(spec_route(bits) == Some(EncodingId::And32LogShift));
-    }
-}
-
-pub(crate) proof fn lemma_route_add_64_addsub_shift(bits: u32)
-    ensures
-        (bits & 0xff200000u32) == 0x8b000000u32 ==> spec_route(bits) == Some(
-            EncodingId::Add64AddsubShift,
-        ),
-{
-    if (bits & 0xff200000u32) == 0x8b000000u32 {
-        assert((((bits >> 25) & 0x7) == 0x5) && !(((bits >> 25) & 0xe) == 0x8) && (((bits >> 28)
-            & 0x1) == 0x0 && ((bits >> 21) & 0x9) == 0x8) && !(((bits >> 28) & 0x1) == 0x0 && ((bits
-            >> 21) & 0x8) == 0x0) && !(((bits >> 28) & 0x1) == 0x0 && ((bits >> 21) & 0x9) == 0x9)
-            && !(((bits >> 28) & 0x1) == 0x1 && ((bits >> 21) & 0x8) == 0x8) && (((bits >> 31)
-            & 0x1) == 0x1 && ((bits >> 30) & 0x1) == 0x0 && ((bits >> 29) & 0x1) == 0x0) && !(((bits
-            >> 31) & 0x1) == 0x1 && ((bits >> 30) & 0x1) == 0x0 && ((bits >> 29) & 0x1) == 0x1))
-            by (bit_vector)
-            requires
-                (bits & 0xff200000u32) == 0x8b000000u32,
-        ;
-        assert(spec_route(bits) == Some(EncodingId::Add64AddsubShift));
-    }
-}
-
-pub(crate) proof fn lemma_route_adds_64_addsub_shift(bits: u32)
-    ensures
-        (bits & 0xff200000u32) == 0xab000000u32 ==> spec_route(bits) == Some(
-            EncodingId::Adds64AddsubShift,
-        ),
-{
-    if (bits & 0xff200000u32) == 0xab000000u32 {
-        assert((((bits >> 25) & 0x7) == 0x5) && !(((bits >> 25) & 0xe) == 0x8) && (((bits >> 28)
-            & 0x1) == 0x0 && ((bits >> 21) & 0x9) == 0x8) && !(((bits >> 28) & 0x1) == 0x0 && ((bits
-            >> 21) & 0x8) == 0x0) && !(((bits >> 28) & 0x1) == 0x0 && ((bits >> 21) & 0x9) == 0x9)
-            && !(((bits >> 28) & 0x1) == 0x1 && ((bits >> 21) & 0x8) == 0x8) && (((bits >> 31)
-            & 0x1) == 0x1 && ((bits >> 30) & 0x1) == 0x0 && ((bits >> 29) & 0x1) == 0x1) && !(((bits
-            >> 31) & 0x1) == 0x1 && ((bits >> 30) & 0x1) == 0x0 && ((bits >> 29) & 0x1) == 0x0))
-            by (bit_vector)
-            requires
-                (bits & 0xff200000u32) == 0xab000000u32,
-        ;
-        assert(spec_route(bits) == Some(EncodingId::Adds64AddsubShift));
-    }
-}
-
-pub(crate) proof fn lemma_route_add_64_addsub_ext(bits: u32)
-    ensures
-        (bits & 0xffe00000u32) == 0x8b200000u32 ==> spec_route(bits) == Some(
-            EncodingId::Add64AddsubExt,
-        ),
-{
-    if (bits & 0xffe00000u32) == 0x8b200000u32 {
-        assert((((bits >> 25) & 0x7) == 0x5) && !(((bits >> 25) & 0xe) == 0x8) && (((bits >> 28)
-            & 0x1) == 0x0 && ((bits >> 21) & 0x9) == 0x9) && !(((bits >> 28) & 0x1) == 0x0 && ((bits
-            >> 21) & 0x8) == 0x0) && !(((bits >> 28) & 0x1) == 0x0 && ((bits >> 21) & 0x9) == 0x8)
-            && !(((bits >> 28) & 0x1) == 0x1 && ((bits >> 21) & 0x8) == 0x8) && (((bits >> 31)
-            & 0x1) == 0x1 && ((bits >> 30) & 0x1) == 0x0 && ((bits >> 29) & 0x1) == 0x0 && ((bits
-            >> 22) & 0x3) == 0x0)) by (bit_vector)
-            requires
-                (bits & 0xffe00000u32) == 0x8b200000u32,
-        ;
-        assert(spec_route(bits) == Some(EncodingId::Add64AddsubExt));
-    }
-}
-
-pub(crate) proof fn lemma_route_umulh_64_dp_3src(bits: u32)
-    ensures
-        (bits & 0xffe08000u32) == 0x9bc00000u32 ==> spec_route(bits) == Some(
-            EncodingId::Umulh64Dp3src,
-        ),
-{
-    if (bits & 0xffe08000u32) == 0x9bc00000u32 {
-        assert((((bits >> 25) & 0x7) == 0x5) && !(((bits >> 25) & 0xe) == 0x8) && (((bits >> 28)
-            & 0x1) == 0x1 && ((bits >> 21) & 0x8) == 0x8) && !(((bits >> 28) & 0x1) == 0x0 && ((bits
-            >> 21) & 0x8) == 0x0) && !(((bits >> 28) & 0x1) == 0x0 && ((bits >> 21) & 0x9) == 0x8)
-            && !(((bits >> 28) & 0x1) == 0x0 && ((bits >> 21) & 0x9) == 0x9) && (((bits >> 31)
-            & 0x1) == 0x1 && ((bits >> 29) & 0x3) == 0x0 && ((bits >> 21) & 0x7) == 0x6 && ((bits
-            >> 15) & 0x1) == 0x0)) by (bit_vector)
-            requires
-                (bits & 0xffe08000u32) == 0x9bc00000u32,
-        ;
-        assert(spec_route(bits) == Some(EncodingId::Umulh64Dp3src));
-    }
-}
-
 } // verus!
+// One row per decode-tree leaf.
+//
+// A row is the encoding's IR name, its entry stem, its fixed (mask,
+// value), then one step per node on its path: the taken edge's terms
+// and each excluded sibling edge's term list. A term is
+// (discriminator, lsb, mask, value), the mask and value zero-padded
+// to the field width.
+macro_rules! for_each_route_leaf {
+    ($mac:ident) => {
+        $mac! {
+            Add64AddsubImm add_64_addsub_imm (0xff800000u32, 0x91000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b0100)]
+                    not [
+                        [(op1, 22, 0b1110, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)]
+                    not []
+                }
+            }
+            And32LogImm and_32_log_imm (0xffc00000u32, 0x12000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 22, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
+                    ]
+                }
+            }
+            And64LogImm and_64_log_imm (0xff800000u32, 0x92000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 22, 0b1, 0b0)],
+                    ]
+                }
+            }
+            And32LogShift and_32_log_shift (0xff200000u32, 0x0a000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)]
+                    not []
+                }
+            }
+            Add64AddsubShift add_64_addsub_shift (0xff200000u32, 0x8b000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)]
+                    not [
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Adds64AddsubShift adds_64_addsub_shift (0xff200000u32, 0xab000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)]
+                    not [
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                    ]
+                }
+            }
+            Add64AddsubExt add_64_addsub_ext (0xffe00000u32, 0x8b200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)]
+                    not [
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)]
+                    not []
+                }
+            }
+            Umulh64Dp3src umulh_64_dp_3src (0xffe08000u32, 0x9bc00000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)]
+                    not [
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)]
+                    not []
+                }
+            }
+        }
+    };
+}
+pub(crate) use for_each_route_leaf;

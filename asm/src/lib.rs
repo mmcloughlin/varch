@@ -9,6 +9,7 @@ pub use bidir::{Canonical, Mapping, RoundTrip, SpecMapping};
 pub use generated::{encodings, operands, types};
 
 use generated::codec::for_each_codec;
+use generated::decode_tree::for_each_route_leaf;
 use generated::table::for_each_inst;
 use paste::paste;
 use vstd::prelude::*;
@@ -102,7 +103,7 @@ macro_rules! impl_fields {
                 {
                     proof {
                         $(
-                            paste!(crate::generated::decode_tree::[< lemma_route_ $stem >])(bits);
+                            paste!([< lemma_route_ $stem >])(bits);
                         )+
                     }
                     match crate::generated::decode_tree::route(bits) {
@@ -279,7 +280,61 @@ macro_rules! codec_impl {
     };
 }
 
+/// Implement the per-leaf decode-tree `route` lemmas from the leaf
+/// table.
+///
+/// A row is the encoding's IR name, its entry stem, its fixed `(mask,
+/// value)`, and one step per node on its routing path: the taken edge's
+/// guard terms and the excluded sibling edges' term lists, a term
+/// `(field, lsb, mask, value)` pinning one discriminator field. The
+/// lemma proves any word the encoding accepts routes to its leaf: one
+/// bit-vector assert establishes every taken guard and refutes every
+/// sibling guard, and the open `spec_route` then folds down the path to
+/// the leaf's `EncodingId`.
+macro_rules! route_lemma_impl {
+    (
+        $(
+            $ir:ident $stem:ident ( $mask:literal, $value:literal ) {
+                $(
+                    {
+                        take [ $( ( $tf:ident, $tl:literal, $tm:literal, $tv:literal ) ),+ ]
+                        not [ $( [ $( ( $sf:ident, $sl:literal, $sm:literal, $sv:literal ) ),+ ] ),* $(,)? ]
+                    }
+                )+
+            }
+        )+
+    ) => {
+        paste! {
+            verus! {
+                $(
+                    pub(crate) proof fn [< lemma_route_ $stem >](bits: u32)
+                        ensures
+                            (bits & $mask) == $value
+                                ==> crate::generated::decode_tree::spec_route(bits)
+                                == Some(crate::generated::decode_tree::EncodingId::$ir),
+                    {
+                        if (bits & $mask) == $value {
+                            assert(
+                                $(
+                                    $( ((bits >> $tl) & $tm) == $tv )&&+
+                                    $( && !( $( ((bits >> $sl) & $sm) == $sv )&&+ ) )*
+                                )&&+
+                            ) by (bit_vector)
+                                requires
+                                    (bits & $mask) == $value,
+                            ;
+                            assert(crate::generated::decode_tree::spec_route(bits)
+                                == Some(crate::generated::decode_tree::EncodingId::$ir));
+                        }
+                    }
+                )+
+            }
+        }
+    };
+}
+
 for_each_inst!(impl_fields);
 for_each_inst!(impl_codec);
 for_each_inst!(impl_inst);
 for_each_codec!(codec_impl);
+for_each_route_leaf!(route_lemma_impl);
