@@ -341,9 +341,10 @@ macro_rules! route_lemma_impl {
 ///
 /// The word identifier is threaded in from `route_node_impl!` so it
 /// resolves to the route function parameter that macro binds.
-// Which arms are exercised depends on the spec's decode tree; the
-// current corpus has no unallocated edges.
-#[allow(unused_macro_rules)]
+#[allow(
+    unused_macro_rules,
+    reason = "which arms match depends on the decode tree; the current corpus has no unallocated edges"
+)]
 macro_rules! route_child {
     (spec, $bits:ident, (region $name:ident)) => {
         paste!([< spec_route_ $name >])($bits)
