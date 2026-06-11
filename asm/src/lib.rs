@@ -9,7 +9,7 @@ pub use bidir::{Canonical, Mapping, RoundTrip, SpecMapping};
 pub use generated::{encodings, operands, types};
 
 use generated::codec::for_each_codec;
-use generated::decode_tree::for_each_route_leaf;
+use generated::decode_tree::{for_each_route_leaf, for_each_route_node};
 use generated::table::for_each_inst;
 use paste::paste;
 use vstd::prelude::*;
@@ -106,9 +106,9 @@ macro_rules! impl_fields {
                             paste!([< lemma_route_ $stem >])(bits);
                         )+
                     }
-                    match crate::generated::decode_tree::route(bits) {
+                    match route(bits) {
                         $(
-                            Some(crate::generated::decode_tree::EncodingId::$ir) => {
+                            Some(EncodingId::$ir) => {
                                 match <<types::$ir as SpecMapping>::Enc>::unpack(bits) {
                                     Some(e) => Some(Self::$ir(e)),
                                     None => None,
@@ -280,8 +280,8 @@ macro_rules! codec_impl {
     };
 }
 
-/// Implement the per-leaf decode-tree `route` lemmas from the leaf
-/// table.
+/// Implement the `EncodingId` enum and the per-leaf decode-tree
+/// `route` lemmas from the leaf table.
 ///
 /// A row is the encoding's IR name, its entry stem, its fixed `(mask,
 /// value)`, and one step per node on its routing path: the taken edge's
@@ -306,12 +306,15 @@ macro_rules! route_lemma_impl {
     ) => {
         paste! {
             verus! {
+                /// Identifies the supported encoding a word decodes to.
+                pub(crate) enum EncodingId {
+                    $( $ir, )+
+                }
+
                 $(
                     pub(crate) proof fn [< lemma_route_ $stem >](bits: u32)
                         ensures
-                            (bits & $mask) == $value
-                                ==> crate::generated::decode_tree::spec_route(bits)
-                                == Some(crate::generated::decode_tree::EncodingId::$ir),
+                            (bits & $mask) == $value ==> spec_route(bits) == Some(EncodingId::$ir),
                     {
                         if (bits & $mask) == $value {
                             assert(
@@ -323,8 +326,7 @@ macro_rules! route_lemma_impl {
                                 requires
                                     (bits & $mask) == $value,
                             ;
-                            assert(crate::generated::decode_tree::spec_route(bits)
-                                == Some(crate::generated::decode_tree::EncodingId::$ir));
+                            assert(spec_route(bits) == Some(EncodingId::$ir));
                         }
                     }
                 )+
@@ -333,8 +335,90 @@ macro_rules! route_lemma_impl {
     };
 }
 
+/// The expression a route edge dispatches to: the child node's spec or
+/// exec route function applied to the word, the leaf's `EncodingId`, or
+/// `None` for unallocated space.
+///
+/// The word identifier is threaded in from `route_node_impl!` so it
+/// resolves to the route function parameter that macro binds.
+// Which arms are exercised depends on the spec's decode tree; the
+// current corpus has no unallocated edges.
+#[allow(unused_macro_rules)]
+macro_rules! route_child {
+    (spec, $bits:ident, (region $name:ident)) => {
+        paste!([< spec_route_ $name >])($bits)
+    };
+    (exec, $bits:ident, (region $name:ident)) => {
+        paste!([< route_ $name >])($bits)
+    };
+    ($mode:ident, $bits:ident, (leaf $ir:ident)) => {
+        Some(EncodingId::$ir)
+    };
+    ($mode:ident, $bits:ident, (unallocated)) => {
+        None
+    };
+}
+
+/// Implement the decode-tree `route` functions from the node table.
+///
+/// A row is a node's name and its edges, an edge being its guard terms
+/// `(field, lsb, mask, value)` and the child it selects. Each row
+/// stamps an open spec route function and an exec twin proved to return
+/// it, both the same if-chain over the edge guards with `None` when no
+/// guard matches. The reserved `root` row stamps the `route` and
+/// `spec_route` entry points; every other row pastes its name into
+/// `route_<name>` and `spec_route_<name>`, which is also how region
+/// edges resolve their child calls.
+macro_rules! route_node_impl {
+    (
+        @node $exec:ident, $spec:ident {
+            $( [ $( ( $f:ident, $lsb:literal, $m:literal, $v:literal ) ),+ ] => $child:tt ; )+
+        }
+    ) => {
+        verus! {
+            // Private at crate root, so the body is visible crate-wide
+            // without an `open` annotation, which Verus reserves for
+            // `pub` functions.
+            spec fn $spec(bits: u32) -> Option<EncodingId> {
+                $(
+                    if $( ((bits >> $lsb) & $m) == $v )&&+ {
+                        route_child!(spec, bits, $child)
+                    } else
+                )+
+                { None }
+            }
+
+            pub(crate) fn $exec(bits: u32) -> Option<EncodingId>
+                returns
+                    $spec(bits),
+            {
+                $(
+                    if $( ((bits >> $lsb) & $m) == $v )&&+ {
+                        route_child!(exec, bits, $child)
+                    } else
+                )+
+                { None }
+            }
+        }
+    };
+    (
+        root { $( $redge:tt )* }
+        $( $name:ident { $( $edge:tt )* } )*
+    ) => {
+        route_node_impl! { @node route, spec_route { $( $redge )* } }
+        $(
+            paste! {
+                route_node_impl! {
+                    @node [< route_ $name >], [< spec_route_ $name >] { $( $edge )* }
+                }
+            }
+        )*
+    };
+}
+
 for_each_inst!(impl_fields);
 for_each_inst!(impl_codec);
 for_each_inst!(impl_inst);
 for_each_codec!(codec_impl);
+for_each_route_node!(route_node_impl);
 for_each_route_leaf!(route_lemma_impl);
