@@ -327,7 +327,7 @@ struct BranchStep {
 /// A leaf's `route` lemma: the encoding's fixed bits route to its id.
 struct LeafProof {
     ir: String,
-    ident: String,
+    lemma: String,
     mask: u32,
     value: u32,
     steps: Vec<BranchStep>,
@@ -338,7 +338,7 @@ impl Display for LeafProof {
         writeln!(
             f,
             "            {} {} (0x{:08x}u32, 0x{:08x}u32) {{",
-            self.ir, self.ident, self.mask, self.value,
+            self.ir, self.lemma, self.mask, self.value,
         )?;
         for step in &self.steps {
             writeln!(f, "                {{")?;
@@ -441,7 +441,7 @@ impl<'a> TreeEmitter<'a> {
             "{}",
             LeafProof {
                 ir: entry.ir.name.clone(),
-                ident: entry_ident(entry),
+                lemma: format!("lemma_route_{}", entry_ident(entry)),
                 mask: fixed.mask,
                 value: fixed.value,
                 steps,

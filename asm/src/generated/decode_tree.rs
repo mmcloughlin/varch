@@ -44,7 +44,7 @@ pub(crate) use for_each_route_node;
 macro_rules! for_each_route_leaf {
     ($mac:ident) => {
         $mac! {
-            Add64AddsubImm add_64_addsub_imm (0xff800000u32, 0x91000000u32) {
+            Add64AddsubImm lemma_route_add_64_addsub_imm (0xff800000u32, 0x91000000u32) {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -62,7 +62,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            And32LogImm and_32_log_imm (0xffc00000u32, 0x12000000u32) {
+            And32LogImm lemma_route_and_32_log_imm (0xffc00000u32, 0x12000000u32) {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -82,7 +82,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            And64LogImm and_64_log_imm (0xff800000u32, 0x92000000u32) {
+            And64LogImm lemma_route_and_64_log_imm (0xff800000u32, 0x92000000u32) {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -102,7 +102,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            And32LogShift and_32_log_shift (0xff200000u32, 0x0a000000u32) {
+            And32LogShift lemma_route_and_32_log_shift (0xff200000u32, 0x0a000000u32) {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -122,7 +122,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Add64AddsubShift add_64_addsub_shift (0xff200000u32, 0x8b000000u32) {
+            Add64AddsubShift lemma_route_add_64_addsub_shift (0xff200000u32, 0x8b000000u32) {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -144,7 +144,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Adds64AddsubShift adds_64_addsub_shift (0xff200000u32, 0xab000000u32) {
+            Adds64AddsubShift lemma_route_adds_64_addsub_shift (0xff200000u32, 0xab000000u32) {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -166,7 +166,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Add64AddsubExt add_64_addsub_ext (0xffe00000u32, 0x8b200000u32) {
+            Add64AddsubExt lemma_route_add_64_addsub_ext (0xffe00000u32, 0x8b200000u32) {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -186,7 +186,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Umulh64Dp3src umulh_64_dp_3src (0xffe08000u32, 0x9bc00000u32) {
+            Umulh64Dp3src lemma_route_umulh_64_dp_3src (0xffe08000u32, 0x9bc00000u32) {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
