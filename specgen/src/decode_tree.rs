@@ -173,10 +173,14 @@ enum LoweredNode {
 /// The name of a child region: its group or iclass name.
 fn region_name(encodings: &Encodings) -> Result<String> {
     match encodings {
-        Encodings::Group { name: Some(name), .. } => Ok(name.clone()),
+        Encodings::Group {
+            name: Some(name), ..
+        } => Ok(name.clone()),
         Encodings::InstClass { name } => Ok(name.clone()),
         Encodings::Group { name: None, .. } | Encodings::Unallocated { .. } => {
-            bail!("expected a named region (group or iclass), found an anonymous or unallocated node")
+            bail!(
+                "expected a named region (group or iclass), found an anonymous or unallocated node"
+            )
         }
     }
 }
