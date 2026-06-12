@@ -1,7 +1,7 @@
 //! Generate the asm crate's Rust source from isaspec data.
 
-use std::collections::{HashMap, HashSet};
-use std::fmt::Write;
+use std::collections::HashMap;
+use std::fmt::{self, Display, Write};
 use std::fs;
 use std::path::Path;
 
@@ -233,28 +233,17 @@ fn canonical_clauses(entry: &Entry) -> Result<Vec<String>> {
     Ok(clauses)
 }
 
-/// Emit the decode-tree dispatch data.
+/// Emit the decode-tree dispatch tables.
 ///
-/// Two tables: a node table the asm core stamps into one spec+exec
-/// `route` function per tree node (the root row becomes the public
-/// `route`), and a leaf table it stamps into the `EncodingId` enum and
-/// the per-leaf `route` lemmas establishing that a word an encoding
-/// accepts routes to that leaf. `Fields::unpack` in the asm core
-/// composes `route` with the verified per-encoding codec.
+/// A node table, one row per tree node, giving each edge's guard terms
+/// and the child it selects (a named child node or an encoding leaf);
+/// the first row is the root. A leaf table, one row per encoding leaf,
+/// giving its IR name, entry stem, fixed mask and value, and the guard
+/// terms along its path from the root: the taken edge's terms and each
+/// excluded sibling's terms at every node.
 pub fn decode_tree(module: &Module) -> Result<String> {
-    let by_encname: HashMap<&str, &Entry> = module
-        .entries
-        .iter()
-        .map(|e| (e.name.as_str(), e))
-        .collect();
-    let mut emitter = TreeEmitter {
-        by_encname,
-        used: HashSet::from([ROOT_NODE_NAME.to_string()]),
-        nodes: String::new(),
-        leaves: Vec::new(),
-    };
-    let mut path = Vec::new();
-    emitter.emit_node(&module.decode_tree.root, ROOT_NODE_NAME, &mut path)?;
+    let mut emitter = TreeEmitter::new(module);
+    emitter.emit_node(&module.decode_tree.root, ROOT_NODE_NAME, &[])?;
 
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
@@ -268,55 +257,71 @@ pub fn decode_tree(module: &Module) -> Result<String> {
 /// The reserved node-table row name for the tree root.
 const ROOT_NODE_NAME: &str = "root";
 
-/// Accumulates the emitted node rows and per-leaf proof data while
-/// walking the decode tree.
+/// Builds the node and leaf table bodies while walking the decode tree.
 struct TreeEmitter<'a> {
     by_encname: HashMap<&'a str, &'a Entry>,
-    used: HashSet<String>,
     nodes: String,
-    leaves: Vec<LeafProof>,
+    leaves: String,
 }
 
-/// One discriminator term of an edge guard: the named field at `lsb`
-/// pins `mask` to `value` (both within the field's `width`).
+/// One discriminator term of an edge guard: the field pins `mask` to
+/// `value`, both within the discriminator's width.
 #[derive(Clone)]
 struct Term {
-    name: String,
-    lsb: u8,
-    width: u8,
+    disc: Discriminator,
     mask: u32,
     value: u32,
 }
 
-impl Term {
+impl Display for Term {
     /// The table form `(name, lsb, mask, value)`, mask and value as
     /// binary literals zero-padded to the field width.
-    fn table_entry(&self) -> String {
-        let width = self.width as usize;
-        format!(
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let width = self.disc.width as usize;
+        write!(
+            f,
             "({}, {}, 0b{:0width$b}, 0b{:0width$b})",
-            self.name, self.lsb, self.mask, self.value,
+            self.disc.name.to_snake_case(),
+            self.disc.lsb,
+            self.mask,
+            self.value,
         )
     }
 }
 
-/// One edge's footprint: the combined bits it pins and the per-field
-/// terms testing them.
-struct EdgeInfo {
-    mask: u32,
-    value: u32,
-    terms: Vec<Term>,
+/// A bracketed list of guard terms.
+#[derive(Clone)]
+struct TermList(Vec<Term>);
+
+impl Display for TermList {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "[")?;
+        for (i, term) in self.0.iter().enumerate() {
+            if i > 0 {
+                write!(f, ", ")?;
+            }
+            write!(f, "{term}")?;
+        }
+        write!(f, "]")
+    }
 }
 
-/// One node on a leaf's path: the edge taken and the siblings excluded,
-/// carried as guard terms (for the proof table) and as the taken edge's
-/// pinned bits (for the leaf-consistency check).
+/// One edge compiled against its node: the combined bits it pins and
+/// the per-field terms testing them.
 #[derive(Clone)]
-struct BranchStep {
-    taken: Vec<Term>,
-    siblings: Vec<Vec<Term>>,
+struct EdgeGuard {
     mask: u32,
     value: u32,
+    terms: TermList,
+}
+
+/// One node on a leaf's path: the edge taken (its guard, for both the
+/// proof terms and the leaf-consistency check) and the edges excluded
+/// (their guard terms, to refute the siblings in the proof).
+#[derive(Clone)]
+struct BranchStep {
+    taken: EdgeGuard,
+    excluded: Vec<TermList>,
 }
 
 /// A leaf's `route` lemma: the encoding's fixed bits route to its id.
@@ -328,77 +333,126 @@ struct LeafProof {
     steps: Vec<BranchStep>,
 }
 
+impl Display for LeafProof {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(
+            f,
+            "            {} {} (0x{:08x}u32, 0x{:08x}u32) {{",
+            self.ir, self.ident, self.mask, self.value,
+        )?;
+        for step in &self.steps {
+            writeln!(f, "                {{")?;
+            writeln!(f, "                    take {}", step.taken.terms)?;
+            if step.excluded.is_empty() {
+                writeln!(f, "                    not []")?;
+            } else {
+                writeln!(f, "                    not [")?;
+                for excluded in &step.excluded {
+                    writeln!(f, "                        {excluded},")?;
+                }
+                writeln!(f, "                    ]")?;
+            }
+            writeln!(f, "                }}")?;
+        }
+        writeln!(f, "            }}")
+    }
+}
+
 impl<'a> TreeEmitter<'a> {
-    /// Emit a node's table row, recording leaves and recursing into
-    /// region children.
-    fn emit_node(&mut self, node: &'a Node, name: &str, path: &mut Vec<BranchStep>) -> Result<()> {
-        let infos = node
+    fn new(module: &'a Module) -> Self {
+        TreeEmitter {
+            by_encname: module
+                .entries
+                .iter()
+                .map(|e| (e.name.as_str(), e))
+                .collect(),
+            nodes: String::new(),
+            leaves: String::new(),
+        }
+    }
+
+    /// Write a node's table row, recording leaves and recursing into
+    /// region children. `path` is the accumulated steps from the root.
+    fn emit_node(&mut self, node: &'a Node, name: &str, path: &[BranchStep]) -> Result<()> {
+        let guards = node
             .edges
             .iter()
-            .map(|edge| edge_info(node, edge))
+            .map(|edge| EdgeGuard::new(node, edge))
             .collect::<Result<Vec<_>>>()?;
-        check_node_partition(node, &infos)?;
+        check_node_partition(node, &guards)?;
 
         writeln!(self.nodes, "            {name} {{")?;
         let mut regions = Vec::new();
         for (i, edge) in node.edges.iter().enumerate() {
             let child = match &edge.child {
                 Child::Region(region) => {
-                    let suffix = self.alloc_suffix(&region.name);
-                    regions.push((i, suffix.clone(), &region.node));
-                    format!("(region {suffix})")
+                    let child_name = region.name.to_snake_case();
+                    regions.push((i, child_name.clone(), &region.node));
+                    format!("(region {child_name})")
                 }
                 Child::Leaf(leaf) => {
                     let entry = self.entry_for(&leaf.entry)?;
-                    let mut leaf_path = path.clone();
-                    leaf_path.push(step_for(i, &infos));
-                    self.record_leaf(entry, leaf_path)?;
+                    self.record_leaf(entry, BranchStep::extend(path, BranchStep::new(i, &guards)))?;
                     format!("(leaf {})", entry.ir.name)
                 }
-                Child::Unallocated => "(unallocated)".to_string(),
+                Child::Unallocated => {
+                    bail!("decode-tree unallocated edges are not supported")
+                }
             };
             writeln!(
                 self.nodes,
                 "                {} => {child};",
-                terms_list(&infos[i].terms)
+                guards[i].terms
             )?;
         }
         writeln!(self.nodes, "            }}")?;
 
-        for (i, suffix, child) in regions {
-            path.push(step_for(i, &infos));
-            self.emit_node(child, &suffix, path)?;
-            path.pop();
+        for (i, child_name, child) in regions {
+            let child_path = BranchStep::extend(path, BranchStep::new(i, &guards));
+            self.emit_node(child, &child_name, &child_path)?;
         }
         Ok(())
     }
 
-    /// Emit the per-node data table that the asm core stamps into the
-    /// spec and exec `route` functions. See `emit_node` for the row
-    /// format.
+    /// The entry a leaf names, by its encoding name.
+    fn entry_for(&self, encname: &str) -> Result<&'a Entry> {
+        self.by_encname
+            .get(encname)
+            .copied()
+            .with_context(|| format!("decode-tree leaf references unknown encoding `{encname}`"))
+    }
+
+    /// Write a leaf's `route` lemma row after checking leaf-consistency:
+    /// the encoding's fixed bits must pin every discriminator on its path.
+    fn record_leaf(&mut self, entry: &Entry, steps: Vec<BranchStep>) -> Result<()> {
+        let fixed = entry.encoding.fixed()?;
+        for step in &steps {
+            let (mask, value) = (step.taken.mask, step.taken.value);
+            if (fixed.mask & mask) != mask || (fixed.value & mask) != value {
+                bail!(
+                    "leaf {}: encoding fixed bits do not pin a decode-tree discriminator \
+                     on its path; the leaf is not reachable by routing",
+                    entry.name,
+                );
+            }
+        }
+        write!(
+            self.leaves,
+            "{}",
+            LeafProof {
+                ir: entry.ir.name.clone(),
+                ident: entry_ident(entry),
+                mask: fixed.mask,
+                value: fixed.value,
+                steps,
+            }
+        )?;
+        Ok(())
+    }
+
+    /// Wrap the node rows in their `for_each_route_node` macro.
     fn node_table(&self) -> Result<String> {
         let mut out = String::new();
-        writeln!(
-            out,
-            "// One row per decode-tree node, pre-order; the first row is the root."
-        )?;
-        writeln!(out, "//")?;
-        writeln!(
-            out,
-            "// A row is the node's name followed by its edges. An edge is a term"
-        )?;
-        writeln!(
-            out,
-            "// list and the child it selects: a named child node, an encoding"
-        )?;
-        writeln!(
-            out,
-            "// leaf, or unallocated space. A term is (discriminator, lsb, mask,"
-        )?;
-        writeln!(
-            out,
-            "// value), the mask and value zero-padded to the field width."
-        )?;
         writeln!(out, "macro_rules! for_each_route_node {{")?;
         writeln!(out, "    ($mac:ident) => {{")?;
         writeln!(out, "        $mac! {{")?;
@@ -410,191 +464,98 @@ impl<'a> TreeEmitter<'a> {
         Ok(out)
     }
 
-    /// Emit the per-leaf data table that the asm core stamps into the
-    /// per-leaf `route` lemmas. See `leaf_row` for the row format.
+    /// Wrap the leaf rows in their `for_each_route_leaf` macro.
     fn leaf_table(&self) -> Result<String> {
         let mut out = String::new();
-        writeln!(out, "// One row per decode-tree leaf.")?;
-        writeln!(out, "//")?;
-        writeln!(
-            out,
-            "// A row is the encoding's IR name, its entry stem, its fixed (mask,"
-        )?;
-        writeln!(
-            out,
-            "// value), then one step per node on its path: the taken edge's terms"
-        )?;
-        writeln!(
-            out,
-            "// and each excluded sibling edge's term list. A term is"
-        )?;
-        writeln!(
-            out,
-            "// (discriminator, lsb, mask, value), the mask and value zero-padded"
-        )?;
-        writeln!(out, "// to the field width.")?;
         writeln!(out, "macro_rules! for_each_route_leaf {{")?;
         writeln!(out, "    ($mac:ident) => {{")?;
         writeln!(out, "        $mac! {{")?;
-        for leaf in &self.leaves {
-            leaf_row(&mut out, leaf)?;
-        }
+        out.push_str(&self.leaves);
         writeln!(out, "        }}")?;
         writeln!(out, "    }};")?;
         writeln!(out, "}}")?;
         writeln!(out, "pub(crate) use for_each_route_leaf;")?;
         Ok(out)
     }
-
-    /// The entry a leaf names, by its encoding name.
-    fn entry_for(&self, encname: &str) -> Result<&'a Entry> {
-        self.by_encname
-            .get(encname)
-            .copied()
-            .with_context(|| format!("decode-tree leaf references unknown encoding `{encname}`"))
-    }
-
-    /// Record a leaf's `route` lemma after checking leaf-consistency:
-    /// the encoding's fixed bits must pin every discriminator on its path.
-    fn record_leaf(&mut self, entry: &Entry, steps: Vec<BranchStep>) -> Result<()> {
-        let fixed = entry.encoding.fixed()?;
-        for step in &steps {
-            if (fixed.mask & step.mask) != step.mask || (fixed.value & step.mask) != step.value {
-                bail!(
-                    "leaf {}: encoding fixed bits do not pin a decode-tree discriminator \
-                     on its path; the leaf is not reachable by routing",
-                    entry.name,
-                );
-            }
-        }
-        self.leaves.push(LeafProof {
-            ir: entry.ir.name.clone(),
-            ident: entry_ident(entry),
-            mask: fixed.mask,
-            value: fixed.value,
-            steps,
-        });
-        Ok(())
-    }
-
-    /// A unique snake-case row name for a region, suffixed on the rare
-    /// collision so the route function names stamped from the table
-    /// stay distinct.
-    fn alloc_suffix(&mut self, name: &str) -> String {
-        let base = name.to_snake_case();
-        if self.used.insert(base.clone()) {
-            return base;
-        }
-        let mut n = 1;
-        loop {
-            let candidate = format!("{base}_{n}");
-            if self.used.insert(candidate.clone()) {
-                return candidate;
-            }
-            n += 1;
-        }
-    }
 }
 
-/// Emit one leaf table row. See `TreeEmitter::leaf_table` for the row
-/// format. One line per term list, unconditionally.
-fn leaf_row(out: &mut String, leaf: &LeafProof) -> Result<()> {
-    writeln!(
-        out,
-        "            {} {} (0x{:08x}u32, 0x{:08x}u32) {{",
-        leaf.ir, leaf.ident, leaf.mask, leaf.value,
-    )?;
-    for step in &leaf.steps {
-        writeln!(out, "                {{")?;
-        writeln!(out, "                    take {}", terms_list(&step.taken))?;
-        if step.siblings.is_empty() {
-            writeln!(out, "                    not []")?;
-        } else {
-            writeln!(out, "                    not [")?;
-            for sibling in &step.siblings {
-                writeln!(out, "                        {},", terms_list(sibling))?;
-            }
-            writeln!(out, "                    ]")?;
-        }
-        writeln!(out, "                }}")?;
-    }
-    writeln!(out, "            }}")?;
-    Ok(())
-}
-
-/// The bracketed table form of a term list.
-fn terms_list(terms: &[Term]) -> String {
-    let entries = terms
-        .iter()
-        .map(Term::table_entry)
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!("[{entries}]")
-}
-
-/// The pinned bits and guard terms for one edge of a node.
-fn edge_info(node: &Node, edge: &Edge) -> Result<EdgeInfo> {
-    if edge.patterns.len() != node.fields.len() {
-        bail!(
-            "decode-tree edge has {} patterns for {} discriminators",
-            edge.patterns.len(),
-            node.fields.len(),
-        );
-    }
-    let mut mask = 0u32;
-    let mut value = 0u32;
-    let mut terms = Vec::new();
-    for (disc, pat) in node.fields.iter().zip(&edge.patterns) {
-        if pat.width() != disc.width {
+impl EdgeGuard {
+    /// Compile an edge against its node's discriminators: combine the
+    /// bits it pins and collect a term per pinned field. Wildcard
+    /// fields (zero mask) contribute no term; an edge that pins nothing
+    /// is rejected, as the route functions have no guard to emit for it.
+    fn new(node: &Node, edge: &Edge) -> Result<Self> {
+        if edge.patterns.len() != node.fields.len() {
             bail!(
-                "decode-tree pattern width {} does not match discriminator `{}` width {}",
-                pat.width(),
-                disc.name,
-                disc.width,
+                "decode-tree edge has {} patterns for {} discriminators",
+                edge.patterns.len(),
+                node.fields.len(),
             );
         }
-        let pat_mask = pat.mask();
-        mask |= pat_mask << disc.lsb;
-        value |= pat.value() << disc.lsb;
-        if pat_mask != 0 {
-            terms.push(Term {
-                name: term_name(disc)?,
-                lsb: disc.lsb,
-                width: disc.width,
-                mask: pat_mask,
-                value: pat.value(),
-            });
+        let mut mask = 0u32;
+        let mut value = 0u32;
+        let mut terms = Vec::new();
+        for (disc, pat) in node.fields.iter().zip(&edge.patterns) {
+            if pat.width() != disc.width {
+                bail!(
+                    "decode-tree pattern width {} does not match discriminator `{}` width {}",
+                    pat.width(),
+                    disc.name,
+                    disc.width,
+                );
+            }
+            let pat_mask = pat.mask();
+            mask |= pat_mask << disc.lsb;
+            value |= pat.value() << disc.lsb;
+            if pat_mask != 0 {
+                terms.push(Term {
+                    disc: disc.clone(),
+                    mask: pat_mask,
+                    value: pat.value(),
+                });
+            }
         }
+        if terms.is_empty() {
+            bail!("decode-tree edge pins no bits; unconditional edges are not supported");
+        }
+        Ok(EdgeGuard {
+            mask,
+            value,
+            terms: TermList(terms),
+        })
     }
-    if terms.is_empty() {
-        bail!("decode-tree edge pins no bits; unconditional edges are not supported");
-    }
-    Ok(EdgeInfo { mask, value, terms })
 }
 
-/// A discriminator's snake-case name, validated as an identifier for
-/// the data tables.
-fn term_name(disc: &Discriminator) -> Result<String> {
-    let name = disc.name.to_snake_case();
-    let mut chars = name.chars();
-    let valid = matches!(chars.next(), Some(c) if c.is_ascii_alphabetic() || c == '_')
-        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_');
-    if !valid {
-        bail!(
-            "decode-tree discriminator `{}` is not an identifier",
-            disc.name
-        );
+impl BranchStep {
+    /// The path step selecting edge `i`: its guard taken, the rest
+    /// excluded.
+    fn new(i: usize, guards: &[EdgeGuard]) -> Self {
+        BranchStep {
+            taken: guards[i].clone(),
+            excluded: guards
+                .iter()
+                .enumerate()
+                .filter(|(j, _)| *j != i)
+                .map(|(_, guard)| guard.terms.clone())
+                .collect(),
+        }
     }
-    Ok(name)
+
+    /// `path` with `step` appended.
+    fn extend(path: &[BranchStep], step: BranchStep) -> Vec<BranchStep> {
+        let mut path = path.to_vec();
+        path.push(step);
+        path
+    }
 }
 
 /// Fail generation unless a node's edges are pairwise disjoint: some bit
 /// both pin to differing values. Disjointness is what makes routing
 /// well-defined and order-independent.
-fn check_node_partition(node: &Node, infos: &[EdgeInfo]) -> Result<()> {
-    for i in 0..infos.len() {
-        for j in (i + 1)..infos.len() {
-            let (a, b) = (&infos[i], &infos[j]);
+fn check_node_partition(node: &Node, guards: &[EdgeGuard]) -> Result<()> {
+    for i in 0..guards.len() {
+        for j in (i + 1)..guards.len() {
+            let (a, b) = (&guards[i], &guards[j]);
             if (a.mask & b.mask) & (a.value ^ b.value) == 0 {
                 let fields: Vec<&str> = node.fields.iter().map(|f| f.name.as_str()).collect();
                 bail!(
@@ -605,21 +566,6 @@ fn check_node_partition(node: &Node, infos: &[EdgeInfo]) -> Result<()> {
         }
     }
     Ok(())
-}
-
-/// The path step selecting edge `i`: its guard taken, the rest excluded.
-fn step_for(i: usize, infos: &[EdgeInfo]) -> BranchStep {
-    BranchStep {
-        taken: infos[i].terms.clone(),
-        siblings: infos
-            .iter()
-            .enumerate()
-            .filter(|(j, _)| *j != i)
-            .map(|(_, info)| info.terms.clone())
-            .collect(),
-        mask: infos[i].mask,
-        value: infos[i].value,
-    }
 }
 
 /// The snake-case field name of a named variable segment.
