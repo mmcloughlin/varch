@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result, bail};
 use isaspec::{BitPattern, Child, DecodeTree, Discriminator, Edge, Leaf, Node, Region};
-use mra::spec::{Decode, Encodings, InstClassSect, Node as HierNode, Spec};
+use mra::spec::{Decode, Encodings, InstClassSect, Spec};
 
 use crate::convert::{column_pattern, discriminator};
 
@@ -68,7 +68,7 @@ impl<'a> TreeBuilder<'a> {
     }
 
     /// Lower a group into a node routing to its surviving child regions.
-    fn lower_group(&self, nodes: &[HierNode]) -> Result<LoweredNode> {
+    fn lower_group(&self, nodes: &[mra::spec::Node]) -> Result<LoweredNode> {
         let mut fields: Option<Vec<Discriminator>> = None;
         let mut edges = Vec::new();
         for node in nodes {
@@ -81,7 +81,11 @@ impl<'a> TreeBuilder<'a> {
                 LoweredNode::Reached(node) => node,
                 LoweredNode::Unallocated | LoweredNode::Unsupported => continue,
             };
-            let name = region_name(&node.encodings)?;
+            let name = node
+                .encodings
+                .name()
+                .context("covered child region has no name")?
+                .to_string();
             let guards = lower_decode(&node.decode)?;
             let node_fields: Vec<Discriminator> = guards.iter().map(|g| g.field.clone()).collect();
             let patterns = guards.into_iter().map(|g| g.pattern).collect();
@@ -168,21 +172,6 @@ enum LoweredNode {
     Unallocated,
     /// An unsupported encoding.
     Unsupported,
-}
-
-/// The name of a child region: its group or iclass name.
-fn region_name(encodings: &Encodings) -> Result<String> {
-    match encodings {
-        Encodings::Group {
-            name: Some(name), ..
-        } => Ok(name.clone()),
-        Encodings::InstClass { name } => Ok(name.clone()),
-        Encodings::Group { name: None, .. } | Encodings::Unallocated { .. } => {
-            bail!(
-                "expected a named region (group or iclass), found an anonymous or unallocated node"
-            )
-        }
-    }
 }
 
 /// A column a hierarchy node tests and the pattern its edge requires.

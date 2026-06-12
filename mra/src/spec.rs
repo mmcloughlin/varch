@@ -255,6 +255,16 @@ pub enum Encodings {
     },
 }
 
+impl Encodings {
+    /// The node's name. Only the anonymous root group lacks one.
+    pub fn name(&self) -> Option<&str> {
+        match self {
+            Encodings::Group { name, .. } => name.as_deref(),
+            Encodings::InstClass { name } | Encodings::Unallocated { name } => Some(name),
+        }
+    }
+}
+
 impl TryFrom<&schema::Encodingindex> for Encodings {
     type Error = anyhow::Error;
 
