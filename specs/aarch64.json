@@ -737,7 +737,6 @@
   ],
   "decode_tree": {
     "root": {
-      "kind": "branch",
       "fields": [
         {
           "name": "op0",
@@ -757,110 +756,119 @@
             "100x"
           ],
           "child": {
-            "kind": "branch",
-            "fields": [
-              {
-                "name": "op0",
-                "lsb": 29,
-                "width": 2
-              },
-              {
-                "name": "op1",
-                "lsb": 22,
-                "width": 4
-              }
-            ],
-            "edges": [
-              {
-                "patterns": [
-                  "xx",
-                  "010x"
-                ],
-                "child": {
-                  "kind": "branch",
-                  "fields": [
-                    {
-                      "name": "sf",
-                      "lsb": 31,
-                      "width": 1
-                    },
-                    {
-                      "name": "op",
-                      "lsb": 30,
-                      "width": 1
-                    },
-                    {
-                      "name": "S",
-                      "lsb": 29,
-                      "width": 1
-                    }
-                  ],
-                  "edges": [
-                    {
-                      "patterns": [
-                        "1",
-                        "0",
-                        "0"
-                      ],
-                      "child": {
-                        "kind": "leaf",
-                        "entry": "ADD_64_addsub_imm"
-                      }
-                    }
-                  ]
+            "kind": "region",
+            "name": "dpimm",
+            "node": {
+              "fields": [
+                {
+                  "name": "op0",
+                  "lsb": 29,
+                  "width": 2
+                },
+                {
+                  "name": "op1",
+                  "lsb": 22,
+                  "width": 4
                 }
-              },
-              {
-                "patterns": [
-                  "xx",
-                  "100x"
-                ],
-                "child": {
-                  "kind": "branch",
-                  "fields": [
-                    {
-                      "name": "sf",
-                      "lsb": 31,
-                      "width": 1
-                    },
-                    {
-                      "name": "opc",
-                      "lsb": 29,
-                      "width": 2
-                    },
-                    {
-                      "name": "N",
-                      "lsb": 22,
-                      "width": 1
-                    }
+              ],
+              "edges": [
+                {
+                  "patterns": [
+                    "xx",
+                    "010x"
                   ],
-                  "edges": [
-                    {
-                      "patterns": [
-                        "0",
-                        "00",
-                        "0"
+                  "child": {
+                    "kind": "region",
+                    "name": "addsub_imm",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "sf",
+                          "lsb": 31,
+                          "width": 1
+                        },
+                        {
+                          "name": "op",
+                          "lsb": 30,
+                          "width": 1
+                        },
+                        {
+                          "name": "S",
+                          "lsb": 29,
+                          "width": 1
+                        }
                       ],
-                      "child": {
-                        "kind": "leaf",
-                        "entry": "AND_32_log_imm"
-                      }
-                    },
-                    {
-                      "patterns": [
-                        "1",
-                        "00",
-                        "x"
-                      ],
-                      "child": {
-                        "kind": "leaf",
-                        "entry": "AND_64_log_imm"
-                      }
+                      "edges": [
+                        {
+                          "patterns": [
+                            "1",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADD_64_addsub_imm"
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
+                },
+                {
+                  "patterns": [
+                    "xx",
+                    "100x"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "log_imm",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "sf",
+                          "lsb": 31,
+                          "width": 1
+                        },
+                        {
+                          "name": "opc",
+                          "lsb": 29,
+                          "width": 2
+                        },
+                        {
+                          "name": "N",
+                          "lsb": 22,
+                          "width": 1
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0",
+                            "00",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "AND_32_log_imm"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1",
+                            "00",
+                            "x"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "AND_64_log_imm"
+                          }
+                        }
+                      ]
+                    }
+                  }
                 }
-              }
-            ]
+              ]
+            }
           }
         },
         {
@@ -869,218 +877,233 @@
             "x101"
           ],
           "child": {
-            "kind": "branch",
-            "fields": [
-              {
-                "name": "op0",
-                "lsb": 30,
-                "width": 1
-              },
-              {
-                "name": "op1",
-                "lsb": 28,
-                "width": 1
-              },
-              {
-                "name": "op2",
-                "lsb": 21,
-                "width": 4
-              },
-              {
-                "name": "op3",
-                "lsb": 10,
-                "width": 6
-              }
-            ],
-            "edges": [
-              {
-                "patterns": [
-                  "x",
-                  "0",
-                  "0xxx",
-                  "xxxxxx"
-                ],
-                "child": {
-                  "kind": "branch",
-                  "fields": [
-                    {
-                      "name": "sf",
-                      "lsb": 31,
-                      "width": 1
-                    },
-                    {
-                      "name": "opc",
-                      "lsb": 29,
-                      "width": 2
-                    },
-                    {
-                      "name": "N",
-                      "lsb": 21,
-                      "width": 1
-                    }
-                  ],
-                  "edges": [
-                    {
-                      "patterns": [
-                        "0",
-                        "00",
-                        "0"
-                      ],
-                      "child": {
-                        "kind": "leaf",
-                        "entry": "AND_32_log_shift"
-                      }
-                    }
-                  ]
+            "kind": "region",
+            "name": "dpreg",
+            "node": {
+              "fields": [
+                {
+                  "name": "op0",
+                  "lsb": 30,
+                  "width": 1
+                },
+                {
+                  "name": "op1",
+                  "lsb": 28,
+                  "width": 1
+                },
+                {
+                  "name": "op2",
+                  "lsb": 21,
+                  "width": 4
+                },
+                {
+                  "name": "op3",
+                  "lsb": 10,
+                  "width": 6
                 }
-              },
-              {
-                "patterns": [
-                  "x",
-                  "0",
-                  "1xx0",
-                  "xxxxxx"
-                ],
-                "child": {
-                  "kind": "branch",
-                  "fields": [
-                    {
-                      "name": "sf",
-                      "lsb": 31,
-                      "width": 1
-                    },
-                    {
-                      "name": "op",
-                      "lsb": 30,
-                      "width": 1
-                    },
-                    {
-                      "name": "S",
-                      "lsb": 29,
-                      "width": 1
-                    }
+              ],
+              "edges": [
+                {
+                  "patterns": [
+                    "x",
+                    "0",
+                    "0xxx",
+                    "xxxxxx"
                   ],
-                  "edges": [
-                    {
-                      "patterns": [
-                        "1",
-                        "0",
-                        "0"
+                  "child": {
+                    "kind": "region",
+                    "name": "log_shift",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "sf",
+                          "lsb": 31,
+                          "width": 1
+                        },
+                        {
+                          "name": "opc",
+                          "lsb": 29,
+                          "width": 2
+                        },
+                        {
+                          "name": "N",
+                          "lsb": 21,
+                          "width": 1
+                        }
                       ],
-                      "child": {
-                        "kind": "leaf",
-                        "entry": "ADD_64_addsub_shift"
-                      }
-                    },
-                    {
-                      "patterns": [
-                        "1",
-                        "0",
-                        "1"
-                      ],
-                      "child": {
-                        "kind": "leaf",
-                        "entry": "ADDS_64_addsub_shift"
-                      }
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0",
+                            "00",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "AND_32_log_shift"
+                          }
+                        }
+                      ]
                     }
-                  ]
-                }
-              },
-              {
-                "patterns": [
-                  "x",
-                  "0",
-                  "1xx1",
-                  "xxxxxx"
-                ],
-                "child": {
-                  "kind": "branch",
-                  "fields": [
-                    {
-                      "name": "sf",
-                      "lsb": 31,
-                      "width": 1
-                    },
-                    {
-                      "name": "op",
-                      "lsb": 30,
-                      "width": 1
-                    },
-                    {
-                      "name": "S",
-                      "lsb": 29,
-                      "width": 1
-                    },
-                    {
-                      "name": "opt",
-                      "lsb": 22,
-                      "width": 2
-                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "x",
+                    "0",
+                    "1xx0",
+                    "xxxxxx"
                   ],
-                  "edges": [
-                    {
-                      "patterns": [
-                        "1",
-                        "0",
-                        "0",
-                        "00"
+                  "child": {
+                    "kind": "region",
+                    "name": "addsub_shift",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "sf",
+                          "lsb": 31,
+                          "width": 1
+                        },
+                        {
+                          "name": "op",
+                          "lsb": 30,
+                          "width": 1
+                        },
+                        {
+                          "name": "S",
+                          "lsb": 29,
+                          "width": 1
+                        }
                       ],
-                      "child": {
-                        "kind": "leaf",
-                        "entry": "ADD_64_addsub_ext"
-                      }
+                      "edges": [
+                        {
+                          "patterns": [
+                            "1",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADD_64_addsub_shift"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADDS_64_addsub_shift"
+                          }
+                        }
+                      ]
                     }
-                  ]
-                }
-              },
-              {
-                "patterns": [
-                  "x",
-                  "1",
-                  "1xxx",
-                  "xxxxxx"
-                ],
-                "child": {
-                  "kind": "branch",
-                  "fields": [
-                    {
-                      "name": "sf",
-                      "lsb": 31,
-                      "width": 1
-                    },
-                    {
-                      "name": "op54",
-                      "lsb": 29,
-                      "width": 2
-                    },
-                    {
-                      "name": "op31",
-                      "lsb": 21,
-                      "width": 3
-                    },
-                    {
-                      "name": "o0",
-                      "lsb": 15,
-                      "width": 1
-                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "x",
+                    "0",
+                    "1xx1",
+                    "xxxxxx"
                   ],
-                  "edges": [
-                    {
-                      "patterns": [
-                        "1",
-                        "00",
-                        "110",
-                        "0"
+                  "child": {
+                    "kind": "region",
+                    "name": "addsub_ext",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "sf",
+                          "lsb": 31,
+                          "width": 1
+                        },
+                        {
+                          "name": "op",
+                          "lsb": 30,
+                          "width": 1
+                        },
+                        {
+                          "name": "S",
+                          "lsb": 29,
+                          "width": 1
+                        },
+                        {
+                          "name": "opt",
+                          "lsb": 22,
+                          "width": 2
+                        }
                       ],
-                      "child": {
-                        "kind": "leaf",
-                        "entry": "UMULH_64_dp_3src"
-                      }
+                      "edges": [
+                        {
+                          "patterns": [
+                            "1",
+                            "0",
+                            "0",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADD_64_addsub_ext"
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
+                },
+                {
+                  "patterns": [
+                    "x",
+                    "1",
+                    "1xxx",
+                    "xxxxxx"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "dp_3src",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "sf",
+                          "lsb": 31,
+                          "width": 1
+                        },
+                        {
+                          "name": "op54",
+                          "lsb": 29,
+                          "width": 2
+                        },
+                        {
+                          "name": "op31",
+                          "lsb": 21,
+                          "width": 3
+                        },
+                        {
+                          "name": "o0",
+                          "lsb": 15,
+                          "width": 1
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "1",
+                            "00",
+                            "110",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "UMULH_64_dp_3src"
+                          }
+                        }
+                      ]
+                    }
+                  }
                 }
-              }
-            ]
+              ]
+            }
           }
         }
       ]

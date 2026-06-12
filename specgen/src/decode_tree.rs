@@ -3,8 +3,8 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result, bail};
-use isaspec::{BitPattern, Branch, DecodeNode, DecodeTree, Discriminator, Edge, Leaf};
-use mra::spec::{Decode, Encodings, InstClassSect, Node, Spec};
+use isaspec::{BitPattern, Child, DecodeTree, Discriminator, Edge, Leaf, Node, Region};
+use mra::spec::{Decode, Encodings, InstClassSect, Spec};
 
 use crate::convert::{column_pattern, discriminator};
 
@@ -42,19 +42,20 @@ impl<'a> TreeBuilder<'a> {
         // each iclass instruction table discriminates the rest of the way
         // to an encoding. Lowering prunes every subtree reaching no
         // covered encoding and extends each surviving iclass with a
-        // within-iclass branch over its covered encodings.
-        match self.lower(&self.spec.encodings)? {
-            Lowered::Reached(root) => Ok(DecodeTree { root }),
-            Lowered::Unallocated | Lowered::Unsupported => {
+        // within-iclass node over its covered encodings. The top group is
+        // anonymous, so it becomes the unnamed root node.
+        match self.lower_node(&self.spec.encodings)? {
+            LoweredNode::Reached(root) => Ok(DecodeTree { root }),
+            LoweredNode::Unallocated | LoweredNode::Unsupported => {
                 bail!("decode tree is empty: no covered encoding reached a leaf")
             }
         }
     }
 
-    /// Lower a hierarchy subtree to its covered partition.
-    fn lower(&self, encodings: &Encodings) -> Result<Lowered> {
+    /// Lower a hierarchy subtree to the node that discriminates it.
+    fn lower_node(&self, encodings: &Encodings) -> Result<LoweredNode> {
         match encodings {
-            Encodings::Unallocated { .. } => Ok(Lowered::Unallocated),
+            Encodings::Unallocated { .. } => Ok(LoweredNode::Unallocated),
             Encodings::InstClass { name } => {
                 let sect =
                     self.sects.get(name.as_str()).copied().with_context(|| {
@@ -66,18 +67,25 @@ impl<'a> TreeBuilder<'a> {
         }
     }
 
-    /// Lower a group into a branch over its surviving children.
-    fn lower_group(&self, nodes: &[Node]) -> Result<Lowered> {
+    /// Lower a group into a node routing to its surviving child regions.
+    fn lower_group(&self, nodes: &[mra::spec::Node]) -> Result<LoweredNode> {
         let mut fields: Option<Vec<Discriminator>> = None;
         let mut edges = Vec::new();
         for node in nodes {
-            let child = match self.lower(&node.encodings)? {
-                Lowered::Reached(child) => child,
-                // An unallocated or unsupported region carries no covered
-                // encoding, so it contributes no edge and the tree stays
-                // scoped to the covered encodings.
-                Lowered::Unallocated | Lowered::Unsupported => continue,
+            // A group's children are named regions (groups or iclasses);
+            // descend into each that reaches a covered encoding. An
+            // unallocated or unsupported region carries no covered
+            // encoding, so it contributes no edge and the tree stays
+            // scoped to the covered encodings.
+            let region = match self.lower_node(&node.encodings)? {
+                LoweredNode::Reached(node) => node,
+                LoweredNode::Unallocated | LoweredNode::Unsupported => continue,
             };
+            let name = node
+                .encodings
+                .name()
+                .context("covered child region has no name")?
+                .to_string();
             let guards = lower_decode(&node.decode)?;
             let node_fields: Vec<Discriminator> = guards.iter().map(|g| g.field.clone()).collect();
             let patterns = guards.into_iter().map(|g| g.pattern).collect();
@@ -90,21 +98,17 @@ impl<'a> TreeBuilder<'a> {
             }
             edges.push(Edge {
                 patterns,
-                child: Box::new(child),
+                child: Child::Region(Region { name, node: region }),
             });
         }
         match fields {
-            Some(fields) => Ok(Lowered::Reached(DecodeNode::Branch(Branch {
-                fields,
-                edges,
-            }))),
-            None => Ok(Lowered::Unsupported),
+            Some(fields) => Ok(LoweredNode::Reached(Node { fields, edges })),
+            None => Ok(LoweredNode::Unsupported),
         }
     }
 
-    /// Extend an iclass into a within-iclass branch over its covered
-    /// encodings.
-    fn lower_iclass(&self, sect: &InstClassSect) -> Result<Lowered> {
+    /// Lower an iclass into a node routing to its covered encodings.
+    fn lower_iclass(&self, sect: &InstClassSect) -> Result<LoweredNode> {
         // The instruction table names the discriminating fields; their
         // positions come from the iclass register diagram.
         let fields = sect
@@ -147,26 +151,23 @@ impl<'a> TreeBuilder<'a> {
                 .collect::<Result<Vec<_>>>()?;
             edges.push(Edge {
                 patterns,
-                child: Box::new(DecodeNode::Leaf(Leaf {
+                child: Child::Leaf(Leaf {
                     entry: case.encname.clone(),
-                })),
+                }),
             });
         }
 
         if edges.is_empty() {
-            return Ok(Lowered::Unsupported);
+            return Ok(LoweredNode::Unsupported);
         }
-        Ok(Lowered::Reached(DecodeNode::Branch(Branch {
-            fields,
-            edges,
-        })))
+        Ok(LoweredNode::Reached(Node { fields, edges }))
     }
 }
 
-/// Outcome of lowering a hierarchy subtree.
-enum Lowered {
+/// Outcome of lowering a hierarchy subtree to a node.
+enum LoweredNode {
     /// Reaches at least one covered encoding.
-    Reached(DecodeNode),
+    Reached(Node),
     /// Architecturally unallocated (UNDEF).
     Unallocated,
     /// An unsupported encoding.

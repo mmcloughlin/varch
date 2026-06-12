@@ -438,47 +438,65 @@ pub enum Primitive {
 
 /// A guarded partition tree mapping an instruction word to its entry.
 ///
-/// Branch nodes route on bit-slices; leaves name an [`Entry`]. The
-/// tree is pruned to the supported encodings.
+/// Each [`Node`] routes on bit-slices to a [`Child`]; a [`Child::Leaf`]
+/// names an [`Entry`]. The tree is pruned to the supported encodings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecodeTree {
-    pub root: DecodeNode,
+    pub root: Node,
 }
 
-/// A decode-tree node: a branch, an entry leaf, or unallocated.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
-pub enum DecodeNode {
-    Branch(Branch),
-    Leaf(Leaf),
-    /// An architecturally unallocated region: the input is UNDEF.
-    Unallocated,
-}
-
-/// Routes by matching shared discriminators against per-edge patterns.
+/// A discriminating vertex: route on shared discriminators to a child.
 ///
 /// Edges are pairwise disjoint and need not be exhaustive; unmatched
-/// input is unsupported.
+/// input is unsupported. The root has no enclosing region and so no
+/// name; named regions are reached through a [`Child::Region`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Branch {
+pub struct Node {
     /// The discriminators tested, shared by every edge.
     pub fields: Vec<Discriminator>,
     pub edges: Vec<Edge>,
 }
 
-/// One disjoint route out of a [`Branch`]: a per-discriminator guard
-/// and the child it selects.
+/// One disjoint route out of a [`Node`]: a per-discriminator guard and
+/// the child it selects.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Edge {
-    /// One pattern per [`Branch`] discriminator, in order.
+    /// One pattern per [`Node`] discriminator, in order.
     pub patterns: Vec<BitPattern>,
-    pub child: Box<DecodeNode>,
+    pub child: Child,
 }
 
-/// A named bit-field a branch routes on, positioned by its
+/// What an [`Edge`] reaches: a named sub-region, a terminal encoding,
+/// or an unallocated region.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+pub enum Child {
+    Region(Region),
+    Leaf(Leaf),
+    /// An architecturally unallocated region: the input is UNDEF.
+    Unallocated,
+}
+
+/// A named region of the encoding space, such as `dpimm` or `log_imm`:
+/// descend into its node.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Region {
+    pub name: String,
+    pub node: Node,
+}
+
+/// A terminal: the input decodes to this [`Entry`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Leaf {
+    pub entry: String,
+}
+
+/// A named bit-field a node routes on, positioned by its
 /// least-significant bit.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -487,12 +505,4 @@ pub struct Discriminator {
     pub name: String,
     pub lsb: u8,
     pub width: u8,
-}
-
-/// A terminal node: the input decodes to this [`Entry`].
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Leaf {
-    /// The matched entry's name.
-    pub entry: String,
 }
