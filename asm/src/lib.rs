@@ -109,10 +109,6 @@ macro_rules! impl_fields {
                     }
                     match route(bits) {
                         $(
-                            // An explicit match, not Option::map: Verus
-                            // rejects a constructor as a function value, and
-                            // the closure form does not discharge the
-                            // postcondition.
                             Some(EncodingId::$ir) => match paste!(types::[< Enc $ir >]::unpack)(bits) {
                                 Some(e) => Some(Self::$ir(e)),
                                 None => None,
