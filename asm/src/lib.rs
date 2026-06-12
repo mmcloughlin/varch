@@ -78,11 +78,13 @@ macro_rules! impl_codec {
 macro_rules! impl_fields {
     ( $( $ir:ident $stem:ident ; )+ ) => {
         verus! {
-            // A data-carrying enum in `verus!` needs `pub` for its
-            // generated field accessors; the crate root keeps it out of
-            // the public path regardless.
+            /// The bit fields of any supported instruction, tagged by encoding.
+            ///
+            /// A decoding stage between the raw word and the IR: `unpack`
+            /// reads a word into the matching variant and `pack` reassembles
+            /// the word; the `Inst` layer lifts a variant to and from its IR.
             pub enum Fields {
-                $( $ir(<types::$ir as SpecMapping>::Enc), )+
+                $( $ir(paste!(types::[< Enc $ir >])), )+
             }
 
             impl Fields {
@@ -91,13 +93,12 @@ macro_rules! impl_fields {
                         match r {
                             $(
                                 Some(Self::$ir(e)) =>
-                                    <<types::$ir as SpecMapping>::Enc>::spec_unpack(bits)
-                                        == Some(e),
+                                    paste!(types::[< Enc $ir >]::spec_unpack)(bits) == Some(e),
                             )+
                             None => true,
                         },
                         $(
-                            <<types::$ir as SpecMapping>::Enc>::spec_unpack(bits).is_some()
+                            paste!(types::[< Enc $ir >]::spec_unpack)(bits).is_some()
                                 ==> r matches Some(Self::$ir(_)),
                         )+
                 {
@@ -108,12 +109,14 @@ macro_rules! impl_fields {
                     }
                     match route(bits) {
                         $(
-                            Some(EncodingId::$ir) => {
-                                match <<types::$ir as SpecMapping>::Enc>::unpack(bits) {
-                                    Some(e) => Some(Self::$ir(e)),
-                                    None => None,
-                                }
-                            }
+                            // An explicit match, not Option::map: Verus
+                            // rejects a constructor as a function value, and
+                            // the closure form does not discharge the
+                            // postcondition.
+                            Some(EncodingId::$ir) => match paste!(types::[< Enc $ir >]::unpack)(bits) {
+                                Some(e) => Some(Self::$ir(e)),
+                                None => None,
+                            },
                         )+
                         None => None,
                     }
