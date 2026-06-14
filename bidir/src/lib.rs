@@ -39,21 +39,28 @@ pub trait Mapping: SpecMapping {
     ;
 }
 
-/// The round-trip laws relating encoding and decoding.
-pub trait RoundTrip: SpecMapping {
+/// Encoding round-trip law: decode after encode is the identity.
+pub trait EncodeRoundTrip: SpecMapping {
     /// Encoding a value then decoding the result returns the original,
     /// wherever encoding succeeds.
     proof fn round_trip(self)
         ensures
             self.spec_encode() matches Some(enc) ==> Self::spec_decode(enc) == Some(self),
     ;
+}
 
+/// Encode produces canonical encodings.
+pub trait EncodeCanonical: SpecMapping {
     /// Encode lands on a canonical encoding.
     proof fn encode_canonical(self)
         ensures
             self.spec_encode() matches Some(enc) ==> enc.is_canonical(),
     ;
+}
 
+/// Decoding round-trip law on canonical encodings: encode after decode is the
+/// identity.
+pub trait DecodeRoundTrip: SpecMapping {
     /// A canonical encoding is recovered by decoding it and encoding the
     /// result back.
     proof fn canonical_round_trip(enc: Self::Enc)
@@ -61,6 +68,16 @@ pub trait RoundTrip: SpecMapping {
             enc.is_canonical() ==> (Self::spec_decode(enc) matches Some(v) ==> v.spec_encode()
                 == Some(enc)),
     ;
+}
+
+/// A partial bijection onto the canonical encodings, the encoding side
+/// conditioned on `is_canonical`.
+pub trait ConditionalBijection: EncodeRoundTrip + EncodeCanonical + DecodeRoundTrip {
+
+}
+
+impl<T: EncodeRoundTrip + EncodeCanonical + DecodeRoundTrip> ConditionalBijection for T {
+
 }
 
 } // verus!
