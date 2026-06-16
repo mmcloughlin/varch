@@ -1,9 +1,10 @@
-use std::{collections::HashSet, io::BufRead, path::Path};
+use std::{borrow::Cow, collections::HashSet, io::BufRead, path::Path};
 
 use anyhow::{Result, bail, format_err};
 use quick_xml::{
     Reader,
-    events::{BytesEnd, BytesStart, BytesText, Event},
+    escape::resolve_xml_entity,
+    events::{BytesEnd, BytesRef, BytesStart, Event},
 };
 
 use crate::{
@@ -45,17 +46,42 @@ impl Parser {
         config.expand_empty_elements = true;
 
         let mut buf = Vec::new();
+        let mut text = String::new();
         loop {
             let event = reader.read_event_into(&mut buf)?;
             log::trace!("xml event: {:?}", event);
-            match event {
-                Event::Eof => break,
-                Event::Start(start) => self.start(&start)?,
-                Event::End(end) => self.end(&end)?,
-                Event::Text(text) => self.text(&text)?,
-                Event::CData(cdata) => self.text(&cdata.escape()?)?,
+
+            // Classify into text or structural.
+            let node = match event {
+                Event::Text(t) => Node::Text(t.decode()?),
+                Event::CData(c) => Node::Text(c.decode()?),
+                Event::GeneralRef(r) => Node::Text(Cow::Borrowed(resolve_entity(&r)?)),
+                Event::Start(s) => Node::Structural(Structural::Start(s)),
+                Event::End(e) => Node::Structural(Structural::End(e)),
+                Event::Eof => Node::Structural(Structural::Eof),
+                Event::Decl(_) | Event::PI(_) | Event::DocType(_) | Event::Comment(_) => {
+                    Node::Structural(Structural::Ignore)
+                }
                 Event::Empty(_) => unreachable!("empty elements should be expanded"),
-                Event::Decl(_) | Event::PI(_) | Event::DocType(_) | Event::Comment(_) => {}
+            };
+
+            match node {
+                // Text events are merged into a single run.
+                Node::Text(s) => text.push_str(&s),
+
+                // Structural events trigger handling of pending text.
+                Node::Structural(structural) => {
+                    if !text.is_empty() {
+                        self.text(&text)?;
+                        text.clear();
+                    }
+                    match structural {
+                        Structural::Start(start) => self.start(&start)?,
+                        Structural::End(end) => self.end(&end)?,
+                        Structural::Eof => break,
+                        Structural::Ignore => {}
+                    }
+                }
             }
         }
 
@@ -133,7 +159,7 @@ impl Parser {
         Ok(())
     }
 
-    fn text(&mut self, text: &BytesText) -> Result<()> {
+    fn text(&mut self, text: &str) -> Result<()> {
         // Lookup parent element. We do see chardata before any element has started,
         // so it is not an error if there is none.
         let Some(parent) = self.stack.last_mut() else {
@@ -142,11 +168,35 @@ impl Parser {
 
         // Record the text value.
         let tag = self.profile.tags.get_or_insert_mut(parent.tag.clone());
-        let text = std::str::from_utf8(text)?;
         tag.text.add(text);
 
         Ok(())
     }
+}
+
+/// Resolve a general entity reference to its replacement text.
+fn resolve_entity(reference: &BytesRef) -> Result<&'static str> {
+    let name = std::str::from_utf8(reference)?;
+    resolve_xml_entity(name).ok_or_else(|| format_err!("unrecognized entity: &{name};"))
+}
+
+/// A classified parse event: character data, or a structural event.
+enum Node<'a> {
+    Text(Cow<'a, str>),
+    Structural(Structural<'a>),
+}
+
+/// A structural XML event.
+enum Structural<'a> {
+    /// Opening tag of an element.
+    Start(BytesStart<'a>),
+    /// Closing tag of an element.
+    End(BytesEnd<'a>),
+    /// End of input.
+    Eof,
+    /// Markup with no bearing on the schema, e.g. a declaration, processing
+    /// instruction, doctype, or comment.
+    Ignore,
 }
 
 struct Element {
@@ -251,6 +301,27 @@ mod test {
         // Expect <b> is grouped.
         let b = p.children.get(&"b".to_string()).unwrap();
         assert!(b.grouped);
+    }
+
+    #[test]
+    fn test_entity_run_is_one_text() {
+        // An entity reference splits the content into Text + GeneralRef + Text on
+        // quick-xml 0.40; the parser must merge them back into a single text run so
+        // the inferred stats match a plain text node.
+        let profile = parse_str("<t>prefix &lt; suffix</t>");
+        let t = profile.tags.get(&"t".to_string()).unwrap();
+        assert_eq!(t.text.count, 1);
+        assert!(!t.text.is_whitespace());
+        assert!(!t.text.is_integer());
+    }
+
+    #[test]
+    fn test_entity_only_text() {
+        // Content consisting solely of an entity reference is one non-whitespace run.
+        let profile = parse_str("<t>&amp;</t>");
+        let t = profile.tags.get(&"t".to_string()).unwrap();
+        assert_eq!(t.text.count, 1);
+        assert!(!t.text.is_whitespace());
     }
 
     fn parse_str(s: &str) -> Profile {
