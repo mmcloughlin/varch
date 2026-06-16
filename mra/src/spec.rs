@@ -1081,8 +1081,17 @@ impl TryFrom<&schema::Content> for Inline {
     }
 }
 
-/// The inline markup that occurs in account paragraphs. Unexpected
-/// markup bails, surfacing MRA drift.
+impl From<&schema::Xref> for Xref {
+    fn from(xref: &schema::Xref) -> Self {
+        Self {
+            text: xref.char_data.clone(),
+            linkend: xref.linkend.clone(),
+        }
+    }
+}
+
+/// Tag a paragraph's inline markup as a `Span`. Markup with no `Span`
+/// representation bails, surfacing MRA drift rather than dropping it.
 impl TryFrom<&schema::ParaContent> for Span {
     type Error = anyhow::Error;
 
@@ -1092,37 +1101,48 @@ impl TryFrom<&schema::ParaContent> for Span {
             schema::ParaContent::Field(field) => Span::Field(field.char_data.clone()),
             schema::ParaContent::Value(value) => Span::Value(value.char_data.clone()),
             schema::ParaContent::Syntax(syntax) => Span::Syntax(syntax.char_data.clone()),
+            schema::ParaContent::Xref(xref) => Span::Xref((&**xref).into()),
             schema::ParaContent::Hexnumber(hexnumber) => {
                 Span::HexNumber(hexnumber.char_data.clone())
             }
-            schema::ParaContent::Xref(xref) => Span::Xref(Xref {
-                text: xref.char_data.clone(),
-                linkend: xref.linkend.clone(),
-            }),
-            other => bail!("unexpected markup in account prose: {other:?}"),
+            schema::ParaContent::Binarynumber(number) => {
+                Span::BinaryNumber(number.char_data.clone())
+            }
+            schema::ParaContent::Instruction(instruction) => {
+                Span::Instruction(instruction.char_data.clone())
+            }
+            schema::ParaContent::ArmDefinedWord(word) => {
+                Span::ArmDefinedWord(word.char_data.clone())
+            }
+            other => bail!("unexpected markup in paragraph prose: {other:?}"),
         })
     }
 }
 
-/// The inline markup that occurs in account list-item content.
-/// Unexpected markup bails, surfacing MRA drift.
+/// Tag list-item inline markup as a `Span`. Markup with no `Span`
+/// representation bails, surfacing MRA drift rather than dropping it.
 impl TryFrom<&schema::ContentContent> for Span {
     type Error = anyhow::Error;
 
     fn try_from(content: &schema::ContentContent) -> Result<Self> {
         Ok(match content {
             schema::ContentContent::CharData(text) => Span::Text(text.to_string()),
+            schema::ContentContent::Value(value) => Span::Value(value.char_data.clone()),
             schema::ContentContent::Syntax(syntax) => Span::Syntax(syntax.char_data.clone()),
+            schema::ContentContent::Xref(xref) => Span::Xref((&**xref).into()),
+            schema::ContentContent::Hexnumber(hexnumber) => {
+                Span::HexNumber(hexnumber.char_data.clone())
+            }
+            schema::ContentContent::Binarynumber(number) => {
+                Span::BinaryNumber(number.char_data.clone())
+            }
             schema::ContentContent::Instruction(instruction) => {
                 Span::Instruction(instruction.char_data.clone())
             }
             schema::ContentContent::ArmDefinedWord(word) => {
                 Span::ArmDefinedWord(word.char_data.clone())
             }
-            schema::ContentContent::Binarynumber(number) => {
-                Span::BinaryNumber(number.char_data.clone())
-            }
-            other => bail!("unexpected markup in account list content: {other:?}"),
+            other => bail!("unexpected markup in list content: {other:?}"),
         })
     }
 }
