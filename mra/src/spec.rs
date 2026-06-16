@@ -722,8 +722,159 @@ pub struct Explanation {
 
 #[derive(Debug, Clone)]
 pub enum ExplanationKind {
-    Account,
+    Account(Account),
     Definition(Definition),
+}
+
+/// Explanation body describing an encoded field in prose.
+///
+/// Lifted from the XML `<account>` element's `<intro>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Account {
+    pub prose: Prose,
+}
+
+/// Prose as a sequence of block-level elements: paragraphs, notes,
+/// and lists.
+///
+/// Lifted from an MRA `<intro>` (or any element with the same prose
+/// content model).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Prose {
+    pub blocks: Vec<Block>,
+}
+
+impl Prose {
+    /// Plain-text rendering, blocks joined by a single space.
+    pub fn text(&self) -> String {
+        self.blocks
+            .iter()
+            .map(Block::text)
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+}
+
+/// A block-level element of prose.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Block {
+    /// A paragraph.
+    Para(Inline),
+    /// A note, holding nested prose.
+    Note(Prose),
+    /// A list.
+    List(List),
+}
+
+impl Block {
+    fn text(&self) -> String {
+        match self {
+            Self::Para(inline) => inline.text(),
+            Self::Note(prose) => prose.text(),
+            Self::List(list) => list.text(),
+        }
+    }
+}
+
+/// A run of inline spans: the content of a paragraph or list item, and
+/// the inline-level analogue of [`Prose`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Inline {
+    pub spans: Vec<Span>,
+}
+
+impl Inline {
+    /// Plain-text rendering: span text concatenated with no separator.
+    pub fn text(&self) -> String {
+        self.spans.iter().map(Span::text).collect()
+    }
+}
+
+/// A list. The XML `type` selects the shape: an unordered list of
+/// content, or a parameter list pairing each item's `<param>` value
+/// with its content.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum List {
+    /// `type="unordered"`: items are inline content.
+    Unordered(Vec<Inline>),
+    /// `type="param"`: each item pairs a parameter value with content.
+    Param(Vec<ParamItem>),
+}
+
+impl List {
+    fn text(&self) -> String {
+        match self {
+            Self::Unordered(items) => items.iter().map(Inline::text).collect::<Vec<_>>().join(" "),
+            Self::Param(items) => items
+                .iter()
+                .map(ParamItem::text)
+                .collect::<Vec<_>>()
+                .join(" "),
+        }
+    }
+}
+
+/// One item of a parameter list: the `<param>` value and the content
+/// it labels. The value is kept verbatim, not interpreted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParamItem {
+    pub param: String,
+    pub content: Inline,
+}
+
+impl ParamItem {
+    fn text(&self) -> String {
+        format!("{} {}", self.content.text(), self.param)
+    }
+}
+
+/// An inline span of prose, tagged by its source markup. Each carries
+/// raw text; classification and parsing belong to specgen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Span {
+    /// Bare character data.
+    Text(String),
+    /// A reference to an encoding field bit, e.g. `option<0>`.
+    Field(String),
+    /// A literal value, e.g. `#0`.
+    Value(String),
+    /// Syntax or an ASL expression, e.g. `128 - UInt("immh:immb")`.
+    Syntax(String),
+    /// A cross-reference.
+    Xref(Xref),
+    /// A hexadecimal literal, e.g. `0xFFFF0000`.
+    HexNumber(String),
+    /// A binary literal, e.g. `0b1111`.
+    BinaryNumber(String),
+    /// An instruction mnemonic, e.g. `HINT`.
+    Instruction(String),
+    /// An architecturally defined word, e.g. `UNKNOWN`.
+    ArmDefinedWord(String),
+}
+
+impl Span {
+    fn text(&self) -> &str {
+        match self {
+            Self::Text(s)
+            | Self::Field(s)
+            | Self::Value(s)
+            | Self::Syntax(s)
+            | Self::HexNumber(s)
+            | Self::BinaryNumber(s)
+            | Self::Instruction(s)
+            | Self::ArmDefinedWord(s) => s,
+            Self::Xref(xref) => &xref.text,
+        }
+    }
+}
+
+/// A cross-reference span: its rendered text and `linkend`, an XML
+/// IDREF to the target's `id` (an instruction section or manual entry,
+/// e.g. `CHDBGEIB`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Xref {
+    pub text: String,
+    pub linkend: String,
 }
 
 /// Explanation body for an encoded field whose values are
@@ -769,7 +920,7 @@ impl TryFrom<&schema::Explanation> for Explanation {
         }
         let (kind, encodedin) = match (&explanation.account, &explanation.definition) {
             (Some(account), None) => (
-                ExplanationKind::Account,
+                ExplanationKind::Account(account.try_into()?),
                 parse_encodedin(&account.encodedin)?,
             ),
             (None, Some(definition)) => (
@@ -799,6 +950,181 @@ fn parse_encodedin(s: &str) -> Result<Option<EncodedIn>> {
     s.parse()
         .map(Some)
         .with_context(|| format!("parsing encodedin {s:?}"))
+}
+
+impl TryFrom<&schema::Account> for Account {
+    type Error = anyhow::Error;
+
+    fn try_from(account: &schema::Account) -> Result<Self> {
+        Ok(Self {
+            prose: (&account.intro).try_into()?,
+        })
+    }
+}
+
+impl TryFrom<&schema::Intro> for Prose {
+    type Error = anyhow::Error;
+
+    fn try_from(intro: &schema::Intro) -> Result<Self> {
+        let blocks = intro
+            .content
+            .iter()
+            .map(TryInto::try_into)
+            .collect::<Result<_>>()?;
+        Ok(Self { blocks })
+    }
+}
+
+impl TryFrom<&schema::Note> for Prose {
+    type Error = anyhow::Error;
+
+    fn try_from(note: &schema::Note) -> Result<Self> {
+        let blocks = note
+            .content
+            .iter()
+            .map(TryInto::try_into)
+            .collect::<Result<_>>()?;
+        Ok(Self { blocks })
+    }
+}
+
+impl TryFrom<&schema::IntroContent> for Block {
+    type Error = anyhow::Error;
+
+    fn try_from(item: &schema::IntroContent) -> Result<Self> {
+        Ok(match item {
+            schema::IntroContent::Para(para) => Block::Para((&**para).try_into()?),
+            schema::IntroContent::Note(note) => Block::Note((&**note).try_into()?),
+            schema::IntroContent::List(list) => Block::List((&**list).try_into()?),
+            // An <intro>'s content is block elements; serde drops the
+            // whitespace between them, so any bare text here is drift.
+            schema::IntroContent::CharData(text) => {
+                bail!("unexpected bare text in account intro: {text:?}")
+            }
+        })
+    }
+}
+
+impl TryFrom<&schema::NoteContent> for Block {
+    type Error = anyhow::Error;
+
+    fn try_from(item: &schema::NoteContent) -> Result<Self> {
+        Ok(match item {
+            schema::NoteContent::Para(para) => Block::Para((&**para).try_into()?),
+            schema::NoteContent::List(list) => Block::List((&**list).try_into()?),
+        })
+    }
+}
+
+impl TryFrom<&schema::List> for List {
+    type Error = anyhow::Error;
+
+    fn try_from(list: &schema::List) -> Result<Self> {
+        match list.ty.as_str() {
+            "unordered" => {
+                let items = list
+                    .listitem
+                    .iter()
+                    .map(|item| {
+                        if item.param.is_some() {
+                            bail!("unordered list item has an unexpected <param>");
+                        }
+                        (&item.content).try_into()
+                    })
+                    .collect::<Result<_>>()?;
+                Ok(List::Unordered(items))
+            }
+            "param" => {
+                let items = list
+                    .listitem
+                    .iter()
+                    .map(|item| {
+                        let Some(param) = &item.param else {
+                            bail!("param list item is missing its <param>");
+                        };
+                        Ok(ParamItem {
+                            param: param.char_data.clone(),
+                            content: (&item.content).try_into()?,
+                        })
+                    })
+                    .collect::<Result<_>>()?;
+                Ok(List::Param(items))
+            }
+            other => bail!("unexpected list type: {other:?}"),
+        }
+    }
+}
+
+impl TryFrom<&schema::Para> for Inline {
+    type Error = anyhow::Error;
+
+    fn try_from(para: &schema::Para) -> Result<Self> {
+        let spans = para
+            .content
+            .iter()
+            .map(TryInto::try_into)
+            .collect::<Result<_>>()?;
+        Ok(Inline { spans })
+    }
+}
+
+impl TryFrom<&schema::Content> for Inline {
+    type Error = anyhow::Error;
+
+    fn try_from(content: &schema::Content) -> Result<Self> {
+        let spans = content
+            .content
+            .iter()
+            .map(TryInto::try_into)
+            .collect::<Result<_>>()?;
+        Ok(Inline { spans })
+    }
+}
+
+/// The inline markup that occurs in account paragraphs. Unexpected
+/// markup bails, surfacing MRA drift.
+impl TryFrom<&schema::ParaContent> for Span {
+    type Error = anyhow::Error;
+
+    fn try_from(content: &schema::ParaContent) -> Result<Self> {
+        Ok(match content {
+            schema::ParaContent::CharData(text) => Span::Text(text.to_string()),
+            schema::ParaContent::Field(field) => Span::Field(field.char_data.clone()),
+            schema::ParaContent::Value(value) => Span::Value(value.char_data.clone()),
+            schema::ParaContent::Syntax(syntax) => Span::Syntax(syntax.char_data.clone()),
+            schema::ParaContent::Hexnumber(hexnumber) => {
+                Span::HexNumber(hexnumber.char_data.clone())
+            }
+            schema::ParaContent::Xref(xref) => Span::Xref(Xref {
+                text: xref.char_data.clone(),
+                linkend: xref.linkend.clone(),
+            }),
+            other => bail!("unexpected markup in account prose: {other:?}"),
+        })
+    }
+}
+
+/// The inline markup that occurs in account list-item content.
+/// Unexpected markup bails, surfacing MRA drift.
+impl TryFrom<&schema::ContentContent> for Span {
+    type Error = anyhow::Error;
+
+    fn try_from(content: &schema::ContentContent) -> Result<Self> {
+        Ok(match content {
+            schema::ContentContent::CharData(text) => Span::Text(text.to_string()),
+            schema::ContentContent::Syntax(syntax) => Span::Syntax(syntax.char_data.clone()),
+            schema::ContentContent::Instruction(instruction) => {
+                Span::Instruction(instruction.char_data.clone())
+            }
+            schema::ContentContent::ArmDefinedWord(word) => {
+                Span::ArmDefinedWord(word.char_data.clone())
+            }
+            schema::ContentContent::Binarynumber(number) => {
+                Span::BinaryNumber(number.char_data.clone())
+            }
+            other => bail!("unexpected markup in account list content: {other:?}"),
+        })
+    }
 }
 
 impl TryFrom<&schema::Definition> for Definition {
@@ -1245,5 +1571,73 @@ mod tests {
             Case::Alternatives(vec!["LSL".to_string(), "UXTX".to_string()])
         );
         assert!(symbol_case("LSL|").is_err());
+    }
+
+    fn prose(xml: &str) -> Prose {
+        let intro: schema::Intro = quick_xml::de::from_str(xml).unwrap();
+        Prose::try_from(&intro).unwrap()
+    }
+
+    #[test]
+    fn para_preserves_inline_whitespace() {
+        // Whitespace around inline markup is preserved, so the flattened
+        // prose reads correctly rather than running words together.
+        let prose = prose(
+            r#"<intro><para>When <field>option&lt;0&gt;</field> is set to 0, this is X.</para></intro>"#,
+        );
+        assert_eq!(
+            prose.blocks,
+            vec![Block::Para(Inline {
+                spans: vec![
+                    Span::Text("When ".to_string()),
+                    Span::Field("option<0>".to_string()),
+                    Span::Text(" is set to 0, this is X.".to_string()),
+                ],
+            })]
+        );
+        assert_eq!(prose.text(), "When option<0> is set to 0, this is X.");
+    }
+
+    #[test]
+    fn tags_syntax_and_xref() {
+        let prose = prose(
+            r#"<intro><para>Is <syntax>128 - UInt(&quot;immh:immb&quot;)</syntax>, see <xref linkend="CHDBGEIB">Logical</xref>.</para></intro>"#,
+        );
+        let Block::Para(inline) = &prose.blocks[0] else {
+            panic!("expected a paragraph");
+        };
+        assert!(
+            inline
+                .spans
+                .contains(&Span::Syntax(r#"128 - UInt("immh:immb")"#.to_string()))
+        );
+        assert!(inline.spans.contains(&Span::Xref(Xref {
+            text: "Logical".to_string(),
+            linkend: "CHDBGEIB".to_string(),
+        })));
+    }
+
+    #[test]
+    fn param_list_pairs_param_with_content() {
+        let prose = prose(
+            r#"<intro><list type="param"><listitem><param>0</param><content>If it updates memory.</content></listitem><listitem><param>1</param><content>If it fails.</content></listitem></list></intro>"#,
+        );
+        assert_eq!(
+            prose.blocks,
+            vec![Block::List(List::Param(vec![
+                ParamItem {
+                    param: "0".to_string(),
+                    content: Inline {
+                        spans: vec![Span::Text("If it updates memory.".to_string())],
+                    },
+                },
+                ParamItem {
+                    param: "1".to_string(),
+                    content: Inline {
+                        spans: vec![Span::Text("If it fails.".to_string())],
+                    },
+                },
+            ]))]
+        );
     }
 }
