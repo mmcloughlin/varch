@@ -824,7 +824,7 @@ pub struct ParamItem {
 
 impl ParamItem {
     fn text(&self) -> String {
-        format!("{} {}", self.content.text(), self.param)
+        format!("{}: {}", self.param, self.content.text())
     }
 }
 
@@ -1639,5 +1639,6 @@ mod tests {
                 },
             ]))]
         );
+        assert_eq!(prose.text(), "0: If it updates memory. 1: If it fails.");
     }
 }
