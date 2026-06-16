@@ -24,6 +24,11 @@ paths:
 - **Avoid bare tuples in data-carrying types.**
   Prefer `struct Field { name: String, width: u8 }` to `(String, u8)`
   for struct fields and public signatures.
+- **Prefer named structs over inline struct variants.**
+  Lean toward `enum E { V(V) }` with a separate `struct V { ... }`
+  rather than `enum E { V { ... } }`, so the variant stays a thin tag
+  and the payload is a named, reusable type. Not a hard rule - inline
+  fields are fine for a small, local variant.
 
 ## Errors
 
