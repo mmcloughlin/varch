@@ -26,6 +26,12 @@ Typed access to the Arm Machine Readable Architecture XML.
   Within the lifted scope, reflect the schema's meaningful structure.
   Don't reduce a multi-field tag to a single value when more is available
   and a consumer might reasonably want it.
+- **Lift prose as a typed tree, not a string.**
+  Rich text (intros, descriptions) becomes the `Prose` block/inline
+  model, tagging the markup that occurs and bailing on the rest.
+  Consumers needing plain text call `text()`. Reuse `Prose` across
+  owners; never flatten prose to a `String` field or encode markup
+  into a string.
 - **Rename schema jargon at the spec layer.**
   Abbreviated schema attribute names (e.g. `enclist`) become clearer
   Rust-style names (e.g. `encoding_names`) on the consumer-facing view.
