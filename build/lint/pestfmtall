@@ -4,5 +4,5 @@
 
 set -euo pipefail
 
-find . -name '*.pest' -not -path './target/*' -not -path './.git/*' \
-    -exec pestfmt {} +
+find . \( -path ./target -o -path ./.git \) -prune -o \
+    -name '*.pest' -exec pestfmt {} +
