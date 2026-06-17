@@ -426,14 +426,38 @@ pub enum FieldType {
 impl FieldType {
     /// An inline `bits(width)` primitive field.
     pub fn bits(width: u8) -> Self {
-        Self::Primitive(Primitive::Bits { width })
+        Self::Primitive(Primitive::Bits(Bits { width }))
+    }
+
+    /// An inline `bounded(width, max)` primitive field, constrained to
+    /// `0..=max`.
+    pub fn bounded(width: u8, max: u32) -> Self {
+        Self::Primitive(Primitive::Bounded(Bounded { width, max }))
     }
 }
 
+/// An inline primitive field type.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Primitive {
-    Bits { width: u8 },
+    Bits(Bits),
+    Bounded(Bounded),
+}
+
+/// An unconstrained `width`-bit value.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bits {
+    pub width: u8,
+}
+
+/// A `width`-bit value constrained to `0..=max`; values above `max`
+/// are architecturally undefined and rejected on decode.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bounded {
+    pub width: u8,
+    pub max: u32,
 }
 
 /// A guarded partition tree mapping an instruction word to its entry.
