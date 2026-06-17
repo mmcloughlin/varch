@@ -4,12 +4,14 @@
 
 mod generated;
 mod imm;
+pub mod primitives;
 
 pub use bidir::{
     Canonical, ConditionalBijection, DecodeRoundTrip, EncodeCanonical, EncodeRoundTrip, Mapping,
     SpecMapping,
 };
 pub use generated::{encodings, operands, types};
+pub use primitives::U8Max;
 
 use generated::codec::for_each_codec;
 use generated::decode_tree::{for_each_route_leaf, for_each_route_node};
@@ -57,6 +59,7 @@ macro_rules! impl_codec {
 
                 impl EncodeRoundTrip for types::$ir {
                     proof fn round_trip(self) {
+                        broadcast use crate::primitives::u8max_round_trip;
                     }
                 }
 
@@ -67,6 +70,7 @@ macro_rules! impl_codec {
 
                 impl DecodeRoundTrip for types::$ir {
                     proof fn canonical_round_trip(enc: Self::Enc) {
+                        broadcast use crate::primitives::u8max_round_trip_back;
                     }
                 }
             )+

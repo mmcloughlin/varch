@@ -3,39 +3,37 @@ use vstd::prelude::*;
 
 verus! {
 
-/// An unsigned integer bounded above by `MAX` (inclusive). The type invariant
-/// makes out-of-range values unrepresentable: no value can be constructed with
-/// `v > MAX`.
+/// A `u8` bounded above by `MAX` (inclusive).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct UMax<const MAX: u32> {
-    v: u32,
+pub struct U8Max<const MAX: u8> {
+    v: u8,
 }
 
-impl<const MAX: u32> View for UMax<MAX> {
-    type V = u32;
+impl<const MAX: u8> View for U8Max<MAX> {
+    type V = u8;
 
-    closed spec fn view(&self) -> u32 {
+    closed spec fn view(&self) -> u8 {
         self.v
     }
 }
 
-impl<const MAX: u32> UMax<MAX> {
+impl<const MAX: u8> U8Max<MAX> {
     #[verifier::type_invariant]
     spec fn inv(self) -> bool {
         self.v <= MAX
     }
 
     /// Specification twin of `new`.
-    pub closed spec fn spec_new(v: u32) -> Option<Self> {
+    pub closed spec fn spec_new(v: u8) -> Option<Self> {
         if v <= MAX {
-            Some(UMax { v })
+            Some(U8Max { v })
         } else {
             None
         }
     }
 
     /// The bounded value at runtime; guaranteed `<= MAX`.
-    pub fn value(&self) -> (r: u32)
+    pub fn value(&self) -> (r: u8)
         ensures
             r == self@,
             r <= MAX,
@@ -47,12 +45,12 @@ impl<const MAX: u32> UMax<MAX> {
     }
 
     /// Construct from a raw value, rejecting out-of-range inputs.
-    pub fn new(v: u32) -> (r: Option<Self>)
+    pub fn new(v: u8) -> (r: Option<Self>)
         ensures
             r == Self::spec_new(v),
     {
         if v <= MAX {
-            Some(UMax { v })
+            Some(U8Max { v })
         } else {
             None
         }
@@ -61,7 +59,7 @@ impl<const MAX: u32> UMax<MAX> {
 
 // Adaptors to bidsl's fwd/back naming convention: encode gates on the bound, decode
 // is the checked constructor.
-pub open spec fn spec_encdec_umax_fwd<const MAX: u32>(x: UMax<MAX>) -> Option<u32> {
+pub open spec fn spec_encdec_u8max_fwd<const MAX: u8>(x: U8Max<MAX>) -> Option<u8> {
     if x@ <= MAX {
         Some(x@)
     } else {
@@ -69,33 +67,43 @@ pub open spec fn spec_encdec_umax_fwd<const MAX: u32>(x: UMax<MAX>) -> Option<u3
     }
 }
 
-pub open spec fn spec_encdec_umax_back<const MAX: u32>(b: u32) -> Option<UMax<MAX>> {
-    UMax::<MAX>::spec_new(b)
+pub open spec fn spec_encdec_u8max_back<const MAX: u8>(b: u8) -> Option<U8Max<MAX>> {
+    U8Max::<MAX>::spec_new(b)
 }
 
-pub fn encdec_umax_fwd<const MAX: u32>(x: UMax<MAX>) -> (r: Option<u32>)
+pub fn encdec_u8max_fwd<const MAX: u8>(x: U8Max<MAX>) -> (r: Option<u8>)
     returns
-        spec_encdec_umax_fwd(x),
+        spec_encdec_u8max_fwd(x),
 {
     Some(x.value())
 }
 
-pub fn encdec_umax_back<const MAX: u32>(b: u32) -> (r: Option<UMax<MAX>>)
+pub fn encdec_u8max_back<const MAX: u8>(b: u8) -> (r: Option<U8Max<MAX>>)
     returns
-        spec_encdec_umax_back::<MAX>(b),
+        spec_encdec_u8max_back::<MAX>(b),
 {
-    UMax::new(b)
+    U8Max::new(b)
 }
 
-/// Round-trip law, broadcast so a consumer's round trip discharges by
-/// `broadcast use umax_round_trip`.
-pub broadcast proof fn umax_round_trip<const MAX: u32>(x: UMax<MAX>)
+/// Round-trip law, encode side.
+pub broadcast proof fn u8max_round_trip<const MAX: u8>(x: U8Max<MAX>)
     ensures
-        #[trigger] spec_encdec_umax_fwd(x) matches Some(b) ==> spec_encdec_umax_back::<MAX>(b)
+        #[trigger] spec_encdec_u8max_fwd(x) matches Some(b) ==> spec_encdec_u8max_back::<MAX>(b)
             == Some(x),
 {
-    if spec_encdec_umax_fwd(x) matches Some(b) {
-        assert(x == (UMax::<MAX> { v: x@ }));
+    if spec_encdec_u8max_fwd(x) matches Some(b) {
+        assert(x == (U8Max::<MAX> { v: x@ }));
+    }
+}
+
+/// Round-trip law, decode side.
+pub broadcast proof fn u8max_round_trip_back<const MAX: u8>(b: u8)
+    ensures
+        #[trigger] spec_encdec_u8max_back::<MAX>(b) matches Some(x) ==> spec_encdec_u8max_fwd(x)
+            == Some(b),
+{
+    if let Some(x) = spec_encdec_u8max_back::<MAX>(b) {
+        assert(x == (U8Max::<MAX> { v: b }));
     }
 }
 
