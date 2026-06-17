@@ -37,11 +37,13 @@ fn imports(module: &isaspec::Module) -> Vec<Import> {
             isaspec::Type::Enum(_) => None,
         })
         .chain(module.entries.iter().map(|entry| &entry.ir));
-    let uses_primitives = structs.flat_map(|s| &s.fields).any(|field| match &field.ty {
-        isaspec::FieldType::Primitive(isaspec::Primitive::Bounded(_)) => true,
-        isaspec::FieldType::Primitive(isaspec::Primitive::Bits(_))
-        | isaspec::FieldType::Named(_) => false,
-    });
+    let uses_primitives = structs
+        .flat_map(|s| &s.fields)
+        .any(|field| match &field.ty {
+            isaspec::FieldType::Primitive(isaspec::Primitive::Bounded(_)) => true,
+            isaspec::FieldType::Primitive(isaspec::Primitive::Bits(_))
+            | isaspec::FieldType::Named(_) => false,
+        });
     if uses_primitives {
         vec![Import {
             pos: Pos::default(),
