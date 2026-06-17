@@ -9,7 +9,7 @@ Bidirectional assembler/disassembler for AArch64.
 - `src/imm.rs` - handwritten logical-immediate decode/encode
   algorithm.
 - `src/primitives.rs` - handwritten refined operand-value
-  primitives, such as the bounded `U8Max`.
+  primitives.
 - `src/generated.rs` - declares the asmgen-emitted submodules
   and carries the lint relaxations they need.
 - `src/generated/` - asmgen-emitted source tree; do not edit by

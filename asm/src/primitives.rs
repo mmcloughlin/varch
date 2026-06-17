@@ -23,6 +23,18 @@ impl<const MAX: u8> U8Max<MAX> {
         self.v <= MAX
     }
 
+    /// Construct from a raw value, rejecting out-of-range inputs.
+    pub fn new(v: u8) -> Option<Self>
+        returns
+            Self::spec_new(v),
+    {
+        if v <= MAX {
+            Some(U8Max { v })
+        } else {
+            None
+        }
+    }
+
     /// Specification twin of `new`.
     pub closed spec fn spec_new(v: u8) -> Option<Self> {
         if v <= MAX {
@@ -43,18 +55,6 @@ impl<const MAX: u8> U8Max<MAX> {
         }
         self.v
     }
-
-    /// Construct from a raw value, rejecting out-of-range inputs.
-    pub fn new(v: u8) -> (r: Option<Self>)
-        ensures
-            r == Self::spec_new(v),
-    {
-        if v <= MAX {
-            Some(U8Max { v })
-        } else {
-            None
-        }
-    }
 }
 
 // Adaptors to bidsl's fwd/back naming convention: encode gates on the bound, decode
@@ -71,14 +71,14 @@ pub open spec fn spec_encdec_u8max_back<const MAX: u8>(b: u8) -> Option<U8Max<MA
     U8Max::<MAX>::spec_new(b)
 }
 
-pub fn encdec_u8max_fwd<const MAX: u8>(x: U8Max<MAX>) -> (r: Option<u8>)
+pub fn encdec_u8max_fwd<const MAX: u8>(x: U8Max<MAX>) -> Option<u8>
     returns
         spec_encdec_u8max_fwd(x),
 {
     Some(x.value())
 }
 
-pub fn encdec_u8max_back<const MAX: u8>(b: u8) -> (r: Option<U8Max<MAX>>)
+pub fn encdec_u8max_back<const MAX: u8>(b: u8) -> Option<U8Max<MAX>>
     returns
         spec_encdec_u8max_back::<MAX>(b),
 {
