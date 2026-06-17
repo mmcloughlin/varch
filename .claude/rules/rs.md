@@ -119,6 +119,12 @@ paths:
   One-sentence summary on the first line, under 15 words. Fields,
   variants, and method names that read clearly from context need
   no separate prose.
+- **Summary line, blank, then detail.** Elaboration follows in a
+  paragraph after a blank line; rustdoc shows the first paragraph as
+  the short description, so the summary stands alone.
+- **Doc comments describe the API; ordinary comments explain the code.**
+  Doc comments (`///`, `//!`) read independent of the implementation;
+  put implementation detail and rationale in ordinary comments.
 - **Doc examples use `?`, never `.unwrap()`.**
   They are compiled as tests and model how callers should write
   the code. Wrap in `fn main() -> Result<(), Box<dyn Error>>` if
