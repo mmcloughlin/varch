@@ -33,7 +33,7 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     // We supply proof lemmas, so we skip bidsl's defaults.
     let options = generate::CodegenOptions { proofs: false };
 
-    let types = synthesize_types(&module);
+    let types = synthesize_types(&module)?;
     generate::write_file(&output_dir.join("types.rs"), &types, options)?;
 
     let parser = Parser::new();
