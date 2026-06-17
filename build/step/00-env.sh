@@ -14,6 +14,7 @@ cargo deny --version
 llvm-mc --version
 shellcheck --version
 shfmt --version
+pestfmt --version
 rumdl --version
 actionlint --version
 python3 --version
