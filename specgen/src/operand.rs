@@ -1,8 +1,10 @@
 //! Operand classification for instruction encodings.
 
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
 use mra::spec::{Case, Explanation, ExplanationKind, FieldSettings, Notation, Placeholder};
+
+use crate::prose;
 
 /// The kind of an instruction operand.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -10,6 +12,9 @@ pub enum Operand {
     Register(RegisterOperand),
     Enum(EnumOperand),
     Immediate(ImmediateOperand),
+    /// An immediate constrained to `0..=max` below the field's full
+    /// width; decode rejects out-of-range values.
+    BoundedImmediate(BoundedImmediate),
     /// An immediate split across several encoding fields, carried as
     /// a named struct.
     SplitImmediate(SplitImmediate),
@@ -44,6 +49,14 @@ pub struct EnumOperand {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImmediateOperand {
     pub width: u8,
+}
+
+/// An immediate constrained to `0..=max`, narrower than its `width`-bit
+/// field permits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BoundedImmediate {
+    pub width: u8,
+    pub max: u32,
 }
 
 /// A named struct type assembled from several encoding fields.
@@ -95,9 +108,13 @@ pub fn classify_operand(
             class: RegisterClass::GprSp,
             index_bits: encoded_width(explanation, field_settings)?,
         })),
-        "amount" | "imm" => Ok(Operand::Immediate(ImmediateOperand {
-            width: encoded_width(explanation, field_settings)?,
-        })),
+        "amount" | "imm" => {
+            let width = encoded_width(explanation, field_settings)?;
+            match immediate_bound(explanation, width)? {
+                Some(max) => Ok(Operand::BoundedImmediate(BoundedImmediate { width, max })),
+                None => Ok(Operand::Immediate(ImmediateOperand { width })),
+            }
+        }
         // Enumerable fields (shift, extend, ...) carry a value-table
         // definition rather than a known register or immediate name.
         _ => classify_enum(placeholder, explanation),
@@ -175,6 +192,44 @@ fn encoded_width(explanation: &Explanation, field_settings: &FieldSettings) -> R
         .as_ref()
         .ok_or_else(|| anyhow!("explanation `{}` has no encodedin", explanation.link))?
         .width(field_settings)
+}
+
+/// The inclusive maximum an immediate is constrained to, if any.
+///
+/// Read from the operand's account prose: `None` when it states no range
+/// or the range spans the field's full width (no constraint); bails when
+/// the minimum is nonzero or the maximum exceeds the field capacity -- a
+/// range the refined IR field cannot represent.
+fn immediate_bound(explanation: &Explanation, width: u8) -> Result<Option<u32>> {
+    let ExplanationKind::Account(account) = &explanation.kind else {
+        return Ok(None);
+    };
+    let Some(range) = prose::parse(&account.prose.text())
+        .with_context(|| format!("immediate `{}`", explanation.link))?
+        .range()
+    else {
+        return Ok(None);
+    };
+    if range.min != 0 {
+        bail!(
+            "immediate `{}` has nonzero range minimum {}",
+            explanation.link,
+            range.min
+        );
+    }
+    let limit = (1u64 << width) - 1;
+    if u64::from(range.max) > limit {
+        bail!(
+            "immediate `{}` range maximum {} exceeds {width}-bit field capacity {limit}",
+            explanation.link,
+            range.max
+        );
+    }
+    // A range covering the full field is no constraint; keep raw bits.
+    if u64::from(range.max) == limit {
+        return Ok(None);
+    }
+    Ok(Some(range.max))
 }
 
 /// Normalise a raw valuetable symbol to an UpperCamelCase Rust
