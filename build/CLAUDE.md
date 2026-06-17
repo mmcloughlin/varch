@@ -17,12 +17,13 @@ Shell-driven build pipeline.
   Reference files via repo-root-relative paths.
   Don't compute a script directory.
 - **Each step does one thing.**
-  The filename describes the operation: `20-mra-schema.sh`, `30-fmt.sh`.
+  The filename describes the operation: `20-mra-schema.sh`, `25-fmt.sh`.
   New operations get new files, not extra logic in existing steps.
 - **Step numbering encodes order.**
   `build.sh` runs `build/step/*.sh` in lexical order.
   Cluster phases use leading-digit groups: `0X` setup, `1X` build
-  and test, `2X` code generation and drift check, `3X` lint.
+  and test, `2X` code generation and formatting, `3X` lint and
+  clean check.
   Leave gaps so steps can be inserted between existing ones.
 - **Steps are independently runnable from repo root.**
   `./build/step/NN-name.sh` works standalone for development.
@@ -34,9 +35,10 @@ Shell-driven build pipeline.
 - **Configuration comes from the environment.**
   `BIASM_WORK_DIR` and any future build config is read from env.
   No hardcoded workspace paths.
-- **Committed generated files are regenerated on every build.**
-  `24-check-generated.sh` fails on drift between the committed
-  state and a fresh regeneration.
+- **The build mutates the tree, then asserts it stays clean.**
+  Code generation (`2X`) regenerates committed files and formats
+  source in place. `30-check-clean.sh` then fails on any uncommitted
+  change, covering both generated-file drift and formatting.
 - **`00-env.sh` verifies and reports tool versions.**
   Each required tool is invoked with `--version` (or equivalent).
   A new tool dependency adds a line here; the build doesn't install tools.

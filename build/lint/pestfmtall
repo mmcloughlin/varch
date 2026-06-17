@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+# Run pestfmt over every pest grammar file.
+
+set -euo pipefail
+
+find . \( -path ./target -o -path ./.git \) -prune -o \
+    -name '*.pest' -exec pestfmt {} +
