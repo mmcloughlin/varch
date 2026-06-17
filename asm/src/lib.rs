@@ -4,9 +4,14 @@
 
 mod generated;
 mod imm;
+pub mod primitives;
 
-pub use bidir::{Canonical, Mapping, RoundTrip, SpecMapping};
+pub use bidir::{
+    Canonical, ConditionalBijection, DecodeRoundTrip, EncodeCanonical, EncodeRoundTrip, Mapping,
+    SpecMapping,
+};
 pub use generated::{encodings, operands, types};
+pub use primitives::U8Max;
 
 use generated::codec::for_each_codec;
 use generated::decode_tree::{for_each_route_leaf, for_each_route_node};
@@ -52,14 +57,20 @@ macro_rules! impl_codec {
                     }
                 }
 
-                impl RoundTrip for types::$ir {
+                impl EncodeRoundTrip for types::$ir {
                     proof fn round_trip(self) {
+                        broadcast use crate::primitives::u8max_round_trip;
                     }
+                }
 
+                impl EncodeCanonical for types::$ir {
                     proof fn encode_canonical(self) {
                     }
+                }
 
+                impl DecodeRoundTrip for types::$ir {
                     proof fn canonical_round_trip(enc: Self::Enc) {
+                        broadcast use crate::primitives::u8max_round_trip_back;
                     }
                 }
             )+
@@ -245,7 +256,7 @@ macro_rules! codec_impl {
                     }
                 }
 
-                impl RoundTrip for crate::types::$enc {
+                impl EncodeRoundTrip for crate::types::$enc {
                     proof fn round_trip(self) {
                         if self.wf() {
                             $( let $field = self.$field; )+
@@ -260,10 +271,14 @@ macro_rules! codec_impl {
                             ;
                         }
                     }
+                }
 
+                impl EncodeCanonical for crate::types::$enc {
                     proof fn encode_canonical(self) {
                     }
+                }
 
+                impl DecodeRoundTrip for crate::types::$enc {
                     proof fn canonical_round_trip(enc: Word) {
                         let w = enc.0;
                         Self::lemma_enc_side(w);

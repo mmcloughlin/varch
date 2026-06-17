@@ -1,0 +1,25 @@
+// Operand description prose grammar.
+// 
+// Full-sentence templates for the operand-account prose forms in the
+// corpus, one rule per category, parsed against the lowercased prose.
+// Matches only the forms that occur; an unrecognised description fails
+// to parse, so coverage is grown as new forms appear. Pins the operand
+// clause and leaves any trailing sentence unparsed (no EOI).
+
+description = { SOI ~ variant_prefix? ~ (shift_amount | imm) }
+
+shift_amount = {
+    "is the" ~ "left"? ~ "shift" ~ "amount" ~ "to be applied after extension"? ~ ","? ~ range ~ "," ~ defaulting ~ encoded_in ~ "."
+}
+
+imm = { "is an unsigned immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." }
+
+variant_prefix = _{ "for the" ~ "\"" ~ (ASCII_ALPHANUMERIC | "-")+ ~ "\"" ~ "variant" ~ ":" }
+range          =  { "in the range" ~ min ~ "to" ~ max }
+defaulting     = _{ "defaulting to" ~ ASCII_DIGIT+ ~ ("and" | ",") }
+encoded_in     = _{ "encoded in the" ~ "\"" ~ ASCII_ALPHANUMERIC+ ~ "\"" ~ "field" }
+
+min = @{ ASCII_DIGIT+ }
+max = @{ ASCII_DIGIT+ }
+
+WHITESPACE = _{ " " }

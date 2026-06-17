@@ -363,8 +363,9 @@
           {
             "name": "amount",
             "type": {
-              "kind": "bits",
-              "width": 6
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
             }
           }
         ]
@@ -647,8 +648,9 @@
           {
             "name": "amount",
             "type": {
-              "kind": "bits",
-              "width": 3
+              "kind": "bounded",
+              "width": 3,
+              "max": 4
             }
           }
         ]

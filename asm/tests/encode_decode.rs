@@ -1,4 +1,5 @@
 use asm::Inst;
+use asm::U8Max;
 use asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
@@ -43,7 +44,7 @@ fn and_32_log_shift() {
         wn: Gpr { index: 2 },
         wm: Gpr { index: 3 },
         shift: AndLogShiftOp::Lsr,
-        amount: 1,
+        amount: U8Max::new(1).expect("in range"),
     });
     let bits = 0x0a430441u32;
     assert_eq!(inst.clone().encode(), Some(bits));
@@ -98,7 +99,7 @@ fn add_64_addsub_ext() {
         xn: GprSp { index: 2 },
         m: Gpr { index: 3 },
         extend: AddAddsubExtOp::Uxtw,
-        amount: 2,
+        amount: U8Max::new(2).expect("in range"),
     });
     let bits = 0x8b234841u32;
     assert_eq!(inst.clone().encode(), Some(bits));
@@ -149,6 +150,40 @@ fn umulh_64_dp_3src_should_be_tolerance() {
         let inst = Inst::decode(word).expect("decodes to umulh");
         assert_eq!(inst.encode(), Some(canonical), "word = {word:#010x}");
     }
+}
+
+#[test]
+fn decode_rejects_out_of_range_immediate() {
+    // imm3 and imm6 sit at lsb 10, so adding 1 << 10 to a max-valued
+    // encoding bumps the field one past its architectural maximum.
+
+    // ADD_64_addsub_ext: imm3 is 0 to 4; imm3 = 5 is UNDEFINED.
+    let add = Inst::Add64AddsubExt(Add64AddsubExt {
+        xd: GprSp { index: 1 },
+        xn: GprSp { index: 2 },
+        m: Gpr { index: 3 },
+        extend: AddAddsubExtOp::Uxtw,
+        amount: U8Max::new(4).expect("in range"),
+    })
+    .encode()
+    .expect("amount 4 encodes");
+    assert_eq!(Inst::decode(add + (1 << 10)), None, "imm3 = 5 is UNDEFINED");
+
+    // AND_32_log_shift: imm6 is 0 to 31; imm6 = 32 is UNDEFINED.
+    let and = Inst::And32LogShift(And32LogShift {
+        wd: Gpr { index: 1 },
+        wn: Gpr { index: 2 },
+        wm: Gpr { index: 3 },
+        shift: AndLogShiftOp::Lsr,
+        amount: U8Max::new(31).expect("in range"),
+    })
+    .encode()
+    .expect("amount 31 encodes");
+    assert_eq!(
+        Inst::decode(and + (1 << 10)),
+        None,
+        "imm6 = 32 is UNDEFINED"
+    );
 }
 
 #[test]

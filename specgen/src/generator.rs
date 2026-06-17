@@ -8,8 +8,8 @@ use mra::spec::{Explanation, FieldSettings, InstClass, InstFormSect, Notation, P
 use crate::convert::encoding;
 use crate::decode_tree::build_decode_tree;
 use crate::operand::{
-    EnumOperand, ImmediateOperand, Operand, RegisterClass, RegisterOperand, SplitImmediate,
-    classify_operand,
+    BoundedImmediate, EnumOperand, ImmediateOperand, Operand, RegisterClass, RegisterOperand,
+    SplitImmediate, classify_operand,
 };
 
 /// Builds an [`isaspec::Module`] by composing entries from MRA data.
@@ -167,6 +167,9 @@ impl<'a> Generator<'a> {
                     .collect(),
             }),
             Operand::Immediate(ImmediateOperand { width }) => return Ok(FieldType::bits(width)),
+            Operand::BoundedImmediate(BoundedImmediate { width, max }) => {
+                return Ok(FieldType::bounded(width, max));
+            }
             Operand::WidthSelector => {
                 bail!("width selector has no IR type; should be filtered before type_for_operand")
             }

@@ -1,6 +1,7 @@
 #![cfg(feature = "llvm")]
 
 use asm::Inst;
+use asm::U8Max;
 use asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
@@ -30,7 +31,7 @@ fn diff_cases() -> Vec<Inst> {
             wn: Gpr { index: 2 },
             wm: Gpr { index: 31 },
             shift: AndLogShiftOp::Lsr,
-            amount: 1,
+            amount: U8Max::new(1).expect("in range"),
         }),
         Inst::Add64AddsubImm(Add64AddsubImm {
             xd: GprSp { index: 1 },
@@ -81,35 +82,35 @@ fn diff_cases() -> Vec<Inst> {
             xn: GprSp { index: 2 },
             m: Gpr { index: 3 },
             extend: AddAddsubExtOp::Uxtw,
-            amount: 2,
+            amount: U8Max::new(2).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
             xd: GprSp { index: 5 },
             xn: GprSp { index: 6 },
             m: Gpr { index: 7 },
             extend: AddAddsubExtOp::Uxtx,
-            amount: 3,
+            amount: U8Max::new(3).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
             xd: GprSp { index: 31 },
             xn: GprSp { index: 2 },
             m: Gpr { index: 3 },
             extend: AddAddsubExtOp::Uxtb,
-            amount: 0,
+            amount: U8Max::new(0).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
             xd: GprSp { index: 1 },
             xn: GprSp { index: 31 },
             m: Gpr { index: 31 },
             extend: AddAddsubExtOp::Sxth,
-            amount: 4,
+            amount: U8Max::new(4).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
             xd: GprSp { index: 1 },
             xn: GprSp { index: 2 },
             m: Gpr { index: 3 },
             extend: AddAddsubExtOp::Sxtx,
-            amount: 1,
+            amount: U8Max::new(1).expect("in range"),
         }),
         Inst::Umulh64Dp3src(Umulh64Dp3src {
             xd: Gpr { index: 3 },
@@ -198,7 +199,7 @@ fn format(inst: &Inst) -> String {
                 wreg(&i.wd),
                 wreg(&i.wn),
                 wreg(&i.wm),
-                i.amount,
+                i.amount.value(),
             )
         }
         Inst::Add64AddsubImm(i) => {
@@ -250,7 +251,7 @@ fn format(inst: &Inst) -> String {
                 "add {}, {}, {m}, {extend} #{}",
                 xsp(&i.xd),
                 xsp(&i.xn),
-                i.amount
+                i.amount.value()
             )
         }
         Inst::Umulh64Dp3src(i) => {

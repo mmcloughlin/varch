@@ -683,6 +683,8 @@ dependencies = [
  "heck",
  "isaspec",
  "mra",
+ "pest",
+ "pest_derive",
  "serde_json",
 ]
 
