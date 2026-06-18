@@ -8,6 +8,7 @@ rumdl = "0.2.16"
 shellcheck = "0.11.0"
 shfmt = "3.13.1"
 "cargo:pest_fmt" = "0.2.5"
+"github:dyoshikawa/rulesync" = "8.30.1"
 "github:EmbarkStudios/cargo-deny" = "0.19.8"
 "github:llvm/llvm-project" = { version = "22.1.7", version_prefix = "llvmorg-" }
 "github:verus-lang/verusfmt" = "0.7.2"
