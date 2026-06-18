@@ -37,7 +37,8 @@ Shell-driven build pipeline.
   No hardcoded workspace paths.
 - **`BIASM_WORK_DIR` locates the working directory.**
   The build stages downloaded data archives and its download cache
-  under it. Defaults to `${XDG_CACHE_HOME:-~/.cache}/biasm` when unset.
+  under it. Defaults to `${XDG_CACHE_HOME:-${HOME}/.cache}/biasm` when
+  unset.
 - **The build mutates the tree, then asserts it stays clean.**
   Code generation (`2X`) regenerates committed files and formats
   source in place. `30-check-clean.sh` then fails on any uncommitted
