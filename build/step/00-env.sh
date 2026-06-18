@@ -16,5 +16,6 @@ shellcheck --version
 shfmt --version
 pestfmt --version
 rumdl --version
+rulesync --version
 actionlint --version
 python3 --version
