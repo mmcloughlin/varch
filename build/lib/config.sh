@@ -3,8 +3,8 @@
 # Repository root.
 BIASM_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-# Working directory structure.
-[[ -d "${BIASM_WORK_DIR}" ]]
+# Working directory, defaulting to an XDG cache location.
+BIASM_WORK_DIR="${BIASM_WORK_DIR:-${XDG_CACHE_HOME:-${HOME}/.cache}/biasm}"
 
 BIASM_DATA_DIR="${BIASM_WORK_DIR}/data"
 BIASM_CACHE_DIR="${BIASM_WORK_DIR}/cache"
