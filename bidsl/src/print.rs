@@ -203,7 +203,7 @@ impl<W: Write> Printer<W> {
     fn print_bi_value(&mut self, value: &bi::Value) -> fmt::Result {
         match &value.x {
             bi::ValueKind::Var(name) => write!(self.writer, "{name}"),
-            bi::ValueKind::Lit(lit) => write!(self.writer, "{lit}"),
+            bi::ValueKind::BitsLit(lit) => write!(self.writer, "{lit}"),
             bi::ValueKind::Variant(v) => self.print_bi_variant(v),
             bi::ValueKind::Struct(s) => {
                 write!(self.writer, "{} {{ ", s.name)?;
@@ -241,7 +241,7 @@ impl<W: Write> Printer<W> {
     fn print_bi_expr(&mut self, expr: &bi::Expr) -> fmt::Result {
         match &expr.x {
             bi::ExprKind::Var(name) => write!(self.writer, "{name}"),
-            bi::ExprKind::Lit(lit) => write!(self.writer, "{lit}"),
+            bi::ExprKind::BitsLit(lit) => write!(self.writer, "{lit}"),
             bi::ExprKind::Variant(v) => write!(self.writer, "{}::{}", v.enum_name, v.variant),
             bi::ExprKind::Binary(b) => {
                 self.print_bi_expr(&b.left)?;
@@ -322,7 +322,7 @@ impl<W: Write> Printer<W> {
         match pat {
             uni::Pattern::Wildcard => write!(self.writer, "_"),
             uni::Pattern::Var(name) => write!(self.writer, "{name}"),
-            uni::Pattern::Lit(lit) => write!(self.writer, "{lit}"),
+            uni::Pattern::BitsLit(lit) => write!(self.writer, "{lit}"),
             uni::Pattern::Variant(v) => {
                 write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }
@@ -343,7 +343,7 @@ impl<W: Write> Printer<W> {
     fn print_uni_expr(&mut self, expr: &uni::Expr) -> fmt::Result {
         match expr {
             uni::Expr::Var(name) => write!(self.writer, "{name}"),
-            uni::Expr::Lit(lit) => write!(self.writer, "{lit}"),
+            uni::Expr::BitsLit(lit) => write!(self.writer, "{lit}"),
             uni::Expr::Variant(v) => {
                 write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }

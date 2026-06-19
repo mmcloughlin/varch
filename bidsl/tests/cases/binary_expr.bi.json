@@ -54,14 +54,14 @@
             {
               "left": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b001"
                 },
                 "guard": null
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b010"
                 },
                 "guard": {
@@ -81,7 +81,7 @@
                           "value": "x"
                         },
                         "right": {
-                          "kind": "lit",
+                          "kind": "bits_lit",
                           "value": "0b11111"
                         }
                       }
@@ -97,7 +97,7 @@
                           "value": "y"
                         },
                         "right": {
-                          "kind": "lit",
+                          "kind": "bits_lit",
                           "value": "0b11111"
                         }
                       }
@@ -109,14 +109,14 @@
             {
               "left": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b001"
                 },
                 "guard": null
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b011"
                 },
                 "guard": null

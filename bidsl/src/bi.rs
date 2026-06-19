@@ -147,7 +147,8 @@ pub type Expr = Positioned<ExprKind>;
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum ExprKind {
     Var(String),
-    Lit(String),
+    /// A bit-pattern literal denoting a `bits(N)` value, e.g. `0b00101`.
+    BitsLit(String),
     Variant(Variant),
     Binary(Box<ExprBinary>),
 }
@@ -174,7 +175,8 @@ pub type Value = Positioned<ValueKind>;
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum ValueKind {
     Var(String),
-    Lit(String),
+    /// A bit-pattern literal denoting a `bits(N)` value, e.g. `0b00101`.
+    BitsLit(String),
     Variant(Variant),
     Struct(ValueStruct),
 }

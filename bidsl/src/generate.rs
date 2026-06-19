@@ -6,16 +6,45 @@ use anyhow::{Context, Result};
 
 use crate::{bi, linearize, types, uni};
 
+/// Visibility of the items the generator emits.
+#[derive(Clone, Copy, Debug)]
+pub enum Visibility {
+    /// `pub` - part of the crate's public surface.
+    Public,
+    /// `pub(crate)` - sealed to the crate.
+    Crate,
+}
+
+impl Visibility {
+    /// The Rust visibility keyword.
+    fn as_str(self) -> &'static str {
+        match self {
+            Visibility::Public => "pub",
+            Visibility::Crate => "pub(crate)",
+        }
+    }
+}
+
 /// Code generation options.
 #[derive(Clone, Copy, Debug)]
 pub struct CodegenOptions {
     /// Emit the standalone round-trip proof lemma for each mapping.
     pub proofs: bool,
+    /// Render bit-width types as refined `bN` rather than raw `uN`. Pair
+    /// with `Visibility::Crate`: a `bN` is crate-private, so a public item
+    /// naming it would be private-in-public.
+    pub refined_bits: bool,
+    /// Visibility of the generated items.
+    pub visibility: Visibility,
 }
 
 impl Default for CodegenOptions {
     fn default() -> Self {
-        Self { proofs: true }
+        Self {
+            proofs: true,
+            refined_bits: false,
+            visibility: Visibility::Public,
+        }
     }
 }
 
@@ -70,20 +99,47 @@ impl<W: Write> Generator<W> {
         self.indent -= 1;
     }
 
-    fn bits_type(n: u8) -> &'static str {
-        match n {
-            1..=8 => "u8",
-            9..=16 => "u16",
-            17..=32 => "u32",
-            _ => "u64",
+    /// The keyword for the configured item visibility.
+    fn visibility(&self) -> &'static str {
+        self.options.visibility.as_str()
+    }
+
+    /// The constructor that wraps a raw bit-literal into its `bN` slot.
+    fn from_bits_ctor(mode: Mode) -> &'static str {
+        match mode {
+            Mode::Spec => "spec_from_bits",
+            Mode::Exec => "from_bits",
+        }
+    }
+
+    /// The accessor that reads a `bN`'s raw value.
+    fn value_read(mode: Mode) -> &'static str {
+        match mode {
+            Mode::Spec => "@",
+            Mode::Exec => ".value()",
         }
     }
 
     fn gen_type(&mut self, ty: &types::Type) -> fmt::Result {
         match ty {
-            types::Type::Bits(n) => write!(self.writer, "{}", Self::bits_type(*n)),
+            types::Type::Bits(n) => write!(self.writer, "{}", self.bits_type(*n)),
             types::Type::Named(name) => write!(self.writer, "{name}"),
         }
+    }
+
+    /// The type rendering an `N`-bit slot: a refined `bN` under
+    /// `refined_bits`, else the smallest raw unsigned integer that holds it.
+    fn bits_type(&self, n: u8) -> String {
+        if self.options.refined_bits {
+            return format!("b{n}");
+        }
+        let raw = match n {
+            1..=8 => "u8",
+            9..=16 => "u16",
+            17..=32 => "u32",
+            _ => "u64",
+        };
+        raw.to_string()
     }
 
     pub fn generate_file(&mut self, file: &bi::File) -> fmt::Result {
@@ -114,10 +170,11 @@ impl<W: Write> Generator<W> {
     }
 
     fn gen_struct(&mut self, s: &types::DeclStruct) -> fmt::Result {
+        let vis = self.visibility();
         writeln!(self.writer, "#[derive(Clone, Debug, PartialEq, Eq)]")?;
-        writeln!(self.writer, "pub struct {} {{", s.name)?;
+        writeln!(self.writer, "{vis} struct {} {{", s.name)?;
         for field in &s.fields {
-            write!(self.writer, "    pub {}: ", field.name)?;
+            write!(self.writer, "    {vis} {}: ", field.name)?;
             self.gen_type(&field.ty)?;
             writeln!(self.writer, ",")?;
         }
@@ -125,8 +182,9 @@ impl<W: Write> Generator<W> {
     }
 
     fn gen_enum(&mut self, e: &types::DeclEnum) -> fmt::Result {
+        let vis = self.visibility();
         writeln!(self.writer, "#[derive(Clone, Debug, PartialEq, Eq)]")?;
-        writeln!(self.writer, "pub enum {} {{", e.name)?;
+        writeln!(self.writer, "{vis} enum {} {{", e.name)?;
         for variant in &e.variants {
             writeln!(self.writer, "    {variant},")?;
         }
@@ -167,7 +225,8 @@ impl<W: Write> Generator<W> {
 
     /// Spec function: each fallible `?` binding becomes a nested match on Option.
     fn gen_spec_func(&mut self, func: &uni::DeclFunc) -> fmt::Result {
-        write!(self.writer, "pub open spec fn spec_{}(", func.name)?;
+        let vis = self.visibility();
+        write!(self.writer, "{vis} open spec fn spec_{}(", func.name)?;
         self.gen_params(&func.params)?;
         write!(self.writer, ") -> Option<")?;
         self.gen_type(&func.ret)?;
@@ -225,7 +284,8 @@ impl<W: Write> Generator<W> {
     }
 
     fn gen_exec_func(&mut self, func: &uni::DeclFunc) -> fmt::Result {
-        write!(self.writer, "pub exec fn {}(", func.name)?;
+        let vis = self.visibility();
+        write!(self.writer, "{vis} exec fn {}(", func.name)?;
         self.gen_params(&func.params)?;
         write!(self.writer, ") -> Option<")?;
         self.gen_type(&func.ret)?;
@@ -316,7 +376,7 @@ impl<W: Write> Generator<W> {
         match pat {
             uni::Pattern::Wildcard => write!(self.writer, "_"),
             uni::Pattern::Var(name) => write!(self.writer, "{name}"),
-            uni::Pattern::Lit(lit) => write!(self.writer, "{lit}"),
+            uni::Pattern::BitsLit(lit) => write!(self.writer, "{lit}"),
             uni::Pattern::Variant(v) => {
                 write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }
@@ -334,10 +394,28 @@ impl<W: Write> Generator<W> {
         }
     }
 
+    /// Generate a match scrutinee, reading a `bN` scrutinee to its raw
+    /// value so the literal patterns match.
+    fn gen_match_scrutinee(&mut self, m: &uni::ExprMatch, mode: Mode) -> fmt::Result {
+        self.gen_expr(&m.scrutinee, mode)?;
+        // A `bN` scrutinee is the one whose arms test raw bit-literals.
+        let scrutinee_is_bits = m
+            .cases
+            .iter()
+            .any(|c| matches!(c.pattern, uni::Pattern::BitsLit(_)));
+        if self.options.refined_bits && scrutinee_is_bits {
+            write!(self.writer, "{}", Self::value_read(mode))?;
+        }
+        Ok(())
+    }
+
     fn gen_expr(&mut self, expr: &uni::Expr, mode: Mode) -> fmt::Result {
         match expr {
             uni::Expr::Var(name) => write!(self.writer, "{name}"),
-            uni::Expr::Lit(lit) => write!(self.writer, "{lit}"),
+            uni::Expr::BitsLit(lit) if self.options.refined_bits => {
+                write!(self.writer, "{}({lit})", Self::from_bits_ctor(mode))
+            }
+            uni::Expr::BitsLit(lit) => write!(self.writer, "{lit}"),
             uni::Expr::Variant(v) => {
                 write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }
@@ -388,7 +466,7 @@ impl<W: Write> Generator<W> {
             }
             uni::Expr::Match(m) => {
                 write!(self.writer, "match ")?;
-                self.gen_expr(&m.scrutinee, mode)?;
+                self.gen_match_scrutinee(m, mode)?;
                 writeln!(self.writer, " {{")?;
                 self.indent();
                 for case in &m.cases {

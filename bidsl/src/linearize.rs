@@ -166,7 +166,7 @@ impl MappingFunctions {
     fn build_pattern(value: &bi::Value) -> uni::Pattern {
         match &value.x {
             bi::ValueKind::Var(name) => uni::Pattern::Var(name.clone()),
-            bi::ValueKind::Lit(lit) => uni::Pattern::Lit(lit.clone()),
+            bi::ValueKind::BitsLit(lit) => uni::Pattern::BitsLit(lit.clone()),
             bi::ValueKind::Variant(v) => uni::Pattern::Variant(uni::Variant {
                 enum_name: v.enum_name.clone(),
                 variant: v.variant.clone(),
@@ -200,7 +200,7 @@ impl MappingFunctions {
     fn build_value(value: &bi::Value) -> uni::Expr {
         match &value.x {
             bi::ValueKind::Var(name) => uni::Expr::Var(name.clone()),
-            bi::ValueKind::Lit(lit) => uni::Expr::Lit(lit.clone()),
+            bi::ValueKind::BitsLit(lit) => uni::Expr::BitsLit(lit.clone()),
             bi::ValueKind::Variant(v) => uni::Expr::Variant(uni::Variant {
                 enum_name: v.enum_name.clone(),
                 variant: v.variant.clone(),
@@ -234,7 +234,7 @@ impl MappingFunctions {
     fn build_expr(expr: &bi::Expr) -> uni::Expr {
         match &expr.x {
             bi::ExprKind::Var(name) => uni::Expr::Var(name.clone()),
-            bi::ExprKind::Lit(lit) => uni::Expr::Lit(lit.clone()),
+            bi::ExprKind::BitsLit(lit) => uni::Expr::BitsLit(lit.clone()),
             bi::ExprKind::Variant(v) => uni::Expr::Variant(uni::Variant {
                 enum_name: v.enum_name.clone(),
                 variant: v.variant.clone(),

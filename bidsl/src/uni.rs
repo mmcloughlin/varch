@@ -51,7 +51,8 @@ pub struct Variant {
 pub enum Pattern {
     Wildcard,
     Var(String),
-    Lit(String),
+    /// A bit-pattern literal denoting a `bits(N)` value, e.g. `0b00101`.
+    BitsLit(String),
     Variant(Variant),
     Struct(PatternStruct),
 }
@@ -72,7 +73,8 @@ pub struct PatternField {
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum Expr {
     Var(String),
-    Lit(String),
+    /// A bit-pattern literal denoting a `bits(N)` value, e.g. `0b00101`.
+    BitsLit(String),
     Variant(Variant),
     Call(ExprCall),
     Struct(ExprStruct),

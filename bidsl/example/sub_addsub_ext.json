@@ -247,7 +247,7 @@
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b000"
                 },
                 "guard": null
@@ -287,7 +287,7 @@
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b001"
                 },
                 "guard": null
@@ -327,7 +327,7 @@
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b010"
                 },
                 "guard": null
@@ -367,7 +367,7 @@
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b011"
                 },
                 "guard": {
@@ -387,7 +387,7 @@
                           "value": "rd"
                         },
                         "right": {
-                          "kind": "lit",
+                          "kind": "bits_lit",
                           "value": "0b11111"
                         }
                       }
@@ -403,7 +403,7 @@
                           "value": "rn"
                         },
                         "right": {
-                          "kind": "lit",
+                          "kind": "bits_lit",
                           "value": "0b11111"
                         }
                       }
@@ -446,7 +446,7 @@
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b011"
                 },
                 "guard": null
@@ -486,7 +486,7 @@
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b100"
                 },
                 "guard": null
@@ -526,7 +526,7 @@
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b101"
                 },
                 "guard": null
@@ -566,7 +566,7 @@
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b110"
                 },
                 "guard": null
@@ -606,7 +606,7 @@
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b111"
                 },
                 "guard": null
