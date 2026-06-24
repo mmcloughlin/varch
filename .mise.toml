@@ -4,17 +4,17 @@ _.source = "build/lib/config.sh"
 [tools]
 actionlint = "1.7.12"
 python = "3.13.13"
-rumdl = "0.2.16"
+rumdl = "0.2.21"
 shellcheck = "0.11.0"
 shfmt = "3.13.1"
 "cargo:pest_fmt" = "0.2.5"
 "github:dyoshikawa/rulesync" = "8.30.1"
-"github:EmbarkStudios/cargo-deny" = "0.19.8"
-"github:llvm/llvm-project" = { version = "22.1.7", version_prefix = "llvmorg-" }
+"github:EmbarkStudios/cargo-deny" = "0.19.9"
+"github:llvm/llvm-project" = { version = "22.1.8", version_prefix = "llvmorg-" }
 "github:verus-lang/verusfmt" = "0.7.2"
 
 [tools."github:verus-lang/verus"]
-version = "0.2026.06.14.4ea7d0f"
+version = "0.2026.06.20.911e4e7"
 version_prefix = "release/"
 strip_components = 1
 
