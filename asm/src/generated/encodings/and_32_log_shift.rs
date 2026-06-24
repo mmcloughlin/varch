@@ -6,7 +6,9 @@ use vstd::prelude::*;
 
 verus! {
 
-pub open spec fn spec_encdec_and_32_log_shift_fwd(asm: And32LogShift) -> Option<EncAnd32LogShift> {
+pub(crate) open spec fn spec_encdec_and_32_log_shift_fwd(asm: And32LogShift) -> Option<
+    EncAnd32LogShift,
+> {
     let And32LogShift { wd: wd, wn: wn, wm: wm, shift: shift, amount: amount } = asm;
     match spec_encdec_gpr_fwd(wd) {
         Some(rd) => {
@@ -43,7 +45,7 @@ pub open spec fn spec_encdec_and_32_log_shift_fwd(asm: And32LogShift) -> Option<
     }
 }
 
-pub exec fn encdec_and_32_log_shift_fwd(asm: And32LogShift) -> Option<EncAnd32LogShift>
+pub(crate) exec fn encdec_and_32_log_shift_fwd(asm: And32LogShift) -> Option<EncAnd32LogShift>
     returns
         spec_encdec_and_32_log_shift_fwd(asm),
 {
@@ -57,7 +59,9 @@ pub exec fn encdec_and_32_log_shift_fwd(asm: And32LogShift) -> Option<EncAnd32Lo
     Some(enc)
 }
 
-pub open spec fn spec_encdec_and_32_log_shift_back(enc: EncAnd32LogShift) -> Option<And32LogShift> {
+pub(crate) open spec fn spec_encdec_and_32_log_shift_back(enc: EncAnd32LogShift) -> Option<
+    And32LogShift,
+> {
     let EncAnd32LogShift { shift: shift_enc, rm: rm, imm6: imm6, rn: rn, rd: rd } = enc;
     match spec_encdec_u8max_back(imm6) {
         Some(amount) => {
@@ -94,7 +98,7 @@ pub open spec fn spec_encdec_and_32_log_shift_back(enc: EncAnd32LogShift) -> Opt
     }
 }
 
-pub exec fn encdec_and_32_log_shift_back(enc: EncAnd32LogShift) -> Option<And32LogShift>
+pub(crate) exec fn encdec_and_32_log_shift_back(enc: EncAnd32LogShift) -> Option<And32LogShift>
     returns
         spec_encdec_and_32_log_shift_back(enc),
 {

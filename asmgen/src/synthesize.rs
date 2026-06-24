@@ -19,39 +19,13 @@ pub fn synthesize_types(module: &isaspec::Module) -> Result<File> {
     }
     Ok(File {
         origin: Origin::Synthetic,
-        imports: imports(module),
-        decls,
-    })
-}
-
-/// The imports the synthesised types need.
-///
-/// A `Bounded` field renders to the refined `U8Max` primitive, which lives
-/// in the asm crate's `primitives` module, so that module must be imported.
-fn imports(module: &isaspec::Module) -> Vec<Import> {
-    let structs = module
-        .types
-        .iter()
-        .filter_map(|ty| match ty {
-            isaspec::Type::Struct(s) => Some(s),
-            isaspec::Type::Enum(_) => None,
-        })
-        .chain(module.entries.iter().map(|entry| &entry.ir));
-    let uses_primitives = structs
-        .flat_map(|s| &s.fields)
-        .any(|field| match &field.ty {
-            isaspec::FieldType::Primitive(isaspec::Primitive::Bounded(_)) => true,
-            isaspec::FieldType::Primitive(isaspec::Primitive::Bits(_))
-            | isaspec::FieldType::Named(_) => false,
-        });
-    if uses_primitives {
-        vec![Import {
+        // The refined bN and U8Max fields live in primitives.
+        imports: vec![Import {
             pos: Pos::default(),
             name: "primitives".to_string(),
-        }]
-    } else {
-        Vec::new()
-    }
+        }],
+        decls,
+    })
 }
 
 fn decl_from_type(ty: &isaspec::Type) -> Result<Decl> {

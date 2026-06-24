@@ -30,11 +30,12 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     fs::create_dir_all(output_dir.join("encodings"))
         .with_context(|| format!("creating {}", output_dir.display()))?;
 
-    // We supply proof lemmas, so we skip bidsl's defaults.
+    // We supply proof lemmas, so we skip bidsl's defaults. Refined bits
+    // seal the generated surface, so it is emitted crate-private.
     let options = generate::CodegenOptions {
         proofs: false,
-        refined_bits: false,
-        visibility: generate::Visibility::Public,
+        refined_bits: true,
+        visibility: generate::Visibility::Crate,
     };
 
     let types = synthesize_types(&module)?;
@@ -217,17 +218,19 @@ fn canonical_clauses(entry: &Entry) -> Result<Vec<String>> {
             continue;
         };
         let field = field_name(seg);
+        // Refined `bN` fields read their raw value through the spec view.
+        let access = format!("self.{field}@");
         let width = usize::from(seg.value.width());
         let full = low_bits_mask(seg.value.width())?;
         if sb.mask == full {
             clauses.push(format!(
-                "self.{field} == 0b{:0width$b}",
+                "{access} == 0b{:0width$b}",
                 sb.value,
                 width = width
             ));
         } else {
             clauses.push(format!(
-                "(self.{field} & 0b{:0width$b}) == 0b{:0width$b}",
+                "({access} & 0b{:0width$b}) == 0b{:0width$b}",
                 sb.mask,
                 sb.value,
                 width = width
@@ -620,14 +623,10 @@ pub fn entry_ident(entry: &Entry) -> String {
     entry.name.to_snake_case()
 }
 
-/// Rust integer type wide enough to hold a value of the given bit
-/// width. Mirrors bidsl's mapping so the codec assignments match
-/// the bidsl-emitted `Enc` struct field types.
-fn bits_rust_type(width: u8) -> Result<&'static str> {
-    Ok(match width {
-        1..=8 => "u8",
-        9..=16 => "u16",
-        17..=32 => "u32",
+/// The refined `bN` type for a field of the given bit width.
+fn bits_rust_type(width: u8) -> Result<String> {
+    match width {
+        1..=32 => Ok(format!("b{width}")),
         _ => bail!("segment width {width} does not fit in a u32 encoding"),
-    })
+    }
 }
