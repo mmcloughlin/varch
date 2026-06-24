@@ -3,7 +3,7 @@ use vstd::arithmetic::div_mod::lemma_div_multiples_vanish_fancy;
 use vstd::arithmetic::mul::{lemma_mul_is_commutative, lemma_mul_is_distributive_sub};
 use vstd::arithmetic::power2::{lemma_pow2_adds, lemma_pow2_pos, pow2};
 use vstd::bits::{
-    lemma_low_bits_mask_values, lemma_u16_shr_is_div, lemma_u32_shr_is_div, lemma_u8_shr_is_div,
+    lemma_low_bits_mask_values, lemma_u8_shr_is_div, lemma_u16_shr_is_div, lemma_u32_shr_is_div,
     low_bits_mask,
 };
 use vstd::prelude::*;
@@ -216,7 +216,7 @@ bits_family!(BitsU32, u32);
 /// Width aliases: `bN` is an `N`-bit value, backed by the smallest integer that holds it.
 #[allow(non_camel_case_types)]
 mod widths {
-    use super::{BitsU16, BitsU32, BitsU8};
+    use super::{BitsU8, BitsU16, BitsU32};
 
     pub type b1 = BitsU8<1>;
     pub type b2 = BitsU8<2>;
