@@ -343,7 +343,7 @@ impl<W: Write> Printer<W> {
     fn print_uni_expr(&mut self, expr: &uni::Expr) -> fmt::Result {
         match expr {
             uni::Expr::Var(name) => write!(self.writer, "{name}"),
-            uni::Expr::BitsLit(lit) => write!(self.writer, "{lit}"),
+            uni::Expr::BitsLit(b) => write!(self.writer, "{b}"),
             uni::Expr::Variant(v) => {
                 write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }

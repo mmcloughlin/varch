@@ -5,7 +5,7 @@ use vstd::prelude::*;
 
 verus! {
 
-pub(crate) open spec fn spec_encdec_and_64_log_imm_fwd(asm: And64LogImm) -> Option<EncAnd64LogImm> {
+pub open spec fn spec_encdec_and_64_log_imm_fwd(asm: And64LogImm) -> Option<EncAnd64LogImm> {
     let And64LogImm { xd: xd, xn: xn, imm: imm } = asm;
     match spec_encdec_gpr_sp_fwd(xd) {
         Some(rd) => {
@@ -22,7 +22,7 @@ pub(crate) open spec fn spec_encdec_and_64_log_imm_fwd(asm: And64LogImm) -> Opti
     }
 }
 
-pub(crate) exec fn encdec_and_64_log_imm_fwd(asm: And64LogImm) -> Option<EncAnd64LogImm>
+pub exec fn encdec_and_64_log_imm_fwd(asm: And64LogImm) -> Option<EncAnd64LogImm>
     returns
         spec_encdec_and_64_log_imm_fwd(asm),
 {
@@ -34,9 +34,7 @@ pub(crate) exec fn encdec_and_64_log_imm_fwd(asm: And64LogImm) -> Option<EncAnd6
     Some(enc)
 }
 
-pub(crate) open spec fn spec_encdec_and_64_log_imm_back(enc: EncAnd64LogImm) -> Option<
-    And64LogImm,
-> {
+pub open spec fn spec_encdec_and_64_log_imm_back(enc: EncAnd64LogImm) -> Option<And64LogImm> {
     let EncAnd64LogImm { n: n, imms: imms, immr: immr, rn: rn, rd: rd } = enc;
     let imm = LogicalImmediate64 { n: n, imms: imms, immr: immr };
     match spec_encdec_gpr_back(rn) {
@@ -53,7 +51,7 @@ pub(crate) open spec fn spec_encdec_and_64_log_imm_back(enc: EncAnd64LogImm) -> 
     }
 }
 
-pub(crate) exec fn encdec_and_64_log_imm_back(enc: EncAnd64LogImm) -> Option<And64LogImm>
+pub exec fn encdec_and_64_log_imm_back(enc: EncAnd64LogImm) -> Option<And64LogImm>
     returns
         spec_encdec_and_64_log_imm_back(enc),
 {

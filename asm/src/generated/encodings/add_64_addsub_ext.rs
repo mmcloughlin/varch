@@ -6,7 +6,7 @@ use vstd::prelude::*;
 
 verus! {
 
-pub(crate) open spec fn spec_encdec_add_64_addsub_ext_fwd(asm: Add64AddsubExt) -> Option<
+pub open spec fn spec_encdec_add_64_addsub_ext_fwd(asm: Add64AddsubExt) -> Option<
     EncAdd64AddsubExt,
 > {
     let Add64AddsubExt { xd: xd, xn: xn, m: m, extend: extend, amount: amount } = asm;
@@ -45,7 +45,7 @@ pub(crate) open spec fn spec_encdec_add_64_addsub_ext_fwd(asm: Add64AddsubExt) -
     }
 }
 
-pub(crate) exec fn encdec_add_64_addsub_ext_fwd(asm: Add64AddsubExt) -> Option<EncAdd64AddsubExt>
+pub exec fn encdec_add_64_addsub_ext_fwd(asm: Add64AddsubExt) -> Option<EncAdd64AddsubExt>
     returns
         spec_encdec_add_64_addsub_ext_fwd(asm),
 {
@@ -59,7 +59,7 @@ pub(crate) exec fn encdec_add_64_addsub_ext_fwd(asm: Add64AddsubExt) -> Option<E
     Some(enc)
 }
 
-pub(crate) open spec fn spec_encdec_add_64_addsub_ext_back(enc: EncAdd64AddsubExt) -> Option<
+pub open spec fn spec_encdec_add_64_addsub_ext_back(enc: EncAdd64AddsubExt) -> Option<
     Add64AddsubExt,
 > {
     let EncAdd64AddsubExt { rm: rm, option: option, imm3: imm3, rn: rn, rd: rd } = enc;
@@ -98,7 +98,7 @@ pub(crate) open spec fn spec_encdec_add_64_addsub_ext_back(enc: EncAdd64AddsubEx
     }
 }
 
-pub(crate) exec fn encdec_add_64_addsub_ext_back(enc: EncAdd64AddsubExt) -> Option<Add64AddsubExt>
+pub exec fn encdec_add_64_addsub_ext_back(enc: EncAdd64AddsubExt) -> Option<Add64AddsubExt>
     returns
         spec_encdec_add_64_addsub_ext_back(enc),
 {

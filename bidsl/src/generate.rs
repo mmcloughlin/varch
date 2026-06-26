@@ -30,11 +30,9 @@ impl Visibility {
 pub struct CodegenOptions {
     /// Emit the standalone round-trip proof lemma for each mapping.
     pub proofs: bool,
-    /// Render bit-width types as refined `bN` rather than raw `uN`. Pair
-    /// with `Visibility::Crate`: a `bN` is crate-private, so a public item
-    /// naming it would be private-in-public.
+    /// Render bit-width types as refined `bN` rather than raw `uN`.
     pub refined_bits: bool,
-    /// Visibility of the generated items.
+    /// Visibility of the public type surface; functions stay crate-private.
     pub visibility: Visibility,
 }
 
@@ -412,10 +410,15 @@ impl<W: Write> Generator<W> {
     fn gen_expr(&mut self, expr: &uni::Expr, mode: Mode) -> fmt::Result {
         match expr {
             uni::Expr::Var(name) => write!(self.writer, "{name}"),
-            uni::Expr::BitsLit(lit) if self.options.refined_bits => {
-                write!(self.writer, "{}({lit})", Self::from_bits_ctor(mode))
+            uni::Expr::BitsLit(b) if self.options.refined_bits => {
+                write!(
+                    self.writer,
+                    "b{}::{}({b})",
+                    b.width(),
+                    Self::from_bits_ctor(mode),
+                )
             }
-            uni::Expr::BitsLit(lit) => write!(self.writer, "{lit}"),
+            uni::Expr::BitsLit(b) => write!(self.writer, "{b}"),
             uni::Expr::Variant(v) => {
                 write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }

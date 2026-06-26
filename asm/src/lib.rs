@@ -11,7 +11,9 @@ pub use bidir::{
     SpecMapping,
 };
 pub use generated::{encodings, operands, types};
-pub use primitives::U8Max;
+pub use primitives::{U16Max, U8Max};
+
+use crate::primitives::*;
 
 use generated::codec::for_each_codec;
 use generated::decode_tree::{for_each_route_leaf, for_each_route_node};
@@ -59,18 +61,19 @@ macro_rules! impl_codec {
 
                 impl EncodeRoundTrip for types::$ir {
                     proof fn round_trip(self) {
-                        broadcast use crate::primitives::u8max_round_trip;
+                        broadcast use crate::primitives::umax_lemmas;
                     }
                 }
 
                 impl EncodeCanonical for types::$ir {
                     proof fn encode_canonical(self) {
+                        broadcast use crate::primitives::umax_lemmas;
                     }
                 }
 
                 impl DecodeRoundTrip for types::$ir {
                     proof fn canonical_round_trip(enc: Self::Enc) {
-                        broadcast use crate::primitives::u8max_round_trip_back;
+                        broadcast use crate::primitives::umax_lemmas;
                     }
                 }
             )+
@@ -177,13 +180,14 @@ macro_rules! impl_inst {
 /// of the codec table.
 ///
 /// A row is an encoding type, its fixed `(mask, value)`, and a `(field,
-/// lsb, ty, mask)` tuple per variable field. The exec `pack`/`unpack` are
-/// proved to agree with their specs and to round-trip.
+/// lsb, ty, backing, mask)` tuple per variable field, where `ty` is the
+/// refined `bN` and `backing` its raw unsigned integer. The exec
+/// `pack`/`unpack` are proved to agree with their specs and to round-trip.
 macro_rules! codec_impl {
     (
         $(
             $enc:ident ( $mask:literal, $value:literal ) {
-                $( ( $field:ident, $lsb:literal, $ty:ty, $fmask:literal ), )+
+                $( ( $field:ident, $lsb:literal, $ty:ty, $backing:ty, $fmask:literal ), )+
             }
         )+
     ) => {
@@ -191,19 +195,21 @@ macro_rules! codec_impl {
             $(
                 impl crate::types::$enc {
                     pub open spec fn spec_pack(self) -> u32 {
-                        $value $( | ((self.$field as u32) << $lsb) )+
+                        $value $( | ((self.$field@ as u32) << $lsb) )+
                     }
 
                     pub open spec fn spec_unpack(bits: u32) -> Option<Self> {
                         if (bits & $mask) != $value {
                             None
                         } else {
-                            Some(Self { $( $field: ((bits >> $lsb) & $fmask) as $ty, )+ })
+                            Some(Self {
+                                $( $field: <$ty>::spec_from_bits(((bits >> $lsb) & $fmask) as $backing), )+
+                            })
                         }
                     }
 
                     pub open spec fn wf(self) -> bool {
-                        $( &&& (self.$field as u32) <= $fmask )+
+                        $( &&& (self.$field@ as u32) <= $fmask )+
                     }
 
                     pub(crate) fn unpack(bits: u32) -> Option<Self>
@@ -213,7 +219,10 @@ macro_rules! codec_impl {
                         if (bits & $mask) != $value {
                             None
                         } else {
-                            Some(Self { $( $field: ((bits >> $lsb) & $fmask) as $ty, )+ })
+                            $( assert(((bits >> $lsb) & $fmask) <= $fmask) by (bit_vector); )+
+                            Some(Self {
+                                $( $field: <$ty>::from_bits(((bits >> $lsb) & $fmask) as $backing), )+
+                            })
                         }
                     }
 
@@ -221,16 +230,17 @@ macro_rules! codec_impl {
                         returns
                             (*self).spec_pack(),
                     {
-                        $value $( | ((self.$field as u32) << $lsb) )+
+                        $value $( | ((self.$field.value() as u32) << $lsb) )+
                     }
 
                     proof fn lemma_enc_side(bits: u32)
                         ensures
                             Self::spec_unpack(bits) matches Some(f) ==> f.spec_pack() == bits,
                     {
+                        broadcast use crate::primitives::umax_lemmas;
                         if (bits & $mask) == $value {
                             assert(
-                                $value $( | (((((bits >> $lsb) & $fmask) as $ty) as u32) << $lsb) )+
+                                $value $( | (((((bits >> $lsb) & $fmask) as $backing) as u32) << $lsb) )+
                                     == bits
                             ) by (bit_vector)
                                 requires
@@ -258,12 +268,16 @@ macro_rules! codec_impl {
 
                 impl EncodeRoundTrip for crate::types::$enc {
                     proof fn round_trip(self) {
+                        broadcast use crate::primitives::umax_lemmas;
                         if self.wf() {
-                            $( let $field = self.$field; )+
+                            // Bind each field's raw value to a local so the
+                            // bit-vector query sees a plain integer, not the
+                            // opaque `bN` view expression.
+                            $( let $field = self.$field@; )+
                             let w = self.spec_pack();
                             assert({
                                 &&& (w & $mask) == $value
-                                $( &&& ((w >> $lsb) & $fmask) as $ty == $field )+
+                                $( &&& ((w >> $lsb) & $fmask) == $field as u32 )+
                             }) by (bit_vector)
                                 requires
                                     w == $value $( | (($field as u32) << $lsb) )+,
@@ -280,11 +294,12 @@ macro_rules! codec_impl {
 
                 impl DecodeRoundTrip for crate::types::$enc {
                     proof fn canonical_round_trip(enc: Word) {
+                        broadcast use crate::primitives::umax_lemmas;
                         let w = enc.0;
                         Self::lemma_enc_side(w);
                         if (w & $mask) == $value {
                             assert({
-                                $( &&& (((w >> $lsb) & $fmask) as $ty as u32) <= $fmask )+
+                                $( &&& (((w >> $lsb) & $fmask) as $backing as u32) <= $fmask )+
                             }) by (bit_vector);
                         }
                     }

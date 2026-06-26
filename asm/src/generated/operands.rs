@@ -5,12 +5,12 @@ use vstd::prelude::*;
 
 verus! {
 
-pub(crate) open spec fn spec_encdec_gpr_fwd(reg: Gpr) -> Option<b5> {
+pub open spec fn spec_encdec_gpr_fwd(reg: Gpr) -> Option<b5> {
     let Gpr { index: r } = reg;
     Some(r)
 }
 
-pub(crate) exec fn encdec_gpr_fwd(reg: Gpr) -> Option<b5>
+pub exec fn encdec_gpr_fwd(reg: Gpr) -> Option<b5>
     returns
         spec_encdec_gpr_fwd(reg),
 {
@@ -18,12 +18,12 @@ pub(crate) exec fn encdec_gpr_fwd(reg: Gpr) -> Option<b5>
     Some(r)
 }
 
-pub(crate) open spec fn spec_encdec_gpr_back(r: b5) -> Option<Gpr> {
+pub open spec fn spec_encdec_gpr_back(r: b5) -> Option<Gpr> {
     let reg = Gpr { index: r };
     Some(reg)
 }
 
-pub(crate) exec fn encdec_gpr_back(r: b5) -> Option<Gpr>
+pub exec fn encdec_gpr_back(r: b5) -> Option<Gpr>
     returns
         spec_encdec_gpr_back(r),
 {
@@ -31,12 +31,12 @@ pub(crate) exec fn encdec_gpr_back(r: b5) -> Option<Gpr>
     Some(reg)
 }
 
-pub(crate) open spec fn spec_encdec_gpr_sp_fwd(reg: GprSp) -> Option<b5> {
+pub open spec fn spec_encdec_gpr_sp_fwd(reg: GprSp) -> Option<b5> {
     let GprSp { index: r } = reg;
     Some(r)
 }
 
-pub(crate) exec fn encdec_gpr_sp_fwd(reg: GprSp) -> Option<b5>
+pub exec fn encdec_gpr_sp_fwd(reg: GprSp) -> Option<b5>
     returns
         spec_encdec_gpr_sp_fwd(reg),
 {
@@ -44,12 +44,12 @@ pub(crate) exec fn encdec_gpr_sp_fwd(reg: GprSp) -> Option<b5>
     Some(r)
 }
 
-pub(crate) open spec fn spec_encdec_gpr_sp_back(r: b5) -> Option<GprSp> {
+pub open spec fn spec_encdec_gpr_sp_back(r: b5) -> Option<GprSp> {
     let reg = GprSp { index: r };
     Some(reg)
 }
 
-pub(crate) exec fn encdec_gpr_sp_back(r: b5) -> Option<GprSp>
+pub exec fn encdec_gpr_sp_back(r: b5) -> Option<GprSp>
     returns
         spec_encdec_gpr_sp_back(r),
 {
@@ -57,11 +57,11 @@ pub(crate) exec fn encdec_gpr_sp_back(r: b5) -> Option<GprSp>
     Some(reg)
 }
 
-pub(crate) open spec fn spec_encdec_add_addsub_shift_op_fwd(op: AddAddsubShiftOp) -> Option<b2> {
+pub open spec fn spec_encdec_add_addsub_shift_op_fwd(op: AddAddsubShiftOp) -> Option<b2> {
     match match op {
-        AddAddsubShiftOp::Lsl => Some(spec_from_bits(0b00)),
-        AddAddsubShiftOp::Lsr => Some(spec_from_bits(0b01)),
-        AddAddsubShiftOp::Asr => Some(spec_from_bits(0b10)),
+        AddAddsubShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
+        AddAddsubShiftOp::Lsr => Some(b2::spec_from_bits(0b01)),
+        AddAddsubShiftOp::Asr => Some(b2::spec_from_bits(0b10)),
         _ => None,
     } {
         Some(shift) => { Some(shift) },
@@ -69,22 +69,20 @@ pub(crate) open spec fn spec_encdec_add_addsub_shift_op_fwd(op: AddAddsubShiftOp
     }
 }
 
-pub(crate) exec fn encdec_add_addsub_shift_op_fwd(op: AddAddsubShiftOp) -> Option<b2>
+pub exec fn encdec_add_addsub_shift_op_fwd(op: AddAddsubShiftOp) -> Option<b2>
     returns
         spec_encdec_add_addsub_shift_op_fwd(op),
 {
     let shift = match op {
-        AddAddsubShiftOp::Lsl => Some(from_bits(0b00)),
-        AddAddsubShiftOp::Lsr => Some(from_bits(0b01)),
-        AddAddsubShiftOp::Asr => Some(from_bits(0b10)),
+        AddAddsubShiftOp::Lsl => Some(b2::from_bits(0b00)),
+        AddAddsubShiftOp::Lsr => Some(b2::from_bits(0b01)),
+        AddAddsubShiftOp::Asr => Some(b2::from_bits(0b10)),
         _ => None,
     }?;
     Some(shift)
 }
 
-pub(crate) open spec fn spec_encdec_add_addsub_shift_op_back(shift: b2) -> Option<
-    AddAddsubShiftOp,
-> {
+pub open spec fn spec_encdec_add_addsub_shift_op_back(shift: b2) -> Option<AddAddsubShiftOp> {
     match match shift@ {
         0b00 => Some(AddAddsubShiftOp::Lsl),
         0b01 => Some(AddAddsubShiftOp::Lsr),
@@ -96,7 +94,7 @@ pub(crate) open spec fn spec_encdec_add_addsub_shift_op_back(shift: b2) -> Optio
     }
 }
 
-pub(crate) exec fn encdec_add_addsub_shift_op_back(shift: b2) -> Option<AddAddsubShiftOp>
+pub exec fn encdec_add_addsub_shift_op_back(shift: b2) -> Option<AddAddsubShiftOp>
     returns
         spec_encdec_add_addsub_shift_op_back(shift),
 {
@@ -109,11 +107,11 @@ pub(crate) exec fn encdec_add_addsub_shift_op_back(shift: b2) -> Option<AddAddsu
     Some(op)
 }
 
-pub(crate) open spec fn spec_encdec_adds_addsub_shift_op_fwd(op: AddsAddsubShiftOp) -> Option<b2> {
+pub open spec fn spec_encdec_adds_addsub_shift_op_fwd(op: AddsAddsubShiftOp) -> Option<b2> {
     match match op {
-        AddsAddsubShiftOp::Lsl => Some(spec_from_bits(0b00)),
-        AddsAddsubShiftOp::Lsr => Some(spec_from_bits(0b01)),
-        AddsAddsubShiftOp::Asr => Some(spec_from_bits(0b10)),
+        AddsAddsubShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
+        AddsAddsubShiftOp::Lsr => Some(b2::spec_from_bits(0b01)),
+        AddsAddsubShiftOp::Asr => Some(b2::spec_from_bits(0b10)),
         _ => None,
     } {
         Some(shift) => { Some(shift) },
@@ -121,22 +119,20 @@ pub(crate) open spec fn spec_encdec_adds_addsub_shift_op_fwd(op: AddsAddsubShift
     }
 }
 
-pub(crate) exec fn encdec_adds_addsub_shift_op_fwd(op: AddsAddsubShiftOp) -> Option<b2>
+pub exec fn encdec_adds_addsub_shift_op_fwd(op: AddsAddsubShiftOp) -> Option<b2>
     returns
         spec_encdec_adds_addsub_shift_op_fwd(op),
 {
     let shift = match op {
-        AddsAddsubShiftOp::Lsl => Some(from_bits(0b00)),
-        AddsAddsubShiftOp::Lsr => Some(from_bits(0b01)),
-        AddsAddsubShiftOp::Asr => Some(from_bits(0b10)),
+        AddsAddsubShiftOp::Lsl => Some(b2::from_bits(0b00)),
+        AddsAddsubShiftOp::Lsr => Some(b2::from_bits(0b01)),
+        AddsAddsubShiftOp::Asr => Some(b2::from_bits(0b10)),
         _ => None,
     }?;
     Some(shift)
 }
 
-pub(crate) open spec fn spec_encdec_adds_addsub_shift_op_back(shift: b2) -> Option<
-    AddsAddsubShiftOp,
-> {
+pub open spec fn spec_encdec_adds_addsub_shift_op_back(shift: b2) -> Option<AddsAddsubShiftOp> {
     match match shift@ {
         0b00 => Some(AddsAddsubShiftOp::Lsl),
         0b01 => Some(AddsAddsubShiftOp::Lsr),
@@ -148,7 +144,7 @@ pub(crate) open spec fn spec_encdec_adds_addsub_shift_op_back(shift: b2) -> Opti
     }
 }
 
-pub(crate) exec fn encdec_adds_addsub_shift_op_back(shift: b2) -> Option<AddsAddsubShiftOp>
+pub exec fn encdec_adds_addsub_shift_op_back(shift: b2) -> Option<AddsAddsubShiftOp>
     returns
         spec_encdec_adds_addsub_shift_op_back(shift),
 {
@@ -161,12 +157,12 @@ pub(crate) exec fn encdec_adds_addsub_shift_op_back(shift: b2) -> Option<AddsAdd
     Some(op)
 }
 
-pub(crate) open spec fn spec_encdec_and_log_shift_op_fwd(op: AndLogShiftOp) -> Option<b2> {
+pub open spec fn spec_encdec_and_log_shift_op_fwd(op: AndLogShiftOp) -> Option<b2> {
     match match op {
-        AndLogShiftOp::Lsl => Some(spec_from_bits(0b00)),
-        AndLogShiftOp::Lsr => Some(spec_from_bits(0b01)),
-        AndLogShiftOp::Asr => Some(spec_from_bits(0b10)),
-        AndLogShiftOp::Ror => Some(spec_from_bits(0b11)),
+        AndLogShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
+        AndLogShiftOp::Lsr => Some(b2::spec_from_bits(0b01)),
+        AndLogShiftOp::Asr => Some(b2::spec_from_bits(0b10)),
+        AndLogShiftOp::Ror => Some(b2::spec_from_bits(0b11)),
         _ => None,
     } {
         Some(shift) => { Some(shift) },
@@ -174,21 +170,21 @@ pub(crate) open spec fn spec_encdec_and_log_shift_op_fwd(op: AndLogShiftOp) -> O
     }
 }
 
-pub(crate) exec fn encdec_and_log_shift_op_fwd(op: AndLogShiftOp) -> Option<b2>
+pub exec fn encdec_and_log_shift_op_fwd(op: AndLogShiftOp) -> Option<b2>
     returns
         spec_encdec_and_log_shift_op_fwd(op),
 {
     let shift = match op {
-        AndLogShiftOp::Lsl => Some(from_bits(0b00)),
-        AndLogShiftOp::Lsr => Some(from_bits(0b01)),
-        AndLogShiftOp::Asr => Some(from_bits(0b10)),
-        AndLogShiftOp::Ror => Some(from_bits(0b11)),
+        AndLogShiftOp::Lsl => Some(b2::from_bits(0b00)),
+        AndLogShiftOp::Lsr => Some(b2::from_bits(0b01)),
+        AndLogShiftOp::Asr => Some(b2::from_bits(0b10)),
+        AndLogShiftOp::Ror => Some(b2::from_bits(0b11)),
         _ => None,
     }?;
     Some(shift)
 }
 
-pub(crate) open spec fn spec_encdec_and_log_shift_op_back(shift: b2) -> Option<AndLogShiftOp> {
+pub open spec fn spec_encdec_and_log_shift_op_back(shift: b2) -> Option<AndLogShiftOp> {
     match match shift@ {
         0b00 => Some(AndLogShiftOp::Lsl),
         0b01 => Some(AndLogShiftOp::Lsr),
@@ -201,7 +197,7 @@ pub(crate) open spec fn spec_encdec_and_log_shift_op_back(shift: b2) -> Option<A
     }
 }
 
-pub(crate) exec fn encdec_and_log_shift_op_back(shift: b2) -> Option<AndLogShiftOp>
+pub exec fn encdec_and_log_shift_op_back(shift: b2) -> Option<AndLogShiftOp>
     returns
         spec_encdec_and_log_shift_op_back(shift),
 {
@@ -215,10 +211,10 @@ pub(crate) exec fn encdec_and_log_shift_op_back(shift: b2) -> Option<AndLogShift
     Some(op)
 }
 
-pub(crate) open spec fn spec_encdec_add_addsub_imm_shift_fwd(op: AddAddsubImmOp) -> Option<b1> {
+pub open spec fn spec_encdec_add_addsub_imm_shift_fwd(op: AddAddsubImmOp) -> Option<b1> {
     match match op {
-        AddAddsubImmOp::Lsl0 => Some(spec_from_bits(0b0)),
-        AddAddsubImmOp::Lsl12 => Some(spec_from_bits(0b1)),
+        AddAddsubImmOp::Lsl0 => Some(b1::spec_from_bits(0b0)),
+        AddAddsubImmOp::Lsl12 => Some(b1::spec_from_bits(0b1)),
         _ => None,
     } {
         Some(sh) => { Some(sh) },
@@ -226,19 +222,19 @@ pub(crate) open spec fn spec_encdec_add_addsub_imm_shift_fwd(op: AddAddsubImmOp)
     }
 }
 
-pub(crate) exec fn encdec_add_addsub_imm_shift_fwd(op: AddAddsubImmOp) -> Option<b1>
+pub exec fn encdec_add_addsub_imm_shift_fwd(op: AddAddsubImmOp) -> Option<b1>
     returns
         spec_encdec_add_addsub_imm_shift_fwd(op),
 {
     let sh = match op {
-        AddAddsubImmOp::Lsl0 => Some(from_bits(0b0)),
-        AddAddsubImmOp::Lsl12 => Some(from_bits(0b1)),
+        AddAddsubImmOp::Lsl0 => Some(b1::from_bits(0b0)),
+        AddAddsubImmOp::Lsl12 => Some(b1::from_bits(0b1)),
         _ => None,
     }?;
     Some(sh)
 }
 
-pub(crate) open spec fn spec_encdec_add_addsub_imm_shift_back(sh: b1) -> Option<AddAddsubImmOp> {
+pub open spec fn spec_encdec_add_addsub_imm_shift_back(sh: b1) -> Option<AddAddsubImmOp> {
     match match sh@ {
         0b0 => Some(AddAddsubImmOp::Lsl0),
         0b1 => Some(AddAddsubImmOp::Lsl12),
@@ -249,7 +245,7 @@ pub(crate) open spec fn spec_encdec_add_addsub_imm_shift_back(sh: b1) -> Option<
     }
 }
 
-pub(crate) exec fn encdec_add_addsub_imm_shift_back(sh: b1) -> Option<AddAddsubImmOp>
+pub exec fn encdec_add_addsub_imm_shift_back(sh: b1) -> Option<AddAddsubImmOp>
     returns
         spec_encdec_add_addsub_imm_shift_back(sh),
 {
@@ -261,16 +257,16 @@ pub(crate) exec fn encdec_add_addsub_imm_shift_back(sh: b1) -> Option<AddAddsubI
     Some(op)
 }
 
-pub(crate) open spec fn spec_encdec_add_addsub_ext_op_fwd(op: AddAddsubExtOp) -> Option<b3> {
+pub open spec fn spec_encdec_add_addsub_ext_op_fwd(op: AddAddsubExtOp) -> Option<b3> {
     match match op {
-        AddAddsubExtOp::Uxtb => Some(spec_from_bits(0b000)),
-        AddAddsubExtOp::Uxth => Some(spec_from_bits(0b001)),
-        AddAddsubExtOp::Uxtw => Some(spec_from_bits(0b010)),
-        AddAddsubExtOp::Uxtx => Some(spec_from_bits(0b011)),
-        AddAddsubExtOp::Sxtb => Some(spec_from_bits(0b100)),
-        AddAddsubExtOp::Sxth => Some(spec_from_bits(0b101)),
-        AddAddsubExtOp::Sxtw => Some(spec_from_bits(0b110)),
-        AddAddsubExtOp::Sxtx => Some(spec_from_bits(0b111)),
+        AddAddsubExtOp::Uxtb => Some(b3::spec_from_bits(0b000)),
+        AddAddsubExtOp::Uxth => Some(b3::spec_from_bits(0b001)),
+        AddAddsubExtOp::Uxtw => Some(b3::spec_from_bits(0b010)),
+        AddAddsubExtOp::Uxtx => Some(b3::spec_from_bits(0b011)),
+        AddAddsubExtOp::Sxtb => Some(b3::spec_from_bits(0b100)),
+        AddAddsubExtOp::Sxth => Some(b3::spec_from_bits(0b101)),
+        AddAddsubExtOp::Sxtw => Some(b3::spec_from_bits(0b110)),
+        AddAddsubExtOp::Sxtx => Some(b3::spec_from_bits(0b111)),
         _ => None,
     } {
         Some(option) => { Some(option) },
@@ -278,25 +274,25 @@ pub(crate) open spec fn spec_encdec_add_addsub_ext_op_fwd(op: AddAddsubExtOp) ->
     }
 }
 
-pub(crate) exec fn encdec_add_addsub_ext_op_fwd(op: AddAddsubExtOp) -> Option<b3>
+pub exec fn encdec_add_addsub_ext_op_fwd(op: AddAddsubExtOp) -> Option<b3>
     returns
         spec_encdec_add_addsub_ext_op_fwd(op),
 {
     let option = match op {
-        AddAddsubExtOp::Uxtb => Some(from_bits(0b000)),
-        AddAddsubExtOp::Uxth => Some(from_bits(0b001)),
-        AddAddsubExtOp::Uxtw => Some(from_bits(0b010)),
-        AddAddsubExtOp::Uxtx => Some(from_bits(0b011)),
-        AddAddsubExtOp::Sxtb => Some(from_bits(0b100)),
-        AddAddsubExtOp::Sxth => Some(from_bits(0b101)),
-        AddAddsubExtOp::Sxtw => Some(from_bits(0b110)),
-        AddAddsubExtOp::Sxtx => Some(from_bits(0b111)),
+        AddAddsubExtOp::Uxtb => Some(b3::from_bits(0b000)),
+        AddAddsubExtOp::Uxth => Some(b3::from_bits(0b001)),
+        AddAddsubExtOp::Uxtw => Some(b3::from_bits(0b010)),
+        AddAddsubExtOp::Uxtx => Some(b3::from_bits(0b011)),
+        AddAddsubExtOp::Sxtb => Some(b3::from_bits(0b100)),
+        AddAddsubExtOp::Sxth => Some(b3::from_bits(0b101)),
+        AddAddsubExtOp::Sxtw => Some(b3::from_bits(0b110)),
+        AddAddsubExtOp::Sxtx => Some(b3::from_bits(0b111)),
         _ => None,
     }?;
     Some(option)
 }
 
-pub(crate) open spec fn spec_encdec_add_addsub_ext_op_back(option: b3) -> Option<AddAddsubExtOp> {
+pub open spec fn spec_encdec_add_addsub_ext_op_back(option: b3) -> Option<AddAddsubExtOp> {
     match match option@ {
         0b000 => Some(AddAddsubExtOp::Uxtb),
         0b001 => Some(AddAddsubExtOp::Uxth),
@@ -313,7 +309,7 @@ pub(crate) open spec fn spec_encdec_add_addsub_ext_op_back(option: b3) -> Option
     }
 }
 
-pub(crate) exec fn encdec_add_addsub_ext_op_back(option: b3) -> Option<AddAddsubExtOp>
+pub exec fn encdec_add_addsub_ext_op_back(option: b3) -> Option<AddAddsubExtOp>
     returns
         spec_encdec_add_addsub_ext_op_back(option),
 {

@@ -5,26 +5,26 @@ use vstd::prelude::*;
 verus! {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Gpr {
-    pub(crate) index: b5,
+pub struct Gpr {
+    pub index: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum AddAddsubShiftOp {
+pub enum AddAddsubShiftOp {
     Lsl,
     Lsr,
     Asr,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum AddsAddsubShiftOp {
+pub enum AddsAddsubShiftOp {
     Lsl,
     Lsr,
     Asr,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum AndLogShiftOp {
+pub enum AndLogShiftOp {
     Lsl,
     Lsr,
     Asr,
@@ -32,31 +32,31 @@ pub(crate) enum AndLogShiftOp {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct GprSp {
-    pub(crate) index: b5,
+pub struct GprSp {
+    pub index: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum AddAddsubImmOp {
+pub enum AddAddsubImmOp {
     Lsl0,
     Lsl12,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct LogicalImmediate64 {
-    pub(crate) n: b1,
-    pub(crate) imms: b6,
-    pub(crate) immr: b6,
+pub struct LogicalImmediate64 {
+    pub n: b1,
+    pub imms: b6,
+    pub immr: b6,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct LogicalImmediate32 {
-    pub(crate) imms: b6,
-    pub(crate) immr: b6,
+pub struct LogicalImmediate32 {
+    pub imms: b6,
+    pub immr: b6,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum AddAddsubExtOp {
+pub enum AddAddsubExtOp {
     Uxtb,
     Uxth,
     Uxtw,
@@ -68,137 +68,137 @@ pub(crate) enum AddAddsubExtOp {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Add64AddsubShift {
-    pub(crate) xd: Gpr,
-    pub(crate) xn: Gpr,
-    pub(crate) xm: Gpr,
-    pub(crate) shift: AddAddsubShiftOp,
-    pub(crate) amount: b6,
+pub struct Add64AddsubShift {
+    pub xd: Gpr,
+    pub xn: Gpr,
+    pub xm: Gpr,
+    pub shift: AddAddsubShiftOp,
+    pub amount: b6,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct EncAdd64AddsubShift {
-    pub(crate) shift: b2,
-    pub(crate) rm: b5,
-    pub(crate) imm6: b6,
-    pub(crate) rn: b5,
-    pub(crate) rd: b5,
+pub struct EncAdd64AddsubShift {
+    pub shift: b2,
+    pub rm: b5,
+    pub imm6: b6,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Adds64AddsubShift {
-    pub(crate) xd: Gpr,
-    pub(crate) xn: Gpr,
-    pub(crate) xm: Gpr,
-    pub(crate) shift: AddsAddsubShiftOp,
-    pub(crate) amount: b6,
+pub struct Adds64AddsubShift {
+    pub xd: Gpr,
+    pub xn: Gpr,
+    pub xm: Gpr,
+    pub shift: AddsAddsubShiftOp,
+    pub amount: b6,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct EncAdds64AddsubShift {
-    pub(crate) shift: b2,
-    pub(crate) rm: b5,
-    pub(crate) imm6: b6,
-    pub(crate) rn: b5,
-    pub(crate) rd: b5,
+pub struct EncAdds64AddsubShift {
+    pub shift: b2,
+    pub rm: b5,
+    pub imm6: b6,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct And32LogShift {
-    pub(crate) wd: Gpr,
-    pub(crate) wn: Gpr,
-    pub(crate) wm: Gpr,
-    pub(crate) shift: AndLogShiftOp,
-    pub(crate) amount: U8Max<31>,
+pub struct And32LogShift {
+    pub wd: Gpr,
+    pub wn: Gpr,
+    pub wm: Gpr,
+    pub shift: AndLogShiftOp,
+    pub amount: U8Max<31>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct EncAnd32LogShift {
-    pub(crate) shift: b2,
-    pub(crate) rm: b5,
-    pub(crate) imm6: b6,
-    pub(crate) rn: b5,
-    pub(crate) rd: b5,
+pub struct EncAnd32LogShift {
+    pub shift: b2,
+    pub rm: b5,
+    pub imm6: b6,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Add64AddsubImm {
-    pub(crate) xd: GprSp,
-    pub(crate) xn: GprSp,
-    pub(crate) imm: b12,
-    pub(crate) shift: AddAddsubImmOp,
+pub struct Add64AddsubImm {
+    pub xd: GprSp,
+    pub xn: GprSp,
+    pub imm: b12,
+    pub shift: AddAddsubImmOp,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct EncAdd64AddsubImm {
-    pub(crate) sh: b1,
-    pub(crate) imm12: b12,
-    pub(crate) rn: b5,
-    pub(crate) rd: b5,
+pub struct EncAdd64AddsubImm {
+    pub sh: b1,
+    pub imm12: b12,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct And64LogImm {
-    pub(crate) xd: GprSp,
-    pub(crate) xn: Gpr,
-    pub(crate) imm: LogicalImmediate64,
+pub struct And64LogImm {
+    pub xd: GprSp,
+    pub xn: Gpr,
+    pub imm: LogicalImmediate64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct EncAnd64LogImm {
-    pub(crate) n: b1,
-    pub(crate) immr: b6,
-    pub(crate) imms: b6,
-    pub(crate) rn: b5,
-    pub(crate) rd: b5,
+pub struct EncAnd64LogImm {
+    pub n: b1,
+    pub immr: b6,
+    pub imms: b6,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct And32LogImm {
-    pub(crate) wd: GprSp,
-    pub(crate) wn: Gpr,
-    pub(crate) imm: LogicalImmediate32,
+pub struct And32LogImm {
+    pub wd: GprSp,
+    pub wn: Gpr,
+    pub imm: LogicalImmediate32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct EncAnd32LogImm {
-    pub(crate) immr: b6,
-    pub(crate) imms: b6,
-    pub(crate) rn: b5,
-    pub(crate) rd: b5,
+pub struct EncAnd32LogImm {
+    pub immr: b6,
+    pub imms: b6,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Add64AddsubExt {
-    pub(crate) xd: GprSp,
-    pub(crate) xn: GprSp,
-    pub(crate) m: Gpr,
-    pub(crate) extend: AddAddsubExtOp,
-    pub(crate) amount: U8Max<4>,
+pub struct Add64AddsubExt {
+    pub xd: GprSp,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: AddAddsubExtOp,
+    pub amount: U8Max<4>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct EncAdd64AddsubExt {
-    pub(crate) rm: b5,
-    pub(crate) option: b3,
-    pub(crate) imm3: b3,
-    pub(crate) rn: b5,
-    pub(crate) rd: b5,
+pub struct EncAdd64AddsubExt {
+    pub rm: b5,
+    pub option: b3,
+    pub imm3: b3,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Umulh64Dp3src {
-    pub(crate) xd: Gpr,
-    pub(crate) xn: Gpr,
-    pub(crate) xm: Gpr,
+pub struct Umulh64Dp3src {
+    pub xd: Gpr,
+    pub xn: Gpr,
+    pub xm: Gpr,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct EncUmulh64Dp3src {
-    pub(crate) rm: b5,
-    pub(crate) ra: b5,
-    pub(crate) rn: b5,
-    pub(crate) rd: b5,
+pub struct EncUmulh64Dp3src {
+    pub rm: b5,
+    pub ra: b5,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 } // verus!

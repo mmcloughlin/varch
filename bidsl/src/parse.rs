@@ -296,7 +296,12 @@ impl Parser {
         let pos = Self::pos(&inner);
         let kind = match inner.as_rule() {
             Rule::value_var => ValueKind::Var(inner.as_str().to_string()),
-            Rule::value_lit => ValueKind::BitsLit(inner.as_str().to_string()),
+            Rule::value_lit => ValueKind::BitsLit(
+                inner
+                    .as_str()
+                    .parse()
+                    .expect("bits_lit grammar guarantees a valid binary literal"),
+            ),
             Rule::value_variant => ValueKind::Variant(self.parse_variant(inner)),
             Rule::value_struct => ValueKind::Struct(self.parse_value_struct(inner)),
             _ => unreachable!(),
@@ -356,7 +361,12 @@ impl Parser {
                 let pos = Self::pos(&primary);
                 let kind = match primary.as_rule() {
                     Rule::expr_var => ExprKind::Var(primary.as_str().to_string()),
-                    Rule::expr_lit => ExprKind::BitsLit(primary.as_str().to_string()),
+                    Rule::expr_lit => ExprKind::BitsLit(
+                        primary
+                            .as_str()
+                            .parse()
+                            .expect("bits_lit grammar guarantees a valid binary literal"),
+                    ),
                     Rule::expr_variant => ExprKind::Variant(self.parse_variant(primary)),
                     _ => unreachable!(),
                 };

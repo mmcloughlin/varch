@@ -30,12 +30,13 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     fs::create_dir_all(output_dir.join("encodings"))
         .with_context(|| format!("creating {}", output_dir.display()))?;
 
-    // We supply proof lemmas, so we skip bidsl's defaults. Refined bits
-    // seal the generated surface, so it is emitted crate-private.
+    // We supply proof lemmas, so we skip bidsl's defaults. The instruction
+    // and operand types are the crate's public surface; the mapping
+    // functions behind them stay crate-private (handled by bidsl).
     let options = generate::CodegenOptions {
         proofs: false,
         refined_bits: true,
-        visibility: generate::Visibility::Crate,
+        visibility: generate::Visibility::Public,
     };
 
     let types = synthesize_types(&module)?;
@@ -121,7 +122,8 @@ pub fn codec(module: &Module) -> Result<String> {
 /// Emit one codec table row.
 ///
 /// The row is the encoding type, its fixed `(mask, value)`, and a braced
-/// list with a `(field, lsb, ty, mask)` tuple per variable field.
+/// list with a `(field, lsb, ty, backing, mask)` tuple per variable field,
+/// where `ty` is the refined `bN` and `backing` its raw unsigned integer.
 /// Generation fails unless the encoding has at least one field, every
 /// field is under 32 bits, and the fixed and field masks partition all 32
 /// bits with no overlap or gap.
@@ -157,10 +159,11 @@ fn codec_row(out: &mut String, entry: &Entry) -> Result<()> {
     for seg in &variables {
         writeln!(
             out,
-            "                ({}, {}, {}, 0x{:x}),",
+            "                ({}, {}, {}, {}, 0x{:x}),",
             field_name(seg),
             seg.lsb,
             bits_rust_type(seg.value.width())?,
+            backing_type(seg.value.width())?,
             low_bits_mask(seg.value.width())?,
         )?;
     }
@@ -173,7 +176,9 @@ fn codec_row(out: &mut String, entry: &Entry) -> Result<()> {
 /// An encoding whose `Enc` carries only fixed and operand bits is
 /// canonical by default. A should-be field overrides `is_canonical` to
 /// pin its bits to the recommended value, so the decode-then-encode
-/// canonicalization has a fixed point at the recommended encoding.
+/// canonicalization has a fixed point at the recommended encoding. The
+/// predicate reads `@`, whose `closed` definition keeps the public Enc
+/// type from exposing the backing field.
 pub fn canonical(module: &Module) -> Result<String> {
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
@@ -217,9 +222,7 @@ fn canonical_clauses(entry: &Entry) -> Result<Vec<String>> {
         let Some(sb) = seg.value.should_be() else {
             continue;
         };
-        let field = field_name(seg);
-        // Refined `bN` fields read their raw value through the spec view.
-        let access = format!("self.{field}@");
+        let access = format!("self.{}@", field_name(seg));
         let width = usize::from(seg.value.width());
         let full = low_bits_mask(seg.value.width())?;
         if sb.mask == full {
@@ -626,7 +629,16 @@ pub fn entry_ident(entry: &Entry) -> String {
 /// The refined `bN` type for a field of the given bit width.
 fn bits_rust_type(width: u8) -> Result<String> {
     match width {
-        1..=32 => Ok(format!("b{width}")),
-        _ => bail!("segment width {width} does not fit in a u32 encoding"),
+        1..=16 => Ok(format!("b{width}")),
+        _ => bail!("segment width {width} exceeds 16 bits; the U32Max backing is not generated"),
+    }
+}
+
+/// The raw unsigned integer backing a field of the given bit width.
+fn backing_type(width: u8) -> Result<&'static str> {
+    match width {
+        1..=8 => Ok("u8"),
+        9..=16 => Ok("u16"),
+        _ => bail!("segment width {width} exceeds 16 bits; the U32Max backing is not generated"),
     }
 }

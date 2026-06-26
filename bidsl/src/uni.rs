@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+pub use crate::bi::BitsLit;
 pub use crate::types::{DeclEnum, DeclStruct, Field, Type};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -51,8 +52,7 @@ pub struct Variant {
 pub enum Pattern {
     Wildcard,
     Var(String),
-    /// A bit-pattern literal denoting a `bits(N)` value, e.g. `0b00101`.
-    BitsLit(String),
+    BitsLit(BitsLit),
     Variant(Variant),
     Struct(PatternStruct),
 }
@@ -73,8 +73,7 @@ pub struct PatternField {
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum Expr {
     Var(String),
-    /// A bit-pattern literal denoting a `bits(N)` value, e.g. `0b00101`.
-    BitsLit(String),
+    BitsLit(BitsLit),
     Variant(Variant),
     Call(ExprCall),
     Struct(ExprStruct),

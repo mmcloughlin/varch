@@ -5,7 +5,7 @@ use vstd::prelude::*;
 
 verus! {
 
-pub(crate) open spec fn spec_encdec_adds_64_addsub_shift_fwd(asm: Adds64AddsubShift) -> Option<
+pub open spec fn spec_encdec_adds_64_addsub_shift_fwd(asm: Adds64AddsubShift) -> Option<
     EncAdds64AddsubShift,
 > {
     let Adds64AddsubShift { xd: xd, xn: xn, xm: xm, shift: shift, amount: amount } = asm;
@@ -39,9 +39,7 @@ pub(crate) open spec fn spec_encdec_adds_64_addsub_shift_fwd(asm: Adds64AddsubSh
     }
 }
 
-pub(crate) exec fn encdec_adds_64_addsub_shift_fwd(asm: Adds64AddsubShift) -> Option<
-    EncAdds64AddsubShift,
->
+pub exec fn encdec_adds_64_addsub_shift_fwd(asm: Adds64AddsubShift) -> Option<EncAdds64AddsubShift>
     returns
         spec_encdec_adds_64_addsub_shift_fwd(asm),
 {
@@ -54,7 +52,7 @@ pub(crate) exec fn encdec_adds_64_addsub_shift_fwd(asm: Adds64AddsubShift) -> Op
     Some(enc)
 }
 
-pub(crate) open spec fn spec_encdec_adds_64_addsub_shift_back(enc: EncAdds64AddsubShift) -> Option<
+pub open spec fn spec_encdec_adds_64_addsub_shift_back(enc: EncAdds64AddsubShift) -> Option<
     Adds64AddsubShift,
 > {
     let EncAdds64AddsubShift { shift: shift_enc, rm: rm, imm6: amount, rn: rn, rd: rd } = enc;
@@ -88,9 +86,7 @@ pub(crate) open spec fn spec_encdec_adds_64_addsub_shift_back(enc: EncAdds64Adds
     }
 }
 
-pub(crate) exec fn encdec_adds_64_addsub_shift_back(enc: EncAdds64AddsubShift) -> Option<
-    Adds64AddsubShift,
->
+pub exec fn encdec_adds_64_addsub_shift_back(enc: EncAdds64AddsubShift) -> Option<Adds64AddsubShift>
     returns
         spec_encdec_adds_64_addsub_shift_back(enc),
 {

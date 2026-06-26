@@ -71,13 +71,14 @@ fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
             width,
             max,
         })) => {
-            if *width > 8 {
-                bail!(
-                    "bounded field is {width} bits wide; only the u8-backed U8Max is \
-                     available, so widths over 8 are unsupported"
-                );
-            }
-            Type::Named(format!("U8Max<{max}>"))
+            let backing = match *width {
+                1..=8 => 8,
+                9..=16 => 16,
+                _ => {
+                    bail!("bounded field is {width} bits wide; only widths up to 16 are supported")
+                }
+            };
+            Type::Named(format!("U{backing}Max<{max}>"))
         }
     })
 }

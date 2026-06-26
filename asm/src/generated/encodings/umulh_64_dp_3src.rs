@@ -6,9 +6,7 @@ use vstd::prelude::*;
 
 verus! {
 
-pub(crate) open spec fn spec_encdec_umulh_64_dp_3src_fwd(asm: Umulh64Dp3src) -> Option<
-    EncUmulh64Dp3src,
-> {
+pub open spec fn spec_encdec_umulh_64_dp_3src_fwd(asm: Umulh64Dp3src) -> Option<EncUmulh64Dp3src> {
     let Umulh64Dp3src { xd: xd, xn: xn, xm: xm } = asm;
     match spec_encdec_gpr_fwd(xd) {
         Some(rd) => {
@@ -18,7 +16,7 @@ pub(crate) open spec fn spec_encdec_umulh_64_dp_3src_fwd(asm: Umulh64Dp3src) -> 
                         Some(rm) => {
                             let enc = EncUmulh64Dp3src {
                                 rm: rm,
-                                ra: spec_from_bits(0b11111),
+                                ra: b5::spec_from_bits(0b11111),
                                 rn: rn,
                                 rd: rd,
                             };
@@ -34,7 +32,7 @@ pub(crate) open spec fn spec_encdec_umulh_64_dp_3src_fwd(asm: Umulh64Dp3src) -> 
     }
 }
 
-pub(crate) exec fn encdec_umulh_64_dp_3src_fwd(asm: Umulh64Dp3src) -> Option<EncUmulh64Dp3src>
+pub exec fn encdec_umulh_64_dp_3src_fwd(asm: Umulh64Dp3src) -> Option<EncUmulh64Dp3src>
     returns
         spec_encdec_umulh_64_dp_3src_fwd(asm),
 {
@@ -42,13 +40,11 @@ pub(crate) exec fn encdec_umulh_64_dp_3src_fwd(asm: Umulh64Dp3src) -> Option<Enc
     let rd = encdec_gpr_fwd(xd)?;
     let rn = encdec_gpr_fwd(xn)?;
     let rm = encdec_gpr_fwd(xm)?;
-    let enc = EncUmulh64Dp3src { rm: rm, ra: from_bits(0b11111), rn: rn, rd: rd };
+    let enc = EncUmulh64Dp3src { rm: rm, ra: b5::from_bits(0b11111), rn: rn, rd: rd };
     Some(enc)
 }
 
-pub(crate) open spec fn spec_encdec_umulh_64_dp_3src_back(enc: EncUmulh64Dp3src) -> Option<
-    Umulh64Dp3src,
-> {
+pub open spec fn spec_encdec_umulh_64_dp_3src_back(enc: EncUmulh64Dp3src) -> Option<Umulh64Dp3src> {
     let EncUmulh64Dp3src { rm: rm, ra: _, rn: rn, rd: rd } = enc;
     match spec_encdec_gpr_back(rm) {
         Some(xm) => {
@@ -69,7 +65,7 @@ pub(crate) open spec fn spec_encdec_umulh_64_dp_3src_back(enc: EncUmulh64Dp3src)
     }
 }
 
-pub(crate) exec fn encdec_umulh_64_dp_3src_back(enc: EncUmulh64Dp3src) -> Option<Umulh64Dp3src>
+pub exec fn encdec_umulh_64_dp_3src_back(enc: EncUmulh64Dp3src) -> Option<Umulh64Dp3src>
     returns
         spec_encdec_umulh_64_dp_3src_back(enc),
 {
