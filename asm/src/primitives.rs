@@ -9,7 +9,7 @@ macro_rules! define_umax {
 
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub struct $Ty<const MAX: $B> {
-            pub(crate) v: $B,
+            v: $B,
         }
 
         impl<const MAX: $B> View for $Ty<MAX> {
@@ -22,7 +22,7 @@ macro_rules! define_umax {
 
         impl<const MAX: $B> $Ty<MAX> {
             #[verifier::type_invariant]
-            pub(crate) open spec fn inv(self) -> bool {
+            closed spec fn inv(self) -> bool {
                 self.v <= MAX
             }
 
