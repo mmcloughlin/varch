@@ -122,8 +122,8 @@ pub fn codec(module: &Module) -> Result<String> {
 /// list with a `(field, lsb, ty, backing, mask)` tuple per variable field,
 /// where `ty` is the refined `bN` and `backing` its raw unsigned integer.
 /// Generation fails unless the encoding has at least one field, every
-/// field is under 32 bits, and the fixed and field masks partition all 32
-/// bits with no overlap or gap.
+/// field has a supported width, and the fixed and field masks partition
+/// all 32 bits with no overlap or gap.
 fn codec_row(out: &mut String, entry: &Entry) -> Result<()> {
     let ir = &entry.ir.name;
     let fixed = entry.encoding.fixed()?;
