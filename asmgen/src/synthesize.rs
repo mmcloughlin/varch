@@ -19,7 +19,7 @@ pub fn synthesize_types(module: &isaspec::Module) -> Result<File> {
     }
     Ok(File {
         origin: Origin::Synthetic,
-        // The refined bN and U8Max fields live in primitives.
+        // The refined field types live in primitives.
         imports: vec![Import {
             pos: Pos::default(),
             name: "primitives".to_string(),
@@ -70,17 +70,17 @@ fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
         isaspec::FieldType::Primitive(isaspec::Primitive::Bounded(isaspec::Bounded {
             width,
             max,
-        })) => {
-            let backing = match *width {
-                1..=8 => 8,
-                9..=16 => 16,
-                _ => {
-                    bail!("bounded field is {width} bits wide; only widths up to 16 are supported")
-                }
-            };
-            Type::Named(format!("U{backing}Max<{max}>"))
-        }
+        })) => Type::Named(format!("U{}Max<{max}>", backing_bits(*width)?)),
     })
+}
+
+/// The bit width of the unsigned integer that backs a field of the given width.
+pub(crate) fn backing_bits(width: u8) -> Result<u8> {
+    match width {
+        1..=8 => Ok(8),
+        9..=16 => Ok(16),
+        _ => bail!("field width {width} exceeds the supported 16 bits"),
+    }
 }
 
 fn encoding_struct(entry: &isaspec::Entry) -> DeclStruct {

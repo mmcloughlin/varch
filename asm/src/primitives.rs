@@ -98,7 +98,7 @@ define_umax!(U16Max, u16);
 
 verus! {
 
-pub(crate) broadcast group umax_lemmas {
+pub(crate) broadcast group group_umax_lemmas {
     U8Max::lemma_from_bits_of_view,
     U8Max::lemma_view_of_from_bits,
     U16Max::lemma_from_bits_of_view,
@@ -162,7 +162,7 @@ pub(crate) fn encdec_u8max_back<const SMALL: u8, const BIG: u8>(b: U8Max<BIG>) -
     reason = "the bN width aliases use a conventional lowercase name"
 )]
 mod widths {
-    use super::{U16Max, U8Max};
+    use super::{U8Max, U16Max};
 
     pub type b1 = U8Max<{ (1 << 1) - 1 }>;
     pub type b2 = U8Max<{ (1 << 2) - 1 }>;
