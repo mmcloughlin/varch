@@ -60,7 +60,7 @@ guard      = { "if" ~ expr }
 value         =  { value_struct | value_variant | value_lit | value_var }
 value_variant =  { ident ~ "::" ~ ident }
 value_var     = @{ ident }
-value_lit     = @{ lit }
+value_lit     = @{ bits_lit }
 value_struct  =  { ident ~ "{" ~ value_field_list ~ "}" }
 
 value_field_list    =  { value_field ~ ("," ~ value_field)* }
@@ -81,13 +81,11 @@ op_ne   =  { "!=" }
 primary = _{ expr_variant | expr_lit | expr_var }
 
 expr_var     = @{ ident }
-expr_lit     = @{ lit }
+expr_lit     = @{ bits_lit }
 expr_variant =  { ident ~ "::" ~ ident }
 
 // Terminals
 
-ident   = @{ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_")* }
-number  = @{ ASCII_DIGIT+ }
-lit     = @{ bin_lit | dec_lit }
-bin_lit = @{ "0b" ~ ASCII_BIN_DIGIT+ }
-dec_lit = @{ ASCII_DIGIT+ }
+ident    = @{ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_")* }
+number   = @{ ASCII_DIGIT+ }
+bits_lit = @{ "0b" ~ ASCII_BIN_DIGIT+ }

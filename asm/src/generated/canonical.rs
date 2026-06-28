@@ -37,7 +37,7 @@ impl Canonical for EncAdd64AddsubExt {
 
 impl Canonical for EncUmulh64Dp3src {
     open spec fn is_canonical(self) -> bool {
-        self.ra == 0b11111
+        self.ra@ == 0b11111
     }
 }
 

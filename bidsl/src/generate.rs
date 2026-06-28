@@ -11,11 +11,16 @@ use crate::{bi, linearize, types, uni};
 pub struct CodegenOptions {
     /// Emit the standalone round-trip proof lemma for each mapping.
     pub proofs: bool,
+    /// Render bit-width types as refined `bN` rather than raw `uN`.
+    pub refined_bits: bool,
 }
 
 impl Default for CodegenOptions {
     fn default() -> Self {
-        Self { proofs: true }
+        Self {
+            proofs: true,
+            refined_bits: false,
+        }
     }
 }
 
@@ -70,20 +75,42 @@ impl<W: Write> Generator<W> {
         self.indent -= 1;
     }
 
-    fn bits_type(n: u8) -> &'static str {
-        match n {
-            1..=8 => "u8",
-            9..=16 => "u16",
-            17..=32 => "u32",
-            _ => "u64",
+    /// The constructor that wraps a raw bit-literal into its `bN` slot.
+    fn from_bits_ctor(mode: Mode) -> &'static str {
+        match mode {
+            Mode::Spec => "spec_from_bits",
+            Mode::Exec => "from_bits",
+        }
+    }
+
+    /// The accessor that reads a `bN`'s raw value.
+    fn value_read(mode: Mode) -> &'static str {
+        match mode {
+            Mode::Spec => "@",
+            Mode::Exec => ".value()",
         }
     }
 
     fn gen_type(&mut self, ty: &types::Type) -> fmt::Result {
         match ty {
-            types::Type::Bits(n) => write!(self.writer, "{}", Self::bits_type(*n)),
+            types::Type::Bits(n) => write!(self.writer, "{}", self.bits_type(*n)),
             types::Type::Named(name) => write!(self.writer, "{name}"),
         }
+    }
+
+    /// The type rendering an `N`-bit slot: a refined `bN` under
+    /// `refined_bits`, else the smallest raw unsigned integer that holds it.
+    fn bits_type(&self, n: u8) -> String {
+        if self.options.refined_bits {
+            return format!("b{n}");
+        }
+        let raw = match n {
+            1..=8 => "u8",
+            9..=16 => "u16",
+            17..=32 => "u32",
+            _ => "u64",
+        };
+        raw.to_string()
     }
 
     pub fn generate_file(&mut self, file: &bi::File) -> fmt::Result {
@@ -316,7 +343,7 @@ impl<W: Write> Generator<W> {
         match pat {
             uni::Pattern::Wildcard => write!(self.writer, "_"),
             uni::Pattern::Var(name) => write!(self.writer, "{name}"),
-            uni::Pattern::Lit(lit) => write!(self.writer, "{lit}"),
+            uni::Pattern::BitsLit(lit) => write!(self.writer, "{lit}"),
             uni::Pattern::Variant(v) => {
                 write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }
@@ -334,10 +361,33 @@ impl<W: Write> Generator<W> {
         }
     }
 
+    /// Generate a match scrutinee, reading a `bN` scrutinee to its raw
+    /// value so the literal patterns match.
+    fn gen_match_scrutinee(&mut self, m: &uni::ExprMatch, mode: Mode) -> fmt::Result {
+        self.gen_expr(&m.scrutinee, mode)?;
+        // A `bN` scrutinee is the one whose arms test raw bit-literals.
+        let scrutinee_is_bits = m
+            .cases
+            .iter()
+            .any(|c| matches!(c.pattern, uni::Pattern::BitsLit(_)));
+        if self.options.refined_bits && scrutinee_is_bits {
+            write!(self.writer, "{}", Self::value_read(mode))?;
+        }
+        Ok(())
+    }
+
     fn gen_expr(&mut self, expr: &uni::Expr, mode: Mode) -> fmt::Result {
         match expr {
             uni::Expr::Var(name) => write!(self.writer, "{name}"),
-            uni::Expr::Lit(lit) => write!(self.writer, "{lit}"),
+            uni::Expr::BitsLit(b) if self.options.refined_bits => {
+                write!(
+                    self.writer,
+                    "b{}::{}({b})",
+                    b.width(),
+                    Self::from_bits_ctor(mode),
+                )
+            }
+            uni::Expr::BitsLit(b) => write!(self.writer, "{b}"),
             uni::Expr::Variant(v) => {
                 write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }
@@ -388,7 +438,7 @@ impl<W: Write> Generator<W> {
             }
             uni::Expr::Match(m) => {
                 write!(self.writer, "match ")?;
-                self.gen_expr(&m.scrutinee, mode)?;
+                self.gen_match_scrutinee(m, mode)?;
                 writeln!(self.writer, " {{")?;
                 self.indent();
                 for case in &m.cases {

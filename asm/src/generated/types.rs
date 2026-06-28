@@ -6,7 +6,7 @@ verus! {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Gpr {
-    pub index: u8,
+    pub index: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,7 +33,7 @@ pub enum AndLogShiftOp {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GprSp {
-    pub index: u8,
+    pub index: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,15 +44,15 @@ pub enum AddAddsubImmOp {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LogicalImmediate64 {
-    pub n: u8,
-    pub imms: u8,
-    pub immr: u8,
+    pub n: b1,
+    pub imms: b6,
+    pub immr: b6,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LogicalImmediate32 {
-    pub imms: u8,
-    pub immr: u8,
+    pub imms: b6,
+    pub immr: b6,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -73,16 +73,16 @@ pub struct Add64AddsubShift {
     pub xn: Gpr,
     pub xm: Gpr,
     pub shift: AddAddsubShiftOp,
-    pub amount: u8,
+    pub amount: b6,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EncAdd64AddsubShift {
-    pub shift: u8,
-    pub rm: u8,
-    pub imm6: u8,
-    pub rn: u8,
-    pub rd: u8,
+    pub shift: b2,
+    pub rm: b5,
+    pub imm6: b6,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -91,16 +91,16 @@ pub struct Adds64AddsubShift {
     pub xn: Gpr,
     pub xm: Gpr,
     pub shift: AddsAddsubShiftOp,
-    pub amount: u8,
+    pub amount: b6,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EncAdds64AddsubShift {
-    pub shift: u8,
-    pub rm: u8,
-    pub imm6: u8,
-    pub rn: u8,
-    pub rd: u8,
+    pub shift: b2,
+    pub rm: b5,
+    pub imm6: b6,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -114,27 +114,27 @@ pub struct And32LogShift {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EncAnd32LogShift {
-    pub shift: u8,
-    pub rm: u8,
-    pub imm6: u8,
-    pub rn: u8,
-    pub rd: u8,
+    pub shift: b2,
+    pub rm: b5,
+    pub imm6: b6,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Add64AddsubImm {
     pub xd: GprSp,
     pub xn: GprSp,
-    pub imm: u16,
+    pub imm: b12,
     pub shift: AddAddsubImmOp,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EncAdd64AddsubImm {
-    pub sh: u8,
-    pub imm12: u16,
-    pub rn: u8,
-    pub rd: u8,
+    pub sh: b1,
+    pub imm12: b12,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -146,11 +146,11 @@ pub struct And64LogImm {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EncAnd64LogImm {
-    pub n: u8,
-    pub immr: u8,
-    pub imms: u8,
-    pub rn: u8,
-    pub rd: u8,
+    pub n: b1,
+    pub immr: b6,
+    pub imms: b6,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -162,10 +162,10 @@ pub struct And32LogImm {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EncAnd32LogImm {
-    pub immr: u8,
-    pub imms: u8,
-    pub rn: u8,
-    pub rd: u8,
+    pub immr: b6,
+    pub imms: b6,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -179,11 +179,11 @@ pub struct Add64AddsubExt {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EncAdd64AddsubExt {
-    pub rm: u8,
-    pub option: u8,
-    pub imm3: u8,
-    pub rn: u8,
-    pub rd: u8,
+    pub rm: b5,
+    pub option: b3,
+    pub imm3: b3,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -195,10 +195,10 @@ pub struct Umulh64Dp3src {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EncUmulh64Dp3src {
-    pub rm: u8,
-    pub ra: u8,
-    pub rn: u8,
-    pub rd: u8,
+    pub rm: b5,
+    pub ra: b5,
+    pub rn: b5,
+    pub rd: b5,
 }
 
 } // verus!

@@ -49,6 +49,7 @@ fn main() -> Result<()> {
         Some(ext) if ext == "rs" => {
             let options = bidsl::generate::CodegenOptions {
                 proofs: args.proofs,
+                refined_bits: false,
             };
             let mut src = String::new();
             bidsl::generate::Generator::new(&mut src)

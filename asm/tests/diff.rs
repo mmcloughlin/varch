@@ -1,159 +1,172 @@
 #![cfg(feature = "llvm")]
 
-use asm::Inst;
-use asm::U8Max;
 use asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
     And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64, Umulh64Dp3src,
 };
+use asm::{Inst, U8Max, U16Max};
 use extasm::Assembler;
 use extasm::llvm::LlvmMc;
+
+/// A general-purpose register operand from a raw index.
+fn gpr(index: u8) -> Gpr {
+    Gpr {
+        index: U8Max::new(index).expect("register index in range"),
+    }
+}
+
+/// A stack-or-general register operand from a raw index.
+fn gpr_sp(index: u8) -> GprSp {
+    GprSp {
+        index: U8Max::new(index).expect("register index in range"),
+    }
+}
 
 fn diff_cases() -> Vec<Inst> {
     vec![
         Inst::Add64AddsubShift(Add64AddsubShift {
-            xd: Gpr { index: 1 },
-            xn: Gpr { index: 2 },
-            xm: Gpr { index: 31 },
+            xd: gpr(1),
+            xn: gpr(2),
+            xm: gpr(31),
             shift: AddAddsubShiftOp::Lsr,
-            amount: 1,
+            amount: U8Max::new(1).expect("amount in range"),
         }),
         Inst::Adds64AddsubShift(Adds64AddsubShift {
-            xd: Gpr { index: 1 },
-            xn: Gpr { index: 2 },
-            xm: Gpr { index: 31 },
+            xd: gpr(1),
+            xn: gpr(2),
+            xm: gpr(31),
             shift: AddsAddsubShiftOp::Lsr,
-            amount: 1,
+            amount: U8Max::new(1).expect("amount in range"),
         }),
         Inst::And32LogShift(And32LogShift {
-            wd: Gpr { index: 1 },
-            wn: Gpr { index: 2 },
-            wm: Gpr { index: 31 },
+            wd: gpr(1),
+            wn: gpr(2),
+            wm: gpr(31),
             shift: AndLogShiftOp::Lsr,
             amount: U8Max::new(1).expect("in range"),
         }),
         Inst::Add64AddsubImm(Add64AddsubImm {
-            xd: GprSp { index: 1 },
-            xn: GprSp { index: 2 },
-            imm: 0xabc,
+            xd: gpr_sp(1),
+            xn: gpr_sp(2),
+            imm: U16Max::new(0xabc).expect("imm12 in range"),
             shift: AddAddsubImmOp::Lsl0,
         }),
         Inst::Add64AddsubImm(Add64AddsubImm {
-            xd: GprSp { index: 3 },
-            xn: GprSp { index: 31 },
-            imm: 0x123,
+            xd: gpr_sp(3),
+            xn: gpr_sp(31),
+            imm: U16Max::new(0x123).expect("imm12 in range"),
             shift: AddAddsubImmOp::Lsl12,
         }),
         Inst::And64LogImm(And64LogImm {
-            xd: GprSp { index: 31 },
-            xn: Gpr { index: 31 },
+            xd: gpr_sp(31),
+            xn: gpr(31),
             imm: LogicalImmediate64::from_u64(0xff).expect("valid logical immediate"),
         }),
         Inst::And64LogImm(And64LogImm {
-            xd: GprSp { index: 5 },
-            xn: Gpr { index: 6 },
+            xd: gpr_sp(5),
+            xn: gpr(6),
             imm: LogicalImmediate64::from_u64(0x0f0f_0f0f_0f0f_0f0f)
                 .expect("valid logical immediate"),
         }),
         Inst::And64LogImm(And64LogImm {
-            xd: GprSp { index: 1 },
-            xn: Gpr { index: 2 },
+            xd: gpr_sp(1),
+            xn: gpr(2),
             imm: LogicalImmediate64::from_u64(0xffff_ffff_ffff_fffe)
                 .expect("valid logical immediate"),
         }),
         Inst::And32LogImm(And32LogImm {
-            wd: GprSp { index: 31 },
-            wn: Gpr { index: 31 },
+            wd: gpr_sp(31),
+            wn: gpr(31),
             imm: LogicalImmediate32::from_u32(0xff).expect("valid logical immediate"),
         }),
         Inst::And32LogImm(And32LogImm {
-            wd: GprSp { index: 5 },
-            wn: Gpr { index: 6 },
+            wd: gpr_sp(5),
+            wn: gpr(6),
             imm: LogicalImmediate32::from_u32(0x0f0f_0f0f).expect("valid logical immediate"),
         }),
         Inst::And32LogImm(And32LogImm {
-            wd: GprSp { index: 1 },
-            wn: Gpr { index: 2 },
+            wd: gpr_sp(1),
+            wn: gpr(2),
             imm: LogicalImmediate32::from_u32(0xffff_fffe).expect("valid logical immediate"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
-            xd: GprSp { index: 1 },
-            xn: GprSp { index: 2 },
-            m: Gpr { index: 3 },
+            xd: gpr_sp(1),
+            xn: gpr_sp(2),
+            m: gpr(3),
             extend: AddAddsubExtOp::Uxtw,
             amount: U8Max::new(2).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
-            xd: GprSp { index: 5 },
-            xn: GprSp { index: 6 },
-            m: Gpr { index: 7 },
+            xd: gpr_sp(5),
+            xn: gpr_sp(6),
+            m: gpr(7),
             extend: AddAddsubExtOp::Uxtx,
             amount: U8Max::new(3).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
-            xd: GprSp { index: 31 },
-            xn: GprSp { index: 2 },
-            m: Gpr { index: 3 },
+            xd: gpr_sp(31),
+            xn: gpr_sp(2),
+            m: gpr(3),
             extend: AddAddsubExtOp::Uxtb,
             amount: U8Max::new(0).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
-            xd: GprSp { index: 1 },
-            xn: GprSp { index: 31 },
-            m: Gpr { index: 31 },
+            xd: gpr_sp(1),
+            xn: gpr_sp(31),
+            m: gpr(31),
             extend: AddAddsubExtOp::Sxth,
             amount: U8Max::new(4).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
-            xd: GprSp { index: 1 },
-            xn: GprSp { index: 2 },
-            m: Gpr { index: 3 },
+            xd: gpr_sp(1),
+            xn: gpr_sp(2),
+            m: gpr(3),
             extend: AddAddsubExtOp::Sxtx,
             amount: U8Max::new(1).expect("in range"),
         }),
         Inst::Umulh64Dp3src(Umulh64Dp3src {
-            xd: Gpr { index: 3 },
-            xn: Gpr { index: 5 },
-            xm: Gpr { index: 7 },
+            xd: gpr(3),
+            xn: gpr(5),
+            xm: gpr(7),
         }),
         Inst::Umulh64Dp3src(Umulh64Dp3src {
-            xd: Gpr { index: 31 },
-            xn: Gpr { index: 31 },
-            xm: Gpr { index: 31 },
+            xd: gpr(31),
+            xn: gpr(31),
+            xm: gpr(31),
         }),
     ]
 }
 
 fn xreg(r: &Gpr) -> String {
-    if r.index == 31 {
+    if r.index.value() == 31 {
         "xzr".to_string()
     } else {
-        format!("x{}", r.index)
+        format!("x{}", r.index.value())
     }
 }
 
 fn wreg(r: &Gpr) -> String {
-    if r.index == 31 {
+    if r.index.value() == 31 {
         "wzr".to_string()
     } else {
-        format!("w{}", r.index)
+        format!("w{}", r.index.value())
     }
 }
 
 fn xsp(r: &GprSp) -> String {
-    if r.index == 31 {
+    if r.index.value() == 31 {
         "sp".to_string()
     } else {
-        format!("x{}", r.index)
+        format!("x{}", r.index.value())
     }
 }
 
 fn wsp(r: &GprSp) -> String {
-    if r.index == 31 {
+    if r.index.value() == 31 {
         "wsp".to_string()
     } else {
-        format!("w{}", r.index)
+        format!("w{}", r.index.value())
     }
 }
 
@@ -170,7 +183,7 @@ fn format(inst: &Inst) -> String {
                 xreg(&i.xd),
                 xreg(&i.xn),
                 xreg(&i.xm),
-                i.amount,
+                i.amount.value(),
             )
         }
         Inst::Adds64AddsubShift(i) => {
@@ -184,7 +197,7 @@ fn format(inst: &Inst) -> String {
                 xreg(&i.xd),
                 xreg(&i.xn),
                 xreg(&i.xm),
-                i.amount,
+                i.amount.value(),
             )
         }
         Inst::And32LogShift(i) => {
@@ -211,7 +224,7 @@ fn format(inst: &Inst) -> String {
                 "add {}, {}, #{}, lsl #{shift}",
                 xsp(&i.xd),
                 xsp(&i.xn),
-                i.imm,
+                i.imm.value(),
             )
         }
         Inst::And64LogImm(i) => {

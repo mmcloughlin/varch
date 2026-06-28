@@ -33,7 +33,7 @@
               },
               "name": "x",
               "value": {
-                "kind": "lit",
+                "kind": "bits_lit",
                 "value": "0b11"
               }
             }

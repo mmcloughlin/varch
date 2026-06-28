@@ -2,8 +2,9 @@
 
 use std::fmt;
 use std::path::PathBuf;
+use std::str::FromStr;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 pub use crate::types::{DeclEnum, DeclStruct, Field, Type};
 
@@ -141,13 +142,66 @@ pub struct Variant {
     pub variant: String,
 }
 
+/// A bit-pattern literal, e.g. `0b00101`: a value of a fixed bit width.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BitsLit {
+    value: u32,
+    width: usize,
+}
+
+impl BitsLit {
+    pub fn value(&self) -> u32 {
+        self.value
+    }
+
+    pub fn width(&self) -> usize {
+        self.width
+    }
+}
+
+impl fmt::Display for BitsLit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "0b{:0width$b}", self.value, width = self.width)
+    }
+}
+
+impl FromStr for BitsLit {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let digits = s
+            .strip_prefix("0b")
+            .ok_or_else(|| format!("bits literal `{s}` lacks a 0b prefix"))?;
+        let value =
+            u32::from_str_radix(digits, 2).map_err(|e| format!("bits literal `{s}`: {e}"))?;
+        Ok(Self {
+            value,
+            width: digits.len(),
+        })
+    }
+}
+
+impl Serialize for BitsLit {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for BitsLit {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer)?
+            .parse()
+            .map_err(serde::de::Error::custom)
+    }
+}
+
 pub type Expr = Positioned<ExprKind>;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum ExprKind {
     Var(String),
-    Lit(String),
+    BitsLit(BitsLit),
     Variant(Variant),
     Binary(Box<ExprBinary>),
 }
@@ -174,7 +228,7 @@ pub type Value = Positioned<ValueKind>;
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum ValueKind {
     Var(String),
-    Lit(String),
+    BitsLit(BitsLit),
     Variant(Variant),
     Struct(ValueStruct),
 }

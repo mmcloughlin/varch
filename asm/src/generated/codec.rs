@@ -3,57 +3,57 @@ macro_rules! for_each_codec {
     ($mac:ident) => {
         $mac! {
             EncAdd64AddsubShift (0xff200000u32, 0x8b000000u32) {
-                (shift, 22, u8, 0x3),
-                (rm, 16, u8, 0x1f),
-                (imm6, 10, u8, 0x3f),
-                (rn, 5, u8, 0x1f),
-                (rd, 0, u8, 0x1f),
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
             }
             EncAdds64AddsubShift (0xff200000u32, 0xab000000u32) {
-                (shift, 22, u8, 0x3),
-                (rm, 16, u8, 0x1f),
-                (imm6, 10, u8, 0x3f),
-                (rn, 5, u8, 0x1f),
-                (rd, 0, u8, 0x1f),
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
             }
             EncAnd32LogShift (0xff200000u32, 0x0a000000u32) {
-                (shift, 22, u8, 0x3),
-                (rm, 16, u8, 0x1f),
-                (imm6, 10, u8, 0x3f),
-                (rn, 5, u8, 0x1f),
-                (rd, 0, u8, 0x1f),
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
             }
             EncAdd64AddsubImm (0xff800000u32, 0x91000000u32) {
-                (sh, 22, u8, 0x1),
-                (imm12, 10, u16, 0xfff),
-                (rn, 5, u8, 0x1f),
-                (rd, 0, u8, 0x1f),
+                (sh, 22, b1, u8, 0x1),
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
             }
             EncAnd64LogImm (0xff800000u32, 0x92000000u32) {
-                (n, 22, u8, 0x1),
-                (immr, 16, u8, 0x3f),
-                (imms, 10, u8, 0x3f),
-                (rn, 5, u8, 0x1f),
-                (rd, 0, u8, 0x1f),
+                (n, 22, b1, u8, 0x1),
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
             }
             EncAnd32LogImm (0xffc00000u32, 0x12000000u32) {
-                (immr, 16, u8, 0x3f),
-                (imms, 10, u8, 0x3f),
-                (rn, 5, u8, 0x1f),
-                (rd, 0, u8, 0x1f),
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
             }
             EncAdd64AddsubExt (0xffe00000u32, 0x8b200000u32) {
-                (rm, 16, u8, 0x1f),
-                (option, 13, u8, 0x7),
-                (imm3, 10, u8, 0x7),
-                (rn, 5, u8, 0x1f),
-                (rd, 0, u8, 0x1f),
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (imm3, 10, b3, u8, 0x7),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
             }
             EncUmulh64Dp3src (0xffe08000u32, 0x9bc00000u32) {
-                (rm, 16, u8, 0x1f),
-                (ra, 10, u8, 0x1f),
-                (rn, 5, u8, 0x1f),
-                (rd, 0, u8, 0x1f),
+                (rm, 16, b5, u8, 0x1f),
+                (ra, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
             }
         }
     };

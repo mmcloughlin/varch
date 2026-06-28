@@ -1,5 +1,6 @@
 //! Encoding and decoding of immediate operand values.
 
+use crate::primitives::{b1, b6};
 use crate::types::{LogicalImmediate32, LogicalImmediate64};
 
 // Logical immediate encoding and decoding for AArch64.
@@ -58,9 +59,9 @@ impl LogicalImmediate64 {
         let n = size >> 6;
 
         Some(Self {
-            n: u8::from(n != 0),
-            imms: (imms & 0x3f) as u8,
-            immr: (immr & 0x3f) as u8,
+            n: b1::new(u8::from(n != 0))?,
+            imms: b6::new((imms & 0x3f) as u8)?,
+            immr: b6::new((immr & 0x3f) as u8)?,
         })
     }
 
@@ -75,9 +76,9 @@ impl LogicalImmediate64 {
             0x3333333333333333, // size = 2
         ];
 
-        let n_bit = self.n as u32;
-        let immr = self.immr as u32;
-        let imms = self.imms as u32;
+        let n_bit = self.n.value() as u32;
+        let immr = self.immr.value() as u32;
+        let imms = self.imms.value() as u32;
 
         let pattern = (n_bit << 6) | (!imms & 0x3f);
 
@@ -109,7 +110,7 @@ impl LogicalImmediate32 {
         // yields N=0.
         let wide = ((val as u64) << 32) | val as u64;
         let imm = LogicalImmediate64::from_u64(wide)?;
-        if imm.n != 0 {
+        if imm.n.value() != 0 {
             return None;
         }
         Some(Self {
@@ -120,7 +121,7 @@ impl LogicalImmediate32 {
 
     pub fn value(&self) -> Option<u32> {
         let imm = LogicalImmediate64 {
-            n: 0,
+            n: b1::new(0)?,
             imms: self.imms,
             immr: self.immr,
         };

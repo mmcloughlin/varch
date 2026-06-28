@@ -147,7 +147,7 @@
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b00"
                 },
                 "guard": null
@@ -166,7 +166,7 @@
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b01"
                 },
                 "guard": null
@@ -185,7 +185,7 @@
               },
               "right": {
                 "value": {
-                  "kind": "lit",
+                  "kind": "bits_lit",
                   "value": "0b10"
                 },
                 "guard": null

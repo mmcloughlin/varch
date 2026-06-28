@@ -19,39 +19,13 @@ pub fn synthesize_types(module: &isaspec::Module) -> Result<File> {
     }
     Ok(File {
         origin: Origin::Synthetic,
-        imports: imports(module),
-        decls,
-    })
-}
-
-/// The imports the synthesised types need.
-///
-/// A `Bounded` field renders to the refined `U8Max` primitive, which lives
-/// in the asm crate's `primitives` module, so that module must be imported.
-fn imports(module: &isaspec::Module) -> Vec<Import> {
-    let structs = module
-        .types
-        .iter()
-        .filter_map(|ty| match ty {
-            isaspec::Type::Struct(s) => Some(s),
-            isaspec::Type::Enum(_) => None,
-        })
-        .chain(module.entries.iter().map(|entry| &entry.ir));
-    let uses_primitives = structs
-        .flat_map(|s| &s.fields)
-        .any(|field| match &field.ty {
-            isaspec::FieldType::Primitive(isaspec::Primitive::Bounded(_)) => true,
-            isaspec::FieldType::Primitive(isaspec::Primitive::Bits(_))
-            | isaspec::FieldType::Named(_) => false,
-        });
-    if uses_primitives {
-        vec![Import {
+        // The refined field types live in primitives.
+        imports: vec![Import {
             pos: Pos::default(),
             name: "primitives".to_string(),
-        }]
-    } else {
-        Vec::new()
-    }
+        }],
+        decls,
+    })
 }
 
 fn decl_from_type(ty: &isaspec::Type) -> Result<Decl> {
@@ -96,16 +70,17 @@ fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
         isaspec::FieldType::Primitive(isaspec::Primitive::Bounded(isaspec::Bounded {
             width,
             max,
-        })) => {
-            if *width > 8 {
-                bail!(
-                    "bounded field is {width} bits wide; only the u8-backed U8Max is \
-                     available, so widths over 8 are unsupported"
-                );
-            }
-            Type::Named(format!("U8Max<{max}>"))
-        }
+        })) => Type::Named(format!("U{}Max<{max}>", backing_bits(*width)?)),
     })
+}
+
+/// The bit width of the unsigned integer that backs a field of the given width.
+pub(crate) fn backing_bits(width: u8) -> Result<u8> {
+    match width {
+        1..=8 => Ok(8),
+        9..=16 => Ok(16),
+        _ => bail!("field width {width} exceeds the supported 16 bits"),
+    }
 }
 
 fn encoding_struct(entry: &isaspec::Entry) -> DeclStruct {
