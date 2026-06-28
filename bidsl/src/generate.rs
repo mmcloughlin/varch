@@ -6,25 +6,6 @@ use anyhow::{Context, Result};
 
 use crate::{bi, linearize, types, uni};
 
-/// Visibility of the items the generator emits.
-#[derive(Clone, Copy, Debug)]
-pub enum Visibility {
-    /// `pub` - part of the crate's public surface.
-    Public,
-    /// `pub(crate)` - sealed to the crate.
-    Crate,
-}
-
-impl Visibility {
-    /// The Rust visibility keyword.
-    fn as_str(self) -> &'static str {
-        match self {
-            Visibility::Public => "pub",
-            Visibility::Crate => "pub(crate)",
-        }
-    }
-}
-
 /// Code generation options.
 #[derive(Clone, Copy, Debug)]
 pub struct CodegenOptions {
@@ -32,8 +13,6 @@ pub struct CodegenOptions {
     pub proofs: bool,
     /// Render bit-width types as refined `bN` rather than raw `uN`.
     pub refined_bits: bool,
-    /// Visibility of the public type surface; functions stay crate-private.
-    pub visibility: Visibility,
 }
 
 impl Default for CodegenOptions {
@@ -41,7 +20,6 @@ impl Default for CodegenOptions {
         Self {
             proofs: true,
             refined_bits: false,
-            visibility: Visibility::Public,
         }
     }
 }
@@ -95,11 +73,6 @@ impl<W: Write> Generator<W> {
 
     fn dedent(&mut self) {
         self.indent -= 1;
-    }
-
-    /// The keyword for the configured item visibility.
-    fn visibility(&self) -> &'static str {
-        self.options.visibility.as_str()
     }
 
     /// The constructor that wraps a raw bit-literal into its `bN` slot.
@@ -168,11 +141,10 @@ impl<W: Write> Generator<W> {
     }
 
     fn gen_struct(&mut self, s: &types::DeclStruct) -> fmt::Result {
-        let vis = self.visibility();
         writeln!(self.writer, "#[derive(Clone, Debug, PartialEq, Eq)]")?;
-        writeln!(self.writer, "{vis} struct {} {{", s.name)?;
+        writeln!(self.writer, "pub struct {} {{", s.name)?;
         for field in &s.fields {
-            write!(self.writer, "    {vis} {}: ", field.name)?;
+            write!(self.writer, "    pub {}: ", field.name)?;
             self.gen_type(&field.ty)?;
             writeln!(self.writer, ",")?;
         }
@@ -180,9 +152,8 @@ impl<W: Write> Generator<W> {
     }
 
     fn gen_enum(&mut self, e: &types::DeclEnum) -> fmt::Result {
-        let vis = self.visibility();
         writeln!(self.writer, "#[derive(Clone, Debug, PartialEq, Eq)]")?;
-        writeln!(self.writer, "{vis} enum {} {{", e.name)?;
+        writeln!(self.writer, "pub enum {} {{", e.name)?;
         for variant in &e.variants {
             writeln!(self.writer, "    {variant},")?;
         }
@@ -223,8 +194,7 @@ impl<W: Write> Generator<W> {
 
     /// Spec function: each fallible `?` binding becomes a nested match on Option.
     fn gen_spec_func(&mut self, func: &uni::DeclFunc) -> fmt::Result {
-        let vis = self.visibility();
-        write!(self.writer, "{vis} open spec fn spec_{}(", func.name)?;
+        write!(self.writer, "pub open spec fn spec_{}(", func.name)?;
         self.gen_params(&func.params)?;
         write!(self.writer, ") -> Option<")?;
         self.gen_type(&func.ret)?;
@@ -282,8 +252,7 @@ impl<W: Write> Generator<W> {
     }
 
     fn gen_exec_func(&mut self, func: &uni::DeclFunc) -> fmt::Result {
-        let vis = self.visibility();
-        write!(self.writer, "{vis} exec fn {}(", func.name)?;
+        write!(self.writer, "pub exec fn {}(", func.name)?;
         self.gen_params(&func.params)?;
         write!(self.writer, ") -> Option<")?;
         self.gen_type(&func.ret)?;

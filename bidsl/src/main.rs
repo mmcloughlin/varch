@@ -50,7 +50,6 @@ fn main() -> Result<()> {
             let options = bidsl::generate::CodegenOptions {
                 proofs: args.proofs,
                 refined_bits: false,
-                visibility: bidsl::generate::Visibility::Public,
             };
             let mut src = String::new();
             bidsl::generate::Generator::new(&mut src)

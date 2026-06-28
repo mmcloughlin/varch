@@ -30,13 +30,10 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     fs::create_dir_all(output_dir.join("encodings"))
         .with_context(|| format!("creating {}", output_dir.display()))?;
 
-    // We supply proof lemmas, so we skip bidsl's defaults. The instruction
-    // and operand types are the crate's public surface; the mapping
-    // functions behind them stay crate-private (handled by bidsl).
+    // We supply proof lemmas, so we skip bidsl's defaults.
     let options = generate::CodegenOptions {
         proofs: false,
         refined_bits: true,
-        visibility: generate::Visibility::Public,
     };
 
     let types = synthesize_types(&module)?;
