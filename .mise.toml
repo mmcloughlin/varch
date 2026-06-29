@@ -8,7 +8,7 @@ VERUS_VERSION = { value = "{{ tools.verus.version }}", tools = true }
 [tools]
 actionlint = "1.7.12"
 python = "3.13.13"
-rumdl = "0.2.21"
+rumdl = "0.2.26"
 shellcheck = "0.11.0"
 shfmt = "3.13.1"
 "cargo:pest_fmt" = "0.2.5"
@@ -18,7 +18,7 @@ shfmt = "3.13.1"
 "github:verus-lang/verusfmt" = "0.7.2"
 
 [tools.verus]
-version = "0.2026.06.20.911e4e7"
+version = "0.2026.06.28.1847ab3"
 version_prefix = "release/"
 strip_components = 1
 
