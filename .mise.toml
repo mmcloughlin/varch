@@ -1,5 +1,9 @@
+[tool_alias]
+verus = "github:verus-lang/verus"
+
 [env]
 _.source = "build/lib/config.sh"
+VERUS_VERSION = { value = "{{ tools.verus.version }}", tools = true }
 
 [tools]
 actionlint = "1.7.12"
@@ -13,11 +17,11 @@ shfmt = "3.13.1"
 "github:llvm/llvm-project" = { version = "22.1.8", version_prefix = "llvmorg-" }
 "github:verus-lang/verusfmt" = "0.7.2"
 
-[tools."github:verus-lang/verus"]
+[tools.verus]
 version = "0.2026.06.20.911e4e7"
 version_prefix = "release/"
 strip_components = 1
 
-[tools."github:verus-lang/verus".platforms]
+[tools.verus.platforms]
 linux-x64 = { asset_pattern = "verus-*-x86-linux.zip" }
 macos-arm64 = { asset_pattern = "verus-*-arm64-macos.zip" }
