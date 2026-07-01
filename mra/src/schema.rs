@@ -133,10 +133,10 @@ pub enum ParaContent {
     Binarynumber(Box<Binarynumber>),
     #[serde(rename = "image")]
     Image(Box<Image>),
-    #[serde(rename = "value")]
-    Value(Box<Value>),
     #[serde(rename = "field")]
     Field(Box<Field>),
+    #[serde(rename = "value")]
+    Value(Box<Value>),
     #[serde(rename = "b")]
     B(Box<B>),
     #[serde(rename = "url")]
@@ -227,16 +227,16 @@ impl ParaContent {
         }
     }
 
-    pub fn as_value(&self) -> Option<&Value> {
+    pub fn as_field(&self) -> Option<&Field> {
         match self {
-            ParaContent::Value(value) => Some(value),
+            ParaContent::Field(field) => Some(field),
             _ => None,
         }
     }
 
-    pub fn as_field(&self) -> Option<&Field> {
+    pub fn as_value(&self) -> Option<&Value> {
         match self {
-            ParaContent::Field(field) => Some(field),
+            ParaContent::Value(value) => Some(value),
             _ => None,
         }
     }
@@ -352,15 +352,12 @@ impl Para {
         self.content.iter().find_map(ParaContent::as_image)
     }
 
-    pub fn value(&self) -> Vec<&Value> {
-        self.content
-            .iter()
-            .filter_map(ParaContent::as_value)
-            .collect()
-    }
-
     pub fn field(&self) -> Option<&Field> {
         self.content.iter().find_map(ParaContent::as_field)
+    }
+
+    pub fn value(&self) -> Option<&Value> {
+        self.content.iter().find_map(ParaContent::as_value)
     }
 
     pub fn b(&self) -> Option<&B> {
@@ -988,6 +985,8 @@ pub enum EntryContent {
     Para(Box<Para>),
     #[serde(rename = "arch_variants")]
     ArchVariants(Box<ArchVariants>),
+    #[serde(rename = "hexnumber")]
+    Hexnumber(Box<Hexnumber>),
     #[serde(rename = "$text")]
     CharData(Box<String>),
 }
@@ -1007,6 +1006,13 @@ impl EntryContent {
         }
     }
 
+    pub fn as_hexnumber(&self) -> Option<&Hexnumber> {
+        match self {
+            EntryContent::Hexnumber(hexnumber) => Some(hexnumber),
+            _ => None,
+        }
+    }
+
     pub fn as_char_data(&self) -> Option<&String> {
         match self {
             EntryContent::CharData(char_data) => Some(char_data),
@@ -1022,6 +1028,10 @@ impl Entry {
 
     pub fn arch_variants(&self) -> Option<&ArchVariants> {
         self.content.iter().find_map(EntryContent::as_arch_variants)
+    }
+
+    pub fn hexnumber(&self) -> Option<&Hexnumber> {
+        self.content.iter().find_map(EntryContent::as_hexnumber)
     }
 
     pub fn char_data(&self) -> Option<&String> {
@@ -1261,8 +1271,11 @@ impl Content {
             .collect()
     }
 
-    pub fn xref(&self) -> Option<&Xref> {
-        self.content.iter().find_map(ContentContent::as_xref)
+    pub fn xref(&self) -> Vec<&Xref> {
+        self.content
+            .iter()
+            .filter_map(ContentContent::as_xref)
+            .collect()
     }
 
     pub fn hexnumber(&self) -> Option<&Hexnumber> {
@@ -2077,8 +2090,42 @@ pub struct Iform {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Param {
+    #[serde(rename = "$value", default)]
+    pub content: Vec<ParamContent>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub enum ParamContent {
+    #[serde(rename = "hexnumber")]
+    Hexnumber(Box<Hexnumber>),
     #[serde(rename = "$text")]
-    pub char_data: String,
+    CharData(Box<String>),
+}
+
+impl ParamContent {
+    pub fn as_hexnumber(&self) -> Option<&Hexnumber> {
+        match self {
+            ParamContent::Hexnumber(hexnumber) => Some(hexnumber),
+            _ => None,
+        }
+    }
+
+    pub fn as_char_data(&self) -> Option<&String> {
+        match self {
+            ParamContent::CharData(char_data) => Some(char_data),
+            _ => None,
+        }
+    }
+}
+
+impl Param {
+    pub fn hexnumber(&self) -> Option<&Hexnumber> {
+        self.content.iter().find_map(ParamContent::as_hexnumber)
+    }
+
+    pub fn char_data(&self) -> Option<&String> {
+        self.content.iter().find_map(ParamContent::as_char_data)
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]

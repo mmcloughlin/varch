@@ -815,16 +815,16 @@ impl List {
 }
 
 /// One item of a parameter list: the `<param>` value and the content
-/// it labels. The value is kept verbatim, not interpreted.
+/// it labels, both lifted as inline prose.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParamItem {
-    pub param: String,
+    pub param: Inline,
     pub content: Inline,
 }
 
 impl ParamItem {
     fn text(&self) -> String {
-        format!("{}: {}", self.param, self.content.text())
+        format!("{}: {}", self.param.text(), self.content.text())
     }
 }
 
@@ -1043,7 +1043,7 @@ impl TryFrom<&schema::List> for List {
                             bail!("param list item is missing its <param>");
                         };
                         Ok(ParamItem {
-                            param: param.char_data.clone(),
+                            param: param.try_into()?,
                             content: (&item.content).try_into()?,
                         })
                     })
@@ -1060,6 +1060,19 @@ impl TryFrom<&schema::Para> for Inline {
 
     fn try_from(para: &schema::Para) -> Result<Self> {
         let spans = para
+            .content
+            .iter()
+            .map(TryInto::try_into)
+            .collect::<Result<_>>()?;
+        Ok(Inline { spans })
+    }
+}
+
+impl TryFrom<&schema::Param> for Inline {
+    type Error = anyhow::Error;
+
+    fn try_from(param: &schema::Param) -> Result<Self> {
+        let spans = param
             .content
             .iter()
             .map(TryInto::try_into)
@@ -1143,6 +1156,21 @@ impl TryFrom<&schema::ContentContent> for Span {
                 Span::ArmDefinedWord(word.char_data.clone())
             }
             other => bail!("unexpected markup in list content: {other:?}"),
+        })
+    }
+}
+
+/// Tag a param value's inline markup as a `Span`. The `<param>` content
+/// model admits only character data and hexadecimal literals.
+impl TryFrom<&schema::ParamContent> for Span {
+    type Error = anyhow::Error;
+
+    fn try_from(content: &schema::ParamContent) -> Result<Self> {
+        Ok(match content {
+            schema::ParamContent::CharData(text) => Span::Text(text.to_string()),
+            schema::ParamContent::Hexnumber(hexnumber) => {
+                Span::HexNumber(hexnumber.char_data.clone())
+            }
         })
     }
 }
@@ -1646,13 +1674,17 @@ mod tests {
             prose.blocks,
             vec![Block::List(List::Param(vec![
                 ParamItem {
-                    param: "0".to_string(),
+                    param: Inline {
+                        spans: vec![Span::Text("0".to_string())],
+                    },
                     content: Inline {
                         spans: vec![Span::Text("If it updates memory.".to_string())],
                     },
                 },
                 ParamItem {
-                    param: "1".to_string(),
+                    param: Inline {
+                        spans: vec![Span::Text("1".to_string())],
+                    },
                     content: Inline {
                         spans: vec![Span::Text("If it fails.".to_string())],
                     },
