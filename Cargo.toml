@@ -30,7 +30,7 @@ log = "0.4"
 paste = "1"
 pest = "2"
 pest_derive = "2"
-quick-xml = { version = "0.40", features = ["serialize"] }
+quick-xml = { version = "0.41", features = ["serialize"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 syn = "2"
