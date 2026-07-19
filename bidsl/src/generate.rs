@@ -353,8 +353,17 @@ impl<W: Write> Generator<W> {
                     if i > 0 {
                         write!(self.writer, ", ")?;
                     }
-                    write!(self.writer, "{}: ", field.name)?;
-                    self.gen_pattern(&field.pattern)?;
+                    // Field shorthand when the pattern binds the
+                    // field's own name.
+                    match &field.pattern {
+                        uni::Pattern::Var(name) if *name == field.name => {
+                            write!(self.writer, "{name}")?;
+                        }
+                        pattern => {
+                            write!(self.writer, "{}: ", field.name)?;
+                            self.gen_pattern(pattern)?;
+                        }
+                    }
                 }
                 write!(self.writer, " }}")
             }
@@ -414,8 +423,17 @@ impl<W: Write> Generator<W> {
                     if i > 0 {
                         write!(self.writer, ", ")?;
                     }
-                    write!(self.writer, "{}: ", field.name)?;
-                    self.gen_expr(&field.value, mode)?;
+                    // Field shorthand when the value is the field's
+                    // own name.
+                    match &field.value {
+                        uni::Expr::Var(name) if *name == field.name => {
+                            write!(self.writer, "{name}")?;
+                        }
+                        value => {
+                            write!(self.writer, "{}: ", field.name)?;
+                            self.gen_expr(value, mode)?;
+                        }
+                    }
                 }
                 write!(self.writer, " }}")
             }

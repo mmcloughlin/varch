@@ -9,7 +9,7 @@ verus! {
 pub open spec fn spec_encdec_add_64_addsub_ext_fwd(asm: Add64AddsubExt) -> Option<
     EncAdd64AddsubExt,
 > {
-    let Add64AddsubExt { xd: xd, xn: xn, m: m, extend: extend, amount: amount } = asm;
+    let Add64AddsubExt { xd, xn, m, extend, amount } = asm;
     match spec_encdec_gpr_sp_fwd(xd) {
         Some(rd) => {
             match spec_encdec_gpr_sp_fwd(xn) {
@@ -21,11 +21,11 @@ pub open spec fn spec_encdec_add_64_addsub_ext_fwd(asm: Add64AddsubExt) -> Optio
                                     match spec_encdec_u8max_fwd(amount) {
                                         Some(imm3) => {
                                             let enc = EncAdd64AddsubExt {
-                                                rm: rm,
-                                                option: option,
-                                                imm3: imm3,
-                                                rn: rn,
-                                                rd: rd,
+                                                rm,
+                                                option,
+                                                imm3,
+                                                rn,
+                                                rd,
                                             };
                                             Some(enc)
                                         },
@@ -49,20 +49,20 @@ pub exec fn encdec_add_64_addsub_ext_fwd(asm: Add64AddsubExt) -> Option<EncAdd64
     returns
         spec_encdec_add_64_addsub_ext_fwd(asm),
 {
-    let Add64AddsubExt { xd: xd, xn: xn, m: m, extend: extend, amount: amount } = asm;
+    let Add64AddsubExt { xd, xn, m, extend, amount } = asm;
     let rd = encdec_gpr_sp_fwd(xd)?;
     let rn = encdec_gpr_sp_fwd(xn)?;
     let rm = encdec_gpr_fwd(m)?;
     let option = encdec_add_addsub_ext_op_fwd(extend)?;
     let imm3 = encdec_u8max_fwd(amount)?;
-    let enc = EncAdd64AddsubExt { rm: rm, option: option, imm3: imm3, rn: rn, rd: rd };
+    let enc = EncAdd64AddsubExt { rm, option, imm3, rn, rd };
     Some(enc)
 }
 
 pub open spec fn spec_encdec_add_64_addsub_ext_back(enc: EncAdd64AddsubExt) -> Option<
     Add64AddsubExt,
 > {
-    let EncAdd64AddsubExt { rm: rm, option: option, imm3: imm3, rn: rn, rd: rd } = enc;
+    let EncAdd64AddsubExt { rm, option, imm3, rn, rd } = enc;
     match spec_encdec_u8max_back(imm3) {
         Some(amount) => {
             match spec_encdec_add_addsub_ext_op_back(option) {
@@ -73,13 +73,7 @@ pub open spec fn spec_encdec_add_64_addsub_ext_back(enc: EncAdd64AddsubExt) -> O
                                 Some(xn) => {
                                     match spec_encdec_gpr_sp_back(rd) {
                                         Some(xd) => {
-                                            let asm = Add64AddsubExt {
-                                                xd: xd,
-                                                xn: xn,
-                                                m: m,
-                                                extend: extend,
-                                                amount: amount,
-                                            };
+                                            let asm = Add64AddsubExt { xd, xn, m, extend, amount };
                                             Some(asm)
                                         },
                                         _ => None,
@@ -102,13 +96,13 @@ pub exec fn encdec_add_64_addsub_ext_back(enc: EncAdd64AddsubExt) -> Option<Add6
     returns
         spec_encdec_add_64_addsub_ext_back(enc),
 {
-    let EncAdd64AddsubExt { rm: rm, option: option, imm3: imm3, rn: rn, rd: rd } = enc;
+    let EncAdd64AddsubExt { rm, option, imm3, rn, rd } = enc;
     let amount = encdec_u8max_back(imm3)?;
     let extend = encdec_add_addsub_ext_op_back(option)?;
     let m = encdec_gpr_back(rm)?;
     let xn = encdec_gpr_sp_back(rn)?;
     let xd = encdec_gpr_sp_back(rd)?;
-    let asm = Add64AddsubExt { xd: xd, xn: xn, m: m, extend: extend, amount: amount };
+    let asm = Add64AddsubExt { xd, xn, m, extend, amount };
     Some(asm)
 }
 

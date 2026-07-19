@@ -36,7 +36,7 @@ pub exec fn encdec_reg_fwd(reg: Reg) -> Option<u8>
 }
 
 pub open spec fn spec_encdec_reg_back(r: u8, size: Size) -> Option<Reg> {
-    let reg = Reg { index: r, size: size };
+    let reg = Reg { index: r, size };
     Some(reg)
 }
 
@@ -44,7 +44,7 @@ pub exec fn encdec_reg_back(r: u8, size: Size) -> Option<Reg>
     returns
         spec_encdec_reg_back(r, size),
 {
-    let reg = Reg { index: r, size: size };
+    let reg = Reg { index: r, size };
     Some(reg)
 }
 
@@ -133,7 +133,7 @@ pub struct EncAddAddsubShift {
 pub open spec fn spec_encdec_add_addsub_shift_64_fwd(asm: AddAddsubShift) -> Option<
     EncAddAddsubShift,
 > {
-    let AddAddsubShift { rd: rd, rn: rn, rm: rm, shift_type: shift_type, amount: amount } = asm;
+    let AddAddsubShift { rd, rn, rm, shift_type, amount } = asm;
     match spec_encdec_reg_fwd(rd) {
         Some(rd_enc) => {
             match spec_encdec_reg_fwd(rn) {
@@ -143,7 +143,7 @@ pub open spec fn spec_encdec_add_addsub_shift_64_fwd(asm: AddAddsubShift) -> Opt
                             match spec_encdec_shift_type_fwd(shift_type) {
                                 Some(shift) => {
                                     let enc = EncAddAddsubShift {
-                                        shift: shift,
+                                        shift,
                                         rm: rm_enc,
                                         imm6: amount,
                                         rn: rn_enc,
@@ -168,19 +168,19 @@ pub exec fn encdec_add_addsub_shift_64_fwd(asm: AddAddsubShift) -> Option<EncAdd
     returns
         spec_encdec_add_addsub_shift_64_fwd(asm),
 {
-    let AddAddsubShift { rd: rd, rn: rn, rm: rm, shift_type: shift_type, amount: amount } = asm;
+    let AddAddsubShift { rd, rn, rm, shift_type, amount } = asm;
     let rd_enc = encdec_reg_fwd(rd)?;
     let rn_enc = encdec_reg_fwd(rn)?;
     let rm_enc = encdec_reg_fwd(rm)?;
     let shift = encdec_shift_type_fwd(shift_type)?;
-    let enc = EncAddAddsubShift { shift: shift, rm: rm_enc, imm6: amount, rn: rn_enc, rd: rd_enc };
+    let enc = EncAddAddsubShift { shift, rm: rm_enc, imm6: amount, rn: rn_enc, rd: rd_enc };
     Some(enc)
 }
 
 pub open spec fn spec_encdec_add_addsub_shift_64_back(enc: EncAddAddsubShift) -> Option<
     AddAddsubShift,
 > {
-    let EncAddAddsubShift { shift: shift, rm: rm_enc, imm6: amount, rn: rn_enc, rd: rd_enc } = enc;
+    let EncAddAddsubShift { shift, rm: rm_enc, imm6: amount, rn: rn_enc, rd: rd_enc } = enc;
     match spec_encdec_shift_type_back(shift) {
         Some(shift_type) => {
             match spec_encdec_reg_back(rm_enc, Size::X) {
@@ -189,13 +189,7 @@ pub open spec fn spec_encdec_add_addsub_shift_64_back(enc: EncAddAddsubShift) ->
                         Some(rn) => {
                             match spec_encdec_reg_back(rd_enc, Size::X) {
                                 Some(rd) => {
-                                    let asm = AddAddsubShift {
-                                        rd: rd,
-                                        rn: rn,
-                                        rm: rm,
-                                        shift_type: shift_type,
-                                        amount: amount,
-                                    };
+                                    let asm = AddAddsubShift { rd, rn, rm, shift_type, amount };
                                     Some(asm)
                                 },
                                 _ => None,
@@ -215,12 +209,12 @@ pub exec fn encdec_add_addsub_shift_64_back(enc: EncAddAddsubShift) -> Option<Ad
     returns
         spec_encdec_add_addsub_shift_64_back(enc),
 {
-    let EncAddAddsubShift { shift: shift, rm: rm_enc, imm6: amount, rn: rn_enc, rd: rd_enc } = enc;
+    let EncAddAddsubShift { shift, rm: rm_enc, imm6: amount, rn: rn_enc, rd: rd_enc } = enc;
     let shift_type = encdec_shift_type_back(shift)?;
     let rm = encdec_reg_back(rm_enc, Size::X)?;
     let rn = encdec_reg_back(rn_enc, Size::X)?;
     let rd = encdec_reg_back(rd_enc, Size::X)?;
-    let asm = AddAddsubShift { rd: rd, rn: rn, rm: rm, shift_type: shift_type, amount: amount };
+    let asm = AddAddsubShift { rd, rn, rm, shift_type, amount };
     Some(asm)
 }
 
