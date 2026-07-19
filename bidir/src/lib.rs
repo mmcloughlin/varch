@@ -15,32 +15,29 @@ pub trait Canonical: Sized {
 }
 
 /// A specification-level bidirectional mapping between a value of
-/// `Self` and its encoded form `Self::Enc`.
-pub trait SpecMapping: Sized {
-    /// The encoded form.
-    type Enc: Canonical;
+/// `Self` and an encoded form `Enc`.
+pub trait SpecMapping<Enc: Canonical>: Sized {
+    spec fn spec_encode(self) -> Option<Enc>;
 
-    spec fn spec_encode(self) -> Option<Self::Enc>;
-
-    spec fn spec_decode(enc: Self::Enc) -> Option<Self>;
+    spec fn spec_decode(enc: Enc) -> Option<Self>;
 }
 
 /// An executable bidirectional mapping, proved to agree with its
 /// specification.
-pub trait Mapping: SpecMapping {
-    fn encode(self) -> Option<Self::Enc>
+pub trait Mapping<Enc: Canonical>: SpecMapping<Enc> {
+    fn encode(self) -> Option<Enc>
         returns
             self.spec_encode(),
     ;
 
-    fn decode(enc: Self::Enc) -> Option<Self>
+    fn decode(enc: Enc) -> Option<Self>
         returns
             Self::spec_decode(enc),
     ;
 }
 
 /// Encoding round-trip law: decode after encode is the identity.
-pub trait EncodeRoundTrip: SpecMapping {
+pub trait EncodeRoundTrip<Enc: Canonical>: SpecMapping<Enc> {
     /// Encoding a value then decoding the result returns the original,
     /// wherever encoding succeeds.
     proof fn round_trip(self)
@@ -50,7 +47,7 @@ pub trait EncodeRoundTrip: SpecMapping {
 }
 
 /// Encode produces canonical encodings.
-pub trait EncodeCanonical: SpecMapping {
+pub trait EncodeCanonical<Enc: Canonical>: SpecMapping<Enc> {
     /// Encode lands on a canonical encoding.
     proof fn encode_canonical(self)
         ensures
@@ -60,10 +57,10 @@ pub trait EncodeCanonical: SpecMapping {
 
 /// Decoding round-trip law on canonical encodings: encode after decode is the
 /// identity.
-pub trait DecodeRoundTrip: SpecMapping {
+pub trait DecodeRoundTrip<Enc: Canonical>: SpecMapping<Enc> {
     /// A canonical encoding is recovered by decoding it and encoding the
     /// result back.
-    proof fn canonical_round_trip(enc: Self::Enc)
+    proof fn canonical_round_trip(enc: Enc)
         ensures
             enc.is_canonical() ==> (Self::spec_decode(enc) matches Some(v) ==> v.spec_encode()
                 == Some(enc)),
@@ -72,11 +69,16 @@ pub trait DecodeRoundTrip: SpecMapping {
 
 /// A partial bijection onto the canonical encodings, the encoding side
 /// conditioned on `is_canonical`.
-pub trait ConditionalBijection: EncodeRoundTrip + EncodeCanonical + DecodeRoundTrip {
+pub trait ConditionalBijection<Enc: Canonical>: EncodeRoundTrip<Enc> + EncodeCanonical<
+    Enc,
+> + DecodeRoundTrip<Enc> {
 
 }
 
-impl<T: EncodeRoundTrip + EncodeCanonical + DecodeRoundTrip> ConditionalBijection for T {
+impl<
+    Enc: Canonical,
+    T: EncodeRoundTrip<Enc> + EncodeCanonical<Enc> + DecodeRoundTrip<Enc>,
+> ConditionalBijection<Enc> for T {
 
 }
 
