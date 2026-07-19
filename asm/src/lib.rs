@@ -95,7 +95,7 @@ macro_rules! impl_codec {
 /// word, it is the variant returned -- by the per-leaf `route` lemmas, so
 /// the routing never disagrees with a per-encoding match.
 macro_rules! impl_fields {
-    ( $( $ir:ident $stem:ident ; )+ ) => {
+    ( @build $( $ir:ident $enc:ident $stem:ident ; )+ ) => {
         verus! {
             /// The bit fields of any supported instruction, tagged by encoding.
             ///
@@ -103,7 +103,7 @@ macro_rules! impl_fields {
             /// reads a word into the matching variant and `pack` reassembles
             /// the word; the `Inst` layer lifts a variant to and from its IR.
             pub enum Fields {
-                $( $ir(paste!(types::[< Enc $ir >])), )+
+                $( $ir(types::$enc), )+
             }
 
             impl Fields {
@@ -112,12 +112,12 @@ macro_rules! impl_fields {
                         match r {
                             $(
                                 Some(Self::$ir(e)) =>
-                                    paste!(types::[< Enc $ir >]::spec_unpack)(bits) == Some(e),
+                                    types::$enc::spec_unpack(bits) == Some(e),
                             )+
                             None => true,
                         },
                         $(
-                            paste!(types::[< Enc $ir >]::spec_unpack)(bits).is_some()
+                            types::$enc::spec_unpack(bits).is_some()
                                 ==> r matches Some(Self::$ir(_)),
                         )+
                 {
@@ -128,7 +128,7 @@ macro_rules! impl_fields {
                     }
                     match route(bits) {
                         $(
-                            Some(EncodingId::$ir) => match paste!(types::[< Enc $ir >]::unpack)(bits) {
+                            Some(EncodingId::$ir) => match types::$enc::unpack(bits) {
                                 Some(e) => Some(Self::$ir(e)),
                                 None => None,
                             },
@@ -143,6 +143,13 @@ macro_rules! impl_fields {
                     }
                 }
             }
+        }
+    };
+    ( $( $ir:ident $stem:ident ; )+ ) => {
+        // Paste the encoding type name so the core of the macro can refer to it
+        // as a plain identifier.
+        paste! {
+            impl_fields!( @build $( $ir [< Enc $ir >] $stem ; )+ );
         }
     };
 }
