@@ -34,49 +34,54 @@ impl Canonical for Word {
 /// Implement the mapping traits for each encoding in terms of the
 /// bidsl-generated mappings.
 macro_rules! impl_codec {
-    ( $( $ir:ident $stem:ident ; )+ ) => {
+    ( @build $( $ir:ident $enc:ident $stem:ident ; )+ ) => {
         verus! {
             $(
-                impl SpecMapping for types::$ir {
-                    type Enc = paste!(crate::types::[< Enc $ir >]);
-
-                    open spec fn spec_encode(self) -> Option<Self::Enc> {
+                impl SpecMapping<types::$enc> for types::$ir {
+                    open spec fn spec_encode(self) -> Option<types::$enc> {
                         paste!(crate::encodings::$stem::[< spec_encdec_ $stem _fwd >])(self)
                     }
 
-                    open spec fn spec_decode(enc: Self::Enc) -> Option<Self> {
+                    open spec fn spec_decode(enc: types::$enc) -> Option<Self> {
                         paste!(crate::encodings::$stem::[< spec_encdec_ $stem _back >])(enc)
                     }
                 }
 
-                impl Mapping for types::$ir {
-                    fn encode(self) -> Option<Self::Enc> {
+                impl Mapping<types::$enc> for types::$ir {
+                    fn encode(self) -> Option<types::$enc> {
                         paste!(crate::encodings::$stem::[< encdec_ $stem _fwd >])(self)
                     }
 
-                    fn decode(enc: Self::Enc) -> Option<Self> {
+                    fn decode(enc: types::$enc) -> Option<Self> {
                         paste!(crate::encodings::$stem::[< encdec_ $stem _back >])(enc)
                     }
                 }
 
-                impl EncodeRoundTrip for types::$ir {
+                impl EncodeRoundTrip<types::$enc> for types::$ir {
                     proof fn round_trip(self) {
                         broadcast use crate::primitives::group_umax_lemmas;
                     }
                 }
 
-                impl EncodeCanonical for types::$ir {
+                impl EncodeCanonical<types::$enc> for types::$ir {
                     proof fn encode_canonical(self) {
                         broadcast use crate::primitives::group_umax_lemmas;
                     }
                 }
 
-                impl DecodeRoundTrip for types::$ir {
-                    proof fn canonical_round_trip(enc: Self::Enc) {
+                impl DecodeRoundTrip<types::$enc> for types::$ir {
+                    proof fn canonical_round_trip(enc: types::$enc) {
                         broadcast use crate::primitives::group_umax_lemmas;
                     }
                 }
             )+
+        }
+    };
+    ( $( $ir:ident $stem:ident ; )+ ) => {
+        // Paste the encoding type name so the core of the macro can refer to it
+        // as a plain identifier.
+        paste! {
+            impl_codec!( @build $( $ir [< Enc $ir >] $stem ; )+ );
         }
     };
 }
@@ -143,7 +148,7 @@ macro_rules! impl_fields {
 }
 
 macro_rules! impl_inst {
-    ( $( $name:ident $stem:ident ; )+ ) => {
+    ( @build $( $name:ident $enc:ident $stem:ident ; )+ ) => {
         /// An assembled AArch64 instruction in its IR form.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Inst {
@@ -156,7 +161,10 @@ macro_rules! impl_inst {
                 match self {
                     $(
                         Self::$name(x) => Some(
-                            Fields::$name(<types::$name as Mapping>::encode(x)?).pack(),
+                            Fields::$name(
+                                <types::$name as Mapping<types::$enc>>::encode(x)?,
+                            )
+                            .pack(),
                         ),
                     )+
                 }
@@ -167,11 +175,18 @@ macro_rules! impl_inst {
                 match Fields::unpack(bits)? {
                     $(
                         Fields::$name(e) => Some(Self::$name(
-                            <types::$name as Mapping>::decode(e)?,
+                            <types::$name as Mapping<types::$enc>>::decode(e)?,
                         )),
                     )+
                 }
             }
+        }
+    };
+    ( $( $name:ident $stem:ident ; )+ ) => {
+        // Paste the encoding type name so the core of the macro can refer to it
+        // as a plain identifier.
+        paste! {
+            impl_inst!( @build $( $name [< Enc $name >] $stem ; )+ );
         }
     };
 }
@@ -250,9 +265,7 @@ macro_rules! codec_impl {
                     }
                 }
 
-                impl SpecMapping for crate::types::$enc {
-                    type Enc = Word;
-
+                impl SpecMapping<Word> for crate::types::$enc {
                     open spec fn spec_encode(self) -> Option<Word> {
                         if self.wf() {
                             Some(Word(self.spec_pack()))
@@ -266,7 +279,7 @@ macro_rules! codec_impl {
                     }
                 }
 
-                impl EncodeRoundTrip for crate::types::$enc {
+                impl EncodeRoundTrip<Word> for crate::types::$enc {
                     proof fn round_trip(self) {
                         broadcast use crate::primitives::group_umax_lemmas;
                         if self.wf() {
@@ -284,12 +297,12 @@ macro_rules! codec_impl {
                     }
                 }
 
-                impl EncodeCanonical for crate::types::$enc {
+                impl EncodeCanonical<Word> for crate::types::$enc {
                     proof fn encode_canonical(self) {
                     }
                 }
 
-                impl DecodeRoundTrip for crate::types::$enc {
+                impl DecodeRoundTrip<Word> for crate::types::$enc {
                     proof fn canonical_round_trip(enc: Word) {
                         broadcast use crate::primitives::group_umax_lemmas;
                         let w = enc.0;
