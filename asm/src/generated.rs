@@ -4,10 +4,9 @@
 // live in one place.
 #![expect(
     clippy::needless_pass_by_value,
-    clippy::redundant_field_names,
     non_shorthand_field_patterns,
     unreachable_patterns,
-    reason = "bidsl emits patterns and signatures that trigger these lints"
+    reason = "triggered by bidsl signatures and by the verus macro re-desugaring shorthand patterns"
 )]
 
 mod canonical;
