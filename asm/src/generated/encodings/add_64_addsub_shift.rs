@@ -8,7 +8,7 @@ verus! {
 pub open spec fn spec_encdec_add_64_addsub_shift_fwd(asm: Add64AddsubShift) -> Option<
     EncAdd64AddsubShift,
 > {
-    let Add64AddsubShift { xd: xd, xn: xn, xm: xm, shift: shift, amount: amount } = asm;
+    let Add64AddsubShift { xd, xn, xm, shift, amount } = asm;
     match spec_encdec_gpr_fwd(xd) {
         Some(rd) => {
             match spec_encdec_gpr_fwd(xn) {
@@ -19,10 +19,10 @@ pub open spec fn spec_encdec_add_64_addsub_shift_fwd(asm: Add64AddsubShift) -> O
                                 Some(shift_enc) => {
                                     let enc = EncAdd64AddsubShift {
                                         shift: shift_enc,
-                                        rm: rm,
+                                        rm,
                                         imm6: amount,
-                                        rn: rn,
-                                        rd: rd,
+                                        rn,
+                                        rd,
                                     };
                                     Some(enc)
                                 },
@@ -43,19 +43,19 @@ pub exec fn encdec_add_64_addsub_shift_fwd(asm: Add64AddsubShift) -> Option<EncA
     returns
         spec_encdec_add_64_addsub_shift_fwd(asm),
 {
-    let Add64AddsubShift { xd: xd, xn: xn, xm: xm, shift: shift, amount: amount } = asm;
+    let Add64AddsubShift { xd, xn, xm, shift, amount } = asm;
     let rd = encdec_gpr_fwd(xd)?;
     let rn = encdec_gpr_fwd(xn)?;
     let rm = encdec_gpr_fwd(xm)?;
     let shift_enc = encdec_add_addsub_shift_op_fwd(shift)?;
-    let enc = EncAdd64AddsubShift { shift: shift_enc, rm: rm, imm6: amount, rn: rn, rd: rd };
+    let enc = EncAdd64AddsubShift { shift: shift_enc, rm, imm6: amount, rn, rd };
     Some(enc)
 }
 
 pub open spec fn spec_encdec_add_64_addsub_shift_back(enc: EncAdd64AddsubShift) -> Option<
     Add64AddsubShift,
 > {
-    let EncAdd64AddsubShift { shift: shift_enc, rm: rm, imm6: amount, rn: rn, rd: rd } = enc;
+    let EncAdd64AddsubShift { shift: shift_enc, rm, imm6: amount, rn, rd } = enc;
     match spec_encdec_add_addsub_shift_op_back(shift_enc) {
         Some(shift) => {
             match spec_encdec_gpr_back(rm) {
@@ -64,13 +64,7 @@ pub open spec fn spec_encdec_add_64_addsub_shift_back(enc: EncAdd64AddsubShift) 
                         Some(xn) => {
                             match spec_encdec_gpr_back(rd) {
                                 Some(xd) => {
-                                    let asm = Add64AddsubShift {
-                                        xd: xd,
-                                        xn: xn,
-                                        xm: xm,
-                                        shift: shift,
-                                        amount: amount,
-                                    };
+                                    let asm = Add64AddsubShift { xd, xn, xm, shift, amount };
                                     Some(asm)
                                 },
                                 _ => None,
@@ -90,12 +84,12 @@ pub exec fn encdec_add_64_addsub_shift_back(enc: EncAdd64AddsubShift) -> Option<
     returns
         spec_encdec_add_64_addsub_shift_back(enc),
 {
-    let EncAdd64AddsubShift { shift: shift_enc, rm: rm, imm6: amount, rn: rn, rd: rd } = enc;
+    let EncAdd64AddsubShift { shift: shift_enc, rm, imm6: amount, rn, rd } = enc;
     let shift = encdec_add_addsub_shift_op_back(shift_enc)?;
     let xm = encdec_gpr_back(rm)?;
     let xn = encdec_gpr_back(rn)?;
     let xd = encdec_gpr_back(rd)?;
-    let asm = Add64AddsubShift { xd: xd, xn: xn, xm: xm, shift: shift, amount: amount };
+    let asm = Add64AddsubShift { xd, xn, xm, shift, amount };
     Some(asm)
 }
 

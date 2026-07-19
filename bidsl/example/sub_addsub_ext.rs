@@ -48,7 +48,7 @@ pub exec fn encdec_reg_fwd(reg: Reg) -> Option<u8>
 }
 
 pub open spec fn spec_encdec_reg_back(r: u8, size: Size) -> Option<Reg> {
-    let reg = Reg { index: r, size: size };
+    let reg = Reg { index: r, size };
     Some(reg)
 }
 
@@ -56,7 +56,7 @@ pub exec fn encdec_reg_back(r: u8, size: Size) -> Option<Reg>
     returns
         spec_encdec_reg_back(r, size),
 {
-    let reg = Reg { index: r, size: size };
+    let reg = Reg { index: r, size };
     Some(reg)
 }
 
@@ -203,7 +203,7 @@ pub struct EncSubAddsubExt {
 }
 
 pub open spec fn spec_encdec_sub_addsub_ext_64_fwd(asm: SubAddsubExt) -> Option<EncSubAddsubExt> {
-    let SubAddsubExt { rd: rd, rn: rn, rm: rm, extend: extend, amount: amount } = asm;
+    let SubAddsubExt { rd, rn, rm, extend, amount } = asm;
     match spec_encdec_reg_fwd(rd) {
         Some(rd_enc) => {
             match spec_encdec_reg_fwd(rn) {
@@ -212,12 +212,12 @@ pub open spec fn spec_encdec_sub_addsub_ext_64_fwd(asm: SubAddsubExt) -> Option<
                     match spec_encdec_reg_index_fwd(rm_index) {
                         Some(rm_enc) => {
                             match spec_encdec_extend_size_fwd(
-                                ExtendSize { extend: extend, size: rm_size },
+                                ExtendSize { extend, size: rm_size },
                             ) {
                                 Some(option) => {
                                     let enc = EncSubAddsubExt {
                                         rm: rm_enc,
-                                        option: option,
+                                        option,
                                         imm3: amount,
                                         rn: rn_enc,
                                         rd: rd_enc,
@@ -241,20 +241,20 @@ pub exec fn encdec_sub_addsub_ext_64_fwd(asm: SubAddsubExt) -> Option<EncSubAdds
     returns
         spec_encdec_sub_addsub_ext_64_fwd(asm),
 {
-    let SubAddsubExt { rd: rd, rn: rn, rm: rm, extend: extend, amount: amount } = asm;
+    let SubAddsubExt { rd, rn, rm, extend, amount } = asm;
     let rd_enc = encdec_reg_fwd(rd)?;
     let rn_enc = encdec_reg_fwd(rn)?;
     let Reg { size: rm_size, index: rm_index } = rm;
     let rm_enc = encdec_reg_index_fwd(rm_index)?;
-    let option = encdec_extend_size_fwd(ExtendSize { extend: extend, size: rm_size })?;
-    let enc = EncSubAddsubExt { rm: rm_enc, option: option, imm3: amount, rn: rn_enc, rd: rd_enc };
+    let option = encdec_extend_size_fwd(ExtendSize { extend, size: rm_size })?;
+    let enc = EncSubAddsubExt { rm: rm_enc, option, imm3: amount, rn: rn_enc, rd: rd_enc };
     Some(enc)
 }
 
 pub open spec fn spec_encdec_sub_addsub_ext_64_back(enc: EncSubAddsubExt) -> Option<SubAddsubExt> {
-    let EncSubAddsubExt { rm: rm_enc, option: option, imm3: amount, rn: rn_enc, rd: rd_enc } = enc;
+    let EncSubAddsubExt { rm: rm_enc, option, imm3: amount, rn: rn_enc, rd: rd_enc } = enc;
     match spec_encdec_extend_size_back(option, rd_enc, rn_enc) {
-        Some(ExtendSize { extend: extend, size: rm_size }) => {
+        Some(ExtendSize { extend, size: rm_size }) => {
             match spec_encdec_reg_index_back(rm_enc) {
                 Some(rm_index) => {
                     let rm = Reg { size: rm_size, index: rm_index };
@@ -262,13 +262,7 @@ pub open spec fn spec_encdec_sub_addsub_ext_64_back(enc: EncSubAddsubExt) -> Opt
                         Some(rn) => {
                             match spec_encdec_reg_back(rd_enc, Size::X) {
                                 Some(rd) => {
-                                    let asm = SubAddsubExt {
-                                        rd: rd,
-                                        rn: rn,
-                                        rm: rm,
-                                        extend: extend,
-                                        amount: amount,
-                                    };
+                                    let asm = SubAddsubExt { rd, rn, rm, extend, amount };
                                     Some(asm)
                                 },
                                 _ => None,
@@ -288,17 +282,13 @@ pub exec fn encdec_sub_addsub_ext_64_back(enc: EncSubAddsubExt) -> Option<SubAdd
     returns
         spec_encdec_sub_addsub_ext_64_back(enc),
 {
-    let EncSubAddsubExt { rm: rm_enc, option: option, imm3: amount, rn: rn_enc, rd: rd_enc } = enc;
-    let ExtendSize { extend: extend, size: rm_size } = encdec_extend_size_back(
-        option,
-        rd_enc,
-        rn_enc,
-    )?;
+    let EncSubAddsubExt { rm: rm_enc, option, imm3: amount, rn: rn_enc, rd: rd_enc } = enc;
+    let ExtendSize { extend, size: rm_size } = encdec_extend_size_back(option, rd_enc, rn_enc)?;
     let rm_index = encdec_reg_index_back(rm_enc)?;
     let rm = Reg { size: rm_size, index: rm_index };
     let rn = encdec_reg_back(rn_enc, Size::X)?;
     let rd = encdec_reg_back(rd_enc, Size::X)?;
-    let asm = SubAddsubExt { rd: rd, rn: rn, rm: rm, extend: extend, amount: amount };
+    let asm = SubAddsubExt { rd, rn, rm, extend, amount };
     Some(asm)
 }
 
