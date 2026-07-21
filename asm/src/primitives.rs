@@ -1,4 +1,5 @@
 //! Refined operand-value primitives.
+use bidir::WellFormed;
 use vstd::prelude::*;
 
 /// Define an unsigned integer refined by an inclusive upper bound `MAX`,
@@ -20,10 +21,17 @@ macro_rules! define_umax {
             }
         }
 
+        impl<const MAX: $B> WellFormed for $Ty<MAX> {
+            open spec fn wf(self) -> bool {
+                self@ <= MAX
+            }
+        }
+
         impl<const MAX: $B> $Ty<MAX> {
+            /// Type invariant coincides with the well-formed property.
             #[verifier::type_invariant]
             closed spec fn inv(self) -> bool {
-                self.v <= MAX
+                self.wf()
             }
 
             /// Specification twin of `new`.

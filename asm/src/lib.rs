@@ -7,8 +7,8 @@ mod imm;
 pub mod primitives;
 
 pub use bidir::{
-    Canonical, ConditionalBijection, DecodeRoundTrip, EncodeCanonical, EncodeRoundTrip, Mapping,
-    SpecMapping,
+    Canonical, ConditionalBijection, DecodeRoundTrip, EncodeCanonical, EncodeRoundTrip,
+    EncodeWellFormed, Mapping, SpecMapping, WellFormed,
 };
 pub use generated::{encodings, operands, types};
 pub use primitives::{U8Max, U16Max};
@@ -27,6 +27,10 @@ verus! {
 pub struct Word(pub u32);
 
 impl Canonical for Word {
+
+}
+
+impl WellFormed for Word {
 
 }
 
@@ -71,6 +75,12 @@ macro_rules! impl_codec {
 
                 impl DecodeRoundTrip<types::$enc> for types::$ir {
                     proof fn canonical_round_trip(enc: types::$enc) {
+                        broadcast use crate::primitives::group_umax_lemmas;
+                    }
+                }
+
+                impl EncodeWellFormed<types::$enc> for types::$ir {
+                    proof fn encode_wf(self) {
                         broadcast use crate::primitives::group_umax_lemmas;
                     }
                 }
@@ -230,10 +240,6 @@ macro_rules! codec_impl {
                         }
                     }
 
-                    pub open spec fn wf(self) -> bool {
-                        $( &&& (self.$field@ as u32) <= $fmask )+
-                    }
-
                     pub(crate) fn unpack(bits: u32) -> Option<Self>
                         returns
                             Self::spec_unpack(bits),
@@ -272,6 +278,12 @@ macro_rules! codec_impl {
                     }
                 }
 
+                impl WellFormed for crate::types::$enc {
+                    open spec fn wf(self) -> bool {
+                        $( &&& (self.$field@ as u32) <= $fmask )+
+                    }
+                }
+
                 impl SpecMapping<Word> for crate::types::$enc {
                     open spec fn spec_encode(self) -> Option<Word> {
                         if self.wf() {
@@ -306,6 +318,11 @@ macro_rules! codec_impl {
 
                 impl EncodeCanonical<Word> for crate::types::$enc {
                     proof fn encode_canonical(self) {
+                    }
+                }
+
+                impl EncodeWellFormed<Word> for crate::types::$enc {
+                    proof fn encode_wf(self) {
                     }
                 }
 
