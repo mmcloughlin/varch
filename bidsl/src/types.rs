@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 pub enum Type {
     Bits(u8),
     Named(String),
+    Tuple(Vec<Type>),
 }
 
 /// Struct field declaration.

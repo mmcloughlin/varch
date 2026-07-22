@@ -32,6 +32,16 @@ impl<W: Write> Printer<W> {
         match ty {
             types::Type::Bits(n) => write!(self.writer, "bits({n})"),
             types::Type::Named(name) => write!(self.writer, "{name}"),
+            types::Type::Tuple(elems) => {
+                write!(self.writer, "(")?;
+                for (i, elem) in elems.iter().enumerate() {
+                    if i > 0 {
+                        write!(self.writer, ", ")?;
+                    }
+                    self.print_type(elem)?;
+                }
+                write!(self.writer, ")")
+            }
         }
     }
 
@@ -219,6 +229,16 @@ impl<W: Write> Printer<W> {
                 }
                 write!(self.writer, " }}")
             }
+            bi::ValueKind::Tuple(elems) => {
+                write!(self.writer, "(")?;
+                for (i, elem) in elems.iter().enumerate() {
+                    if i > 0 {
+                        write!(self.writer, ", ")?;
+                    }
+                    self.print_bi_value(elem)?;
+                }
+                write!(self.writer, ")")
+            }
         }
     }
 
@@ -337,6 +357,16 @@ impl<W: Write> Printer<W> {
                 }
                 write!(self.writer, " }}")
             }
+            uni::Pattern::Tuple(elems) => {
+                write!(self.writer, "(")?;
+                for (i, elem) in elems.iter().enumerate() {
+                    if i > 0 {
+                        write!(self.writer, ", ")?;
+                    }
+                    self.print_uni_pattern(elem)?;
+                }
+                write!(self.writer, ")")
+            }
         }
     }
 
@@ -405,6 +435,16 @@ impl<W: Write> Printer<W> {
                 })?;
                 self.write_indent()?;
                 write!(self.writer, "}}")
+            }
+            uni::Expr::Tuple(elems) => {
+                write!(self.writer, "(")?;
+                for (i, elem) in elems.iter().enumerate() {
+                    if i > 0 {
+                        write!(self.writer, ", ")?;
+                    }
+                    self.print_uni_expr(elem)?;
+                }
+                write!(self.writer, ")")
             }
         }
     }

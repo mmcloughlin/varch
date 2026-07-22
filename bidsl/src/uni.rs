@@ -55,6 +55,7 @@ pub enum Pattern {
     BitsLit(BitsLit),
     Variant(Variant),
     Struct(PatternStruct),
+    Tuple(Vec<Pattern>),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -80,6 +81,7 @@ pub enum Expr {
     Field(Box<ExprField>),
     Binary(Box<ExprBinary>),
     Match(Box<ExprMatch>),
+    Tuple(Vec<Expr>),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

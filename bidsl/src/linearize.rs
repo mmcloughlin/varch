@@ -178,6 +178,9 @@ impl MappingFunctions {
                     fields,
                 })
             }
+            bi::ValueKind::Tuple(elems) => {
+                uni::Pattern::Tuple(elems.iter().map(Self::build_pattern).collect())
+            }
         }
     }
 
@@ -211,6 +214,9 @@ impl MappingFunctions {
                     name: vs.name.clone(),
                     fields,
                 })
+            }
+            bi::ValueKind::Tuple(elems) => {
+                uni::Expr::Tuple(elems.iter().map(Self::build_value).collect())
             }
         }
     }

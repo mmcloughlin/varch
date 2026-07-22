@@ -150,6 +150,7 @@ impl Parser {
                 let n: u8 = inner.into_inner().next().unwrap().as_str().parse().unwrap();
                 Type::Bits(n)
             }
+            Rule::ty_tuple => Type::Tuple(inner.into_inner().map(|p| self.parse_ty(p)).collect()),
             Rule::ty_named => Type::Named(inner.as_str().to_string()),
             _ => unreachable!(),
         }
@@ -304,6 +305,9 @@ impl Parser {
             ),
             Rule::value_variant => ValueKind::Variant(self.parse_variant(inner)),
             Rule::value_struct => ValueKind::Struct(self.parse_value_struct(inner)),
+            Rule::value_tuple => {
+                ValueKind::Tuple(inner.into_inner().map(|p| self.parse_value(p)).collect())
+            }
             _ => unreachable!(),
         };
         Positioned::new(pos, kind)

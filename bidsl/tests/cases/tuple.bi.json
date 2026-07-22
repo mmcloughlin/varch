@@ -1,0 +1,76 @@
+{
+  "decls": [
+    {
+      "kind": "mapping",
+      "name": "split",
+      "left": {
+        "name": "imm",
+        "ty": {
+          "kind": "bits",
+          "value": 7
+        }
+      },
+      "right": {
+        "name": "parts",
+        "ty": {
+          "kind": "tuple",
+          "value": [
+            {
+              "kind": "bits",
+              "value": 4
+            },
+            {
+              "kind": "bits",
+              "value": 3
+            }
+          ]
+        }
+      },
+      "context": [],
+      "body": [
+        {
+          "kind": "call",
+          "left": {
+            "kind": "var",
+            "value": "imm"
+          },
+          "func": "encdec_split",
+          "context": [],
+          "right": {
+            "kind": "tuple",
+            "value": [
+              {
+                "kind": "var",
+                "value": "hi"
+              },
+              {
+                "kind": "var",
+                "value": "lo"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "assign",
+          "left": {
+            "kind": "tuple",
+            "value": [
+              {
+                "kind": "var",
+                "value": "hi"
+              },
+              {
+                "kind": "var",
+                "value": "lo"
+              }
+            ]
+          },
+          "right": {
+            "kind": "var",
+            "value": "parts"
+          }
+        }
+      ]
+    }
+  ]
+}
