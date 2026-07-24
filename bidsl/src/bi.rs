@@ -231,6 +231,7 @@ pub enum ValueKind {
     BitsLit(BitsLit),
     Variant(Variant),
     Struct(ValueStruct),
+    Tuple(Vec<Value>),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

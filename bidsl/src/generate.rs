@@ -95,6 +95,16 @@ impl<W: Write> Generator<W> {
         match ty {
             types::Type::Bits(n) => write!(self.writer, "{}", self.bits_type(*n)),
             types::Type::Named(name) => write!(self.writer, "{name}"),
+            types::Type::Tuple(elems) => {
+                write!(self.writer, "(")?;
+                for (i, elem) in elems.iter().enumerate() {
+                    if i > 0 {
+                        write!(self.writer, ", ")?;
+                    }
+                    self.gen_type(elem)?;
+                }
+                write!(self.writer, ")")
+            }
         }
     }
 
@@ -367,6 +377,16 @@ impl<W: Write> Generator<W> {
                 }
                 write!(self.writer, " }}")
             }
+            uni::Pattern::Tuple(elems) => {
+                write!(self.writer, "(")?;
+                for (i, elem) in elems.iter().enumerate() {
+                    if i > 0 {
+                        write!(self.writer, ", ")?;
+                    }
+                    self.gen_pattern(elem)?;
+                }
+                write!(self.writer, ")")
+            }
         }
     }
 
@@ -479,6 +499,16 @@ impl<W: Write> Generator<W> {
                     write!(self.writer, "?")?;
                 }
                 Ok(())
+            }
+            uni::Expr::Tuple(elems) => {
+                write!(self.writer, "(")?;
+                for (i, elem) in elems.iter().enumerate() {
+                    if i > 0 {
+                        write!(self.writer, ", ")?;
+                    }
+                    self.gen_expr(elem, mode)?;
+                }
+                write!(self.writer, ")")
             }
         }
     }

@@ -17,8 +17,9 @@ decl_struct = { "struct" ~ ident ~ "{" ~ (field ~ ",")* ~ "}" }
 
 field = { ident ~ ":" ~ ty }
 
-ty       =  { ty_bits | ty_named }
+ty       =  { ty_bits | ty_tuple | ty_named }
 ty_bits  =  { "bits" ~ "(" ~ number ~ ")" }
+ty_tuple =  { "(" ~ ty ~ ("," ~ ty)+ ~ ")" }
 ty_named = @{ ident }
 
 // Mapping declarations
@@ -57,11 +58,12 @@ guard      = { "if" ~ expr }
 
 // Values (used in statement positions)
 
-value         =  { value_struct | value_variant | value_lit | value_var }
+value         =  { value_tuple | value_struct | value_variant | value_lit | value_var }
 value_variant =  { ident ~ "::" ~ ident }
 value_var     = @{ ident }
 value_lit     = @{ bits_lit }
 value_struct  =  { ident ~ "{" ~ value_field_list ~ "}" }
+value_tuple   =  { "(" ~ value ~ ("," ~ value)+ ~ ")" }
 
 value_field_list    =  { value_field ~ ("," ~ value_field)* }
 value_field         =  { ident ~ (":" ~ field_value)? }
