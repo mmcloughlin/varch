@@ -14,6 +14,18 @@ pub trait Canonical: Sized {
     }
 }
 
+/// Marks the well-formed values of a type. By default, all values are
+/// well-formed.
+///
+/// The well-formed property should typically coincide with the type's
+/// invariant.  Implementations are recommended to specify a
+/// `#[verifier::type_invariant]` that delegates to the `wf()` method.
+pub trait WellFormed: Sized {
+    open spec fn wf(self) -> bool {
+        true
+    }
+}
+
 /// A specification-level bidirectional mapping between a value of
 /// `Self` and an encoded form `Enc`.
 pub trait SpecMapping<Enc: Canonical>: Sized {
@@ -52,6 +64,17 @@ pub trait EncodeCanonical<Enc: Canonical>: SpecMapping<Enc> {
     proof fn encode_canonical(self)
         ensures
             self.spec_encode() matches Some(enc) ==> enc.is_canonical(),
+    ;
+}
+
+/// Encode preserves well-formedness.
+pub trait EncodeWellFormed<Enc: WellFormed + Canonical>: SpecMapping<Enc> + WellFormed {
+    /// Encoding a well-formed value lands on a well-formed encoding.
+    proof fn encode_wf(self)
+        requires
+            self.wf(),
+        ensures
+            self.spec_encode() matches Some(enc) ==> enc.wf(),
     ;
 }
 

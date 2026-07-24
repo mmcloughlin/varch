@@ -16,3 +16,4 @@ pub mod encodings;
 pub mod operands;
 pub(super) mod table;
 pub mod types;
+mod wf;
