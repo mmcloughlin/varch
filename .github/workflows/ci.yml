@@ -27,6 +27,9 @@ jobs:
           persist-credentials: false
       - name: Free Disk Space
         uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          large-packages: false
+          docker-images: false
       - name: Configure Work Directory
         run: echo "BIASM_WORK_DIR=${RUNNER_TEMP}/biasm" >> "${GITHUB_ENV}"
       - name: Install Rust
