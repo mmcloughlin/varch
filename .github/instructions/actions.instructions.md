@@ -1,5 +1,5 @@
 ---
-applyTo: '.github/workflows/*.{yml,yaml}'
+applyTo: .github/workflows/*.{yml,yaml}
 ---
 
 # GitHub Actions Workflows

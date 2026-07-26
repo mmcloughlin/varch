@@ -9,11 +9,11 @@ VERUS_VERSION = { value = "{{ tools.verus.version }}", tools = true }
 actionlint = "1.7.12"
 opam = "2.5.2"
 python = "3.13.13"
-rumdl = "0.2.35"
+rumdl = "0.2.43"
 shellcheck = "0.11.0"
 shfmt = "3.13.1"
 "cargo:pest_fmt" = "0.2.5"
-"github:dyoshikawa/rulesync" = "8.30.1"
+"github:dyoshikawa/rulesync" = "15.0.1"
 "github:EmbarkStudios/cargo-deny" = "0.20.2"
 "github:llvm/llvm-project" = { version = "22.1.8", version_prefix = "llvmorg-" }
 "github:verus-lang/verusfmt" = "0.7.2"
