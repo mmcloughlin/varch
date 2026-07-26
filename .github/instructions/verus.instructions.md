@@ -1,5 +1,5 @@
 ---
-applyTo: 'asm/**/*.rs,bidir/**/*.rs'
+applyTo: asm/**/*.rs,bidir/**/*.rs
 ---
 
 # Verus
