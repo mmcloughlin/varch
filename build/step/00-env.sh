@@ -19,3 +19,4 @@ rumdl --version
 rulesync --version
 actionlint --version
 python3 --version
+opam --version

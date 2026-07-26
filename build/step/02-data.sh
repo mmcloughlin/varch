@@ -5,45 +5,23 @@
 set -euo pipefail
 
 source build/lib/config.sh
+source build/lib/lib.sh
 
-# Workspace setup.
+# Clean workspace.
 rm -rf "${BIASM_DATA_DIR}"
-mkdir -p "${BIASM_DATA_DIR}"
-mkdir -p "${BIASM_CACHE_DIR}"
 
-# Verify that a file matches an expected SHA256 hash.
-function check_sha256() {
-    local path="${1}"
-    local sha256="${2}"
-    echo "${sha256}  ${path}" | sha256sum --check --quiet
-}
-
-# Download a data archive, using a hash-addressed cache.
+# Download a data archive from the Arm CDN and stage its contents.
 function download_data() {
     local name="${1}"
     local dir="${2}"
     local base="${3}"
     local sha256="${4}"
 
-    local archive="${base}.tar.gz"
-    local url="https://developer.arm.com/-/cdn-downloads/permalink/${dir}/${archive}"
-    local cached="${BIASM_CACHE_DIR}/${sha256}.tar.gz"
+    local url="https://developer.arm.com/-/cdn-downloads/permalink/${dir}/${base}.tar.gz"
 
-    if [[ -f "${cached}" ]]; then
-        echo "using cached archive: ${cached}"
-        check_sha256 "${cached}" "${sha256}"
-    else
-        echo "downloading: ${url}"
-        local tmp="${cached}.download"
-        wget --quiet --output-document "${tmp}" "${url}"
-        check_sha256 "${tmp}" "${sha256}"
-        mv "${tmp}" "${cached}"
-    fi
-
-    local path="${BIASM_DATA_DIR}/${name}"
-    rm -rf "${path}"
-    mkdir -p "${path}"
-    tar -xzf "${cached}" -C "${path}"
+    local archive
+    archive="$(fetch_archive "${url}" "${sha256}" "${BIASM_CACHE_DIR}")"
+    extract_archive "${archive}" "${BIASM_DATA_DIR}/${name}"
 }
 
 # ISA XML specification.

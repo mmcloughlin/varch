@@ -40,5 +40,10 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           env-vars: VERUS_VERSION
+      - name: Tools Cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.BIASM_WORK_DIR }}/tools
+          key: tools-${{ runner.os }}-${{ hashFiles('build/lib/config.sh', 'build/step/03-herdtools.sh') }}
       - name: Build
         run: ./build/build.sh

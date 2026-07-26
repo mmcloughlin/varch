@@ -39,6 +39,8 @@ Shell-driven build pipeline.
   The build stages downloaded data archives and its download cache
   under it. Defaults to `${XDG_CACHE_HOME:-${HOME}/.cache}/biasm` when
   unset.
+- **Tools built from source live under `${BIASM_WORK_DIR}/tools`.**
+  One directory per pinned tool, holding its source and install trees.
 - **The build mutates the tree, then asserts it stays clean.**
   Code generation (`2X`) regenerates committed files and formats
   source in place. `30-check-clean.sh` then fails on any uncommitted
