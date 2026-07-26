@@ -7,26 +7,36 @@ set -euo pipefail
 source build/lib/config.sh
 source build/lib/lib.sh
 
-# The files the reference type-checks together, with the digests its
-# pinned recipe produces from our pinned data. A mismatch means one of
-# those moved; the step prints the new entries to paste over these.
+# The files the reference type-checks together, with digests of their
+# sorted lines rather than of their bytes. The bundler hands its work to
+# a thread pool and writes results as they finish, so the order of the
+# generated functions is stable on one machine but not across machines.
+# Sorting compares what was generated without its order. A mismatch means
+# the recipe's rules or the architecture data moved; the step prints the
+# new entries to paste over these.
 bundle=(
-    "features.asl 2064f7139c7f3892880d833bda25a81d3378bf9d116d3fe9128c33fc4812c343"
-    "all_system_registers.asl 52f1fa96c399bd47f99af8b86e2bf907ca70db94839a2ea3b186cec55188a169"
-    "all_instructions.asl a2926a511c9cecbdba8a1ff0acc5004fc08d4328b5e125c2d78dbf9aa35b6cf9"
-    "shared_pseudocode.asl 92510e4f1c42987bcea8768b10fd6497e500b1d61da90a18c0444f81a23999bc"
-    "type-checking-implementations.asl afc236eba5268173cdca8a503d205c2069da839b78b124dca737bcd91605ca0d"
+    "features.asl a2e00863f4467e5a32cf3c8c17d313859b609f879bfdcdcb8c83964111d53b20"
+    "all_system_registers.asl e35687d55d8a770ab38fe36e59974c3dd6071b30d9c54753d52ebba9577cc4d9"
+    "all_instructions.asl c9779ee7cbefd70e325e2fc4b2824a260eb971919bd1bbb3cf05b62ec34f2b02"
+    "shared_pseudocode.asl 6b77aa6ff5e22b1f667d76573402db44158b4888c7d7b81991f37741d1c4642c"
+    "type-checking-implementations.asl 1eaf75140130bfb623cb1a5c6f33532c11d356b1463297b40630109b08c516ad"
     "pmu_event_types.asl 584e507c5ed323663f87c39508383440c57851d57443788a6a3351fa1ac36625"
-    "trbmpam_el1.asl 10ccad1e67974181806bc2cb776bd851a1eee316420616a1f04d2dbf498ab9bd"
+    "trbmpam_el1.asl 0d41445bd7e9e47593bf9807fd727e4aa8bb3dc1b5306bcd4220ff2f05991533"
 )
+
+# Digest of a bundle file with its lines in sorted order.
+function canonical_sha256() {
+    LC_ALL=C sort "${1}" | sha256sum | cut -d ' ' -f 1
+}
 
 # Names of bundle files that are missing or do not match their digest.
 function bundle_mismatches() {
-    local entry name sha256
+    local entry name sha256 path
 
     for entry in "${bundle[@]}"; do
         read -r name sha256 <<<"${entry}"
-        if ! check_sha256 "${BIASM_ASL_DIR}/${name}" "${sha256}" >/dev/null 2>&1; then
+        path="${BIASM_ASL_DIR}/${name}"
+        if [[ ! -f "${path}" || "$(canonical_sha256 "${path}")" != "${sha256}" ]]; then
             echo "${name}"
         fi
     done
@@ -81,9 +91,10 @@ for name in "${staged[@]}"; do
 done
 
 # Build the bundle and type-check it with the pinned aslref. One bundler
-# worker, because with more it writes declarations in completion order;
-# LC_ALL, because the rule generating pmu_event_types.asl ends in sort;
-# and --old-file to say that staged inputs are never to be remade.
+# worker, which is marginally faster and keeps successive runs here from
+# churning the output order; LC_ALL, because the rule generating
+# pmu_event_types.asl ends in sort; and --old-file to say that staged
+# inputs are never to be remade.
 old_files=()
 for name in "${staged[@]}"; do
     old_files+=("--old-file=${name}")
@@ -114,7 +125,7 @@ if [[ -n "${mismatched}" ]]; then
     fi
 
     while read -r name; do
-        echo "    \"${name} $(sha256sum <"${BIASM_ASL_DIR}/${name}" | cut -d ' ' -f 1)\"" >&2
+        echo "    \"${name} $(canonical_sha256 "${BIASM_ASL_DIR}/${name}")\"" >&2
     done <<<"${mismatched}"
 
     if in_ci; then
