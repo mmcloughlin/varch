@@ -44,6 +44,6 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ env.BIASM_WORK_DIR }}/tools
-          key: tools-${{ runner.os }}-${{ hashFiles('build/lib/config.sh', 'build/step/03-herdtools.sh') }}
+          key: tools-${{ runner.os }}-${{ hashFiles('build/lib/config.sh', 'build/step/03-herdtools.sh', 'asl/aslexport/aslexport.opam') }}
       - name: Build
         run: ./build/build.sh
