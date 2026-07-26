@@ -39,13 +39,17 @@ end
 
 module ErrorPrinter = Error.ErrorPrinter (ErrorConfig)
 
-(* Run [f], reporting an ASL error the way the reference does. *)
+(* Run [f], reporting an ASL error the way the reference does. Under
+   OCAMLRUNPARAM=b the error is left to escape, so a backtrace reaches the
+   terminal instead of a tidy message. *)
 let or_exit f =
-  match Error.intercept f () with
-  | Ok result -> result
-  | Error error ->
-      ErrorPrinter.eprintln error;
-      exit 1
+  if Printexc.backtrace_status () then f ()
+  else
+    match Error.intercept f () with
+    | Ok result -> result
+    | Error error ->
+        ErrorPrinter.eprintln error;
+        exit 1
 
 (* Pipeline, following the reference's own [Runner.run_with]. Re-check it
    against that function when the herdtools7 pin moves. *)
@@ -100,8 +104,8 @@ let () =
   in
   Arg.parse spec (fun file -> files := file :: !files) usage;
   let files = List.rev !files in
-  if String.equal !output "" || files = [] then begin
-    prerr_endline usage;
+  if String.equal !output "" || List.is_empty files then begin
+    Arg.usage spec usage;
     exit 1
   end;
   List.iter
@@ -114,6 +118,6 @@ let () =
   let ast, env =
     or_exit @@ fun () -> Annotate.type_check_ast (elaborate (parse_files files))
   in
-  let channel = open_out !output in
+  let channel = open_out_bin !output in
   To_json.write channel env ast;
   close_out channel

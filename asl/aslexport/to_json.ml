@@ -27,15 +27,15 @@ let pair f g (a, b) : Yojson.Safe.t = `List [ f a; g b ]
 
 (* Leaves. *)
 
-(* The reference renders bitvectors and masks the way ASL writes them,
-   inside quotes and with the spacing the source used. The payload
-   carries the bits themselves. *)
+(* The reference wraps bitvectors and masks in the apostrophes ASL writes
+   them with. Filter the payload down to the bits rather than stripping the
+   delimiters, so a change in what the reference emits cannot leak through. *)
 let keep valid text = String.to_seq text |> Seq.filter valid |> String.of_seq
 let bits text = keep (fun c -> c = '0' || c = '1') text
 let mask_bits text = keep (fun c -> c = '0' || c = '1' || c = 'x') text
 
-let literal (literal : AST.literal) : Yojson.Safe.t =
-  match literal with
+let literal (lit : AST.literal) : Yojson.Safe.t =
+  match lit with
   | L_Int value -> variant "int" (`String (Z.to_string value))
   | L_Bool value -> variant "bool" (`Bool value)
   | L_Real value -> variant "real" (`String (Q.to_string value))
@@ -122,7 +122,7 @@ let rec ty (t : AST.ty) : Yojson.Safe.t =
   | T_Collection fields -> variant "collection" (list field fields)
   | T_Named name -> variant "named" (`String name)
 
-and field (name, t) : Yojson.Safe.t = `List [ `String name; ty t ]
+and field ((name, t) : AST.field) : Yojson.Safe.t = `List [ `String name; ty t ]
 
 and constraint_kind (kind : AST.constraint_kind) : Yojson.Safe.t =
   match kind with
@@ -210,8 +210,7 @@ and slice (s : AST.slice) : Yojson.Safe.t =
 
 (* Patterns. *)
 
-and pattern_matcher ((patterns, sign) : AST.pattern list * AST.pattern_kind) :
-    Yojson.Safe.t =
+and pattern_matcher ((patterns, sign) : AST.pattern_matcher) : Yojson.Safe.t =
   record
     [
       ("patterns", list pattern patterns);
@@ -252,7 +251,7 @@ and lexpr_desc (le : AST.lexpr_desc) : Yojson.Safe.t =
         [ `String base; strings names; list int_pair ranges ]
   | LE_Destructuring parts -> variant "destructuring" (list lexpr parts)
 
-and int_pair (a, b) : Yojson.Safe.t = `List [ `Int a; `Int b ]
+and int_pair ((a, b) : int * int) : Yojson.Safe.t = `List [ `Int a; `Int b ]
 
 (* Statements. *)
 
@@ -303,7 +302,7 @@ and stmt (s : AST.stmt) : Yojson.Safe.t =
   | S_Unreachable -> unit_variant "unreachable"
   | S_Pragma (name, args) -> variant_n "pragma" [ `String name; list expr args ]
 
-and catcher (name, caught, handler) : Yojson.Safe.t =
+and catcher ((name, caught, handler) : AST.catcher) : Yojson.Safe.t =
   `List [ option string name; ty caught; stmt handler ]
 
 and local_decl_keyword (k : AST.local_decl_keyword) : Yojson.Safe.t =
@@ -408,40 +407,30 @@ let environment
        expr_equiv = _;
      } :
       StaticEnv.global) : Yojson.Safe.t =
-  let entries map f =
-    ASTUtils.IMap.fold (fun k v acc -> (k, f v) :: acc) map []
+  let pairs to_json map : Yojson.Safe.t =
+    `List
+      (List.map
+         (fun (name, value) -> `List [ `String name; to_json value ])
+         (ASTUtils.IMap.bindings map))
   in
   record
     [
-      ( "constants",
-        `List
-          (List.rev_map
-             (fun (name, value) -> `List [ `String name; literal value ])
-             (entries constant_values (fun v -> v))) );
+      ("constants", pairs literal constant_values);
       ( "overloads",
-        `List
-          (List.rev_map
-             (fun (name, names) -> `List [ `String name; strings names ])
-             (entries overloaded_subprograms ASTUtils.ISet.elements)) );
+        pairs
+          (fun names -> strings (ASTUtils.ISet.elements names))
+          overloaded_subprograms );
     ]
 
 (* Writing. *)
 
-(* One JSON value per line: the environment, then each declaration, so both
-   sides stream rather than holding the architecture in memory. Compact
-   rather than pretty-printed, because the generated register accessors
-   chain tens of thousands of conditionals deep and indentation alone would
-   be quadratic in that depth. *)
+(* One JSON value per line: the environment, then each declaration, so the
+   reader can stream. The writer cannot, since type checking returns the whole
+   tree at once. Compact rather than pretty-printed, because the generated
+   register accessors chain tens of thousands of conditionals deep and
+   indentation alone would be quadratic in that depth. *)
 let write channel env ast =
   let buffer = Buffer.create (1 lsl 16) in
-  let emit json =
-    Buffer.clear buffer;
-    Yojson.Safe.to_buffer buffer json;
-    Buffer.add_char buffer '\n';
-    Buffer.output_buffer channel buffer
-  in
+  let emit json = Yojson.Safe.to_channel ~buf:buffer ~suf:"\n" channel json in
   emit (environment env);
-  (* The builder accumulates declarations in reverse; emit them the way they
-     were written, so an accessor's getter precedes its setter and a reader
-     can pair them without knowing the quirk. *)
-  List.iter (fun d -> emit (decl d)) (List.rev ast)
+  List.iter (fun d -> emit (decl d)) ast
