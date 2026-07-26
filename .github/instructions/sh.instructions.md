@@ -13,6 +13,18 @@ applyTo: '**/*.sh'
 - **One-sentence purpose comment at the top.**
   Describe what the script does, not how.
   Blank line above and below.
+- **Comments lead with a one-line summary.**
+  State what the code does in a single line, wrapped at 80 columns.
+  Where that needs justifying, add a blank `#` line and a short paragraph
+  for the why. Explain the reason, not the mechanics.
+
+    ```bash
+    # Expected ASL files and their digests.
+    #
+    # Note the digests are of the files with their lines sorted. The herdtools
+    # bundler writes some files in non-deterministic order.
+    ```
+
 - **Canonical executable header.**
 
     ```bash
