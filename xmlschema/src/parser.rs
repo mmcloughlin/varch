@@ -55,7 +55,7 @@ impl Parser {
             let node = match event {
                 Event::Text(t) => Node::Text(t.decode()?),
                 Event::CData(c) => Node::Text(c.decode()?),
-                Event::GeneralRef(r) => Node::Text(Cow::Borrowed(resolve_entity(&r)?)),
+                Event::GeneralRef(r) => Node::Text(resolve_reference(&r)?),
                 Event::Start(s) => Node::Structural(Structural::Start(s)),
                 Event::End(e) => Node::Structural(Structural::End(e)),
                 Event::Eof => Node::Structural(Structural::Eof),
@@ -174,10 +174,15 @@ impl Parser {
     }
 }
 
-/// Resolve a general entity reference to its replacement text.
-fn resolve_entity(reference: &BytesRef) -> Result<&'static str> {
+/// Resolve a character or entity reference to its replacement text.
+fn resolve_reference(reference: &BytesRef) -> Result<Cow<'static, str>> {
+    if let Some(c) = reference.resolve_char_ref()? {
+        return Ok(Cow::Owned(c.to_string()));
+    }
     let name = std::str::from_utf8(reference)?;
-    resolve_xml_entity(name).ok_or_else(|| format_err!("unrecognized entity: &{name};"))
+    let text =
+        resolve_xml_entity(name).ok_or_else(|| format_err!("unrecognized entity: &{name};"))?;
+    Ok(Cow::Borrowed(text))
 }
 
 /// A classified parse event: character data, or a structural event.
@@ -322,6 +327,26 @@ mod test {
         let t = profile.tags.get(&"t".to_string()).unwrap();
         assert_eq!(t.text.count, 1);
         assert!(!t.text.is_whitespace());
+    }
+
+    #[test]
+    fn test_char_ref() {
+        // Character references are numeric, so they resolve through a different
+        // path than the named entities the XML specification predefines.
+        for xml in ["<t>&#174;</t>", "<t>&#xAE;</t>"] {
+            let profile = parse_str(xml);
+            let t = profile.tags.get(&"t".to_string()).unwrap();
+            assert_eq!(t.text.count, 1);
+            assert!(!t.text.is_whitespace());
+        }
+    }
+
+    #[test]
+    fn test_unrecognized_entity() {
+        // An entity the parser cannot resolve is an error, not silent loss.
+        let mut parser = Parser::new();
+        let err = parser.parse_str("<t>&nosuch;</t>").unwrap_err();
+        assert!(err.to_string().contains("nosuch"));
     }
 
     fn parse_str(s: &str) -> Profile {
