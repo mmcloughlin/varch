@@ -8,7 +8,7 @@ paths:
 
 - **Prefer well-established ecosystem crates.**
   `anyhow`, `thiserror`, `serde`, `clap`, `tokio`, `regex`,
-  `itertools`, `rayon`, `indexmap`, `tempfile` and similar
+  `itertools`, `rayon`, `indexmap`, `strum`, `tempfile` and similar
   workhorses are the default kit. Reaching past them for
   something these crates already do well is a code smell.
 - **Discuss new dependencies before adding.**
@@ -18,8 +18,11 @@ paths:
 - **Shared dependencies declared in the root `Cargo.toml`.**
   When two or more crates depend on a crate, declare it once in
   `[workspace.dependencies]` and reference with
-  `{ workspace = true }`. Single-consumer crates stay in their
-  own manifest.
+  `{ workspace = true }`. One consumer is enough for a
+  well-established workhorse that other crates can reasonably be
+  expected to reach for; declaring it centrally settles the version
+  before that happens. A niche or single-purpose crate stays in its
+  own manifest until a second consumer arrives.
 - **Cargo features are additive.**
   Enabling a feature only adds capability, never removes it.
   No `no-std` flags; have a `std` feature that defaults on.
