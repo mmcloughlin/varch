@@ -11,6 +11,7 @@ members = [
     "mra",
     "mrsschema",
     "specgen",
+    "sysreg",
     "xmlschema",
 ]
 
@@ -48,6 +49,7 @@ isaspec = { path = "isaspec" }
 mra = { path = "mra" }
 mrsschema = { path = "mrsschema" }
 specgen = { path = "specgen" }
+sysreg = { path = "sysreg" }
 xmlschema = { path = "xmlschema" }
 
 [workspace.lints.rust]
