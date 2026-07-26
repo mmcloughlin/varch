@@ -47,8 +47,13 @@ function bundle_mismatches() {
     done
 }
 
-# Skip if all files match their expected digests.
-if [[ -z "$(bundle_mismatches)" ]]; then
+# Stamp file recording what input versions produced the bundle.
+stamp="${BIASM_ASL_DIR}/.generated"
+stamp_content="herdtools7=${BIASM_HERDTOOLS7_SHA} release=${BIASM_SPEC_RELEASE}"
+
+# Skip if the bundle came from the current pins and matches its digests.
+if [[ -f "${stamp}" && "$(cat "${stamp}")" == "${stamp_content}" ]] &&
+    [[ -z "$(bundle_mismatches)" ]]; then
     log_info "asl bundle up to date"
     exit 0
 fi
@@ -59,7 +64,7 @@ pseudocode_dir="${BIASM_HERDTOOLS7_SRC}/herd/libdir/asl-pseudocode"
 #
 # The bundler hardcodes its release, and downloads that release itself when the
 # data is absent.
-if ! grep -q "^ARCHITECTURE_RELEASE = ${BIASM_SPEC_RELEASE}\$" "${pseudocode_dir}/Makefile"; then
+if ! grep -Fxq "ARCHITECTURE_RELEASE = ${BIASM_SPEC_RELEASE}" "${pseudocode_dir}/Makefile"; then
     log_error "bundler does not target ${BIASM_SPEC_RELEASE}: ${pseudocode_dir}/Makefile"
     exit 1
 fi
@@ -137,3 +142,6 @@ if [[ -n "${mismatched}" ]]; then
         exit 1
     fi
 fi
+
+# Record what produced the bundle, now that it is built and checked.
+echo "${stamp_content}" >"${stamp}"
