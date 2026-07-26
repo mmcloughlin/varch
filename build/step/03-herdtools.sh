@@ -43,7 +43,7 @@ opam list --switch "${BIASM_OCAML_VERSION}" --installed --short --columns=packag
 # would build thirty binaries we never run.
 opam exec --switch "${BIASM_OCAML_VERSION}" -- \
     make -C "${BIASM_HERDTOOLS7_SRC}" PREFIX="${BIASM_HERDTOOLS7_PREFIX}" \
-        build-aslref install-aslref
+    build-aslref install-aslref
 
 # Verify installation and mark completion.
 "${BIASM_ASLREF_PATH}" --version
