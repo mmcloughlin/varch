@@ -7,9 +7,11 @@ set -euo pipefail
 source build/lib/config.sh
 source build/lib/lib.sh
 
-# The files the reference type-checks together, and a digest of each
-# with its lines sorted. The bundler writes results as its workers
-# finish, so the order varies between machines but the content does not.
+# Expected ASL files and their digests.
+#
+# Note the digests are of the files with their lines sorted. Unfortunately, the
+# herdtools bundler writes some files in non-deterministic order, so the digests
+# help ensure correctness despite this variability.
 bundle=(
     "features.asl a2e00863f4467e5a32cf3c8c17d313859b609f879bfdcdcb8c83964111d53b20"
     "all_system_registers.asl e35687d55d8a770ab38fe36e59974c3dd6071b30d9c54753d52ebba9577cc4d9"
@@ -45,38 +47,35 @@ function bundle_mismatches() {
     done
 }
 
-# Nothing to do when what is on disk already matches. Bytes the
-# reference has type-checked need no checking again.
+# Skip if all files match their expected digests.
 if [[ -z "$(bundle_mismatches)" ]]; then
     log_info "asl bundle up to date"
     exit 0
 fi
 
-recipe="${BIASM_HERDTOOLS7_SRC}/herd/libdir/asl-pseudocode"
+pseudocode_dir="${BIASM_HERDTOOLS7_SRC}/herd/libdir/asl-pseudocode"
 
-# The recipe hardcodes the release it bundles, and fetches that release
-# itself when the data is absent. Refuse to run it against another one.
-if ! grep -q "^ARCHITECTURE_RELEASE = ${BIASM_SPEC_RELEASE}\$" "${recipe}/Makefile"; then
-    log_error "recipe does not bundle ${BIASM_SPEC_RELEASE}: ${recipe}/Makefile"
+# Refuse to bundle a release other than the one we pin.
+#
+# The bundler hardcodes its release, and downloads that release itself when the
+# data is absent.
+if ! grep -q "^ARCHITECTURE_RELEASE = ${BIASM_SPEC_RELEASE}\$" "${pseudocode_dir}/Makefile"; then
+    log_error "bundler does not target ${BIASM_SPEC_RELEASE}: ${pseudocode_dir}/Makefile"
     exit 1
 fi
 
-# Work in a throwaway copy of the recipe, beside the rest of the build
-# rather than in the system temporary directory, which may be too small
-# for the 90 MB it takes.
-mkdir -p "${BIASM_WORK_DIR}"
-build_dir="$(mktemp -d --tmpdir="${BIASM_WORK_DIR}" aslbundle.XXXXXX)"
+# Temporary build directory.
+mkdir -p "${BIASM_TMP_DIR}"
+build_dir="$(mktemp -d --tmpdir="${BIASM_TMP_DIR}" aslbundle.XXXXXX)"
 trap 'rm -rf "${build_dir}"' EXIT
-cp -a "${recipe}/." "${build_dir}/"
+cp -a "${pseudocode_dir}/." "${build_dir}/"
 
-# Stage the pinned inputs under the names the recipe expects. Staging
-# the extracted directories but not the archives is deliberate: with an
-# archive present make unpacks it over the top, because extraction
-# preserves archive mtimes and the directory therefore looks older.
+# Stage the pinned data under the names the bundler expects.
 #
-# Features.json is ours, from the open-source AARCHMRS archive rather
-# than the proprietary features package the recipe would fetch. The two
-# files differ but generate an identical feature enumeration.
+# This both ensures we use the same version of the MRA, and prevents duplicate
+# data downloads. Stage only the extracted directories, never the archives:
+# with an archive present make unpacks it over the staged directory, because
+# extraction preserves archive mtimes and so the directory looks older.
 staged=(
     "${BIASM_ISA_SPEC_NAME}"
     "${BIASM_SYSREG_SPEC_NAME}"
@@ -86,8 +85,7 @@ ln -sfn "${BIASM_ISA_DATA_PATH}" "${build_dir}/${BIASM_ISA_SPEC_NAME}"
 ln -sfn "${BIASM_SYSREG_DATA_PATH}" "${build_dir}/${BIASM_SYSREG_SPEC_NAME}"
 ln -sfn "${BIASM_AARCHMRS_DATA_PATH}/Features.json" "${build_dir}/Features.json"
 
-# A missing staged input does not stop make, which meets it later as an
-# obscure failure inside a recipe. Say so here instead.
+# Verify that all staged inputs are present.
 for name in "${staged[@]}"; do
     if [[ ! -e "${build_dir}/${name}" ]]; then
         log_error "staged bundling input missing: ${name}"
@@ -95,10 +93,11 @@ for name in "${staged[@]}"; do
     fi
 done
 
-# Build the bundle and type-check it with the pinned aslref. One bundler
-# worker is marginally faster; LC_ALL because the rule generating
-# pmu_event_types.asl ends in sort; --old-file because staged inputs are
-# never to be remade.
+# Build the bundle and type-check it with aslref.
+#
+# One bundler worker is marginally faster; LC_ALL because the rule generating
+# pmu_event_types.asl ends in sort; --old-file because staged inputs are never
+# to be remade.
 old_files=()
 for name in "${staged[@]}"; do
     old_files+=("--old-file=${name}")
@@ -109,7 +108,7 @@ LC_ALL=C make -C "${build_dir}" type-check \
     BUNDLER_JOBS="--jobs 1" \
     "${old_files[@]}"
 
-# Copy out exactly the files the recipe type-checks together.
+# Copy out exactly the files aslref type-checks together.
 rm -rf "${BIASM_ASL_DIR}"
 mkdir -p "${BIASM_ASL_DIR}"
 for entry in "${bundle[@]}"; do
@@ -117,9 +116,10 @@ for entry in "${bundle[@]}"; do
     cp "${build_dir}/${name}" "${BIASM_ASL_DIR}/"
 done
 
-# Check what we produced against the pins. An error under continuous
-# integration and a warning locally, so that a deliberate bump of the
-# data or herdtools7 pin does not block the local loop.
+# Check what we produced against the expected digests.
+#
+# An error under continuous integration and a warning locally, so that a
+# deliberate bump of the data or herdtools7 pin does not block the local loop.
 mismatched="$(bundle_mismatches)"
 if [[ -n "${mismatched}" ]]; then
     if in_ci; then
