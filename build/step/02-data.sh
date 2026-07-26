@@ -31,3 +31,7 @@ download_data "${BIASM_ISA_DATA_NAME}" "Exploration-Tools-A64-ISA/ISA_A64" "${BI
 # AARCHMRS JSON specification.
 download_data "${BIASM_AARCHMRS_DATA_NAME}" "Exploration-Tools-OS-Machine-Readable-Data/AARCHMRS_BSD" "${BIASM_AARCHMRS_SPEC_NAME}" "${BIASM_AARCHMRS_SPEC_SHA256}"
 [[ -d "${BIASM_AARCHMRS_DATA_PATH}" ]]
+
+# System register XML specification.
+download_data "${BIASM_SYSREG_DATA_NAME}" "Exploration-Tools-Arm-Architecture-System-Registers/SysReg" "${BIASM_SYSREG_SPEC_NAME}" "${BIASM_SYSREG_SPEC_SHA256}"
+[[ -d "${BIASM_SYSREG_DATA_PATH}" ]]

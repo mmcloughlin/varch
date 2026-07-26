@@ -6,8 +6,14 @@ BIASM_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Working directory, defaulting to an XDG cache location.
 BIASM_WORK_DIR="${BIASM_WORK_DIR:-${XDG_CACHE_HOME:-${HOME}/.cache}/biasm}"
 
-BIASM_DATA_DIR="${BIASM_WORK_DIR}/data"
+# Top-level structure of the working directory. Scratch holds trees
+# nothing reads once the step that built them has finished; the rest
+# are outputs a later step consumes.
 BIASM_CACHE_DIR="${BIASM_WORK_DIR}/cache"
+BIASM_DATA_DIR="${BIASM_WORK_DIR}/data"
+BIASM_TOOLS_DIR="${BIASM_WORK_DIR}/tools"
+BIASM_ASL_DIR="${BIASM_WORK_DIR}/asl"
+BIASM_SCRATCH_DIR="${BIASM_WORK_DIR}/scratch"
 
 # Data configuration for AArch64 architecture.
 BIASM_SPEC_RELEASE="2026-06"
@@ -22,8 +28,12 @@ BIASM_AARCHMRS_SPEC_NAME="AARCHMRS_OPENSOURCE_A_profile_FAT-${BIASM_SPEC_RELEASE
 BIASM_AARCHMRS_SPEC_SHA256="fe458c521745cc2d07244c416106add69ae8faa12fa3da8aad34fa76ab29399a"
 BIASM_AARCHMRS_DATA_PATH="${BIASM_DATA_DIR}/${BIASM_AARCHMRS_DATA_NAME}"
 
+BIASM_SYSREG_DATA_NAME="sysreg"
+BIASM_SYSREG_SPEC_NAME="SysReg_xml_A_profile_FAT-${BIASM_SPEC_RELEASE}"
+BIASM_SYSREG_SPEC_SHA256="a2c13d741e608272db0cba36d651ac0401a3905ff70c2166f7b337c2274bf0e9"
+BIASM_SYSREG_DATA_PATH="${BIASM_DATA_DIR}/${BIASM_SYSREG_DATA_NAME}/${BIASM_SYSREG_SPEC_NAME}"
+
 # Tools dependencies.
-BIASM_TOOLS_DIR="${BIASM_WORK_DIR}/tools"
 BIASM_OPAM_ROOT="${BIASM_TOOLS_DIR}/opam"
 BIASM_OCAML_VERSION="5.3.0"
 

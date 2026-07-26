@@ -36,9 +36,10 @@ Shell-driven build pipeline.
   `BIASM_WORK_DIR` and any future build config is read from env.
   No hardcoded workspace paths.
 - **`BIASM_WORK_DIR` locates the working directory.**
-  The build stages downloaded data archives and its download cache
-  under it. Defaults to `${XDG_CACHE_HOME:-${HOME}/.cache}/biasm` when
-  unset.
+  Its top-level subdirectories are declared together in `lib/config.sh`.
+  `scratch/` holds trees nothing reads once the step that built them
+  has finished; everything else is an output a later step consumes.
+  Defaults to `${XDG_CACHE_HOME:-${HOME}/.cache}/biasm` when unset.
 - **Tools built from source live under `${BIASM_WORK_DIR}/tools`.**
   One directory per pinned tool, holding its source and install trees.
 - **The build mutates the tree, then asserts it stays clean.**
