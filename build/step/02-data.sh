@@ -7,8 +7,7 @@ set -euo pipefail
 source build/lib/config.sh
 source build/lib/lib.sh
 
-# Workspace setup. Clearing the whole directory drops the stagings of
-# archives no longer listed below.
+# Clean workspace.
 rm -rf "${BIASM_DATA_DIR}"
 
 # Download a data archive from the Arm CDN and stage its contents.
