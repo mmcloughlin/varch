@@ -7,13 +7,9 @@ set -euo pipefail
 source build/lib/config.sh
 source build/lib/lib.sh
 
-# The files the reference type-checks together, with digests of their
-# sorted lines rather than of their bytes. The bundler hands its work to
-# a thread pool and writes results as they finish, so the order of the
-# generated functions is stable on one machine but not across machines.
-# Sorting compares what was generated without its order. A mismatch means
-# the recipe's rules or the architecture data moved; the step prints the
-# new entries to paste over these.
+# The files the reference type-checks together, and a digest of each
+# with its lines sorted. The bundler writes results as its workers
+# finish, so the order varies between machines but the content does not.
 bundle=(
     "features.asl a2e00863f4467e5a32cf3c8c17d313859b609f879bfdcdcb8c83964111d53b20"
     "all_system_registers.asl e35687d55d8a770ab38fe36e59974c3dd6071b30d9c54753d52ebba9577cc4d9"
@@ -31,47 +27,56 @@ function canonical_sha256() {
 
 # Names of bundle files that are missing or do not match their digest.
 function bundle_mismatches() {
-    local entry name sha256 path
+    local entry name sha256 path actual
 
     for entry in "${bundle[@]}"; do
         read -r name sha256 <<<"${entry}"
+
         path="${BIASM_ASL_DIR}/${name}"
-        if [[ ! -f "${path}" || "$(canonical_sha256 "${path}")" != "${sha256}" ]]; then
+        if [[ ! -f "${path}" ]]; then
+            echo "${name}"
+            continue
+        fi
+
+        actual="$(canonical_sha256 "${path}")"
+        if [[ "${actual}" != "${sha256}" ]]; then
             echo "${name}"
         fi
     done
 }
 
-# Nothing to do when what is on disk already matches. Bytes identical to
-# a bundle the reference has type-checked do not need checking again.
+# Nothing to do when what is on disk already matches. Bytes the
+# reference has type-checked need no checking again.
 if [[ -z "$(bundle_mismatches)" ]]; then
     log_info "asl bundle up to date"
     exit 0
 fi
 
 recipe="${BIASM_HERDTOOLS7_SRC}/herd/libdir/asl-pseudocode"
-build_dir="${BIASM_SCRATCH_DIR}/aslbundle"
 
-# The recipe hardcodes the release it bundles. Fail loudly if that and
-# our data pin diverge, rather than let it fetch something unpinned.
-grep -q "^ARCHITECTURE_RELEASE = ${BIASM_SPEC_RELEASE}\$" "${recipe}/Makefile"
+# The recipe hardcodes the release it bundles, and fetches that release
+# itself when the data is absent. Refuse to run it against another one.
+if ! grep -q "^ARCHITECTURE_RELEASE = ${BIASM_SPEC_RELEASE}\$" "${recipe}/Makefile"; then
+    log_error "recipe does not bundle ${BIASM_SPEC_RELEASE}: ${recipe}/Makefile"
+    exit 1
+fi
 
-# Work in a throwaway copy. It has to be fresh every time: --old-file
-# below also suppresses rebuilding on account of a changed input, so a
-# kept tree could go on serving output from an older data pin.
-rm -rf "${build_dir}"
-mkdir -p "${build_dir}"
+# Work in a throwaway copy of the recipe, beside the rest of the build
+# rather than in the system temporary directory, which may be too small
+# for the 90 MB it takes.
+mkdir -p "${BIASM_WORK_DIR}"
+build_dir="$(mktemp -d --tmpdir="${BIASM_WORK_DIR}" aslbundle.XXXXXX)"
+trap 'rm -rf "${build_dir}"' EXIT
 cp -a "${recipe}/." "${build_dir}/"
 
-# Stage the pinned inputs under the names the recipe expects. Only the
-# extracted directories are staged. Leaving the archives absent is what
-# keeps make from unpacking them over the top, since it will not build
-# an absent intermediate whose target is already there.
+# Stage the pinned inputs under the names the recipe expects. Staging
+# the extracted directories but not the archives is deliberate: with an
+# archive present make unpacks it over the top, because extraction
+# preserves archive mtimes and the directory therefore looks older.
 #
-# Features.json is ours, from the open-source AARCHMRS archive, rather
-# than from the proprietary features package the recipe would fetch. The
-# two files differ, but the feature enumeration generated from either is
-# byte-identical.
+# Features.json is ours, from the open-source AARCHMRS archive rather
+# than the proprietary features package the recipe would fetch. The two
+# files differ but generate an identical feature enumeration.
 staged=(
     "${BIASM_ISA_SPEC_NAME}"
     "${BIASM_SYSREG_SPEC_NAME}"
@@ -81,8 +86,8 @@ ln -sfn "${BIASM_ISA_DATA_PATH}" "${build_dir}/${BIASM_ISA_SPEC_NAME}"
 ln -sfn "${BIASM_SYSREG_DATA_PATH}" "${build_dir}/${BIASM_SYSREG_SPEC_NAME}"
 ln -sfn "${BIASM_AARCHMRS_DATA_PATH}/Features.json" "${build_dir}/Features.json"
 
-# A staged input that is missing does not stop make, which discovers it
-# later as an obscure failure inside a recipe. Say so here instead.
+# A missing staged input does not stop make, which meets it later as an
+# obscure failure inside a recipe. Say so here instead.
 for name in "${staged[@]}"; do
     if [[ ! -e "${build_dir}/${name}" ]]; then
         log_error "staged bundling input missing: ${name}"
@@ -91,10 +96,9 @@ for name in "${staged[@]}"; do
 done
 
 # Build the bundle and type-check it with the pinned aslref. One bundler
-# worker, which is marginally faster and keeps successive runs here from
-# churning the output order; LC_ALL, because the rule generating
-# pmu_event_types.asl ends in sort; and --old-file to say that staged
-# inputs are never to be remade.
+# worker is marginally faster; LC_ALL because the rule generating
+# pmu_event_types.asl ends in sort; --old-file because staged inputs are
+# never to be remade.
 old_files=()
 for name in "${staged[@]}"; do
     old_files+=("--old-file=${name}")
@@ -125,7 +129,8 @@ if [[ -n "${mismatched}" ]]; then
     fi
 
     while read -r name; do
-        echo "    \"${name} $(canonical_sha256 "${BIASM_ASL_DIR}/${name}")\"" >&2
+        actual="$(canonical_sha256 "${BIASM_ASL_DIR}/${name}")"
+        echo "    \"${name} ${actual}\"" >&2
     done <<<"${mismatched}"
 
     if in_ci; then

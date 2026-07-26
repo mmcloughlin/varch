@@ -6,14 +6,11 @@ BIASM_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Working directory, defaulting to an XDG cache location.
 BIASM_WORK_DIR="${BIASM_WORK_DIR:-${XDG_CACHE_HOME:-${HOME}/.cache}/biasm}"
 
-# Top-level structure of the working directory. Scratch holds trees
-# nothing reads once the step that built them has finished; the rest
-# are outputs a later step consumes.
+# Top-level structure of the working directory.
 BIASM_CACHE_DIR="${BIASM_WORK_DIR}/cache"
 BIASM_DATA_DIR="${BIASM_WORK_DIR}/data"
 BIASM_TOOLS_DIR="${BIASM_WORK_DIR}/tools"
 BIASM_ASL_DIR="${BIASM_WORK_DIR}/asl"
-BIASM_SCRATCH_DIR="${BIASM_WORK_DIR}/scratch"
 
 # Data configuration for AArch64 architecture.
 BIASM_SPEC_RELEASE="2026-06"
