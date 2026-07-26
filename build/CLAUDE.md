@@ -17,7 +17,7 @@ Shell-driven build pipeline.
   Reference files via repo-root-relative paths.
   Don't compute a script directory.
 - **Each step does one thing.**
-  The filename describes the operation: `20-mra-schema.sh`, `25-fmt.sh`.
+  The filename describes the operation: `20-mra-schema.sh`, `26-fmt.sh`.
   New operations get new files, not extra logic in existing steps.
 - **Step numbering encodes order.**
   `build.sh` runs `build/step/*.sh` in lexical order.
