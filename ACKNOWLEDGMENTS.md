@@ -1,5 +1,11 @@
 # Acknowledgments
 
+## ASL Reference Implementation
+
+This project uses Arm's ASL reference implementation, developed in
+[herdtools7](https://github.com/herd/herdtools7) and distributed under
+BSD-3-Clause.
+
 ## AArch64 logical immediate algorithm
 
 The AArch64 logical (bitmask) immediate encode and decode algorithm
