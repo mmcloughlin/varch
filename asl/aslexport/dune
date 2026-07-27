@@ -1,0 +1,4 @@
+(executable
+ (name aslexport)
+ ; asllib installs as the opam package aslref.
+ (libraries aslref yojson))

@@ -1,4 +1,7 @@
 target/
 
+# Dune build directory.
+_build/
+
 .claude/settings.local.json
 .mise.local.toml
