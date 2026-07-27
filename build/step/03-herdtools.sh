@@ -7,9 +7,15 @@ set -euo pipefail
 source build/lib/config.sh
 source build/lib/lib.sh
 
-# Early exit if already installed. Use a stamp file to track completion.
+# Stamp file recording what produced the install.
+#
+# The directory is keyed on the herdtools7 pin alone, so without the compiler
+# version here a switch bump would leave a prefix built by the old one.
 stamp="${BIASM_HERDTOOLS7_DIR}/.installed"
-if [[ -f "${stamp}" ]]; then
+stamp_content="ocaml=${BIASM_OCAML_VERSION} herdtools7=${BIASM_HERDTOOLS7_SHA}"
+
+# Early exit if the pinned tools are already installed.
+if [[ -f "${stamp}" && "$(cat "${stamp}")" == "${stamp_content}" ]]; then
     "${BIASM_ASLREF_PATH}" --version
     exit 0
 fi
@@ -39,12 +45,12 @@ opam install "${opam_file}" \
 # Log installed opam packages.
 opam list --switch "${BIASM_OCAML_VERSION}" --installed --short --columns=package,version
 
-# Upstream's own targets for aslref alone; installing the whole suite
-# would build thirty binaries we never run.
+# Install aslref into a clean prefix.
+rm -rf "${BIASM_HERDTOOLS7_PREFIX}"
 opam exec --switch "${BIASM_OCAML_VERSION}" -- \
     make -C "${BIASM_HERDTOOLS7_SRC}" PREFIX="${BIASM_HERDTOOLS7_PREFIX}" \
     build-aslref install-aslref
 
-# Verify installation and mark completion.
+# Verify installation and record what produced it.
 "${BIASM_ASLREF_PATH}" --version
-touch "${stamp}"
+echo "${stamp_content}" >"${stamp}"
