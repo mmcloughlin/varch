@@ -1,0 +1,19 @@
+[package]
+name = "asl"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+indexmap = { workspace = true }
+num-bigint = "0.4"
+num-rational = "0.4"
+serde = { workspace = true }
+# serde with features and utilities for deserializing deeply nested structures.
+serde_json = { workspace = true, features = ["unbounded_depth"] }
+serde_stacker = "0.1"
