@@ -23,16 +23,8 @@ let list f items : Yojson.Safe.t = `List (List.map f items)
 let string s : Yojson.Safe.t = `String s
 let strings names : Yojson.Safe.t = list string names
 let option f = function None -> `Null | Some value -> (f value : Yojson.Safe.t)
-let pair f g (a, b) : Yojson.Safe.t = `List [ f a; g b ]
 
 (* Leaves. *)
-
-(* The reference wraps bitvectors and masks in the apostrophes ASL writes
-   them with. Filter the payload down to the bits rather than stripping the
-   delimiters, so a change in what the reference emits cannot leak through. *)
-let keep valid text = String.to_seq text |> Seq.filter valid |> String.of_seq
-let bits text = keep (fun c -> c = '0' || c = '1') text
-let mask_bits text = keep (fun c -> c = '0' || c = '1' || c = 'x') text
 
 let literal (lit : AST.literal) : Yojson.Safe.t =
   match lit with
@@ -40,7 +32,7 @@ let literal (lit : AST.literal) : Yojson.Safe.t =
   | L_Bool value -> variant "bool" (`Bool value)
   | L_Real value -> variant "real" (`String (Q.to_string value))
   | L_BitVector value ->
-      variant "bit_vector" (`String (bits (Bitvector.to_string value)))
+      variant "bit_vector" (`String (Bitvector.to_string value))
   | L_String value -> variant "string" (`String value)
   | L_Label value -> variant "label" (`String value)
 
@@ -122,7 +114,14 @@ let rec ty (t : AST.ty) : Yojson.Safe.t =
   | T_Collection fields -> variant "collection" (list field fields)
   | T_Named name -> variant "named" (`String name)
 
-and field ((name, t) : AST.field) : Yojson.Safe.t = `List [ `String name; ty t ]
+and field ((name, t) : AST.field) : Yojson.Safe.t =
+  record [ ("name", `String name); ("ty", ty t) ]
+
+and parameter ((name, t) : AST.identifier * AST.ty option) : Yojson.Safe.t =
+  record [ ("name", `String name); ("ty", option ty t) ]
+
+and field_init ((name, value) : AST.identifier * AST.expr) : Yojson.Safe.t =
+  record [ ("name", `String name); ("value", expr value) ]
 
 and constraint_kind (kind : AST.constraint_kind) : Yojson.Safe.t =
   match kind with
@@ -182,8 +181,7 @@ and expr_desc (e : AST.expr_desc) : Yojson.Safe.t =
   | E_GetCollectionFields (base, names) ->
       variant_n "get_collection_fields" [ `String base; strings names ]
   | E_GetItem (base, index) -> variant_n "get_item" [ expr base; `Int index ]
-  | E_Record (t, fields) ->
-      variant_n "record" [ ty t; list (pair string expr) fields ]
+  | E_Record (t, fields) -> variant_n "record" [ ty t; list field_init fields ]
   | E_Tuple items -> variant "tuple" (list expr items)
   | E_Array { length; value } ->
       variant "array" (record [ ("length", expr length); ("value", expr value) ])
@@ -225,8 +223,7 @@ and pattern (p : AST.pattern) : Yojson.Safe.t =
   | Pattern_Geq bound -> variant "geq" (expr bound)
   | Pattern_Leq bound -> variant "leq" (expr bound)
   | Pattern_Mask mask ->
-      variant "mask"
-        (`String (mask_bits (Bitvector.mask_to_canonical_string mask)))
+      variant "mask" (`String (Bitvector.mask_to_canonical_string mask))
   | Pattern_Range (lo, hi) -> variant_n "range" [ expr lo; expr hi ]
   | Pattern_Single value -> variant "single" (expr value)
 
@@ -244,14 +241,18 @@ and lexpr_desc (le : AST.lexpr_desc) : Yojson.Safe.t =
       variant_n "slice" [ lexpr base; list slice slices ]
   | LE_SetArray (base, index) -> variant_n "set_array" [ lexpr base; expr index ]
   | LE_SetField (base, name) -> variant_n "set_field" [ lexpr base; `String name ]
-  | LE_SetFields (base, names, ranges) ->
-      variant_n "set_fields" [ lexpr base; strings names; list int_pair ranges ]
-  | LE_SetCollectionFields (base, names, ranges) ->
+  | LE_SetFields (base, names, slices) ->
+      variant_n "set_fields"
+        [ lexpr base; strings names; list field_slice slices ]
+  | LE_SetCollectionFields (base, names, slices) ->
       variant_n "set_collection_fields"
-        [ `String base; strings names; list int_pair ranges ]
+        [ `String base; strings names; list field_slice slices ]
   | LE_Destructuring parts -> variant "destructuring" (list lexpr parts)
 
-and int_pair ((a, b) : int * int) : Yojson.Safe.t = `List [ `Int a; `Int b ]
+(* Where a field sits in the bitvector it is assigned into. Filled in by
+   type checking; empty before it. *)
+and field_slice ((offset, width) : int * int) : Yojson.Safe.t =
+  record [ ("offset", `Int offset); ("width", `Int width) ]
 
 (* Statements. *)
 
@@ -303,7 +304,12 @@ and stmt (s : AST.stmt) : Yojson.Safe.t =
   | S_Pragma (name, args) -> variant_n "pragma" [ `String name; list expr args ]
 
 and catcher ((name, caught, handler) : AST.catcher) : Yojson.Safe.t =
-  `List [ option string name; ty caught; stmt handler ]
+  record
+    [
+      ("name", option string name);
+      ("ty", ty caught);
+      ("handler", stmt handler);
+    ]
 
 and local_decl_keyword (k : AST.local_decl_keyword) : Yojson.Safe.t =
   unit_variant (match k with LDK_Var -> "var" | LDK_Let -> "let")
@@ -351,8 +357,8 @@ let func
   record
     [
       ("name", `String name);
-      ("parameters", list (pair string (option ty)) parameters);
-      ("args", list (pair string ty) args);
+      ("parameters", list parameter parameters);
+      ("args", list field args);
       ("body", subprogram_body body);
       ("return_type", option ty return_type);
       ("subprogram_type", subprogram_type st);
@@ -407,17 +413,17 @@ let environment
        expr_equiv = _;
      } :
       StaticEnv.global) : Yojson.Safe.t =
-  let pairs to_json map : Yojson.Safe.t =
-    `List
+  let by_name to_json bindings : Yojson.Safe.t =
+    record
       (List.map
-         (fun (name, value) -> `List [ `String name; to_json value ])
-         (ASTUtils.IMap.bindings map))
+         (fun (name, value) -> (name, to_json value))
+         (ASTUtils.IMap.bindings bindings))
   in
   record
     [
-      ("constants", pairs literal constant_values);
+      ("constants", by_name literal constant_values);
       ( "overloads",
-        pairs
+        by_name
           (fun names -> strings (ASTUtils.ISet.elements names))
           overloaded_subprograms );
     ]

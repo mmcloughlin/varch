@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "aarchmrs",
+    "asl",
     "asm",
     "asmgen",
     "bidir",
@@ -40,6 +41,7 @@ thiserror = "2"
 vstd = "0.0.0-2026-06-14-0213"
 
 aarchmrs = { path = "aarchmrs" }
+asl = { path = "asl" }
 asm = { path = "asm" }
 asmgen = { path = "asmgen" }
 bidir = { path = "bidir" }
@@ -77,6 +79,14 @@ doc_broken_link = "warn"
 
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "warn"
+
+# ASL tests require optimization to limit stack space due to deeply-nested ASTs.
+[profile.test.package.asl]
+opt-level = 1
+
+# An unoptimized serde_json significantly slows down tests that import ASL AST.
+[profile.dev.package.serde_json]
+opt-level = 1
 
 [profile.test.package.asm]
 opt-level = 1
