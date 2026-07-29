@@ -40,7 +40,8 @@ exporter="${scratch}/build/default/aslexport.exe"
 # rebuild and this identifies the result.
 stamp="${BIASM_ASL_DIR}/.exported"
 exporter_sha256="$(sha256sum "${exporter}" | cut -d ' ' -f 1)"
-stamp_content="release=${BIASM_SPEC_RELEASE} aslexport=${exporter_sha256}"
+profile_sha256="$(sha256sum "${BIASM_ASL_PROFILE_PATH}" | cut -d ' ' -f 1)"
+stamp_content="release=${BIASM_SPEC_RELEASE} aslexport=${exporter_sha256} profile=${profile_sha256}"
 
 # Skip if the export came from the current pins.
 if [[ -s "${BIASM_ASL_EXPORT_PATH}" && -f "${stamp}" ]] &&
@@ -60,8 +61,12 @@ fi
 # Write into the scratch space first, to avoid leaving partial output on
 # failure.  OCaml garbage collector settings are tuned to mitigate the large
 # memory usage of the exporter.
+#
+# The profile comes last: a patch replaces declarations in the tree built from
+# the files named before it.
 export_path="${scratch}/export.jsonl"
-OCAMLRUNPARAM="o=20,s=8M" "${exporter}" --output "${export_path}" "${bundle[@]}"
+OCAMLRUNPARAM="o=20,s=8M" "${exporter}" --output "${export_path}" \
+    "${bundle[@]}" --patch "${BIASM_ASL_PROFILE_PATH}"
 
 # Check the number of declarations exported.
 #
