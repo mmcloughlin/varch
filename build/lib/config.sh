@@ -46,6 +46,9 @@ BIASM_ASLREF_PATH="${BIASM_HERDTOOLS7_PREFIX}/bin/aslref"
 # The typed tree exported from the ASL bundle.
 BIASM_ASL_EXPORT_PATH="${BIASM_ASL_DIR}/export.jsonl"
 
+# The target machine's implementation profile, patched over the ASL bundle.
+BIASM_ASL_PROFILE_PATH="${BIASM_REPO_ROOT}/asl/profile/base.asl"
+
 # Generated ISA specifications.
 BIASM_AARCH64_SPEC_PATH="${BIASM_REPO_ROOT}/specs/aarch64.json"
 

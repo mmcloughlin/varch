@@ -5,6 +5,7 @@ Arm's Architecture Specification Language (ASL) library.
 ## Layout
 
 - `aslexport/` - OCaml tool exporting the reference's typed AST as JSON.
+- `profile/` - target machine profiles, patched over the bundle.
 - `src/ast.rs` - the AST.
 - `src/reader.rs` - reads an exported program into the AST.
 - `tests/conformance.rs` - checks the AST against the whole
@@ -30,3 +31,7 @@ Arm's Architecture Specification Language (ASL) library.
   Use exhaustive matches, compiler warnings, and defensive assertions.
 - **Read by streaming.**
   The export is multiple gigabytes as an AST.
+- **The profile captures the target machine configuration.**
+  Which features it has, what its control state holds. Implemented as ASL
+  patches over the bundle, kept in one place so that the reference
+  implementation and the exported tree describe the same machine.

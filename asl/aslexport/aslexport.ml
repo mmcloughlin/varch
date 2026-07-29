@@ -5,13 +5,17 @@
     path given by [--output]: one JSON value per line, the static
     environment first and then one declaration.
 
+    A file given with [--patch] replaces the declarations it names rather
+    than adding to them, as [aslref --patch] does, so it has to follow the
+    files it replaces.
+
     Where the reference's own dumps carry the tree alone, this carries the
     static environment with it and the type inferred for every
     expression. *)
 
 open Asllib
 
-let usage = "Usage: aslexport --output FILE FILE.asl..."
+let usage = "Usage: aslexport --output FILE FILE.asl... [--patch FILE.asl]..."
 
 (* Type checking configuration. *)
 
@@ -54,7 +58,31 @@ let or_exit f =
 (* Pipeline, following the reference's own [Runner.run_with]. Re-check it
    against that function when the herdtools7 pin moves. *)
 
-let parse_files files =
+(* An input file, and what it does to the tree built from the files named
+   before it. *)
+type input = Source of string | Patch of string
+
+let path_of_input = function Source path -> path | Patch path -> path
+
+(* Fail unless every global a patch defines replaces one already declared.
+   A patch that matches nothing is appended without complaint, leaving the
+   declaration it meant to replace in the tree, and nothing downstream can
+   tell that apart from a patch that was never given. *)
+let check_patch_replaces path ~src ~patches =
+  let declared =
+    src |> List.map ASTUtils.identifier_of_decl |> ASTUtils.ISet.of_list
+  in
+  let missing =
+    patches |> List.map ASTUtils.identifier_of_decl
+    |> List.filter (fun name -> not (ASTUtils.ISet.mem name declared))
+  in
+  if not (List.is_empty missing) then begin
+    Printf.eprintf "aslexport: patch %S replaces nothing declared: %s\n%!" path
+      (String.concat ", " missing);
+    exit 1
+  end
+
+let parse_files inputs =
   let parser_config =
     Builder.
       {
@@ -62,10 +90,20 @@ let parse_files files =
         version_eac1 = args.Runner.version_eac1;
       }
   in
-  let add file asts =
-    List.rev_append (Builder.from_file ~parser_config `ASLv1 file) asts
+  let add input asts =
+    let path = path_of_input input in
+    let this = Builder.from_file ~parser_config `ASLv1 path in
+    match input with
+    | Source _ -> List.rev_append this asts
+    | Patch _ ->
+        check_patch_replaces path ~src:asts ~patches:this;
+        ASTUtils.patch ~src:asts ~patches:this
   in
-  List.fold_right add files []
+  (* A right fold over the reversed list walks the files in command line
+     order. That is what the reference does, and a patch depends on it:
+     what it replaces is the tree built from the files named to its
+     left. *)
+  List.fold_right add inputs []
 
 (* The standard library and the native primitives, which type checking
    needs in scope. The reference adds them at the same point. *)
@@ -98,25 +136,35 @@ module Annotate = Typing.Annotate (TypingConfig)
 
 let () =
   let output = ref "" in
-  let files = ref [] in
+  (* Inputs accumulate in reverse and stay that way, which is the order
+     [parse_files] expects. *)
+  let inputs = ref [] in
+  let push input = inputs := input :: !inputs in
   let spec =
-    [ ("--output", Arg.Set_string output, "FILE  Write the export to FILE.") ]
+    [
+      ("--output", Arg.Set_string output, "FILE  Write the export to FILE.");
+      ( "--patch",
+        Arg.String (fun path -> push (Patch path)),
+        "FILE  Replace declarations with those in FILE." );
+    ]
   in
-  Arg.parse spec (fun file -> files := file :: !files) usage;
-  let files = List.rev !files in
-  if String.equal !output "" || List.is_empty files then begin
+  Arg.parse spec (fun path -> push (Source path)) usage;
+  let inputs = !inputs in
+  if String.equal !output "" || List.is_empty inputs then begin
     Arg.usage spec usage;
     exit 1
   end;
   List.iter
-    (fun file ->
-      if not (Sys.file_exists file) then begin
-        Printf.eprintf "aslexport: cannot find file %S\n%!" file;
+    (fun input ->
+      let path = path_of_input input in
+      if not (Sys.file_exists path) then begin
+        Printf.eprintf "aslexport: cannot find file %S\n%!" path;
         exit 1
       end)
-    files;
+    (List.rev inputs);
   let ast, env =
-    or_exit @@ fun () -> Annotate.type_check_ast (elaborate (parse_files files))
+    or_exit @@ fun () ->
+    Annotate.type_check_ast (elaborate (parse_files inputs))
   in
   let channel = open_out_bin !output in
   To_json.write channel env ast;
