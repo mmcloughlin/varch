@@ -1,13 +1,13 @@
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
-use bidsl::bi::{File, Origin};
+use bidsl::bi::File;
 use bidsl::parse::Parser;
 use bidsl::print::Printer;
 
 /// Parse a .bi source string into a File.
 fn parse(src: &str) -> File {
-    Parser::new().parse(src, Origin::Unknown).unwrap()
+    Parser::new().parse(src).unwrap()
 }
 
 /// Print a File back to .bi source.

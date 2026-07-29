@@ -1,7 +1,6 @@
 //! Bidirectional mapping AST.
 
 use std::fmt;
-use std::path::PathBuf;
 use std::str::FromStr;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -259,74 +258,81 @@ pub enum FieldValueKind {
     Default(Expr),
 }
 
-/// Where a [`File`] came from.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Origin {
-    /// Parsed from a file on disk at this path.
-    Path(PathBuf),
-    /// Generated in-memory.
-    Synthetic,
-    /// No origin information.
-    #[default]
-    Unknown,
-}
-
-impl Origin {
-    fn is_unknown(&self) -> bool {
-        matches!(self, Self::Unknown)
-    }
-}
-
-impl fmt::Display for Origin {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Path(p) => write!(f, "{}", p.display()),
-            Self::Synthetic => write!(f, "<synthetic>"),
-            Self::Unknown => write!(f, "<unknown>"),
-        }
-    }
-}
-
 /// An `import <name>;` directive at the head of a [`File`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Import {
     #[serde(skip)]
     pub pos: Pos,
-    pub name: String,
+    pub target: ImportTarget,
 }
 
 impl PartialEq for Import {
     fn eq(&self, other: &Self) -> bool {
-        self.name == other.name
+        self.target == other.target
+    }
+}
+
+/// What an import brings into scope: a crate-local module or the builtins runtime.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "String", into = "String")]
+pub enum ImportTarget {
+    /// A crate-local module named in the source, e.g. `import operands;`.
+    Module(String),
+    /// The builtins runtime, reserved as `import builtins;`.
+    Builtins,
+}
+
+/// The reserved import name selecting the builtins runtime.
+const BUILTINS_IMPORT: &str = "builtins";
+
+impl ImportTarget {
+    /// Reports whether this import brings in the builtins runtime.
+    pub fn is_builtins(&self) -> bool {
+        matches!(self, Self::Builtins)
+    }
+}
+
+impl fmt::Display for ImportTarget {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Module(name) => f.write_str(name),
+            Self::Builtins => f.write_str(BUILTINS_IMPORT),
+        }
+    }
+}
+
+// An import (de)serializes as its bare name; `builtins` is reserved. serde's
+// `from`/`into` take these owned conversions.
+impl From<String> for ImportTarget {
+    fn from(name: String) -> Self {
+        if name == BUILTINS_IMPORT {
+            Self::Builtins
+        } else {
+            Self::Module(name)
+        }
+    }
+}
+
+impl From<ImportTarget> for String {
+    fn from(target: ImportTarget) -> Self {
+        target.to_string()
     }
 }
 
 /// A single source file's imports and declarations.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct File {
-    #[serde(default, skip_serializing_if = "Origin::is_unknown")]
-    pub origin: Origin,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub imports: Vec<Import>,
     pub decls: Vec<Decl>,
 }
 
-/// A bidirectional program composed of one or more source files.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Program {
-    pub files: Vec<File>,
-}
-
-impl Program {
-    /// Construct a program from a single file.
-    pub fn from_file(file: File) -> Self {
-        Self { files: vec![file] }
-    }
-
-    /// Iterate over every declaration across all files, in file order.
-    pub fn decls(&self) -> impl Iterator<Item = &Decl> {
-        self.files.iter().flat_map(|f| f.decls.iter())
+impl File {
+    /// Reports whether any import brings in the builtins runtime.
+    pub fn imports_builtins(&self) -> bool {
+        self.imports
+            .iter()
+            .any(|import| import.target.is_builtins())
     }
 }

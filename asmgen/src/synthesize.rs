@@ -2,7 +2,7 @@
 //! [`isaspec::Module`].
 
 use anyhow::{Result, bail};
-use bidsl::bi::{Decl, DeclKind, File, Import, Origin, Pos};
+use bidsl::bi::{Decl, DeclKind, File, Import, ImportTarget, Pos};
 use bidsl::types::{DeclEnum, DeclStruct, Field, Type};
 use heck::ToSnakeCase;
 
@@ -18,11 +18,10 @@ pub fn synthesize_types(module: &isaspec::Module) -> Result<File> {
         decls.push(decl_struct(encoding_struct(entry)));
     }
     Ok(File {
-        origin: Origin::Synthetic,
-        // The refined field types live in primitives.
+        // The refined field types live in the builtins runtime.
         imports: vec![Import {
             pos: Pos::default(),
-            name: "primitives".to_string(),
+            target: ImportTarget::Builtins,
         }],
         decls,
     })

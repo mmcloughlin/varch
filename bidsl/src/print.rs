@@ -76,7 +76,7 @@ impl<W: Write> Printer<W> {
 
     pub fn print_bi_file(&mut self, file: &bi::File) -> fmt::Result {
         for import in &file.imports {
-            writeln!(self.writer, "import {};", import.name)?;
+            writeln!(self.writer, "import {};", import.target)?;
         }
         if !file.imports.is_empty() && !file.decls.is_empty() {
             writeln!(self.writer)?;

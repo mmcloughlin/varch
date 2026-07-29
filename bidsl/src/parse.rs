@@ -11,9 +11,9 @@ use pest_derive::Parser;
 
 use crate::bi::{
     self, Ctx, CtxParam, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Dir, Expr, ExprBinary,
-    ExprKind, Field, FieldValue, FieldValueKind, File, Import, MappingParam, MatchArm, MatchCase,
-    Origin, Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind, StmtMatch, Value, ValueField,
-    ValueKind, ValueStruct, Variant,
+    ExprKind, Field, FieldValue, FieldValueKind, File, Import, ImportTarget, MappingParam,
+    MatchArm, MatchCase, Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind, StmtMatch, Value,
+    ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::types::Type;
 
@@ -71,22 +71,22 @@ impl Parser {
     }
 
     /// Parse a bidirectional DSL source string into a `bi::File`.
-    pub fn parse(&self, input: &str, origin: Origin) -> std::result::Result<File, ParseError> {
+    pub fn parse(&self, input: &str) -> std::result::Result<File, ParseError> {
         let pairs =
             BidslParser::parse(Rule::program, input).map_err(|e| ParseError::from_pest(&e))?;
         let program_pair = pairs.into_iter().next().unwrap();
-        Ok(self.build_file(program_pair, origin))
+        Ok(self.build_file(program_pair))
     }
 
-    /// Read and parse the file at `path` with [`Origin::Path`].
+    /// Read and parse the file at `path`.
     pub fn parse_file(&self, path: &Path) -> Result<File> {
         let text =
             std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-        self.parse(&text, Origin::Path(path.to_owned()))
+        self.parse(&text)
             .with_context(|| format!("parsing {}", path.display()))
     }
 
-    fn build_file(&self, pair: Pair<'_, Rule>, origin: Origin) -> File {
+    fn build_file(&self, pair: Pair<'_, Rule>) -> File {
         let mut imports = Vec::new();
         let mut decls = Vec::new();
         for p in pair.into_inner() {
@@ -96,17 +96,16 @@ impl Parser {
                 _ => {}
             }
         }
-        File {
-            origin,
-            imports,
-            decls,
-        }
+        File { imports, decls }
     }
 
     fn parse_import(&self, pair: Pair<'_, Rule>) -> Import {
         let pos = Self::pos(&pair);
         let name = pair.into_inner().next().unwrap().as_str().to_string();
-        Import { pos, name }
+        Import {
+            pos,
+            target: ImportTarget::from(name),
+        }
     }
 
     fn pos(pair: &Pair<'_, Rule>) -> Pos {

@@ -8,6 +8,7 @@ members = [
     "asmgen",
     "bidir",
     "bidsl",
+    "bidsl/builtins",
     "extasm",
     "isaspec",
     "mra",

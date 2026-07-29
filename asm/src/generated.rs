@@ -9,6 +9,7 @@
     reason = "triggered by bidsl signatures and by the verus macro re-desugaring shorthand patterns"
 )]
 
+pub mod builtins;
 mod canonical;
 pub(crate) mod codec;
 pub(crate) mod decode_tree;

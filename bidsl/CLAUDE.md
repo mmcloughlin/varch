@@ -6,6 +6,7 @@ Rust code targeting Verus.
 
 ## Layout
 
+- `builtins/` - the `bidsl-builtins` runtime, vendored into generated crates.
 - `example/` - example .bi inputs with companion .json, .uni, and .rs outputs.
 - `src/bi.rs` - bidirectional mapping AST.
 - `src/bidsl.pest` - PEG grammar for the bidirectional DSL.
@@ -52,12 +53,13 @@ verifies the regenerated `.rs` files with verus.
 
 - **bi::File**: Bidirectional AST for a single source file. Carries
   imports and decls.
-- **bi::Program**: Aggregate of multiple `bi::File`s, used when
-  generating across more than one input file.
 - **uni::Program**: Unidirectional AST (forward/backward function pairs).
 - **Linearization**: Each `mapping` becomes two functions; backward reverses statement order
   and swaps left/right.
 - **Code generation**: Produces spec functions, exec functions, and round-trip proof lemma stubs.
+- **Bundle**: A set of files to generate together (`generate::Bundle`).
+  `Bundle::write` renders each, emitting `builtins.rs` once when any imports
+  the builtins.
 
 ## Design Patterns
 

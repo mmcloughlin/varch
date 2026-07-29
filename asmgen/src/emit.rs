@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::fmt::{self, Display, Write};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use bidsl::generate;
@@ -30,8 +30,6 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     if output_dir.exists() {
         bail!("{} already exists", output_dir.display());
     }
-    fs::create_dir_all(output_dir.join("encodings"))
-        .with_context(|| format!("creating {}", output_dir.display()))?;
 
     // We supply proof lemmas, so we skip bidsl's defaults.
     let options = generate::CodegenOptions {
@@ -39,9 +37,9 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
         refined_bits: true,
     };
 
-    let types = synthesize_types(&module)?;
-    generate::write_file(&output_dir.join("types.rs"), &types, options)?;
-
+    // The bidsl-generated files: the synthesized types and the parsed mappings.
+    let mut bundle = generate::Bundle::new();
+    bundle.add_file(PathBuf::from("types.rs"), synthesize_types(&module)?);
     let parser = Parser::new();
     for mapping in sources.mapping_files()? {
         let file = parser.parse_file(&mapping.path)?;
@@ -51,12 +49,14 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
             .and_then(|s| s.to_str())
             .with_context(|| format!("mapping path has no stem: {}", mapping.path.display()))?;
         let dest = match mapping.role {
-            MappingRole::Support => output_dir.join(format!("{stem}.rs")),
-            MappingRole::Encoding => output_dir.join("encodings").join(format!("{stem}.rs")),
+            MappingRole::Support => PathBuf::from(format!("{stem}.rs")),
+            MappingRole::Encoding => Path::new("encodings").join(format!("{stem}.rs")),
         };
-        generate::write_file(&dest, &file, options)?;
+        bundle.add_file(dest, file);
     }
+    bundle.write(output_dir, options)?;
 
+    // The codec and dispatch tables.
     write(&output_dir.join("table.rs"), &table(&module)?)?;
     write(&output_dir.join("encodings.rs"), &encodings(&module)?)?;
     write(&output_dir.join("codec.rs"), &codec(&module)?)?;
