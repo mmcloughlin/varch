@@ -74,6 +74,7 @@ redundant_type_annotations = "warn"
 non_ascii_literal = "warn"
 precedence_bits = "warn"
 return_and_then = "warn"
+match_bool = "warn"
 new_without_default = "allow"
 doc_broken_link = "warn"
 
