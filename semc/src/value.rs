@@ -103,12 +103,9 @@ pub struct BitValue {
 impl BitValue {
     /// A bitvector of a known value.
     pub fn literal(value: impl Into<BigUint>, width: u32) -> Result<Self> {
-        if width == 0 {
-            return Ok(BitValue::default());
-        }
-        Ok(BitValue {
-            segments: vec![Segment::bits(value, width)?],
-        })
+        let mut bits = BitValue::default();
+        bits.push(Segment::bits(value, width)?);
+        Ok(bits)
     }
 
     /// The bitvector an expression describes, flattened into segments.
