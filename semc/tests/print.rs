@@ -4,8 +4,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use semc::ir::{
-    Assign, Binder, Binop, Block, Call, ConstraintKind, Effect, Expr, ExprKind, Field, FuncName,
-    If, IntConstraint, Let, LetTuple, Read, Semantics, Stmt, Ty, Write,
+    Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind, Field,
+    FuncName, GetField, If, IntConstraint, Let, LetTuple, Read, Semantics, Slice, Stmt, Ty, Unary,
+    Unop, Write,
 };
 
 /// One encoding's semantics, the shape it is here to show, and its ASL.
@@ -16,7 +17,7 @@ struct Case {
 }
 
 fn cases() -> Vec<Case> {
-    vec![adcs(), chosen(), guarded(), empty()]
+    vec![adcs(), chosen(), guarded(), empty(), vocabulary()]
 }
 
 #[test]
@@ -113,6 +114,26 @@ fn decode(number: &str, field: &str) -> Stmt {
         ty: index(),
         value: Expr::call(index(), Call::with_params("UInt", Effect::Pure, [5], args)),
     })
+}
+
+/// A local bound to a value.
+fn let_(name: &str, ty: Ty, value: Expr) -> Stmt {
+    Stmt::Let(Let {
+        name: name.to_string(),
+        ty,
+        value,
+    })
+}
+
+/// A unary operation, at the type it produces.
+fn unary(op: Unop, ty: Ty, operand: Expr) -> Expr {
+    Expr::new(
+        ty,
+        ExprKind::Unop(Unary {
+            op,
+            operand: Box::new(operand),
+        }),
+    )
 }
 
 /// `number == 31`, the test the stack pointer hides behind.
@@ -333,6 +354,140 @@ begin
     else
         CheckSPAlignment();
     end;
+end;
+",
+    }
+}
+
+/// Every remaining shape the printer can write, so no branch of it goes to
+/// `aslref` unchecked. Contrived as semantics; the point is the syntax.
+fn vocabulary() -> Case {
+    let n = || Expr::var("n", index());
+    let bit4 = Ty::Bits(4);
+    let record = Expr::var("accdesc", Ty::Named("AccessDescriptor".to_string()));
+    let semantics = Semantics {
+        encoding: "VOCABULARY".to_string(),
+        function: "instr_vocabulary".to_string(),
+        params: vec![Field::new("Rn", Ty::Bits(5))],
+        body: Block::plain(vec![
+            decode("n", "Rn"),
+            // A discarded element of a tuple destructuring.
+            Stmt::LetTuple(LetTuple {
+                binders: vec![Binder::Bind(Field::new("lo", word())), Binder::Discard],
+                value: Expr::call(
+                    Ty::Tuple(vec![word(), word()]),
+                    Call::with_params("SplitWide", Effect::Pure, [32], vec![n()]),
+                ),
+            }),
+            // A bitwise inversion of a slice, and a concatenation.
+            let_(
+                "inverted",
+                bit4.clone(),
+                unary(
+                    Unop::Not,
+                    bit4.clone(),
+                    Expr::new(
+                        bit4.clone(),
+                        ExprKind::Slice(Slice {
+                            value: Box::new(Expr::var("lo", word())),
+                            range: BitRange::new(0, 4),
+                        }),
+                    ),
+                ),
+            ),
+            let_(
+                "joined",
+                Ty::Bits(8),
+                Expr::new(
+                    Ty::Bits(8),
+                    ExprKind::Concat(vec![
+                        Expr::bits(0u32, 4).expect("fits"),
+                        Expr::var("inverted", bit4.clone()),
+                    ]),
+                ),
+            ),
+            // The three unary operators and the operators no case reaches.
+            let_(
+                "flipped",
+                Ty::Bool,
+                unary(
+                    Unop::Bnot,
+                    Ty::Bool,
+                    Expr::binop(Ty::Bool, Binop::Eq, n(), Expr::int(0)),
+                ),
+            ),
+            let_("negated", Ty::int(), unary(Unop::Neg, Ty::int(), n())),
+            let_(
+                "scaled",
+                Ty::int(),
+                Expr::binop(
+                    Ty::int(),
+                    Binop::Mod,
+                    Expr::binop(Ty::int(), Binop::Divrm, n(), Expr::int(2)),
+                    Expr::int(3),
+                ),
+            ),
+            let_(
+                "implied",
+                Ty::Bool,
+                Expr::binop(
+                    Ty::Bool,
+                    Binop::Impl,
+                    Expr::var("flipped", Ty::Bool),
+                    Expr::binop(Ty::Bool, Binop::Le, n(), Expr::int(31)),
+                ),
+            ),
+            let_(
+                "same",
+                Ty::Bool,
+                Expr::binop(
+                    Ty::Bool,
+                    Binop::Beq,
+                    Expr::var("flipped", Ty::Bool),
+                    Expr::var("implied", Ty::Bool),
+                ),
+            ),
+            // A field of a record, an unconstrained value, and a string.
+            let_(
+                "kind",
+                Ty::Named("AccessType".to_string()),
+                Expr::new(
+                    Ty::Named("AccessType".to_string()),
+                    ExprKind::GetField(GetField {
+                        value: Box::new(record),
+                        field: "acctype".to_string(),
+                    }),
+                ),
+            ),
+            let_("choice", bit4.clone(), Expr::new(bit4, ExprKind::Arbitrary)),
+            let_(
+                "reason",
+                Ty::Str,
+                Expr::new(Ty::Str, ExprKind::Str("unpredictable".to_string())),
+            ),
+            Stmt::Assert(Expr::binop(Ty::Bool, Binop::Ne, n(), Expr::int(32))),
+        ]),
+    };
+    Case {
+        shape: "every remaining printer branch, checked against aslref",
+        semantics,
+        printed: "\
+// VOCABULARY from instr_vocabulary
+func VOCABULARY(Rn: bits(5))
+begin
+    let n : integer{0..31} = UInt{5}(Rn);
+    let (lo, -) = SplitWide{32}(n);
+    let inverted : bits(4) = NOT lo[0 +: 4];
+    let joined : bits(8) = ('0000' :: inverted);
+    let flipped : boolean = !(n == 0);
+    let negated : integer = -n;
+    let scaled : integer = ((n DIVRM 2) MOD 3);
+    let implied : boolean = (flipped ==> (n <= 31));
+    let same : boolean = (flipped <=> implied);
+    let kind : AccessType = accdesc.acctype;
+    let choice : bits(4) = ARBITRARY : bits(4);
+    let reason : string = \"unpredictable\";
+    assert (n != 32);
 end;
 ",
     }

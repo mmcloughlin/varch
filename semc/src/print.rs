@@ -157,8 +157,8 @@ impl<W: fmt::Write> Printer<W> {
         }
         self.line(format_args!("if {} then", conditional.cond))?;
         self.nested(|printer| printer.arm(&conditional.then, &conditional.binds))?;
-        // ASL has no empty block, so an empty arm is left out. The `then`
-        // arm cannot be, and gets `pass` instead.
+        // ASL has no empty block. An empty `else` is omitted; an empty
+        // `then` cannot be, so it prints `pass`.
         if !conditional.otherwise.is_empty() {
             self.line(format_args!("else"))?;
             self.nested(|printer| printer.arm(&conditional.otherwise, &conditional.binds))?;

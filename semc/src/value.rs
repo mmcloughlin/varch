@@ -184,9 +184,12 @@ impl BitValue {
     /// A range that lines up with one segment gives that segment back
     /// unchanged; one that crosses a boundary splits the segments it spans.
     pub fn slice(&self, range: BitRange) -> Result<BitValue> {
-        let end = range
-            .end()
-            .context("slice runs past the end of the address space")?;
+        let end = range.end().with_context(|| {
+            format!(
+                "slice of {} bits at {} overflows",
+                range.width, range.offset
+            )
+        })?;
         if end > self.width() {
             bail!(
                 "slice of {} bits at {} runs past a {}-bit value",
@@ -221,7 +224,7 @@ impl BitValue {
         let range = BitRange::new(offset, value.width());
         let end = range
             .end()
-            .context("splice runs past the end of the address space")?;
+            .with_context(|| format!("splice of {} bits at {offset} overflows", range.width))?;
         if end > self.width() {
             bail!(
                 "splice of {} bits at {offset} runs past a {}-bit value",
