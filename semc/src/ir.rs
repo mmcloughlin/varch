@@ -1,23 +1,23 @@
-//! The residual: what specializing an encoding's pseudocode leaves behind.
+//! Semantics Intermediate Representation.
 //!
-//! A residual is a subset of ASL, and this type is the subset. A loop is not
-//! expressible, a bitvector width is an integer rather than an expression,
-//! and every expression carries the type the reference inferred for it.
+//! A semantics program in the subset of ASL that partial evaluation leaves as a
+//! residual once an encoding's bits are fixed.
 //!
-//! Nodes, operators and type constraints go by the reference's names, spelled
-//! the Rust way.
+//! Semantics are loop-free, in SSA form (each name bound once), with
+//! bitvector types resolved to concrete widths.
 
 use std::fmt::Display;
 use std::str::FromStr;
 
 use anyhow::{Result, bail};
+use asl::ast;
 use num_bigint::{BigInt, BigUint};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-// Unbounded integers are serialized as decimal text, so that a residual reads
-// and diffs. `asl` keeps an equivalent pair for the reference's export format;
-// the two stay separate because that format is pinned byte for byte by
-// conformance and this one is not, so they are free to diverge.
+// Arbitrary-precision integers are serialized as numeric strings.
+//
+// The following helpers bridge between serde's serialization and
+// FromStr/Display traits, as implemented by the `num_bigint` types.
 
 /// Read one value back from its textual representation.
 fn from_text<T, E>(text: &str) -> Result<T, E>
@@ -64,7 +64,7 @@ fn write_texts<S: Serializer, T: Display>(values: &[T], serializer: S) -> Result
     serializer.collect_seq(values.iter().map(T::to_string))
 }
 
-/// A name in a residual: a field of the encoding, or a local it binds.
+/// A name, for example an encoding field or local variable.
 pub type Name = String;
 
 /// An inclusive range of integers.
@@ -96,13 +96,8 @@ pub enum IntConstraint {
 
 /// How an integer type is constrained.
 ///
-/// A register number is `integer{0..31}` and an operand size is
-/// `integer{32,64}`; the union is held as the reference infers it rather than
-/// widened to the interval covering it.
-///
-/// The reference's other two kinds cannot survive specialization: a pending
-/// constraint is resolved by type checking, and a parameterized one names a
-/// parameter, which has folded.
+/// A register index is `integer{0..31}`, an operand size `integer{32,64}`.
+/// ASL's other two kinds cannot survive specialization.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ConstraintKind {
@@ -124,30 +119,35 @@ impl ConstraintKind {
     }
 }
 
-/// A type in a residual.
+/// A type.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Ty {
-    /// A bitvector, whose width is known because specialization resolved it.
+    /// A bitvector with concrete width resolved by specialization.
     Bits(u32),
     Int(ConstraintKind),
     Bool,
-    /// A string, which the architecture uses only to name an
-    /// implementation-defined choice or a diagnostic.
+    /// A string.
+    ///
+    /// The only use of strings in the architecture ASL is for a diagnostic or
+    /// implementation-defined choice.
     Str,
     Tuple(Vec<Ty>),
-    /// A type the residual carries between boundary calls but never computes
-    /// with: an enumeration, a record or an exception.
+    /// A named type, carried but never computed with.
+    ///
+    /// Enumerations, records and exceptions only pass between calls, so the
+    /// name is all there is: nothing constructs one, and a field is the only
+    /// thing read out of one.
     Named(Name),
 }
 
 impl Ty {
-    /// An integer with no constraint known.
+    /// An integer with no constraint.
     pub fn int() -> Ty {
         Ty::Int(ConstraintKind::UnConstrained)
     }
 
-    /// The width, for a bitvector.
+    /// Width of a bitvector.
     pub fn width(&self) -> Option<u32> {
         match self {
             Ty::Bits(width) => Some(*width),
@@ -169,9 +169,6 @@ pub enum Unop {
 }
 
 /// A binary operator.
-///
-/// The bitwise and boolean operators are distinct and the reference's names
-/// for them are easy to misread: `And` is bitwise, `Band` is boolean.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Binop {
@@ -209,9 +206,9 @@ pub enum Binop {
     Beq,
 }
 
-/// What a callee may do, as the reference declares it.
+/// An effect a callee may have.
 ///
-/// Read from the subprogram's qualifier rather than inferred.
+/// Derived from an ASL subprogram's qualifier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Effect {
@@ -226,16 +223,58 @@ pub enum Effect {
     Unrestricted,
 }
 
-/// A call to something the residual does not translate.
+/// One of several subprograms sharing a name.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Overload {
+    pub name: Name,
+    /// Which of the name's overloads, in the order ASL declares them.
+    pub index: usize,
+}
+
+/// The name of an ASL subprogram, and which overload it resolved to.
 ///
-/// The name is the one the source writes, not the overload-mangled one type
-/// checking produces; which overload was meant follows from the node the call
-/// sits in. Parameters are integers, since a parameter that did not fold is a
-/// specialization failure.
+/// A name alone does not identify a subprogram: `AddressAdd` names two, both
+/// three-argument functions differing only in argument types.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FuncName {
+    /// A name ASL declares once, so no resolution was needed.
+    Plain(Name),
+    Overloaded(Overload),
+}
+
+impl FuncName {
+    /// The name as the source writes it.
+    pub fn name(&self) -> &Name {
+        match self {
+            FuncName::Plain(name) => name,
+            FuncName::Overloaded(overload) => &overload.name,
+        }
+    }
+
+    /// One of a name's overloads, indexed as ASL declares them.
+    pub fn overloaded(name: impl Into<Name>, index: usize) -> Self {
+        FuncName::Overloaded(Overload {
+            name: name.into(),
+            index,
+        })
+    }
+}
+
+impl<T: Into<Name>> From<T> for FuncName {
+    fn from(name: T) -> Self {
+        FuncName::Plain(name.into())
+    }
+}
+
+/// A call to an ASL subprogram whose body is not part of this program.
+///
+/// A consumer supplies the meaning of each one.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Call {
-    pub name: Name,
+    pub callee: FuncName,
     pub effect: Effect,
     #[serde(deserialize_with = "parse_texts", serialize_with = "write_texts")]
     pub params: Vec<BigInt>,
@@ -244,9 +283,9 @@ pub struct Call {
 
 impl Call {
     /// A call to a subprogram the source writes without parameters.
-    pub fn new(name: impl Into<Name>, effect: Effect, args: Vec<Expr>) -> Self {
+    pub fn new(callee: impl Into<FuncName>, effect: Effect, args: Vec<Expr>) -> Self {
         Self {
-            name: name.into(),
+            callee: callee.into(),
             effect,
             params: Vec::new(),
             args,
@@ -254,14 +293,14 @@ impl Call {
     }
 
     pub fn with_params(
-        name: impl Into<Name>,
+        callee: impl Into<FuncName>,
         effect: Effect,
         params: impl IntoIterator<Item = impl Into<BigInt>>,
         args: Vec<Expr>,
     ) -> Self {
         Self {
             params: params.into_iter().map(Into::into).collect(),
-            ..Call::new(name, effect, args)
+            ..Call::new(callee, effect, args)
         }
     }
 }
@@ -310,7 +349,7 @@ pub struct Binary {
     pub right: Box<Expr>,
 }
 
-/// A field taken out of a record the residual carries but does not build.
+/// A field taken out of a record that is carried but never built.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GetField {
@@ -328,7 +367,7 @@ pub struct Read {
     pub fields: Vec<Name>,
 }
 
-/// An expression, and the type the reference inferred for it.
+/// An expression, and the type ASL infers for it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Expr {
@@ -336,7 +375,7 @@ pub struct Expr {
     pub kind: ExprKind,
 }
 
-/// What an expression is.
+/// A kind of expression.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ExprKind {
@@ -378,7 +417,7 @@ impl Expr {
     /// A bitvector literal, rejecting a value that does not fit the width.
     pub fn bits(value: impl Into<BigUint>, width: u32) -> Result<Self> {
         let value = value.into();
-        if value >= BigUint::from(1u32) << width {
+        if value >= BigUint::ONE << width {
             bail!("bitvector literal {value} does not fit {width} bits");
         }
         Ok(Expr::new(Ty::Bits(width), ExprKind::Bits(value)))
@@ -393,7 +432,7 @@ impl Expr {
         Expr::new(ty, ExprKind::Call(call))
     }
 
-    /// A binary operation, at the type the reference inferred for it.
+    /// A binary operation, at the type ASL infers for it.
     pub fn binop(ty: Ty, op: Binop, left: Expr, right: Expr) -> Self {
         let binary = Binary {
             op,
@@ -448,10 +487,6 @@ pub struct Let {
 }
 
 /// Several locals bound from one tuple-valued expression.
-///
-/// The only way a tuple is taken apart. There is no projection node, since
-/// ASL has no syntax for one, so a subprogram returning several values is
-/// bound here and its elements referred to by name.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LetTuple {
@@ -460,13 +495,10 @@ pub struct LetTuple {
 }
 
 /// A write through an accessor: `X{32}(d) = value`.
-///
-/// The value is held apart from the accessor's own arguments, where the
-/// reference desugars the two into one argument list.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Assign {
-    pub name: Name,
+    pub callee: FuncName,
     #[serde(deserialize_with = "parse_texts", serialize_with = "write_texts")]
     pub params: Vec<BigInt>,
     pub args: Vec<Expr>,
@@ -475,13 +507,13 @@ pub struct Assign {
 
 impl Assign {
     pub fn new(
-        name: impl Into<Name>,
+        callee: impl Into<FuncName>,
         params: impl IntoIterator<Item = impl Into<BigInt>>,
         args: Vec<Expr>,
         value: Expr,
     ) -> Self {
         Self {
-            name: name.into(),
+            callee: callee.into(),
             params: params.into_iter().map(Into::into).collect(),
             args,
             value,
@@ -500,19 +532,15 @@ pub struct Write {
     pub value: Expr,
 }
 
-/// How a block leaves.
-///
-/// Not derivable from the statements: an encoding usually rejects by calling
-/// `EndOfDecode`, which the reference leaves unqualified, so nothing in the
-/// call marks it as a departure.
+/// How a block exits.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Exit {
-    /// Falls through, handing back one value per name the enclosing
+    /// Falls through, yielding one value per name the enclosing
     /// conditional binds. Empty at the top level, and for an arm that only
     /// has an effect.
     Yield(Vec<Expr>),
-    /// Does not fall through, because the last statement departed.
+    /// Does not fall through, because the last statement halted execution.
     Halt,
 }
 
@@ -525,7 +553,7 @@ pub struct Block {
 }
 
 impl Block {
-    /// A block that falls through, deciding nothing.
+    /// A block that falls through, yielding nothing.
     pub fn plain(stmts: Vec<Stmt>) -> Self {
         Block {
             stmts,
@@ -533,7 +561,7 @@ impl Block {
         }
     }
 
-    /// A block that falls through, handing back the values it decided.
+    /// A block that falls through, yielding the given values.
     pub fn yielding(stmts: Vec<Stmt>, values: Vec<Expr>) -> Self {
         Block {
             stmts,
@@ -541,7 +569,7 @@ impl Block {
         }
     }
 
-    /// A block whose last statement departed.
+    /// A block whose last statement halted.
     pub fn halting(stmts: Vec<Stmt>) -> Self {
         Block {
             stmts,
@@ -549,39 +577,48 @@ impl Block {
         }
     }
 
-    /// The values this block hands back, or none if it departs.
+    /// The values this block yields, or none if it halts.
     pub fn values(&self) -> Option<&[Expr]> {
         match &self.exit {
             Exit::Yield(values) => Some(values),
             Exit::Halt => None,
         }
     }
+
+    /// Whether this block yields its values and does nothing else.
+    pub fn yields_only(&self) -> bool {
+        self.stmts.is_empty() && self.values().is_some()
+    }
+
+    /// Whether this block does nothing at all.
+    pub fn is_empty(&self) -> bool {
+        self.stmts.is_empty() && self.values().unwrap_or_default().is_empty()
+    }
 }
 
-/// A conditional whose guard the encoding did not decide.
+/// A conditional statement.
 ///
-/// The names it binds are the ones its arms decide, and each arm that falls
-/// through hands back one value for each. An arm that departs hands back
-/// nothing. [`If::new`] checks the counts agree.
+/// The names it binds are the ones its arms yield, and each arm that falls
+/// through yields one value for each. An arm that halts yields nothing.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct If {
     pub binds: Vec<Field>,
-    pub guard: Expr,
+    pub cond: Expr,
     pub then: Block,
     pub otherwise: Block,
 }
 
 impl If {
-    /// A conditional, rejecting an arm that hands back the wrong number of
+    /// A conditional, rejecting an arm that yields the wrong number of
     /// values.
-    pub fn new(binds: Vec<Field>, guard: Expr, then: Block, otherwise: Block) -> Result<Self> {
+    pub fn new(binds: Vec<Field>, cond: Expr, then: Block, otherwise: Block) -> Result<Self> {
         for (arm, block) in [("then", &then), ("else", &otherwise)] {
             if let Some(values) = block.values()
                 && values.len() != binds.len()
             {
                 bail!(
-                    "the {arm} arm hands back {} values for {} bound names",
+                    "the {arm} arm yields {} values for {} bound names",
                     values.len(),
                     binds.len()
                 );
@@ -589,19 +626,19 @@ impl If {
         }
         Ok(If {
             binds,
-            guard,
+            cond,
             then,
             otherwise,
         })
     }
+
+    /// Whether each arm is a value expression.
+    pub fn is_value_expr(&self) -> bool {
+        !self.binds.is_empty() && self.then.yields_only() && self.otherwise.yields_only()
+    }
 }
 
 /// A statement.
-///
-/// There is no loop, no sequencing node, and no assignment to a local, since
-/// specialization binds each name once. That last one is a property
-/// specialization maintains rather than one this type enforces: nothing here
-/// stops two bindings sharing a name.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Stmt {
@@ -617,80 +654,82 @@ pub enum Stmt {
     Assert(Expr),
 }
 
-/// One encoding's semantics, with everything the encoding decided folded away.
+/// What one encoding of an instruction does.
+///
+/// A function over the fields the encoding leaves to the operand, with
+/// everything the encoding itself settles already folded away.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct Residual {
+pub struct Semantics {
     /// The encoding this was specialized for.
     pub encoding: Name,
-    /// The bundle function it was specialized from.
+    /// The ASL function it was specialized from.
     pub function: Name,
-    /// The encoding's free fields, which are the residual's parameters.
+    /// The encoding's free fields, which are the parameters here.
     pub params: Vec<Field>,
     pub body: Block,
 }
 
-// Conversions from the reference's declarations.
+// Conversions from the ASL tree.
 
 impl Effect {
     /// What a subprogram's qualifier says it may do.
-    pub fn from_asl(qualifier: Option<asl::ast::FuncQualifier>) -> Effect {
+    pub fn from_asl(qualifier: Option<ast::FuncQualifier>) -> Effect {
         match qualifier {
-            Some(asl::ast::FuncQualifier::Pure) => Effect::Pure,
-            Some(asl::ast::FuncQualifier::Readonly) => Effect::ReadOnly,
-            Some(asl::ast::FuncQualifier::Noreturn) => Effect::NoReturn,
+            Some(ast::FuncQualifier::Pure) => Effect::Pure,
+            Some(ast::FuncQualifier::Readonly) => Effect::ReadOnly,
+            Some(ast::FuncQualifier::Noreturn) => Effect::NoReturn,
             None => Effect::Unrestricted,
         }
     }
 }
 
 impl Unop {
-    /// The residual operator for one of the reference's.
-    pub fn from_asl(op: asl::ast::Unop) -> Unop {
+    /// The operator here for one of ASL's.
+    pub fn from_asl(op: ast::Unop) -> Unop {
         match op {
-            asl::ast::Unop::Bnot => Unop::Bnot,
-            asl::ast::Unop::Neg => Unop::Neg,
-            asl::ast::Unop::Not => Unop::Not,
+            ast::Unop::Bnot => Unop::Bnot,
+            ast::Unop::Neg => Unop::Neg,
+            ast::Unop::Not => Unop::Not,
         }
     }
 }
 
 impl Binop {
-    /// The residual operator for one of the reference's.
+    /// The operator here for one of ASL's.
     ///
     /// Concatenation is [`ExprKind::Concat`] rather than an operator, since
-    /// the reference spells the bitvector and string forms the same way and
-    /// tells them apart by operand type.
-    pub fn from_asl(op: asl::ast::Binop) -> Result<Binop> {
-        use asl::ast::Binop as A;
+    /// ASL spells the bitvector and string forms the same way and tells them
+    /// apart by operand type.
+    pub fn from_asl(op: ast::Binop) -> Result<Binop> {
         Ok(match op {
-            A::Add => Binop::Add,
-            A::Sub => Binop::Sub,
-            A::Mul => Binop::Mul,
-            A::Div => Binop::Div,
-            A::Divrm => Binop::Divrm,
-            A::Mod => Binop::Mod,
-            A::Shl => Binop::Shl,
-            A::Shr => Binop::Shr,
-            A::Pow => Binop::Pow,
-            A::And => Binop::And,
-            A::Or => Binop::Or,
-            A::Xor => Binop::Xor,
-            A::Eq => Binop::Eq,
-            A::Ne => Binop::Ne,
-            A::Lt => Binop::Lt,
-            A::Le => Binop::Le,
-            A::Gt => Binop::Gt,
-            A::Ge => Binop::Ge,
-            A::Band => Binop::Band,
-            A::Bor => Binop::Bor,
-            A::Impl => Binop::Impl,
-            A::Beq => Binop::Beq,
-            // Real division and string concatenation have no residual form,
-            // and bit clear is internal to the reference, never written in
-            // source.
-            A::BvConcat | A::StrConcat | A::Rdiv | A::Bic => {
-                bail!("the reference operator {op:?} has no residual form")
+            ast::Binop::Add => Binop::Add,
+            ast::Binop::Sub => Binop::Sub,
+            ast::Binop::Mul => Binop::Mul,
+            ast::Binop::Div => Binop::Div,
+            ast::Binop::Divrm => Binop::Divrm,
+            ast::Binop::Mod => Binop::Mod,
+            ast::Binop::Shl => Binop::Shl,
+            ast::Binop::Shr => Binop::Shr,
+            ast::Binop::Pow => Binop::Pow,
+            ast::Binop::And => Binop::And,
+            ast::Binop::Or => Binop::Or,
+            ast::Binop::Xor => Binop::Xor,
+            ast::Binop::Eq => Binop::Eq,
+            ast::Binop::Ne => Binop::Ne,
+            ast::Binop::Lt => Binop::Lt,
+            ast::Binop::Le => Binop::Le,
+            ast::Binop::Gt => Binop::Gt,
+            ast::Binop::Ge => Binop::Ge,
+            ast::Binop::Band => Binop::Band,
+            ast::Binop::Bor => Binop::Bor,
+            ast::Binop::Impl => Binop::Impl,
+            ast::Binop::Beq => Binop::Beq,
+            // Real division and string concatenation have no counterpart
+            // here, and bit clear is internal to the type checker, never
+            // written in source.
+            ast::Binop::BvConcat | ast::Binop::StrConcat | ast::Binop::Rdiv | ast::Binop::Bic => {
+                bail!("the ASL operator {op:?} has no form in this language")
             }
         })
     }
@@ -700,19 +739,15 @@ impl Binop {
 mod tests {
     use super::{Block, Expr, Field, If, Ty};
 
-    /// An arm that departs is exempt: it never reaches the point of handing
-    /// anything back.
+    /// An arm that halts is exempt: it never reaches the point of yielding.
     #[test]
-    fn test_an_arm_hands_back_one_value_per_bound_name() {
+    fn test_an_arm_yields_one_value_per_bound_name() {
         let bind = || vec![Field::new("x", Ty::Bits(1))];
         let one = || Block::yielding(vec![], vec![Expr::bits(1u32, 1).expect("fits")]);
         let err = If::new(bind(), Expr::bool(true), one(), Block::plain(vec![]))
-            .expect_err("the else arm decides nothing");
-        assert!(
-            format!("{err:#}").contains("hands back 0 values"),
-            "{err:#}"
-        );
+            .expect_err("the else arm yields nothing");
+        assert!(format!("{err:#}").contains("yields 0 values"), "{err:#}");
         If::new(bind(), Expr::bool(true), Block::halting(vec![]), one())
-            .expect("a departing arm decides nothing");
+            .expect("a halting arm yields nothing");
     }
 }

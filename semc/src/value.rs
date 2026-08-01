@@ -1,55 +1,126 @@
-//! What specialization knows about a value while it builds a residual.
+//! The value representation used by semantics specialization.
 //!
-//! A bitvector arrives part known: some bits the encoding fixes, the rest left
-//! to the operand. It is held as a list of segments, each either concrete bits
-//! or an expression of known width, so one type covers fully known, fully
-//! unknown and partly known. Slicing walks the list, so taking a field out of
-//! the instruction word gives back that field rather than a slice expression
-//! over a word.
+//! A value may be only partly known, since an encoding fixes some bits and
+//! leaves the rest to the operand. This representation tracks the known and
+//! dynamic components of a value.  In particular, the bit-vector value type is
+//! a concatenation of segments, each of which is either a known value or an
+//! expression of the segment's width.
 
 use anyhow::{Context as _, Result, bail};
 use num_bigint::{BigInt, BigUint};
 
 use crate::ir::{BitRange, ConstraintKind, Expr, ExprKind, Name, Slice, Ty};
 
-/// A bitvector held as a list of segments, most significant first.
-///
-/// Every constructor establishes three invariants: no segment is empty, none
-/// is itself a concatenation, and no two adjacent segments are both literals.
-/// Two bitvectors that mean the same thing therefore compare equal.
+/// The value held in one segment of a bit-vector, either a known value or
+/// expression of the segment's width.
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SegmentValue {
+    /// A known value.
+    Bits(BigUint),
+    /// An expression, of the segment's width.
+    Expr(Expr),
+}
+
+/// One segment of a bitvector with a fixed width.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Segment {
+    width: u32,
+    value: SegmentValue,
+}
+
+impl Segment {
+    /// Bits of a known value, rejecting one that does not fit the width.
+    fn bits(value: impl Into<BigUint>, width: u32) -> Result<Self> {
+        let value = value.into();
+        if value >= BigUint::ONE << width {
+            bail!("bitvector literal {value} does not fit {width} bits");
+        }
+        Ok(Segment {
+            width,
+            value: SegmentValue::Bits(value),
+        })
+    }
+
+    pub fn width(&self) -> u32 {
+        self.width
+    }
+
+    pub fn value(&self) -> &SegmentValue {
+        &self.value
+    }
+
+    /// The bits, when this segment is a known value.
+    pub fn as_bits(&self) -> Option<&BigUint> {
+        match &self.value {
+            SegmentValue::Bits(value) => Some(value),
+            SegmentValue::Expr(_) => None,
+        }
+    }
+
+    /// A segment taken out of this one, which is within it by construction.
+    fn slice(&self, range: BitRange) -> Segment {
+        if range.offset == 0 && range.width == self.width {
+            return self.clone();
+        }
+        let value = match &self.value {
+            SegmentValue::Bits(value) => {
+                let mask = (BigUint::ONE << range.width) - BigUint::ONE;
+                SegmentValue::Bits((value >> range.offset) & mask)
+            }
+            SegmentValue::Expr(expr) => SegmentValue::Expr(Expr::new(
+                Ty::Bits(range.width),
+                ExprKind::Slice(Slice {
+                    value: Box::new(expr.clone()),
+                    range,
+                }),
+            )),
+        };
+        Segment {
+            width: range.width,
+            value,
+        }
+    }
+
+    /// The expression this segment denotes.
+    fn into_expr(self) -> Result<Expr> {
+        match self.value {
+            SegmentValue::Bits(value) => Expr::bits(value, self.width),
+            SegmentValue::Expr(expr) => Ok(expr),
+        }
+    }
+}
+
+/// A bitvector formed from a list of segments, most significant first.
+///
+/// The representation satisfies the invariants: no segment is empty, none is
+/// itself a concatenation, and no two adjacent segments are both literals. Two
+/// bitvectors that mean the same thing therefore compare equal.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct BitValue {
-    segments: Vec<Expr>,
+    segments: Vec<Segment>,
 }
 
 impl BitValue {
     /// A bitvector of a known value.
     pub fn literal(value: impl Into<BigUint>, width: u32) -> Result<Self> {
         if width == 0 {
-            return Ok(Self { segments: vec![] });
+            return Ok(BitValue::default());
         }
-        Ok(Self {
-            segments: vec![Expr::bits(value, width)?],
+        Ok(BitValue {
+            segments: vec![Segment::bits(value, width)?],
         })
     }
 
     /// The bitvector an expression describes, flattened into segments.
     pub fn from_expr(expr: Expr) -> Result<Self> {
-        let width = expr
-            .ty
-            .width()
-            .with_context(|| format!("expression of type {} is not a bitvector", expr.ty))?;
-        if width == 0 {
-            return Ok(Self { segments: vec![] });
-        }
-        let mut value = Self { segments: vec![] };
-        value.push(expr);
+        let mut value = BitValue::default();
+        value.push_expr(expr)?;
         Ok(value)
     }
 
     /// Segments joined, most significant first.
     pub fn join(parts: impl IntoIterator<Item = BitValue>) -> Self {
-        let mut value = Self { segments: vec![] };
+        let mut value = BitValue::default();
         for part in parts {
             for segment in part.segments {
                 value.push(segment);
@@ -59,13 +130,10 @@ impl BitValue {
     }
 
     pub fn width(&self) -> u32 {
-        self.segments
-            .iter()
-            .map(|segment| segment.ty.width().unwrap_or(0))
-            .sum()
+        self.segments.iter().map(Segment::width).sum()
     }
 
-    pub fn segments(&self) -> &[Expr] {
+    pub fn segments(&self) -> &[Segment] {
         &self.segments
     }
 
@@ -73,7 +141,7 @@ impl BitValue {
     pub fn to_uint(&self) -> Option<BigUint> {
         let mut value = BigUint::ZERO;
         for segment in &self.segments {
-            value <<= segment.ty.width()?;
+            value <<= segment.width;
             value |= segment.as_bits()?;
         }
         Some(value)
@@ -81,13 +149,14 @@ impl BitValue {
 
     /// The two's complement value, when every segment is a literal.
     pub fn to_int(&self) -> Option<BigInt> {
-        let unsigned = BigInt::from(self.to_uint()?);
         let width = self.width();
-        let sign = BigInt::from(1) << width.checked_sub(1)?;
-        if unsigned < sign {
-            return Some(unsigned);
+        let top = u64::from(width.checked_sub(1)?);
+        let value = BigInt::from(self.to_uint()?);
+        // The top bit weighs negative.
+        if value.bit(top) {
+            return Some(value - (BigInt::ONE << width));
         }
-        Some(unsigned - (BigInt::from(1) << width))
+        Some(value)
     }
 
     /// The value of one bit, counted from the least significant end, when the
@@ -98,11 +167,10 @@ impl BitValue {
     pub fn known_bit(&self, index: u32) -> Option<bool> {
         let mut low = 0;
         for segment in self.segments.iter().rev() {
-            let span = segment.ty.width().unwrap_or(0);
-            if index < low + span {
+            if index < low + segment.width {
                 return Some(segment.as_bits()?.bit(u64::from(index - low)));
             }
-            low += span;
+            low += segment.width;
         }
         None
     }
@@ -133,19 +201,22 @@ impl BitValue {
         // Walk from the least significant end, since the offset counts from
         // there and the segments run the other way.
         let mut low = 0;
-        let mut taken: Vec<BitValue> = Vec::new();
+        let mut taken: Vec<Segment> = Vec::new();
         for segment in self.segments.iter().rev() {
-            let span = segment.ty.width().unwrap_or(0);
-            let high = low + span;
+            let high = low + segment.width;
             if high > range.offset && low < end {
                 let from = range.offset.saturating_sub(low);
-                let to = (end - low).min(span);
-                taken.push(segment_slice(segment, BitRange::new(from, to - from))?);
+                let to = (end - low).min(segment.width);
+                taken.push(segment.slice(BitRange::new(from, to - from)));
             }
             low = high;
         }
         taken.reverse();
-        Ok(BitValue::join(taken))
+        let mut value = BitValue::default();
+        for segment in taken {
+            value.push(segment);
+        }
+        Ok(value)
     }
 
     /// Replace a run of bits with another value of the same width.
@@ -168,66 +239,68 @@ impl BitValue {
         ]))
     }
 
-    /// The residual expression this bitvector denotes.
+    /// The expression this bitvector denotes.
     pub fn into_expr(self) -> Result<Expr> {
         let width = self.width();
-        let mut segments = self.segments;
-        match segments.len() {
+        let mut parts = self
+            .segments
+            .into_iter()
+            .map(Segment::into_expr)
+            .collect::<Result<Vec<_>>>()?;
+        match parts.len() {
             0 => Expr::bits(0u32, 0),
-            1 => Ok(segments.remove(0)),
-            _ => Ok(Expr::new(Ty::Bits(width), ExprKind::Concat(segments))),
+            1 => Ok(parts.remove(0)),
+            _ => Ok(Expr::new(Ty::Bits(width), ExprKind::Concat(parts))),
+        }
+    }
+
+    /// Append what an expression describes, flattening a concatenation.
+    fn push_expr(&mut self, expr: Expr) -> Result<()> {
+        let width = expr
+            .ty
+            .width()
+            .with_context(|| format!("expression of type {} is not a bitvector", expr.ty))?;
+        if width == 0 {
+            return Ok(());
+        }
+        let Expr { ty, kind } = expr;
+        match kind {
+            ExprKind::Concat(parts) => parts.into_iter().try_for_each(|part| self.push_expr(part)),
+            ExprKind::Bits(value) => {
+                self.push(Segment::bits(value, width)?);
+                Ok(())
+            }
+            kind => {
+                self.push(Segment {
+                    width,
+                    value: SegmentValue::Expr(Expr::new(ty, kind)),
+                });
+                Ok(())
+            }
         }
     }
 
     /// Append a segment, keeping the invariants.
-    fn push(&mut self, segment: Expr) {
-        let Expr { ty, kind } = segment;
-        let width = ty.width().expect("a segment of a bitvector is a bitvector");
-        if width == 0 {
+    fn push(&mut self, segment: Segment) {
+        if segment.width == 0 {
             return;
         }
-        if let ExprKind::Concat(parts) = kind {
-            for part in parts {
-                self.push(part);
-            }
-            return;
-        }
-        let segment = Expr::new(ty, kind);
         // Two adjacent literals merge, so a run of fixed bits in the
         // instruction word stays one segment rather than becoming many.
-        if let Some(last) = self.segments.last()
-            && let (Some(high), Some(low)) = (last.as_bits(), segment.as_bits())
-        {
-            let merged = (high << width) | low;
-            let joined = last.ty.width().unwrap_or(0) + width;
-            self.segments.pop();
-            self.segments.push(
-                Expr::bits(merged, joined).expect("a merged literal fits the widths it came from"),
-            );
-            return;
-        }
-        self.segments.push(segment);
-    }
-}
-
-/// Take a run out of one segment.
-fn segment_slice(segment: &Expr, range: BitRange) -> Result<BitValue> {
-    let span = segment.ty.width().unwrap_or(0);
-    if range.offset == 0 && range.width == span {
-        return BitValue::from_expr(segment.clone());
-    }
-    match segment.as_bits() {
-        Some(value) => {
-            let mask = (BigUint::from(1u32) << range.width) - 1u32;
-            BitValue::literal((value >> range.offset) & mask, range.width)
-        }
-        None => BitValue::from_expr(Expr::new(
-            Ty::Bits(range.width),
-            ExprKind::Slice(Slice {
-                value: Box::new(segment.clone()),
-                range,
+        let merged = match (self.segments.last(), segment.as_bits()) {
+            (Some(last), Some(low)) => last.as_bits().map(|high| Segment {
+                width: last.width + segment.width,
+                value: SegmentValue::Bits((high << segment.width) | low),
             }),
-        )),
+            _ => None,
+        };
+        match merged {
+            Some(one) => {
+                self.segments.pop();
+                self.segments.push(one);
+            }
+            None => self.segments.push(segment),
+        }
     }
 }
 
@@ -250,7 +323,7 @@ pub enum Value {
     /// Several values at once, as a subprogram returns them.
     ///
     /// Never materialized: built by a return and consumed by a destructuring,
-    /// so the residual never has to name one.
+    /// so a tuple never has to be named.
     Tuple(Vec<Value>),
     /// A value only an expression describes: an integer, boolean, tuple or
     /// record whose value the encoding does not decide.
@@ -327,7 +400,7 @@ impl Value {
         }
     }
 
-    /// The residual expression this value denotes.
+    /// The expression this value denotes.
     pub fn into_expr(self) -> Result<Expr> {
         Ok(match self {
             Value::Int(value) => Expr::int(value),
@@ -336,7 +409,7 @@ impl Value {
                 Expr::new(Ty::Named(label.enumeration), ExprKind::Label(label.name))
             }
             Value::Bits(bits) => bits.into_expr()?,
-            Value::Tuple(_) => bail!("a tuple has no residual expression of its own"),
+            Value::Tuple(_) => bail!("a tuple has no expression of its own"),
             Value::Symbolic(expr) => expr,
         })
     }

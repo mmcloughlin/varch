@@ -1,99 +1,62 @@
-//! Conformance of the printed form to ASL.
-//!
-//! Every case is asserted against its text, so a change to the printed form
-//! shows up in a diff, and handed to `aslref` to parse, which is what holds
-//! the output to being ASL rather than merely ASL-shaped.
-//!
-//! One list, checked three ways, so a case cannot be added and left
-//! unchecked.
+//! Conformance tests of semantics IR serialization and printing as ASL.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use semc::ir::{
-    Assign, Binder, Binop, Block, Call, ConstraintKind, Effect, Expr, ExprKind, Field, If,
-    IntConstraint, Let, LetTuple, Read, Residual, Stmt, Ty, Write,
+    Assign, Binder, Binop, Block, Call, ConstraintKind, Effect, Expr, ExprKind, Field, FuncName,
+    If, IntConstraint, Let, LetTuple, Read, Semantics, Stmt, Ty, Write,
 };
 
-/// A residual, the shape it is here to show, and the ASL it prints as.
+/// One encoding's semantics, the shape it is here to show, and its ASL.
 struct Case {
     shape: &'static str,
-    residual: Residual,
+    semantics: Semantics,
     printed: &'static str,
 }
 
 fn cases() -> Vec<Case> {
-    vec![
-        Case {
-            shape: "the ordinary run of decode, compute, write back",
-            residual: adcs(),
-            printed: ADCS,
-        },
-        Case {
-            shape: "arms that decide a value and nothing else",
-            residual: chosen(),
-            printed: CHOSEN,
-        },
-        Case {
-            shape: "an arm that departs, and one that works before deciding",
-            residual: guarded(),
-            printed: GUARDED,
-        },
-        Case {
-            shape: "arms with nothing in them, in both directions",
-            residual: empty(),
-            printed: EMPTY,
-        },
-    ]
+    vec![adcs(), chosen(), guarded(), empty()]
 }
 
 #[test]
 fn test_prints_as_asl() {
     for case in cases() {
-        assert_eq!(case.residual.to_string(), case.printed, "{}", case.shape);
+        assert_eq!(case.semantics.to_string(), case.printed, "{}", case.shape);
     }
 }
 
 #[test]
-fn test_round_trips_through_json() {
+fn test_json_round_trip() {
     for case in cases() {
-        let json = serde_json::to_string(&case.residual).expect("serializes");
-        let back: Residual = serde_json::from_str(&json).expect("deserializes");
-        assert_eq!(back, case.residual, "{}", case.shape);
+        let json = serde_json::to_string(&case.semantics).expect("serializes");
+        let back: Semantics = serde_json::from_str(&json).expect("deserializes");
+        assert_eq!(back, case.semantics, "{}", case.shape);
     }
 }
 
 #[test]
-fn test_the_reference_parses_what_the_printer_writes() {
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR"));
+fn test_print_parses_as_asl() {
     for case in cases() {
-        let path = dir.join(format!("{}.asl", case.residual.encoding));
-        std::fs::write(&path, case.printed).expect("writing the residual");
-        let output = parses(&path);
-        assert!(
-            output.status.success(),
-            "aslref rejected {}:\n{}\n{}",
-            case.shape,
-            case.printed,
-            String::from_utf8_lossy(&output.stderr)
-        );
+        parse(&case.semantics.encoding, case.printed).unwrap_or_else(|diagnostics| {
+            panic!(
+                "aslref rejected {}:\n{}\n{diagnostics}",
+                case.shape, case.printed
+            )
+        });
     }
 }
 
 #[test]
-fn test_the_parse_check_is_not_vacuous() {
-    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("not-asl.asl");
-    std::fs::write(&path, "func E()\nbegin\n    let x = X-1{32}(d);\nend;\n")
-        .expect("writing the file");
+fn test_parse_check_catches_errors() {
+    let mangled = "func E()\nbegin\n    let x = X-1{32}(d);\nend;\n";
     assert!(
-        !parses(&path).status.success(),
+        parse("not-asl", mangled).is_err(),
         "an overload-mangled name should not parse"
     );
 }
 
-// Type checking would need the bundle in scope, so this asks only that the
-// text is a program in Arm's language.
-
+/// Path to the aslref binary, supplied by the build pipeline.
 fn aslref() -> PathBuf {
     let path = std::env::var("BIASM_ASLREF_PATH")
         .expect("BIASM_ASLREF_PATH points at aslref; run the build pipeline");
@@ -106,17 +69,24 @@ fn aslref() -> PathBuf {
     path
 }
 
-fn parses(path: &Path) -> std::process::Output {
-    Command::new(aslref())
+/// Parse the ASL source with `aslref`, returning diagnostics on error.
+fn parse(name: &str, source: &str) -> Result<(), String> {
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}.asl"));
+    std::fs::write(&path, source).expect("writing the source");
+    let output = Command::new(aslref())
         .args(["--no-exec", "--no-type-check"])
-        .arg(path)
+        .arg(&path)
         .output()
-        .expect("running aslref")
+        .expect("running aslref");
+    if output.status.success() {
+        return Ok(());
+    }
+    Err(String::from_utf8_lossy(&output.stderr).into_owned())
 }
 
-// The cases.
+// Shared helpers for building semantics IR test cases.
 
-/// A register number, as the reference infers it.
+/// A register number, at the type ASL infers for it.
 fn index() -> Ty {
     Ty::Int(ConstraintKind::range(0, 31))
 }
@@ -125,10 +95,14 @@ fn word() -> Ty {
     Ty::Bits(32)
 }
 
-/// Reading a general register, which the reference spells as a call.
+/// Reading a general register, which ASL spells as a call to an accessor.
 fn read_register(number: &str) -> Expr {
     let args = vec![Expr::var(number, index())];
-    Expr::call(word(), Call::with_params("X", Effect::ReadOnly, [32], args))
+    let getter = FuncName::overloaded("X", 1);
+    Expr::call(
+        word(),
+        Call::with_params(getter, Effect::ReadOnly, [32], args),
+    )
 }
 
 /// Binding a register number out of an encoding field.
@@ -154,9 +128,9 @@ fn stack_pointer() -> Expr {
     )
 }
 
-/// Three free fields, two register reads, a helper returning a pair, a
-/// register write and a flag write.
-fn adcs() -> Residual {
+// Test cases: semantics IR and expected ASL output.
+
+fn adcs() -> Case {
     let carry = Expr::new(
         Ty::Bits(1),
         ExprKind::Read(Read {
@@ -166,7 +140,7 @@ fn adcs() -> Residual {
     );
     let args = vec![read_register("n"), read_register("m"), carry];
     let add = Call::with_params("AddWithCarry", Effect::Pure, [32], args);
-    Residual {
+    let semantics = Semantics {
         encoding: "ADCS_32_addsub_carry".to_string(),
         function: "instr_adcs".to_string(),
         params: vec![
@@ -186,7 +160,7 @@ fn adcs() -> Residual {
                 value: Expr::call(Ty::Tuple(vec![word(), Ty::Bits(4)]), add),
             }),
             Stmt::Assign(Assign::new(
-                "X",
+                FuncName::overloaded("X", 2),
                 [32],
                 vec![Expr::var("d", index())],
                 Expr::var("result", word()),
@@ -197,10 +171,12 @@ fn adcs() -> Residual {
                 value: Expr::var("nzcv", Ty::Bits(4)),
             }),
         ]),
-    }
-}
-
-const ADCS: &str = "\
+    };
+    Case {
+        shape: "the ordinary run: decode, a helper returning a pair, \
+                a register write and a flag write",
+        semantics,
+        printed: "\
 // ADCS_32_addsub_carry from instr_adcs
 func ADCS_32_addsub_carry(Rm: bits(5), Rn: bits(5), Rd: bits(5))
 begin
@@ -211,11 +187,11 @@ begin
     X{32}(d) = result;
     PSTATE.[N, Z, C, V] = nzcv;
 end;
-";
+",
+    }
+}
 
-/// Conditionals whose arms are bare values. The second binds a pair, and its
-/// operand size carries a constraint union rather than a range.
-fn chosen() -> Residual {
+fn chosen() -> Case {
     let one = If::new(
         vec![Field::new("operand", word())],
         is_stack_pointer("d"),
@@ -243,15 +219,16 @@ fn chosen() -> Residual {
         ),
     )
     .expect("one value per bound name");
-    Residual {
+    let semantics = Semantics {
         encoding: "CHOSEN".to_string(),
         function: "instr_chosen".to_string(),
         params: vec![Field::new("Rd", Ty::Bits(5))],
         body: Block::plain(vec![decode("d", "Rd"), Stmt::If(one), Stmt::If(two)]),
-    }
-}
-
-const CHOSEN: &str = "\
+    };
+    Case {
+        shape: "arms that yield a value and nothing else, singly and as a pair",
+        semantics,
+        printed: "\
 // CHOSEN from instr_chosen
 func CHOSEN(Rd: bits(5))
 begin
@@ -259,11 +236,11 @@ begin
     let operand : bits(32) = if (d == 31) then SP{32}() else X{32}(d);
     let (datasize, top) = if (d == 31) then (32, '0') else (64, '1');
 end;
-";
+",
+    }
+}
 
-/// A conditional an arm of which departs, and one an arm of which carries a
-/// statement as well as the value it decides.
-fn guarded() -> Residual {
+fn guarded() -> Case {
     let undefined = Expr::new(
         Ty::Named("DecodeType".to_string()),
         ExprKind::Label("Decode_UNDEF".to_string()),
@@ -292,7 +269,7 @@ fn guarded() -> Residual {
         Block::yielding(vec![], vec![read_register("n")]),
     )
     .expect("one value per bound name");
-    Residual {
+    let semantics = Semantics {
         encoding: "GUARDED".to_string(),
         function: "instr_guarded".to_string(),
         params: vec![
@@ -300,10 +277,11 @@ fn guarded() -> Residual {
             Field::new("Rn", Ty::Bits(5)),
         ],
         body: Block::plain(vec![Stmt::If(reject), decode("n", "Rn"), Stmt::If(checked)]),
-    }
-}
-
-const GUARDED: &str = "\
+    };
+    Case {
+        shape: "an arm that halts, and one that works before it yields",
+        semantics,
+        printed: "\
 // GUARDED from instr_guarded
 func GUARDED(imm3: bits(3), Rn: bits(5))
 begin
@@ -319,18 +297,19 @@ begin
         operand = X{32}(n);
     end;
 end;
-";
+",
+    }
+}
 
-/// Conditionals whose arms decide nothing, in both directions.
-fn empty() -> Residual {
+fn empty() -> Case {
     let effect = Stmt::Call(Call::new("CheckSPAlignment", Effect::Unrestricted, vec![]));
     let conditional = |then: Block, otherwise: Block| {
         Stmt::If(
             If::new(vec![], Expr::var("c", Ty::Bool), then, otherwise)
-                .expect("neither arm decides anything"),
+                .expect("neither arm yields anything"),
         )
     };
-    Residual {
+    let semantics = Semantics {
         encoding: "EMPTY".to_string(),
         function: "instr_empty".to_string(),
         params: vec![],
@@ -338,10 +317,11 @@ fn empty() -> Residual {
             conditional(Block::plain(vec![effect.clone()]), Block::plain(vec![])),
             conditional(Block::plain(vec![]), Block::plain(vec![effect])),
         ]),
-    }
-}
-
-const EMPTY: &str = "\
+    };
+    Case {
+        shape: "arms with nothing in them, in both directions",
+        semantics,
+        printed: "\
 // EMPTY from instr_empty
 func EMPTY()
 begin
@@ -354,4 +334,6 @@ begin
         CheckSPAlignment();
     end;
 end;
-";
+",
+    }
+}

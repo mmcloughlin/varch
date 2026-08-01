@@ -1,35 +1,26 @@
 # semc
 
-Derives the semantics of an AArch64 encoding from Arm's pseudocode,
-for consumers that need an instruction's meaning stated formally.
+Derives the semantics of AArch64 encodings from Arm's ASL pseudocode.
+
+Arm's MRA provides per-instruction pseudocode as a function of its encoding
+fields. Deriving semantics for a single encoding requires specialization, or
+partial evaluation, of that pseudocode against the values the encoding
+fixes, leaving its operand fields free. The residual after specialization
+and further simplification passes is the encoding's semantics, as a function
+of those remaining fields. In this way we automatically derive concise
+semantic programs from MRA pseudocode, which can be emitted as Verus
+specifications to support verified machine-code generation.
 
 ## Layout
 
-- `src/ir.rs` - the residual intermediate representation.
-- `src/value.rs` - what specialization knows about a value.
-- `src/print.rs` - printing a residual as ASL.
-- `tests/print.rs` - conformance of the printed form to ASL, checked by
-  the reference implementation.
+- `src/ir.rs` - semantics intermediate representation.
+- `src/value.rs` - value domain used in ASL specialization.
+- `src/print.rs` - print semantics as ASL programs.
+- `tests/print.rs` - conformance tests of semantics IR serialization and
+  printing, compared against the ASL reference (`aslref`).
 
 ## Rules
 
-- **The residual's shape is the type, not a checked convention.**
-  A shape that cannot be built needs no validator. A loop is not
-  expressible, a width is an integer rather than an expression, and
-  every expression carries a type rather than an optional one. So a
-  width that did not fold is a specialization failure, named and
-  stopped at, rather than something to represent.
-- **Nothing invents a type annotation.**
-  The reference implementation is the only typechecker in the system, so
-  a residual type is one the reference inferred, converted, or a
-  provably sound weakening of it.
-- **Names are the reference's, spelled the Rust way.**
-  A node, an operator and a type constraint are each called what the
-  reference calls them, so reading one tree against the other needs no
-  translation table. Where a name is opaque, a doc comment says what it
-  means.
-- **The printed form is ASL the reference can read.**
-  Not merely ASL-shaped. A residual is read against Arm's own text by a
-  person, and `aslref` reading it back is a check nothing else in the
-  pipeline gives. Where the residual needs a form ASL cannot spell, the
-  printer carries it and the deviation is named.
+- **The printed form is ASL checked against the reference.**
+  Semantics print as valid ASL. Tests check that `aslref` parses the
+  printed output.

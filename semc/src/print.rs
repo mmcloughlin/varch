@@ -1,37 +1,20 @@
-//! Printing a residual as ASL.
-//!
-//! The output is ASL the reference implementation parses, not merely
-//! ASL-shaped text. It is output only: nothing parses it back.
-//!
-//! The `Display` impls for `ir`'s types live here rather than beside those
-//! types, so that one module knows ASL's syntax. Indentation is the one thing
-//! `Display` cannot carry, so statements go through [`Printer`], which holds
-//! the sink and the depth.
-//!
-//! A residual's conditional has no direct ASL spelling, because its arms both
-//! carry statements and hand back the values they decided, where ASL's
-//! conditional expression takes only expressions and its conditional statement
-//! has no value. Arms that are bare values print as the reference's own
-//! conditional expression; anything else takes the declaration and assignment
-//! form.
+//! Printing an encoding's semantics as ASL.
 
 use std::fmt::{self, Display, Write as _};
 
 use num_bigint::BigInt;
 
 use crate::ir::{
-    Assign, Binder, Binop, Block, Call, ConstraintKind, Expr, ExprKind, Field, If, IntConstraint,
-    Read, Residual, Stmt, Ty, Unop, Write,
+    Assign, Binder, Binop, Block, Call, ConstraintKind, Expr, ExprKind, Field, FuncName, If,
+    IntConstraint, Read, Semantics, Stmt, Ty, Unop, Write,
 };
 
 /// One nesting level of indentation.
 const INDENT: &str = "    ";
 
-// Statements, the only nodes that need to know how deep they are.
-
-impl Display for Residual {
+impl Display for Semantics {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        Printer::new(f).residual(self)
+        Printer::new(f).semantics(self)
     }
 }
 
@@ -41,7 +24,7 @@ impl Display for Stmt {
     }
 }
 
-/// Writes statements to a sink, tracking how deep they are.
+/// Prints semantics as ASL.
 struct Printer<W> {
     out: W,
     depth: usize,
@@ -69,18 +52,18 @@ impl<W: fmt::Write> Printer<W> {
         result
     }
 
-    fn residual(&mut self, residual: &Residual) -> fmt::Result {
+    fn semantics(&mut self, semantics: &Semantics) -> fmt::Result {
         self.line(format_args!(
             "// {} from {}",
-            residual.encoding, residual.function
+            semantics.encoding, semantics.function
         ))?;
         self.out
-            .write_fmt(format_args!("func {}(", residual.encoding))?;
-        separated(&mut self.out, &residual.params, ", ", |out, field| {
+            .write_fmt(format_args!("func {}(", semantics.encoding))?;
+        separated(&mut self.out, &semantics.params, ", ", |out, field| {
             write!(out, "{}: {}", field.name, field.ty)
         })?;
         self.out.write_str(")\nbegin\n")?;
-        self.nested(|printer| printer.stmts(&residual.body.stmts))?;
+        self.nested(|printer| printer.stmts(&semantics.body.stmts))?;
         self.out.write_str("end;\n")
     }
 
@@ -105,8 +88,6 @@ impl<W: fmt::Write> Printer<W> {
         }
     }
 
-    /// A tuple binder carries no type annotation in ASL, so the types the
-    /// residual holds go unprinted.
     fn let_tuple(&mut self, binders: &[Binder], value: &Expr) -> fmt::Result {
         let mut names = String::new();
         separated(&mut names, binders, ", ", |out, binder| match binder {
@@ -116,17 +97,20 @@ impl<W: fmt::Write> Printer<W> {
         self.line(format_args!("let ({names}) = {value};"))
     }
 
-    /// ASL spells a write through an accessor as an assignment to the call
-    /// that reads it.
     fn assign(&mut self, assign: &Assign) -> fmt::Result {
+        // A write through an accessor is an assignment to the call that reads
+        // it.
         let mut target = String::new();
-        invocation(&mut target, &assign.name, &assign.params, &assign.args)?;
+        invocation(&mut target, &assign.callee, &assign.params, &assign.args)?;
         self.line(format_args!("{target} = {};", assign.value))
     }
 
     /// A conditional, in whichever of the two forms fits its arms.
+    ///
+    /// ASL has no conditional whose arms both carry statements and produce a
+    /// value, so only arms that are bare values take the expression form.
     fn conditional(&mut self, conditional: &If) -> fmt::Result {
-        if arms_are_expressions(conditional) {
+        if conditional.is_value_expr() {
             return self.conditional_expr(conditional);
         }
         self.conditional_stmt(conditional)
@@ -159,7 +143,7 @@ impl<W: fmt::Write> Printer<W> {
         };
         self.line(format_args!(
             "let {bound} = if {} then {} else {};",
-            conditional.guard,
+            conditional.cond,
             arm(&conditional.then)?,
             arm(&conditional.otherwise)?
         ))
@@ -171,20 +155,20 @@ impl<W: fmt::Write> Printer<W> {
         for bind in &conditional.binds {
             self.line(format_args!("var {} : {};", bind.name, bind.ty))?;
         }
-        self.line(format_args!("if {} then", conditional.guard))?;
+        self.line(format_args!("if {} then", conditional.cond))?;
         self.nested(|printer| printer.arm(&conditional.then, &conditional.binds))?;
         // ASL has no empty block, so an empty arm is left out. The `then`
         // arm cannot be, and gets `pass` instead.
-        if !is_empty(&conditional.otherwise) {
+        if !conditional.otherwise.is_empty() {
             self.line(format_args!("else"))?;
             self.nested(|printer| printer.arm(&conditional.otherwise, &conditional.binds))?;
         }
         self.line(format_args!("end;"))
     }
 
-    /// One arm's statements, then the assignments it hands back.
+    /// One arm's statements, then the assignments for what it yields.
     fn arm(&mut self, block: &Block, binds: &[Field]) -> fmt::Result {
-        if is_empty(block) {
+        if block.is_empty() {
             return self.line(format_args!("pass;"));
         }
         self.stmts(&block.stmts)?;
@@ -195,20 +179,6 @@ impl<W: fmt::Write> Printer<W> {
     }
 }
 
-/// Whether both arms are a bare value, which ASL's conditional expression
-/// can say directly.
-fn arms_are_expressions(conditional: &If) -> bool {
-    !conditional.binds.is_empty()
-        && [&conditional.then, &conditional.otherwise]
-            .iter()
-            .all(|arm| arm.stmts.is_empty() && arm.values().is_some())
-}
-
-/// Whether an arm would print as nothing.
-fn is_empty(block: &Block) -> bool {
-    block.stmts.is_empty() && block.values().unwrap_or_default().is_empty()
-}
-
 // Expressions and types, none of which break a line.
 
 impl Display for Expr {
@@ -217,12 +187,15 @@ impl Display for Expr {
             ExprKind::Int(number) => write!(f, "{number}"),
             ExprKind::Bool(true) => f.write_str("TRUE"),
             ExprKind::Bool(false) => f.write_str("FALSE"),
-            // The empty bitvector literal is legal ASL; a binary format of
-            // zero bits would still write a digit.
-            ExprKind::Bits(bits) => match self.ty.width().unwrap_or(0) as usize {
-                0 => f.write_str("''"),
-                width => write!(f, "'{bits:0width$b}'"),
-            },
+            ExprKind::Bits(bits) => {
+                let width = self.ty.width().expect("a bitvector literal is a bitvector") as usize;
+                // The empty literal is legal ASL, where a binary format of
+                // zero bits would still write a digit.
+                match width {
+                    0 => f.write_str("''"),
+                    width => write!(f, "'{bits:0width$b}'"),
+                }
+            }
             ExprKind::Label(name) | ExprKind::Var(name) => f.write_str(name),
             ExprKind::Str(text) => write!(f, "{text:?}"),
             // A word operator needs a space after it; a symbol does not.
@@ -253,19 +226,21 @@ impl Display for Expr {
 
 impl Display for Call {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        invocation(f, &self.name, &self.params, &self.args)
+        invocation(f, &self.callee, &self.params, &self.args)
     }
 }
 
-/// A name with its parameters and arguments, which is how ASL writes both an
-/// ordinary call and an accessor.
+/// A name with its parameters and arguments, as ASL writes both an ordinary
+/// call and an accessor.
 fn invocation<W: fmt::Write>(
     out: &mut W,
-    name: &str,
+    callee: &FuncName,
     params: &[BigInt],
     args: &[Expr],
 ) -> fmt::Result {
-    out.write_str(name)?;
+    // The source name, not the overload it resolved to: ASL resolves that
+    // again from the arguments, and the resolved form has no spelling.
+    out.write_str(callee.name())?;
     if !params.is_empty() {
         out.write_char('{')?;
         separated(out, params, ", ", |out, param| write!(out, "{param}"))?;
