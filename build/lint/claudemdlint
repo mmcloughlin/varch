@@ -28,6 +28,7 @@ RUST_CONFIG = Config(
     exclude={
         "Cargo.toml",
         "Cargo.lock",
+        "clippy.toml",
         "deny.toml",
         "rust-toolchain.toml",
         "target",
