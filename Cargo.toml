@@ -70,18 +70,57 @@ unreachable_pub = "warn"
 unused_qualifications = "warn"
 
 [workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+# Restriction lints, which are only ever enabled one at a time.
 allow_attributes_without_reason = "warn"
-needless_pass_by_value = "warn"
-cloned_instead_of_copied = "warn"
-cast_possible_truncation = "warn"
-unnecessary_mut_passed = "warn"
-redundant_type_annotations = "warn"
+dbg_macro = "warn"
+mod_module_files = "warn"
 non_ascii_literal = "warn"
 precedence_bits = "warn"
+redundant_type_annotations = "warn"
 return_and_then = "warn"
-match_bool = "warn"
+todo = "warn"
+unimplemented = "warn"
+
+# Nursery lints worth carrying despite the group being unstable.
+equatable_if_let = "warn"
+needless_collect = "warn"
+string_lit_as_bytes = "warn"
+
+# Deliberate opt-outs.
+doc_markdown = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
 new_without_default = "allow"
-doc_broken_link = "warn"
+similar_names = "allow"
+wildcard_imports = "allow"
+
+# Pedantic lints the tree does not satisfy yet. Each entry is removed as
+# its violations are fixed.
+cast_lossless = "allow"
+cast_possible_wrap = "allow"
+cast_sign_loss = "allow"
+if_not_else = "allow"
+implicit_clone = "allow"
+inconsistent_struct_constructor = "allow"
+match_same_arms = "allow"
+match_wildcard_for_single_variants = "allow"
+needless_raw_string_hashes = "allow"
+redundant_closure_for_method_calls = "allow"
+return_self_not_must_use = "allow"
+self_only_used_in_recursion = "allow"
+single_match_else = "allow"
+too_many_lines = "allow"
+uninlined_format_args = "allow"
+unnecessary_join = "allow"
+unnecessary_semicolon = "allow"
+unnecessary_trailing_comma = "allow"
+unnecessary_wraps = "allow"
+unreadable_literal = "allow"
+unused_self = "allow"
+verbose_bit_mask = "allow"
 
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "warn"
