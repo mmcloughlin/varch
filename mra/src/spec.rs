@@ -684,20 +684,16 @@ impl FromStr for Notation {
     type Err = anyhow::Error;
 
     fn from_str(s: &str) -> Result<Self> {
-        match s.strip_prefix('<') {
-            Some(rest) => {
-                let inner = rest.strip_suffix('>').with_context(|| {
-                    format!("placeholder notation missing closing bracket: {s:?}")
-                })?;
-                Ok(Self::Variable(inner.to_string()))
-            }
-            None => {
-                if s.ends_with('>') {
-                    bail!("placeholder notation missing opening bracket: {s:?}");
-                }
-                Ok(Self::Literal(s.to_string()))
-            }
+        if let Some(rest) = s.strip_prefix('<') {
+            let inner = rest
+                .strip_suffix('>')
+                .with_context(|| format!("placeholder notation missing closing bracket: {s:?}"))?;
+            return Ok(Self::Variable(inner.to_string()));
         }
+        if s.ends_with('>') {
+            bail!("placeholder notation missing opening bracket: {s:?}");
+        }
+        Ok(Self::Literal(s.to_string()))
     }
 }
 
