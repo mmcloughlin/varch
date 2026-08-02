@@ -591,8 +591,10 @@ impl Block {
     }
 
     /// Whether this block does nothing at all.
+    ///
+    /// Never true of a block that halts, since halting is something.
     pub fn is_empty(&self) -> bool {
-        self.stmts.is_empty() && self.values().unwrap_or_default().is_empty()
+        self.stmts.is_empty() && self.values().is_some_and(<[Expr]>::is_empty)
     }
 }
 
@@ -737,7 +739,7 @@ impl Binop {
 
 #[cfg(test)]
 mod tests {
-    use super::{Block, Expr, Field, If, Ty};
+    use super::{Block, Call, Effect, Expr, Field, If, Stmt, Ty};
 
     /// An arm that halts is exempt: it never reaches the point of yielding.
     #[test]
@@ -747,7 +749,11 @@ mod tests {
         let err = If::new(bind(), Expr::bool(true), one(), Block::plain(vec![]))
             .expect_err("the else arm yields nothing");
         assert!(format!("{err:#}").contains("yields 0 values"), "{err:#}");
-        If::new(bind(), Expr::bool(true), Block::halting(vec![]), one())
-            .expect("a halting arm yields nothing");
+        let halts = Block::halting(vec![Stmt::Call(Call::new(
+            "EndOfDecode",
+            Effect::Unrestricted,
+            vec![],
+        ))]);
+        If::new(bind(), Expr::bool(true), halts, one()).expect("a halting arm yields nothing");
     }
 }
