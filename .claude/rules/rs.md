@@ -119,10 +119,6 @@ paths:
   One-sentence summary on the first line, under 15 words. Fields,
   variants, and method names that read clearly from context need
   no separate prose.
-- **Doc prose is plain English, not transcribed code.** Say what the
-  item is or does in words; don't restate the signature, an expression,
-  or identifiers the declaration already shows. Prefer "the low `n` bits
-  mask" to spelling out the bitwise expression. Keep it short.
 - **Summary line, blank, then detail.** Elaboration follows in a
   paragraph after a blank line; rustdoc shows the first paragraph as
   the short description, so the summary stands alone.
