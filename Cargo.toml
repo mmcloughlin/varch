@@ -100,9 +100,6 @@ wildcard_imports = "allow"
 
 # Pedantic lints the tree does not satisfy yet. Each entry is removed as
 # its violations are fixed.
-cast_lossless = "allow"
-cast_possible_wrap = "allow"
-cast_sign_loss = "allow"
 if_not_else = "allow"
 implicit_clone = "allow"
 inconsistent_struct_constructor = "allow"
