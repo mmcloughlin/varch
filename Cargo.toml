@@ -59,6 +59,7 @@ sysreg = { path = "sysreg" }
 xmlschema = { path = "xmlschema" }
 
 [workspace.lints.rust]
+unsafe_code = "deny"
 unused_extern_crates = "warn"
 trivial_numeric_casts = "warn"
 unstable_features = "warn"
