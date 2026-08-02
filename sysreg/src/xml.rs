@@ -77,7 +77,7 @@ impl Spec {
             if document.doctype != DocType::RegisterIndex {
                 continue;
             }
-            let index: RegisterIndex = self.parse_file(&document.path)?;
+            let index: RegisterIndex = parse_file(&document.path)?;
             for link in &index.register_links.register_link {
                 // Register links also appear inline in prose, where they carry
                 // no file, so the schema makes the attribute optional. Within
@@ -89,22 +89,23 @@ impl Spec {
                         link.id
                     )
                 })?;
-                pages.push(self.parse_file(self.root.join(register_path))?);
+                pages.push(parse_file(self.root.join(register_path))?);
             }
         }
         Ok(pages)
     }
+}
 
-    fn parse_file<T, P>(&self, path: P) -> Result<T>
-    where
-        P: AsRef<Path>,
-        T: DeserializeOwned,
-    {
-        let path = path.as_ref();
-        let f = File::open(path).with_context(|| format!("failed to open {}", path.display()))?;
-        let r = BufReader::new(f);
-        from_reader(r).with_context(|| format!("failed to parse {}", path.display()))
-    }
+/// Read an XML file and deserialize it into a schema type.
+fn parse_file<T, P>(path: P) -> Result<T>
+where
+    P: AsRef<Path>,
+    T: DeserializeOwned,
+{
+    let path = path.as_ref();
+    let f = File::open(path).with_context(|| format!("failed to open {}", path.display()))?;
+    let r = BufReader::new(f);
+    from_reader(r).with_context(|| format!("failed to parse {}", path.display()))
 }
 
 /// Read the document type an XML file declares.
