@@ -74,14 +74,14 @@
           }
         },
         {
-          "name": "imms",
+          "name": "immr",
           "type": {
             "kind": "bits",
             "width": 6
           }
         },
         {
-          "name": "immr",
+          "name": "imms",
           "type": {
             "kind": "bits",
             "width": 6
@@ -94,14 +94,14 @@
       "name": "LogicalImmediate32",
       "fields": [
         {
-          "name": "imms",
+          "name": "immr",
           "type": {
             "kind": "bits",
             "width": 6
           }
         },
         {
-          "name": "immr",
+          "name": "imms",
           "type": {
             "kind": "bits",
             "width": 6

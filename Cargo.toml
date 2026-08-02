@@ -59,6 +59,7 @@ sysreg = { path = "sysreg" }
 xmlschema = { path = "xmlschema" }
 
 [workspace.lints.rust]
+unsafe_code = "deny"
 unused_extern_crates = "warn"
 trivial_numeric_casts = "warn"
 unstable_features = "warn"
@@ -69,18 +70,37 @@ unreachable_pub = "warn"
 unused_qualifications = "warn"
 
 [workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+# Restriction lints, which are only ever enabled one at a time.
 allow_attributes_without_reason = "warn"
-needless_pass_by_value = "warn"
-cloned_instead_of_copied = "warn"
-cast_possible_truncation = "warn"
-unnecessary_mut_passed = "warn"
-redundant_type_annotations = "warn"
+dbg_macro = "warn"
+mod_module_files = "warn"
 non_ascii_literal = "warn"
 precedence_bits = "warn"
+redundant_type_annotations = "warn"
 return_and_then = "warn"
-match_bool = "warn"
+todo = "warn"
+unimplemented = "warn"
+
+# Nursery lints worth carrying despite the group being unstable.
+equatable_if_let = "warn"
+needless_collect = "warn"
+string_lit_as_bytes = "warn"
+
+# Deliberate opt-outs. A lint that does not suit the workspace belongs
+# here, rather than in per-site relaxations scattered through the code.
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
 new_without_default = "allow"
-doc_broken_link = "warn"
+self_only_used_in_recursion = "allow"
+similar_names = "allow"
+unnecessary_wraps = "allow"
+unreadable_literal = "allow"
+unused_self = "allow"
+verbose_bit_mask = "allow"
+wildcard_imports = "allow"
 
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "warn"

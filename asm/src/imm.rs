@@ -54,14 +54,14 @@ impl LogicalImmediate64 {
         // right by to "undo" the right-rotate encoded in immr, so must be
         // negated.
 
-        let immr = (-(rotation as i32) & (size as i32 - 1)) as u32;
-        let imms = ((-(size as i32) << 1) | (ones as i32 - 1)) as u32;
+        let immr = rotation.wrapping_neg() & size.wrapping_sub(1);
+        let imms = (size.wrapping_neg() << 1) | ones.wrapping_sub(1);
         let n = size >> 6;
 
         Some(Self {
             n: b1::new(u8::from(n != 0))?,
-            imms: b6::new((imms & 0x3f) as u8)?,
             immr: b6::new((immr & 0x3f) as u8)?,
+            imms: b6::new((imms & 0x3f) as u8)?,
         })
     }
 
@@ -76,9 +76,9 @@ impl LogicalImmediate64 {
             0x3333333333333333, // size = 2
         ];
 
-        let n_bit = self.n.value() as u32;
-        let immr = self.immr.value() as u32;
-        let imms = self.imms.value() as u32;
+        let n_bit = u32::from(self.n.value());
+        let immr = u32::from(self.immr.value());
+        let imms = u32::from(self.imms.value());
 
         let pattern = (n_bit << 6) | (!imms & 0x3f);
 
@@ -108,7 +108,7 @@ impl LogicalImmediate32 {
         // A 32-bit logical immediate encodes exactly as the 64-bit immediate
         // formed by replicating the value into both halves, which always
         // yields N=0.
-        let wide = ((val as u64) << 32) | val as u64;
+        let wide = (u64::from(val) << 32) | u64::from(val);
         let imm = LogicalImmediate64::from_u64(wide)?;
         if imm.n.value() != 0 {
             return None;

@@ -258,7 +258,7 @@ macro_rules! codec_impl {
                         returns
                             (*self).spec_pack(),
                     {
-                        $value $( | ((self.$field.value() as u32) << $lsb) )+
+                        $value $( | (u32::from(self.$field.value()) << $lsb) )+
                     }
 
                     proof fn lemma_enc_side(bits: u32)

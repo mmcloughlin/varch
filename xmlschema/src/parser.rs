@@ -49,7 +49,7 @@ impl Parser {
         let mut text = String::new();
         loop {
             let event = reader.read_event_into(&mut buf)?;
-            log::trace!("xml event: {:?}", event);
+            log::trace!("xml event: {event:?}");
 
             // Classify into text or structural.
             let node = match event {

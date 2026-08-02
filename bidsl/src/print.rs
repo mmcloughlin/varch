@@ -107,7 +107,9 @@ impl<W: Write> Printer<W> {
         self.print_type(&m.right.ty)?;
         write!(self.writer, ")")?;
 
-        if !m.context.is_empty() {
+        if m.context.is_empty() {
+            writeln!(self.writer, " {{")?;
+        } else {
             writeln!(self.writer)?;
             self.write_indent()?;
             write!(self.writer, "    context (")?;
@@ -121,8 +123,6 @@ impl<W: Write> Printer<W> {
             writeln!(self.writer)?;
             self.write_indent()?;
             writeln!(self.writer, "{{")?;
-        } else {
-            writeln!(self.writer, " {{")?;
         }
 
         self.indented(|p| {

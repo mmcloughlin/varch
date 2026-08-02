@@ -11,8 +11,8 @@ pub open spec fn spec_encdec_and_64_log_imm_fwd(asm: And64LogImm) -> Option<EncA
         Some(rd) => {
             match spec_encdec_gpr_fwd(xn) {
                 Some(rn) => {
-                    let LogicalImmediate64 { n, imms, immr } = imm;
-                    let enc = EncAnd64LogImm { n, imms, immr, rn, rd };
+                    let LogicalImmediate64 { n, immr, imms } = imm;
+                    let enc = EncAnd64LogImm { n, immr, imms, rn, rd };
                     Some(enc)
                 },
                 _ => None,
@@ -29,14 +29,14 @@ pub exec fn encdec_and_64_log_imm_fwd(asm: And64LogImm) -> Option<EncAnd64LogImm
     let And64LogImm { xd, xn, imm } = asm;
     let rd = encdec_gpr_sp_fwd(xd)?;
     let rn = encdec_gpr_fwd(xn)?;
-    let LogicalImmediate64 { n, imms, immr } = imm;
-    let enc = EncAnd64LogImm { n, imms, immr, rn, rd };
+    let LogicalImmediate64 { n, immr, imms } = imm;
+    let enc = EncAnd64LogImm { n, immr, imms, rn, rd };
     Some(enc)
 }
 
 pub open spec fn spec_encdec_and_64_log_imm_back(enc: EncAnd64LogImm) -> Option<And64LogImm> {
-    let EncAnd64LogImm { n, imms, immr, rn, rd } = enc;
-    let imm = LogicalImmediate64 { n, imms, immr };
+    let EncAnd64LogImm { n, immr, imms, rn, rd } = enc;
+    let imm = LogicalImmediate64 { n, immr, imms };
     match spec_encdec_gpr_back(rn) {
         Some(xn) => {
             match spec_encdec_gpr_sp_back(rd) {
@@ -55,8 +55,8 @@ pub exec fn encdec_and_64_log_imm_back(enc: EncAnd64LogImm) -> Option<And64LogIm
     returns
         spec_encdec_and_64_log_imm_back(enc),
 {
-    let EncAnd64LogImm { n, imms, immr, rn, rd } = enc;
-    let imm = LogicalImmediate64 { n, imms, immr };
+    let EncAnd64LogImm { n, immr, imms, rn, rd } = enc;
+    let imm = LogicalImmediate64 { n, immr, imms };
     let xn = encdec_gpr_back(rn)?;
     let xd = encdec_gpr_sp_back(rd)?;
     let asm = And64LogImm { xd, xn, imm };

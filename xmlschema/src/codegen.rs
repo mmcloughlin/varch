@@ -90,7 +90,7 @@ fn write_struct(s: &Struct, out: &mut dyn Write, options: &CodegenOptions) -> Re
         if !serde_attributes.is_empty() {
             writeln!(
                 out,
-                r#"    #[serde({attrs})]"#,
+                r"    #[serde({attrs})]",
                 attrs = serde_attributes.join(", ")
             )?;
         }
@@ -138,12 +138,13 @@ fn write_content_type(
         let ty = rust_type(&field.ty(), options);
         writeln!(out)?;
         writeln!(out, "    pub fn as_{name}(&self) -> Option<&{ty}> {{")?;
-        writeln!(out, "        match self {{")?;
         writeln!(
             out,
-            "            {type_name}::{variant}({name}) => Some({name}),"
+            "        if let {type_name}::{variant}({name}) = self {{"
         )?;
-        writeln!(out, "            _ => None,")?;
+        writeln!(out, "            Some({name})")?;
+        writeln!(out, "        }} else {{")?;
+        writeln!(out, "            None")?;
         writeln!(out, "        }}")?;
         writeln!(out, "    }}")?;
     }

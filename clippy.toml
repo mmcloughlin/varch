@@ -1,0 +1,14 @@
+# Set a high threshold for function length.
+#
+# Line count is a poor proxy for complexity: a large match over an AST enum or
+# a test fixture may be long without being hard to understand. The limit
+# therefore sits well above the default.
+#
+# When it fires, consider how the function got there. One that is long because
+# the thing it describes is large can justify raising the limit again; one that
+# crept there a few lines at a time calls for a refactor.
+too-many-lines-threshold = 200
+
+# Names that read as prose rather than as code, so `doc_markdown` should
+# not ask for backticks. The `..` keeps clippy's own defaults.
+doc-valid-idents = ["AArch64", "ASLv1", "CommonMark", "UpperCamelCase", ".."]

@@ -38,15 +38,15 @@ impl WellFormed for AddAddsubImmOp {
 impl WellFormed for LogicalImmediate64 {
     open spec fn wf(self) -> bool {
         &&& self.n.wf()
-        &&& self.imms.wf()
         &&& self.immr.wf()
+        &&& self.imms.wf()
     }
 }
 
 impl WellFormed for LogicalImmediate32 {
     open spec fn wf(self) -> bool {
-        &&& self.imms.wf()
         &&& self.immr.wf()
+        &&& self.imms.wf()
     }
 }
 

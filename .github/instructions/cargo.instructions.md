@@ -24,6 +24,11 @@ applyTo: '**/*.rs,**/Cargo.toml'
 - **Cargo features are additive.**
   Enabling a feature only adds capability, never removes it.
   No `no-std` flags; have a `std` feature that defaults on.
+- **Lint opt-outs live in the workspace manifest.**
+  A lint that does not suit the workspace is set to `allow` in the root
+  `Cargo.toml`, with the reasoning in the commit body; that beats
+  `#[allow]` attributes scattered through the code. A lint the tree has
+  merely not caught up with goes in the backlog block instead.
 - **`cargo-deny` enforces the dependency policy.**
   Dependency licenses are restricted to a small set of permissive
   licenses configured in `deny.toml`. Multiple versions of any
