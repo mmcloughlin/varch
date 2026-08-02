@@ -55,6 +55,7 @@ impl<W: Write> Generator<W> {
         }
     }
 
+    #[must_use]
     pub fn with_options(mut self, options: CodegenOptions) -> Self {
         self.options = options;
         self

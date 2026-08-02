@@ -25,7 +25,7 @@ impl Spec {
             inst_class_sects: encoding_index
                 .iclass_sect()
                 .into_iter()
-                .map(|s| s.try_into())
+                .map(TryInto::try_into)
                 .collect::<Result<_>>()?,
             inst_form_sects: iform_instruction_sections
                 .iter()
@@ -409,7 +409,7 @@ impl TryFrom<&schema::Instructiontable> for InstTable {
                 let td = tds.next().context("expected field pattern")?;
                 if td.class.as_deref() != Some("bitfield") {
                     bail!("expected bitfield cell");
-                };
+                }
                 let pattern = match td.char_data() {
                     Some(s) => s.parse()?,
                     None => Pattern::Any,
@@ -421,7 +421,7 @@ impl TryFrom<&schema::Instructiontable> for InstTable {
             let td = tds.next().context("expected instruction form cell")?;
             if td.class.as_deref() != Some("iformname") {
                 bail!("expected instruction form cell");
-            };
+            }
 
             let form = match (tr.undef, &td.iformid) {
                 (Some(undef), None) => {
@@ -515,7 +515,7 @@ impl TryFrom<&schema::Instructionsection> for InstFormSect {
         Ok(Self {
             id: inst_sect.id.clone(),
             title: inst_sect.title.clone(),
-            heading: inst_sect.heading.char_data.to_string(),
+            heading: inst_sect.heading.char_data.clone(),
             classes: classes.try_into()?,
             explanations,
         })
@@ -908,7 +908,7 @@ impl TryFrom<&schema::Explanation> for Explanation {
             .split(',')
             .map(|s| s.trim().to_string())
             .collect();
-        if encoding_names.iter().any(|s| s.is_empty()) {
+        if encoding_names.iter().any(String::is_empty) {
             bail!(
                 "explanation enclist contains empty name: {:?}",
                 explanation.enclist
@@ -1627,7 +1627,7 @@ mod tests {
         // Whitespace around inline markup is preserved, so the flattened
         // prose reads correctly rather than running words together.
         let prose = prose(
-            r#"<intro><para>When <field>option&lt;0&gt;</field> is set to 0, this is X.</para></intro>"#,
+            r"<intro><para>When <field>option&lt;0&gt;</field> is set to 0, this is X.</para></intro>",
         );
         assert_eq!(
             prose.blocks,

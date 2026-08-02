@@ -90,7 +90,7 @@ fn write_struct(s: &Struct, out: &mut dyn Write, options: &CodegenOptions) -> Re
         if !serde_attributes.is_empty() {
             writeln!(
                 out,
-                r#"    #[serde({attrs})]"#,
+                r"    #[serde({attrs})]",
                 attrs = serde_attributes.join(", ")
             )?;
         }

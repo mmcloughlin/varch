@@ -81,7 +81,7 @@ pub fn table(module: &Module) -> Result<String> {
     writeln!(out, "    ($mac:ident) => {{")?;
     writeln!(out, "        $mac! {{")?;
     for entry in &module.entries {
-        writeln!(out, "            {} {};", entry.ir.name, entry_ident(entry),)?;
+        writeln!(out, "            {} {};", entry.ir.name, entry_ident(entry))?;
     }
     writeln!(out, "        }}")?;
     writeln!(out, "    }};")?;

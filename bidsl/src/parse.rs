@@ -27,8 +27,8 @@ pub struct ParseError {
 impl ParseError {
     fn from_pest<R: pest::RuleType>(err: &pest::error::Error<R>) -> Self {
         let (line, col) = match err.line_col {
-            pest::error::LineColLocation::Pos((line, col)) => (line, col),
-            pest::error::LineColLocation::Span((line, col), _) => (line, col),
+            pest::error::LineColLocation::Pos((line, col))
+            | pest::error::LineColLocation::Span((line, col), _) => (line, col),
         };
         Self {
             message: err.to_string(),

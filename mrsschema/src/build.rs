@@ -135,8 +135,7 @@ impl PathCtx {
         self.segments
             .iter()
             .map(|s| s.to_upper_camel_case())
-            .collect::<Vec<_>>()
-            .join("")
+            .collect::<String>()
     }
 }
 
