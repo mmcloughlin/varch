@@ -96,6 +96,7 @@ must_use_candidate = "allow"
 new_without_default = "allow"
 similar_names = "allow"
 unreadable_literal = "allow"
+unused_self = "allow"
 wildcard_imports = "allow"
 
 # Pedantic lints the tree does not satisfy yet. Each entry is removed as
@@ -114,7 +115,6 @@ unnecessary_join = "allow"
 unnecessary_semicolon = "allow"
 unnecessary_trailing_comma = "allow"
 unnecessary_wraps = "allow"
-unused_self = "allow"
 verbose_bit_mask = "allow"
 
 [workspace.lints.rustdoc]
