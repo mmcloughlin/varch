@@ -1,0 +1,26 @@
+# semc
+
+Derives the semantics of AArch64 encodings from Arm's ASL pseudocode.
+
+Arm's MRA provides per-instruction pseudocode as a function of its encoding
+fields. Deriving semantics for a single encoding requires specialization, or
+partial evaluation, of that pseudocode against the values the encoding
+fixes, leaving its operand fields free. The residual after specialization
+and further simplification passes is the encoding's semantics, as a function
+of those remaining fields. In this way we automatically derive concise
+semantic programs from MRA pseudocode, which can be emitted as Verus
+specifications to support verified machine-code generation.
+
+## Layout
+
+- `src/ir.rs` - semantics intermediate representation.
+- `src/value.rs` - value domain used in ASL specialization.
+- `src/print.rs` - print semantics as ASL programs.
+- `tests/print.rs` - conformance tests of semantics IR serialization and
+  printing, compared against the ASL reference (`aslref`).
+
+## Rules
+
+- **The printed form is ASL checked against the reference.**
+  Semantics print as valid ASL. Tests check that `aslref` parses the
+  printed output.
