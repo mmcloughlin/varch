@@ -77,16 +77,18 @@ pub enum RegConditionContent {
 
 impl RegConditionContent {
     pub fn as_para(&self) -> Option<&Para> {
-        match self {
-            RegConditionContent::Para(para) => Some(para),
-            _ => None,
+        if let RegConditionContent::Para(para) = self {
+            Some(para)
+        } else {
+            None
         }
     }
 
     pub fn as_char_data(&self) -> Option<&String> {
-        match self {
-            RegConditionContent::CharData(char_data) => Some(char_data),
-            _ => None,
+        if let RegConditionContent::CharData(char_data) = self {
+            Some(char_data)
+        } else {
+            None
         }
     }
 }
@@ -258,107 +260,122 @@ pub enum ParaContent {
 
 impl ParaContent {
     pub fn as_arm_defined_word(&self) -> Option<&ArmDefinedWord> {
-        match self {
-            ParaContent::ArmDefinedWord(arm_defined_word) => Some(arm_defined_word),
-            _ => None,
+        if let ParaContent::ArmDefinedWord(arm_defined_word) = self {
+            Some(arm_defined_word)
+        } else {
+            None
         }
     }
 
     pub fn as_register_link(&self) -> Option<&RegisterLink> {
-        match self {
-            ParaContent::RegisterLink(register_link) => Some(register_link),
-            _ => None,
+        if let ParaContent::RegisterLink(register_link) = self {
+            Some(register_link)
+        } else {
+            None
         }
     }
 
     pub fn as_signal(&self) -> Option<&Signal> {
-        match self {
-            ParaContent::Signal(signal) => Some(signal),
-            _ => None,
+        if let ParaContent::Signal(signal) = self {
+            Some(signal)
+        } else {
+            None
         }
     }
 
     pub fn as_binarynumber(&self) -> Option<&Binarynumber> {
-        match self {
-            ParaContent::Binarynumber(binarynumber) => Some(binarynumber),
-            _ => None,
+        if let ParaContent::Binarynumber(binarynumber) = self {
+            Some(binarynumber)
+        } else {
+            None
         }
     }
 
     pub fn as_xref(&self) -> Option<&Xref> {
-        match self {
-            ParaContent::Xref(xref) => Some(xref),
-            _ => None,
+        if let ParaContent::Xref(xref) = self {
+            Some(xref)
+        } else {
+            None
         }
     }
 
     pub fn as_hexnumber(&self) -> Option<&Hexnumber> {
-        match self {
-            ParaContent::Hexnumber(hexnumber) => Some(hexnumber),
-            _ => None,
+        if let ParaContent::Hexnumber(hexnumber) = self {
+            Some(hexnumber)
+        } else {
+            None
         }
     }
 
     pub fn as_sub(&self) -> Option<&Sub> {
-        match self {
-            ParaContent::Sub(sub) => Some(sub),
-            _ => None,
+        if let ParaContent::Sub(sub) = self {
+            Some(sub)
+        } else {
+            None
         }
     }
 
     pub fn as_function(&self) -> Option<&Function> {
-        match self {
-            ParaContent::Function(function) => Some(function),
-            _ => None,
+        if let ParaContent::Function(function) = self {
+            Some(function)
+        } else {
+            None
         }
     }
 
     pub fn as_instruction(&self) -> Option<&Instruction> {
-        match self {
-            ParaContent::Instruction(instruction) => Some(instruction),
-            _ => None,
+        if let ParaContent::Instruction(instruction) = self {
+            Some(instruction)
+        } else {
+            None
         }
     }
 
     pub fn as_value(&self) -> Option<&Value> {
-        match self {
-            ParaContent::Value(value) => Some(value),
-            _ => None,
+        if let ParaContent::Value(value) = self {
+            Some(value)
+        } else {
+            None
         }
     }
 
     pub fn as_sup(&self) -> Option<&Sup> {
-        match self {
-            ParaContent::Sup(sup) => Some(sup),
-            _ => None,
+        if let ParaContent::Sup(sup) = self {
+            Some(sup)
+        } else {
+            None
         }
     }
 
     pub fn as_syntax(&self) -> Option<&Syntax> {
-        match self {
-            ParaContent::Syntax(syntax) => Some(syntax),
-            _ => None,
+        if let ParaContent::Syntax(syntax) = self {
+            Some(syntax)
+        } else {
+            None
         }
     }
 
     pub fn as_b(&self) -> Option<&B> {
-        match self {
-            ParaContent::B(b) => Some(b),
-            _ => None,
+        if let ParaContent::B(b) = self {
+            Some(b)
+        } else {
+            None
         }
     }
 
     pub fn as_url(&self) -> Option<&Url> {
-        match self {
-            ParaContent::Url(url) => Some(url),
-            _ => None,
+        if let ParaContent::Url(url) = self {
+            Some(url)
+        } else {
+            None
         }
     }
 
     pub fn as_char_data(&self) -> Option<&String> {
-        match self {
-            ParaContent::CharData(char_data) => Some(char_data),
-            _ => None,
+        if let ParaContent::CharData(char_data) = self {
+            Some(char_data)
+        } else {
+            None
         }
     }
 }
@@ -572,100 +589,114 @@ pub enum ContentContent {
 
 impl ContentContent {
     pub fn as_arm_defined_word(&self) -> Option<&ArmDefinedWord> {
-        match self {
-            ContentContent::ArmDefinedWord(arm_defined_word) => Some(arm_defined_word),
-            _ => None,
+        if let ContentContent::ArmDefinedWord(arm_defined_word) = self {
+            Some(arm_defined_word)
+        } else {
+            None
         }
     }
 
     pub fn as_register_link(&self) -> Option<&RegisterLink> {
-        match self {
-            ContentContent::RegisterLink(register_link) => Some(register_link),
-            _ => None,
+        if let ContentContent::RegisterLink(register_link) = self {
+            Some(register_link)
+        } else {
+            None
         }
     }
 
     pub fn as_list(&self) -> Option<&List> {
-        match self {
-            ContentContent::List(list) => Some(list),
-            _ => None,
+        if let ContentContent::List(list) = self {
+            Some(list)
+        } else {
+            None
         }
     }
 
     pub fn as_para(&self) -> Option<&Para> {
-        match self {
-            ContentContent::Para(para) => Some(para),
-            _ => None,
+        if let ContentContent::Para(para) = self {
+            Some(para)
+        } else {
+            None
         }
     }
 
     pub fn as_binarynumber(&self) -> Option<&Binarynumber> {
-        match self {
-            ContentContent::Binarynumber(binarynumber) => Some(binarynumber),
-            _ => None,
+        if let ContentContent::Binarynumber(binarynumber) = self {
+            Some(binarynumber)
+        } else {
+            None
         }
     }
 
     pub fn as_xref(&self) -> Option<&Xref> {
-        match self {
-            ContentContent::Xref(xref) => Some(xref),
-            _ => None,
+        if let ContentContent::Xref(xref) = self {
+            Some(xref)
+        } else {
+            None
         }
     }
 
     pub fn as_function(&self) -> Option<&Function> {
-        match self {
-            ContentContent::Function(function) => Some(function),
-            _ => None,
+        if let ContentContent::Function(function) = self {
+            Some(function)
+        } else {
+            None
         }
     }
 
     pub fn as_hexnumber(&self) -> Option<&Hexnumber> {
-        match self {
-            ContentContent::Hexnumber(hexnumber) => Some(hexnumber),
-            _ => None,
+        if let ContentContent::Hexnumber(hexnumber) = self {
+            Some(hexnumber)
+        } else {
+            None
         }
     }
 
     pub fn as_instruction(&self) -> Option<&Instruction> {
-        match self {
-            ContentContent::Instruction(instruction) => Some(instruction),
-            _ => None,
+        if let ContentContent::Instruction(instruction) = self {
+            Some(instruction)
+        } else {
+            None
         }
     }
 
     pub fn as_value(&self) -> Option<&Value> {
-        match self {
-            ContentContent::Value(value) => Some(value),
-            _ => None,
+        if let ContentContent::Value(value) = self {
+            Some(value)
+        } else {
+            None
         }
     }
 
     pub fn as_syntax(&self) -> Option<&Syntax> {
-        match self {
-            ContentContent::Syntax(syntax) => Some(syntax),
-            _ => None,
+        if let ContentContent::Syntax(syntax) = self {
+            Some(syntax)
+        } else {
+            None
         }
     }
 
     pub fn as_sub(&self) -> Option<&Sub> {
-        match self {
-            ContentContent::Sub(sub) => Some(sub),
-            _ => None,
+        if let ContentContent::Sub(sub) = self {
+            Some(sub)
+        } else {
+            None
         }
     }
 
     pub fn as_signal(&self) -> Option<&Signal> {
-        match self {
-            ContentContent::Signal(signal) => Some(signal),
-            _ => None,
+        if let ContentContent::Signal(signal) = self {
+            Some(signal)
+        } else {
+            None
         }
     }
 
     pub fn as_char_data(&self) -> Option<&String> {
-        match self {
-            ContentContent::CharData(char_data) => Some(char_data),
-            _ => None,
+        if let ContentContent::CharData(char_data) = self {
+            Some(char_data)
+        } else {
+            None
         }
     }
 }
@@ -798,23 +829,26 @@ pub enum TextBeforeFieldsContent {
 
 impl TextBeforeFieldsContent {
     pub fn as_para(&self) -> Option<&Para> {
-        match self {
-            TextBeforeFieldsContent::Para(para) => Some(para),
-            _ => None,
+        if let TextBeforeFieldsContent::Para(para) = self {
+            Some(para)
+        } else {
+            None
         }
     }
 
     pub fn as_list(&self) -> Option<&List> {
-        match self {
-            TextBeforeFieldsContent::List(list) => Some(list),
-            _ => None,
+        if let TextBeforeFieldsContent::List(list) = self {
+            Some(list)
+        } else {
+            None
         }
     }
 
     pub fn as_note(&self) -> Option<&Note> {
-        match self {
-            TextBeforeFieldsContent::Note(note) => Some(note),
-            _ => None,
+        if let TextBeforeFieldsContent::Note(note) = self {
+            Some(note)
+        } else {
+            None
         }
     }
 }
@@ -927,30 +961,34 @@ pub enum FieldDescriptionContent {
 
 impl FieldDescriptionContent {
     pub fn as_para(&self) -> Option<&Para> {
-        match self {
-            FieldDescriptionContent::Para(para) => Some(para),
-            _ => None,
+        if let FieldDescriptionContent::Para(para) = self {
+            Some(para)
+        } else {
+            None
         }
     }
 
     pub fn as_note(&self) -> Option<&Note> {
-        match self {
-            FieldDescriptionContent::Note(note) => Some(note),
-            _ => None,
+        if let FieldDescriptionContent::Note(note) = self {
+            Some(note)
+        } else {
+            None
         }
     }
 
     pub fn as_list(&self) -> Option<&List> {
-        match self {
-            FieldDescriptionContent::List(list) => Some(list),
-            _ => None,
+        if let FieldDescriptionContent::List(list) = self {
+            Some(list)
+        } else {
+            None
         }
     }
 
     pub fn as_table(&self) -> Option<&Table> {
-        match self {
-            FieldDescriptionContent::Table(table) => Some(table),
-            _ => None,
+        if let FieldDescriptionContent::Table(table) = self {
+            Some(table)
+        } else {
+            None
         }
     }
 }
@@ -1030,30 +1068,34 @@ pub enum TextAfterFieldsContent {
 
 impl TextAfterFieldsContent {
     pub fn as_para(&self) -> Option<&Para> {
-        match self {
-            TextAfterFieldsContent::Para(para) => Some(para),
-            _ => None,
+        if let TextAfterFieldsContent::Para(para) = self {
+            Some(para)
+        } else {
+            None
         }
     }
 
     pub fn as_list(&self) -> Option<&List> {
-        match self {
-            TextAfterFieldsContent::List(list) => Some(list),
-            _ => None,
+        if let TextAfterFieldsContent::List(list) = self {
+            Some(list)
+        } else {
+            None
         }
     }
 
     pub fn as_note(&self) -> Option<&Note> {
-        match self {
-            TextAfterFieldsContent::Note(note) => Some(note),
-            _ => None,
+        if let TextAfterFieldsContent::Note(note) = self {
+            Some(note)
+        } else {
+            None
         }
     }
 
     pub fn as_table(&self) -> Option<&Table> {
-        match self {
-            TextAfterFieldsContent::Table(table) => Some(table),
-            _ => None,
+        if let TextAfterFieldsContent::Table(table) = self {
+            Some(table)
+        } else {
+            None
         }
     }
 }
@@ -1249,23 +1291,26 @@ pub enum FieldValueDescriptionContent {
 
 impl FieldValueDescriptionContent {
     pub fn as_para(&self) -> Option<&Para> {
-        match self {
-            FieldValueDescriptionContent::Para(para) => Some(para),
-            _ => None,
+        if let FieldValueDescriptionContent::Para(para) = self {
+            Some(para)
+        } else {
+            None
         }
     }
 
     pub fn as_list(&self) -> Option<&List> {
-        match self {
-            FieldValueDescriptionContent::List(list) => Some(list),
-            _ => None,
+        if let FieldValueDescriptionContent::List(list) = self {
+            Some(list)
+        } else {
+            None
         }
     }
 
     pub fn as_note(&self) -> Option<&Note> {
-        match self {
-            FieldValueDescriptionContent::Note(note) => Some(note),
-            _ => None,
+        if let FieldValueDescriptionContent::Note(note) = self {
+            Some(note)
+        } else {
+            None
         }
     }
 }
@@ -1320,16 +1365,18 @@ pub enum FieldAccessTypeContent {
 
 impl FieldAccessTypeContent {
     pub fn as_arm_defined_word(&self) -> Option<&ArmDefinedWord> {
-        match self {
-            FieldAccessTypeContent::ArmDefinedWord(arm_defined_word) => Some(arm_defined_word),
-            _ => None,
+        if let FieldAccessTypeContent::ArmDefinedWord(arm_defined_word) = self {
+            Some(arm_defined_word)
+        } else {
+            None
         }
     }
 
     pub fn as_char_data(&self) -> Option<&String> {
-        match self {
-            FieldAccessTypeContent::CharData(char_data) => Some(char_data),
-            _ => None,
+        if let FieldAccessTypeContent::CharData(char_data) = self {
+            Some(char_data)
+        } else {
+            None
         }
     }
 }
@@ -1386,16 +1433,18 @@ pub enum NoteContent {
 
 impl NoteContent {
     pub fn as_para(&self) -> Option<&Para> {
-        match self {
-            NoteContent::Para(para) => Some(para),
-            _ => None,
+        if let NoteContent::Para(para) = self {
+            Some(para)
+        } else {
+            None
         }
     }
 
     pub fn as_list(&self) -> Option<&List> {
-        match self {
-            NoteContent::List(list) => Some(list),
-            _ => None,
+        if let NoteContent::List(list) = self {
+            Some(list)
+        } else {
+            None
         }
     }
 }
@@ -1469,18 +1518,18 @@ pub enum FieldAccessLevelContent {
 
 impl FieldAccessLevelContent {
     pub fn as_field_access_sublevel(&self) -> Option<&FieldAccessSublevel> {
-        match self {
-            FieldAccessLevelContent::FieldAccessSublevel(field_access_sublevel) => {
-                Some(field_access_sublevel)
-            }
-            _ => None,
+        if let FieldAccessLevelContent::FieldAccessSublevel(field_access_sublevel) = self {
+            Some(field_access_sublevel)
+        } else {
+            None
         }
     }
 
     pub fn as_char_data(&self) -> Option<&String> {
-        match self {
-            FieldAccessLevelContent::CharData(char_data) => Some(char_data),
-            _ => None,
+        if let FieldAccessLevelContent::CharData(char_data) = self {
+            Some(char_data)
+        } else {
+            None
         }
     }
 }
@@ -1675,51 +1724,58 @@ pub enum EntryContent {
 
 impl EntryContent {
     pub fn as_binarynumber(&self) -> Option<&Binarynumber> {
-        match self {
-            EntryContent::Binarynumber(binarynumber) => Some(binarynumber),
-            _ => None,
+        if let EntryContent::Binarynumber(binarynumber) = self {
+            Some(binarynumber)
+        } else {
+            None
         }
     }
 
     pub fn as_register_link(&self) -> Option<&RegisterLink> {
-        match self {
-            EntryContent::RegisterLink(register_link) => Some(register_link),
-            _ => None,
+        if let EntryContent::RegisterLink(register_link) = self {
+            Some(register_link)
+        } else {
+            None
         }
     }
 
     pub fn as_arm_defined_word(&self) -> Option<&ArmDefinedWord> {
-        match self {
-            EntryContent::ArmDefinedWord(arm_defined_word) => Some(arm_defined_word),
-            _ => None,
+        if let EntryContent::ArmDefinedWord(arm_defined_word) = self {
+            Some(arm_defined_word)
+        } else {
+            None
         }
     }
 
     pub fn as_hexnumber(&self) -> Option<&Hexnumber> {
-        match self {
-            EntryContent::Hexnumber(hexnumber) => Some(hexnumber),
-            _ => None,
+        if let EntryContent::Hexnumber(hexnumber) = self {
+            Some(hexnumber)
+        } else {
+            None
         }
     }
 
     pub fn as_sup(&self) -> Option<&Sup> {
-        match self {
-            EntryContent::Sup(sup) => Some(sup),
-            _ => None,
+        if let EntryContent::Sup(sup) = self {
+            Some(sup)
+        } else {
+            None
         }
     }
 
     pub fn as_a(&self) -> Option<&A> {
-        match self {
-            EntryContent::A(a) => Some(a),
-            _ => None,
+        if let EntryContent::A(a) = self {
+            Some(a)
+        } else {
+            None
         }
     }
 
     pub fn as_char_data(&self) -> Option<&String> {
-        match self {
-            EntryContent::CharData(char_data) => Some(char_data),
-            _ => None,
+        if let EntryContent::CharData(char_data) = self {
+            Some(char_data)
+        } else {
+            None
         }
     }
 }
@@ -1872,16 +1928,18 @@ pub enum SupContent {
 
 impl SupContent {
     pub fn as_register_link(&self) -> Option<&RegisterLink> {
-        match self {
-            SupContent::RegisterLink(register_link) => Some(register_link),
-            _ => None,
+        if let SupContent::RegisterLink(register_link) = self {
+            Some(register_link)
+        } else {
+            None
         }
     }
 
     pub fn as_char_data(&self) -> Option<&String> {
-        match self {
-            SupContent::CharData(char_data) => Some(char_data),
-            _ => None,
+        if let SupContent::CharData(char_data) = self {
+            Some(char_data)
+        } else {
+            None
         }
     }
 }
@@ -1945,16 +2003,18 @@ pub enum PowerDomainTextContent {
 
 impl PowerDomainTextContent {
     pub fn as_arm_defined_word(&self) -> Option<&ArmDefinedWord> {
-        match self {
-            PowerDomainTextContent::ArmDefinedWord(arm_defined_word) => Some(arm_defined_word),
-            _ => None,
+        if let PowerDomainTextContent::ArmDefinedWord(arm_defined_word) = self {
+            Some(arm_defined_word)
+        } else {
+            None
         }
     }
 
     pub fn as_char_data(&self) -> Option<&String> {
-        match self {
-            PowerDomainTextContent::CharData(char_data) => Some(char_data),
-            _ => None,
+        if let PowerDomainTextContent::CharData(char_data) = self {
+            Some(char_data)
+        } else {
+            None
         }
     }
 }
@@ -2028,16 +2088,18 @@ pub enum RegOffsetContent {
 
 impl RegOffsetContent {
     pub fn as_hexnumber(&self) -> Option<&Hexnumber> {
-        match self {
-            RegOffsetContent::Hexnumber(hexnumber) => Some(hexnumber),
-            _ => None,
+        if let RegOffsetContent::Hexnumber(hexnumber) = self {
+            Some(hexnumber)
+        } else {
+            None
         }
     }
 
     pub fn as_char_data(&self) -> Option<&String> {
-        match self {
-            RegOffsetContent::CharData(char_data) => Some(char_data),
-            _ => None,
+        if let RegOffsetContent::CharData(char_data) = self {
+            Some(char_data)
+        } else {
+            None
         }
     }
 }
@@ -2091,16 +2153,18 @@ pub enum AccessHeaderContent {
 
 impl AccessHeaderContent {
     pub fn as_hexnumber(&self) -> Option<&Hexnumber> {
-        match self {
-            AccessHeaderContent::Hexnumber(hexnumber) => Some(hexnumber),
-            _ => None,
+        if let AccessHeaderContent::Hexnumber(hexnumber) = self {
+            Some(hexnumber)
+        } else {
+            None
         }
     }
 
     pub fn as_char_data(&self) -> Option<&String> {
-        match self {
-            AccessHeaderContent::CharData(char_data) => Some(char_data),
-            _ => None,
+        if let AccessHeaderContent::CharData(char_data) = self {
+            Some(char_data)
+        } else {
+            None
         }
     }
 }
