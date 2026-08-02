@@ -152,9 +152,9 @@ fn classify_logical_immediate(field_settings: &FieldSettings) -> Result<Operand>
         None => false,
     };
     if n_variable {
-        classify_split_immediate("LogicalImmediate64", &["N", "imms", "immr"], field_settings)
+        classify_split_immediate("LogicalImmediate64", &["N", "immr", "imms"], field_settings)
     } else {
-        classify_split_immediate("LogicalImmediate32", &["imms", "immr"], field_settings)
+        classify_split_immediate("LogicalImmediate32", &["immr", "imms"], field_settings)
     }
 }
 

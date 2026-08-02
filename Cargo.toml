@@ -104,7 +104,6 @@ wildcard_imports = "allow"
 # its violations are fixed.
 if_not_else = "allow"
 implicit_clone = "allow"
-inconsistent_struct_constructor = "allow"
 match_same_arms = "allow"
 needless_raw_string_hashes = "allow"
 redundant_closure_for_method_calls = "allow"

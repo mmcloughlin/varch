@@ -60,8 +60,8 @@ impl LogicalImmediate64 {
 
         Some(Self {
             n: b1::new(u8::from(n != 0))?,
-            imms: b6::new((imms & 0x3f) as u8)?,
             immr: b6::new((immr & 0x3f) as u8)?,
+            imms: b6::new((imms & 0x3f) as u8)?,
         })
     }
 

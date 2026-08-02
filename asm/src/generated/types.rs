@@ -45,14 +45,14 @@ pub enum AddAddsubImmOp {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LogicalImmediate64 {
     pub n: b1,
-    pub imms: b6,
     pub immr: b6,
+    pub imms: b6,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LogicalImmediate32 {
-    pub imms: b6,
     pub immr: b6,
+    pub imms: b6,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

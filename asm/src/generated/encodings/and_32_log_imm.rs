@@ -11,8 +11,8 @@ pub open spec fn spec_encdec_and_32_log_imm_fwd(asm: And32LogImm) -> Option<EncA
         Some(rd) => {
             match spec_encdec_gpr_fwd(wn) {
                 Some(rn) => {
-                    let LogicalImmediate32 { imms, immr } = imm;
-                    let enc = EncAnd32LogImm { imms, immr, rn, rd };
+                    let LogicalImmediate32 { immr, imms } = imm;
+                    let enc = EncAnd32LogImm { immr, imms, rn, rd };
                     Some(enc)
                 },
                 _ => None,
@@ -29,14 +29,14 @@ pub exec fn encdec_and_32_log_imm_fwd(asm: And32LogImm) -> Option<EncAnd32LogImm
     let And32LogImm { wd, wn, imm } = asm;
     let rd = encdec_gpr_sp_fwd(wd)?;
     let rn = encdec_gpr_fwd(wn)?;
-    let LogicalImmediate32 { imms, immr } = imm;
-    let enc = EncAnd32LogImm { imms, immr, rn, rd };
+    let LogicalImmediate32 { immr, imms } = imm;
+    let enc = EncAnd32LogImm { immr, imms, rn, rd };
     Some(enc)
 }
 
 pub open spec fn spec_encdec_and_32_log_imm_back(enc: EncAnd32LogImm) -> Option<And32LogImm> {
-    let EncAnd32LogImm { imms, immr, rn, rd } = enc;
-    let imm = LogicalImmediate32 { imms, immr };
+    let EncAnd32LogImm { immr, imms, rn, rd } = enc;
+    let imm = LogicalImmediate32 { immr, imms };
     match spec_encdec_gpr_back(rn) {
         Some(wn) => {
             match spec_encdec_gpr_sp_back(rd) {
@@ -55,8 +55,8 @@ pub exec fn encdec_and_32_log_imm_back(enc: EncAnd32LogImm) -> Option<And32LogIm
     returns
         spec_encdec_and_32_log_imm_back(enc),
 {
-    let EncAnd32LogImm { imms, immr, rn, rd } = enc;
-    let imm = LogicalImmediate32 { imms, immr };
+    let EncAnd32LogImm { immr, imms, rn, rd } = enc;
+    let imm = LogicalImmediate32 { immr, imms };
     let wn = encdec_gpr_back(rn)?;
     let wd = encdec_gpr_sp_back(rd)?;
     let asm = And32LogImm { wd, wn, imm };
