@@ -53,6 +53,7 @@ BIASM_ASL_PROFILE_PATH="${BIASM_REPO_ROOT}/asl/profile/base.asl"
 BIASM_AARCH64_SPEC_PATH="${BIASM_REPO_ROOT}/specs/aarch64.json"
 
 # Exported configuration.
+export BIASM_ASLREF_PATH
 export BIASM_ISA_DATA_PATH
 export BIASM_AARCHMRS_DATA_PATH
 export BIASM_SYSREG_DATA_PATH
