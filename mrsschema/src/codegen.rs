@@ -29,6 +29,12 @@ fn emit_header(out: &mut dyn Write) -> Result<()> {
     // Validate documentation references.
     writeln!(out, "#![deny(rustdoc::broken_intra_doc_links)]")?;
     writeln!(out, "#![deny(clippy::doc_broken_link)]")?;
+    // The prose below is Arm's schema text, naming Arm's model types
+    // rather than the Rust items generated from them.
+    writeln!(
+        out,
+        r#"#![allow(clippy::doc_markdown, reason = "doc prose comes from the AARCHMRS schema")]"#
+    )?;
     writeln!(out)?;
     writeln!(out, "use indexmap::IndexMap;")?;
     writeln!(out, "use serde::{{Deserialize, Serialize}};")?;

@@ -8,3 +8,7 @@
 # the thing it describes is large can justify raising the limit again; one that
 # crept there a few lines at a time calls for a refactor.
 too-many-lines-threshold = 200
+
+# Names that read as prose rather than as code, so `doc_markdown` should
+# not ask for backticks. The `..` keeps clippy's own defaults.
+doc-valid-idents = ["AArch64", "ASLv1", "CommonMark", "UpperCamelCase", ".."]

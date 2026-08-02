@@ -373,7 +373,7 @@ impl<'a> Builder<'a> {
         Ok(Some(out))
     }
 
-    /// Emit a synthetic TypeDef if the path's name hasn't been seen and
+    /// Emit a synthetic [`TypeDef`] if the path's name hasn't been seen and
     /// return its Rust name.
     fn synthesize_type_def(&mut self, path: &PathCtx, kind: TypeKind) -> String {
         let name = path.joined();

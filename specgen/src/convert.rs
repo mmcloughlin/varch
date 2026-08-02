@@ -1,4 +1,4 @@
-//! Convert mra::spec values into isaspec types.
+//! Convert `mra::spec` values into isaspec types.
 
 use anyhow::{Context, Result, bail};
 use isaspec::{Bit, BitPattern, Discriminator, Encoding, Segment};

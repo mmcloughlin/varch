@@ -4,6 +4,10 @@
 
 #![deny(rustdoc::broken_intra_doc_links)]
 #![deny(clippy::doc_broken_link)]
+#![allow(
+    clippy::doc_markdown,
+    reason = "doc prose comes from the AARCHMRS schema"
+)]
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
