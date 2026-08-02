@@ -159,7 +159,7 @@ impl<W: fmt::Write> Printer<W> {
         self.nested(|printer| printer.arm(&conditional.then, &conditional.binds))?;
         // ASL has no empty block. An empty `else` is omitted; an empty
         // `then` cannot be, so it prints `pass`.
-        if !conditional.otherwise.is_empty() {
+        if !conditional.otherwise.is_noop() {
             self.line(format_args!("else"))?;
             self.nested(|printer| printer.arm(&conditional.otherwise, &conditional.binds))?;
         }
@@ -168,7 +168,7 @@ impl<W: fmt::Write> Printer<W> {
 
     /// One arm's statements, then the assignments for what it yields.
     fn arm(&mut self, block: &Block, binds: &[Field]) -> fmt::Result {
-        if block.is_empty() {
+        if block.is_noop() {
             return self.line(format_args!("pass;"));
         }
         self.stmts(&block.stmts)?;

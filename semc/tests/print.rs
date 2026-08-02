@@ -359,8 +359,8 @@ end;
     }
 }
 
-/// Every remaining shape the printer can write, so no branch of it goes to
-/// `aslref` unchecked. Contrived as semantics; the point is the syntax.
+/// Synthetic test case to cover a wide range of semantics IR shapes, to
+/// exercise the printer.
 fn vocabulary() -> Case {
     let n = || Expr::var("n", index());
     let bit4 = Ty::Bits(4);
@@ -469,7 +469,7 @@ fn vocabulary() -> Case {
         ]),
     };
     Case {
-        shape: "every remaining printer branch, checked against aslref",
+        shape: "a wide range of semantics IR shapes, to exercise the printer",
         semantics,
         printed: "\
 // VOCABULARY from instr_vocabulary

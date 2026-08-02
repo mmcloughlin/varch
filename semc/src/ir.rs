@@ -593,7 +593,7 @@ impl Block {
     /// Whether this block does nothing at all.
     ///
     /// Never true of a block that halts, since halting is something.
-    pub fn is_empty(&self) -> bool {
+    pub fn is_noop(&self) -> bool {
         self.stmts.is_empty() && self.values().is_some_and(<[Expr]>::is_empty)
     }
 }
