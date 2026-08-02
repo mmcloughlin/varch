@@ -88,7 +88,8 @@ equatable_if_let = "warn"
 needless_collect = "warn"
 string_lit_as_bytes = "warn"
 
-# Deliberate opt-outs.
+# Deliberate opt-outs. A lint that does not suit the workspace belongs
+# here, rather than in per-site relaxations scattered through the code.
 doc_markdown = "allow"
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
