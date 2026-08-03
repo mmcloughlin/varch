@@ -12,7 +12,7 @@ use crate::{schema, xml};
 #[derive(Debug, Clone)]
 pub struct Spec {
     pub encodings: Encodings,
-    pub inst_class_sects: Vec<InstClassSect>,
+    pub class_sects: Vec<ClassSect>,
     pub inst_form_sects: Vec<InstFormSect>,
 }
 
@@ -22,7 +22,7 @@ impl Spec {
         let iform_instruction_sections = x.iform_instruction_sections()?;
         Ok(Self {
             encodings: (&encoding_index).try_into()?,
-            inst_class_sects: encoding_index
+            class_sects: encoding_index
                 .iclass_sect()
                 .into_iter()
                 .map(TryInto::try_into)
@@ -247,7 +247,7 @@ pub enum Encodings {
         reg_diagram: RegDiagram,
         nodes: Vec<Node>,
     },
-    InstClass {
+    Class {
         name: String,
     },
     Unallocated {
@@ -260,7 +260,7 @@ impl Encodings {
     pub fn name(&self) -> Option<&str> {
         match self {
             Encodings::Group { name, .. } => name.as_deref(),
-            Encodings::InstClass { name } | Encodings::Unallocated { name } => Some(name),
+            Encodings::Class { name } | Encodings::Unallocated { name } => Some(name),
         }
     }
 }
@@ -311,12 +311,12 @@ impl TryFrom<&schema::Node> for Encodings {
                     }
                 }
 
-                // InstClass: should only have an iclass name attribute.
+                // Class: should only have an iclass name attribute.
                 (None, Some(iclass), None, None) => {
                     if !node.node.is_empty() {
                         bail!("iclass node should not have child nodes");
                     }
-                    Encodings::InstClass {
+                    Encodings::Class {
                         name: iclass.clone(),
                     }
                 }
@@ -341,14 +341,14 @@ impl TryFrom<&schema::Node> for Encodings {
 }
 
 #[derive(Debug, Clone)]
-pub struct InstClassSect {
+pub struct ClassSect {
     pub id: String,
     pub title: String,
     pub reg_diagram: RegDiagram,
     pub inst_table: InstTable,
 }
 
-impl TryFrom<&schema::IclassSect> for InstClassSect {
+impl TryFrom<&schema::IclassSect> for ClassSect {
     type Error = anyhow::Error;
 
     fn try_from(iclass_sect: &schema::IclassSect) -> Result<Self> {
@@ -477,7 +477,7 @@ pub struct InstFormSect {
     pub id: String,
     pub title: String,
     pub heading: String,
-    pub classes: Classes,
+    pub form: InstForm,
     pub explanations: Vec<Explanation>,
 }
 
@@ -494,10 +494,6 @@ impl TryFrom<&schema::Instructionsection> for InstFormSect {
     type Error = anyhow::Error;
 
     fn try_from(inst_sect: &schema::Instructionsection) -> Result<Self> {
-        let classes = inst_sect
-            .classes
-            .as_ref()
-            .context("iform instruction section should have classes")?;
         let explanations = match inst_sect.explanations.as_ref() {
             Some(e) if e.scope != "all" => {
                 bail!("unexpected explanations scope: {:?}", e.scope)
@@ -516,23 +512,89 @@ impl TryFrom<&schema::Instructionsection> for InstFormSect {
             id: inst_sect.id.clone(),
             title: inst_sect.title.clone(),
             heading: inst_sect.heading.char_data.clone(),
-            classes: classes.try_into()?,
+            form: inst_sect.try_into()?,
             explanations,
         })
     }
 }
 
+/// What a page describes: an instruction, or an alias of one. Lifted from
+/// the XML `type` attribute.
 #[derive(Debug, Clone)]
-pub struct Classes {
-    pub inst_classes: Vec<InstClass>,
+pub enum InstForm {
+    Instruction(Instruction),
+    Alias(Alias),
 }
 
-impl TryFrom<&schema::Classes> for Classes {
+impl InstForm {
+    /// Every class on the page, whichever kind of page it is.
+    pub fn classes(&self) -> Vec<&Class> {
+        match self {
+            Self::Instruction(instruction) => {
+                instruction.classes.iter().map(|c| &c.class).collect()
+            }
+            Self::Alias(alias) => alias.classes.iter().collect(),
+        }
+    }
+}
+
+impl TryFrom<&schema::Instructionsection> for InstForm {
     type Error = anyhow::Error;
 
-    fn try_from(classes: &schema::Classes) -> Result<Self> {
+    fn try_from(inst_sect: &schema::Instructionsection) -> Result<Self> {
+        let classes = inst_sect
+            .classes
+            .as_ref()
+            .context("iform instruction section should have classes")?;
+        Ok(match inst_sect.ty.as_str() {
+            "instruction" => Self::Instruction(inst_sect.try_into()?),
+            "alias" => Self::Alias(Alias {
+                classes: classes
+                    .iclass
+                    .iter()
+                    .map(TryInto::try_into)
+                    .collect::<Result<_>>()?,
+            }),
+            other => bail!("unexpected instruction section type: {other:?}"),
+        })
+    }
+}
+
+/// A page describing an instruction.
+#[derive(Debug, Clone)]
+pub struct Instruction {
+    /// The execute block, shared by every class on the page.
+    pub operation: Pseudocode,
+    /// The decode block shared across the page's classes, where there is one.
+    pub shared_decode: Option<Pseudocode>,
+    pub classes: Vec<InstructionClass>,
+}
+
+impl TryFrom<&schema::Instructionsection> for Instruction {
+    type Error = anyhow::Error;
+
+    fn try_from(inst_sect: &schema::Instructionsection) -> Result<Self> {
+        let mut operation = None;
+        let mut shared_decode = None;
+        for ps in inst_sect.ps_section.iter().flat_map(|s| &s.ps) {
+            let code = (&ps.pstext).try_into()?;
+            let replaced = match ps.secttype.as_str() {
+                "Operation" => operation.replace(code),
+                "Shared Decode" => shared_decode.replace(code),
+                other => bail!("unexpected pseudocode section type: {other:?}"),
+            };
+            if replaced.is_some() {
+                bail!("more than one {:?} section on the page", ps.secttype);
+            }
+        }
+        let classes = inst_sect
+            .classes
+            .as_ref()
+            .context("instruction page should have classes")?;
         Ok(Self {
-            inst_classes: classes
+            operation: operation.context("instruction page has no operation section")?,
+            shared_decode,
+            classes: classes
                 .iclass
                 .iter()
                 .map(TryInto::try_into)
@@ -541,8 +603,49 @@ impl TryFrom<&schema::Classes> for Classes {
     }
 }
 
+/// A page describing an alias: an alternative assembly syntax for
+/// encodings a base instruction page already covers.
 #[derive(Debug, Clone)]
-pub struct InstClass {
+pub struct Alias {
+    pub classes: Vec<Class>,
+}
+
+/// A class on an instruction page, which decodes its own encodings.
+#[derive(Debug, Clone)]
+pub struct InstructionClass {
+    pub class: Class,
+    pub decode: Pseudocode,
+}
+
+impl TryFrom<&schema::Iclass> for InstructionClass {
+    type Error = anyhow::Error;
+
+    fn try_from(iclass: &schema::Iclass) -> Result<Self> {
+        let ps_section = iclass
+            .ps_section
+            .as_ref()
+            .with_context(|| format!("class `{}` has no decode section", iclass.id))?;
+        let [ps] = ps_section.ps.as_slice() else {
+            bail!(
+                "class `{}` has {} decode sections",
+                iclass.id,
+                ps_section.ps.len()
+            );
+        };
+        if ps.secttype != "noheading" {
+            bail!("unexpected class section type: {:?}", ps.secttype);
+        }
+        Ok(Self {
+            class: iclass.try_into()?,
+            decode: (&ps.pstext).try_into()?,
+        })
+    }
+}
+
+/// One of the named divisions a page splits into, such as `Post-index` or
+/// `64-bit`.
+#[derive(Debug, Clone)]
+pub struct Class {
     pub name: String,
     pub id: String,
     pub doc_vars: DocVars,
@@ -550,8 +653,8 @@ pub struct InstClass {
     pub encodings: Vec<Encoding>,
 }
 
-impl InstClass {
-    /// Top-level categorization for the instruction class.
+impl Class {
+    /// Top-level categorization for the class.
     pub fn category(&self) -> Option<&str> {
         // Derive a category from the regdiagram psname.
         //
@@ -561,7 +664,7 @@ impl InstClass {
     }
 }
 
-impl TryFrom<&schema::Iclass> for InstClass {
+impl TryFrom<&schema::Iclass> for Class {
     type Error = anyhow::Error;
 
     fn try_from(iclass: &schema::Iclass) -> Result<Self> {

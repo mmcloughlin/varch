@@ -146,7 +146,17 @@ fn test_spec_from_xml() {
     let xml_spec = xml::Spec::new(root);
     let spec = spec::Spec::from_xml(&xml_spec).unwrap();
     assert!(!spec.inst_form_sects.is_empty());
-    assert!(!spec.inst_class_sects.is_empty());
+    assert!(!spec.class_sects.is_empty());
+
+    // Every page is one of the two forms, and the conversion bails on a
+    // section structure it does not expect, so converting the whole corpus
+    // is what says the pseudocode sits where the types put it.
+    let (instructions, aliases): (Vec<_>, Vec<_>) = spec
+        .inst_form_sects
+        .iter()
+        .partition(|ifs| matches!(ifs.form, spec::InstForm::Instruction(_)));
+    assert_eq!(instructions.len(), 2121);
+    assert_eq!(aliases.len(), 170);
 }
 
 /// Lift every piece of pseudocode in the corpus.

@@ -3,7 +3,7 @@
 use anyhow::{Context, Result, bail};
 use heck::ToUpperCamelCase;
 use isaspec::{Entry, EnumType, Field, FieldType, Module, StructType, Type};
-use mra::spec::{Explanation, FieldSettings, InstClass, InstFormSect, Notation, Placeholder, Spec};
+use mra::spec::{Class, Explanation, FieldSettings, InstFormSect, Notation, Placeholder, Spec};
 
 use crate::convert::encoding;
 use crate::decode_tree::build_decode_tree;
@@ -21,7 +21,7 @@ pub struct Generator<'a> {
 
 struct EncodingRef<'a> {
     inst_form_sect: &'a InstFormSect,
-    inst_class: &'a InstClass,
+    class: &'a Class,
     encoding: &'a mra::spec::Encoding,
 }
 
@@ -38,13 +38,13 @@ impl<'a> Generator<'a> {
     pub fn add_encoding(&mut self, name: &str) -> Result<()> {
         let target = self.find_encoding(name)?;
         let field_settings = FieldSettings::merge(
-            &target.inst_class.reg_diagram.field_settings,
+            &target.class.reg_diagram.field_settings,
             &target.encoding.field_settings,
         )
         .with_context(|| {
             format!(
                 "merge encoding `{}` in iclass `{}`",
-                target.encoding.name, target.inst_class.id
+                target.encoding.name, target.class.id
             )
         })?;
         let encoding_layout = encoding(&field_settings)?;
@@ -79,15 +79,15 @@ impl<'a> Generator<'a> {
     fn find_encoding(&self, name: &str) -> Result<EncodingRef<'a>> {
         let mut found = None;
         for ifs in &self.spec.inst_form_sects {
-            for iclass in &ifs.classes.inst_classes {
-                for encoding in &iclass.encodings {
+            for class in ifs.form.classes() {
+                for encoding in &class.encodings {
                     if encoding.name == name {
                         if found.is_some() {
                             bail!("encoding `{name}` matched more than once");
                         }
                         found = Some(EncodingRef {
                             inst_form_sect: ifs,
-                            inst_class: iclass,
+                            class,
                             encoding,
                         });
                     }

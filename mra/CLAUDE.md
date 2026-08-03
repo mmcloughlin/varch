@@ -32,6 +32,8 @@ Typed access to the Arm Machine Readable Architecture XML.
   Consumers needing plain text call `text()`. Reuse `Prose` across
   owners; never flatten prose to a `String` field or encode markup
   into a string.
+  Pseudocode has its own span model, `Pseudocode`, because its markup
+  names declarations rather than document sections.
 - **Rename schema jargon at the spec layer.**
   Abbreviated schema attribute names (e.g. `enclist`) become clearer
   Rust-style names (e.g. `encoding_names`) on the consumer-facing view.
