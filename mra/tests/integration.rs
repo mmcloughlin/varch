@@ -136,7 +136,7 @@ fn test_shared_pseudocode() {
     assert!(!shared_pseudocode.ps_section.is_empty());
     for ps_section in &shared_pseudocode.ps_section {
         assert!(ps_section.howmany > 0);
-        assert!(ps_section.howmany == ps_section.ps.len().try_into().unwrap());
+        assert_eq!(ps_section.howmany, ps_section.ps.len().try_into().unwrap());
     }
 }
 
