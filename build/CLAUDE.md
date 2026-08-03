@@ -21,9 +21,10 @@ Shell-driven build pipeline.
   New operations get new files, not extra logic in existing steps.
 - **Step numbering encodes order.**
   `build.sh` runs `build/step/*.sh` in lexical order.
-  Cluster phases use leading-digit groups: `0X` setup, `1X` build
-  and test, `2X` code generation and formatting, `3X` lint and
-  clean check.
+  Cluster phases use leading-digit groups: `0X` external data and
+  tools, `1X` build and test, `2X` code generation and formatting,
+  `3X` lint and clean check.
+  A step that runs a binary from this workspace belongs in `1X` or later.
   Leave gaps so steps can be inserted between existing ones.
 - **Steps are independently runnable from repo root.**
   `./build/step/NN-name.sh` works standalone for development.
