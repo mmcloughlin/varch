@@ -15,7 +15,7 @@ const HEADER: &str = "\
 // The pseudocode is Arm's, reproduced from the architecture data, and its
 // terms are in the notice distributed alongside it.";
 
-/// Every instruction class in the corpus, as a function.
+/// Render every instruction class in the corpus as a function.
 ///
 /// Alias pages contribute nothing, taking their meaning from the encodings
 /// they rename. Ordered by name, so one corpus gives one order.
@@ -38,7 +38,7 @@ pub fn funcs(spec: &Spec) -> Vec<Func> {
     funcs
 }
 
-/// The per-instruction ASL program.
+/// Render the whole program: the header, then every function.
 pub fn program(spec: &Spec) -> String {
     let bodies: Vec<String> = funcs(spec).iter().map(ToString::to_string).collect();
     format!("{HEADER}\n\n{}\n", bodies.join("\n\n"))

@@ -1,4 +1,4 @@
-//! One instruction class, as an ASL function.
+//! Rendering an instruction class as an ASL function.
 
 use std::cmp::Reverse;
 use std::fmt;
@@ -12,7 +12,7 @@ const PREFIX: &str = "instr_";
 /// How far a function body is indented.
 const INDENT: &str = "    ";
 
-/// A class of an instruction page, as a function of the encoding's fields.
+/// An ASL function, rendered from one class of an instruction page.
 pub struct Func {
     name: String,
     params: Vec<Param>,
@@ -21,7 +21,7 @@ pub struct Func {
     execute: Vec<String>,
 }
 
-/// An encoding field, as a function parameter.
+/// A parameter of the function, standing for one encoding field.
 struct Param {
     name: String,
     width: usize,
@@ -72,7 +72,7 @@ impl fmt::Display for Func {
     }
 }
 
-/// The name a class's function goes by.
+/// Derive the name a class's function goes by.
 ///
 /// The page's file stem names the instruction. A page holding more than one
 /// class needs the class as well to tell its functions apart.
@@ -85,19 +85,16 @@ fn name(page: &InstFormSect, instruction: &Instruction, class: &InstructionClass
     }
 }
 
-/// The function's parameters.
+/// Derive a function's parameters from the class's register diagram.
 ///
-/// Every named box of the class's register diagram becomes one, most
-/// significant first, whether or not the class fixes its value. An unnamed
-/// box is an opcode bit with no name to bind.
+/// Every named box becomes one, most significant first, whether or not the
+/// class fixes its value. An unnamed box is an opcode bit with no name to
+/// bind.
 fn params(class: &InstructionClass) -> Vec<Param> {
     let mut fields: Vec<&Field> = class
         .class
         .reg_diagram
-        .field_settings
-        .fields
-        .iter()
-        .map(|setting| &setting.field)
+        .fields()
         .filter(|field| field.name.is_some())
         .collect();
     fields.sort_by_key(|field| Reverse(field.high_bit));
@@ -112,26 +109,15 @@ fn params(class: &InstructionClass) -> Vec<Param> {
         .collect()
 }
 
-/// A section's body, line by line.
+/// Split a section's pseudocode into lines.
 ///
-/// Blank lines around the pseudocode go, since the section framing supplies
-/// its own spacing. Everything within is Arm's text untouched.
+/// Blank lines around it go, since the section framing supplies its own
+/// spacing. Everything within is Arm's text untouched.
 fn body(code: &Pseudocode) -> Vec<String> {
-    let text = code.text();
-    let lines: Vec<&str> = text.lines().collect();
-    let (Some(first), Some(last)) = (
-        lines.iter().position(|line| !line.trim().is_empty()),
-        lines.iter().rposition(|line| !line.trim().is_empty()),
-    ) else {
-        return Vec::new();
-    };
-    lines[first..=last]
-        .iter()
-        .map(|line| (*line).to_string())
-        .collect()
+    code.text().trim().lines().map(str::to_string).collect()
 }
 
-/// One labelled section of a function body.
+/// Write one labelled section of a function body.
 fn section(f: &mut fmt::Formatter<'_>, name: &str, body: &[String]) -> fmt::Result {
     writeln!(f, "{INDENT}// beginning of {name} section")?;
     for line in body {

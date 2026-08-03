@@ -43,8 +43,8 @@ fi
 #
 # The binary's digest stands for everything compiled into it, sources and
 # libraries alike. ocamlopt's output is reproducible, so dune decides what to
-# rebuild and this identifies the result. The bundle is digested too, since it
-# now moves when our own generator does and not only when a pin is bumped.
+# rebuild and this identifies the result. The bundle is digested as well,
+# since the generator producing part of it can move while every pin stays put.
 stamp="${BIASM_ASL_DIR}/.exported"
 exporter_sha256="$(sha256sum "${exporter}" | cut -d ' ' -f 1)"
 profile_sha256="$(sha256sum "${BIASM_ASL_PROFILE_PATH}" | cut -d ' ' -f 1)"
