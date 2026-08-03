@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result, bail};
 use isaspec::{BitPattern, Child, DecodeTree, Discriminator, Edge, Leaf, Node, Region};
-use mra::spec::{Decode, Encodings, InstClassSect, Spec};
+use mra::spec::{ClassSect, Decode, Encodings, Spec};
 
 use crate::convert::{column_pattern, discriminator};
 
@@ -16,17 +16,17 @@ pub fn build_decode_tree(spec: &Spec, encoding_names: &[&str]) -> Result<DecodeT
 struct TreeBuilder<'a> {
     spec: &'a Spec,
     covered: HashSet<&'a str>,
-    sects: HashMap<&'a str, &'a InstClassSect>,
+    sects: HashMap<&'a str, &'a ClassSect>,
 }
 
 impl<'a> TreeBuilder<'a> {
     fn new(spec: &'a Spec, encoding_names: &[&'a str]) -> Self {
         // Index every iclass section by name so the hierarchy walk can
-        // resolve an InstClass reference. A reference with no section is
+        // resolve a class reference. A reference with no section is
         // a dangling pointer that bails during lowering, distinct from
         // an iclass that is merely out of scope.
         let sects = spec
-            .inst_class_sects
+            .class_sects
             .iter()
             .map(|sect| (sect.inst_table.iclass.as_str(), sect))
             .collect();
@@ -56,12 +56,12 @@ impl<'a> TreeBuilder<'a> {
     fn lower_node(&self, encodings: &Encodings) -> Result<LoweredNode> {
         match encodings {
             Encodings::Unallocated { .. } => Ok(LoweredNode::Unallocated),
-            Encodings::InstClass { name } => {
+            Encodings::Class { name } => {
                 let sect =
                     self.sects.get(name.as_str()).copied().with_context(|| {
-                        format!("encodingindex references unknown iclass `{name}`")
+                        format!("encodingindex references unknown class `{name}`")
                     })?;
-                self.lower_iclass(sect)
+                self.lower_class(sect)
             }
             Encodings::Group { nodes, .. } => self.lower_group(nodes),
         }
@@ -107,8 +107,8 @@ impl<'a> TreeBuilder<'a> {
         }
     }
 
-    /// Lower an iclass into a node routing to its covered encodings.
-    fn lower_iclass(&self, sect: &InstClassSect) -> Result<LoweredNode> {
+    /// Lower a class into a node routing to its covered encodings.
+    fn lower_class(&self, sect: &ClassSect) -> Result<LoweredNode> {
         // The instruction table names the discriminating fields; their
         // positions come from the iclass register diagram.
         let fields = sect
@@ -122,7 +122,7 @@ impl<'a> TreeBuilder<'a> {
                     .field(name)
                     .with_context(|| {
                         format!(
-                            "decode field `{name}` not in iclass `{}` regdiagram",
+                            "decode field `{name}` not in class `{}` regdiagram",
                             sect.inst_table.iclass,
                         )
                     })?;

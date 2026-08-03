@@ -12,7 +12,7 @@ use crate::{schema, xml};
 #[derive(Debug, Clone)]
 pub struct Spec {
     pub encodings: Encodings,
-    pub inst_class_sects: Vec<InstClassSect>,
+    pub class_sects: Vec<ClassSect>,
     pub inst_form_sects: Vec<InstFormSect>,
 }
 
@@ -22,7 +22,7 @@ impl Spec {
         let iform_instruction_sections = x.iform_instruction_sections()?;
         Ok(Self {
             encodings: (&encoding_index).try_into()?,
-            inst_class_sects: encoding_index
+            class_sects: encoding_index
                 .iclass_sect()
                 .into_iter()
                 .map(TryInto::try_into)
@@ -247,7 +247,7 @@ pub enum Encodings {
         reg_diagram: RegDiagram,
         nodes: Vec<Node>,
     },
-    InstClass {
+    Class {
         name: String,
     },
     Unallocated {
@@ -260,7 +260,7 @@ impl Encodings {
     pub fn name(&self) -> Option<&str> {
         match self {
             Encodings::Group { name, .. } => name.as_deref(),
-            Encodings::InstClass { name } | Encodings::Unallocated { name } => Some(name),
+            Encodings::Class { name } | Encodings::Unallocated { name } => Some(name),
         }
     }
 }
@@ -311,12 +311,12 @@ impl TryFrom<&schema::Node> for Encodings {
                     }
                 }
 
-                // InstClass: should only have an iclass name attribute.
+                // Class: should only have an iclass name attribute.
                 (None, Some(iclass), None, None) => {
                     if !node.node.is_empty() {
                         bail!("iclass node should not have child nodes");
                     }
-                    Encodings::InstClass {
+                    Encodings::Class {
                         name: iclass.clone(),
                     }
                 }
@@ -341,14 +341,14 @@ impl TryFrom<&schema::Node> for Encodings {
 }
 
 #[derive(Debug, Clone)]
-pub struct InstClassSect {
+pub struct ClassSect {
     pub id: String,
     pub title: String,
     pub reg_diagram: RegDiagram,
     pub inst_table: InstTable,
 }
 
-impl TryFrom<&schema::IclassSect> for InstClassSect {
+impl TryFrom<&schema::IclassSect> for ClassSect {
     type Error = anyhow::Error;
 
     fn try_from(iclass_sect: &schema::IclassSect) -> Result<Self> {
@@ -477,7 +477,7 @@ pub struct InstFormSect {
     pub id: String,
     pub title: String,
     pub heading: String,
-    pub classes: Classes,
+    pub form: InstForm,
     pub explanations: Vec<Explanation>,
 }
 
@@ -494,10 +494,6 @@ impl TryFrom<&schema::Instructionsection> for InstFormSect {
     type Error = anyhow::Error;
 
     fn try_from(inst_sect: &schema::Instructionsection) -> Result<Self> {
-        let classes = inst_sect
-            .classes
-            .as_ref()
-            .context("iform instruction section should have classes")?;
         let explanations = match inst_sect.explanations.as_ref() {
             Some(e) if e.scope != "all" => {
                 bail!("unexpected explanations scope: {:?}", e.scope)
@@ -516,23 +512,79 @@ impl TryFrom<&schema::Instructionsection> for InstFormSect {
             id: inst_sect.id.clone(),
             title: inst_sect.title.clone(),
             heading: inst_sect.heading.char_data.clone(),
-            classes: classes.try_into()?,
+            form: inst_sect.try_into()?,
             explanations,
         })
     }
 }
 
+/// What a page describes: an instruction, or an alias of one. Lifted from
+/// the XML `type` attribute.
 #[derive(Debug, Clone)]
-pub struct Classes {
-    pub inst_classes: Vec<InstClass>,
+pub enum InstForm {
+    Instruction(Instruction),
+    Alias(Alias),
 }
 
-impl TryFrom<&schema::Classes> for Classes {
+impl InstForm {
+    /// Every class on the page, whichever kind of page it is.
+    pub fn classes(&self) -> Vec<&Class> {
+        match self {
+            Self::Instruction(instruction) => {
+                instruction.classes.iter().map(|c| &c.class).collect()
+            }
+            Self::Alias(alias) => alias.classes.iter().collect(),
+        }
+    }
+}
+
+impl TryFrom<&schema::Instructionsection> for InstForm {
     type Error = anyhow::Error;
 
-    fn try_from(classes: &schema::Classes) -> Result<Self> {
+    fn try_from(inst_sect: &schema::Instructionsection) -> Result<Self> {
+        Ok(match inst_sect.ty.as_str() {
+            "instruction" => Self::Instruction(inst_sect.try_into()?),
+            "alias" => Self::Alias(inst_sect.try_into()?),
+            other => bail!("unexpected instruction section type: {other:?}"),
+        })
+    }
+}
+
+/// A page describing an instruction.
+#[derive(Debug, Clone)]
+pub struct Instruction {
+    /// The execute block, shared by every class on the page.
+    pub operation: Pseudocode,
+    /// The decode block shared across the page's classes, where there is one.
+    pub shared_decode: Option<Pseudocode>,
+    pub classes: Vec<InstructionClass>,
+}
+
+impl TryFrom<&schema::Instructionsection> for Instruction {
+    type Error = anyhow::Error;
+
+    fn try_from(inst_sect: &schema::Instructionsection) -> Result<Self> {
+        let mut operation = None;
+        let mut shared_decode = None;
+        for ps in inst_sect.ps_section.iter().flat_map(|s| &s.ps) {
+            let code = (&ps.pstext).try_into()?;
+            let replaced = match ps.secttype.as_str() {
+                "Operation" => operation.replace(code),
+                "Shared Decode" => shared_decode.replace(code),
+                other => bail!("unexpected pseudocode section type: {other:?}"),
+            };
+            if replaced.is_some() {
+                bail!("more than one {:?} section on the page", ps.secttype);
+            }
+        }
+        let classes = inst_sect
+            .classes
+            .as_ref()
+            .context("instruction page should have classes")?;
         Ok(Self {
-            inst_classes: classes
+            operation: operation.context("instruction page has no operation section")?,
+            shared_decode,
+            classes: classes
                 .iclass
                 .iter()
                 .map(TryInto::try_into)
@@ -541,8 +593,76 @@ impl TryFrom<&schema::Classes> for Classes {
     }
 }
 
+/// A page describing an alias: an alternative assembly syntax for
+/// encodings a base instruction page already covers.
 #[derive(Debug, Clone)]
-pub struct InstClass {
+pub struct Alias {
+    pub classes: Vec<Class>,
+}
+
+impl TryFrom<&schema::Instructionsection> for Alias {
+    type Error = anyhow::Error;
+
+    fn try_from(inst_sect: &schema::Instructionsection) -> Result<Self> {
+        let classes = inst_sect
+            .classes
+            .as_ref()
+            .context("alias page should have classes")?;
+        // An alias takes its meaning from the encodings it renames, so it
+        // declares no pseudocode of its own. Bail rather than drop any that
+        // turns up.
+        if !inst_sect.ps_section.is_empty() || classes.iclass.iter().any(|c| c.ps_section.is_some())
+        {
+            bail!("alias page `{}` carries pseudocode", inst_sect.id);
+        }
+        Ok(Self {
+            classes: classes
+                .iclass
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+        })
+    }
+}
+
+/// A class on an instruction page.
+///
+/// These additionally carry decode pseudocode.
+#[derive(Debug, Clone)]
+pub struct InstructionClass {
+    pub class: Class,
+    pub decode: Pseudocode,
+}
+
+impl TryFrom<&schema::Iclass> for InstructionClass {
+    type Error = anyhow::Error;
+
+    fn try_from(iclass: &schema::Iclass) -> Result<Self> {
+        let ps_section = iclass
+            .ps_section
+            .as_ref()
+            .with_context(|| format!("class `{}` has no decode section", iclass.id))?;
+        let [ps] = ps_section.ps.as_slice() else {
+            bail!(
+                "class `{}` has {} decode sections",
+                iclass.id,
+                ps_section.ps.len()
+            );
+        };
+        if ps.secttype != "noheading" {
+            bail!("unexpected class section type: {:?}", ps.secttype);
+        }
+        Ok(Self {
+            class: iclass.try_into()?,
+            decode: (&ps.pstext).try_into()?,
+        })
+    }
+}
+
+/// One of the named divisions a page splits into, such as `Post-index` or
+/// `64-bit`.
+#[derive(Debug, Clone)]
+pub struct Class {
     pub name: String,
     pub id: String,
     pub doc_vars: DocVars,
@@ -550,8 +670,8 @@ pub struct InstClass {
     pub encodings: Vec<Encoding>,
 }
 
-impl InstClass {
-    /// Top-level categorization for the instruction class.
+impl Class {
+    /// Top-level categorization for the class.
     pub fn category(&self) -> Option<&str> {
         // Derive a category from the regdiagram psname.
         //
@@ -561,7 +681,7 @@ impl InstClass {
     }
 }
 
-impl TryFrom<&schema::Iclass> for InstClass {
+impl TryFrom<&schema::Iclass> for Class {
     type Error = anyhow::Error;
 
     fn try_from(iclass: &schema::Iclass) -> Result<Self> {
@@ -873,6 +993,51 @@ pub struct Xref {
     pub linkend: String,
 }
 
+/// ASL source: a piece of pseudocode, and the code-level analogue of
+/// [`Prose`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pseudocode {
+    pub spans: Vec<CodeSpan>,
+}
+
+impl Pseudocode {
+    /// Plain-text rendering: span text concatenated with no separator.
+    pub fn text(&self) -> String {
+        self.spans.iter().map(CodeSpan::text).collect()
+    }
+}
+
+/// A span of pseudocode, tagged by its source markup. Each carries the
+/// source text it covers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CodeSpan {
+    /// Bare character data.
+    Text(String),
+    /// An identifier declared elsewhere.
+    Ref(CodeRef),
+    /// An identifier at its own declaration.
+    Def(CodeRef),
+}
+
+impl CodeSpan {
+    fn text(&self) -> &str {
+        match self {
+            Self::Text(text) => text,
+            Self::Ref(code_ref) | Self::Def(code_ref) => &code_ref.text,
+        }
+    }
+}
+
+/// An identifier span: its source text and `link`, the name the MRA gives
+/// its declaration, formed from the kind of declaration and its overload
+/// index (e.g. `accessor_X_2`). Unlike [`Xref`], it names pseudocode
+/// rather than a document section.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CodeRef {
+    pub text: String,
+    pub link: String,
+}
+
 /// Explanation body for an encoded field whose values are
 /// enumerated, listing each alternative the field may take in
 /// source order. Lifted from the XML `<definition>` element.
@@ -1167,6 +1332,62 @@ impl TryFrom<&schema::ParamContent> for Span {
             schema::ParamContent::Hexnumber(hexnumber) => {
                 Span::HexNumber(hexnumber.char_data.clone())
             }
+        })
+    }
+}
+
+impl TryFrom<&schema::Pstext> for Pseudocode {
+    type Error = anyhow::Error;
+
+    fn try_from(pstext: &schema::Pstext) -> Result<Self> {
+        let spans = pstext
+            .content
+            .iter()
+            .map(TryInto::try_into)
+            .collect::<Result<_>>()?;
+        Ok(Pseudocode { spans })
+    }
+}
+
+/// Tag pseudocode markup as a `CodeSpan`. The `<pstext>` content model
+/// admits character data, references and definition anchors.
+impl TryFrom<&schema::PstextContent> for CodeSpan {
+    type Error = anyhow::Error;
+
+    fn try_from(content: &schema::PstextContent) -> Result<Self> {
+        Ok(match content {
+            schema::PstextContent::CharData(text) => CodeSpan::Text(text.to_string()),
+            schema::PstextContent::A(a) => CodeSpan::Ref((&**a).try_into()?),
+            schema::PstextContent::Anchor(anchor) => CodeSpan::Def((&**anchor).into()),
+        })
+    }
+}
+
+impl From<&schema::Anchor> for CodeRef {
+    fn from(anchor: &schema::Anchor) -> Self {
+        Self {
+            text: anchor.char_data.clone(),
+            link: anchor.link.clone(),
+        }
+    }
+}
+
+impl TryFrom<&schema::A> for CodeRef {
+    type Error = anyhow::Error;
+
+    fn try_from(a: &schema::A) -> Result<Self> {
+        let link = a
+            .link
+            .clone()
+            .with_context(|| format!("pseudocode link `{}` has no target", a.char_data))?;
+        // Every pseudocode link resolves into the shared library, so the file
+        // distinguishes nothing and is checked rather than lifted.
+        if a.file.as_deref() != Some(xml::SHARED_PSEUDOCODE_FILE) {
+            bail!("pseudocode link `{link}` resolves into {:?}", a.file);
+        }
+        Ok(Self {
+            text: a.char_data.clone(),
+            link,
         })
     }
 }

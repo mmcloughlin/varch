@@ -146,5 +146,53 @@ fn test_spec_from_xml() {
     let xml_spec = xml::Spec::new(root);
     let spec = spec::Spec::from_xml(&xml_spec).unwrap();
     assert!(!spec.inst_form_sects.is_empty());
-    assert!(!spec.inst_class_sects.is_empty());
+    assert!(!spec.class_sects.is_empty());
+}
+
+/// Sort every page into a form.
+///
+/// Conversion bails on a pseudocode section that is missing, duplicated,
+/// or of an unexpected kind, so passing the corpus through it checks the
+/// structure as well as the counts.
+#[test]
+fn test_page_forms() {
+    let root = mra_root().unwrap();
+    let xml_spec = xml::Spec::new(root);
+    let spec = spec::Spec::from_xml(&xml_spec).unwrap();
+
+    let (instructions, aliases): (Vec<_>, Vec<_>) = spec
+        .inst_form_sects
+        .iter()
+        .partition(|ifs| matches!(ifs.form, spec::InstForm::Instruction(_)));
+    assert_eq!(instructions.len(), 2121);
+    assert_eq!(aliases.len(), 170);
+}
+
+/// Lift every piece of pseudocode in the corpus.
+///
+/// The conversion bails on a link it cannot resolve, so covering the
+/// shared library matters: it holds most of the links, and all of the
+/// definition anchors.
+#[test]
+fn test_pseudocode_lifts() {
+    let root = mra_root().unwrap();
+    let xml_spec = xml::Spec::new(root);
+
+    let mut sections = xml_spec.iform_instruction_sections().unwrap();
+    sections.push(xml_spec.shared_pseudocode().unwrap());
+
+    let mut pieces = 0;
+    for section in &sections {
+        let classes = section.classes.iter().flat_map(|c| &c.iclass);
+        let class_sections = classes.filter_map(|iclass| iclass.ps_section.as_ref());
+        for ps_section in section.ps_section.iter().chain(class_sections) {
+            for ps in &ps_section.ps {
+                let code = spec::Pseudocode::try_from(&ps.pstext).unwrap();
+                assert!(!code.text().trim().is_empty());
+                pieces += 1;
+            }
+        }
+    }
+
+    assert_eq!(pieces, 7349);
 }

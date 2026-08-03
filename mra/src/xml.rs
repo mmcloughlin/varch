@@ -10,6 +10,9 @@ use serde::de::DeserializeOwned;
 
 use crate::schema::{Alphaindex, Encodingindex, Instructionsection};
 
+/// The file holding the pseudocode the instructions call into.
+pub(crate) const SHARED_PSEUDOCODE_FILE: &str = "shared_pseudocode.xml";
+
 pub struct Spec {
     root: PathBuf,
 }
@@ -58,7 +61,7 @@ impl Spec {
 
     /// Read the shared pseudocode library instruction section.
     pub fn shared_pseudocode(&self) -> Result<Instructionsection> {
-        self.instruction_section("shared_pseudocode.xml")
+        self.instruction_section(SHARED_PSEUDOCODE_FILE)
     }
 
     fn parse_file<T, P>(&self, path: P) -> Result<T>
