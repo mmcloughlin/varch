@@ -36,6 +36,11 @@ applied.
   "Prints semantics as ASL", not "writes statements to a sink, tracking
   how deep they are". Say what the item is for, from outside, and don't
   restate what the signature already shows.
+- **The summary names the item.**
+  Echoing a good identifier is not restatement; restatement is narrating
+  types, as in "returns a vector of `Param`". A summary describing where
+  a value came from rather than what it is - "the class's named diagram
+  boxes", for a function's parameter list - has named the wrong thing.
 - **Use the vocabulary the code uses.**
   One word per thing, and it is the word in the identifiers. If the
   variant is `Yield`, write yields rather than hands back; if the type
