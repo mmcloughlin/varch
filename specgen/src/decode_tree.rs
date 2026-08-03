@@ -59,9 +59,9 @@ impl<'a> TreeBuilder<'a> {
             Encodings::Class { name } => {
                 let sect =
                     self.sects.get(name.as_str()).copied().with_context(|| {
-                        format!("encodingindex references unknown iclass `{name}`")
+                        format!("encodingindex references unknown class `{name}`")
                     })?;
-                self.lower_iclass(sect)
+                self.lower_class(sect)
             }
             Encodings::Group { nodes, .. } => self.lower_group(nodes),
         }
@@ -107,8 +107,8 @@ impl<'a> TreeBuilder<'a> {
         }
     }
 
-    /// Lower an iclass into a node routing to its covered encodings.
-    fn lower_iclass(&self, sect: &ClassSect) -> Result<LoweredNode> {
+    /// Lower a class into a node routing to its covered encodings.
+    fn lower_class(&self, sect: &ClassSect) -> Result<LoweredNode> {
         // The instruction table names the discriminating fields; their
         // positions come from the iclass register diagram.
         let fields = sect
@@ -122,7 +122,7 @@ impl<'a> TreeBuilder<'a> {
                     .field(name)
                     .with_context(|| {
                         format!(
-                            "decode field `{name}` not in iclass `{}` regdiagram",
+                            "decode field `{name}` not in class `{}` regdiagram",
                             sect.inst_table.iclass,
                         )
                     })?;

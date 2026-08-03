@@ -147,10 +147,19 @@ fn test_spec_from_xml() {
     let spec = spec::Spec::from_xml(&xml_spec).unwrap();
     assert!(!spec.inst_form_sects.is_empty());
     assert!(!spec.class_sects.is_empty());
+}
 
-    // Every page is one of the two forms, and the conversion bails on a
-    // section structure it does not expect, so converting the whole corpus
-    // is what says the pseudocode sits where the types put it.
+/// Sort every page into a form.
+///
+/// Conversion bails on a pseudocode section that is missing, duplicated,
+/// or of an unexpected kind, so passing the corpus through it checks the
+/// structure as well as the counts.
+#[test]
+fn test_page_forms() {
+    let root = mra_root().unwrap();
+    let xml_spec = xml::Spec::new(root);
+    let spec = spec::Spec::from_xml(&xml_spec).unwrap();
+
     let (instructions, aliases): (Vec<_>, Vec<_>) = spec
         .inst_form_sects
         .iter()
@@ -161,10 +170,9 @@ fn test_spec_from_xml() {
 
 /// Lift every piece of pseudocode in the corpus.
 ///
-/// The conversion bails on a link it cannot resolve, so running it over
-/// every piece is what says they have the shape the spec layer assumes.
-/// The shared library is included because it holds most of the links, and
-/// all of the definition anchors.
+/// The conversion bails on a link it cannot resolve, so covering the
+/// shared library matters: it holds most of the links, and all of the
+/// definition anchors.
 #[test]
 fn test_pseudocode_lifts() {
     let root = mra_root().unwrap();

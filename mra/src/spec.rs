@@ -976,31 +976,29 @@ pub struct Xref {
     pub linkend: String,
 }
 
-/// ASL source, lifted from an MRA `<ps>` element.
-///
-/// The MRA marks up the identifiers a fragment mentions, so this is a
-/// sequence of spans rather than a string. Consumers wanting the source
-/// alone call [`Pseudocode::text`].
+/// ASL source: a piece of pseudocode, and the code-level analogue of
+/// [`Prose`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pseudocode {
     pub spans: Vec<CodeSpan>,
 }
 
 impl Pseudocode {
-    /// The ASL source, with the markup removed.
+    /// Plain-text rendering: span text concatenated with no separator.
     pub fn text(&self) -> String {
         self.spans.iter().map(CodeSpan::text).collect()
     }
 }
 
-/// A span of pseudocode, tagged by its source markup.
+/// A span of pseudocode, tagged by its source markup. Each carries the
+/// source text it covers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CodeSpan {
-    /// Bare source text.
+    /// Bare character data.
     Text(String),
-    /// An identifier used here and defined elsewhere.
+    /// An identifier declared elsewhere.
     Ref(CodeRef),
-    /// An identifier at its definition, which references point back to.
+    /// An identifier at its own declaration.
     Def(CodeRef),
 }
 
@@ -1013,11 +1011,10 @@ impl CodeSpan {
     }
 }
 
-/// An identifier in pseudocode, and `link`, the name the MRA gives its
-/// declaration, built from the kind of declaration and its overload index
-/// (e.g. `accessor_X_2`). Lifted from the XML `<a>` and `<anchor>`
-/// elements, which name pseudocode declarations rather than the document
-/// sections [`Xref`] points at.
+/// An identifier span: its source text and `link`, the name the MRA gives
+/// its declaration, formed from the kind of declaration and its overload
+/// index (e.g. `accessor_X_2`). Unlike [`Xref`], it names pseudocode
+/// rather than a document section.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CodeRef {
     pub text: String,

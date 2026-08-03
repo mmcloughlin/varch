@@ -43,7 +43,7 @@ impl<'a> Generator<'a> {
         )
         .with_context(|| {
             format!(
-                "merge encoding `{}` in iclass `{}`",
+                "merge encoding `{}` in class `{}`",
                 target.encoding.name, target.class.id
             )
         })?;
