@@ -13,6 +13,7 @@ const PREFIX: &str = "instr_";
 const INDENT: &str = "    ";
 
 /// An ASL function, rendered from one class of an instruction page.
+#[derive(Debug, Clone)]
 pub struct Func {
     name: String,
     params: Vec<Param>,
@@ -22,6 +23,7 @@ pub struct Func {
 }
 
 /// A parameter of the function, standing for one encoding field.
+#[derive(Debug, Clone)]
 struct Param {
     name: String,
     width: usize,
