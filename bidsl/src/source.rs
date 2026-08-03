@@ -1,9 +1,25 @@
-//! Source positions, and the AST nodes that carry them.
+//! Source files, positions, and the AST nodes that carry them.
 
 use std::fmt;
 use std::hash::{Hash, Hasher};
 
 use serde::{Deserialize, Serialize};
+
+/// A file's index in a program.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct FileId(u32);
+
+impl FileId {
+    /// The file at `index`.
+    pub fn new(index: usize) -> Self {
+        Self(u32::try_from(index).expect("a program has fewer than 4 billion files"))
+    }
+
+    /// This file's index.
+    pub fn index(self) -> usize {
+        self.0 as usize
+    }
+}
 
 /// A line and column in source text (1-based).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]

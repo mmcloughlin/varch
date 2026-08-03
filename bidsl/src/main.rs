@@ -19,24 +19,31 @@ struct Args {
 fn main() -> Result<()> {
     let args = Args::parse();
 
-    let file = match args.input.extension() {
+    let Some(name) = args.input.file_prefix().and_then(|p| p.to_str()) else {
+        bail!("input path has no name: {}", args.input.display());
+    };
+
+    let mut program = bidsl::program::Program::new();
+    let id = match args.input.extension() {
         Some(ext) if ext == "json" => {
             let text = std::fs::read_to_string(&args.input).context("failed to read input file")?;
-            serde_json::from_str(&text).context("failed to parse JSON")?
+            let ast = serde_json::from_str(&text).context("failed to parse JSON")?;
+            program.add_ast(name, ast)?
         }
-        _ => bidsl::parse::Parser::new().parse_file(&args.input)?,
+        _ => program.add_source(name, args.input.clone())?,
     };
+    let file = &program.module(id).ast;
 
     let output = match args.output.extension() {
         Some(ext) if ext == "bi" => {
             let mut src = String::new();
             bidsl::print::Printer::new(&mut src)
-                .print_bi_file(&file)
+                .print_bi_file(file)
                 .unwrap();
             src
         }
         Some(ext) if ext == "uni" => {
-            let uni_program = bidsl::linearize::linearize(&file);
+            let uni_program = bidsl::linearize::linearize(file);
             let mut src = String::new();
             bidsl::print::Printer::new(&mut src)
                 .print_uni_program(&uni_program)
@@ -44,7 +51,7 @@ fn main() -> Result<()> {
             src
         }
         Some(ext) if ext == "json" => {
-            serde_json::to_string_pretty(&file).context("failed to serialize JSON")?
+            serde_json::to_string_pretty(file).context("failed to serialize JSON")?
         }
         Some(ext) if ext == "rs" => {
             let options = bidsl::generate::CodegenOptions {
@@ -54,7 +61,7 @@ fn main() -> Result<()> {
             let mut src = String::new();
             bidsl::generate::Generator::new(&mut src)
                 .with_options(options)
-                .generate_file(&file)
+                .generate_file(file)
                 .unwrap();
             src
         }

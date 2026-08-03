@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use bidsl::generate;
-use bidsl::parse::Parser;
 use heck::ToSnakeCase;
 use isaspec::{
     Child, Discriminator, Edge, Entry, MappingRole, Module, Node, Segment, Sources, StructType,
@@ -37,24 +36,28 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
         refined_bits: true,
     };
 
-    // The bidsl-generated files: the synthesized types and the parsed mappings.
-    let mut bundle = generate::Bundle::new();
-    bundle.add_file(PathBuf::from("types.rs"), synthesize_types(&module)?);
-    let parser = Parser::new();
+    // The bidsl-generated modules: the synthesized types and the parsed
+    // mappings.
+    let mut generated = generate::Crate::new();
+    generated.add_ast(
+        "types",
+        synthesize_types(&module)?,
+        PathBuf::from("types.rs"),
+    )?;
     for mapping in sources.mapping_files()? {
-        let file = parser.parse_file(&mapping.path)?;
-        let stem = mapping
+        let name = mapping
             .path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .with_context(|| format!("mapping path has no stem: {}", mapping.path.display()))?;
+            .file_prefix()
+            .and_then(|p| p.to_str())
+            .with_context(|| format!("mapping path has no name: {}", mapping.path.display()))?
+            .to_string();
         let dest = match mapping.role {
-            MappingRole::Support => PathBuf::from(format!("{stem}.rs")),
-            MappingRole::Encoding => Path::new("encodings").join(format!("{stem}.rs")),
+            MappingRole::Support => PathBuf::from(format!("{name}.rs")),
+            MappingRole::Encoding => Path::new("encodings").join(format!("{name}.rs")),
         };
-        bundle.add_file(dest, file);
+        generated.add_source(&name, mapping.path, dest)?;
     }
-    bundle.write(output_dir, options)?;
+    generated.write(output_dir, options)?;
 
     // The codec and dispatch tables.
     write(&output_dir.join("table.rs"), &table(&module)?)?;

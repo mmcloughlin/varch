@@ -2,8 +2,11 @@ use std::fmt::{self, Write};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
+use indexmap::IndexMap;
 
+use crate::program::Program;
+use crate::source::FileId;
 use crate::{bi, linearize, types, uni};
 
 /// Code generation options.
@@ -48,59 +51,69 @@ fn render_builtins() -> String {
     )
 }
 
-/// A file to render and its destination relative to the output directory.
-#[derive(Debug)]
-struct OutputFile {
-    dest: PathBuf,
-    file: bi::File,
-}
-
-/// A set of files to generate together.
+/// A generated crate: the modules it is built from, and where each is written.
 ///
-/// Emitting through a bundle keeps the builtins runtime in step with the files
-/// that use it: `write` emits `builtins.rs` once when any file imports it.
-#[derive(Debug)]
-pub struct Bundle {
-    files: Vec<OutputFile>,
+/// A module is placed as it is added, so every module the crate holds is
+/// written.
+#[derive(Debug, Default)]
+pub struct Crate {
+    program: Program,
+    // Keyed by destination, so two modules cannot claim one path.
+    dests: IndexMap<PathBuf, FileId>,
 }
 
-impl Bundle {
-    /// An empty bundle.
+impl Crate {
+    /// A crate with no modules.
     pub fn new() -> Self {
-        Self { files: Vec::new() }
+        Self::default()
     }
 
-    /// Add a file to render at `dest`, relative to the output directory.
-    pub fn add_file(&mut self, dest: PathBuf, file: bi::File) {
-        self.files.push(OutputFile { dest, file });
+    /// Parse `path` as the module `name`, rendered at `dest` relative to the
+    /// output directory.
+    pub fn add_source(&mut self, name: &str, path: PathBuf, dest: PathBuf) -> Result<()> {
+        let id = self.program.add_source(name, path)?;
+        self.place(id, dest)
     }
 
-    /// Render every file under `out_dir`, emitting the builtins once.
+    /// Add the module `name` from an AST, rendered at `dest` relative to the
+    /// output directory.
+    pub fn add_ast(&mut self, name: &str, ast: bi::File, dest: PathBuf) -> Result<()> {
+        let id = self.program.add_ast(name, ast)?;
+        self.place(id, dest)
+    }
+
+    fn place(&mut self, id: FileId, dest: PathBuf) -> Result<()> {
+        if let Some(taken) = self.dests.get(&dest) {
+            bail!(
+                "modules {} and {} are both written to {}",
+                self.program.name(*taken),
+                self.program.name(id),
+                dest.display(),
+            );
+        }
+        self.dests.insert(dest, id);
+        Ok(())
+    }
+
+    /// Render every module under `out_dir`.
     ///
-    /// Creates parent directories as needed, and writes `builtins.rs` when any
-    /// file imports the builtins runtime.
+    /// Creates parent directories as needed, and writes `builtins.rs` once when
+    /// any module imports the builtins runtime.
     pub fn write(&self, out_dir: &Path, options: CodegenOptions) -> Result<()> {
-        for output in &self.files {
-            let path = out_dir.join(&output.dest);
+        for (dest, id) in &self.dests {
+            let path = out_dir.join(dest);
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent)
                     .with_context(|| format!("creating {}", parent.display()))?;
             }
-            write_file(&path, &output.file, options)?;
+            write_file(&path, &self.program.module(*id).ast, options)?;
         }
-        if self.imports_builtins() {
+        if self.program.imports_builtins() {
             let path = out_dir.join("builtins.rs");
             fs::write(&path, render_builtins())
                 .with_context(|| format!("writing {}", path.display()))?;
         }
         Ok(())
-    }
-
-    /// Whether any file imports the builtins runtime.
-    fn imports_builtins(&self) -> bool {
-        self.files
-            .iter()
-            .any(|output| output.file.imports_builtins())
     }
 }
 

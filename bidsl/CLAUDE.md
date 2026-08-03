@@ -14,7 +14,8 @@ Rust code targeting Verus.
 - `src/linearize.rs` - lowers `bi::File` to `uni::Program`.
 - `src/parse.rs` - pest-driven parser producing `bi::File`.
 - `src/print.rs` - pretty-printer for `bi`, `uni`, and shared types.
-- `src/source.rs` - source positions, and the nodes that carry them.
+- `src/program.rs` - the files a program is built from, by module name.
+- `src/source.rs` - source files and positions, and the nodes that carry them.
 - `src/types.rs` - shared type representations used by `bi` and `uni`.
 - `src/uni.rs` - unidirectional function AST.
 - `tests/parse.rs` - integration tests over the parser and AST round-trip.
@@ -45,22 +46,27 @@ verifies the regenerated `.rs` files with verus.
 ## Pipeline
 
 ```text
-.bi source -> parse -> bi::File -> linearize -> uni::Program -> generate -> .rs (Verus)
-                          |                          |
-                          v                          v
-                      print (.bi)                print (.uni)
-                      json (.json)
+.bi sources -> parse -> program::Program (a bi::File per module)
+                             |
+                             +- linearize -> uni::Program -> print (.uni)
+                             |
+                             +- generate -> .rs (Verus)
+                             |
+                             +- print (.bi), json (.json)
 ```
 
+- **program::Program**: The files a program is built from, each under the module
+  name `import` refers to it by. A `FileId` is a file's position in insertion
+  order.
 - **bi::File**: Bidirectional AST for a single source file. Carries
   imports and decls.
 - **uni::Program**: Unidirectional AST (forward/backward function pairs).
 - **Linearization**: Each `mapping` becomes two functions; backward reverses statement order
   and swaps left/right.
 - **Code generation**: Produces spec functions, exec functions, and round-trip proof lemma stubs.
-- **Bundle**: A set of files to generate together (`generate::Bundle`).
-  `Bundle::write` renders each, emitting `builtins.rs` once when any imports
-  the builtins.
+- **Crate**: A generated crate (`generate::Crate`): a program plus where each
+  module is written. Adding a module places it, so `Crate::write` renders every
+  module it holds and emits `builtins.rs` once when any imports the builtins.
 
 ## Design Patterns
 
