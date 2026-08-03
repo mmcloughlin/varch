@@ -104,3 +104,12 @@ function extract_archive() {
     mkdir -p "${dest}"
     tar -xzf "${archive}" -C "${dest}" --strip-components "${strip}"
 }
+
+# Digest over the given files, insensitive to the order of their lines.
+#
+# Some generators are non-deterministic, reordering lines between runs that
+# produced the same content. A digest over the bytes as written would move
+# with them.
+function canonical_sha256() {
+    LC_ALL=C sort "${@}" | sha256sum | cut -d ' ' -f 1
+}

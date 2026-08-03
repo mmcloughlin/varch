@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "aarchmrs",
     "asl",
+    "aslgen",
     "asm",
     "asmgen",
     "bidir",
@@ -45,6 +46,7 @@ vstd = "0.0.0-2026-08-02-0125"
 
 aarchmrs = { path = "aarchmrs" }
 asl = { path = "asl" }
+aslgen = { path = "aslgen" }
 asm = { path = "asm" }
 asmgen = { path = "asmgen" }
 bidir = { path = "bidir" }

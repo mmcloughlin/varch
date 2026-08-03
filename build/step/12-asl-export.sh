@@ -33,27 +33,29 @@ OCAMLPATH="${BIASM_HERDTOOLS7_PREFIX}/lib" \
     ./aslexport.exe
 exporter="${scratch}/build/default/aslexport.exe"
 
-# Stamp file recording what produced the export.
-#
-# The binary's digest stands for everything compiled into it, sources and
-# libraries alike. ocamlopt's output is reproducible, so dune decides what to
-# rebuild and this identifies the result.
-stamp="${BIASM_ASL_DIR}/.exported"
-exporter_sha256="$(sha256sum "${exporter}" | cut -d ' ' -f 1)"
-profile_sha256="$(sha256sum "${BIASM_ASL_PROFILE_PATH}" | cut -d ' ' -f 1)"
-stamp_content="release=${BIASM_SPEC_RELEASE} aslexport=${exporter_sha256} profile=${profile_sha256}"
-
-# Skip if the export came from the current pins.
-if [[ -s "${BIASM_ASL_EXPORT_PATH}" && -f "${stamp}" ]] &&
-    [[ "$(cat "${stamp}")" == "${stamp_content}" ]]; then
-    log_info "asl export up to date"
-    exit 0
-fi
-
 bundle=("${BIASM_ASL_DIR}"/*.asl)
 if [[ "${#bundle[@]}" -eq 0 ]]; then
     log_error "no ASL bundle in ${BIASM_ASL_DIR}"
     exit 1
+fi
+
+# Stamp file recording what produced the export.
+#
+# The binary's digest stands for everything compiled into it, sources and
+# libraries alike. ocamlopt's output is reproducible, so dune decides what to
+# rebuild and this identifies the result. The bundle is digested as well,
+# since the generator producing part of it can move while every pin stays put.
+stamp="${BIASM_ASL_DIR}/.exported"
+exporter_sha256="$(sha256sum "${exporter}" | cut -d ' ' -f 1)"
+profile_sha256="$(sha256sum "${BIASM_ASL_PROFILE_PATH}" | cut -d ' ' -f 1)"
+bundle_sha256="$(canonical_sha256 "${bundle[@]}")"
+stamp_content="release=${BIASM_SPEC_RELEASE} aslexport=${exporter_sha256} profile=${profile_sha256} bundle=${bundle_sha256}"
+
+# Skip if the export came from the current pins and bundle.
+if [[ -s "${BIASM_ASL_EXPORT_PATH}" && -f "${stamp}" ]] &&
+    [[ "$(cat "${stamp}")" == "${stamp_content}" ]]; then
+    log_info "asl export up to date"
+    exit 0
 fi
 
 # Generate the ASL export.

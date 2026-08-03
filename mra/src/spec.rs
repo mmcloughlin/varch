@@ -1740,6 +1740,16 @@ pub struct RegDiagram {
     pub field_settings: FieldSettings,
 }
 
+impl RegDiagram {
+    /// The diagram's fields, in the order its boxes appear.
+    pub fn fields(&self) -> impl Iterator<Item = &Field> {
+        self.field_settings
+            .fields
+            .iter()
+            .map(|setting| &setting.field)
+    }
+}
+
 impl TryFrom<&schema::Regdiagram> for RegDiagram {
     type Error = anyhow::Error;
 

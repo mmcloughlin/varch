@@ -100,6 +100,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "aslgen"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "mra",
+]
+
+[[package]]
 name = "asm"
 version = "0.1.0"
 dependencies = [
