@@ -14,6 +14,7 @@ Rust code targeting Verus.
 - `src/linearize.rs` - lowers `bi::File` to `uni::Program`.
 - `src/parse.rs` - pest-driven parser producing `bi::File`.
 - `src/print.rs` - pretty-printer for `bi`, `uni`, and shared types.
+- `src/source.rs` - source positions, and the nodes that carry them.
 - `src/types.rs` - shared type representations used by `bi` and `uni`.
 - `src/uni.rs` - unidirectional function AST.
 - `tests/parse.rs` - integration tests over the parser and AST round-trip.
@@ -65,13 +66,16 @@ verifies the regenerated `.rs` files with verus.
 
 ### AST
 
-- **`Positioned<T>`** wraps AST nodes with positional information, which is ignored in equality
-  checks and serialization.
+- **`Pos`**: a node is written at a `LineCol`, `Synthetic` because a generator produced it, or
+  `Unknown`. A tree deserialized from `.bi.json` is all `Unknown`, since the serialized form
+  drops positions.
+- **`Positioned<T>` and `Ident`** carry a position that equality and serialization ignore, so
+  the `.bi.json` fixtures pin AST shape rather than formatting.
 - **`Kind` suffix convention**: Enum AST types use `ExprKind`, `StmtKind`, `ValueKind` etc.
   Type aliases `type Expr = Positioned<ExprKind>` provide the clean names.
 - **JSON serialization**: using `serde`
-- **Shared types**: `types.rs` holds `DeclStruct`, `DeclEnum`, `Field`, and `Type`, which are
-  shared between `bi` and `uni` modules via `pub use` re-exports.
+- **Shared types**: `types.rs` and `source.rs` are shared between `bi` and `uni` modules via
+  `pub use` re-exports.
 
 ### Parsing
 

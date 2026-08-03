@@ -5,44 +5,8 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+pub use crate::source::{Ident, LineCol, Pos, Positioned};
 pub use crate::types::{DeclEnum, DeclStruct, Field, Type};
-
-/// A line and column position in source text (1-based).
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct Pos {
-    pub line: usize,
-    pub col: usize,
-}
-
-/// A node annotated with its source position.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Positioned<T> {
-    #[serde(skip)]
-    pub pos: Pos,
-    #[serde(flatten)]
-    pub x: T,
-}
-
-impl<T> Positioned<T> {
-    pub fn new(pos: Pos, x: T) -> Self {
-        Self { pos, x }
-    }
-}
-
-impl<T> From<T> for Positioned<T> {
-    fn from(x: T) -> Self {
-        Self {
-            pos: Pos::default(),
-            x,
-        }
-    }
-}
-
-impl<T: PartialEq> PartialEq for Positioned<T> {
-    fn eq(&self, other: &Self) -> bool {
-        self.x == other.x
-    }
-}
 
 pub type Decl = Positioned<DeclKind>;
 
@@ -56,7 +20,7 @@ pub enum DeclKind {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MappingParam {
-    pub name: String,
+    pub name: Ident,
     pub ty: Type,
 }
 
@@ -64,13 +28,13 @@ pub struct MappingParam {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CtxParam {
     pub dir: Option<Dir>,
-    pub name: String,
+    pub name: Ident,
     pub ty: Type,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeclMapping {
-    pub name: String,
+    pub name: Ident,
     pub left: MappingParam,
     pub right: MappingParam,
     pub context: Vec<CtxParam>,
@@ -96,7 +60,7 @@ pub struct StmtAssign {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StmtCall {
     pub left: Value,
-    pub func: String,
+    pub func: Ident,
     pub context: Vec<Ctx>,
     pub right: Value,
 }
@@ -130,15 +94,15 @@ pub enum Dir {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Ctx {
     pub dir: Option<Dir>,
-    pub name: String,
+    pub name: Ident,
     pub value: Expr,
 }
 
 /// Qualified enum variant reference.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Variant {
-    pub enum_name: String,
-    pub variant: String,
+    pub enum_name: Ident,
+    pub variant: Ident,
 }
 
 /// A bit-pattern literal, e.g. `0b00101`: a value of a fixed bit width.
@@ -199,7 +163,7 @@ pub type Expr = Positioned<ExprKind>;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum ExprKind {
-    Var(String),
+    Var(Ident),
     BitsLit(BitsLit),
     Variant(Variant),
     Binary(Box<ExprBinary>),
@@ -226,7 +190,7 @@ pub type Value = Positioned<ValueKind>;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum ValueKind {
-    Var(String),
+    Var(Ident),
     BitsLit(BitsLit),
     Variant(Variant),
     Struct(ValueStruct),
@@ -235,13 +199,13 @@ pub enum ValueKind {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ValueStruct {
-    pub name: String,
+    pub name: Ident,
     pub fields: Vec<ValueField>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ValueField {
-    pub name: String,
+    pub name: Ident,
     pub value: Option<FieldValue>,
 }
 
@@ -251,7 +215,7 @@ pub type FieldValue = Positioned<FieldValueKind>;
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum FieldValueKind {
     /// Variable reference: `field: var_name`
-    Var(String),
+    Var(Ident),
     /// Enum variant: `field: EnumName::Variant`
     Variant(Variant),
     /// Default expression: `field: default(expr)`

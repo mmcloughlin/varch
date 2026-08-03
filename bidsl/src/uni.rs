@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 pub use crate::bi::BitsLit;
+pub use crate::source::Ident;
 pub use crate::types::{DeclEnum, DeclStruct, Field, Type};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -15,13 +16,13 @@ pub enum Decl {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FuncParam {
-    pub name: String,
+    pub name: Ident,
     pub ty: Type,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeclFunc {
-    pub name: String,
+    pub name: Ident,
     pub params: Vec<FuncParam>,
     pub ret: Type,
     pub body: Vec<Stmt>,
@@ -43,15 +44,15 @@ pub struct StmtLet {
 /// Qualified enum variant reference.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Variant {
-    pub enum_name: String,
-    pub variant: String,
+    pub enum_name: Ident,
+    pub variant: Ident,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum Pattern {
     Wildcard,
-    Var(String),
+    Var(Ident),
     BitsLit(BitsLit),
     Variant(Variant),
     Struct(PatternStruct),
@@ -60,20 +61,20 @@ pub enum Pattern {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PatternStruct {
-    pub name: String,
+    pub name: Ident,
     pub fields: Vec<PatternField>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PatternField {
-    pub name: String,
+    pub name: Ident,
     pub pattern: Pattern,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum Expr {
-    Var(String),
+    Var(Ident),
     BitsLit(BitsLit),
     Variant(Variant),
     Call(ExprCall),
@@ -87,7 +88,7 @@ pub enum Expr {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExprField {
     pub expr: Expr,
-    pub name: String,
+    pub name: Ident,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -121,19 +122,19 @@ pub struct ExprBinary {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExprCall {
-    pub func: String,
+    pub func: Ident,
     pub args: Vec<Expr>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExprStruct {
-    pub name: String,
+    pub name: Ident,
     pub fields: Vec<ExprStructField>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExprStructField {
-    pub name: String,
+    pub name: Ident,
     pub value: Expr,
 }
 

@@ -1,3 +1,4 @@
+use crate::source::Ident;
 use crate::{bi, uni};
 
 pub fn linearize(file: &bi::File) -> uni::Program {
@@ -30,15 +31,8 @@ impl MappingFunctions {
     }
 
     fn build_function(mapping: &bi::DeclMapping, dir: bi::Dir) -> uni::DeclFunc {
-        // Name
-        let name = format!(
-            "{}_{}",
-            mapping.name,
-            match dir {
-                bi::Dir::Forward => "fwd",
-                bi::Dir::Backward => "back",
-            }
-        );
+        // Name.
+        let name = Self::directional(&mapping.name, dir);
 
         // Signature.
         let (input, output) = match dir {
@@ -100,20 +94,22 @@ impl MappingFunctions {
         }
     }
 
+    /// The name of `mapping`'s function in one direction, at the mapping's position.
+    fn directional(mapping: &Ident, dir: bi::Dir) -> Ident {
+        let suffix = match dir {
+            bi::Dir::Forward => "fwd",
+            bi::Dir::Backward => "back",
+        };
+        Ident::new(format!("{mapping}_{suffix}"), mapping.pos())
+    }
+
     fn build_call(
         stmt_call: &bi::StmtCall,
         input: &bi::Value,
         output: &bi::Value,
         dir: bi::Dir,
     ) -> uni::Stmt {
-        let func = format!(
-            "{}_{}",
-            stmt_call.func,
-            match dir {
-                bi::Dir::Forward => "fwd",
-                bi::Dir::Backward => "back",
-            }
-        );
+        let func = Self::directional(&stmt_call.func, dir);
         let mut args = vec![Self::build_value(input)];
         for ctx in &stmt_call.context {
             if ctx.dir.is_none() || ctx.dir == Some(dir) {

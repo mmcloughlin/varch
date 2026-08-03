@@ -2,7 +2,7 @@
 //! [`isaspec::Module`].
 
 use anyhow::{Result, bail};
-use bidsl::bi::{Decl, DeclKind, File, Import, ImportTarget, Pos};
+use bidsl::bi::{Decl, DeclKind, File, Ident, Import, ImportTarget, Pos};
 use bidsl::types::{DeclEnum, DeclStruct, Field, Type};
 use heck::ToSnakeCase;
 
@@ -20,7 +20,7 @@ pub fn synthesize_types(module: &isaspec::Module) -> Result<File> {
     Ok(File {
         // The refined field types live in the builtins runtime.
         imports: vec![Import {
-            pos: Pos::default(),
+            pos: Pos::Synthetic,
             target: ImportTarget::Builtins,
         }],
         decls,
@@ -29,22 +29,21 @@ pub fn synthesize_types(module: &isaspec::Module) -> Result<File> {
 
 fn decl_from_type(ty: &isaspec::Type) -> Result<Decl> {
     Ok(match ty {
-        isaspec::Type::Struct(s) => DeclKind::Struct(struct_from_isaspec(s)?).into(),
-        isaspec::Type::Enum(e) => DeclKind::Enum(DeclEnum {
-            name: e.name.clone(),
-            variants: e.variants.clone(),
-        })
-        .into(),
+        isaspec::Type::Struct(s) => Decl::synthetic(DeclKind::Struct(struct_from_isaspec(s)?)),
+        isaspec::Type::Enum(e) => Decl::synthetic(DeclKind::Enum(DeclEnum {
+            name: Ident::synthetic(&e.name),
+            variants: e.variants.iter().map(Ident::synthetic).collect(),
+        })),
     })
 }
 
 fn decl_struct(s: DeclStruct) -> Decl {
-    DeclKind::Struct(s).into()
+    Decl::synthetic(DeclKind::Struct(s))
 }
 
 fn struct_from_isaspec(s: &isaspec::StructType) -> Result<DeclStruct> {
     Ok(DeclStruct {
-        name: s.name.clone(),
+        name: Ident::synthetic(&s.name),
         fields: s
             .fields
             .iter()
@@ -55,21 +54,24 @@ fn struct_from_isaspec(s: &isaspec::StructType) -> Result<DeclStruct> {
 
 fn field_from_isaspec(f: &isaspec::Field) -> Result<Field> {
     Ok(Field {
-        name: f.name.clone(),
+        name: Ident::synthetic(&f.name),
         ty: type_from_isaspec(&f.ty)?,
     })
 }
 
 fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
     Ok(match ty {
-        isaspec::FieldType::Named(name) => Type::Named(name.clone()),
+        isaspec::FieldType::Named(name) => Type::Named(Ident::synthetic(name)),
         isaspec::FieldType::Primitive(isaspec::Primitive::Bits(isaspec::Bits { width })) => {
             Type::Bits(*width)
         }
         isaspec::FieldType::Primitive(isaspec::Primitive::Bounded(isaspec::Bounded {
             width,
             max,
-        })) => Type::Named(format!("U{}Max<{max}>", backing_bits(*width)?)),
+        })) => Type::Named(Ident::synthetic(format!(
+            "U{}Max<{max}>",
+            backing_bits(*width)?
+        ))),
     })
 }
 
@@ -91,13 +93,13 @@ fn encoding_struct(entry: &isaspec::Entry) -> DeclStruct {
         .filter_map(|segment| {
             let name = segment.name.as_ref()?;
             Some(Field {
-                name: name.to_snake_case(),
+                name: Ident::synthetic(name.to_snake_case()),
                 ty: Type::Bits(segment.value.width()),
             })
         })
         .collect();
     DeclStruct {
-        name: format!("Enc{}", entry.ir.name),
+        name: Ident::synthetic(format!("Enc{}", entry.ir.name)),
         fields,
     }
 }

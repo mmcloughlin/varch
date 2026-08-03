@@ -1,0 +1,124 @@
+//! Source positions, and the AST nodes that carry them.
+
+use std::fmt;
+use std::hash::{Hash, Hasher};
+
+use serde::{Deserialize, Serialize};
+
+/// A line and column in source text (1-based).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct LineCol {
+    pub line: u32,
+    pub col: u32,
+}
+
+impl LineCol {
+    /// The line and column a parser reports.
+    pub fn at(line: usize, col: usize) -> Self {
+        Self {
+            line: u32::try_from(line).expect("source has fewer than 4 billion lines"),
+            col: u32::try_from(col).expect("source line is shorter than 4 billion columns"),
+        }
+    }
+}
+
+/// The position of a piece of syntax.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Pos {
+    /// Written in the source at this line and column.
+    LineCol(LineCol),
+    /// Produced by a generator, so written nowhere.
+    Synthetic,
+    /// The position is not known.
+    #[default]
+    Unknown,
+}
+
+/// A node annotated with its position.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Positioned<T> {
+    #[serde(skip)]
+    pub pos: Pos,
+    #[serde(flatten)]
+    pub x: T,
+}
+
+impl<T> Positioned<T> {
+    pub fn new(pos: Pos, x: T) -> Self {
+        Self { pos, x }
+    }
+
+    pub fn synthetic(x: T) -> Self {
+        Self::new(Pos::Synthetic, x)
+    }
+}
+
+impl<T: PartialEq> PartialEq for Positioned<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.x == other.x
+    }
+}
+
+/// A name and its position.
+///
+/// Comparison, hashing and serialization see the name alone, not the position.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(from = "String", into = "String")]
+pub struct Ident {
+    name: String,
+    pos: Pos,
+}
+
+impl Ident {
+    pub fn new(name: impl Into<String>, pos: Pos) -> Self {
+        Self {
+            name: name.into(),
+            pos,
+        }
+    }
+
+    pub fn synthetic(name: impl Into<String>) -> Self {
+        Self::new(name, Pos::Synthetic)
+    }
+
+    pub fn pos(&self) -> Pos {
+        self.pos
+    }
+}
+
+impl fmt::Display for Ident {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.name)
+    }
+}
+
+impl PartialEq for Ident {
+    fn eq(&self, other: &Self) -> bool {
+        self.name == other.name
+    }
+}
+
+impl Eq for Ident {}
+
+impl Hash for Ident {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.name.hash(state);
+    }
+}
+
+// The serialized form is the bare name, so a deserialized identifier has no
+// position to restore. serde's `from`/`into` take these owned conversions.
+impl From<String> for Ident {
+    fn from(name: String) -> Self {
+        Self {
+            name,
+            pos: Pos::Unknown,
+        }
+    }
+}
+
+impl From<Ident> for String {
+    fn from(ident: Ident) -> Self {
+        ident.name
+    }
+}
