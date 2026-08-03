@@ -873,6 +873,54 @@ pub struct Xref {
     pub linkend: String,
 }
 
+/// ASL source, lifted from an MRA `<ps>` element.
+///
+/// The MRA marks up the identifiers a fragment mentions, so this is a
+/// sequence of spans rather than a string. Consumers wanting the source
+/// alone call [`Pseudocode::text`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pseudocode {
+    pub spans: Vec<CodeSpan>,
+}
+
+impl Pseudocode {
+    /// The ASL source, with the markup removed.
+    pub fn text(&self) -> String {
+        self.spans.iter().map(CodeSpan::text).collect()
+    }
+}
+
+/// A span of pseudocode, tagged by its source markup.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CodeSpan {
+    /// Bare source text.
+    Text(String),
+    /// An identifier used here and defined elsewhere.
+    Ref(CodeRef),
+    /// An identifier at its definition, which references point back to.
+    Def(CodeRef),
+}
+
+impl CodeSpan {
+    fn text(&self) -> &str {
+        match self {
+            Self::Text(text) => text,
+            Self::Ref(code_ref) | Self::Def(code_ref) => &code_ref.text,
+        }
+    }
+}
+
+/// An identifier in pseudocode, and `link`, the name the MRA gives its
+/// declaration, built from the kind of declaration and its overload index
+/// (e.g. `accessor_X_2`). Lifted from the XML `<a>` and `<anchor>`
+/// elements, which name pseudocode declarations rather than the document
+/// sections [`Xref`] points at.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CodeRef {
+    pub text: String,
+    pub link: String,
+}
+
 /// Explanation body for an encoded field whose values are
 /// enumerated, listing each alternative the field may take in
 /// source order. Lifted from the XML `<definition>` element.
@@ -1167,6 +1215,62 @@ impl TryFrom<&schema::ParamContent> for Span {
             schema::ParamContent::Hexnumber(hexnumber) => {
                 Span::HexNumber(hexnumber.char_data.clone())
             }
+        })
+    }
+}
+
+impl TryFrom<&schema::Pstext> for Pseudocode {
+    type Error = anyhow::Error;
+
+    fn try_from(pstext: &schema::Pstext) -> Result<Self> {
+        let spans = pstext
+            .content
+            .iter()
+            .map(TryInto::try_into)
+            .collect::<Result<_>>()?;
+        Ok(Pseudocode { spans })
+    }
+}
+
+/// Tag pseudocode markup as a `CodeSpan`. The `<pstext>` content model
+/// admits character data, references and definition anchors.
+impl TryFrom<&schema::PstextContent> for CodeSpan {
+    type Error = anyhow::Error;
+
+    fn try_from(content: &schema::PstextContent) -> Result<Self> {
+        Ok(match content {
+            schema::PstextContent::CharData(text) => CodeSpan::Text(text.to_string()),
+            schema::PstextContent::A(a) => CodeSpan::Ref((&**a).try_into()?),
+            schema::PstextContent::Anchor(anchor) => CodeSpan::Def((&**anchor).into()),
+        })
+    }
+}
+
+impl From<&schema::Anchor> for CodeRef {
+    fn from(anchor: &schema::Anchor) -> Self {
+        Self {
+            text: anchor.char_data.clone(),
+            link: anchor.link.clone(),
+        }
+    }
+}
+
+impl TryFrom<&schema::A> for CodeRef {
+    type Error = anyhow::Error;
+
+    fn try_from(a: &schema::A) -> Result<Self> {
+        let link = a
+            .link
+            .clone()
+            .with_context(|| format!("pseudocode link `{}` has no target", a.char_data))?;
+        // Every pseudocode link resolves into the shared library, so the file
+        // distinguishes nothing and is checked rather than lifted.
+        if a.file.as_deref() != Some(xml::SHARED_PSEUDOCODE_FILE) {
+            bail!("pseudocode link `{link}` resolves into {:?}", a.file);
+        }
+        Ok(Self {
+            text: a.char_data.clone(),
+            link,
         })
     }
 }

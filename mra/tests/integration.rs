@@ -148,3 +148,33 @@ fn test_spec_from_xml() {
     assert!(!spec.inst_form_sects.is_empty());
     assert!(!spec.inst_class_sects.is_empty());
 }
+
+/// Lift every piece of pseudocode in the corpus.
+///
+/// The conversion bails on a link it cannot resolve, so running it over
+/// every piece is what says they have the shape the spec layer assumes.
+/// The shared library is included because it holds most of the links, and
+/// all of the definition anchors.
+#[test]
+fn test_pseudocode_lifts() {
+    let root = mra_root().unwrap();
+    let xml_spec = xml::Spec::new(root);
+
+    let mut sections = xml_spec.iform_instruction_sections().unwrap();
+    sections.push(xml_spec.shared_pseudocode().unwrap());
+
+    let mut pieces = 0;
+    for section in &sections {
+        let classes = section.classes.iter().flat_map(|c| &c.iclass);
+        let class_sections = classes.filter_map(|iclass| iclass.ps_section.as_ref());
+        for ps_section in section.ps_section.iter().chain(class_sections) {
+            for ps in &ps_section.ps {
+                let code = spec::Pseudocode::try_from(&ps.pstext).unwrap();
+                assert!(!code.text().trim().is_empty());
+                pieces += 1;
+            }
+        }
+    }
+
+    assert_eq!(pieces, 7349);
+}
