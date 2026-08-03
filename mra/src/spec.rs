@@ -610,7 +610,9 @@ pub struct Alias {
     pub classes: Vec<Class>,
 }
 
-/// A class on an instruction page, which decodes its own encodings.
+/// A class on an instruction page.
+///
+/// These additionally carry decode pseudocode.
 #[derive(Debug, Clone)]
 pub struct InstructionClass {
     pub class: Class,
