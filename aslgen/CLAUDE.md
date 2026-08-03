@@ -10,7 +10,8 @@ the instruction word.
 
 ## Layout
 
-- `src/func.rs` - one instruction class, as an ASL function.
+- `src/func.rs` - the ASL function an instruction class becomes, and its
+  signature.
 - `src/generator.rs` - the whole program, ordered by function name.
 - `src/main.rs` - command line entry point.
 - `tests/generate.rs` - generation against the real MRA data.
