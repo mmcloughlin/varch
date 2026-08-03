@@ -542,19 +542,9 @@ impl TryFrom<&schema::Instructionsection> for InstForm {
     type Error = anyhow::Error;
 
     fn try_from(inst_sect: &schema::Instructionsection) -> Result<Self> {
-        let classes = inst_sect
-            .classes
-            .as_ref()
-            .context("iform instruction section should have classes")?;
         Ok(match inst_sect.ty.as_str() {
             "instruction" => Self::Instruction(inst_sect.try_into()?),
-            "alias" => Self::Alias(Alias {
-                classes: classes
-                    .iclass
-                    .iter()
-                    .map(TryInto::try_into)
-                    .collect::<Result<_>>()?,
-            }),
+            "alias" => Self::Alias(inst_sect.try_into()?),
             other => bail!("unexpected instruction section type: {other:?}"),
         })
     }
@@ -608,6 +598,31 @@ impl TryFrom<&schema::Instructionsection> for Instruction {
 #[derive(Debug, Clone)]
 pub struct Alias {
     pub classes: Vec<Class>,
+}
+
+impl TryFrom<&schema::Instructionsection> for Alias {
+    type Error = anyhow::Error;
+
+    fn try_from(inst_sect: &schema::Instructionsection) -> Result<Self> {
+        let classes = inst_sect
+            .classes
+            .as_ref()
+            .context("alias page should have classes")?;
+        // An alias takes its meaning from the encodings it renames, so it
+        // declares no pseudocode of its own. Bail rather than drop any that
+        // turns up.
+        if !inst_sect.ps_section.is_empty() || classes.iclass.iter().any(|c| c.ps_section.is_some())
+        {
+            bail!("alias page `{}` carries pseudocode", inst_sect.id);
+        }
+        Ok(Self {
+            classes: classes
+                .iclass
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+        })
+    }
 }
 
 /// A class on an instruction page.
