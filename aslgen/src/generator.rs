@@ -1,6 +1,6 @@
 //! The per-instruction ASL program, generated from the MRA.
 
-use mra::spec::{InstForm, Spec};
+use mra::spec::Spec;
 
 use crate::func::Func;
 
@@ -23,10 +23,7 @@ pub fn funcs(spec: &Spec) -> Vec<Func> {
     let mut funcs: Vec<Func> = spec
         .inst_form_sects
         .iter()
-        .filter_map(|page| match &page.form {
-            InstForm::Instruction(instruction) => Some((page, instruction)),
-            InstForm::Alias(_) => None,
-        })
+        .filter_map(|page| Some((page, page.form.as_instruction()?)))
         .flat_map(|(page, instruction)| {
             instruction
                 .classes

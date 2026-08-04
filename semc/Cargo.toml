@@ -11,6 +11,8 @@ workspace = true
 [dependencies]
 anyhow = { workspace = true }
 asl = { workspace = true }
+aslgen = { workspace = true }
+mra = { workspace = true }
 num-bigint = { workspace = true }
 serde = { workspace = true }
 
