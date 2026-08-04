@@ -688,6 +688,8 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "asl",
+ "aslgen",
+ "mra",
  "num-bigint",
  "serde",
  "serde_json",

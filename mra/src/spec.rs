@@ -157,23 +157,17 @@ impl Mask {
         self.bits.iter().all(Bit::concrete)
     }
 
+    /// The bits pinned to a concrete value, as a bit set.
     pub fn mask(&self) -> u32 {
-        self.bits.iter().fold(0, |mask, bit| {
-            (mask << 1)
-                | match bit {
-                    Bit::Zero | Bit::One => 1,
-                    Bit::Any => 0,
-                }
-        })
+        self.bits
+            .iter()
+            .fold(0, |mask, bit| (mask << 1) | u32::from(bit.concrete()))
     }
 
+    /// The value of the pinned bits, with the rest zero.
     pub fn value(&self) -> u32 {
         self.bits.iter().fold(0, |value, bit| {
-            (value << 1)
-                | match bit {
-                    Bit::Zero | Bit::Any => 0,
-                    Bit::One => 1,
-                }
+            (value << 1) | u32::from(bit.value().unwrap_or(false))
         })
     }
 }
@@ -206,9 +200,15 @@ pub enum Bit {
 
 impl Bit {
     pub fn concrete(&self) -> bool {
+        self.value().is_some()
+    }
+
+    /// The value of a concrete bit.
+    pub fn value(&self) -> Option<bool> {
         match self {
-            Bit::Zero | Bit::One => true,
-            Bit::Any => false,
+            Bit::Zero => Some(false),
+            Bit::One => Some(true),
+            Bit::Any => None,
         }
     }
 
@@ -527,6 +527,14 @@ pub enum InstForm {
 }
 
 impl InstForm {
+    /// The instruction the page describes, where it describes one.
+    pub fn as_instruction(&self) -> Option<&Instruction> {
+        match self {
+            Self::Instruction(instruction) => Some(instruction),
+            Self::Alias(_) => None,
+        }
+    }
+
     /// Every class on the page, whichever kind of page it is.
     pub fn classes(&self) -> Vec<&Class> {
         match self {

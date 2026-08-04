@@ -1,4 +1,4 @@
-//! Rendering an instruction class as an ASL function.
+//! Instruction class pseudocode as an ASL function.
 
 use std::cmp::Reverse;
 use std::fmt;
@@ -12,21 +12,53 @@ const PREFIX: &str = "instr_";
 /// How far a function body is indented.
 const INDENT: &str = "    ";
 
+/// A function signature: the name and encoding fields it takes as parameters.
+#[derive(Debug, Clone)]
+pub struct Signature {
+    pub name: String,
+    pub params: Vec<Param>,
+}
+
+/// A parameter of the function, standing for one encoding field.
+#[derive(Debug, Clone)]
+pub struct Param {
+    pub name: String,
+    pub width: usize,
+}
+
 /// An ASL function, rendered from one class of an instruction page.
 #[derive(Debug, Clone)]
 pub struct Func {
-    name: String,
-    params: Vec<Param>,
+    signature: Signature,
     decode: Vec<String>,
     post_decode: Option<Vec<String>>,
     execute: Vec<String>,
 }
 
-/// A parameter of the function, standing for one encoding field.
-#[derive(Debug, Clone)]
-struct Param {
-    name: String,
-    width: usize,
+impl Signature {
+    /// Derive the signature of a class's function.
+    pub fn from_class(
+        page: &InstFormSect,
+        instruction: &Instruction,
+        class: &InstructionClass,
+    ) -> Self {
+        Self {
+            name: name(page, instruction, class),
+            params: params(class),
+        }
+    }
+}
+
+impl fmt::Display for Signature {
+    /// The declaration as ASL, without the `func` keyword.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let params: Vec<String> = self
+            .params
+            .iter()
+            .map(|param| format!("{} : bits({})", param.name, param.width))
+            .collect();
+        write!(f, "{}({})", self.name, params.join(", "))
+    }
 }
 
 impl Func {
@@ -37,8 +69,7 @@ impl Func {
         class: &InstructionClass,
     ) -> Self {
         Self {
-            name: name(page, instruction, class),
-            params: params(class),
+            signature: Signature::from_class(page, instruction, class),
             decode: body(&class.decode),
             post_decode: instruction.shared_decode.as_ref().map(body),
             execute: body(&instruction.operation),
@@ -47,7 +78,7 @@ impl Func {
 
     /// The name the function goes by.
     pub fn name(&self) -> &str {
-        &self.name
+        &self.signature.name
     }
 }
 
@@ -56,12 +87,7 @@ impl fmt::Display for Func {
         // The section comments and their order follow herdtools' bundler,
         // which generates the file this replaces, so that its output and ours
         // can be compared function by function.
-        let params: Vec<String> = self
-            .params
-            .iter()
-            .map(|param| format!("{} : bits({})", param.name, param.width))
-            .collect();
-        writeln!(f, "func {}({})", self.name, params.join(", "))?;
+        writeln!(f, "func {}", self.signature)?;
         writeln!(f, "begin")?;
         section(f, "decode", &self.decode)?;
         if let Some(post_decode) = &self.post_decode {

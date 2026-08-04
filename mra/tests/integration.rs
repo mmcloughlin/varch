@@ -163,7 +163,7 @@ fn test_page_forms() {
     let (instructions, aliases): (Vec<_>, Vec<_>) = spec
         .inst_form_sects
         .iter()
-        .partition(|ifs| matches!(ifs.form, spec::InstForm::Instruction(_)));
+        .partition(|ifs| ifs.form.as_instruction().is_some());
     assert_eq!(instructions.len(), 2121);
     assert_eq!(aliases.len(), 170);
 }

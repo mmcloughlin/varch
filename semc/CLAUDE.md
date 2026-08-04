@@ -13,9 +13,11 @@ specifications to support verified machine-code generation.
 
 ## Layout
 
+- `src/bind.rs` - the function call an encoding's semantics is.
 - `src/ir.rs` - semantics intermediate representation.
 - `src/value.rs` - value domain used in ASL specialization.
 - `src/print.rs` - print semantics as ASL programs.
+- `tests/bind.rs` - binding against the real MRA data.
 - `tests/print.rs` - conformance tests of semantics IR serialization and
   printing, compared against the ASL reference (`aslref`).
 
@@ -24,3 +26,6 @@ specifications to support verified machine-code generation.
 - **The printed form is ASL checked against the reference.**
   Semantics print as valid ASL. Tests check that `aslref` parses the
   printed output.
+- **A function's signature comes from the generator that wrote it.**
+  Binding takes the name and parameters of an instruction's function from
+  `aslgen`, so the caller and the declaration cannot drift apart.
