@@ -203,7 +203,7 @@ impl Bit {
         self.value().is_some()
     }
 
-    /// The value the bit is pinned to, where it is pinned to one.
+    /// The value of a concrete bit.
     pub fn value(&self) -> Option<bool> {
         match self {
             Bit::Zero => Some(false),

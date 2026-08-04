@@ -1,6 +1,6 @@
 //! Binding encodings against the real MRA data.
 
-use std::collections::BTreeSet;
+use std::collections::HashSet;
 use std::path::PathBuf;
 
 use mra::spec::{InstForm, InstFormSect, Spec};
@@ -42,24 +42,24 @@ fn binding(file: &str, encoding: &str) -> Binding {
 }
 
 #[test]
-fn test_binds_every_encoding_once() {
+fn test_binding_counts() {
     let bindings = architecture();
     assert_eq!(bindings.len(), EXPECTED_ENCODINGS);
 
-    let encodings: BTreeSet<&str> = bindings.iter().map(|b| b.encoding.as_str()).collect();
+    let encodings: HashSet<&str> = bindings.iter().map(|b| b.encoding.as_str()).collect();
     assert_eq!(encodings.len(), EXPECTED_ENCODINGS);
 
-    let functions: BTreeSet<&str> = bindings.iter().map(|b| b.function.as_str()).collect();
+    let functions: HashSet<&str> = bindings.iter().map(|b| b.function.as_str()).collect();
     assert_eq!(functions.len(), EXPECTED_FUNCTIONS);
 }
 
-/// A binding's open fields are what its semantics takes as parameters, so no
-/// two of them may go by one name.
+/// A binding's variable fields are what its semantics takes as parameters, so
+/// no two of them may go by one name.
 #[test]
-fn test_parameter_names_are_distinct_within_a_binding() {
+fn test_distinct_params() {
     for binding in architecture() {
         let params = binding.params();
-        let names: BTreeSet<&str> = params.iter().map(|field| field.name.as_str()).collect();
+        let names: HashSet<&str> = params.iter().map(|field| field.name.as_str()).collect();
         assert_eq!(
             names.len(),
             params.len(),
@@ -69,15 +69,11 @@ fn test_parameter_names_are_distinct_within_a_binding() {
     }
 }
 
-/// Calls read against their register diagrams by hand.
-///
-/// The two `ADCS` forms differ in one bit. `AND` immediate has a field the
-/// 32-bit form fixes and the 64-bit form leaves open. `MOVK` fixes the top of
-/// a field and `PRFM` fixes the middle of one. `TBZ` leaves a field open at
-/// the top of the word, and `UDF` names one field and fixes the rest.
+/// Calls read off their register diagrams.
 #[test]
 fn test_expected_calls() {
     let expected = [
+        // Two forms of one class, differing in one bit.
         (
             "adcs.xml",
             "ADCS_32_addsub_carry",
@@ -88,6 +84,7 @@ fn test_expected_calls() {
             "ADCS_64_addsub_carry",
             "instr_adcs('1', '0', '1', Rm, Rn, Rd)",
         ),
+        // `N` is fixed in the 32-bit form and variable in the 64-bit.
         (
             "and_log_imm.xml",
             "AND_32_log_imm",
@@ -98,21 +95,25 @@ fn test_expected_calls() {
             "AND_64_log_imm",
             "instr_and_log_imm('1', '00', N, immr, imms, Rn, Rd)",
         ),
+        // `hw` is fixed at its top and variable below.
         (
             "movk.xml",
             "MOVK_32_movewide",
             "instr_movk('0', '11', ('0' :: hw_0), imm16, Rd)",
         ),
+        // `option` is fixed in its middle, leaving a variable run either side.
         (
             "prfm_reg.xml",
             "PRFM_P_ldst_regoff",
             "instr_prfm_reg('11', '0', '10', Rm, (option_2 :: '1' :: option_0), S, Rn, Rt)",
         ),
+        // `b5` is variable at the top of the word.
         (
             "tbz.xml",
             "TBZ_only_testbranch",
             "instr_tbz(b5, '0', b40, imm14, Rt)",
         ),
+        // One named field, and the rest of the word fixed.
         (
             "udf_perm_undef.xml",
             "UDF_only_perm_undef",
@@ -128,7 +129,7 @@ fn test_expected_calls() {
 }
 
 #[test]
-fn test_the_params_are_the_open_fields() {
+fn test_expected_params() {
     let expected = [
         (
             "adcs.xml",

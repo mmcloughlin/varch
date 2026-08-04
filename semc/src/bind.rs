@@ -1,10 +1,15 @@
-//! Binding an encoding into a call of the function its semantics lives in.
+//! Binding an encoding's semantics to an ASL function call.
 //!
-//! An instruction class has one function, holding the pseudocode every
-//! encoding of the class runs and taking the class's fields. An encoding
-//! settles some of those fields and leaves the rest to the operand, so what it
-//! means is that function called with the settled values in place and the rest
-//! left open. Those open fields are the free variables of its semantics.
+//! An instruction class has one function, holding the pseudocode every encoding
+//! of the class shares and taking the class's register diagram fields. An
+//! encoding fixes some of those fields and leaves the rest to operands.
+//! Therefore, the semantics of an encoding can be expressed as a call of the
+//! instruction class's ASL function.  Some arguments are fixed by the encoding,
+//! while some remain dependent on the operands.
+//!
+//! This module performs that binding, representing the semantics of an encoding
+//! as a call of its class's function. Starting from this function call, we can
+//! begin the process of specialization to produce concise ASL semantics.
 
 use std::fmt;
 
@@ -27,7 +32,7 @@ pub struct Binding {
 }
 
 /// One argument of the call: the bits the encoding fixes, and a named field
-/// wherever it leaves them open.
+/// wherever it leaves them variable.
 #[derive(Debug, Clone)]
 pub struct Arg {
     /// The parameter this fills.
@@ -54,13 +59,13 @@ impl Binding {
         })
     }
 
-    /// The fields the encoding leaves open, which are its semantics'
+    /// The fields the encoding leaves variable, which are its semantics'
     /// parameters.
     pub fn params(&self) -> Vec<Field> {
         self.args
             .iter()
             .flat_map(|arg| arg.value.segments())
-            .filter_map(open_field)
+            .filter_map(variable_field)
             .collect()
     }
 }
@@ -146,11 +151,11 @@ pub fn page_bindings(page: &InstFormSect, instruction: &Instruction) -> Result<V
 }
 
 /// A literal for each run of bits the encoding fixes, a named field for each
-/// run it leaves open.
+/// run it leaves variable.
 ///
-/// A run spanning the whole field takes the field's name. One that does not
-/// takes the field's name with the position it starts at, so that the runs of
-/// a field the encoding partly fixes stay distinct.
+/// A run spanning the whole field takes the field's name. A shorter run takes
+/// the field's name with the position it starts at, so that the runs of a
+/// field the encoding partly fixes stay distinct.
 fn value(field: &str, bits: &[Option<bool>]) -> Result<BitValue> {
     let mut parts = Vec::new();
     let mut low = bits.len();
@@ -158,16 +163,19 @@ fn value(field: &str, bits: &[Option<bool>]) -> Result<BitValue> {
         let width = u32::try_from(run.len()).context("field wider than a word")?;
         low -= run.len();
         parts.push(match fixed_value(run) {
+            // Fixed value: return literal bits.
             Some(value) => BitValue::literal(value, width)?,
-            None if run.len() == bits.len() => open_value(field, width)?,
-            None => open_value(&format!("{field}_{low}"), width)?,
+            // Entire field is variable: return a variable of the field's name.
+            None if run.len() == bits.len() => variable_value(field, width)?,
+            // Partial field: return a variable of the field's name and the run's low bit.
+            None => variable_value(&format!("{field}_{low}"), width)?,
         });
     }
     Ok(BitValue::join(parts))
 }
 
 /// The value a run holds, where the encoding leaves it to the named field.
-fn open_value(name: &str, width: u32) -> Result<BitValue> {
+fn variable_value(name: &str, width: u32) -> Result<BitValue> {
     BitValue::from_expr(Expr::var(name, Ty::Bits(width)))
 }
 
@@ -190,11 +198,11 @@ fn fixed_value(run: &[Option<bool>]) -> Option<BigUint> {
     })
 }
 
-/// The field an open segment stands for.
+/// The field a variable segment stands for.
 ///
-/// Binding writes an open run as a variable of the run's width, so a segment
-/// holding anything else is a literal.
-fn open_field(segment: &Segment) -> Option<Field> {
+/// Binding writes each variable run as a named variable, so a segment holding
+/// anything else is a literal.
+fn variable_field(segment: &Segment) -> Option<Field> {
     let SegmentValue::Expr(Expr {
         kind: ExprKind::Var(name),
         ..

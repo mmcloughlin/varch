@@ -1,4 +1,4 @@
-//! An instruction class as an ASL function, and the signature it declares.
+//! Instruction class pseudocode as an ASL function.
 
 use std::cmp::Reverse;
 use std::fmt;
@@ -12,7 +12,7 @@ const PREFIX: &str = "instr_";
 /// How far a function body is indented.
 const INDENT: &str = "    ";
 
-/// The name a class's function goes by, and the fields it takes.
+/// A function signature: the name and encoding fields it takes as parameters.
 #[derive(Debug, Clone)]
 pub struct Signature {
     pub name: String,
