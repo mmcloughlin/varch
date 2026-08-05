@@ -8,6 +8,7 @@ Arm's Architecture Specification Language (ASL) library.
 - `profile/` - target machine profiles, patched over the bundle.
 - `src/ast.rs` - the AST.
 - `src/reader.rs` - reads an exported program into the AST.
+- `src/program.rs` - an exported program's declarations, indexed by name.
 - `tests/conformance.rs` - checks the AST against the whole
   architecture's exported tree.
 
@@ -30,7 +31,9 @@ Arm's Architecture Specification Language (ASL) library.
   Stay in sync with code-generation and automated tests.
   Use exhaustive matches, compiler warnings, and defensive assertions.
 - **Read by streaming.**
-  The export is multiple gigabytes as an AST.
+  The export is multiple gigabytes as an AST. A consumer that analyses a
+  program indexes the declarations it looks up by name and lets the rest
+  go past.
 - **The profile captures the target machine configuration.**
   Which features it has, what its control state holds. Implemented as ASL
   patches over the bundle, kept in one place so that the reference
