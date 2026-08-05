@@ -5,7 +5,7 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-pub use crate::source::{Ident, LineCol, Pos, Positioned};
+pub use crate::source::{FileId, Ident, LineCol, Loc, Pos, Positioned};
 pub use crate::types::{DeclEnum, DeclStruct, Field, Type};
 
 pub type Decl = Positioned<DeclKind>;

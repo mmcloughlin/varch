@@ -11,9 +11,9 @@ use pest_derive::Parser;
 
 use crate::bi::{
     self, Ctx, CtxParam, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Dir, Expr, ExprBinary,
-    ExprKind, Field, FieldValue, FieldValueKind, File, Ident, Import, ImportTarget, LineCol,
-    MappingParam, MatchArm, MatchCase, Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind,
-    StmtMatch, Value, ValueField, ValueKind, ValueStruct, Variant,
+    ExprKind, Field, FieldValue, FieldValueKind, File, FileId, Ident, Import, ImportTarget,
+    LineCol, Loc, MappingParam, MatchArm, MatchCase, Pos, Positioned, Stmt, StmtAssign, StmtCall,
+    StmtKind, StmtMatch, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::types::Type;
 
@@ -36,20 +36,16 @@ impl ParseError {
             line_col: LineCol::at(line, col),
         }
     }
-
-    /// Where the error occurred.
-    pub fn line_col(&self) -> LineCol {
-        self.line_col
-    }
 }
 
 #[derive(Parser)]
 #[grammar = "src/bidsl.pest"]
 struct BidslParser;
 
-/// Bidirectional DSL parser.
+/// Bidirectional DSL parser for one file.
 pub struct Parser {
     pratt: PrattParser<Rule>,
+    file: FileId,
 }
 
 // Written out because pest's `PrattParser` has no `Debug`. The table it holds
@@ -61,13 +57,13 @@ impl fmt::Debug for Parser {
 }
 
 impl Parser {
-    /// Create a new parser.
-    pub fn new() -> Self {
+    /// A parser for the file `file`, whose positions it stamps.
+    pub fn new(file: FileId) -> Self {
         let pratt = PrattParser::new()
             .op(Op::infix(Rule::op_or, Assoc::Left))
             .op(Op::infix(Rule::op_and, Assoc::Left))
             .op(Op::infix(Rule::op_eq, Assoc::Left) | Op::infix(Rule::op_ne, Assoc::Left));
-        Self { pratt }
+        Self { pratt, file }
     }
 
     /// Parse a bidirectional DSL source string into a `bi::File`.
@@ -100,7 +96,7 @@ impl Parser {
     }
 
     fn parse_import(&self, pair: Pair<'_, Rule>) -> Import {
-        let pos = Self::pos(&pair);
+        let pos = self.pos(&pair);
         let name = pair.into_inner().next().unwrap().as_str().to_string();
         Import {
             pos,
@@ -109,18 +105,21 @@ impl Parser {
     }
 
     /// The position `pair` was written at.
-    fn pos(pair: &Pair<'_, Rule>) -> Pos {
+    fn pos(&self, pair: &Pair<'_, Rule>) -> Pos {
         let (line, col) = pair.line_col();
-        Pos::LineCol(LineCol::at(line, col))
+        Pos::Loc(Loc {
+            file: self.file,
+            line_col: LineCol::at(line, col),
+        })
     }
 
     /// The identifier `pair` contains, with its position.
-    fn ident(pair: &Pair<'_, Rule>) -> Ident {
-        Ident::new(pair.as_str(), Self::pos(pair))
+    fn ident(&self, pair: &Pair<'_, Rule>) -> Ident {
+        Ident::new(pair.as_str(), self.pos(pair))
     }
 
     fn parse_decl(&self, pair: Pair<'_, Rule>) -> Decl {
-        let pos = Self::pos(&pair);
+        let pos = self.pos(&pair);
         let kind = match pair.as_rule() {
             Rule::decl_enum => DeclKind::Enum(self.parse_decl_enum(pair)),
             Rule::decl_struct => DeclKind::Struct(self.parse_decl_struct(pair)),
@@ -132,17 +131,17 @@ impl Parser {
 
     fn parse_decl_enum(&self, pair: Pair<'_, Rule>) -> DeclEnum {
         let mut inner = pair.into_inner();
-        let name = Self::ident(&inner.next().unwrap());
+        let name = self.ident(&inner.next().unwrap());
         let variants = inner
             .filter(|p| p.as_rule() == Rule::ident)
-            .map(|p| Self::ident(&p))
+            .map(|p| self.ident(&p))
             .collect();
         DeclEnum { name, variants }
     }
 
     fn parse_decl_struct(&self, pair: Pair<'_, Rule>) -> DeclStruct {
         let mut inner = pair.into_inner();
-        let name = Self::ident(&inner.next().unwrap());
+        let name = self.ident(&inner.next().unwrap());
         let fields = inner
             .filter(|p| p.as_rule() == Rule::field)
             .map(|p| self.parse_field(p))
@@ -152,7 +151,7 @@ impl Parser {
 
     fn parse_field(&self, pair: Pair<'_, Rule>) -> Field {
         let mut inner = pair.into_inner();
-        let name = Self::ident(&inner.next().unwrap());
+        let name = self.ident(&inner.next().unwrap());
         let ty = self.parse_ty(inner.next().unwrap());
         Field { name, ty }
     }
@@ -165,14 +164,14 @@ impl Parser {
                 Type::Bits(n)
             }
             Rule::ty_tuple => Type::Tuple(inner.into_inner().map(|p| self.parse_ty(p)).collect()),
-            Rule::ty_named => Type::Named(Self::ident(&inner)),
+            Rule::ty_named => Type::Named(self.ident(&inner)),
             _ => unreachable!(),
         }
     }
 
     fn parse_decl_mapping(&self, pair: Pair<'_, Rule>) -> DeclMapping {
         let mut inner = pair.into_inner();
-        let name = Self::ident(&inner.next().unwrap());
+        let name = self.ident(&inner.next().unwrap());
         let left = self.parse_mapping_param(inner.next().unwrap());
         let right = self.parse_mapping_param(inner.next().unwrap());
 
@@ -202,7 +201,7 @@ impl Parser {
 
     fn parse_mapping_param(&self, pair: Pair<'_, Rule>) -> MappingParam {
         let mut inner = pair.into_inner();
-        let name = Self::ident(&inner.next().unwrap());
+        let name = self.ident(&inner.next().unwrap());
         let ty = self.parse_ty(inner.next().unwrap());
         MappingParam { name, ty }
     }
@@ -213,10 +212,10 @@ impl Parser {
         let (dir, name) = if first.as_rule() == Rule::dir {
             (
                 Some(self.parse_dir(&first)),
-                Self::ident(&inner.next().unwrap()),
+                self.ident(&inner.next().unwrap()),
             )
         } else {
-            (None, Self::ident(&first))
+            (None, self.ident(&first))
         };
         let ty = self.parse_ty(inner.next().unwrap());
         CtxParam { dir, name, ty }
@@ -231,7 +230,7 @@ impl Parser {
     }
 
     fn parse_stmt(&self, pair: Pair<'_, Rule>) -> Stmt {
-        let pos = Self::pos(&pair);
+        let pos = self.pos(&pair);
         let kind = match pair.as_rule() {
             Rule::stmt_assign => StmtKind::Assign(self.parse_stmt_assign(pair)),
             Rule::stmt_call => StmtKind::Call(self.parse_stmt_call(pair)),
@@ -251,7 +250,7 @@ impl Parser {
     fn parse_stmt_call(&self, pair: Pair<'_, Rule>) -> StmtCall {
         let mut inner = pair.into_inner();
         let left = self.parse_value(inner.next().unwrap());
-        let func = Self::ident(&inner.next().unwrap());
+        let func = self.ident(&inner.next().unwrap());
         let next = inner.next().unwrap();
         let (context, right) = if next.as_rule() == Rule::call_args {
             let context = next.into_inner().map(|p| self.parse_ctx_arg(p)).collect();
@@ -273,10 +272,10 @@ impl Parser {
         let (dir, name) = if first.as_rule() == Rule::dir {
             (
                 Some(self.parse_dir(&first)),
-                Self::ident(&inner.next().unwrap()),
+                self.ident(&inner.next().unwrap()),
             )
         } else {
-            (None, Self::ident(&first))
+            (None, self.ident(&first))
         };
         let value = self.parse_expr(inner.next().unwrap().into_inner());
         Ctx { dir, name, value }
@@ -284,8 +283,8 @@ impl Parser {
 
     fn parse_stmt_match(&self, pair: Pair<'_, Rule>) -> StmtMatch {
         let mut inner = pair.into_inner();
-        let left = Self::parse_var(&inner.next().unwrap());
-        let right = Self::parse_var(&inner.next().unwrap());
+        let left = self.parse_var(&inner.next().unwrap());
+        let right = self.parse_var(&inner.next().unwrap());
         let cases = inner.map(|p| self.parse_match_case(p)).collect();
         StmtMatch { left, right, cases }
     }
@@ -308,9 +307,9 @@ impl Parser {
 
     fn parse_value(&self, pair: Pair<'_, Rule>) -> Value {
         let inner = pair.into_inner().next().unwrap();
-        let pos = Self::pos(&inner);
+        let pos = self.pos(&inner);
         let kind = match inner.as_rule() {
-            Rule::value_var => ValueKind::Var(Self::ident(&inner)),
+            Rule::value_var => ValueKind::Var(self.ident(&inner)),
             Rule::value_lit => ValueKind::BitsLit(
                 inner
                     .as_str()
@@ -329,7 +328,7 @@ impl Parser {
 
     fn parse_value_struct(&self, pair: Pair<'_, Rule>) -> ValueStruct {
         let mut inner = pair.into_inner();
-        let name = Self::ident(&inner.next().unwrap());
+        let name = self.ident(&inner.next().unwrap());
         let field_list = inner.next().unwrap();
         let fields = field_list
             .into_inner()
@@ -340,16 +339,16 @@ impl Parser {
 
     fn parse_value_field(&self, pair: Pair<'_, Rule>) -> ValueField {
         let mut inner = pair.into_inner();
-        let name = Self::ident(&inner.next().unwrap());
+        let name = self.ident(&inner.next().unwrap());
         let value = inner.next().map(|p| self.parse_field_value(p));
         ValueField { name, value }
     }
 
     fn parse_field_value(&self, pair: Pair<'_, Rule>) -> FieldValue {
         let inner = pair.into_inner().next().unwrap();
-        let pos = Self::pos(&inner);
+        let pos = self.pos(&inner);
         let kind = match inner.as_rule() {
-            Rule::field_value_var => FieldValueKind::Var(Self::ident(&inner)),
+            Rule::field_value_var => FieldValueKind::Var(self.ident(&inner)),
             Rule::field_value_variant => FieldValueKind::Variant(self.parse_variant(inner)),
             Rule::field_value_default => {
                 let expr = self.parse_expr(inner.into_inner().next().unwrap().into_inner());
@@ -360,25 +359,25 @@ impl Parser {
         Positioned::new(pos, kind)
     }
 
-    fn parse_var(pair: &Pair<'_, Rule>) -> Value {
-        let pos = Self::pos(pair);
-        Positioned::new(pos, ValueKind::Var(Self::ident(pair)))
+    fn parse_var(&self, pair: &Pair<'_, Rule>) -> Value {
+        let pos = self.pos(pair);
+        Positioned::new(pos, ValueKind::Var(self.ident(pair)))
     }
 
     fn parse_variant(&self, pair: Pair<'_, Rule>) -> Variant {
         let mut parts = pair.into_inner();
         Variant {
-            enum_name: Self::ident(&parts.next().unwrap()),
-            variant: Self::ident(&parts.next().unwrap()),
+            enum_name: self.ident(&parts.next().unwrap()),
+            variant: self.ident(&parts.next().unwrap()),
         }
     }
 
     fn parse_expr(&self, pairs: Pairs<'_, Rule>) -> Expr {
         self.pratt
             .map_primary(|primary| {
-                let pos = Self::pos(&primary);
+                let pos = self.pos(&primary);
                 let kind = match primary.as_rule() {
-                    Rule::expr_var => ExprKind::Var(Self::ident(&primary)),
+                    Rule::expr_var => ExprKind::Var(self.ident(&primary)),
                     Rule::expr_lit => ExprKind::BitsLit(
                         primary
                             .as_str()

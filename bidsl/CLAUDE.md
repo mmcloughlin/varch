@@ -72,9 +72,9 @@ verifies the regenerated `.rs` files with verus.
 
 ### AST
 
-- **`Pos`**: a node is written at a `LineCol`, `Synthetic` because a generator produced it, or
-  `Unknown`. A tree deserialized from `.bi.json` is all `Unknown`, since the serialized form
-  drops positions.
+- **`Pos`**: a node is written at a `Loc` - a `FileId` with a `LineCol` - `Synthetic` because a
+  generator produced it, or `Unknown`. A tree deserialized from `.bi.json` is all `Unknown`,
+  since the serialized form drops positions.
 - **`Positioned<T>` and `Ident`** carry a position that equality and serialization ignore, so
   the `.bi.json` fixtures pin AST shape rather than formatting.
 - **`Kind` suffix convention**: Enum AST types use `ExprKind`, `StmtKind`, `ValueKind` etc.

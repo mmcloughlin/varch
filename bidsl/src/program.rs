@@ -43,23 +43,29 @@ impl Program {
 
     /// Parse `path` and add it as the module `name`.
     pub fn add_source(&mut self, name: &str, path: PathBuf) -> Result<FileId> {
-        let ast = Parser::new().parse_file(&path)?;
-        self.insert(name, Origin::Path(path), ast)
+        let id = self.next_id(name)?;
+        let ast = Parser::new(id).parse_file(&path)?;
+        self.insert(name, Origin::Path(path), ast);
+        Ok(id)
     }
 
     /// Add the module `name` from an AST rather than a source file.
     pub fn add_ast(&mut self, name: &str, ast: bi::File) -> Result<FileId> {
-        self.insert(name, Origin::Synthetic, ast)
+        let id = self.next_id(name)?;
+        self.insert(name, Origin::Synthetic, ast);
+        Ok(id)
     }
 
-    fn insert(&mut self, name: &str, origin: Origin, ast: bi::File) -> Result<FileId> {
+    /// The id the next file takes, unless `name` is already taken.
+    fn next_id(&self, name: &str) -> Result<FileId> {
         if self.files.contains_key(name) {
             bail!("module {name} is declared by more than one file");
         }
-        let (index, _) = self
-            .files
-            .insert_full(name.to_string(), Module { origin, ast });
-        Ok(FileId::new(index))
+        Ok(FileId::new(self.files.len()))
+    }
+
+    fn insert(&mut self, name: &str, origin: Origin, ast: bi::File) {
+        self.files.insert(name.to_string(), Module { origin, ast });
     }
 
     /// The module `id` names.

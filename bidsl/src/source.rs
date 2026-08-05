@@ -22,7 +22,7 @@ impl FileId {
 }
 
 /// A line and column in source text (1-based).
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LineCol {
     pub line: u32,
     pub col: u32,
@@ -38,11 +38,18 @@ impl LineCol {
     }
 }
 
+/// Where in a program a piece of syntax is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Loc {
+    pub file: FileId,
+    pub line_col: LineCol,
+}
+
 /// The position of a piece of syntax.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Pos {
-    /// Written in the source at this line and column.
-    LineCol(LineCol),
+    /// Written in the source at this location.
+    Loc(Loc),
     /// Produced by a generator, so written nowhere.
     Synthetic,
     /// The position is not known.
