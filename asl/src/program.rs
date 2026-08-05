@@ -9,7 +9,7 @@ use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 
-use anyhow::{Context as _, Result};
+use anyhow::{Context as _, Result, bail};
 
 use crate::ast::{Decl, Func, Identifier, Literal, Ty};
 use crate::reader::{Environment, Reader};
@@ -48,11 +48,19 @@ impl Program {
         };
         for declaration in reader {
             match declaration? {
+                // A name declared twice would be indexed as whichever came
+                // last, so it is rejected instead. Type checking resolves
+                // overloads by renaming, so a name reaching here is unique.
                 Decl::Func(func) => {
-                    program.funcs.insert(func.name.clone(), func);
+                    let name = func.name.clone();
+                    if program.funcs.insert(name.clone(), func).is_some() {
+                        bail!("the export declares the subprogram {name} twice");
+                    }
                 }
                 Decl::TypeDecl(name, ty) => {
-                    program.types.insert(name, ty);
+                    if program.types.insert(name.clone(), ty).is_some() {
+                        bail!("the export declares the type {name} twice");
+                    }
                 }
                 // Storage is the machine's state rather than a declaration
                 // to look up, and type checking discards pragmas.
@@ -138,6 +146,16 @@ mod tests {
         let program = program();
         assert!(program.func("PSTATE").is_none());
         assert!(program.named_type("PSTATE").is_none());
+    }
+
+    /// A name declared twice is rejected rather than indexed as the last one.
+    #[test]
+    fn test_rejects_duplicates() {
+        let export = export();
+        let repeated = export.lines().last().expect("a declaration");
+        let doubled = format!("{export}\n{repeated}");
+        let err = Program::read(doubled.as_bytes()).expect_err("a duplicate is rejected");
+        assert!(format!("{err:#}").contains("twice"), "{err:#}");
     }
 
     #[test]
