@@ -159,8 +159,10 @@ fn resolutions(
                     index,
                 })
             };
+            // Listed under a second name, or twice under this one. Either way
+            // there is no single name it was written with.
             if resolutions.insert(member.clone(), resolution).is_some() {
-                bail!("the overload table lists {member} under more than one name");
+                bail!("the overload table lists {member} more than once");
             }
         }
     }
@@ -325,10 +327,14 @@ mod tests {
     fn test_rejects_repeated_overload() {
         let mut environment = environment();
         environment["overloads"]["Y"] = json!(["X-1"]);
-        assert_rejects(
-            environment,
-            declarations(),
-            "lists X-1 under more than one name",
-        );
+        assert_rejects(environment, declarations(), "lists X-1 more than once");
+    }
+
+    /// Nor has a name listed twice under one source name.
+    #[test]
+    fn test_rejects_repeated_member() {
+        let mut environment = environment();
+        environment["overloads"]["X"] = json!(["X", "X-1", "X-1"]);
+        assert_rejects(environment, declarations(), "lists X-1 more than once");
     }
 }
