@@ -6,10 +6,20 @@ use std::io::BufReader;
 use std::path::PathBuf;
 
 use asl::ast::{Decl, Func, GlobalDecl, Identifier, SubprogramType, Ty};
+use asl::program::{Program, Resolution};
 use asl::reader::{Environment, Reader};
 
 /// Declarations the export holds. The build pipeline pins the same count.
 const EXPECTED_DECLARATIONS: usize = 27_918;
+
+/// Subprograms among those declarations.
+const EXPECTED_SUBPROGRAMS: usize = 8_389;
+
+/// Names those subprograms were written with, counting a name's overloads once.
+const EXPECTED_SOURCE_NAMES: usize = 6_640;
+
+/// Subprograms whose name ASL declares once.
+const EXPECTED_PLAIN: usize = 4_908;
 
 fn export_path() -> PathBuf {
     let path = std::env::var("BIASM_ASL_EXPORT_PATH")
@@ -72,8 +82,37 @@ deep_stack_test!(test_conforms_over_the_whole_architecture, {
     }
 
     assert_eq!(count, EXPECTED_DECLARATIONS);
-    assert_overloads_are_declared(&declared, &environment);
+    assert_overloads_are_the_subprograms(&declared, &environment);
     assert_constants_are_declared(&declared, &environment);
+});
+
+// Indexing the whole architecture, which the streaming test above never does,
+// and resolving every subprogram it declares. The counts pin how much of the
+// architecture is overloaded at all.
+deep_stack_test!(test_resolves_the_whole_architecture, {
+    let program = Program::open(&export_path()).unwrap_or_else(|err| panic!("{err:#}"));
+
+    let mut source_names = HashSet::new();
+    let mut plain = 0usize;
+    let mut count = 0usize;
+    for func in program.funcs() {
+        count += 1;
+        let resolution = program
+            .resolve(&func.name)
+            .unwrap_or_else(|| panic!("the subprogram {} resolves to nothing", func.name));
+        let name = match resolution {
+            Resolution::Plain(name) => {
+                plain += 1;
+                name
+            }
+            Resolution::Overloaded(overload) => &overload.name,
+        };
+        source_names.insert(name);
+    }
+
+    assert_eq!(count, EXPECTED_SUBPROGRAMS);
+    assert_eq!(source_names.len(), EXPECTED_SOURCE_NAMES);
+    assert_eq!(plain, EXPECTED_PLAIN);
 });
 
 /// Re-serializing a value reproduces the line it was read from.
@@ -139,12 +178,28 @@ fn assert_global_is_typed(global: &GlobalDecl) {
     );
 }
 
-/// Ensure every overload in the environment actually exists.
-fn assert_overloads_are_declared(declared: &Declared, environment: &Environment) {
+/// Ensure the environment's overloads are exactly the declared subprograms.
+///
+/// The type checker gives a name's overloads distinct names, so reading the
+/// table backwards is what recovers the name a subprogram was written with.
+/// That is defined for every subprogram only if each is listed under exactly
+/// one name.
+fn assert_overloads_are_the_subprograms(declared: &Declared, environment: &Environment) {
+    let mut listed = HashSet::new();
     for name in environment.overloads.values().flatten() {
         assert!(
             declared.subprograms.contains(name),
             "the overload {name} names no subprogram"
+        );
+        assert!(
+            listed.insert(name),
+            "the overload {name} is listed under more than one name"
+        );
+    }
+    for name in &declared.subprograms {
+        assert!(
+            listed.contains(name),
+            "the subprogram {name} is listed as no name's overload"
         );
     }
 }
