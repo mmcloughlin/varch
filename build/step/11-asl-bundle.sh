@@ -10,10 +10,39 @@ source build/lib/lib.sh
 # The per-instruction file, which we generate rather than take from the bundler.
 instructions="all_instructions.asl"
 
+# System registers the bundler is told to skip.
+#
+# The first three come from the herdtools bundler's own list.  The rest are the
+# external RAS error records which expand to a huge amount of ASL code.  No
+# other bundled code references the error records, so we ignore them to avoid
+# the cost of processing them.
+ignored_regs=(
+    "ERRGSR<m>"
+    "CNTVOFF<n>"
+    "TRBMPAM_EL1"
+    "ERR<n>ADDR"
+    "ERR<n>CTLR"
+    "ERR<n>FR"
+    "ERR<n>MISC0"
+    "ERR<n>MISC1"
+    "ERR<n>MISC2"
+    "ERR<n>MISC3"
+    "ERR<n>PFGCDN"
+    "ERR<n>PFGCTL"
+    "ERR<n>PFGF"
+    "ERR<n>STATUS"
+)
+
+# The list as the bundler takes it, comma separated.
+ignored_regs_list="$(
+    IFS=,
+    echo "${ignored_regs[*]}"
+)"
+
 # Files the bundler produces, and the digests they are expected to have.
 bundled=(
     "features.asl a2e00863f4467e5a32cf3c8c17d313859b609f879bfdcdcb8c83964111d53b20"
-    "all_system_registers.asl e35687d55d8a770ab38fe36e59974c3dd6071b30d9c54753d52ebba9577cc4d9"
+    "all_system_registers.asl 211db104ec2f5ae099695f398fc0dd3e63cd3e8e4c00b40fbd670100db4a8ac2"
     "shared_pseudocode.asl 6b77aa6ff5e22b1f667d76573402db44158b4888c7d7b81991f37741d1c4642c"
     "type-checking-implementations.asl 1eaf75140130bfb623cb1a5c6f33532c11d356b1463297b40630109b08c516ad"
     "pmu_event_types.asl 584e507c5ed323663f87c39508383440c57851d57443788a6a3351fa1ac36625"
@@ -54,8 +83,16 @@ cargo run --quiet --bin aslgen -- --mra-path "${BIASM_ISA_DATA_PATH}" \
     >"${scratch}/${instructions}"
 
 # Stamp file recording what produced the bundle.
+#
+# Everything deciding what the bundle holds is listed here, so that editing any
+# of it invalidates the bundle the way bumping a pin does.
 stamp="${BIASM_ASL_DIR}/.generated"
-stamp_content="herdtools7=${BIASM_HERDTOOLS7_SHA} release=${BIASM_SPEC_RELEASE}"
+deciding=(
+    "herdtools7=${BIASM_HERDTOOLS7_SHA}"
+    "release=${BIASM_SPEC_RELEASE}"
+    "ignored=${ignored_regs_list}"
+)
+stamp_content="${deciding[*]}"
 
 # Skip if the bundle came from the current pins, matches its digests, and
 # already holds the file we just generated.
@@ -124,6 +161,7 @@ done
 LC_ALL=C make -C "${build_dir}" type-check \
     ASLREF="${BIASM_ASLREF_PATH}" \
     BUNDLER_JOBS="--jobs 1" \
+    IGNORE_REGS="${ignored_regs_list}" \
     "${old_files[@]}"
 
 # Copy out exactly the files aslref type-checks together.

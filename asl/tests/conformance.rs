@@ -9,7 +9,7 @@ use asl::ast::{Decl, Func, GlobalDecl, Identifier, SubprogramType, Ty};
 use asl::reader::{Environment, Reader};
 
 /// Declarations the export holds. The build pipeline pins the same count.
-const EXPECTED_DECLARATIONS: usize = 748_850;
+const EXPECTED_DECLARATIONS: usize = 27_918;
 
 fn export_path() -> PathBuf {
     let path = std::env::var("BIASM_ASL_EXPORT_PATH")
