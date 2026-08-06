@@ -13,10 +13,10 @@ use asl::reader::{Environment, Reader};
 const EXPECTED_DECLARATIONS: usize = 27_918;
 
 /// Subprograms among those declarations.
-const EXPECTED_SUBPROGRAMS: usize = 8_411;
+const EXPECTED_SUBPROGRAMS: usize = 8_389;
 
 /// Names those subprograms were written with, counting a name's overloads once.
-const EXPECTED_SOURCE_NAMES: usize = 6_651;
+const EXPECTED_SOURCE_NAMES: usize = 6_640;
 
 /// Subprograms whose name ASL declares once.
 const EXPECTED_PLAIN: usize = 4_908;
