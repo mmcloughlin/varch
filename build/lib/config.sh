@@ -11,7 +11,7 @@ BIASM_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 # The path decides it, since two checkouts cannot occupy one path. The
 # basename is carried so a build directory can be recognised on sight.
 BIASM_CHECKOUT_NAME="$(basename "${BIASM_REPO_ROOT}")"
-BIASM_CHECKOUT_HASH="$(printf '%s' "${BIASM_REPO_ROOT}" | sha256sum)"
+BIASM_CHECKOUT_HASH="$(printf '%s' "${BIASM_REPO_ROOT}" | sha256sum | cut -d ' ' -f 1)"
 BIASM_CHECKOUT_ID="${BIASM_CHECKOUT_NAME}-${BIASM_CHECKOUT_HASH:0:8}"
 
 # Inputs shared by every checkout, defaulting to an XDG cache location.
