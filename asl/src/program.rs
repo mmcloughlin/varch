@@ -22,12 +22,22 @@ const READ_BUFFER: usize = 1 << 20;
 ///
 /// Type checking gives a name's overloads distinct names, appending a dash and
 /// a number, so the getter and setter of `SP` are declared as `SP` and `SP-1`.
-/// A consumer reporting what it read reports the name the source wrote.
+/// A consumer reporting what it read reports the name as written in the source.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Resolution {
     /// A name ASL declares once.
     Plain(Identifier),
     Overloaded(Overload),
+}
+
+impl Resolution {
+    /// The name as written in the source.
+    pub fn name(&self) -> &Identifier {
+        match self {
+            Resolution::Plain(name) => name,
+            Resolution::Overloaded(overload) => &overload.name,
+        }
+    }
 }
 
 /// One of several subprograms sharing a name.
@@ -61,7 +71,7 @@ impl Program {
     }
 
     /// Read a program from the text of an export.
-    fn read<R: BufRead>(source: R) -> Result<Program> {
+    pub fn read<R: BufRead>(source: R) -> Result<Program> {
         let reader = Reader::open(source).context("reading the environment")?;
         let environment = reader.environment().clone();
         let mut program = Program {
@@ -142,8 +152,8 @@ impl Program {
 
 /// Invert the overload table into a resolution for each name it lists.
 ///
-/// The table maps each name the source wrote to the names its overloads are
-/// declared under, so reading it backwards answers what a declaration was
+/// The table maps each name written in the source to the names its overloads
+/// are declared under, so reading it backwards answers what a declaration was
 /// written as. A group of one member is the plain case.
 fn resolutions(
     overloads: &IndexMap<Identifier, Vec<Identifier>>,
