@@ -1,0 +1,268 @@
+//! Configuration for semantics generation: what to do with each call.
+//!
+//! Which subprograms a residual keeps as calls is a design decision rather than
+//! something derived from the pseudocode, so it is configuration this crate
+//! carries, and moving a name between policies is a one-line change.
+//!
+//! A hand-written subsystem is named by every subprogram reachable from its
+//! entry points rather than by the entry points alone. `EndOfDecode` is left
+//! out for that reason: it dispatches on its argument to `ExecuteAsNOP`,
+//! `Undefined` or nothing, so a call to it says nothing about whether the path
+//! ends. Its callers pass the reason as a literal, so inlining lets the case
+//! fold and the walk reaches `Undefined`, which the reference declares
+//! `noreturn`.
+
+use std::collections::HashMap;
+
+use anyhow::{Result, bail};
+use asl::program::Program;
+
+/// The hand-written subsystems, as the general instructions reach them.
+const BOUNDARY_NAMES: &[&str] = &[
+    // The general-purpose registers, the stack pointer and the program counter.
+    "X",
+    "SP",
+    "PC64",
+    "CheckSPAlignment",
+    // Rejecting an encoding, and where that leads.
+    "Undefined",
+    "ExecuteAsNOP",
+    "BranchTargetCheck",
+    "EndOfInstruction",
+    "ConstrainUnpredictable",
+    "ConstrainUnpredictableBits",
+    "ConstrainUnpredictableBool",
+    "ConstrainUnpredictableInteger",
+    // Memory, where translation stops.
+    "Mem",
+    "MemAtomic",
+    "MemAtomicRCW",
+    "MemLoad64B",
+    "MemStore64B",
+    "MemStore64BWithRet",
+    "MemStore64BWithRetStatus",
+    "AArch64_ExclusiveMonitorsPass",
+    "AArch64_SetExclusiveMonitors",
+    // Choices the machine makes that the architecture does not. Each takes the
+    // choice's name as a string, so what it returns is a property of the target
+    // rather than of the pseudocode.
+    "ImpDef",
+    "ImpDefBit",
+    "ImpDefBits",
+    "ImpDefBool",
+    "ImpDefInt",
+    "Unimplemented",
+    "UnimplementedIDRegister",
+    // Computing an address. The width a branch target is extended from depends
+    // on the translation control register rather than on anything the
+    // architecture settles, which is what makes computing one a definition
+    // rather than a translation.
+    "AddressAdd",
+    "AddressIncrement",
+    "AArch64_BranchAddr",
+    // The access descriptor, which is memory's own structure. Translating one
+    // leads through the memory partitioning machinery, which is well beyond
+    // what a specification is meant to carry.
+    "CreateAccDescA32LSMD",
+    "CreateAccDescAcqRel",
+    "CreateAccDescASIMD",
+    "CreateAccDescASIMDAcqRel",
+    "CreateAccDescAT",
+    "CreateAccDescAtomicOp",
+    "CreateAccDescDC",
+    "CreateAccDescDCZero",
+    "CreateAccDescExLDST",
+    "CreateAccDescFPAtomicOp",
+    "CreateAccDescGCS",
+    "CreateAccDescGCSSS1",
+    "CreateAccDescGPR",
+    "CreateAccDescGPTW",
+    "CreateAccDescHACDBS",
+    "CreateAccDescHDBSS",
+    "CreateAccDescIC",
+    "CreateAccDescIFetch",
+    "CreateAccDescLDAcqPC",
+    "CreateAccDescLDGSTG",
+    "CreateAccDescLOR",
+    "CreateAccDescLS64",
+    "CreateAccDescMOPS",
+    "CreateAccDescNV2",
+    "CreateAccDescRCW",
+    "CreateAccDescS1TTW",
+    "CreateAccDescS2TTW",
+    "CreateAccDescSME",
+    "CreateAccDescSPE",
+    "CreateAccDescSTGMOPS",
+    "CreateAccDescSVE",
+    "CreateAccDescSVEFF",
+    "CreateAccDescSVENF",
+    "CreateAccDescTRBE",
+    "CreateAccDescTTEUpdate",
+    "NewAccDesc",
+];
+
+/// Operations the emitter renders itself rather than translating.
+///
+/// Two kinds sit here for two reasons. The first are primitives with no ASL
+/// body worth reading, such as `UInt`. The second are the standard library's
+/// operations on bitvectors, whose bodies split a value at a position taken
+/// from an argument; where that argument is not known during specialization,
+/// inlining produces a width that is not a literal.
+const PRIMITIVE_NAMES: &[&str] = &[
+    "UInt",
+    "SInt",
+    "Len",
+    "IsZero",
+    "IsOnes",
+    "IsZeroBit",
+    "Zeros",
+    "Ones",
+    "BitCount",
+    "Abs",
+    "Min",
+    "Max",
+    "HighestSetBit",
+    "LowestSetBit",
+    "HighestSetBitNZ",
+    "LowestSetBitNZ",
+    "ZeroExtend",
+    "SignExtend",
+    "Extend",
+    "Replicate",
+    "Reverse",
+    // Two helpers whose widths depend on an argument that is not known during
+    // specialization, so inlining either produces a width that is not a
+    // literal. Their own definitions dispatch over the values it can take.
+    "DecodeBitMasks",
+    "ExtendReg",
+    "LSL",
+    "LSR",
+    "ASR",
+    "ROR",
+];
+
+/// What specialization does with a call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Policy {
+    /// A hand-written subsystem. The call stays, and something outside this
+    /// pipeline says what it means.
+    Boundary,
+    /// An operation the emitter renders itself rather than from its ASL body.
+    /// The call stays unless its arguments are known, in which case it folds.
+    Primitive,
+    /// Ordinary pseudocode, translated by inlining it.
+    Inline,
+}
+
+/// The configuration specialization consults at every call.
+#[derive(Debug, Clone)]
+pub struct PolicyTable {
+    policies: HashMap<&'static str, Policy>,
+}
+
+impl PolicyTable {
+    /// The table this crate carries, checked against a program.
+    pub fn checked(program: &Program) -> Result<PolicyTable> {
+        PolicyTable::from_names(BOUNDARY_NAMES, PRIMITIVE_NAMES, program)
+    }
+
+    /// The table a pair of name lists describes, checked against a program.
+    fn from_names(
+        boundary: &[&'static str],
+        primitive: &[&'static str],
+        program: &Program,
+    ) -> Result<PolicyTable> {
+        let listed = boundary
+            .iter()
+            .map(|name| (*name, Policy::Boundary))
+            .chain(primitive.iter().map(|name| (*name, Policy::Primitive)));
+        let mut policies = HashMap::new();
+        for (name, policy) in listed {
+            check_source_name(program, name)?;
+            if policies.insert(name, policy).is_some() {
+                bail!("the table lists {name} more than once");
+            }
+        }
+        Ok(PolicyTable { policies })
+    }
+
+    /// What to do with a call to a name as written in the source.
+    pub fn policy(&self, name: &str) -> Policy {
+        self.policies.get(name).copied().unwrap_or(Policy::Inline)
+    }
+}
+
+/// Check that a name the table lists is one written in the source.
+///
+/// A name the program does not declare falls through to [`Policy::Inline`], so
+/// a subsystem would be inlined instead of kept as a call.
+fn check_source_name(program: &Program, name: &str) -> Result<()> {
+    let Some(resolution) = program.resolve(name) else {
+        bail!("the table lists {name}, which declares no subprogram");
+    };
+    if resolution.name() != name {
+        bail!(
+            "the table lists {name}, which is an overload of {}",
+            resolution.name()
+        );
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use asl::program::Program;
+    use serde_json::{Value, json};
+
+    use super::PolicyTable;
+
+    /// A subprogram of the given name, with an empty body.
+    fn func(name: &str) -> Value {
+        json!({"func": {
+            "name": name,
+            "parameters": [],
+            "args": [],
+            "body": {"asl": "pass"},
+            "return_type": null,
+            "subprogram_type": "procedure",
+            "recurse_limit": null,
+            "qualifier": null,
+            "override_info": null
+        }})
+    }
+
+    /// An export declaring `Mem` under two overloads.
+    fn program() -> Program {
+        let environment = json!({
+            "constants": {},
+            "overloads": {"Mem": ["Mem", "Mem-1"]}
+        });
+        let export = [environment, func("Mem"), func("Mem-1")]
+            .map(|line| line.to_string())
+            .join("\n");
+        Program::read(export.as_bytes()).expect("reading the export")
+    }
+
+    /// Building the table fails, reporting the expected cause.
+    fn assert_rejects(boundary: &[&'static str], primitive: &[&'static str], expected: &str) {
+        let err = PolicyTable::from_names(boundary, primitive, &program())
+            .expect_err("the table is rejected");
+        let reported = format!("{err:#}");
+        assert!(reported.contains(expected), "{reported}");
+    }
+
+    #[test]
+    fn test_rejects_undeclared() {
+        assert_rejects(&["Absent"], &[], "which declares no subprogram");
+    }
+
+    #[test]
+    fn test_rejects_renamed_overload() {
+        assert_rejects(&["Mem-1"], &[], "which is an overload of Mem");
+    }
+
+    #[test]
+    fn test_rejects_repeated() {
+        assert_rejects(&["Mem"], &["Mem"], "more than once");
+    }
+}

@@ -14,10 +14,12 @@ specifications to support verified machine-code generation.
 ## Layout
 
 - `src/bind.rs` - the function call an encoding's semantics is.
+- `src/boundary.rs` - where translation stops, as a table.
 - `src/ir.rs` - semantics intermediate representation.
 - `src/value.rs` - value domain used in ASL specialization.
 - `src/print.rs` - print semantics as ASL programs.
 - `tests/bind.rs` - binding against the real MRA data.
+- `tests/boundary.rs` - the boundary table against the real export.
 - `tests/print.rs` - conformance tests of semantics IR serialization and
   printing, compared against the ASL reference (`aslref`).
 
