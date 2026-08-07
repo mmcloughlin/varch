@@ -1,6 +1,6 @@
 //! Taxonomy of the ASL subset not supported by specialization.
 //!
-//! When specialization cannot produce a residual for a subprogram, it report
+//! When specialization cannot produce a residual for an encoding, it reports
 //! which of the unsupported constructs it encountered.
 
 use std::fmt;
