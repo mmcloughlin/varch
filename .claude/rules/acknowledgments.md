@@ -15,9 +15,10 @@ paths:
 - **Say who, and for what.**
   Why the borrowing was the right call, and how the borrowed thing
   works, belong in the crate documentation that carries them.
-- **Link the source at the version we use.**
-  A permalink pinned to the commit or release named in
-  `build/lib/config.sh` shows what we actually consume.
+- **Link the work being credited.**
+  Permalink the commit or file when the credit is for specific work.
+  When it is for the project as a whole, link the project; a version
+  already pinned in a config file needs no second copy.
 - **Name the terms the source carries.**
   BSD-3-Clause, public domain, and so on. Where the author's own words
   are the grant, quote them.
