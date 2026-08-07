@@ -37,32 +37,20 @@ Shell-driven build pipeline.
   `BIASM_SHARED_DIR`, `BIASM_BUILD_DIR` and any future build config is
   read from env.
   No hardcoded workspace paths.
-- **Shared inputs and per-checkout output have separate roots.**
-  `BIASM_SHARED_DIR` holds what checkouts on one machine can share:
-  `cache/`, `data/` and `tools/`. `BIASM_BUILD_DIR` holds what a
-  checkout derives, `asl/` and `tmp/`, and defaults to a directory
-  named for the checkout so worktrees don't overwrite each other.
-  Both are declared with their subdirectories in `lib/config.sh`;
-  `BIASM_SHARED_DIR` defaults to `${XDG_CACHE_HOME:-${HOME}/.cache}/biasm`.
-  A new directory belongs under the shared root only if its contents
-  are a function of the pins alone.
+- **`BIASM_SHARED_DIR` and `BIASM_BUILD_DIR` locate the working
+  directories.**
+  Their subdirectories are declared together in `lib/config.sh`.
+  A new one belongs under the shared root only if its contents are a
+  function of the pins alone; otherwise it is derived, and private to
+  the checkout.
 - **Tools built from source live under `${BIASM_SHARED_DIR}/tools`.**
   One directory per pinned tool, holding its source and install trees.
-  The opam root is keyed by the opam pin: its `config` records a root
-  format that an upgrade can move, and an older opam refuses a root a
-  newer one has upgraded.
-- **`12-asl-export.sh` installs the exporter's dependencies into the
-  shared opam switch.**
-  It does so on every build, so changing `aslexport.opam` on a branch
-  swaps packages that other checkouts then swap back. Their stamps
-  catch it, making the cost a rebuild rather than a wrong answer.
 - **The build mutates the tree, then asserts it stays clean.**
   Code generation (`2X`) regenerates committed files and formats
   source in place. `30-check-clean.sh` then fails on any uncommitted
   change, covering both generated-file drift and formatting.
 - **`00-env.sh` verifies and reports tool versions.**
-  `show_version` reports a tool's version; `require_version` also fails
-  unless it is the expected one.
+  Each required tool is invoked with `--version` (or equivalent).
   A new tool dependency adds a line here; the build doesn't install tools.
 - **Auxiliary build tools pinned in `.mise.toml`.**
   Linters, formatters, and other tools the build steps invoke get a
