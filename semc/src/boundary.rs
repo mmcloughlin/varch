@@ -106,8 +106,8 @@ const BOUNDARY_NAMES: &[&str] = &[
 /// Two kinds sit here for two reasons. The first are primitives with no ASL
 /// body worth reading, such as `UInt`. The second are the standard library's
 /// operations on bitvectors, whose bodies split a value at a position taken
-/// from an argument; where that argument is not known during specialization,
-/// inlining produces a width that is not a literal.
+/// from an argument; where that argument is known only at runtime, inlining
+/// produces a width that is not a literal.
 const PRIMITIVE_NAMES: &[&str] = &[
     "UInt",
     "SInt",
@@ -130,9 +130,9 @@ const PRIMITIVE_NAMES: &[&str] = &[
     "Extend",
     "Replicate",
     "Reverse",
-    // Two helpers whose widths depend on an argument that is not known during
-    // specialization, so inlining either produces a width that is not a
-    // literal. Their own definitions dispatch over the values it can take.
+    // Two helpers whose widths depend on an argument known only at runtime, so
+    // inlining either produces a width that is not a literal. Their own
+    // definitions dispatch over the values it can take.
     "DecodeBitMasks",
     "ExtendReg",
     "LSL",

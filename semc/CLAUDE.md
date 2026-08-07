@@ -18,6 +18,7 @@ specifications to support verified machine-code generation.
 - `src/ir.rs` - semantics intermediate representation.
 - `src/value.rs` - value domain used in ASL specialization.
 - `src/print.rs` - print semantics as ASL programs.
+- `src/support.rs` - taxonomy of what specialization does not support.
 - `tests/bind.rs` - binding against the real MRA data.
 - `tests/boundary.rs` - the boundary table against the real export.
 - `tests/print.rs` - conformance tests of semantics IR serialization and

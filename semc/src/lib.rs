@@ -4,4 +4,5 @@ pub mod bind;
 pub mod boundary;
 pub mod ir;
 mod print;
+pub mod support;
 pub mod value;
