@@ -71,6 +71,10 @@ paths:
 - **Avoid weasel-word suffixes: `Manager`, `Service`, `Factory`, `Helper`, `Utils`.**
   Find a name that describes the thing. If you can't, the type
   is probably doing too much.
+- **Test names are terse fragments, not sentences.**
+  Verb and object, no articles: `test_rejects_duplicates` rather
+  than `test_a_name_declared_twice_is_rejected`. The shortest
+  fragment that says which case it is; the body says the rest.
 
 ## Traits
 
