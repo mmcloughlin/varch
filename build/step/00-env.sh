@@ -4,19 +4,42 @@
 
 set -euo pipefail
 
-rustc --version
-rustfmt --version
-cargo --version
-verus --version
-z3 --version
-verusfmt --version
-cargo deny --version
-llvm-mc --version
-shellcheck --version
-shfmt --version
-pestfmt --version
-rumdl --version
-rulesync --version
-actionlint --version
-python3 --version
-opam --version
+source build/lib/config.sh
+source build/lib/lib.sh
+
+# Report a tool version.
+function show_version() {
+    "${@}" --version
+}
+
+# Check that a tool reports the expected version.
+function require_version() {
+    local tool="${1}"
+    local expected="${2}"
+    local reported
+
+    reported="$(show_version "${tool}")"
+    echo "${reported}"
+
+    if [[ "${reported}" != "${expected}" ]]; then
+        log_error "${tool} reports ${reported}, expected ${expected}"
+        return 1
+    fi
+}
+
+show_version rustc
+show_version rustfmt
+show_version cargo
+show_version verus
+show_version z3
+show_version verusfmt
+show_version cargo deny
+show_version llvm-mc
+show_version shellcheck
+show_version shfmt
+show_version pestfmt
+show_version rumdl
+show_version rulesync
+show_version actionlint
+show_version python3
+require_version opam "${BIASM_OPAM_VERSION}"

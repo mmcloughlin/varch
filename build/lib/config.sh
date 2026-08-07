@@ -1,17 +1,37 @@
 # Build configuration.
 
 # Repository root.
-BIASM_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+#
+# The physical path, so that reaching a checkout through a symlink cannot give
+# it a second identity.
+BIASM_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 
-# Working directory, defaulting to an XDG cache location.
-BIASM_WORK_DIR="${BIASM_WORK_DIR:-${XDG_CACHE_HOME:-${HOME}/.cache}/biasm}"
+# Identifier for this checkout.
+#
+# The path decides it, since two checkouts cannot occupy one path. The
+# basename is carried so a build directory can be recognised on sight.
+BIASM_CHECKOUT_NAME="$(basename "${BIASM_REPO_ROOT}")"
+BIASM_CHECKOUT_HASH="$(printf '%s' "${BIASM_REPO_ROOT}" | sha256sum | cut -d ' ' -f 1)"
+BIASM_CHECKOUT_ID="${BIASM_CHECKOUT_NAME}-${BIASM_CHECKOUT_HASH:0:8}"
 
-# Top-level structure of the working directory.
-BIASM_CACHE_DIR="${BIASM_WORK_DIR}/cache"
-BIASM_DATA_DIR="${BIASM_WORK_DIR}/data"
-BIASM_TOOLS_DIR="${BIASM_WORK_DIR}/tools"
-BIASM_ASL_DIR="${BIASM_WORK_DIR}/asl"
-BIASM_TMP_DIR="${BIASM_WORK_DIR}/tmp"
+# Inputs shared by every checkout, defaulting to an XDG cache location.
+#
+# These are downloaded or built from pinned sources, so they hold the same
+# bytes wherever they are built from.
+BIASM_SHARED_DIR="${BIASM_SHARED_DIR:-${XDG_CACHE_HOME:-${HOME}/.cache}/biasm}"
+
+BIASM_CACHE_DIR="${BIASM_SHARED_DIR}/cache"
+BIASM_DATA_DIR="${BIASM_SHARED_DIR}/data"
+BIASM_TOOLS_DIR="${BIASM_SHARED_DIR}/tools"
+
+# Output derived by this checkout, private to it.
+#
+# Bundling replaces the ASL directory wholesale, so checkouts sharing one
+# overwrite each other's.
+BIASM_BUILD_DIR="${BIASM_BUILD_DIR:-${BIASM_SHARED_DIR}/build/${BIASM_CHECKOUT_ID}}"
+
+BIASM_ASL_DIR="${BIASM_BUILD_DIR}/asl"
+BIASM_TMP_DIR="${BIASM_BUILD_DIR}/tmp"
 
 # Data configuration for AArch64 architecture.
 BIASM_SPEC_RELEASE="2026-06"
@@ -32,7 +52,11 @@ BIASM_SYSREG_SPEC_SHA256="a2c13d741e608272db0cba36d651ac0401a3905ff70c2166f7b337
 BIASM_SYSREG_DATA_PATH="${BIASM_DATA_DIR}/${BIASM_SYSREG_DATA_NAME}/${BIASM_SYSREG_SPEC_NAME}"
 
 # Tools dependencies.
-BIASM_OPAM_ROOT="${BIASM_TOOLS_DIR}/opam"
+#
+# The opam root is keyed by version, since an upgrade can change the root
+# format that older versions then refuse.
+BIASM_OPAM_VERSION="2.5.2"
+BIASM_OPAM_ROOT="${BIASM_TOOLS_DIR}/opam-${BIASM_OPAM_VERSION}"
 BIASM_OCAML_VERSION="5.3.0"
 
 # herdtools7, providing the ASL reference implementation in asllib.

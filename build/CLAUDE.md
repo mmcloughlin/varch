@@ -34,12 +34,16 @@ Shell-driven build pipeline.
   `lib.sh` defines helpers.
   Steps source the file they need explicitly.
 - **Configuration comes from the environment.**
-  `BIASM_WORK_DIR` and any future build config is read from env.
+  `BIASM_SHARED_DIR`, `BIASM_BUILD_DIR` and any future build config is
+  read from env.
   No hardcoded workspace paths.
-- **`BIASM_WORK_DIR` locates the working directory.**
-  Its top-level subdirectories are declared together in `lib/config.sh`.
-  Defaults to `${XDG_CACHE_HOME:-${HOME}/.cache}/biasm` when unset.
-- **Tools built from source live under `${BIASM_WORK_DIR}/tools`.**
+- **`BIASM_SHARED_DIR` and `BIASM_BUILD_DIR` locate the working
+  directories.**
+  Their subdirectories are declared together in `lib/config.sh`.
+  A new one belongs under the shared root only if its contents are a
+  function of the pins alone; otherwise it is derived, and private to
+  the checkout.
+- **Tools built from source live under `${BIASM_SHARED_DIR}/tools`.**
   One directory per pinned tool, holding its source and install trees.
 - **The build mutates the tree, then asserts it stays clean.**
   Code generation (`2X`) regenerates committed files and formats

@@ -30,8 +30,8 @@ jobs:
         with:
           large-packages: false
           docker-images: false
-      - name: Configure Work Directory
-        run: echo "BIASM_WORK_DIR=${RUNNER_TEMP}/biasm" >> "${GITHUB_ENV}"
+      - name: Configure Shared Directory
+        run: echo "BIASM_SHARED_DIR=${RUNNER_TEMP}/biasm" >> "${GITHUB_ENV}"
       - name: Install Rust
         run: rustup toolchain install
       - name: Install Tools
@@ -43,7 +43,7 @@ jobs:
       - name: Tools Cache
         uses: actions/cache@v6
         with:
-          path: ${{ env.BIASM_WORK_DIR }}/tools
+          path: ${{ env.BIASM_SHARED_DIR }}/tools
           key: tools-${{ runner.os }}-${{ hashFiles('build/lib/config.sh', 'build/step/03-herdtools.sh', 'asl/aslexport/aslexport.opam') }}
       - name: Build
         run: ./build/build.sh
