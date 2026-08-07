@@ -693,6 +693,7 @@ dependencies = [
  "num-bigint",
  "serde",
  "serde_json",
+ "strum",
 ]
 
 [[package]]
