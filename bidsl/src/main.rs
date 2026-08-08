@@ -1,6 +1,11 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
+use bidsl::bi::File;
+use bidsl::generate::{CodegenOptions, Generator};
+use bidsl::linearize::linearize;
+use bidsl::print::Printer;
+use bidsl::program::Program;
 use clap::Parser;
 
 #[derive(Parser)]
@@ -23,7 +28,7 @@ fn main() -> Result<()> {
         bail!("input path has no name: {}", args.input.display());
     };
 
-    let mut program = bidsl::program::Program::new();
+    let mut program = Program::new();
     let id = match args.input.extension() {
         Some(ext) if ext == "json" => {
             let text = std::fs::read_to_string(&args.input).context("failed to read input file")?;
@@ -34,44 +39,51 @@ fn main() -> Result<()> {
     };
     let file = &program.module(id).ast;
 
+    let options = CodegenOptions {
+        proofs: args.proofs,
+        refined_bits: false,
+    };
     let output = match args.output.extension() {
-        Some(ext) if ext == "bi" => {
-            let mut src = String::new();
-            bidsl::print::Printer::new(&mut src)
-                .print_bi_file(file)
-                .unwrap();
-            src
-        }
-        Some(ext) if ext == "uni" => {
-            let uni_program = bidsl::linearize::linearize(file);
-            let mut src = String::new();
-            bidsl::print::Printer::new(&mut src)
-                .print_uni_program(&uni_program)
-                .unwrap();
-            src
-        }
-        Some(ext) if ext == "json" => {
-            let mut src =
-                serde_json::to_string_pretty(file).context("failed to serialize JSON")?;
-            src.push('\n');
-            src
-        }
-        Some(ext) if ext == "rs" => {
-            let options = bidsl::generate::CodegenOptions {
-                proofs: args.proofs,
-                refined_bits: false,
-            };
-            let mut src = String::new();
-            bidsl::generate::Generator::new(&mut src)
-                .with_options(options)
-                .generate_file(file)
-                .unwrap();
-            src
-        }
+        Some(ext) if ext == "bi" => to_bi(file),
+        Some(ext) if ext == "uni" => to_uni(file),
+        Some(ext) if ext == "json" => to_json(file)?,
+        Some(ext) if ext == "rs" => to_rust(file, options),
         _ => bail!("unknown output extension: {}", args.output.display()),
     };
 
     std::fs::write(&args.output, output).context("failed to write output file")?;
 
     Ok(())
+}
+
+/// The AST printed back as bidsl source.
+fn to_bi(file: &File) -> String {
+    let mut src = String::new();
+    Printer::new(&mut src).print_bi_file(file).unwrap();
+    src
+}
+
+/// The AST linearized and printed as unidirectional functions.
+fn to_uni(file: &File) -> String {
+    let program = linearize(file);
+    let mut src = String::new();
+    Printer::new(&mut src).print_uni_program(&program).unwrap();
+    src
+}
+
+/// The AST as pretty JSON, ending in a newline.
+fn to_json(file: &File) -> Result<String> {
+    let mut src = serde_json::to_string_pretty(file).context("failed to serialize JSON")?;
+    src.push('\n');
+    Ok(src)
+}
+
+/// The AST rendered as Verus Rust.
+fn to_rust(file: &File, options: CodegenOptions) -> String {
+    let mut src = String::new();
+    Generator::new(&mut src)
+        .with_options(options)
+        .generate_file(file)
+        .unwrap();
+    src
 }
