@@ -691,6 +691,7 @@ dependencies = [
  "aslgen",
  "mra",
  "num-bigint",
+ "num-integer",
  "serde",
  "serde_json",
  "strum",

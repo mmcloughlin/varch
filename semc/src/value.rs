@@ -8,8 +8,21 @@
 
 use anyhow::{Context as _, Result, bail};
 use num_bigint::{BigInt, BigUint};
+use num_integer::Integer as _;
 
 use crate::ir::{BitRange, ConstraintKind, Expr, ExprKind, Name, Slice, Ty};
+
+/// Whether every bit of a bitvector is clear or every bit is set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fill {
+    Zeros,
+    Ones,
+}
+
+/// The value with every bit of a width set.
+fn all_ones(width: u32) -> BigUint {
+    (BigUint::ONE << width) - BigUint::ONE
+}
 
 /// The value held in one segment of a bit-vector, either a known value or
 /// expression of the segment's width.
@@ -108,6 +121,23 @@ impl BitValue {
         Ok(bits)
     }
 
+    /// A bitvector with every bit clear.
+    pub fn zeros(width: u32) -> Self {
+        BitValue::literal(BigUint::ZERO, width).expect("zero fits any width")
+    }
+
+    /// A bitvector with every bit set.
+    pub fn ones(width: u32) -> Self {
+        BitValue::literal(all_ones(width), width).expect("all ones fits its own width")
+    }
+
+    /// The bitvector an integer denotes at a width, counting modulo it.
+    pub fn wrapping(value: &BigInt, width: u32) -> Self {
+        let reduced = value.mod_floor(&(BigInt::ONE << width));
+        let reduced = BigUint::try_from(reduced).expect("a remainder is not negative");
+        BitValue::literal(reduced, width).expect("a remainder fits the width it is taken at")
+    }
+
     /// The bitvector an expression describes, flattened into segments.
     pub fn from_expr(expr: Expr) -> Result<Self> {
         let mut value = BitValue::default();
@@ -172,11 +202,53 @@ impl BitValue {
         None
     }
 
+    /// The most significant bit, when the segment holding it is a literal.
+    pub fn top_bit(&self) -> Option<bool> {
+        let top = self.width().checked_sub(1)?;
+        self.known_bit(top)
+    }
+
     /// Whether every segment is a literal.
     pub fn is_literal(&self) -> bool {
         self.segments
             .iter()
             .all(|segment| segment.as_bits().is_some())
+    }
+
+    /// The fill this holds, when every bit is known and they are alike.
+    pub fn fill(&self) -> Option<Fill> {
+        let value = self.to_uint()?;
+        if value == BigUint::ZERO {
+            return Some(Fill::Zeros);
+        }
+        (value == all_ones(self.width())).then_some(Fill::Ones)
+    }
+
+    /// The bitwise complement, when every bit is known.
+    pub fn complement(&self) -> Option<BitValue> {
+        let width = self.width();
+        let value = all_ones(width) ^ self.to_uint()?;
+        Some(BitValue::literal(value, width).expect("a complement fits the width it is taken at"))
+    }
+
+    /// Whether this and another of the same width agree, where the bits both
+    /// know settle it.
+    ///
+    /// Two differ as soon as one pair of known bits differs, and agree only
+    /// when every pair is known and agrees. A part-known value does not agree
+    /// with itself, since two occurrences of `Arbitrary`, or two reads with a
+    /// write between them, need not hold the same value. Comparing with `==`
+    /// asks the other question, whether two representations are the same.
+    pub fn agrees(&self, other: &BitValue) -> Option<bool> {
+        let mut certain = true;
+        for index in 0..self.width() {
+            match (self.known_bit(index), other.known_bit(index)) {
+                (Some(left), Some(right)) if left != right => return Some(false),
+                (Some(_), Some(_)) => {}
+                _ => certain = false,
+            }
+        }
+        certain.then_some(true)
     }
 
     /// A run of bits taken out, counted from the least significant end.
@@ -237,6 +309,79 @@ impl BitValue {
             value.clone(),
             self.slice(BitRange::new(0, offset))?,
         ]))
+    }
+
+    /// A copy widened to a width, filled above with the given bits.
+    pub fn extend(&self, target: u32, fill: Fill) -> Result<BitValue> {
+        let pad = target
+            .checked_sub(self.width())
+            .with_context(|| format!("extension from {} bits to {target}", self.width()))?;
+        let above = match fill {
+            Fill::Zeros => BitValue::literal(0u32, pad)?,
+            Fill::Ones => BitValue::ones(pad),
+        };
+        Ok(BitValue::join([above, self.clone()]))
+    }
+
+    /// A copy shifted towards the most significant end, taking in zeros.
+    ///
+    /// A shift of the width or more leaves nothing of the value behind.
+    pub fn shift_left(&self, places: u32) -> Result<BitValue> {
+        let width = self.width();
+        let places = places.min(width);
+        Ok(BitValue::join([
+            self.slice(BitRange::new(0, width - places))?,
+            BitValue::literal(0u32, places)?,
+        ]))
+    }
+
+    /// A copy shifted towards the least significant end, taking in zeros.
+    pub fn shift_right(&self, places: u32) -> Result<BitValue> {
+        let width = self.width();
+        let places = places.min(width);
+        Ok(BitValue::join([
+            BitValue::literal(0u32, places)?,
+            self.slice(BitRange::new(places, width - places))?,
+        ]))
+    }
+
+    /// A copy rotated towards the least significant end.
+    ///
+    /// Bits leaving one end re-enter at the other, so the distance counts
+    /// modulo the width.
+    pub fn rotate(&self, places: u32) -> Result<BitValue> {
+        let width = self.width();
+        if width == 0 {
+            return Ok(self.clone());
+        }
+        let turned = places % width;
+        Ok(BitValue::join([
+            self.slice(BitRange::new(0, turned))?,
+            self.slice(BitRange::new(turned, width - turned))?,
+        ]))
+    }
+
+    /// Copies of this joined to fill a width.
+    pub fn replicate(&self, target: u32) -> Result<BitValue> {
+        let source = self.width();
+        if source == 0 || !target.is_multiple_of(source) {
+            bail!("replicating {source} bits to fill {target}");
+        }
+        Ok(BitValue::join((0..target / source).map(|_| self.clone())))
+    }
+
+    /// A copy with the order of its elements of a width reversed.
+    pub fn reverse(&self, element: u32) -> Result<BitValue> {
+        let width = self.width();
+        if element == 0 || !width.is_multiple_of(element) {
+            bail!("reversing {width} bits in elements of {element}");
+        }
+        // Taken from the least significant element upwards and joined most
+        // significant first, which is the reversal.
+        let elements = (0..width / element)
+            .map(|index| self.slice(BitRange::new(index * element, element)))
+            .collect::<Result<Vec<_>>>()?;
+        Ok(BitValue::join(elements))
     }
 
     /// The expression this bitvector denotes.
@@ -331,6 +476,30 @@ pub enum Value {
 }
 
 impl Value {
+    /// An integer value.
+    pub fn int(value: impl Into<BigInt>) -> Value {
+        Value::Int(value.into())
+    }
+
+    /// A bitvector value of known bits.
+    pub fn bits(value: impl Into<BigUint>, width: u32) -> Result<Value> {
+        Ok(Value::Bits(BitValue::literal(value, width)?))
+    }
+
+    /// Whether two values of one type agree, where what is known settles it.
+    ///
+    /// As with [`BitValue::agrees`], comparing with `==` asks the other
+    /// question, whether two representations are the same.
+    pub fn agrees(&self, other: &Value) -> Option<bool> {
+        match (self, other) {
+            (Value::Int(left), Value::Int(right)) => Some(left == right),
+            (Value::Bool(left), Value::Bool(right)) => Some(left == right),
+            (Value::Label(left), Value::Label(right)) => Some(left.name == right.name),
+            (Value::Bits(left), Value::Bits(right)) => left.agrees(right),
+            _ => None,
+        }
+    }
+
     /// The value an expression describes.
     ///
     /// A bitvector-typed expression becomes [`Value::Bits`], so a bitvector
