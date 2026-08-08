@@ -22,6 +22,7 @@ specifications to support verified machine-code generation.
 - `src/support.rs` - taxonomy of what specialization does not support.
 - `tests/bind.rs` - binding against the real MRA data.
 - `tests/boundary.rs` - the boundary table against the real export.
+- `tests/eval.rs` - the evaluation rules against the reference.
 - `tests/print.rs` - conformance tests of semantics IR serialization and
   printing, compared against the ASL reference (`aslref`).
 
