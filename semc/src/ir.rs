@@ -147,6 +147,19 @@ impl Ty {
         Ty::Int(ConstraintKind::UnConstrained)
     }
 
+    /// Whether this and another type are of one kind, which disregards an
+    /// integer's constraint.
+    ///
+    /// A register index is `integer{0..31}` and an operand size
+    /// `integer{32,64}`, so two integers an operator takes together rarely
+    /// carry the same constraint.
+    pub fn same_kind(&self, other: &Ty) -> bool {
+        match (self, other) {
+            (Ty::Int(_), Ty::Int(_)) => true,
+            _ => self == other,
+        }
+    }
+
     /// Width of a bitvector.
     pub fn width(&self) -> Option<u32> {
         match self {

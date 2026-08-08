@@ -31,45 +31,23 @@ pub fn binop(ty: Ty, op: Binop, left: Value, right: Value) -> Result<Value> {
     Value::from_expr(Expr::binop(ty, op, left.into_expr()?, right.into_expr()?))
 }
 
-/// What a type is, as far as an operator's rules are concerned.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
-    Int,
-    Bool,
-    Bits(u32),
-    /// A string, tuple, enumeration or record, which only equality reads.
-    Opaque,
-}
-
-impl Kind {
-    fn of(ty: &Ty) -> Kind {
-        match ty {
-            Ty::Int(_) => Kind::Int,
-            Ty::Bool => Kind::Bool,
-            Ty::Bits(width) => Kind::Bits(*width),
-            Ty::Str | Ty::Tuple(_) | Ty::Named(_) => Kind::Opaque,
-        }
-    }
-}
-
 /// The types an operator is applied to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct Operands {
-    left: Kind,
-    right: Kind,
+    left: Ty,
+    right: Ty,
 }
 
 impl Operands {
     fn of(left: &Value, right: &Value) -> Operands {
         Operands {
-            left: Kind::of(&left.ty()),
-            right: Kind::of(&right.ty()),
+            left: left.ty(),
+            right: right.ty(),
         }
     }
 
-    /// Whether both operands are of one type.
-    fn agree(self) -> bool {
-        self.left == self.right
+    fn same_kind(&self) -> bool {
+        self.left.same_kind(&self.right)
     }
 }
 
@@ -131,13 +109,13 @@ enum Operation {
 
 impl Operation {
     /// Whether the operand types are the ones this operation applies to.
-    fn accepts(self, operands: Operands) -> bool {
-        match (self, operands.left, operands.right) {
-            (Operation::Int(_), Kind::Int, Kind::Int)
-            | (Operation::Bool(_), Kind::Bool, Kind::Bool)
-            | (Operation::BitsInt(_), Kind::Bits(_), Kind::Int) => true,
-            (Operation::Bits(_), Kind::Bits(left), Kind::Bits(right)) => left == right,
-            (Operation::Equality(_), ..) => operands.agree(),
+    fn accepts(self, operands: &Operands) -> bool {
+        match (self, &operands.left, &operands.right) {
+            (Operation::Int(_), Ty::Int(_), Ty::Int(_))
+            | (Operation::Bool(_), Ty::Bool, Ty::Bool)
+            | (Operation::BitsInt(_), Ty::Bits(_), Ty::Int(_)) => true,
+            (Operation::Bits(_), Ty::Bits(left), Ty::Bits(right)) => left == right,
+            (Operation::Equality(_), ..) => operands.same_kind(),
             _ => false,
         }
     }
@@ -211,24 +189,24 @@ fn signature(op: Binop) -> Signature {
 ///
 /// Nothing resolves for operand types ASL does not allow, which is a defect
 /// rather than a value.
-fn resolve(op: Binop, operands: Operands) -> Option<Operation> {
+fn resolve(op: Binop, operands: &Operands) -> Option<Operation> {
     match signature(op) {
         Signature::Mono(operation) => operation.accepts(operands).then_some(operation),
-        Signature::Additive { int, bits } => match (operands.left, operands.right) {
-            (Kind::Int, Kind::Int) => Some(Operation::Int(int)),
-            (Kind::Bits(left), Kind::Bits(right)) if left == right => Some(Operation::Bits(bits)),
+        Signature::Additive { int, bits } => match (&operands.left, &operands.right) {
+            (Ty::Int(_), Ty::Int(_)) => Some(Operation::Int(int)),
+            (Ty::Bits(left), Ty::Bits(right)) if left == right => Some(Operation::Bits(bits)),
             // ASL puts the integer on the right only.
-            (Kind::Bits(_), Kind::Int) => Some(Operation::BitsInt(bits)),
+            (Ty::Bits(_), Ty::Int(_)) => Some(Operation::BitsInt(bits)),
             _ => None,
         },
     }
 }
 
 fn evaluate_unop(op: Unop, value: &Value) -> Result<Option<Value>> {
-    match (op, Kind::of(&value.ty())) {
-        (Unop::Bnot, Kind::Bool) => Ok(value.as_bool().map(|flag| Value::Bool(!flag))),
-        (Unop::Neg, Kind::Int) => Ok(value.as_int().map(|number| Value::Int(-number))),
-        (Unop::Not, Kind::Bits(_)) => Ok(value
+    match (op, value.ty()) {
+        (Unop::Bnot, Ty::Bool) => Ok(value.as_bool().map(|flag| Value::Bool(!flag))),
+        (Unop::Neg, Ty::Int(_)) => Ok(value.as_int().map(|number| Value::Int(-number))),
+        (Unop::Not, Ty::Bits(_)) => Ok(value
             .as_bits()
             .and_then(BitValue::complement)
             .map(Value::Bits)),
@@ -237,7 +215,7 @@ fn evaluate_unop(op: Unop, value: &Value) -> Result<Option<Value>> {
 }
 
 fn evaluate_binop(op: Binop, left: &Value, right: &Value) -> Result<Option<Value>> {
-    let resolved = resolve(op, Operands::of(left, right)).with_context(|| {
+    let resolved = resolve(op, &Operands::of(left, right)).with_context(|| {
         format!(
             "the operator {op:?} applied to {} and {}",
             left.ty(),
@@ -777,6 +755,25 @@ mod tests {
         let err = binop(Ty::Bool, Binop::Eq, bits(0, 4), bits(0, 5)).expect_err("ill typed");
         let reported = format!("{err:#}");
         assert!(reported.contains("bits(4) and bits(5)"), "{reported}");
+    }
+
+    /// Two integers an operator takes together rarely carry the same
+    /// constraint, so comparing them looks past it.
+    #[test]
+    fn test_integers_of_different_constraints() {
+        let compared = evaluate(Binop::Eq, Value::int(3), Value::int(7));
+        assert_eq!(compared, Value::Bool(false));
+    }
+
+    /// Values of two named types cannot be compared, which the operand types
+    /// carry rather than erase.
+    #[test]
+    fn test_unrelated_named_types() {
+        let left = Value::Symbolic(Expr::var("a", Ty::Named("MemOp".to_string())));
+        let right = Value::Symbolic(Expr::var("b", Ty::Named("AccType".to_string())));
+        let err = binop(Ty::Bool, Binop::Eq, left, right).expect_err("ill typed");
+        let reported = format!("{err:#}");
+        assert!(reported.contains("MemOp"), "{reported}");
     }
 
     /// ASL's `AND` is bitwise and its `&&` is boolean, over separate types.
