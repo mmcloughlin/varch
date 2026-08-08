@@ -51,7 +51,10 @@ fn main() -> Result<()> {
             src
         }
         Some(ext) if ext == "json" => {
-            serde_json::to_string_pretty(file).context("failed to serialize JSON")?
+            let mut src =
+                serde_json::to_string_pretty(file).context("failed to serialize JSON")?;
+            src.push('\n');
+            src
         }
         Some(ext) if ext == "rs" => {
             let options = bidsl::generate::CodegenOptions {
