@@ -6,6 +6,7 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 
 use crate::{Assembler, Disassembler};
 
+#[derive(Debug)]
 pub struct LlvmMc;
 
 impl LlvmMc {

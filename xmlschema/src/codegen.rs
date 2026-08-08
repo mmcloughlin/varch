@@ -7,6 +7,7 @@ use crate::schema::{Field, Quantifier, Schema, Struct, Type};
 
 const CONTENT_FIELD_NAME: &str = "content";
 
+#[derive(Debug)]
 pub struct CodegenOptions {
     pub rename: HashMap<String, String>,
 }

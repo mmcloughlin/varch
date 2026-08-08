@@ -40,6 +40,7 @@ enum Mode {
     Exec,
 }
 
+#[derive(Debug)]
 pub struct Generator<W: Write> {
     writer: W,
     indent: usize,

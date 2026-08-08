@@ -13,6 +13,7 @@ use crate::schema::{Alphaindex, Encodingindex, Instructionsection};
 /// The file holding the pseudocode the instructions call into.
 pub(crate) const SHARED_PSEUDOCODE_FILE: &str = "shared_pseudocode.xml";
 
+#[derive(Debug)]
 pub struct Spec {
     root: PathBuf,
 }

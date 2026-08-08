@@ -35,6 +35,7 @@ pub fn format_doc(doc: &[String], indent: &str, linker: &Linker) -> Result<Strin
 
 /// Resolves ARM schema cross-references (`$(...)`) to rustdoc intra-doc
 /// links using a lookup from dotted schema path to Rust type mapping.
+#[derive(Debug)]
 pub struct Linker<'a> {
     schemas: &'a HashMap<String, Mapping>,
 }

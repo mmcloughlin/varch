@@ -4,6 +4,7 @@ use capstone::arch::arm64::ArchMode;
 
 use crate::Disassembler;
 
+#[derive(Debug)]
 pub struct Capstone {
     inner: capstone::Capstone,
 }

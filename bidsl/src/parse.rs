@@ -1,5 +1,6 @@
 //! Parser for the bidirectional DSL.
 
+use std::fmt;
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -49,6 +50,14 @@ struct BidslParser;
 /// Bidirectional DSL parser.
 pub struct Parser {
     pratt: PrattParser<Rule>,
+}
+
+// Written out because pest's `PrattParser` has no `Debug`. The table it holds
+// is the operator precedence built once in `new`, the same for every parser.
+impl fmt::Debug for Parser {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Parser").finish_non_exhaustive()
+    }
 }
 
 impl Parser {

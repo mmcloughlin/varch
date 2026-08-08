@@ -24,6 +24,7 @@ use vstd::prelude::*;
 verus! {
 
 /// An instruction word.
+#[derive(Debug)]
 pub struct Word(pub u32);
 
 impl Canonical for Word {
@@ -112,6 +113,7 @@ macro_rules! impl_fields {
             /// A decoding stage between the raw word and the IR: `unpack`
             /// reads a word into the matching variant and `pack` reassembles
             /// the word; the `Inst` layer lifts a variant to and from its IR.
+            #[derive(Debug)]
             pub enum Fields {
                 $( $ir(types::$enc), )+
             }

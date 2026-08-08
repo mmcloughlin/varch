@@ -16,6 +16,7 @@ pub fn linearize(file: &bi::File) -> uni::Program {
     uni::Program { decls }
 }
 
+#[derive(Debug)]
 pub struct MappingFunctions {
     pub forward: uni::DeclFunc,
     pub backward: uni::DeclFunc,
