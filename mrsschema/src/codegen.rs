@@ -67,42 +67,57 @@ fn emit_struct(out: &mut dyn Write, name: &str, fields: &[Field], linker: &Linke
     Ok(())
 }
 
+/// Whether an emitted field wraps its value type in `Option`.
+#[derive(Clone, Copy)]
+enum Wrapping {
+    /// The schema says the field is optional (absent allowed) and the value
+    /// type is not already nullable, so the field is emitted as `Option<T>`
+    /// and skips serialization when `None`, leaving absent fields absent on
+    /// round-trip.
+    Optional,
+    /// The field is emitted as its value type stands.
+    Plain,
+}
+
 fn emit_field(out: &mut dyn Write, field: &Field, linker: &Linker) -> Result<()> {
     write!(out, "{}", docs::format_doc(&field.doc, "    ", linker)?)?;
-    // A field is "wrap-optional" when the schema says it's optional (absent
-    // allowed) but the value type isn't already nullable. We emit `Option<T>`
-    // and skip serialization when `None` so absent fields remain absent on
-    // round-trip.
-    let wrap_option = !field.required && !matches!(field.ty, Ty::Option(_));
-    let attrs = field_serde_attrs(field, wrap_option);
+    let wrapping = if !field.required && !matches!(field.ty, Ty::Option(_)) {
+        Wrapping::Optional
+    } else {
+        Wrapping::Plain
+    };
+    let attrs = field_serde_attrs(field, wrapping);
     if !attrs.is_empty() {
         writeln!(out, "    #[serde({})]", attrs.join(", "))?;
     }
     let ty = render_ty(&field.ty);
-    let ty = if wrap_option {
-        format!("Option<{ty}>")
-    } else {
-        ty
+    let ty = match wrapping {
+        Wrapping::Optional => format!("Option<{ty}>"),
+        Wrapping::Plain => ty,
     };
     writeln!(out, "    pub {}: {ty},", field.name)?;
     Ok(())
 }
 
-fn field_serde_attrs(field: &Field, wrap_option: bool) -> Vec<String> {
+fn field_serde_attrs(field: &Field, wrapping: Wrapping) -> Vec<String> {
     let mut parts = Vec::new();
     if let Some(rename) = &field.rename {
         parts.push(format!("rename = {rename:?}"));
     }
-    if wrap_option {
-        // Field is optional (absent allowed), not nullable: absent ⇄ None,
-        // present ⇄ Some. `skip_serializing_if` preserves absence on output.
-        parts.push("default".to_string());
-        parts.push(r#"skip_serializing_if = "Option::is_none""#.to_string());
-    } else if !field.required {
-        // Field is optional and nullable: absence and explicit null both
-        // collapse to `None` at the typed level. Keep `default` so absent
-        // input deserializes; emit `null` on output.
-        parts.push("default".to_string());
+    match wrapping {
+        Wrapping::Optional => {
+            // Field is optional (absent allowed), not nullable: absent <-> None,
+            // present <-> Some. `skip_serializing_if` preserves absence on output.
+            parts.push("default".to_string());
+            parts.push(r#"skip_serializing_if = "Option::is_none""#.to_string());
+        }
+        Wrapping::Plain if !field.required => {
+            // Field is optional and nullable: absence and explicit null both
+            // collapse to `None` at the typed level. Keep `default` so absent
+            // input deserializes; emit `null` on output.
+            parts.push("default".to_string());
+        }
+        Wrapping::Plain => {}
     }
     parts
 }

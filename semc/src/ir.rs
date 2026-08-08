@@ -410,6 +410,10 @@ impl Expr {
         Expr::new(Ty::int(), ExprKind::Int(value.into()))
     }
 
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "the parameter is the boolean literal this constructs"
+    )]
     pub fn bool(value: bool) -> Self {
         Expr::new(Ty::Bool, ExprKind::Bool(value))
     }

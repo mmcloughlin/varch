@@ -2,6 +2,7 @@ use std::fmt::{self, Write};
 
 use crate::{bi, types, uni};
 
+#[derive(Debug)]
 pub struct Printer<W: Write> {
     writer: W,
     indent: usize,

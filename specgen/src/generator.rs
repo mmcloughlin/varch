@@ -13,6 +13,7 @@ use crate::operand::{
 };
 
 /// Builds an [`isaspec::Module`] by composing entries from MRA data.
+#[derive(Debug)]
 pub struct Generator<'a> {
     spec: &'a Spec,
     types: Vec<Type>,

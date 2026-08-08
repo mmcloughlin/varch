@@ -12,6 +12,7 @@ use crate::{
     vecmap::{Keyed, VecMap},
 };
 
+#[derive(Debug)]
 pub struct Parser {
     profile: Profile,
     stack: Vec<Element>,
@@ -204,6 +205,7 @@ enum Structural<'a> {
     Ignore,
 }
 
+#[derive(Debug)]
 struct Element {
     tag: String,
     children: VecMap<Child>,
