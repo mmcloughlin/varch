@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use asl::program::Program;
-use semc::boundary::{Policy, PolicyTable};
+use semc::boundary::{Policy, PolicyTable, Primitive};
 
 fn export_path() -> PathBuf {
     let path = std::env::var("BIASM_ASL_EXPORT_PATH")
@@ -38,7 +38,7 @@ fn test_checks_the_architecture() {
 
         assert_eq!(table.policy("X"), Policy::Boundary);
         assert_eq!(table.policy("Undefined"), Policy::Boundary);
-        assert_eq!(table.policy("UInt"), Policy::Primitive);
+        assert_eq!(table.policy("UInt"), Policy::Primitive(Primitive::UInt));
         assert_eq!(table.policy("AddWithCarry"), Policy::Inline);
     });
 }
