@@ -231,8 +231,7 @@ impl BitValue {
         Some(BitValue::literal(value, width).expect("a complement fits the width it is taken at"))
     }
 
-    /// Whether this and another of the same width agree, where the bits both
-    /// know settle it.
+    /// Whether this and another agree, where the bits both know settle it.
     ///
     /// Two differ as soon as one pair of known bits differs, and agree only
     /// when every pair is known and agrees. A part-known value does not agree
@@ -240,6 +239,9 @@ impl BitValue {
     /// write between them, need not hold the same value. Comparing with `==`
     /// asks the other question, whether two representations are the same.
     pub fn agrees(&self, other: &BitValue) -> Option<bool> {
+        if self.width() != other.width() {
+            return None;
+        }
         let mut certain = true;
         for index in 0..self.width() {
             match (self.known_bit(index), other.known_bit(index)) {
@@ -494,7 +496,7 @@ impl Value {
         match (self, other) {
             (Value::Int(left), Value::Int(right)) => Some(left == right),
             (Value::Bool(left), Value::Bool(right)) => Some(left == right),
-            (Value::Label(left), Value::Label(right)) => Some(left.name == right.name),
+            (Value::Label(left), Value::Label(right)) => Some(left == right),
             (Value::Bits(left), Value::Bits(right)) => left.agrees(right),
             _ => None,
         }
