@@ -20,6 +20,10 @@ applyTo: '**/*.rs'
 - **`bool` parameters become descriptive enums.**
   `print_page(Sides::Both, Output::BlackAndWhite)` reads at the
   call site; `print_page(true, false)` does not.
+- **`Option` parameters need a meaning at the call site.**
+  Public ones most. `set_read_timeout(None)` says "no timeout"; where
+  `None` would only mean the caller had nothing, take the value or
+  offer two functions.
 - **Avoid bare tuples in data-carrying types.**
   Prefer `struct Field { name: String, width: u8 }` to `(String, u8)`
   for struct fields and public signatures.

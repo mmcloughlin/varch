@@ -31,6 +31,10 @@ paths:
   `Cargo.toml`, with the reasoning in the commit body; that beats
   `#[allow]` attributes scattered through the code. A lint the tree has
   merely not caught up with goes in the backlog block instead.
+- **The manifest sets a baseline a scope may raise.**
+  A module wanting a stricter lint denies it with `#![deny(...)]` at the
+  top of the file, and a comment saying which convention it guards.
+  Relaxing one still belongs in the manifest.
 - **`cargo-deny` enforces the dependency policy.**
   Dependency licenses are restricted to a small set of permissive
   licenses configured in `deny.toml`. Multiple versions of any
