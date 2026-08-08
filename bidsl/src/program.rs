@@ -1,8 +1,9 @@
 //! The modules a compilation runs over.
 
+use std::fs;
 use std::path::PathBuf;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use indexmap::IndexMap;
 
 use crate::bi;
@@ -22,9 +23,9 @@ pub struct Module {
 /// was added under otherwise.
 #[derive(Debug, Clone)]
 pub enum Origin {
-    /// Parsed from the source file at this path.
+    /// Read from the source file at this path.
     Path(PathBuf),
-    /// Built in memory, by a generator or by reading a serialized tree.
+    /// Held in memory: a generated tree, a deserialized one, or source text.
     Synthetic,
 }
 
@@ -41,15 +42,29 @@ impl Program {
         Self::default()
     }
 
-    /// Parse `path` and add it as the module `name`.
-    pub fn add_source(&mut self, name: &str, path: PathBuf) -> Result<FileId> {
+    /// Read and parse `path`, and add it as the module `name`.
+    pub fn add_file(&mut self, name: &str, path: PathBuf) -> Result<FileId> {
+        let text =
+            fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
         let id = self.next_id(name)?;
-        let ast = Parser::new(id).parse_file(&path)?;
+        let ast = Parser::new(id)
+            .parse(&text)
+            .with_context(|| format!("parsing {}", path.display()))?;
         self.insert(name, Origin::Path(path), ast);
         Ok(id)
     }
 
-    /// Add the module `name` from an AST rather than a source file.
+    /// Parse `text` and add it as the module `name`.
+    pub fn add_text(&mut self, name: &str, text: &str) -> Result<FileId> {
+        let id = self.next_id(name)?;
+        let ast = Parser::new(id)
+            .parse(text)
+            .with_context(|| format!("parsing module {name}"))?;
+        self.insert(name, Origin::Synthetic, ast);
+        Ok(id)
+    }
+
+    /// Add the module `name` from an AST rather than from source.
     pub fn add_ast(&mut self, name: &str, ast: bi::File) -> Result<FileId> {
         let id = self.next_id(name)?;
         self.insert(name, Origin::Synthetic, ast);

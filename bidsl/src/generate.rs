@@ -70,8 +70,8 @@ impl Crate {
 
     /// Parse `path` as the module `name`, rendered at `dest` relative to the
     /// output directory.
-    pub fn add_source(&mut self, name: &str, path: PathBuf, dest: PathBuf) -> Result<()> {
-        let id = self.program.add_source(name, path)?;
+    pub fn add_file(&mut self, name: &str, path: PathBuf, dest: PathBuf) -> Result<()> {
+        let id = self.program.add_file(name, path)?;
         self.place(id, dest)
     }
 

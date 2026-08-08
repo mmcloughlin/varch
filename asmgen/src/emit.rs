@@ -55,7 +55,7 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
             MappingRole::Support => PathBuf::from(format!("{name}.rs")),
             MappingRole::Encoding => Path::new("encodings").join(format!("{name}.rs")),
         };
-        generated.add_source(&name, mapping.path, dest)?;
+        generated.add_file(&name, mapping.path, dest)?;
     }
     generated.write(output_dir, options)?;
 

@@ -1,9 +1,7 @@
 //! Parser for the bidirectional DSL.
 
 use std::fmt;
-use std::path::Path;
 
-use anyhow::{Context, Result};
 use pest::Parser as _;
 use pest::iterators::{Pair, Pairs};
 use pest::pratt_parser::{Assoc, Op, PrattParser};
@@ -67,19 +65,11 @@ impl Parser {
     }
 
     /// Parse a bidirectional DSL source string into a `bi::File`.
-    pub fn parse(&self, input: &str) -> std::result::Result<File, ParseError> {
+    pub fn parse(&self, input: &str) -> Result<File, ParseError> {
         let pairs =
             BidslParser::parse(Rule::program, input).map_err(|e| ParseError::from_pest(&e))?;
         let program_pair = pairs.into_iter().next().unwrap();
         Ok(self.build_file(program_pair))
-    }
-
-    /// Read and parse the file at `path`.
-    pub fn parse_file(&self, path: &Path) -> Result<File> {
-        let text =
-            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-        self.parse(&text)
-            .with_context(|| format!("parsing {}", path.display()))
     }
 
     fn build_file(&self, pair: Pair<'_, Rule>) -> File {

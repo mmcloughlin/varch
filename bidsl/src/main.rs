@@ -30,7 +30,7 @@ fn main() -> Result<()> {
             let ast = serde_json::from_str(&text).context("failed to parse JSON")?;
             program.add_ast(name, ast)?
         }
-        _ => program.add_source(name, args.input.clone())?,
+        _ => program.add_file(name, args.input.clone())?,
     };
     let file = &program.module(id).ast;
 
