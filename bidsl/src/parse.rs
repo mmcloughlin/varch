@@ -8,10 +8,10 @@ use pest::pratt_parser::{Assoc, Op, PrattParser};
 use pest_derive::Parser;
 
 use crate::bi::{
-    self, Ctx, CtxParam, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Dir, Expr, ExprBinary,
-    ExprKind, Field, FieldValue, FieldValueKind, File, FileId, Ident, Import, ImportTarget,
-    LineCol, Loc, MappingParam, MatchArm, MatchCase, Pos, Positioned, Stmt, StmtAssign, StmtCall,
-    StmtKind, StmtMatch, Value, ValueField, ValueKind, ValueStruct, Variant,
+    self, Bound, Bounded, Ctx, CtxParam, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Dir,
+    Expr, ExprBinary, ExprKind, Field, FieldValue, FieldValueKind, File, FileId, Ident, Import,
+    ImportTarget, LineCol, Loc, MappingParam, MatchArm, MatchCase, Pos, Positioned, Stmt,
+    StmtAssign, StmtCall, StmtKind, StmtMatch, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::types::Type;
 
@@ -153,8 +153,27 @@ impl Parser {
                 let n: u8 = inner.into_inner().next().unwrap().as_str().parse().unwrap();
                 Type::Bits(n)
             }
+            Rule::ty_bounded => {
+                let mut parts = inner.into_inner();
+                let backing = match parts.next().unwrap().as_str() {
+                    "u8" => 8,
+                    "u16" => 16,
+                    _ => unreachable!(),
+                };
+                let max = self.parse_bound(parts.next().unwrap());
+                Type::Bounded(Bounded { backing, max })
+            }
             Rule::ty_tuple => Type::Tuple(inner.into_inner().map(|p| self.parse_ty(p)).collect()),
             Rule::ty_named => Type::Named(self.ident(&inner)),
+            _ => unreachable!(),
+        }
+    }
+
+    fn parse_bound(&self, pair: Pair<'_, Rule>) -> Bound {
+        let inner = pair.into_inner().next().unwrap();
+        match inner.as_rule() {
+            Rule::number => Bound::Lit(inner.as_str().parse().unwrap()),
+            Rule::ident => Bound::Var(self.ident(&inner)),
             _ => unreachable!(),
         }
     }

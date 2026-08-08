@@ -17,10 +17,13 @@ decl_struct = { "struct" ~ ident ~ "{" ~ (field ~ ",")* ~ "}" }
 
 field = { ident ~ ":" ~ ty }
 
-ty       =  { ty_bits | ty_tuple | ty_named }
-ty_bits  =  { "bits" ~ "(" ~ number ~ ")" }
-ty_tuple =  { "(" ~ ty ~ ("," ~ ty)+ ~ ")" }
-ty_named = @{ ident }
+ty         =  { ty_bits | ty_bounded | ty_tuple | ty_named }
+ty_bits    =  { "bits" ~ "(" ~ number ~ ")" }
+ty_bounded =  { backing ~ "(" ~ bound ~ ")" }
+backing    = @{ "u8" | "u16" }
+bound      =  { number | ident }
+ty_tuple   =  { "(" ~ ty ~ ("," ~ ty)+ ~ ")" }
+ty_named   = @{ ident }
 
 // Mapping declarations
 

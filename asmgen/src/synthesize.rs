@@ -3,7 +3,7 @@
 
 use anyhow::{Result, bail};
 use bidsl::bi::{Decl, DeclKind, File, Ident, Import, ImportTarget, Pos};
-use bidsl::types::{DeclEnum, DeclStruct, Field, Type};
+use bidsl::types::{Bound, Bounded, DeclEnum, DeclStruct, Field, Type};
 use heck::ToSnakeCase;
 
 /// Synthesise bidsl type declarations: named types, per-entry IR
@@ -68,10 +68,15 @@ fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
         isaspec::FieldType::Primitive(isaspec::Primitive::Bounded(isaspec::Bounded {
             width,
             max,
-        })) => Type::Named(Ident::synthetic(format!(
-            "U{}Max<{max}>",
-            backing_bits(*width)?
-        ))),
+        })) => {
+            let Ok(max) = u16::try_from(*max) else {
+                bail!("field bound {max} exceeds the supported 16 bits");
+            };
+            Type::Bounded(Bounded {
+                backing: backing_bits(*width)?,
+                max: Bound::Lit(max),
+            })
+        }
     })
 }
 

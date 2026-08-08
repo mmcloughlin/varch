@@ -1,0 +1,80 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Bounds",
+      "fields": [
+        {
+          "name": "small",
+          "ty": {
+            "kind": "bounded",
+            "value": {
+              "backing": 8,
+              "max": {
+                "kind": "lit",
+                "value": 4
+              }
+            }
+          }
+        },
+        {
+          "name": "wide",
+          "ty": {
+            "kind": "bounded",
+            "value": {
+              "backing": 16,
+              "max": {
+                "kind": "lit",
+                "value": 1000
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "widen",
+      "left": {
+        "name": "x",
+        "ty": {
+          "kind": "bounded",
+          "value": {
+            "backing": 8,
+            "max": {
+              "kind": "var",
+              "value": "SMALL"
+            }
+          }
+        }
+      },
+      "right": {
+        "name": "y",
+        "ty": {
+          "kind": "bounded",
+          "value": {
+            "backing": 8,
+            "max": {
+              "kind": "var",
+              "value": "BIG"
+            }
+          }
+        }
+      },
+      "context": [],
+      "body": [
+        {
+          "kind": "assign",
+          "left": {
+            "kind": "var",
+            "value": "x"
+          },
+          "right": {
+            "kind": "var",
+            "value": "y"
+          }
+        }
+      ]
+    }
+  ]
+}

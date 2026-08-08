@@ -179,6 +179,7 @@ impl<W: Write> Generator<W> {
     fn gen_type(&mut self, ty: &types::Type) -> fmt::Result {
         match ty {
             types::Type::Bits(n) => write!(self.writer, "{}", self.bits_type(*n)),
+            types::Type::Bounded(b) => write!(self.writer, "{}", self.bounded_type(b)),
             types::Type::Named(name) => write!(self.writer, "{name}"),
             types::Type::Tuple(elems) => {
                 write!(self.writer, "(")?;
@@ -193,8 +194,8 @@ impl<W: Write> Generator<W> {
         }
     }
 
-    /// The type rendering an `N`-bit slot: a refined `bN` under
-    /// `refined_bits`, else the smallest raw unsigned integer that holds it.
+    /// The Rust type for `bits(n)`: a refined `bN` under `refined_bits`, else
+    /// the smallest unsigned integer that holds it.
     fn bits_type(&self, n: u8) -> String {
         if self.options.refined_bits {
             return format!("b{n}");
@@ -206,6 +207,16 @@ impl<W: Write> Generator<W> {
             _ => "u64",
         };
         raw.to_string()
+    }
+
+    /// The Rust type for a bounded integer: a refined `U8Max<M>` under
+    /// `refined_bits`, else the unsigned integer backing it.
+    fn bounded_type(&self, b: &types::Bounded) -> String {
+        if self.options.refined_bits {
+            format!("U{}Max<{}>", b.backing, b.max)
+        } else {
+            format!("u{}", b.backing)
+        }
     }
 
     pub fn generate_file(&mut self, file: &bi::File) -> fmt::Result {

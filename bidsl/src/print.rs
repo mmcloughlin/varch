@@ -32,6 +32,7 @@ impl<W: Write> Printer<W> {
     fn print_type(&mut self, ty: &types::Type) -> fmt::Result {
         match ty {
             types::Type::Bits(n) => write!(self.writer, "bits({n})"),
+            types::Type::Bounded(b) => write!(self.writer, "u{}({})", b.backing, b.max),
             types::Type::Named(name) => write!(self.writer, "{name}"),
             types::Type::Tuple(elems) => {
                 write!(self.writer, "(")?;
