@@ -147,6 +147,19 @@ impl Ty {
         Ty::Int(ConstraintKind::UnConstrained)
     }
 
+    /// Whether this and another type are of one kind, which disregards an
+    /// integer's constraint.
+    ///
+    /// A register index is `integer{0..31}` and an operand size
+    /// `integer{32,64}`, so two integers an operator takes together rarely
+    /// carry the same constraint.
+    pub fn same_kind(&self, other: &Ty) -> bool {
+        match (self, other) {
+            (Ty::Int(_), Ty::Int(_)) => true,
+            _ => self == other,
+        }
+    }
+
     /// Width of a bitvector.
     pub fn width(&self) -> Option<u32> {
         match self {
@@ -436,6 +449,15 @@ impl Expr {
         Expr::new(ty, ExprKind::Call(call))
     }
 
+    /// A unary operation, at the type ASL infers for it.
+    pub fn unop(ty: Ty, op: Unop, operand: Expr) -> Self {
+        let unary = Unary {
+            op,
+            operand: Box::new(operand),
+        };
+        Expr::new(ty, ExprKind::Unop(unary))
+    }
+
     /// A binary operation, at the type ASL infers for it.
     pub fn binop(ty: Ty, op: Binop, left: Expr, right: Expr) -> Self {
         let binary = Binary {
@@ -663,7 +685,7 @@ pub enum Stmt {
 /// What one encoding of an instruction does.
 ///
 /// A function over the fields the encoding leaves to the operand, with
-/// everything the encoding itself settles already folded away.
+/// everything the encoding itself settles already evaluated.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Semantics {

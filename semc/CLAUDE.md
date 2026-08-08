@@ -17,10 +17,12 @@ specifications to support verified machine-code generation.
 - `src/boundary.rs` - where translation stops, as a table.
 - `src/ir.rs` - semantics intermediate representation.
 - `src/value.rs` - value domain used in ASL specialization.
+- `src/eval.rs` - evaluating an operation against the value domain.
 - `src/print.rs` - print semantics as ASL programs.
 - `src/support.rs` - taxonomy of what specialization does not support.
 - `tests/bind.rs` - binding against the real MRA data.
 - `tests/boundary.rs` - the boundary table against the real export.
+- `tests/eval.rs` - the evaluation rules against the reference.
 - `tests/print.rs` - conformance tests of semantics IR serialization and
   printing, compared against the ASL reference (`aslref`).
 
@@ -32,3 +34,7 @@ specifications to support verified machine-code generation.
 - **A function's signature comes from the generator that wrote it.**
   Binding takes the name and parameters of an instruction's function from
   `aslgen`, so the caller and the declaration cannot drift apart.
+- **The value domain manipulates bits; evaluation applies ASL's rules.**
+  `src/value.rs` holds the capability: slicing, shifting, extension,
+  equality on part-known values. `src/eval.rs` holds the policy over it,
+  such as which primitives evaluate and what the architecture asserts.

@@ -9,13 +9,14 @@
 //! out for that reason: it dispatches on its argument to `ExecuteAsNOP`,
 //! `Undefined` or nothing, so a call to it says nothing about whether the path
 //! ends. Its callers pass the reason as a literal, so inlining lets the case
-//! fold and the walk reaches `Undefined`, which the reference declares
+//! evaluate and the walk reaches `Undefined`, which the reference declares
 //! `noreturn`.
 
 use std::collections::HashMap;
 
 use anyhow::{Result, bail};
 use asl::program::Program;
+use strum::VariantArray as _;
 
 /// The hand-written subsystems, as the general instructions reach them.
 const BOUNDARY_NAMES: &[&str] = &[
@@ -101,45 +102,59 @@ const BOUNDARY_NAMES: &[&str] = &[
     "NewAccDesc",
 ];
 
-/// Operations the emitter renders itself rather than translating.
+/// An operation the emitter renders itself rather than translating.
 ///
 /// Two kinds sit here for two reasons. The first are primitives with no ASL
 /// body worth reading, such as `UInt`. The second are the standard library's
 /// operations on bitvectors, whose bodies split a value at a position taken
 /// from an argument; where that argument is known only at runtime, inlining
 /// produces a width that is not a literal.
-const PRIMITIVE_NAMES: &[&str] = &[
-    "UInt",
-    "SInt",
-    "Len",
-    "IsZero",
-    "IsOnes",
-    "IsZeroBit",
-    "Zeros",
-    "Ones",
-    "BitCount",
-    "Abs",
-    "Min",
-    "Max",
-    "HighestSetBit",
-    "LowestSetBit",
-    "HighestSetBitNZ",
-    "LowestSetBitNZ",
-    "ZeroExtend",
-    "SignExtend",
-    "Extend",
-    "Replicate",
-    "Reverse",
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::IntoStaticStr, strum::VariantArray)]
+pub enum Primitive {
+    UInt,
+    SInt,
+    Len,
+    IsZero,
+    IsOnes,
+    IsZeroBit,
+    Zeros,
+    Ones,
+    BitCount,
+    Abs,
+    Min,
+    Max,
+    HighestSetBit,
+    LowestSetBit,
+    #[strum(serialize = "HighestSetBitNZ")]
+    HighestSetBitNz,
+    #[strum(serialize = "LowestSetBitNZ")]
+    LowestSetBitNz,
+    ZeroExtend,
+    SignExtend,
+    Extend,
+    Replicate,
+    Reverse,
     // Two helpers whose widths depend on an argument known only at runtime, so
     // inlining either produces a width that is not a literal. Their own
     // definitions dispatch over the values it can take.
-    "DecodeBitMasks",
-    "ExtendReg",
-    "LSL",
-    "LSR",
-    "ASR",
-    "ROR",
-];
+    DecodeBitMasks,
+    ExtendReg,
+    #[strum(serialize = "LSL")]
+    Lsl,
+    #[strum(serialize = "LSR")]
+    Lsr,
+    #[strum(serialize = "ASR")]
+    Asr,
+    #[strum(serialize = "ROR")]
+    Ror,
+}
+
+impl Primitive {
+    /// The name as the source writes it.
+    pub fn name(self) -> &'static str {
+        self.into()
+    }
+}
 
 /// What specialization does with a call.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -148,8 +163,8 @@ pub enum Policy {
     /// pipeline says what it means.
     Boundary,
     /// An operation the emitter renders itself rather than from its ASL body.
-    /// The call stays unless its arguments are known, in which case it folds.
-    Primitive,
+    /// The call stays unless its arguments are known, in which case it evaluates.
+    Primitive(Primitive),
     /// Ordinary pseudocode, translated by inlining it.
     Inline,
 }
@@ -163,19 +178,20 @@ pub struct PolicyTable {
 impl PolicyTable {
     /// The table this crate carries, checked against a program.
     pub fn checked(program: &Program) -> Result<PolicyTable> {
-        PolicyTable::from_names(BOUNDARY_NAMES, PRIMITIVE_NAMES, program)
+        PolicyTable::from_names(BOUNDARY_NAMES, Primitive::VARIANTS, program)
     }
 
     /// The table a pair of name lists describes, checked against a program.
     fn from_names(
         boundary: &[&'static str],
-        primitive: &[&'static str],
+        primitive: &[Primitive],
         program: &Program,
     ) -> Result<PolicyTable> {
-        let listed = boundary
-            .iter()
-            .map(|name| (*name, Policy::Boundary))
-            .chain(primitive.iter().map(|name| (*name, Policy::Primitive)));
+        let listed = boundary.iter().map(|name| (*name, Policy::Boundary)).chain(
+            primitive
+                .iter()
+                .map(|op| (op.name(), Policy::Primitive(*op))),
+        );
         let mut policies = HashMap::new();
         for (name, policy) in listed {
             check_source_name(program, name)?;
@@ -214,7 +230,7 @@ mod tests {
     use asl::program::Program;
     use serde_json::{Value, json};
 
-    use super::PolicyTable;
+    use super::{PolicyTable, Primitive};
 
     /// A subprogram of the given name, with an empty body.
     fn func(name: &str) -> Value {
@@ -231,20 +247,20 @@ mod tests {
         }})
     }
 
-    /// An export declaring `Mem` under two overloads.
+    /// An export declaring `Mem` under two overloads, and `Len` once.
     fn program() -> Program {
         let environment = json!({
             "constants": {},
-            "overloads": {"Mem": ["Mem", "Mem-1"]}
+            "overloads": {"Mem": ["Mem", "Mem-1"], "Len": ["Len"]}
         });
-        let export = [environment, func("Mem"), func("Mem-1")]
+        let export = [environment, func("Mem"), func("Mem-1"), func("Len")]
             .map(|line| line.to_string())
             .join("\n");
         Program::read(export.as_bytes()).expect("reading the export")
     }
 
     /// Building the table fails, reporting the expected cause.
-    fn assert_rejects(boundary: &[&'static str], primitive: &[&'static str], expected: &str) {
+    fn assert_rejects(boundary: &[&'static str], primitive: &[Primitive], expected: &str) {
         let err = PolicyTable::from_names(boundary, primitive, &program())
             .expect_err("the table is rejected");
         let reported = format!("{err:#}");
@@ -263,6 +279,6 @@ mod tests {
 
     #[test]
     fn test_rejects_repeated() {
-        assert_rejects(&["Mem"], &["Mem"], "more than once");
+        assert_rejects(&["Len"], &[Primitive::Len], "more than once");
     }
 }
