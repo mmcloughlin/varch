@@ -12,3 +12,11 @@ too-many-lines-threshold = 200
 # Names that read as prose rather than as code, so `doc_markdown` should
 # not ask for backticks. The `..` keeps clippy's own defaults.
 doc-valid-idents = ["AArch64", "ASLv1", "CommonMark", "UpperCamelCase", ".."]
+
+# Disallow boolean parameters by default.
+#
+# Boolean parameters are typically confusing at the callsite. Where the
+# parameter determines behavior, prefer an enum type instead. When a function
+# legitimately takes a boolean value, use `#[expect]` to record the explicit
+# reason.
+max-fn-params-bools = 0
