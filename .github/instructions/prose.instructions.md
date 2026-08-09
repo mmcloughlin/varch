@@ -17,8 +17,9 @@ applyTo: '**/*'
   and typographic punctuation are not: write `-`, `'`, `"`, `...` and
   `->` rather than em dashes, smart quotes, the ellipsis character or
   arrows. No exclamation marks.
-- **Character rules cover what we write, not what we carry.**
-  Prose, comments, assert messages and log messages. A test fixture
+- **Character rules cover prose, not code or data.**
+  They govern what we write as prose: comments, assert messages, log
+  messages, documents. Code keeps its own syntax, and a fixture
   quoting an external source keeps the characters that source uses.
 
 ## Comments
