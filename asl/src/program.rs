@@ -2,7 +2,8 @@
 //!
 //! [`Reader`] streams declarations in the order the export writes them.
 //! Analysing a program means asking for one by name instead: the subprogram a
-//! call reaches, the value a constant folded to, what a named type stands for.
+//! call reaches, the value a constant folded to, what a named type stands for,
+//! whether a name is the machine's state.
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -12,7 +13,7 @@ use std::path::Path;
 use anyhow::{Context as _, Result, bail};
 use indexmap::IndexMap;
 
-use crate::ast::{Decl, Func, Identifier, Literal, Ty};
+use crate::ast::{Decl, Func, GlobalDeclKeyword, Identifier, Literal, Ty};
 use crate::reader::{Environment, Reader};
 
 /// Read buffer for the export, which is read once from end to end.
@@ -50,15 +51,16 @@ pub struct Overload {
 
 /// The declarations of an exported program, indexed by name.
 ///
-/// Global storage is left out. A type-checked tree already carries what its
-/// declaration would say: a read of state carries its own type, and a folded
-/// constant's value is in the environment. [`Reader`] streams every
-/// declaration.
+/// A global is indexed by its keyword alone, since the rest of its declaration
+/// is carried elsewhere: a read of state has its own inferred type, and a
+/// constant's value is in the environment. What a lookup answers for one is
+/// whether the program declares it at all.
 #[derive(Debug)]
 pub struct Program {
     environment: Environment,
     funcs: HashMap<Identifier, Func>,
     types: HashMap<Identifier, Ty>,
+    globals: HashMap<Identifier, GlobalDeclKeyword>,
     resolutions: HashMap<Identifier, Resolution>,
 }
 
@@ -79,6 +81,7 @@ impl Program {
             environment,
             funcs: HashMap::new(),
             types: HashMap::new(),
+            globals: HashMap::new(),
         };
         for declaration in reader {
             match declaration? {
@@ -96,9 +99,18 @@ impl Program {
                         bail!("the export declares the type {name} twice");
                     }
                 }
-                // Storage is the machine's state rather than a declaration
-                // to look up, and type checking discards pragmas.
-                Decl::GlobalStorage(_) | Decl::Pragma(_, _) => {}
+                Decl::GlobalStorage(global) => {
+                    let name = global.name.clone();
+                    if program
+                        .globals
+                        .insert(name.clone(), global.keyword)
+                        .is_some()
+                    {
+                        bail!("the export declares the global {name} twice");
+                    }
+                }
+                // Type checking discards pragmas.
+                Decl::Pragma(_, _) => {}
             }
         }
         program.check_resolutions()?;
@@ -144,6 +156,11 @@ impl Program {
         self.types.get(name)
     }
 
+    /// The keyword a global was declared with.
+    pub fn global(&self, name: &str) -> Option<GlobalDeclKeyword> {
+        self.globals.get(name).copied()
+    }
+
     /// What the declared name of a subprogram was written as.
     pub fn resolve(&self, name: &str) -> Option<&Resolution> {
         self.resolutions.get(name)
@@ -184,7 +201,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{Overload, Program, Resolution};
-    use crate::ast::Literal;
+    use crate::ast::{GlobalDeclKeyword, Literal};
 
     /// An environment naming a subprogram declared once and a pair of overloads.
     fn environment() -> Value {
@@ -255,10 +272,12 @@ mod tests {
         assert!(program.named_type("ShiftType").is_some());
     }
 
-    /// Global storage is read past rather than rejected, and indexed nowhere.
+    /// A global is indexed under its own name and nothing else.
     #[test]
-    fn test_skips_global_storage() {
+    fn test_indexes_globals() {
         let program = program();
+        assert_eq!(program.global("PSTATE"), Some(GlobalDeclKeyword::Var));
+        assert!(program.global("AddWithCarry").is_none());
         assert!(program.func("PSTATE").is_none());
         assert!(program.named_type("PSTATE").is_none());
     }

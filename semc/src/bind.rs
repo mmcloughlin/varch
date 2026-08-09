@@ -160,7 +160,7 @@ fn value(field: &str, bits: &[Option<bool>]) -> Result<BitValue> {
     let mut parts = Vec::new();
     let mut low = bits.len();
     for run in bits.chunk_by(|left, right| left.is_some() == right.is_some()) {
-        let width = u32::try_from(run.len()).context("field wider than a word")?;
+        let width = u32::try_from(run.len()).context("a run of bits too long for a width")?;
         low -= run.len();
         parts.push(match fixed_value(run) {
             // Fixed value: return literal bits.
