@@ -4,6 +4,11 @@ applyTo: asm/**/*.rs,bidir/**/*.rs
 
 # Verus
 
+- **A proof's summary states the property it establishes.**
+  In plain words, as the thing a reader gains: "encoding a value then
+  decoding the result returns the original, wherever encoding
+  succeeds". The `requires` and `ensures` are there to be read, so
+  restating them adds nothing.
 - **Use `x@`, not `x.view()`.**
   The `@` operator is the view in specs.
 - **`closed` spec by default; `open` only when callers must unfold it.**
