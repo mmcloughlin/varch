@@ -425,6 +425,16 @@ pub enum LocalDeclItem {
     Tuple(Vec<Identifier>),
 }
 
+impl LocalDeclItem {
+    /// The names it binds, in the order they are written.
+    pub fn names(&self) -> impl Iterator<Item = &Identifier> {
+        match self {
+            LocalDeclItem::Var(name) => std::slice::from_ref(name).iter(),
+            LocalDeclItem::Tuple(names) => names.iter(),
+        }
+    }
+}
+
 /// The direction of a `for` loop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
