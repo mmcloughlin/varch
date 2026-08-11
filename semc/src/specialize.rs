@@ -368,7 +368,9 @@ impl<'p> Specialization<'p> {
     /// A tuple built element by element is taken apart the same way, so nothing
     /// has to name the tuple itself.
     fn bind_elements(&mut self, names: Vec<Option<Name>>, parts: Vec<Value>) -> Result<()> {
-        check_arity(names.len(), parts.len())?;
+        if names.len() != parts.len() {
+            fail!("{} names bound from {} elements", names.len(), parts.len());
+        }
         for (name, part) in names.into_iter().zip(parts) {
             if let Some(name) = name {
                 self.bind(&name, part)?;
@@ -383,7 +385,9 @@ impl<'p> Specialization<'p> {
         let Ty::Tuple(parts) = value.ty() else {
             fail!("a destructuring of {}", value.ty());
         };
-        check_arity(names.len(), parts.len())?;
+        if names.len() != parts.len() {
+            fail!("{} names bound from {} elements", names.len(), parts.len());
+        }
         let mut binders = Vec::new();
         let mut bindings = Vec::new();
         for (name, ty) in names.into_iter().zip(parts) {
@@ -807,16 +811,8 @@ impl<'p> Specialization<'p> {
             ast::Literal::Int(number) => Value::Int(number.clone()),
             ast::Literal::Bool(flag) => Value::Bool(*flag),
             ast::Literal::BitVector(bits) => {
-                let text = bits.bits();
-                let width = u32::try_from(text.len()).expect("a literal fits a word count");
-                // A zero-width literal is legal ASL and parses as nothing.
-                let value = if text.is_empty() {
-                    BigUint::ZERO
-                } else {
-                    BigUint::parse_bytes(text.as_bytes(), 2)
-                        .ok_or_else(|| anyhow!("the literal '{text}' is not binary"))?
-                };
-                Value::Bits(BitValue::literal(value, width)?)
+                let width = u32::try_from(bits.width()).expect("a literal fits a word count");
+                Value::Bits(BitValue::literal(bits.value(), width)?)
             }
             ast::Literal::String(text) => {
                 Value::Symbolic(Expr::new(Ty::Str, ExprKind::Str(text.clone())))
@@ -928,13 +924,13 @@ impl<'p> Specialization<'p> {
     /// condition the source guards it with. Yields nothing for an operator that
     /// evaluates both operands.
     fn lazy(&mut self, op: Binop, left: &ast::Expr, right: &ast::Expr) -> Result<Option<Value>> {
-        let Some(shortcut) = shortcut(op) else {
+        let Some(short_circuit) = ShortCircuit::of(op) else {
             return Ok(None);
         };
         let guard = self.expr(left)?;
         match guard.as_bool() {
-            Some(known) if known == shortcut.settles => {
-                return Ok(Some(Value::Bool(shortcut.result)));
+            Some(known) if known == short_circuit.settles => {
+                return Ok(Some(Value::Bool(short_circuit.result)));
             }
             // The left operand determined nothing, so the result is the right
             // one, evaluated where it stands.
@@ -1130,19 +1126,17 @@ impl<'p> Specialization<'p> {
                 subject.ty()
             );
         };
-        let pattern = mask.pattern();
-        let width = u32::try_from(pattern.len()).expect("a mask fits a word count");
+        let width = u32::try_from(mask.width()).expect("a mask fits a word count");
         if width != bits.width() {
             return Ok(Value::Bool(false));
         }
-        let care = to_number(pattern, |bit| bit != 'x');
-        let wanted = to_number(pattern, |bit| bit == '1');
+        let care = mask.care();
         if care == BigUint::ZERO {
             return Ok(Value::Bool(true));
         }
         let care = Value::bits(care, width)?;
         let masked = eval::binop(Ty::Bits(width), Binop::And, subject.clone(), care)?;
-        self.compare(Binop::Eq, masked, Value::bits(wanted, width)?)
+        self.compare(Binop::Eq, masked, Value::bits(mask.value(), width)?)
     }
 
     fn compare(&mut self, op: Binop, left: Value, right: Value) -> Result<Value> {
@@ -1154,7 +1148,7 @@ impl<'p> Specialization<'p> {
     /// The type the reference inferred for a node.
     fn ty_of(&mut self, node: &ast::Expr) -> Result<Ty> {
         let Some(ty) = node.ty.as_ref() else {
-            fail!("a {} carries no inferred type", kind(node));
+            fail!("a {} carries no inferred type", expr_noun(node));
         };
         let ty = ty.clone();
         self.ty(&ty)
@@ -1247,84 +1241,79 @@ impl<'p> Specialization<'p> {
     }
 }
 
-/// The left operand's value that short-circuits an operator, and the answer it
-/// gives.
+/// Short-circuit behavior of a boolean operator.
 ///
-/// The two differ for implication: `FALSE ==> b` is TRUE, where `FALSE && b` is
-/// FALSE and `TRUE || b` is TRUE.
-struct Shortcut {
+/// Specified by the left operand value that determines the operator's result,
+/// and what that result is.  For example, for boolean AND, we see `FALSE && b`
+/// is `FALSE`. For implication, `FALSE ==> b` is `TRUE`.
+struct ShortCircuit {
     settles: bool,
     result: bool,
 }
 
-/// How an operator short-circuits, for the three that do.
-///
-/// ASL evaluates the right operand of `&&`, `||` and `==>` only where the left
-/// does not determine the answer. `<=>` evaluates both, as every other operator
-/// does.
-fn shortcut(op: Binop) -> Option<Shortcut> {
-    let (settles, result) = match op {
-        Binop::Band => (false, false),
-        Binop::Bor => (true, true),
-        Binop::Impl => (false, true),
-        Binop::Add
-        | Binop::Sub
-        | Binop::Mul
-        | Binop::Div
-        | Binop::Divrm
-        | Binop::Mod
-        | Binop::Shl
-        | Binop::Shr
-        | Binop::Pow
-        | Binop::And
-        | Binop::Or
-        | Binop::Xor
-        | Binop::Eq
-        | Binop::Ne
-        | Binop::Lt
-        | Binop::Le
-        | Binop::Gt
-        | Binop::Ge
-        | Binop::Beq => return None,
-    };
-    Some(Shortcut { settles, result })
-}
-
-/// One run out of a value, however the value is held.
-fn extract(value: &Value, range: BitRange) -> Result<BitValue> {
-    if let Some(bits) = value.as_bits() {
-        return Ok(bits.slice(range)?);
-    }
-    // Slicing an integer is how the reference writes a truncation.
-    if let Some(number) = value.as_int() {
-        let mask = (BigInt::ONE << range.width) - 1;
-        let taken = (number >> range.offset) & mask;
-        let Ok(taken) = BigUint::try_from(taken) else {
-            fail!("a slice of the negative value {number}");
+impl ShortCircuit {
+    /// How an operator short-circuits, for those that do.
+    ///
+    /// ASL evaluates the right operand of `&&`, `||` and `==>` only where the
+    /// left does not determine the answer. `<=>` evaluates both, as every other
+    /// operator does.
+    fn of(op: Binop) -> Option<ShortCircuit> {
+        let (settles, result) = match op {
+            Binop::Band => (false, false),
+            Binop::Bor => (true, true),
+            Binop::Impl => (false, true),
+            Binop::Add
+            | Binop::Sub
+            | Binop::Mul
+            | Binop::Div
+            | Binop::Divrm
+            | Binop::Mod
+            | Binop::Shl
+            | Binop::Shr
+            | Binop::Pow
+            | Binop::And
+            | Binop::Or
+            | Binop::Xor
+            | Binop::Eq
+            | Binop::Ne
+            | Binop::Lt
+            | Binop::Le
+            | Binop::Gt
+            | Binop::Ge
+            | Binop::Beq => return None,
         };
-        return Ok(BitValue::literal(taken, range.width)?);
+        Some(ShortCircuit { settles, result })
     }
-    let Value::Symbolic(expr) = value else {
-        unsupported!(Construct::DynamicSlice, "a slice of {}", value.ty());
-    };
-    if !matches!(expr.ty, Ty::Int(_)) {
-        unsupported!(Construct::DynamicSlice, "a slice of {}", expr.ty);
-    }
-    Ok(BitValue::from_expr(Expr::new(
-        Ty::Bits(range.width),
-        ExprKind::Slice(Slice {
-            value: Box::new(expr.clone()),
-            range,
-        }),
-    ))?)
 }
 
-/// Check that a destructuring binds one name per element.
-fn check_arity(names: usize, elements: usize) -> Result<()> {
-    if names != elements {
-        fail!("{names} names bound from {elements} elements");
+/// Extract a range of bits from a value.
+fn extract(value: &Value, range: BitRange) -> Result<BitValue> {
+    match value {
+        Value::Bits(bits) => Ok(bits.slice(range)?),
+        // Slicing an integer is how the reference writes a truncation.
+        Value::Int(number) => {
+            let mask = (BigInt::ONE << range.width) - 1;
+            let taken = (number >> range.offset) & mask;
+            let Ok(taken) = BigUint::try_from(taken) else {
+                fail!("a slice of the negative value {number}");
+            };
+            Ok(BitValue::literal(taken, range.width)?)
+        }
+        // A symbolic bitvector would have been `Value::Bits`, so a symbolic
+        // value that slices holds an integer.
+        Value::Symbolic(expr) if matches!(expr.ty, Ty::Int(_)) => {
+            Ok(BitValue::from_expr(Expr::new(
+                Ty::Bits(range.width),
+                ExprKind::Slice(Slice {
+                    value: Box::new(expr.clone()),
+                    range,
+                }),
+            ))?)
+        }
+        Value::Symbolic(_) | Value::Bool(_) | Value::Label(_) | Value::Tuple(_) => {
+            unsupported!(Construct::DynamicSlice, "a slice of {}", value.ty())
+        }
     }
-    Ok(())
 }
 
 /// Values as the expressions they denote.
@@ -1335,8 +1324,8 @@ fn exprs(values: Vec<Value>) -> Result<Vec<Expr>> {
         .collect::<anyhow::Result<Vec<_>>>()?)
 }
 
-/// The kind of an expression, for a message that has to name one.
-fn kind(expr: &ast::Expr) -> &'static str {
+/// The noun for an expression's form, intended for diagnostics.
+fn expr_noun(expr: &ast::Expr) -> &'static str {
     match &expr.desc {
         ast::ExprDesc::Literal(_) => "literal",
         ast::ExprDesc::Var(_) => "variable",
@@ -1364,16 +1353,4 @@ fn describe(value: &Value) -> String {
         Ok(expr) => expr.to_string(),
         Err(_) => format!("a value of type {}", value.ty()),
     }
-}
-
-/// The bits of a mask a predicate selects, as a number.
-fn to_number(pattern: &str, wanted: impl Fn(char) -> bool) -> BigUint {
-    let mut value = BigUint::ZERO;
-    for bit in pattern.chars() {
-        value <<= 1;
-        if wanted(bit) {
-            value |= BigUint::ONE;
-        }
-    }
-    value
 }

@@ -7,7 +7,7 @@ use std::fmt::{self, Write as _};
 use std::str::FromStr;
 
 use anyhow::{Context as _, Result, bail};
-use num_bigint::BigInt;
+use num_bigint::{BigInt, BigUint};
 use num_rational::BigRational;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -75,6 +75,16 @@ impl BitVector {
     pub fn bits(&self) -> &str {
         &self.bits
     }
+
+    /// Number of bits.
+    pub fn width(&self) -> usize {
+        self.bits.len()
+    }
+
+    /// The value the bits spell.
+    pub fn value(&self) -> BigUint {
+        to_number(&self.bits, |c| c == '1')
+    }
 }
 
 /// A mask, as written in a pattern.
@@ -93,6 +103,34 @@ impl Mask {
     pub fn pattern(&self) -> &str {
         &self.pattern
     }
+
+    /// Number of bits.
+    pub fn width(&self) -> usize {
+        self.pattern.len()
+    }
+
+    /// The bits the mask pins, as a number: `1` where the pattern writes `0` or
+    /// `1`, and `0` where it writes `x`.
+    pub fn care(&self) -> BigUint {
+        to_number(&self.pattern, |c| c != 'x')
+    }
+
+    /// The values it pins those bits to.
+    pub fn value(&self) -> BigUint {
+        to_number(&self.pattern, |c| c == '1')
+    }
+}
+
+/// The characters a predicate selects, as a number, most significant first.
+fn to_number(chars: &str, selected: impl Fn(char) -> bool) -> BigUint {
+    let mut value = BigUint::ZERO;
+    for c in chars.chars() {
+        value <<= 1;
+        if selected(c) {
+            value |= BigUint::ONE;
+        }
+    }
+    value
 }
 
 /// Write a literal inside the quotes ASL writes it with.
