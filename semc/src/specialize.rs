@@ -26,6 +26,7 @@ use crate::ir::{
     Unop, Write,
 };
 use crate::support::{Construct, Unsupported};
+use crate::typing;
 use crate::value::{BitValue, Label, Value};
 
 use builder::Builder;
@@ -909,7 +910,13 @@ impl<'p> Specialization<'p> {
         }
         let left = self.expr(left)?;
         let right = self.expr(right)?;
-        let ty = self.result_ty(node)?;
+        let ty = match node.ty {
+            Some(_) => self.ty_of(node)?,
+            // ASL leaves some expressions untyped, such as widths and
+            // constraint bounds within a type.  In this case, we fallback to
+            // inferring the type from the operation.
+            None => typing::binop(op, &left.ty(), &right.ty())?,
+        };
         Ok(eval::binop(ty, op, left, right)?)
     }
 
@@ -953,7 +960,10 @@ impl<'p> Specialization<'p> {
     fn unary(&mut self, op: ast::Unop, inner: &ast::Expr, node: &ast::Expr) -> Result<Value> {
         let op = Unop::from_asl(op);
         let value = self.expr(inner)?;
-        let ty = self.result_ty(node)?;
+        let ty = match node.ty {
+            Some(_) => self.ty_of(node)?,
+            None => typing::unop(op, &value.ty())?,
+        };
         Ok(eval::unop(ty, op, value)?)
     }
 
@@ -1141,19 +1151,6 @@ impl<'p> Specialization<'p> {
 
     // Types.
 
-    /// The type an operator's result has.
-    ///
-    /// The reference types expressions in value position and leaves untyped
-    /// the ones it only evaluates, which are the widths and constraint bounds
-    /// written inside a type. Those are integers, and one that does not
-    /// evaluate is reported by whatever asked for it.
-    fn result_ty(&mut self, node: &ast::Expr) -> Result<Ty> {
-        match node.ty {
-            Some(_) => self.ty_of(node),
-            None => Ok(Ty::int()),
-        }
-    }
-
     /// The type the reference inferred for a node.
     fn ty_of(&mut self, node: &ast::Expr) -> Result<Ty> {
         let Some(ty) = node.ty.as_ref() else {
@@ -1183,8 +1180,8 @@ impl<'p> Specialization<'p> {
                     .map(|part| self.ty(part))
                     .collect::<Result<Vec<_>>>()?,
             ),
-            // A named type that stands for a bitvector is one, and the
-            // architecture declares every system register that way.
+            // Resolve named types into underlying bit-vector types, when
+            // possible.
             ast::Ty::Named(name) => match self.specializer.program.named_type(name) {
                 Some(ast::Ty::Bits(width, _)) => {
                     let width = width.clone();
@@ -1205,9 +1202,23 @@ impl<'p> Specialization<'p> {
     }
 
     /// An integer's constraint, as the union the reference wrote.
+    ///
+    /// A bound we cannot evaluate widens the whole type to a plain `integer`.
+    /// The value is unchanged and a wider binding still holds it, so we lose
+    /// information but not coverage.
     fn constraint(&mut self, constraint: &ast::ConstraintKind) -> Result<ConstraintKind> {
-        let ast::ConstraintKind::WellConstrained(constraints) = constraint else {
-            return Ok(ConstraintKind::UnConstrained);
+        let constraints = match constraint {
+            ast::ConstraintKind::WellConstrained(constraints) => constraints,
+            // A plain `integer` needs nothing. `integer{N}` widens: N may be a
+            // free variable of the semantics, and constraints here hold
+            // numbers, so we cannot write it exactly.
+            ast::ConstraintKind::UnConstrained | ast::ConstraintKind::Parameterized(_) => {
+                return Ok(ConstraintKind::UnConstrained);
+            }
+            // We expect that an `integer{-}` should have been filled by type checking.
+            ast::ConstraintKind::PendingConstrained => {
+                fail!("an integer constraint left to be inferred")
+            }
         };
         let mut kept = Vec::new();
         for constraint in constraints {

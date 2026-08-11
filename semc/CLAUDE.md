@@ -17,6 +17,7 @@ specifications to support verified machine-code generation.
 - `src/boundary.rs` - where translation stops, as a table.
 - `src/ir.rs` - semantics intermediate representation.
 - `src/value.rs` - value domain used in ASL specialization.
+- `src/typing.rs` - the type domain of the semantics.
 - `src/eval.rs` - evaluating an operation against the value domain.
 - `src/specialize.rs` - specializing an encoding's pseudocode.
 - `src/specialize/` - the pieces specialization is written against.
@@ -42,3 +43,6 @@ specifications to support verified machine-code generation.
   `src/value.rs` holds the capability: slicing, shifting, extension,
   equality on part-known values. `src/eval.rs` holds the policy over it,
   such as which primitives evaluate and what the architecture asserts.
+- **Typing comes from the reference implementation whenever possible.**
+  It type checked the pseudocode already. The `typing` module only fills
+  the gaps left in the exported ASL.

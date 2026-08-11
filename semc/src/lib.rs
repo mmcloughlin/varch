@@ -7,4 +7,5 @@ pub mod ir;
 mod print;
 pub mod specialize;
 pub mod support;
+pub mod typing;
 pub mod value;
