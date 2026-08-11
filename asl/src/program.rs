@@ -114,7 +114,39 @@ impl Program {
             }
         }
         program.check_resolutions()?;
+        program.resolve_type_names()?;
         Ok(program)
+    }
+
+    /// Replace a type declared as another name with its underlying type.
+    ///
+    /// Note that we do see chains of aliases in the architecture, for example
+    /// in system register types. Therefore, we follow chains of names to the
+    /// underlying type, and reject cycles.
+    fn resolve_type_names(&mut self) -> Result<()> {
+        let aliases = self
+            .types
+            .iter()
+            .filter(|(_, ty)| ty.as_named().is_some())
+            .map(|(name, ty)| Ok((name.clone(), self.underlying(name, ty)?.clone())))
+            .collect::<Result<Vec<_>>>()?;
+        self.types.extend(aliases);
+        Ok(())
+    }
+
+    /// The type underlying a named type, following chains of aliases.
+    fn underlying<'a>(&'a self, name: &str, ty: &'a Ty) -> Result<&'a Ty> {
+        let mut ty = ty;
+        // No chain can be longer than the table, so one that is has a cycle.
+        for _ in 0..self.types.len() {
+            let Some(next) = ty.as_named() else {
+                return Ok(ty);
+            };
+            ty = self.types.get(next).with_context(|| {
+                format!("the type {name} stands for {next}, which is not declared")
+            })?;
+        }
+        bail!("the type {name} stands for a cycle of names")
     }
 
     /// Check that the overload table lists exactly the declared subprograms.
@@ -151,7 +183,9 @@ impl Program {
         self.environment.constants.get(name)
     }
 
-    /// What a named type stands for.
+    /// The type referred to by a name.
+    ///
+    /// Chains of aliases are followed to the underlying type.
     pub fn named_type(&self, name: &str) -> Option<&Ty> {
         self.types.get(name)
     }
@@ -288,6 +322,28 @@ mod tests {
         let mut declarations = declarations();
         declarations.push(func("AddWithCarry"));
         assert_rejects(environment(), declarations, "twice");
+    }
+
+    /// A type declared as another name stands for what that one does, since
+    /// the architecture declares its system register types that way.
+    #[test]
+    fn test_resolves_type_names() {
+        let mut declarations = declarations();
+        declarations.push(json!({"type_decl": ["ESR_EL1_Type", {"named": "ShiftType"}]}));
+        declarations.push(json!({"type_decl": ["ESRType", {"named": "ESR_EL1_Type"}]}));
+        let program = Program::read(export(environment(), declarations).as_bytes())
+            .expect("reading the export");
+        assert_eq!(
+            program.named_type("ESRType"),
+            program.named_type("ShiftType")
+        );
+    }
+
+    #[test]
+    fn test_rejects_type_name_cycle() {
+        let mut declarations = declarations();
+        declarations.push(json!({"type_decl": ["Ouroboros", {"named": "Ouroboros"}]}));
+        assert_rejects(environment(), declarations, "a cycle of names");
     }
 
     #[test]

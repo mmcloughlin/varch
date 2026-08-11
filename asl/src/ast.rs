@@ -327,6 +327,16 @@ pub enum Ty {
     Named(Identifier),
 }
 
+impl Ty {
+    /// The name a type refers to, where it refers to one.
+    pub fn as_named(&self) -> Option<&Identifier> {
+        match self {
+            Ty::Named(name) => Some(name),
+            _ => None,
+        }
+    }
+}
+
 /// One constraint on an integer, a value or a range.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
