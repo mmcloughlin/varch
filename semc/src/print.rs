@@ -63,7 +63,7 @@ impl<W: fmt::Write> Printer<W> {
             write!(out, "{}: {}", field.name, field.ty)
         })?;
         self.out.write_str(")\nbegin\n")?;
-        self.nested(|printer| printer.stmts(&semantics.body.stmts))?;
+        self.nested(|printer| printer.block(&semantics.body))?;
         self.out.write_str("end;\n")
     }
 
@@ -166,12 +166,18 @@ impl<W: fmt::Write> Printer<W> {
         self.line(format_args!("end;"))
     }
 
-    /// One arm's statements, then the assignments for what it yields.
-    fn arm(&mut self, block: &Block, binds: &[Field]) -> fmt::Result {
+    /// A block's statements, or `pass` where it has none, since ASL has no
+    /// empty block and an encoding that does nothing has an empty body.
+    fn block(&mut self, block: &Block) -> fmt::Result {
         if block.is_noop() {
             return self.line(format_args!("pass;"));
         }
-        self.stmts(&block.stmts)?;
+        self.stmts(&block.stmts)
+    }
+
+    /// One arm's statements, then the assignments for what it yields.
+    fn arm(&mut self, block: &Block, binds: &[Field]) -> fmt::Result {
+        self.block(block)?;
         for (bind, value) in binds.iter().zip(block.values().unwrap_or_default()) {
             self.line(format_args!("{} = {value};", bind.name))?;
         }
