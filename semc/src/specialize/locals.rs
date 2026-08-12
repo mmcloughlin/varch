@@ -116,6 +116,7 @@ impl Locals {
             if scope.declared.contains_key(name) {
                 return Some(position);
             }
+
             // Nothing outside an opaque scope is visible, so the search stops.
             if scope.visibility == Visibility::Opaque {
                 break;

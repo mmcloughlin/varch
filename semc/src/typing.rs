@@ -106,50 +106,51 @@ impl Signature {
     fn additive(int: IntOp, bits: BitsOp) -> Signature {
         Signature::Additive { int, bits }
     }
-}
 
-/// The operand types ASL allows for each operator.
-///
-/// The bitwise operators are the bitvector ones and the boolean connectives
-/// the boolean ones, so `And` and `Band` are separate operators rather than
-/// one over two types.
-fn signature(op: Binop) -> Signature {
-    match op {
-        Binop::Add => Signature::additive(IntOp::Add, BitsOp::Add),
-        Binop::Sub => Signature::additive(IntOp::Sub, BitsOp::Sub),
-        Binop::Mul => Signature::int(IntOp::Mul),
-        Binop::Div => Signature::int(IntOp::Div),
-        Binop::Divrm => Signature::int(IntOp::Divrm),
-        Binop::Mod => Signature::int(IntOp::Mod),
-        Binop::Shl => Signature::int(IntOp::Shl),
-        Binop::Shr => Signature::int(IntOp::Shr),
-        Binop::Pow => Signature::int(IntOp::Pow),
-        Binop::Lt => Signature::int(IntOp::Lt),
-        Binop::Le => Signature::int(IntOp::Le),
-        Binop::Gt => Signature::int(IntOp::Gt),
-        Binop::Ge => Signature::int(IntOp::Ge),
-        Binop::And => Signature::bits(BitsOp::And),
-        Binop::Or => Signature::bits(BitsOp::Or),
-        Binop::Xor => Signature::bits(BitsOp::Xor),
-        Binop::Band => Signature::boolean(BoolOp::Band),
-        Binop::Bor => Signature::boolean(BoolOp::Bor),
-        Binop::Impl => Signature::boolean(BoolOp::Impl),
-        Binop::Beq => Signature::boolean(BoolOp::Beq),
-        Binop::Eq => Signature::equality(Equality::Eq),
-        Binop::Ne => Signature::equality(Equality::Ne),
+    /// The operand types ASL allows for an operator.
+    ///
+    /// ASL spells the bitwise operators and the boolean connectives
+    /// differently, so `And` over bitvectors and `Band` over booleans are
+    /// separate operators rather than one operator over two types.
+    fn of(op: Binop) -> Signature {
+        match op {
+            Binop::Add => Signature::additive(IntOp::Add, BitsOp::Add),
+            Binop::Sub => Signature::additive(IntOp::Sub, BitsOp::Sub),
+            Binop::Mul => Signature::int(IntOp::Mul),
+            Binop::Div => Signature::int(IntOp::Div),
+            Binop::Divrm => Signature::int(IntOp::Divrm),
+            Binop::Mod => Signature::int(IntOp::Mod),
+            Binop::Shl => Signature::int(IntOp::Shl),
+            Binop::Shr => Signature::int(IntOp::Shr),
+            Binop::Pow => Signature::int(IntOp::Pow),
+            Binop::Lt => Signature::int(IntOp::Lt),
+            Binop::Le => Signature::int(IntOp::Le),
+            Binop::Gt => Signature::int(IntOp::Gt),
+            Binop::Ge => Signature::int(IntOp::Ge),
+            Binop::And => Signature::bits(BitsOp::And),
+            Binop::Or => Signature::bits(BitsOp::Or),
+            Binop::Xor => Signature::bits(BitsOp::Xor),
+            Binop::Band => Signature::boolean(BoolOp::Band),
+            Binop::Bor => Signature::boolean(BoolOp::Bor),
+            Binop::Impl => Signature::boolean(BoolOp::Impl),
+            Binop::Beq => Signature::boolean(BoolOp::Beq),
+            Binop::Eq => Signature::equality(Equality::Eq),
+            Binop::Ne => Signature::equality(Equality::Ne),
+        }
     }
 }
 
 /// Returns the operation an operator resolves to for two operand types.
 ///
-/// Operand types ASL does not allow are a defect rather than a value.
+/// The export is type checked, so operand types ASL does not allow are an
+/// error rather than a case this does not cover.
 pub(crate) fn operation(op: Binop, left: &Ty, right: &Ty) -> Result<Operation> {
     resolve(op, left, right)
         .with_context(|| format!("the operator {op:?} applied to {left} and {right}"))
 }
 
 fn resolve(op: Binop, left: &Ty, right: &Ty) -> Option<Operation> {
-    match signature(op) {
+    match Signature::of(op) {
         Signature::Mono(operation) => operation.accepts(left, right).then_some(operation),
         Signature::Additive { int, bits } => match (left, right) {
             (Ty::Int(_), Ty::Int(_)) => Some(Operation::Int(int)),

@@ -1,4 +1,4 @@
-//! Specializing the whole architecture, and type checking what it produces.
+//! Specializing the whole architecture, and checking the semantics it builds.
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -16,7 +16,7 @@ mod common;
 use common::{asl_bundle_paths, asl_export_path, aslref_path, isa_data_path, on_a_deep_stack};
 
 /// Where the expected semantics live, one file per encoding.
-const EXPECTED: &str = "tests/expected";
+const EXPECTED_SEMANTICS_PATH: &str = "tests/expected";
 
 /// What the architecture specializes to, by outcome.
 const EXPECTED_OUTCOME_COUNTS: &[(&str, usize)] = &[
@@ -27,7 +27,7 @@ const EXPECTED_OUTCOME_COUNTS: &[(&str, usize)] = &[
 ];
 
 #[test]
-fn test_specializes_the_architecture() {
+fn test_specializes_architecture() {
     on_a_deep_stack(|| {
         let program = Program::open(&asl_export_path()).unwrap_or_else(|err| panic!("{err:#}"));
         let spec =
@@ -64,7 +64,9 @@ fn test_specializes_the_architecture() {
 /// Golden test of named encodings against their expected semantics.
 fn check_expected(semantics: &HashMap<String, String>) {
     let mut checked = 0;
-    for entry in fs::read_dir(Path::new(EXPECTED)).expect("reading the expected semantics") {
+    for entry in
+        fs::read_dir(Path::new(EXPECTED_SEMANTICS_PATH)).expect("reading the expected semantics")
+    {
         let path = entry.expect("an expected file").path();
         let name = path.file_stem().expect("a file name").to_string_lossy();
         let expected = fs::read_to_string(&path).expect("reading an expected file");
@@ -74,13 +76,16 @@ fn check_expected(semantics: &HashMap<String, String>) {
         assert_eq!(built.trim_end(), expected.trim_end(), "{name}");
         checked += 1;
     }
-    assert!(checked > 0, "no expected semantics found under {EXPECTED}");
+    assert!(
+        checked > 0,
+        "no expected semantics found under {EXPECTED_SEMANTICS_PATH}"
+    );
 }
 
 /// Type check the semantics with the bundle they are written against.
 ///
-/// This validates that names, widths and calls derived by the specializer are
-/// valid and consistent with the architecture.
+/// This is what checks that the names, widths and calls specialization derived
+/// agree with the architecture.
 fn type_check(source: &str) {
     let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("semantics.asl");
     fs::write(&path, source).expect("writing the semantics");

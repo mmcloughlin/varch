@@ -1,9 +1,7 @@
 //! The semantics under construction.
 //!
-//! Specialization decides what to build; this decides where a statement goes
-//! and what a binding is called. Statements are emitted into the block being
-//! built, which nests, and every name bound is remembered so that no two
-//! bindings share one.
+//! The builder manages the statements being emitted, the block structure of the
+//! produced semantics, and the binding of values to unique names.
 
 use std::collections::HashSet;
 

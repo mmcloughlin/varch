@@ -383,8 +383,7 @@ impl<'p> Specialization<'p> {
         Ok(())
     }
 
-    /// Binds several names from a tuple held as one expression, which is what
-    /// a kept call returns.
+    /// Binds several names from a tuple held as one expression.
     fn destructure(&mut self, names: Vec<Option<Name>>, value: Value) -> Result<()> {
         let Ty::Tuple(parts) = value.ty() else {
             fail!("a destructuring of {}", value.ty());
@@ -392,6 +391,7 @@ impl<'p> Specialization<'p> {
         if names.len() != parts.len() {
             fail!("{} names bound from {} elements", names.len(), parts.len());
         }
+
         // Name each element the source binds, and discard the rest.
         let mut binders = Vec::new();
         let mut bindings = Vec::new();
@@ -450,6 +450,7 @@ impl<'p> Specialization<'p> {
                         }
                     })
                     .collect::<Result<Vec<_>>>()?;
+
                 // Confirm that we only destructure into locals.
                 for name in names.iter().flatten() {
                     if !self.storage(name)?.is_local() {
@@ -649,6 +650,7 @@ impl<'p> Specialization<'p> {
 
     fn procedure(&mut self, call: &ast::Call) -> Result<Flow> {
         let invocation = self.invocation(call)?;
+
         // Every primitive is pure, so calling one for its effect computes
         // nothing and means nothing.
         if let Some(op) = self.primitive(&invocation.name)? {
@@ -677,6 +679,7 @@ impl<'p> Specialization<'p> {
                 invocation.name
             );
         }
+
         // The reference desugars a setter to take the assigned value as its
         // first argument, ahead of the accessor's own.
         let value = invocation.args.remove(0);
@@ -1155,6 +1158,7 @@ impl<'p> Specialization<'p> {
                 subject.ty()
             );
         };
+
         // A mask of the wrong width matches nothing, and one that pins no bit
         // matches everything.
         let width = u32::try_from(mask.width()).expect("a mask fits a word count");

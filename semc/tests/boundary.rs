@@ -10,7 +10,7 @@ use common::{asl_export_path, on_a_deep_stack};
 // Building the table is what checks every name in it against the architecture,
 // so the spot classifications below stand on a table the export agrees with.
 #[test]
-fn test_checks_the_architecture() {
+fn test_checks_architecture() {
     on_a_deep_stack(|| {
         let path = asl_export_path();
         let program = Program::open(&path).unwrap_or_else(|err| panic!("{err:#}"));
