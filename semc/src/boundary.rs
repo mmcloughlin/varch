@@ -165,7 +165,8 @@ pub enum Policy {
     /// An operation the emitter renders itself rather than from its ASL body.
     /// The call stays unless its arguments are known, in which case it evaluates.
     Primitive(Primitive),
-    /// Ordinary pseudocode, translated by inlining it.
+    /// Ordinary pseudocode, with nothing outside the pipeline to define it.
+    /// The call is replaced by the callee's body, specialized where it stands.
     Inline,
 }
 

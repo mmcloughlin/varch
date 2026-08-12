@@ -166,7 +166,7 @@ fn resolve(op: Binop, left: &Ty, right: &Ty) -> Option<Operation> {
 ///
 /// An integer result is unconstrained, since the constraint the reference
 /// would have inferred does not follow from the operand types.
-pub fn binop(op: Binop, left: &Ty, right: &Ty) -> Result<Ty> {
+pub(crate) fn binop(op: Binop, left: &Ty, right: &Ty) -> Result<Ty> {
     Ok(match operation(op, left, right)? {
         Operation::Int(op) => match op {
             IntOp::Add
@@ -188,7 +188,7 @@ pub fn binop(op: Binop, left: &Ty, right: &Ty) -> Result<Ty> {
 }
 
 /// The type a unary operation produces.
-pub fn unop(op: Unop, operand: &Ty) -> Result<Ty> {
+pub(crate) fn unop(op: Unop, operand: &Ty) -> Result<Ty> {
     Ok(match (op, operand) {
         (Unop::Bnot, Ty::Bool) => Ty::Bool,
         (Unop::Neg, Ty::Int(_)) => Ty::int(),

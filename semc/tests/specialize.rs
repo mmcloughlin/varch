@@ -40,7 +40,7 @@ fn test_specializes_the_architecture() {
         for binding in &bind::bindings(&spec).expect("binding the architecture") {
             let outcome = specializer
                 .specialize(binding)
-                .unwrap_or_else(|err| panic!("specializing {}: {err:#}", binding.encoding));
+                .unwrap_or_else(|err| panic!("{err:#}"));
             match outcome {
                 Outcome::Semantics(built) => {
                     *counts.entry("semantics").or_default() += 1;

@@ -72,7 +72,9 @@ impl<'a> Specializer<'a> {
         match self.build(binding) {
             Ok(semantics) => Ok(Outcome::Semantics(semantics)),
             Err(Stop::Unsupported(unsupported)) => Ok(Outcome::Unsupported(unsupported)),
-            Err(Stop::Failed(err)) => Err(err),
+            Err(Stop::Failed(err)) => {
+                Err(err.context(format!("specializing {}", binding.encoding)))
+            }
         }
     }
 
@@ -193,9 +195,9 @@ enum Flow {
     Halt,
 }
 
-/// Which scope a name in the pseudocode belongs to.
+/// The storage a name in the pseudocode refers to, and what it holds.
 #[derive(Debug)]
-enum Scope<'a> {
+enum Storage<'a> {
     Local(&'a Value),
     /// A local declared without an initialiser.
     Unassigned,
@@ -205,12 +207,12 @@ enum Scope<'a> {
     Global,
 }
 
-impl Scope<'_> {
+impl Storage<'_> {
     /// Reports whether the name is local to the subprogram.
     fn is_local(&self) -> bool {
         match self {
-            Scope::Local(_) | Scope::Unassigned => true,
-            Scope::Constant(_) | Scope::Global => false,
+            Storage::Local(_) | Storage::Unassigned => true,
+            Storage::Constant(_) | Storage::Global => false,
         }
     }
 }
@@ -292,11 +294,8 @@ impl<'p> Specialization<'p> {
                 unsupported!(Construct::UnhandledStatement, "a return of a value")
             }
             ast::Stmt::Cond(cond, then, otherwise) => {
-                let guard = self.expr(cond)?;
-                match guard.as_bool() {
-                    Some(taken) => self.block(if taken { then } else { otherwise }),
-                    None => unsupported!(Construct::SurvivingBranch, "{}", describe(&guard)),
-                }
+                let holds = self.cond_holds(cond)?;
+                self.block(if holds { then } else { otherwise })
             }
             ast::Stmt::Assert(condition) => self.assertion(condition),
             ast::Stmt::For {
@@ -319,6 +318,15 @@ impl<'p> Specialization<'p> {
                 debug: _,
             } => unsupported!(Construct::UnhandledStatement, "a print"),
             ast::Stmt::Unreachable => fail!("reached unreachable statement"),
+        }
+    }
+
+    /// Reports whether a condition holds, which the encoding has to decide.
+    fn cond_holds(&mut self, cond: &ast::Expr) -> Result<bool> {
+        let value = self.expr(cond)?;
+        match value.as_bool() {
+            Some(holds) => Ok(holds),
+            None => unsupported!(Construct::SurvivingBranch, "{}", describe(&value)),
         }
     }
 
@@ -458,7 +466,7 @@ impl<'p> Specialization<'p> {
                     .collect::<Result<Vec<_>>>()?;
                 // Confirm that we only destructure into locals.
                 for name in names.iter().flatten() {
-                    if !self.scope(name)?.is_local() {
+                    if !self.storage(name)?.is_local() {
                         unsupported!(
                             Construct::UnhandledStatement,
                             "a destructuring assignment to {name}"
@@ -488,10 +496,10 @@ impl<'p> Specialization<'p> {
 
     /// Assign to a name, which binds a local and writes machine state.
     fn assign_var(&mut self, name: &str, value: Value) -> Result<Flow> {
-        let writes_state = match self.scope(name)? {
-            Scope::Local(_) | Scope::Unassigned => false,
-            Scope::Global => true,
-            Scope::Constant(_) => fail!("an assignment to the constant {name}"),
+        let writes_state = match self.storage(name)? {
+            Storage::Local(_) | Storage::Unassigned => false,
+            Storage::Global => true,
+            Storage::Constant(_) => fail!("an assignment to the constant {name}"),
         };
         if !writes_state {
             self.bind(name, value)?;
@@ -795,11 +803,8 @@ impl<'p> Specialization<'p> {
             ast::ExprDesc::Call(call) => self.call_expr(call, expr),
             ast::ExprDesc::Slice(base, slices) => self.slice(base, slices),
             ast::ExprDesc::Cond(cond, then, otherwise) => {
-                let guard = self.expr(cond)?;
-                match guard.as_bool() {
-                    Some(taken) => self.expr(if taken { then } else { otherwise }),
-                    None => unsupported!(Construct::SurvivingBranch, "{}", describe(&guard)),
-                }
+                let holds = self.cond_holds(cond)?;
+                self.expr(if holds { then } else { otherwise })
             }
             ast::ExprDesc::GetField(base, field) => self.get_field(base, field, expr),
             ast::ExprDesc::GetFields(base, fields) => self.get_fields(base, fields, expr),
@@ -877,15 +882,15 @@ impl<'p> Specialization<'p> {
 
     /// A name: a local, a constant with a value, or a read of machine state.
     fn variable(&mut self, name: &str, node: &ast::Expr) -> Result<Value> {
-        let constant = match self.scope(name)? {
-            Scope::Local(value) => return Ok(value.clone()),
+        let constant = match self.storage(name)? {
+            Storage::Local(value) => return Ok(value.clone()),
             // The reference materializes a value of the declared type for a
             // local nothing has assigned. Reading one is that shape.
-            Scope::Unassigned => {
+            Storage::Unassigned => {
                 unsupported!(Construct::BaseValue, "{name} is read unassigned")
             }
-            Scope::Constant(literal) => Some(literal.clone()),
-            Scope::Global => None,
+            Storage::Constant(literal) => Some(literal.clone()),
+            Storage::Global => None,
         };
 
         // A constant is its value; anything else left is machine state, and
@@ -903,19 +908,20 @@ impl<'p> Specialization<'p> {
         ))?)
     }
 
-    /// Which scope a name belongs to, with locals shadowing the program's own.
-    fn scope(&self, name: &str) -> Result<Scope<'_>> {
+    /// The storage a name refers to, with locals shadowing the program's
+    /// globals.
+    fn storage(&self, name: &str) -> Result<Storage<'_>> {
         match self.locals.get(name) {
-            Local::Held(value) => return Ok(Scope::Local(value)),
-            Local::Unassigned => return Ok(Scope::Unassigned),
+            Local::Held(value) => return Ok(Storage::Local(value)),
+            Local::Unassigned => return Ok(Storage::Unassigned),
             Local::Absent => {}
         }
         if let Some(literal) = self.specializer.program.constant(name) {
-            return Ok(Scope::Constant(literal));
+            return Ok(Storage::Constant(literal));
         }
         match self.specializer.program.global_keyword(name) {
             Some(GlobalDeclKeyword::Var | GlobalDeclKeyword::Config | GlobalDeclKeyword::Let) => {
-                Ok(Scope::Global)
+                Ok(Storage::Global)
             }
             // A constant the export gives no value would otherwise be read as
             // machine state, which is a different thing entirely.
@@ -1083,7 +1089,7 @@ impl<'p> Specialization<'p> {
     ) -> Result<Value> {
         // A read of several fields of machine state is one read naming them.
         if let ast::ExprDesc::Var(state) = &base.desc {
-            let reads_state = matches!(self.scope(state)?, Scope::Global);
+            let reads_state = matches!(self.storage(state)?, Storage::Global);
             if reads_state {
                 let ty = self.ty_of(node)?;
                 return Ok(Value::from_expr(Expr::new(
@@ -1202,21 +1208,14 @@ impl<'p> Specialization<'p> {
         let Some(ty) = node.ty.as_ref() else {
             fail!("a {} carries no inferred type", expr_noun(node));
         };
-        let ty = ty.clone();
-        self.ty(&ty)
+        self.ty(ty)
     }
 
     /// Convert one of the reference's types, evaluating the widths it names.
     fn ty(&mut self, ty: &ast::Ty) -> Result<Ty> {
+        let program = self.specializer.program;
         Ok(match ty {
-            ast::Ty::Bits(width, _) => {
-                let value = self.expr(width)?;
-                let Some(number) = value.as_int().and_then(|number| u32::try_from(number).ok())
-                else {
-                    unsupported!(Construct::DynamicWidth, "{}", describe(&value));
-                };
-                Ty::Bits(number)
-            }
+            ast::Ty::Bits(width, _) => Ty::Bits(self.bitvector_width(width)?),
             ast::Ty::Int(constraint) => Ty::Int(self.constraint(constraint)?),
             ast::Ty::Bool => Ty::Bool,
             ast::Ty::String => Ty::Str,
@@ -1226,14 +1225,11 @@ impl<'p> Specialization<'p> {
                     .map(|part| self.ty(part))
                     .collect::<Result<Vec<_>>>()?,
             ),
-            // Resolve named types into underlying bit-vector types, when
-            // possible.
-            ast::Ty::Named(name) => match self.specializer.program.named_type(name) {
-                Some(ast::Ty::Bits(width, _)) => {
-                    let width = width.clone();
-                    self.ty(&ast::Ty::Bits(width, Vec::new()))?
-                }
-                _ => Ty::Named(name.clone()),
+            // A name standing for a bitvector becomes the bitvector, since the
+            // semantics need its width. Any other name is carried as it is.
+            ast::Ty::Named(name) => match program.named_type(name) {
+                Some(ast::Ty::Bits(width, _)) => Ty::Bits(self.bitvector_width(width)?),
+                Some(_) | None => Ty::Named(name.clone()),
             },
             ast::Ty::Enum(_) | ast::Ty::Record(_) | ast::Ty::Exception(_) => {
                 unsupported!(
@@ -1245,6 +1241,15 @@ impl<'p> Specialization<'p> {
             ast::Ty::Real => unsupported!(Construct::UnhandledType, "a real"),
             ast::Ty::Array(_, _) => unsupported!(Construct::Array, "an array type"),
         })
+    }
+
+    /// The width a bitvector type names, which the encoding has to determine.
+    fn bitvector_width(&mut self, width: &ast::Expr) -> Result<u32> {
+        let value = self.expr(width)?;
+        let Some(number) = value.as_int().and_then(|number| u32::try_from(number).ok()) else {
+            unsupported!(Construct::DynamicWidth, "{}", describe(&value));
+        };
+        Ok(number)
     }
 
     /// An integer's constraint, as the union the reference wrote.
