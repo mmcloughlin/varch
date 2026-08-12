@@ -28,6 +28,8 @@ specifications to support verified machine-code generation.
 - `tests/bind.rs` - binding against the real MRA data.
 - `tests/boundary.rs` - the boundary table against the real export.
 - `tests/eval.rs` - the evaluation rules against the reference.
+- `tests/specialize.rs` - specializing the whole architecture, and type
+  checking what it produces.
 - `tests/print.rs` - conformance tests of semantics IR serialization and
   printing, compared against the ASL reference (`aslref`).
 
