@@ -64,7 +64,6 @@ pub(crate) enum Operation {
 }
 
 impl Operation {
-    /// Whether the operand types are the ones this operation applies to.
     fn accepts(self, left: &Ty, right: &Ty) -> bool {
         match (self, left, right) {
             (Operation::Int(_), Ty::Int(_), Ty::Int(_))
@@ -141,7 +140,7 @@ fn signature(op: Binop) -> Signature {
     }
 }
 
-/// The operation an operator applied to two types is.
+/// Returns the operation an operator resolves to for two operand types.
 ///
 /// Operand types ASL does not allow are a defect rather than a value.
 pub(crate) fn operation(op: Binop, left: &Ty, right: &Ty) -> Result<Operation> {
@@ -162,10 +161,12 @@ fn resolve(op: Binop, left: &Ty, right: &Ty) -> Option<Operation> {
     }
 }
 
-/// The type a binary operation produces.
+/// Returns the type a binary operation produces.
 ///
 /// An integer result is unconstrained, since the constraint the reference
-/// would have inferred does not follow from the operand types.
+/// would have inferred does not follow from the operand types. It infers
+/// `integer{0..14}` for the sum of two `integer{0..7}`, where this gives a
+/// plain `integer`.
 pub(crate) fn binop(op: Binop, left: &Ty, right: &Ty) -> Result<Ty> {
     Ok(match operation(op, left, right)? {
         Operation::Int(op) => match op {
@@ -187,7 +188,7 @@ pub(crate) fn binop(op: Binop, left: &Ty, right: &Ty) -> Result<Ty> {
     })
 }
 
-/// The type a unary operation produces.
+/// Returns the type a unary operation produces.
 pub(crate) fn unop(op: Unop, operand: &Ty) -> Result<Ty> {
     Ok(match (op, operand) {
         (Unop::Bnot, Ty::Bool) => Ty::Bool,

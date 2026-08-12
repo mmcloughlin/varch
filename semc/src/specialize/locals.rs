@@ -12,8 +12,8 @@ use crate::value::Value;
 
 /// What a declared name holds.
 ///
-/// ASL declares a name before assigning it, so a name can exist holding
-/// nothing.
+/// ASL declares a name before assigning it, so a declared name may still be
+/// unassigned.
 #[derive(Debug, Clone)]
 enum Declared {
     Unassigned,
@@ -22,8 +22,8 @@ enum Declared {
 
 /// Whether names outside a scope are visible from inside it.
 ///
-/// A block is transparent; a subprogram is opaque, which is what stops a lookup
-/// reaching its caller's names.
+/// A block is transparent. A subprogram is opaque, so a lookup inside it never
+/// reaches its caller's names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Visibility {
     Transparent,
@@ -47,8 +47,8 @@ impl Scope {
 
 /// The local variables of the subprogram being specialized.
 ///
-/// A stack of scopes, which is how ASL's scoping falls out: one scope per block
-/// open inside the subprogram, searched from the innermost outward.
+/// A stack of scopes, one per block open inside the subprogram, searched from
+/// the innermost outward.
 #[derive(Debug)]
 pub(super) struct Locals {
     scopes: Vec<Scope>,
@@ -56,8 +56,8 @@ pub(super) struct Locals {
 
 /// The result of looking a name up.
 ///
-/// Anything this subprogram does not declare is `Absent`, machine state
-/// included. Telling those apart is the caller's job.
+/// A name this subprogram does not declare is `Absent`, machine state and
+/// global constants included. The caller decides which it is.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Local<'a> {
     Absent,

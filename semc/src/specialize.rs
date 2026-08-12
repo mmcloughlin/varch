@@ -31,16 +31,11 @@ use crate::value::{BitValue, Label, Value};
 use builder::Builder;
 use locals::{Local, Locals};
 
-/// How many iterations of one loop specialization will unroll.
-///
-/// In practice, counted loops in the MRA architecture are short. Unrolling a
-/// long loop likely indicates a problem.
+// Counted loops in the MRA architecture are short, so unrolling a long one
+// likely indicates a problem.
 const UNROLL_LIMIT: u32 = 256;
 
 /// The outcome of specializing one encoding.
-///
-/// Specialization either produces semantics or reaches an unsupported
-/// construct.
 #[derive(Debug)]
 pub enum Outcome {
     Semantics(Semantics),
@@ -63,11 +58,11 @@ impl<'a> Specializer<'a> {
         })
     }
 
-    /// Build one encoding's semantics by specializing the function it binds to.
+    /// Returns one encoding's semantics, by specializing the function it binds
+    /// to.
     ///
-    /// Unsupported constructs are not treated as errors, rather they are
-    /// reported in the returned outcome. Any other specializer failure is
-    /// considered an error.
+    /// Reaching an unsupported construct is not an error; the outcome reports
+    /// it. Any other failure is returned as an error.
     pub fn specialize(&self, binding: &Binding) -> anyhow::Result<Outcome> {
         match self.build(binding) {
             Ok(semantics) => Ok(Outcome::Semantics(semantics)),
@@ -133,9 +128,6 @@ impl<'a> Specializer<'a> {
 }
 
 /// Why specialization stopped.
-///
-/// This describes whether we reached an unsupported construct, or
-/// specialization failed.
 #[derive(Debug)]
 enum Stop {
     Unsupported(Unsupported),
@@ -143,14 +135,9 @@ enum Stop {
 }
 
 impl Stop {
-    /// Populate location information before returning a stop reason.
-    ///
-    /// This annotates unsupported constructs with the stack of subprograms
-    /// where they were encountered.
+    /// Records the subprograms an unsupported construct was reached in.
     fn located_in(mut self, stack: &[Name]) -> Self {
-        if let Stop::Unsupported(unsupported) = &mut self
-            && unsupported.stack.is_empty()
-        {
+        if let Stop::Unsupported(unsupported) = &mut self {
             unsupported.stack = stack.to_vec();
         }
         self
@@ -234,7 +221,6 @@ struct Specialization<'p> {
 }
 
 impl<'p> Specialization<'p> {
-    /// A specialization with the parameters taken and the arguments bound.
     fn new(
         specializer: &'p Specializer<'p>,
         func: &ast::Func,
@@ -258,8 +244,12 @@ impl<'p> Specialization<'p> {
         specialization
     }
 
-    /// Returns what a body computes, and the statements it emitted, which go
-    /// to a list of their own rather than to the block being built.
+    /// Returns what a body computes, with the statements it emitted collected
+    /// separately rather than added to the block being built.
+    ///
+    /// An operand ASL evaluates only under a condition must not leave its
+    /// statements on a path the source guards, so the caller sees them here
+    /// instead of finding them already emitted.
     fn emitted<T>(&mut self, body: impl FnOnce(&mut Self) -> Result<T>) -> Result<(T, Vec<Stmt>)> {
         self.builder.open_block();
         let value = body(self);
@@ -321,7 +311,7 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// Reports whether a condition holds, which the encoding has to decide.
+    /// Reports whether a condition holds, which the encoding must decide.
     fn cond_holds(&mut self, cond: &ast::Expr) -> Result<bool> {
         let value = self.expr(cond)?;
         match value.as_bool() {
@@ -330,7 +320,6 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// Specializes a block in its own locals scope.
     fn block(&mut self, body: &ast::Stmt) -> Result<Flow> {
         self.locals.enter_block();
         let flow = self.stmt(body);
@@ -338,7 +327,6 @@ impl<'p> Specialization<'p> {
         flow
     }
 
-    /// Introduce names, initially unassigned.
     fn declare(&mut self, item: &ast::LocalDeclItem) -> Result<Flow> {
         for name in item.names() {
             self.locals.declare(name);
@@ -346,7 +334,6 @@ impl<'p> Specialization<'p> {
         Ok(Flow::Next)
     }
 
-    /// Bind a declaration to an initial value.
     fn define(&mut self, item: &ast::LocalDeclItem, initial: &ast::Expr) -> Result<Flow> {
         let value = self.expr(initial)?;
         match item {
@@ -359,7 +346,8 @@ impl<'p> Specialization<'p> {
         Ok(Flow::Next)
     }
 
-    /// Bind one source name to a value, naming it where it needs a name.
+    /// Binds a name in the pseudocode to a value, emitting a `let` where the
+    /// value cannot be repeated at each read.
     fn bind(&mut self, name: &str, value: Value) -> Result<()> {
         // A tuple is bound element by element, so it never takes a name.
         if let Value::Tuple(_) = value {
@@ -372,7 +360,6 @@ impl<'p> Specialization<'p> {
         Ok(())
     }
 
-    /// Bind several names from one tuple-valued expression.
     fn bind_tuple(&mut self, names: Vec<Option<Name>>, value: Value) -> Result<()> {
         match value {
             Value::Tuple(parts) => self.bind_elements(names, parts),
@@ -384,7 +371,6 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// Bind each name to the element beside it.
     fn bind_elements(&mut self, names: Vec<Option<Name>>, parts: Vec<Value>) -> Result<()> {
         if names.len() != parts.len() {
             fail!("{} names bound from {} elements", names.len(), parts.len());
@@ -397,8 +383,8 @@ impl<'p> Specialization<'p> {
         Ok(())
     }
 
-    /// Bind several names from a tuple only an expression describes, which is
-    /// what a kept call hands back.
+    /// Binds several names from a tuple held as one expression, which is what
+    /// a kept call returns.
     fn destructure(&mut self, names: Vec<Option<Name>>, value: Value) -> Result<()> {
         let Ty::Tuple(parts) = value.ty() else {
             fail!("a destructuring of {}", value.ty());
@@ -494,7 +480,8 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// Assign to a name, which binds a local and writes machine state.
+    /// Assigns to a name: a local is rebound, and a global is written as
+    /// machine state.
     fn assign_var(&mut self, name: &str, value: Value) -> Result<Flow> {
         let writes_state = match self.storage(name)? {
             Storage::Local(_) | Storage::Unassigned => false,
@@ -513,7 +500,7 @@ impl<'p> Specialization<'p> {
         Ok(Flow::Next)
     }
 
-    /// Write a value into part of a local.
+    /// Writes a value into part of a local.
     ///
     /// The result stays a value rather than becoming a statement, so a loop
     /// that fills a result a piece at a time comes out as one concatenation
@@ -562,7 +549,8 @@ impl<'p> Specialization<'p> {
         Ok(Flow::Next)
     }
 
-    /// An assertion, which the architecture writes to state an invariant.
+    /// Specializes an assertion: one proved true is dropped, one proved false
+    /// is a failure, and one left open is emitted.
     fn assertion(&mut self, condition: &ast::Expr) -> Result<Flow> {
         let value = self.expr(condition)?;
         match value.as_bool() {
@@ -575,11 +563,10 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// Run a counted loop once per iteration, with its index bound.
+    /// Specializes a counted loop once for each value of its index.
     ///
-    /// A loop whose bounds the encoding determines is straight-line code the
-    /// pseudocode wrote compactly, and unrolling it is what makes the offsets
-    /// inside its body literal.
+    /// The bounds have to be known. Unrolling is what makes the slice offsets
+    /// inside the body literal.
     fn unroll(
         &mut self,
         index: &str,
@@ -588,7 +575,7 @@ impl<'p> Specialization<'p> {
         end: &ast::Expr,
         body: &ast::Stmt,
     ) -> Result<Flow> {
-        // Evaluate both bounds, which the encoding has to determine.
+        // Evaluate both bounds, which the encoding must determine.
         let first = self.expr(start)?;
         let last = self.expr(end)?;
         let (Some(first), Some(last)) = (first.as_int(), last.as_int()) else {
@@ -634,7 +621,6 @@ impl<'p> Specialization<'p> {
         flow
     }
 
-    /// Specializes the body once per index value.
     fn iterate(&mut self, index: &str, steps: &[BigInt], body: &ast::Stmt) -> Result<Flow> {
         for step in steps {
             self.locals.set(index, Value::Int(step.clone()));
@@ -661,7 +647,6 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// A call made for its effect.
     fn procedure(&mut self, call: &ast::Call) -> Result<Flow> {
         let invocation = self.invocation(call)?;
         // Every primitive is pure, so calling one for its effect computes
@@ -683,7 +668,7 @@ impl<'p> Specialization<'p> {
         })
     }
 
-    /// A write through an accessor, which the source writes as an assignment.
+    /// Specializes a setter call, which the source writes as an assignment.
     fn setter(&mut self, call: &ast::Call) -> Result<Flow> {
         let mut invocation = self.invocation(call)?;
         if invocation.args.is_empty() {
@@ -704,7 +689,7 @@ impl<'p> Specialization<'p> {
         Ok(Flow::Next)
     }
 
-    /// A call in expression position, at the type the callee returns.
+    /// Specializes a call in expression position, at the type the node carries.
     fn call_expr(&mut self, call: &ast::Call, node: &ast::Expr) -> Result<Value> {
         let invocation = self.invocation(call)?;
         if let Some(op) = self.primitive(&invocation.name)?
@@ -722,9 +707,8 @@ impl<'p> Specialization<'p> {
         Ok(Value::from_expr(Expr::call(ty, call))?)
     }
 
-    /// The name, width parameters and argument values of a call.
     fn invocation(&mut self, call: &ast::Call) -> Result<Invocation> {
-        // A width parameter has to come out a number, since the semantics
+        // A width parameter must come out a number, since the semantics
         // carry widths as numbers.
         let mut params = Vec::new();
         for param in &call.params {
@@ -754,7 +738,6 @@ impl<'p> Specialization<'p> {
         })
     }
 
-    /// The primitive a call names, if the boundary table says it is one.
     fn primitive(&self, name: &str) -> Result<Option<Primitive>> {
         Ok(
             match self.specializer.policies.policy(self.source_name(name)?) {
@@ -764,12 +747,10 @@ impl<'p> Specialization<'p> {
         )
     }
 
-    /// The name a kept call goes by, and which overload it resolved to.
     fn callee(&self, name: &str) -> Result<FuncName> {
         Ok(FuncName::from_resolution(self.resolve(name)?))
     }
 
-    /// The name the source wrote for a declared name.
     fn source_name(&self, name: &str) -> Result<&Name> {
         Ok(self.resolve(name)?.name())
     }
@@ -781,7 +762,6 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// What the architecture says a subprogram may do.
     fn effect(&self, name: &str) -> Effect {
         Effect::from_asl(
             self.specializer
@@ -869,7 +849,6 @@ impl<'p> Specialization<'p> {
         })
     }
 
-    /// A label, with the enumeration it belongs to taken from its type.
     fn label(&mut self, name: &str, node: &ast::Expr) -> Result<Label> {
         let Some(ast::Ty::Named(enumeration)) = node.ty.as_ref() else {
             unsupported!(Construct::UnhandledType, "the label {name} has no type");
@@ -880,7 +859,8 @@ impl<'p> Specialization<'p> {
         })
     }
 
-    /// A name: a local, a constant with a value, or a read of machine state.
+    /// Specializes a name, which is a local, a folded constant, or a read of
+    /// machine state.
     fn variable(&mut self, name: &str, node: &ast::Expr) -> Result<Value> {
         let constant = match self.storage(name)? {
             Storage::Local(value) => return Ok(value.clone()),
@@ -893,8 +873,8 @@ impl<'p> Specialization<'p> {
             Storage::Global => None,
         };
 
-        // A constant is its value; anything else left is machine state, and
-        // reads as a read of it.
+        // A constant is its value. Anything else is machine state, which
+        // specializes to a read.
         if let Some(literal) = constant {
             return self.literal(&literal, node);
         }
@@ -967,12 +947,8 @@ impl<'p> Specialization<'p> {
         Ok(eval::binop(ty, op, left, right)?)
     }
 
-    /// A boolean operator whose right operand ASL evaluates only where the left
-    /// does not determine the answer.
-    ///
-    /// `a && b` means `if a then b else FALSE` and `a || b` means `if a then
-    /// TRUE else b`, so whatever the right operand emits is emitted under the
-    /// condition the source guards it with.
+    /// Specializes a short-circuiting operator, where ASL evaluates the right
+    /// operand only if the left does not settle the result.
     fn short_circuit(
         &mut self,
         op: Binop,
@@ -1015,7 +991,6 @@ impl<'p> Specialization<'p> {
         Ok(eval::unop(ty, op, value)?)
     }
 
-    /// One operand of a concatenation, which has to be a bitvector.
     fn concat_operand(&mut self, expr: &ast::Expr) -> Result<BitValue> {
         let value = self.expr(expr)?;
         match value.as_bits() {
@@ -1034,7 +1009,8 @@ impl<'p> Specialization<'p> {
         Ok(Value::Bits(BitValue::join(parts)))
     }
 
-    /// The run a slice takes, whose offset and width are both literal.
+    /// Returns the bit range a slice takes, whose offset and width the
+    /// encoding must determine.
     fn bounds(&mut self, slice: &ast::Slice) -> Result<BitRange> {
         let (offset, width) = match slice {
             ast::Slice::Single(index) => (self.slice_operand(index)?, BigInt::ONE),
@@ -1058,7 +1034,6 @@ impl<'p> Specialization<'p> {
         Ok(BitRange::new(offset, width))
     }
 
-    /// One of a slice's operands, which the encoding has to determine.
     fn slice_operand(&mut self, what: &ast::Expr) -> Result<BigInt> {
         let value = self.expr(what)?;
         match value.as_int() {
@@ -1067,7 +1042,7 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// A field of a record that is carried but never built.
+    /// Specializes a read of a record field.
     fn get_field(&mut self, base: &ast::Expr, field: &str, node: &ast::Expr) -> Result<Value> {
         let value = self.expr(base)?;
         let ty = self.ty_of(node)?;
@@ -1080,7 +1055,7 @@ impl<'p> Specialization<'p> {
         ))?)
     }
 
-    /// Several named runs of a bitvector, joined most significant first.
+    /// Specializes a read of several named fields.
     fn get_fields(
         &mut self,
         base: &ast::Expr,
@@ -1108,7 +1083,7 @@ impl<'p> Specialization<'p> {
         )
     }
 
-    /// One element of a tuple specialization built.
+    /// Returns one element of a tuple built during specialization.
     fn get_item(&mut self, base: &ast::Expr, index: usize) -> Result<Value> {
         let value = self.expr(base)?;
         let Some(parts) = value.as_tuple() else {
@@ -1124,7 +1099,7 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// A pattern test, desugared into the operators the semantics have.
+    /// Specializes a pattern test, desugaring it into semantics IR operators.
     fn pattern(&mut self, subject: &ast::Expr, matcher: &ast::PatternMatcher) -> Result<Value> {
         let value = self.expr(subject)?;
         let mut matched: Option<Value> = None;
@@ -1142,7 +1117,7 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// One alternative of a pattern, as a boolean.
+    /// Specializes one alternative of a pattern to a boolean.
     fn matches(&mut self, subject: &Value, pattern: &ast::Pattern) -> Result<Value> {
         match pattern {
             ast::Pattern::All => Ok(Value::Bool(true)),
@@ -1171,7 +1146,7 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// A mask test, which compares the bits the mask cares about.
+    /// Specializes a mask test, comparing only the bits the mask pins.
     fn masked(&mut self, subject: &Value, mask: &ast::Mask) -> Result<Value> {
         let Some(bits) = subject.as_bits() else {
             unsupported!(
@@ -1203,7 +1178,7 @@ impl<'p> Specialization<'p> {
 
     // Types.
 
-    /// The type the reference inferred for a node.
+    /// Returns the type the reference inferred for a node.
     fn ty_of(&mut self, node: &ast::Expr) -> Result<Ty> {
         let Some(ty) = node.ty.as_ref() else {
             fail!("a {} carries no inferred type", expr_noun(node));
@@ -1211,7 +1186,8 @@ impl<'p> Specialization<'p> {
         self.ty(ty)
     }
 
-    /// Convert one of the reference's types, evaluating the widths it names.
+    /// Converts one of the reference's types, evaluating the widths and bounds
+    /// written inside it.
     fn ty(&mut self, ty: &ast::Ty) -> Result<Ty> {
         let program = self.specializer.program;
         Ok(match ty {
@@ -1243,7 +1219,7 @@ impl<'p> Specialization<'p> {
         })
     }
 
-    /// The width a bitvector type names, which the encoding has to determine.
+    /// The width a bitvector type names, which the encoding must determine.
     fn bitvector_width(&mut self, width: &ast::Expr) -> Result<u32> {
         let value = self.expr(width)?;
         let Some(number) = value.as_int().and_then(|number| u32::try_from(number).ok()) else {
@@ -1374,7 +1350,6 @@ fn extract(value: &Value, range: BitRange) -> Result<BitValue> {
     }
 }
 
-/// Values as the expressions they denote.
 fn exprs(values: Vec<Value>) -> Result<Vec<Expr>> {
     Ok(values
         .into_iter()

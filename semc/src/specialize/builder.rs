@@ -23,7 +23,7 @@ pub(super) struct Builder {
 }
 
 impl Builder {
-    /// Semantics whose parameters are already bound to the given names.
+    /// Returns a builder with the semantics' parameter names already bound.
     pub(super) fn new(params: impl IntoIterator<Item = Name>) -> Builder {
         Builder {
             stmts: Vec::new(),
@@ -36,22 +36,22 @@ impl Builder {
         self.stmts.push(stmt);
     }
 
-    /// Emit into a block of its own until it is closed.
+    /// Opens a nested block, which later statements are emitted into.
     pub(super) fn open_block(&mut self) {
         let outer = std::mem::take(&mut self.stmts);
         self.enclosing.push(outer);
     }
 
-    /// The statements the open block holds, resuming the block outside it.
+    /// Closes the open block, returning its statements.
     pub(super) fn close_block(&mut self) -> Vec<Stmt> {
         let outer = self.enclosing.pop().expect("a block was opened");
         std::mem::replace(&mut self.stmts, outer)
     }
 
-    /// A name not already bound, preferring the source's own.
+    /// Returns a name not already bound.
     ///
     /// Semantics are read beside the pseudocode they came from, so a local
-    /// keeps the name it was written with wherever it can.
+    /// keeps the original source name wherever it can.
     pub(super) fn fresh(&mut self, base: &str) -> Name {
         // Two subprograms may both call something `result`, so the name a
         // second one wants can already be taken.
@@ -66,10 +66,10 @@ impl Builder {
         name
     }
 
-    /// Binds a value to a name, and hands back a reference to it.
+    /// Binds a value to a name, and returns a reference to it.
     ///
-    /// The type is the one the binding is declared at, which the value's own
-    /// may be narrower than.
+    /// The type is the one the binding is declared at, which may be wider than
+    /// the value's own.
     pub(super) fn bind_value(&mut self, base: &str, ty: Ty, value: Value) -> Result<Value> {
         // A bare name or a literal reads better where it is used than as a
         // copy of itself.
@@ -86,18 +86,18 @@ impl Builder {
         Value::from_expr(Expr::var(name, ty))
     }
 
-    /// The statements built, once every block opened has been closed.
+    /// Returns the statements built, once every block opened has been closed.
     pub(super) fn finish(self) -> Vec<Stmt> {
         assert!(self.enclosing.is_empty(), "a block is still open");
         self.stmts
     }
 }
 
-/// A legal ASL identifier for a base name.
+/// Returns a legal ASL identifier for a base name.
 ///
-/// The reference names the locals it introduces when it desugars a construct
-/// with a leading double underscore, and ASL reserves those, so semantics that
-/// kept one would not parse.
+/// When the reference desugars a construct it names introduced locals with a
+/// leading double underscore. ASL considers double underscore names reserved,
+/// so semantics must not produce them.
 fn identifier(base: &str) -> Name {
     let name = base
         .split(|c: char| !c.is_ascii_alphanumeric())
@@ -111,11 +111,11 @@ fn identifier(base: &str) -> Name {
     }
 }
 
-/// Whether a value has to be bound to a name.
+/// Reports whether a value must be bound to a name.
 ///
 /// A literal and a bare variable read as themselves, so a name for one would
-/// be a copy of itself. Anything else is repeated at every read of the local
-/// that holds it, a call included. A tuple is bound element by element and
+/// be a copy of itself. Anything else, a call included, would be repeated at
+/// every read of the local that holds it. A tuple is bound element by element and
 /// takes no name of its own.
 fn needs_name(value: &Value) -> bool {
     match value {
