@@ -32,6 +32,7 @@ specifications to support verified machine-code generation.
   checking what it produces.
 - `tests/print.rs` - conformance tests of semantics IR serialization and
   printing, compared against the ASL reference (`aslref`).
+- `tests/common/` - shared helpers for accessing test dependencies.
 
 ## Rules
 

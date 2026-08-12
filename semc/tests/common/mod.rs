@@ -1,4 +1,4 @@
-//! Where the build pipeline leaves what these tests read.
+//! Shared helpers for accessing test dependencies.
 
 #![allow(
     dead_code,

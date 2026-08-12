@@ -1,8 +1,9 @@
 //! The semantics under construction.
 //!
-//! Owns the statements built so far and every name the semantics has bound.
-//! Specialization decides what to build; this decides where it goes and what it
-//! is called.
+//! Specialization decides what to build; this decides where a statement goes
+//! and what a binding is called. Statements are emitted into the block being
+//! built, which nests, and every name bound is remembered so that no two
+//! bindings share one.
 
 use std::collections::HashSet;
 
@@ -11,7 +12,6 @@ use anyhow::Result;
 use crate::ir::{Expr, Let, Name, Stmt, Ty};
 use crate::value::Value;
 
-/// The semantics being built.
 #[derive(Debug)]
 pub(super) struct Builder {
     /// The block being emitted into.
@@ -32,7 +32,6 @@ impl Builder {
         }
     }
 
-    /// Add a statement to the block being emitted into.
     pub(super) fn emit(&mut self, stmt: Stmt) {
         self.stmts.push(stmt);
     }
@@ -51,10 +50,11 @@ impl Builder {
 
     /// A name not already bound, preferring the source's own.
     ///
-    /// The pseudocode is read against the semantics, so a local keeps its name
-    /// wherever it can. Inlining is what makes a collision possible, since two
-    /// subprograms may both call something `result`.
+    /// Semantics are read beside the pseudocode they came from, so a local
+    /// keeps the name it was written with wherever it can.
     pub(super) fn fresh(&mut self, base: &str) -> Name {
+        // Two subprograms may both call something `result`, so the name a
+        // second one wants can already be taken.
         let base = identifier(base);
         let mut name = base.clone();
         let mut index = 1;
@@ -66,13 +66,13 @@ impl Builder {
         name
     }
 
-    /// Bind a value to a name, and hand back a reference to it.
+    /// Binds a value to a name, and hands back a reference to it.
     ///
     /// The type is the one the binding is declared at, which the value's own
-    /// may be narrower than. A value that already stands for itself is left
-    /// alone: a bare name or a literal reads better where it is used than as a
-    /// copy of itself.
+    /// may be narrower than.
     pub(super) fn bind_value(&mut self, base: &str, ty: Ty, value: Value) -> Result<Value> {
+        // A bare name or a literal reads better where it is used than as a
+        // copy of itself.
         if !needs_name(&value) {
             return Ok(value);
         }

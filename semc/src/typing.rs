@@ -203,8 +203,6 @@ mod tests {
 
     use super::{binop, unop};
 
-    /// A comparison is a boolean where the same operands make arithmetic an
-    /// integer, which is the distinction the untyped case turns on.
     #[test]
     fn test_comparison_over_integers() {
         assert_eq!(
@@ -214,8 +212,7 @@ mod tests {
         assert_eq!(binop(Binop::Lt, &Ty::int(), &Ty::int()).unwrap(), Ty::Bool);
     }
 
-    /// A bitvector result takes its width from the operands, which no rule
-    /// over the operator alone could supply.
+    /// A bitvector result takes its width from the operands.
     #[test]
     fn test_bitvector_width() {
         let bits = Ty::Bits(8);

@@ -81,7 +81,7 @@ impl BitVector {
         self.bits.len()
     }
 
-    /// The value the bits spell.
+    /// The unsigned numeric value of the bitvector.
     pub fn value(&self) -> BigUint {
         to_number(&self.bits, |c| c == '1')
     }
@@ -111,11 +111,11 @@ impl Mask {
 
     /// The bits the mask pins, as a number: `1` where the pattern writes `0` or
     /// `1`, and `0` where it writes `x`.
-    pub fn care(&self) -> BigUint {
+    pub fn pinned(&self) -> BigUint {
         to_number(&self.pattern, |c| c != 'x')
     }
 
-    /// The values it pins those bits to.
+    /// Numeric value of the pinned bits.
     pub fn value(&self) -> BigUint {
         to_number(&self.pattern, |c| c == '1')
     }
@@ -366,7 +366,7 @@ pub enum Ty {
 }
 
 impl Ty {
-    /// The name a type refers to, where it refers to one.
+    /// The name a type refers to, if it refers to one.
     pub fn as_named(&self) -> Option<&Identifier> {
         match self {
             Ty::Named(name) => Some(name),

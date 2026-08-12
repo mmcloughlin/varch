@@ -22,8 +22,8 @@ pub enum Construct {
 
     /// A loop whose trip count is known only at runtime.
     DynamicLoop,
-    /// A call whose width parameter is known only at runtime, which cannot be
-    /// inlined into semantics whose widths are integers.
+    /// A call whose width parameter is known only at runtime. Semantics require
+    /// all widths to be concrete.
     DynamicWidth,
     /// A slice whose position or width is known only at runtime.
     DynamicSlice,
@@ -75,15 +75,12 @@ impl fmt::Display for Construct {
 pub struct Unsupported {
     pub construct: Construct,
     pub detail: String,
-    /// The subprograms being inlined when it was met, outermost first.
-    ///
-    /// A copy of the call stack specialization was inside. The export carries
-    /// no source positions, so this is what says where.
+    /// Subprogram stack at the point where the unsupported construct was met.
     pub stack: Vec<String>,
 }
 
 impl Unsupported {
-    /// A construct met somewhere not yet known.
+    /// An unsupported construct whose place is not filled in yet.
     pub fn new(construct: Construct, detail: impl Into<String>) -> Unsupported {
         Unsupported {
             construct,

@@ -50,11 +50,6 @@ pub struct Overload {
 }
 
 /// The declarations of an exported program, indexed by name.
-///
-/// A global is indexed by its keyword alone, since the rest of its declaration
-/// is carried elsewhere: a read of state has its own inferred type, and a
-/// constant's value is in the environment. What a lookup answers for one is
-/// whether the program declares it at all.
 #[derive(Debug)]
 pub struct Program {
     environment: Environment,
@@ -118,7 +113,7 @@ impl Program {
         Ok(program)
     }
 
-    /// Replace a type declared as another name with its underlying type.
+    /// Replace named types with their underlying types.
     ///
     /// Note that we do see chains of aliases in the architecture, for example
     /// in system register types. Therefore, we follow chains of names to the
@@ -191,7 +186,7 @@ impl Program {
     }
 
     /// The keyword a global was declared with.
-    pub fn global(&self, name: &str) -> Option<GlobalDeclKeyword> {
+    pub fn global_keyword(&self, name: &str) -> Option<GlobalDeclKeyword> {
         self.globals.get(name).copied()
     }
 
@@ -310,8 +305,11 @@ mod tests {
     #[test]
     fn test_indexes_globals() {
         let program = program();
-        assert_eq!(program.global("PSTATE"), Some(GlobalDeclKeyword::Var));
-        assert!(program.global("AddWithCarry").is_none());
+        assert_eq!(
+            program.global_keyword("PSTATE"),
+            Some(GlobalDeclKeyword::Var)
+        );
+        assert!(program.global_keyword("AddWithCarry").is_none());
         assert!(program.func("PSTATE").is_none());
         assert!(program.named_type("PSTATE").is_none());
     }
@@ -324,8 +322,8 @@ mod tests {
         assert_rejects(environment(), declarations, "twice");
     }
 
-    /// A type declared as another name stands for what that one does, since
-    /// the architecture declares its system register types that way.
+    /// A chain of aliases resolves to the underlying type, since the
+    /// architecture declares its system register types that way.
     #[test]
     fn test_resolves_type_names() {
         let mut declarations = declarations();
