@@ -90,6 +90,19 @@ impl<'a> Specializer<'a> {
                 binding.args.len()
             );
         }
+
+        // Confirm binding and function argument names agree.
+        for (declared, bound) in func.args.iter().zip(&binding.args) {
+            if declared.name != bound.name {
+                fail!(
+                    "{} takes {} where the binding supplies {}",
+                    binding.function,
+                    declared.name,
+                    bound.name
+                );
+            }
+        }
+
         let ast::SubprogramBody::Asl(source) = &func.body else {
             unsupported!(Construct::NoBody, "{}", binding.function);
         };
@@ -192,6 +205,16 @@ enum Scope<'a> {
     Global,
 }
 
+impl Scope<'_> {
+    /// Reports whether the name is local to the subprogram.
+    fn is_local(&self) -> bool {
+        match self {
+            Scope::Local(_) | Scope::Unassigned => true,
+            Scope::Constant(_) | Scope::Global => false,
+        }
+    }
+}
+
 /// A call whose width parameters and arguments have been evaluated.
 struct Invocation {
     name: Name,
@@ -265,9 +288,8 @@ impl<'p> Specialization<'p> {
             ast::Stmt::Assign(lexpr, value) => self.assign(lexpr, value),
             ast::Stmt::Call(call) => self.call_statement(call),
             ast::Stmt::Return(None) => Ok(Flow::Return),
-            ast::Stmt::Return(Some(value)) => {
-                self.expr(value)?;
-                Ok(Flow::Return)
+            ast::Stmt::Return(Some(_)) => {
+                unsupported!(Construct::UnhandledStatement, "a return of a value")
             }
             ast::Stmt::Cond(cond, then, otherwise) => {
                 let guard = self.expr(cond)?;
@@ -405,7 +427,18 @@ impl<'p> Specialization<'p> {
     fn assign(&mut self, lexpr: &ast::Lexpr, value: &ast::Expr) -> Result<Flow> {
         let assigned = self.expr(value)?;
         match &lexpr.desc {
-            ast::LexprDesc::Discard => Ok(Flow::Next),
+            ast::LexprDesc::Discard => {
+                // If the expression's value is undetermined, it could have an
+                // effect, and discarding it is unsound.
+                if !assigned.is_known() {
+                    unsupported!(
+                        Construct::UnhandledStatement,
+                        "a discarded {}",
+                        assigned.ty()
+                    );
+                }
+                Ok(Flow::Next)
+            }
             ast::LexprDesc::Var(name) => self.assign_var(name, assigned),
             ast::LexprDesc::Destructuring(parts) => {
                 let names = parts
@@ -423,6 +456,15 @@ impl<'p> Specialization<'p> {
                         }
                     })
                     .collect::<Result<Vec<_>>>()?;
+                // Confirm that we only destructure into locals.
+                for name in names.iter().flatten() {
+                    if !self.scope(name)?.is_local() {
+                        unsupported!(
+                            Construct::UnhandledStatement,
+                            "a destructuring assignment to {name}"
+                        );
+                    }
+                }
                 self.bind_tuple(names, assigned)?;
                 Ok(Flow::Next)
             }
@@ -747,7 +789,7 @@ impl<'p> Specialization<'p> {
         match &expr.desc {
             ast::ExprDesc::Literal(literal) => self.literal(literal, expr),
             ast::ExprDesc::Var(name) => self.variable(name, expr),
-            ast::ExprDesc::Atc(inner, _) => self.type_assertion(inner, expr),
+            ast::ExprDesc::Atc(inner, ty) => self.type_assertion(inner, ty),
             ast::ExprDesc::Binop(op, left, right) => self.binary(*op, left, right, expr),
             ast::ExprDesc::Unop(op, inner) => self.unary(*op, inner, expr),
             ast::ExprDesc::Call(call) => self.call_expr(call, expr),
@@ -791,19 +833,16 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// A value at a type the source narrowed it to.
+    /// A value at the type the source asserted for it.
     ///
-    /// The conversion is a check rather than a computation, so a value the
-    /// encoding determined needs nothing: type checking has already agreed it
-    /// fits.
-    ///
-    /// The type comes from the node rather than from the conversion, since the
-    /// two differ where the source wrote a type name: the node keeps the name
-    /// and the conversion carries the structure it stands for.
-    fn type_assertion(&mut self, inner: &ast::Expr, node: &ast::Expr) -> Result<Value> {
+    /// Type assertions are checked at runtime where the type checker could not
+    /// prove them at compile time. During specialization, we accept values
+    /// whose type exactly matches the asserted type. Anything that requires
+    /// more complex type constraint checking is unsupported.
+    fn type_assertion(&mut self, inner: &ast::Expr, asserted: &ast::Ty) -> Result<Value> {
         let value = self.expr(inner)?;
-        let ty = self.ty_of(node)?;
-        if value.is_known() || value.ty() == ty {
+        let ty = self.ty(asserted)?;
+        if value.ty() == ty {
             return Ok(value);
         }
         unsupported!(Construct::UnhandledExpression, "a narrowing to {ty}")
@@ -957,8 +996,7 @@ impl<'p> Specialization<'p> {
                 guarded.len()
             );
         }
-        let expr = Expr::binop(Ty::Bool, op, guard.into_expr()?, value.into_expr()?);
-        Ok(Value::from_expr(expr)?)
+        Ok(eval::binop(Ty::Bool, op, guard, value)?)
     }
 
     fn unary(&mut self, op: ast::Unop, inner: &ast::Expr, node: &ast::Expr) -> Result<Value> {
