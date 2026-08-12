@@ -1,6 +1,6 @@
 //! Conformance tests of semantics IR serialization and printing as ASL.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 use semc::ir::{
@@ -8,6 +8,10 @@ use semc::ir::{
     FuncName, GetField, If, IntConstraint, Let, LetTuple, Read, Semantics, Slice, Stmt, Ty, Unary,
     Unop, Write,
 };
+
+mod common;
+
+use common::aslref_path;
 
 /// One encoding's semantics, the shape it is here to show, and its ASL.
 struct Case {
@@ -57,24 +61,11 @@ fn test_parse_check_catches_errors() {
     );
 }
 
-/// Path to the aslref binary, supplied by the build pipeline.
-fn aslref() -> PathBuf {
-    let path = std::env::var("BIASM_ASLREF_PATH")
-        .expect("BIASM_ASLREF_PATH points at aslref; run the build pipeline");
-    let path = PathBuf::from(path);
-    assert!(
-        path.is_file(),
-        "aslref is missing at {}; run the build pipeline",
-        path.display()
-    );
-    path
-}
-
 /// Parse the ASL source with `aslref`, returning diagnostics on error.
 fn parse(name: &str, source: &str) -> Result<(), String> {
     let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}.asl"));
     std::fs::write(&path, source).expect("writing the source");
-    let output = Command::new(aslref())
+    let output = Command::new(aslref_path())
         .args(["--no-exec", "--no-type-check"])
         .arg(&path)
         .output()
