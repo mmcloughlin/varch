@@ -1,7 +1,8 @@
 //! Specializing the whole architecture, and type checking what it produces.
 
-use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::collections::{BTreeMap, HashMap};
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use asl::program::Program;
@@ -13,6 +14,9 @@ use semc::specialize::{Outcome, Specializer};
 mod common;
 
 use common::{asl_bundle_paths, asl_export_path, aslref_path, isa_data_path, on_a_deep_stack};
+
+/// Where the expected semantics live, one file per encoding.
+const EXPECTED: &str = "tests/expected";
 
 /// What the architecture specializes to, by outcome.
 const EXPECTED_OUTCOME_COUNTS: &[(&str, usize)] = &[
@@ -32,15 +36,18 @@ fn test_specializes_the_architecture() {
 
         let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
         let mut printed = String::new();
+        let mut semantics: HashMap<String, String> = HashMap::new();
         for binding in &bind::bindings(&spec).expect("binding the architecture") {
             let outcome = specializer
                 .specialize(binding)
                 .unwrap_or_else(|err| panic!("specializing {}: {err:#}", binding.encoding));
             match outcome {
-                Outcome::Semantics(semantics) => {
+                Outcome::Semantics(built) => {
                     *counts.entry("semantics").or_default() += 1;
-                    printed.push_str(&semantics.to_string());
+                    let text = built.to_string();
+                    printed.push_str(&text);
                     printed.push('\n');
+                    semantics.insert(binding.encoding.clone(), text);
                 }
                 Outcome::Unsupported(unsupported) => {
                     *counts.entry(unsupported.construct.label()).or_default() += 1;
@@ -49,8 +56,25 @@ fn test_specializes_the_architecture() {
         }
 
         assert_eq!(counts, EXPECTED_OUTCOME_COUNTS.iter().copied().collect());
+        check_expected(&semantics);
         type_check(&printed);
     });
+}
+
+/// Golden test of named encodings against their expected semantics.
+fn check_expected(semantics: &HashMap<String, String>) {
+    let mut checked = 0;
+    for entry in fs::read_dir(Path::new(EXPECTED)).expect("reading the expected semantics") {
+        let path = entry.expect("an expected file").path();
+        let name = path.file_stem().expect("a file name").to_string_lossy();
+        let expected = fs::read_to_string(&path).expect("reading an expected file");
+        let built = semantics
+            .get(name.as_ref())
+            .unwrap_or_else(|| panic!("no semantics for {name}"));
+        assert_eq!(built.trim_end(), expected.trim_end(), "{name}");
+        checked += 1;
+    }
+    assert!(checked > 0, "no expected semantics found under {EXPECTED}");
 }
 
 /// Type check the semantics with the bundle they are written against.
@@ -59,7 +83,7 @@ fn test_specializes_the_architecture() {
 /// valid and consistent with the architecture.
 fn type_check(source: &str) {
     let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("semantics.asl");
-    std::fs::write(&path, source).expect("writing the semantics");
+    fs::write(&path, source).expect("writing the semantics");
     let output = Command::new(aslref_path())
         .args(["--no-exec", "--version-eac1"])
         .args(asl_bundle_paths())

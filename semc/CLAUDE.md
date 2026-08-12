@@ -30,6 +30,7 @@ specifications to support verified machine-code generation.
 - `tests/eval.rs` - the evaluation rules against the reference.
 - `tests/specialize.rs` - specializing the whole architecture, and type
   checking what it produces.
+- `tests/expected/` - expected semantics for named encodings.
 - `tests/print.rs` - conformance tests of semantics IR serialization and
   printing, compared against the ASL reference (`aslref`).
 - `tests/common/` - shared helpers for accessing test dependencies.
