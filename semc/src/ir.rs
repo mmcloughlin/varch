@@ -690,6 +690,24 @@ pub enum Stmt {
     Assert(Expr),
 }
 
+impl Stmt {
+    /// Reports whether a statement ends the path it is on.
+    pub fn halts(&self) -> bool {
+        match self {
+            Stmt::Call(call) => call.effect == Effect::NoReturn,
+            // A conditional halts when there is no arm left to fall through.
+            Stmt::If(conditional) => {
+                conditional.then.values().is_none() && conditional.otherwise.values().is_none()
+            }
+            Stmt::Let(_)
+            | Stmt::LetTuple(_)
+            | Stmt::Assign(_)
+            | Stmt::Write(_)
+            | Stmt::Assert(_) => false,
+        }
+    }
+}
+
 /// What one encoding of an instruction does.
 ///
 /// A function over the fields the encoding leaves to the operand, with
@@ -801,5 +819,37 @@ mod tests {
             vec![],
         ))]);
         If::new(bind(), Expr::bool(true), halts, one()).expect("a halting arm yields nothing");
+    }
+
+    /// A call the architecture declares `noreturn`.
+    fn halting_call() -> Stmt {
+        Stmt::Call(Call::new("Undefined", Effect::NoReturn, vec![]))
+    }
+
+    /// A block ending in a call that halts.
+    fn halting_block() -> Block {
+        Block::halting(vec![halting_call()])
+    }
+
+    #[test]
+    fn test_halts_on_noreturn_call() {
+        assert!(halting_call().halts());
+        let ordinary = Stmt::Call(Call::new("Mem", Effect::Unrestricted, vec![]));
+        assert!(!ordinary.halts());
+    }
+
+    #[test]
+    fn test_halts_on_conditional_without_fallthrough() {
+        let both =
+            If::new(vec![], Expr::bool(true), halting_block(), halting_block()).expect("builds");
+        assert!(Stmt::If(both).halts());
+        let one = If::new(
+            vec![],
+            Expr::bool(true),
+            halting_block(),
+            Block::plain(vec![]),
+        )
+        .expect("builds");
+        assert!(!Stmt::If(one).halts());
     }
 }

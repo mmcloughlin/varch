@@ -9,7 +9,9 @@ use asl::program::Program;
 use mra::spec::Spec;
 use mra::xml;
 use semc::bind;
+use semc::ir::Semantics;
 use semc::specialize::{Outcome, Specializer};
+use semc::validate;
 
 mod common;
 
@@ -44,6 +46,7 @@ fn test_specializes_architecture() {
             match outcome {
                 Outcome::Semantics(built) => {
                     *counts.entry("semantics").or_default() += 1;
+                    check_validity(&built);
                     let text = built.to_string();
                     printed.push_str(&text);
                     printed.push('\n');
@@ -79,6 +82,24 @@ fn check_expected(semantics: &HashMap<String, String>) {
     assert!(
         checked > 0,
         "no expected semantics found under {EXPECTED_SEMANTICS_PATH}"
+    );
+}
+
+/// Check semantics against the properties their type cannot state.
+///
+/// A violation says what is wrong without saying where, so the semantics are
+/// printed beside it.
+fn check_validity(semantics: &Semantics) {
+    let violations = validate::validate(semantics);
+    let mut reported = Vec::new();
+    for violation in &violations {
+        reported.push(violation.to_string());
+    }
+    assert!(
+        violations.is_empty(),
+        "{} is not valid:\n{}\n\n{semantics}",
+        semantics.encoding,
+        reported.join("\n")
     );
 }
 

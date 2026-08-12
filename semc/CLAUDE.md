@@ -23,6 +23,7 @@ specifications to support verified machine-code generation.
 - `src/specialize/` - the pieces specialization is written against.
 - `src/specialize/builder.rs` - the semantics under construction.
 - `src/specialize/locals.rs` - the scopes of the pseudocode being read.
+- `src/validate.rs` - validating that semantics are well formed.
 - `src/print.rs` - print semantics as ASL programs.
 - `src/support.rs` - taxonomy of what specialization does not support.
 - `tests/bind.rs` - binding against the real MRA data.
