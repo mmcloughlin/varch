@@ -8,4 +8,5 @@ mod print;
 pub mod specialize;
 pub mod support;
 pub(crate) mod typing;
+pub mod validate;
 pub mod value;

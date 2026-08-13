@@ -630,6 +630,14 @@ impl Block {
     pub fn is_noop(&self) -> bool {
         self.stmts.is_empty() && self.values().is_some_and(<[Expr]>::is_empty)
     }
+
+    /// Reports whether the block halts rather than falling through.
+    pub fn halts(&self) -> bool {
+        match self.exit {
+            Exit::Halt => true,
+            Exit::Yield(_) => false,
+        }
+    }
 }
 
 /// A conditional statement.
@@ -672,6 +680,11 @@ impl If {
     pub fn is_value_expr(&self) -> bool {
         !self.binds.is_empty() && self.then.yields_only() && self.otherwise.yields_only()
     }
+
+    /// Reports whether both arms halt.
+    pub fn halts(&self) -> bool {
+        self.then.halts() && self.otherwise.halts()
+    }
 }
 
 /// A statement.
@@ -688,6 +701,21 @@ pub enum Stmt {
     /// A condition the architecture asserts and specialization could not
     /// discharge.
     Assert(Expr),
+}
+
+impl Stmt {
+    /// Reports whether a statement ends the path it is on.
+    pub fn halts(&self) -> bool {
+        match self {
+            Stmt::Call(call) => call.effect == Effect::NoReturn,
+            Stmt::If(conditional) => conditional.halts(),
+            Stmt::Let(_)
+            | Stmt::LetTuple(_)
+            | Stmt::Assign(_)
+            | Stmt::Write(_)
+            | Stmt::Assert(_) => false,
+        }
+    }
 }
 
 /// What one encoding of an instruction does.
@@ -801,5 +829,33 @@ mod tests {
             vec![],
         ))]);
         If::new(bind(), Expr::bool(true), halts, one()).expect("a halting arm yields nothing");
+    }
+
+    /// A call the architecture declares `noreturn`.
+    fn halting_call() -> Stmt {
+        Stmt::Call(Call::new("Undefined", Effect::NoReturn, vec![]))
+    }
+
+    /// A block ending in a call that halts.
+    fn halting_block() -> Block {
+        Block::halting(vec![halting_call()])
+    }
+
+    /// A conditional whose then arm halts, taking the other arm.
+    fn conditional(otherwise: Block) -> If {
+        If::new(vec![], Expr::bool(true), halting_block(), otherwise).expect("builds")
+    }
+
+    #[test]
+    fn test_halts_on_noreturn_call() {
+        assert!(halting_call().halts());
+        let ordinary = Stmt::Call(Call::new("Mem", Effect::Unrestricted, vec![]));
+        assert!(!ordinary.halts());
+    }
+
+    #[test]
+    fn test_halts_on_conditional_without_fallthrough() {
+        assert!(conditional(halting_block()).halts());
+        assert!(!conditional(Block::plain(vec![])).halts());
     }
 }
