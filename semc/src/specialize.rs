@@ -833,7 +833,7 @@ impl<'p> Specialization<'p> {
         if value.ty() == ty {
             return Ok(value);
         }
-        unsupported!(Construct::UnhandledExpression, "a narrowing to {ty}")
+        unsupported!(Construct::UnhandledExpression, "a type assertion to {ty}")
     }
 
     fn literal(&mut self, literal: &ast::Literal, node: &ast::Expr) -> Result<Value> {
@@ -1159,12 +1159,13 @@ impl<'p> Specialization<'p> {
             );
         };
 
-        // A mask of the wrong width matches nothing, and one that pins no bit
-        // matches everything.
+        // Type checking should ensure a mask of the correct width.
         let width = u32::try_from(mask.width()).expect("a mask fits a word count");
         if width != bits.width() {
-            return Ok(Value::Bool(false));
+            fail!("a mask of {width} bits against {} bits", bits.width());
         }
+
+        // A mask pinning no bit matches everything.
         let pinned = mask.pinned();
         if pinned == BigUint::ZERO {
             return Ok(Value::Bool(true));
@@ -1328,13 +1329,14 @@ impl ShortCircuit {
 fn extract(value: &Value, range: BitRange) -> Result<BitValue> {
     match value {
         Value::Bits(bits) => Ok(bits.slice(range)?),
-        // Slicing an integer is how the reference writes a truncation.
+        // Slicing an integer is how the reference expresses truncation.
         Value::Int(number) => {
+            // A negative integer takes its two's complement bits, which is what
+            // the shift and mask compute. For example, `aslref` gives
+            // `(-5)[3:0]` as `'1011'`.
             let mask = (BigInt::ONE << range.width) - 1;
             let taken = (number >> range.offset) & mask;
-            let Ok(taken) = BigUint::try_from(taken) else {
-                fail!("a slice of the negative value {number}");
-            };
+            let taken = BigUint::try_from(taken).expect("a masked value is never negative");
             Ok(BitValue::literal(taken, range.width)?)
         }
         // A symbolic bitvector would have been `Value::Bits`, so a symbolic

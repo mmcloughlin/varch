@@ -76,8 +76,10 @@ impl Locals {
 
     /// Sets the value of a name, in the scope that declares it.
     pub(super) fn set(&mut self, name: &str, value: Value) {
-        // A name declared nowhere is new, and belongs to the innermost scope.
-        // That is how a loop index and a subprogram's arguments arrive.
+        // ASL rejects a declaration that shadows, so a name found further out
+        // is the same variable rather than one this block redeclares. A name
+        // declared nowhere is new, and belongs to the innermost scope, which is
+        // how a loop index and a subprogram's arguments arrive.
         let holder = self.holder(name).unwrap_or(self.scopes.len() - 1);
         self.scopes[holder]
             .declared
