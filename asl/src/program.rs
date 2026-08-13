@@ -2,7 +2,8 @@
 //!
 //! [`Reader`] streams declarations in the order the export writes them.
 //! Analysing a program means asking for one by name instead: the subprogram a
-//! call reaches, the value a constant folded to, what a named type stands for.
+//! call reaches, the value a constant folded to, what a named type stands for,
+//! whether a name is the machine's state.
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -12,7 +13,7 @@ use std::path::Path;
 use anyhow::{Context as _, Result, bail};
 use indexmap::IndexMap;
 
-use crate::ast::{Decl, Func, Identifier, Literal, Ty};
+use crate::ast::{Decl, Func, GlobalDeclKeyword, Identifier, Literal, Ty};
 use crate::reader::{Environment, Reader};
 
 /// Read buffer for the export, which is read once from end to end.
@@ -49,16 +50,12 @@ pub struct Overload {
 }
 
 /// The declarations of an exported program, indexed by name.
-///
-/// Global storage is left out. A type-checked tree already carries what its
-/// declaration would say: a read of state carries its own type, and a folded
-/// constant's value is in the environment. [`Reader`] streams every
-/// declaration.
 #[derive(Debug)]
 pub struct Program {
     environment: Environment,
     funcs: HashMap<Identifier, Func>,
     types: HashMap<Identifier, Ty>,
+    globals: HashMap<Identifier, GlobalDeclKeyword>,
     resolutions: HashMap<Identifier, Resolution>,
 }
 
@@ -79,6 +76,7 @@ impl Program {
             environment,
             funcs: HashMap::new(),
             types: HashMap::new(),
+            globals: HashMap::new(),
         };
         for declaration in reader {
             match declaration? {
@@ -96,13 +94,54 @@ impl Program {
                         bail!("the export declares the type {name} twice");
                     }
                 }
-                // Storage is the machine's state rather than a declaration
-                // to look up, and type checking discards pragmas.
-                Decl::GlobalStorage(_) | Decl::Pragma(_, _) => {}
+                Decl::GlobalStorage(global) => {
+                    let name = global.name.clone();
+                    if program
+                        .globals
+                        .insert(name.clone(), global.keyword)
+                        .is_some()
+                    {
+                        bail!("the export declares the global {name} twice");
+                    }
+                }
+                // Type checking discards pragmas.
+                Decl::Pragma(_, _) => {}
             }
         }
         program.check_resolutions()?;
+        program.resolve_type_names()?;
         Ok(program)
+    }
+
+    /// Replace named types with their underlying types.
+    ///
+    /// Note that we do see chains of aliases in the architecture, for example
+    /// in system register types. Therefore, we follow chains of names to the
+    /// underlying type, and reject cycles.
+    fn resolve_type_names(&mut self) -> Result<()> {
+        let aliases = self
+            .types
+            .iter()
+            .filter(|(_, ty)| ty.as_named().is_some())
+            .map(|(name, ty)| Ok((name.clone(), self.underlying(name, ty)?.clone())))
+            .collect::<Result<Vec<_>>>()?;
+        self.types.extend(aliases);
+        Ok(())
+    }
+
+    /// The type underlying a named type, following chains of aliases.
+    fn underlying<'a>(&'a self, name: &str, ty: &'a Ty) -> Result<&'a Ty> {
+        let mut ty = ty;
+        // No chain can be longer than the table, so one that is has a cycle.
+        for _ in 0..self.types.len() {
+            let Some(next) = ty.as_named() else {
+                return Ok(ty);
+            };
+            ty = self.types.get(next).with_context(|| {
+                format!("the type {name} stands for {next}, which is not declared")
+            })?;
+        }
+        bail!("the type {name} stands for a cycle of names")
     }
 
     /// Check that the overload table lists exactly the declared subprograms.
@@ -139,9 +178,16 @@ impl Program {
         self.environment.constants.get(name)
     }
 
-    /// What a named type stands for.
+    /// The type referred to by a name.
+    ///
+    /// Chains of aliases are followed to the underlying type.
     pub fn named_type(&self, name: &str) -> Option<&Ty> {
         self.types.get(name)
+    }
+
+    /// The keyword a global was declared with.
+    pub fn global_keyword(&self, name: &str) -> Option<GlobalDeclKeyword> {
+        self.globals.get(name).copied()
     }
 
     /// What the declared name of a subprogram was written as.
@@ -184,7 +230,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{Overload, Program, Resolution};
-    use crate::ast::Literal;
+    use crate::ast::{GlobalDeclKeyword, Literal};
 
     /// An environment naming a subprogram declared once and a pair of overloads.
     fn environment() -> Value {
@@ -255,10 +301,15 @@ mod tests {
         assert!(program.named_type("ShiftType").is_some());
     }
 
-    /// Global storage is read past rather than rejected, and indexed nowhere.
+    /// A global is indexed under its own name and nothing else.
     #[test]
-    fn test_skips_global_storage() {
+    fn test_indexes_globals() {
         let program = program();
+        assert_eq!(
+            program.global_keyword("PSTATE"),
+            Some(GlobalDeclKeyword::Var)
+        );
+        assert!(program.global_keyword("AddWithCarry").is_none());
         assert!(program.func("PSTATE").is_none());
         assert!(program.named_type("PSTATE").is_none());
     }
@@ -269,6 +320,28 @@ mod tests {
         let mut declarations = declarations();
         declarations.push(func("AddWithCarry"));
         assert_rejects(environment(), declarations, "twice");
+    }
+
+    /// A chain of aliases resolves to the underlying type, since the
+    /// architecture declares its system register types that way.
+    #[test]
+    fn test_resolves_type_names() {
+        let mut declarations = declarations();
+        declarations.push(json!({"type_decl": ["ESR_EL1_Type", {"named": "ShiftType"}]}));
+        declarations.push(json!({"type_decl": ["ESRType", {"named": "ESR_EL1_Type"}]}));
+        let program = Program::read(export(environment(), declarations).as_bytes())
+            .expect("reading the export");
+        assert_eq!(
+            program.named_type("ESRType"),
+            program.named_type("ShiftType")
+        );
+    }
+
+    #[test]
+    fn test_rejects_type_name_cycle() {
+        let mut declarations = declarations();
+        declarations.push(json!({"type_decl": ["Ouroboros", {"named": "Ouroboros"}]}));
+        assert_rejects(environment(), declarations, "a cycle of names");
     }
 
     #[test]

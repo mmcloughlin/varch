@@ -34,6 +34,16 @@ pub enum SegmentValue {
     Expr(Expr),
 }
 
+impl SegmentValue {
+    /// The expression, when this segment is not a known value.
+    pub fn as_expr(&self) -> Option<&Expr> {
+        match self {
+            SegmentValue::Bits(_) => None,
+            SegmentValue::Expr(expr) => Some(expr),
+        }
+    }
+}
+
 /// One segment of a bitvector with a fixed width.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Segment {

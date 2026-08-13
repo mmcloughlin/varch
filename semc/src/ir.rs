@@ -10,7 +10,7 @@ use std::fmt::Display;
 use std::str::FromStr;
 
 use anyhow::{Result, bail};
-use asl::ast;
+use asl::{ast, program};
 use num_bigint::{BigInt, BigUint};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -475,6 +475,14 @@ impl Expr {
             _ => None,
         }
     }
+
+    /// The name, when this is a bare variable.
+    pub fn as_var(&self) -> Option<&Name> {
+        match &self.kind {
+            ExprKind::Var(name) => Some(name),
+            _ => None,
+        }
+    }
 }
 
 /// A name and its type.
@@ -699,6 +707,18 @@ pub struct Semantics {
 }
 
 // Conversions from the ASL tree.
+
+impl FuncName {
+    /// The name a call goes by, from what the export resolved it to.
+    pub fn from_resolution(resolution: &program::Resolution) -> FuncName {
+        match resolution {
+            program::Resolution::Plain(name) => FuncName::Plain(name.clone()),
+            program::Resolution::Overloaded(overload) => {
+                FuncName::overloaded(overload.name.clone(), overload.index)
+            }
+        }
+    }
+}
 
 impl Effect {
     /// What a subprogram's qualifier says it may do.

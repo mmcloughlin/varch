@@ -1,8 +1,8 @@
 //! Configuration for semantics generation: what to do with each call.
 //!
-//! Which subprograms a residual keeps as calls is a design decision rather than
-//! something derived from the pseudocode, so it is configuration this crate
-//! carries, and moving a name between policies is a one-line change.
+//! Which subprograms the semantics keep as calls is a design decision rather
+//! than something derived from the pseudocode, so it is configuration this
+//! crate carries, and moving a name between policies is a one-line change.
 //!
 //! A hand-written subsystem is named by every subprogram reachable from its
 //! entry points rather than by the entry points alone. `EndOfDecode` is left
@@ -165,7 +165,7 @@ pub enum Policy {
     /// An operation the emitter renders itself rather than from its ASL body.
     /// The call stays unless its arguments are known, in which case it evaluates.
     Primitive(Primitive),
-    /// Ordinary pseudocode, translated by inlining it.
+    /// Ordinary pseudocode, translated by inlining the callee's body.
     Inline,
 }
 

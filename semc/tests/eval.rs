@@ -5,11 +5,15 @@
 //! implementation rather than against a second reading of the specification.
 
 use std::fmt::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 use num_bigint::BigInt;
 use strum::VariantArray as _;
+
+mod common;
+
+use common::{asl_bundle_paths, aslref_path};
 
 use semc::boundary::Primitive;
 use semc::eval::{binop, primitive, unop};
@@ -343,9 +347,9 @@ fn assert_reference_agrees(assertions: &[Assertion]) {
 
     let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("evaluation.asl");
     std::fs::write(&path, &source).expect("writing the source");
-    let output = Command::new(aslref())
+    let output = Command::new(aslref_path())
         .arg("--version-eac1")
-        .args(architecture())
+        .args(asl_bundle_paths())
         .arg(&path)
         .output()
         .expect("running aslref");
@@ -354,35 +358,4 @@ fn assert_reference_agrees(assertions: &[Assertion]) {
         "the reference rejected a value:\n{source}\n{}",
         String::from_utf8_lossy(&output.stderr)
     );
-}
-
-/// The architecture's ASL, which the reference needs in scope for the
-/// subprograms its standard library does not define, such as `IsZeroBit`.
-fn architecture() -> Vec<PathBuf> {
-    let dir = std::env::var("BIASM_ASL_DIR")
-        .expect("BIASM_ASL_DIR holds the ASL bundle; run the build pipeline");
-    let entries =
-        std::fs::read_dir(&dir).unwrap_or_else(|err| panic!("reading {dir}: {err}; run the build"));
-    let mut paths: Vec<PathBuf> = entries
-        .map(|entry| entry.expect("a directory entry").path())
-        .filter(|path| path.extension().is_some_and(|kind| kind == "asl"))
-        .collect();
-    // The reference takes its inputs in order, and the bundle's own build
-    // gives no significance to which.
-    paths.sort();
-    assert!(!paths.is_empty(), "no ASL in {dir}; run the build pipeline");
-    paths
-}
-
-/// Path to the aslref binary, supplied by the build pipeline.
-fn aslref() -> PathBuf {
-    let path = std::env::var("BIASM_ASLREF_PATH")
-        .expect("BIASM_ASLREF_PATH points at aslref; run the build pipeline");
-    let path = PathBuf::from(path);
-    assert!(
-        path.is_file(),
-        "aslref is missing at {}; run the build pipeline",
-        path.display()
-    );
-    path
 }

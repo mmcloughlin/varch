@@ -7,7 +7,7 @@ use std::fmt::{self, Write as _};
 use std::str::FromStr;
 
 use anyhow::{Context as _, Result, bail};
-use num_bigint::BigInt;
+use num_bigint::{BigInt, BigUint};
 use num_rational::BigRational;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -75,6 +75,16 @@ impl BitVector {
     pub fn bits(&self) -> &str {
         &self.bits
     }
+
+    /// Number of bits.
+    pub fn width(&self) -> usize {
+        self.bits.len()
+    }
+
+    /// The unsigned numeric value of the bitvector.
+    pub fn value(&self) -> BigUint {
+        to_number(&self.bits, |c| c == '1')
+    }
 }
 
 /// A mask, as written in a pattern.
@@ -93,6 +103,34 @@ impl Mask {
     pub fn pattern(&self) -> &str {
         &self.pattern
     }
+
+    /// Number of bits.
+    pub fn width(&self) -> usize {
+        self.pattern.len()
+    }
+
+    /// The bits the mask pins, as a number: `1` where the pattern writes `0` or
+    /// `1`, and `0` where it writes `x`.
+    pub fn pinned(&self) -> BigUint {
+        to_number(&self.pattern, |c| c != 'x')
+    }
+
+    /// Numeric value of the pinned bits.
+    pub fn value(&self) -> BigUint {
+        to_number(&self.pattern, |c| c == '1')
+    }
+}
+
+/// The characters a predicate selects, as a number, most significant first.
+fn to_number(chars: &str, selected: impl Fn(char) -> bool) -> BigUint {
+    let mut value = BigUint::ZERO;
+    for c in chars.chars() {
+        value <<= 1;
+        if selected(c) {
+            value |= BigUint::ONE;
+        }
+    }
+    value
 }
 
 /// Write a literal inside the quotes ASL writes it with.
@@ -327,6 +365,16 @@ pub enum Ty {
     Named(Identifier),
 }
 
+impl Ty {
+    /// The name a type refers to, if it refers to one.
+    pub fn as_named(&self) -> Option<&Identifier> {
+        match self {
+            Ty::Named(name) => Some(name),
+            _ => None,
+        }
+    }
+}
+
 /// One constraint on an integer, a value or a range.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -423,6 +471,16 @@ pub enum LocalDeclItem {
     Var(Identifier),
     /// A tuple of names, `let (x, y) = ...`, at least two.
     Tuple(Vec<Identifier>),
+}
+
+impl LocalDeclItem {
+    /// The names it binds, in the order they are written.
+    pub fn names(&self) -> impl Iterator<Item = &Identifier> {
+        match self {
+            LocalDeclItem::Var(name) => std::slice::from_ref(name).iter(),
+            LocalDeclItem::Tuple(names) => names.iter(),
+        }
+    }
 }
 
 /// The direction of a `for` loop.

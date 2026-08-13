@@ -1,6 +1,6 @@
 //! Taxonomy of the ASL subset not supported by specialization.
 //!
-//! When specialization cannot produce a residual for an encoding, it reports
+//! When specialization cannot produce semantics for an encoding, it reports
 //! which of the unsupported constructs it encountered.
 
 use std::fmt;
@@ -22,8 +22,8 @@ pub enum Construct {
 
     /// A loop whose trip count is known only at runtime.
     DynamicLoop,
-    /// A call whose width parameter is known only at runtime, which cannot be
-    /// inlined into a residual whose widths are integers.
+    /// A call whose width parameter is known only at runtime. Semantics require
+    /// all widths to be concrete.
     DynamicWidth,
     /// A slice whose position or width is known only at runtime.
     DynamicSlice,
@@ -36,9 +36,9 @@ pub enum Construct {
     /// An array, which the target profile's pseudocode does not use.
     Array,
 
-    /// A type the residual has no form for.
+    /// A type the semantics have no form for.
     UnhandledType,
-    /// An operator the residual has no form for.
+    /// An operator the semantics have no form for.
     UnhandledOperator,
     /// An expression form that specialization does not translate.
     UnhandledExpression,
@@ -70,15 +70,32 @@ impl fmt::Display for Construct {
     }
 }
 
-/// An unsupported construct.
+/// An unsupported construct, and the instance of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Unsupported {
     pub construct: Construct,
     pub detail: String,
+    /// Subprogram stack at the point where the unsupported construct was met.
+    pub stack: Vec<String>,
+}
+
+impl Unsupported {
+    /// An unsupported construct whose place is not filled in yet.
+    pub fn new(construct: Construct, detail: impl Into<String>) -> Unsupported {
+        Unsupported {
+            construct,
+            detail: detail.into(),
+            stack: Vec::new(),
+        }
+    }
 }
 
 impl fmt::Display for Unsupported {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}: {}", self.construct, self.detail)
+        write!(f, "{}: {}", self.construct, self.detail)?;
+        if !self.stack.is_empty() {
+            write!(f, " (in {})", self.stack.join(" -> "))?;
+        }
+        Ok(())
     }
 }

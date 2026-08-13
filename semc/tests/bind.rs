@@ -1,11 +1,14 @@
 //! Binding encodings against the real MRA data.
 
 use std::collections::HashSet;
-use std::path::PathBuf;
 
 use mra::spec::{InstForm, InstFormSect, Spec};
 use mra::xml;
 use semc::bind::{self, Binding};
+
+mod common;
+
+use common::isa_data_path;
 
 /// Encodings the architecture declares outside the alias pages.
 const EXPECTED_ENCODINGS: usize = 4332;
@@ -13,21 +16,15 @@ const EXPECTED_ENCODINGS: usize = 4332;
 /// Functions they bind into, which is one per instruction class.
 const EXPECTED_FUNCTIONS: usize = 3312;
 
-fn source() -> xml::Spec {
-    xml::Spec::new(PathBuf::from(
-        std::env::var("BIASM_ISA_DATA_PATH").expect("BIASM_ISA_DATA_PATH locates the MRA"),
-    ))
-}
-
 /// Every binding the architecture declares.
 fn architecture() -> Vec<Binding> {
-    let spec = Spec::from_xml(&source()).expect("reading the architecture");
+    let spec = Spec::from_xml(&xml::Spec::new(isa_data_path())).expect("reading the architecture");
     bind::bindings(&spec).expect("binding the architecture")
 }
 
 /// One encoding's binding, read from the page it lives on.
 fn binding(file: &str, encoding: &str) -> Binding {
-    let section = source()
+    let section = xml::Spec::new(isa_data_path())
         .instruction_section(file)
         .unwrap_or_else(|err| panic!("reading {file}: {err:#}"));
     let page = InstFormSect::try_from(&section).unwrap_or_else(|err| panic!("{file}: {err:#}"));

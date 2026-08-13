@@ -13,6 +13,7 @@ use num_integer::Integer as _;
 
 use crate::boundary::Primitive;
 use crate::ir::{Binop, BitRange, Expr, Ty, Unop};
+use crate::typing::{self, BitsOp, BoolOp, Equality, IntOp, Operation};
 use crate::value::{BitValue, Fill, Value};
 
 /// The value a unary operation evaluates to.
@@ -31,177 +32,6 @@ pub fn binop(ty: Ty, op: Binop, left: Value, right: Value) -> Result<Value> {
     Value::from_expr(Expr::binop(ty, op, left.into_expr()?, right.into_expr()?))
 }
 
-/// The types an operator is applied to.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Operands {
-    left: Ty,
-    right: Ty,
-}
-
-impl Operands {
-    fn of(left: &Value, right: &Value) -> Operands {
-        Operands {
-            left: left.ty(),
-            right: right.ty(),
-        }
-    }
-
-    fn same_kind(&self) -> bool {
-        self.left.same_kind(&self.right)
-    }
-}
-
-/// The operators ASL applies to two integers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum IntOp {
-    Add,
-    Sub,
-    Mul,
-    Div,
-    Divrm,
-    Mod,
-    Shl,
-    Shr,
-    Pow,
-    Lt,
-    Le,
-    Gt,
-    Ge,
-}
-
-/// The operators ASL applies to two booleans.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum BoolOp {
-    Band,
-    Bor,
-    Impl,
-    Beq,
-}
-
-/// The operators ASL applies to two bitvectors of one width.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum BitsOp {
-    Add,
-    Sub,
-    And,
-    Or,
-    Xor,
-}
-
-/// Equality, which ASL writes over every type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Equality {
-    Eq,
-    Ne,
-}
-
-/// What an operator resolves to once its operand types are known.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Operation {
-    Int(IntOp),
-    Bool(BoolOp),
-    Bits(BitsOp),
-    /// A bitvector and an integer, which ASL allows for addition and
-    /// subtraction and takes modulo the bitvector's width.
-    BitsInt(BitsOp),
-    Equality(Equality),
-}
-
-impl Operation {
-    /// Whether the operand types are the ones this operation applies to.
-    fn accepts(self, operands: &Operands) -> bool {
-        match (self, &operands.left, &operands.right) {
-            (Operation::Int(_), Ty::Int(_), Ty::Int(_))
-            | (Operation::Bool(_), Ty::Bool, Ty::Bool)
-            | (Operation::BitsInt(_), Ty::Bits(_), Ty::Int(_)) => true,
-            (Operation::Bits(_), Ty::Bits(left), Ty::Bits(right)) => left == right,
-            (Operation::Equality(_), ..) => operands.same_kind(),
-            _ => false,
-        }
-    }
-}
-
-/// The operand types ASL applies an operator to.
-#[derive(Debug, Clone, Copy)]
-enum Signature {
-    /// An operator with one operand type.
-    Mono(Operation),
-    /// Addition and subtraction, which ASL applies to two integers, to two
-    /// bitvectors, and to a bitvector with an integer on its right.
-    Additive { int: IntOp, bits: BitsOp },
-}
-
-impl Signature {
-    fn int(op: IntOp) -> Signature {
-        Signature::Mono(Operation::Int(op))
-    }
-
-    fn boolean(op: BoolOp) -> Signature {
-        Signature::Mono(Operation::Bool(op))
-    }
-
-    fn bits(op: BitsOp) -> Signature {
-        Signature::Mono(Operation::Bits(op))
-    }
-
-    fn equality(op: Equality) -> Signature {
-        Signature::Mono(Operation::Equality(op))
-    }
-
-    fn additive(int: IntOp, bits: BitsOp) -> Signature {
-        Signature::Additive { int, bits }
-    }
-}
-
-/// The operand types ASL allows for each operator.
-///
-/// The bitwise operators are the bitvector ones and the boolean connectives
-/// the boolean ones, so `And` and `Band` are separate operators rather than
-/// one over two types.
-fn signature(op: Binop) -> Signature {
-    match op {
-        Binop::Add => Signature::additive(IntOp::Add, BitsOp::Add),
-        Binop::Sub => Signature::additive(IntOp::Sub, BitsOp::Sub),
-        Binop::Mul => Signature::int(IntOp::Mul),
-        Binop::Div => Signature::int(IntOp::Div),
-        Binop::Divrm => Signature::int(IntOp::Divrm),
-        Binop::Mod => Signature::int(IntOp::Mod),
-        Binop::Shl => Signature::int(IntOp::Shl),
-        Binop::Shr => Signature::int(IntOp::Shr),
-        Binop::Pow => Signature::int(IntOp::Pow),
-        Binop::Lt => Signature::int(IntOp::Lt),
-        Binop::Le => Signature::int(IntOp::Le),
-        Binop::Gt => Signature::int(IntOp::Gt),
-        Binop::Ge => Signature::int(IntOp::Ge),
-        Binop::And => Signature::bits(BitsOp::And),
-        Binop::Or => Signature::bits(BitsOp::Or),
-        Binop::Xor => Signature::bits(BitsOp::Xor),
-        Binop::Band => Signature::boolean(BoolOp::Band),
-        Binop::Bor => Signature::boolean(BoolOp::Bor),
-        Binop::Impl => Signature::boolean(BoolOp::Impl),
-        Binop::Beq => Signature::boolean(BoolOp::Beq),
-        Binop::Eq => Signature::equality(Equality::Eq),
-        Binop::Ne => Signature::equality(Equality::Ne),
-    }
-}
-
-/// The operation an operator applied to two types is.
-///
-/// Nothing resolves for operand types ASL does not allow, which is a defect
-/// rather than a value.
-fn resolve(op: Binop, operands: &Operands) -> Option<Operation> {
-    match signature(op) {
-        Signature::Mono(operation) => operation.accepts(operands).then_some(operation),
-        Signature::Additive { int, bits } => match (&operands.left, &operands.right) {
-            (Ty::Int(_), Ty::Int(_)) => Some(Operation::Int(int)),
-            (Ty::Bits(left), Ty::Bits(right)) if left == right => Some(Operation::Bits(bits)),
-            // ASL puts the integer on the right only.
-            (Ty::Bits(_), Ty::Int(_)) => Some(Operation::BitsInt(bits)),
-            _ => None,
-        },
-    }
-}
-
 fn evaluate_unop(op: Unop, value: &Value) -> Result<Option<Value>> {
     match (op, value.ty()) {
         (Unop::Bnot, Ty::Bool) => Ok(value.as_bool().map(|flag| Value::Bool(!flag))),
@@ -215,14 +45,7 @@ fn evaluate_unop(op: Unop, value: &Value) -> Result<Option<Value>> {
 }
 
 fn evaluate_binop(op: Binop, left: &Value, right: &Value) -> Result<Option<Value>> {
-    let resolved = resolve(op, &Operands::of(left, right)).with_context(|| {
-        format!(
-            "the operator {op:?} applied to {} and {}",
-            left.ty(),
-            right.ty()
-        )
-    })?;
-    match resolved {
+    match typing::operation(op, &left.ty(), &right.ty())? {
         Operation::Int(op) => int_operands(op, left, right),
         Operation::Bool(op) => Ok(bool_operands(op, left, right)),
         Operation::Bits(op) => bits_operands(op, left, right),
