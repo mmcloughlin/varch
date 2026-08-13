@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 use std::fmt;
 
-use crate::ir::{Binder, Block, Exit, Expr, ExprKind, Field, If, Name, Semantics, Stmt};
+use crate::ir::{Binder, Block, Expr, ExprKind, Field, If, Name, Semantics, Stmt};
 
 /// A checked property of well-formed semantics.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::IntoStaticStr)]
@@ -102,10 +102,11 @@ impl Validator {
     fn bind(&mut self, name: &Name) {
         self.check_name_is_bound_once(name);
         self.bound.insert(name.clone());
-        self.scopes
-            .last_mut()
-            .expect("a scope is always open")
-            .insert(name.clone());
+        self.innermost().insert(name.clone());
+    }
+
+    fn innermost(&mut self) -> &mut HashSet<Name> {
+        self.scopes.last_mut().expect("a scope is always open")
     }
 
     /// Reports whether a name is visible here.
@@ -124,7 +125,7 @@ impl Validator {
         for stmt in &block.stmts {
             self.walk_stmt(stmt);
         }
-        if let Exit::Yield(values) = &block.exit {
+        if let Some(values) = block.values() {
             self.walk_exprs(values);
         }
 
@@ -218,17 +219,17 @@ impl Validator {
 
     /// Reports a block whose exit and last statement disagree.
     fn check_exit_agrees_with_end(&mut self, block: &Block) {
-        let halting = block.stmts.last().is_some_and(Stmt::halts);
-        match (&block.exit, halting) {
-            (Exit::Halt, false) => self.report(
+        let ends_in_halt = block.stmts.last().is_some_and(Stmt::halts);
+        match (block.halts(), ends_in_halt) {
+            (true, false) => self.report(
                 Property::ExitAgreesWithEnd,
                 "a block halts and ends in nothing that halts",
             ),
-            (Exit::Yield(_), true) => self.report(
+            (false, true) => self.report(
                 Property::ExitAgreesWithEnd,
                 "a block falls through from a statement that halts",
             ),
-            (Exit::Halt, true) | (Exit::Yield(_), false) => {}
+            (true, true) | (false, false) => {}
         }
     }
 

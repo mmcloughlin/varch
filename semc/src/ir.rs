@@ -630,6 +630,14 @@ impl Block {
     pub fn is_noop(&self) -> bool {
         self.stmts.is_empty() && self.values().is_some_and(<[Expr]>::is_empty)
     }
+
+    /// Reports whether the block halts rather than falling through.
+    pub fn halts(&self) -> bool {
+        match self.exit {
+            Exit::Halt => true,
+            Exit::Yield(_) => false,
+        }
+    }
 }
 
 /// A conditional statement.
@@ -672,6 +680,11 @@ impl If {
     pub fn is_value_expr(&self) -> bool {
         !self.binds.is_empty() && self.then.yields_only() && self.otherwise.yields_only()
     }
+
+    /// Reports whether both arms halt.
+    pub fn halts(&self) -> bool {
+        self.then.halts() && self.otherwise.halts()
+    }
 }
 
 /// A statement.
@@ -695,10 +708,7 @@ impl Stmt {
     pub fn halts(&self) -> bool {
         match self {
             Stmt::Call(call) => call.effect == Effect::NoReturn,
-            // A conditional halts when there is no arm left to fall through.
-            Stmt::If(conditional) => {
-                conditional.then.values().is_none() && conditional.otherwise.values().is_none()
-            }
+            Stmt::If(conditional) => conditional.halts(),
             Stmt::Let(_)
             | Stmt::LetTuple(_)
             | Stmt::Assign(_)
@@ -831,6 +841,11 @@ mod tests {
         Block::halting(vec![halting_call()])
     }
 
+    /// A conditional whose then arm halts, taking the other arm.
+    fn conditional(otherwise: Block) -> If {
+        If::new(vec![], Expr::bool(true), halting_block(), otherwise).expect("builds")
+    }
+
     #[test]
     fn test_halts_on_noreturn_call() {
         assert!(halting_call().halts());
@@ -840,16 +855,7 @@ mod tests {
 
     #[test]
     fn test_halts_on_conditional_without_fallthrough() {
-        let both =
-            If::new(vec![], Expr::bool(true), halting_block(), halting_block()).expect("builds");
-        assert!(Stmt::If(both).halts());
-        let one = If::new(
-            vec![],
-            Expr::bool(true),
-            halting_block(),
-            Block::plain(vec![]),
-        )
-        .expect("builds");
-        assert!(!Stmt::If(one).halts());
+        assert!(conditional(halting_block()).halts());
+        assert!(!conditional(Block::plain(vec![])).halts());
     }
 }

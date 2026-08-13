@@ -85,16 +85,14 @@ fn check_expected(semantics: &HashMap<String, String>) {
     );
 }
 
-/// Check semantics against the properties their type cannot state.
-///
-/// A violation says what is wrong without saying where, so the semantics are
-/// printed beside it.
+/// Validates that semantics are well formed.
 fn check_validity(semantics: &Semantics) {
     let violations = validate::validate(semantics);
     let mut reported = Vec::new();
     for violation in &violations {
         reported.push(violation.to_string());
     }
+    // A violation says what is wrong and not where, so the semantics go with it.
     assert!(
         violations.is_empty(),
         "{} is not valid:\n{}\n\n{semantics}",
