@@ -8,8 +8,11 @@ use std::str::FromStr;
 
 use anyhow::{Context as _, Result, bail};
 use num_bigint::{BigInt, BigUint};
-use num_rational::BigRational;
+use num_rational::Ratio;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+/// An ASL real, held exactly.
+pub type Real = Ratio<BigInt>;
 
 /// A name in the source.
 pub type Identifier = String;
@@ -224,7 +227,7 @@ pub enum Literal {
     Int(#[serde(deserialize_with = "parse_text", serialize_with = "write_text")] BigInt),
     Bool(bool),
     /// A real, held exactly: `1.5` is `3/2`.
-    Real(#[serde(deserialize_with = "parse_text", serialize_with = "write_text")] BigRational),
+    Real(#[serde(deserialize_with = "parse_text", serialize_with = "write_text")] Real),
     BitVector(#[serde(deserialize_with = "parse_text", serialize_with = "write_text")] BitVector),
     String(String),
     /// An enumeration label. Written in source as a plain variable.
