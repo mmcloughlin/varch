@@ -80,6 +80,11 @@ impl Segment {
         }
     }
 
+    /// The variable this segment stands for.
+    pub fn as_var(&self) -> Option<&Name> {
+        self.value.as_expr()?.as_var()
+    }
+
     /// A segment taken out of this one, which is within it by construction.
     fn slice(&self, range: BitRange) -> Segment {
         if range.offset == 0 && range.width == self.width {
@@ -261,6 +266,26 @@ impl BitValue {
             }
         }
         certain.then_some(true)
+    }
+
+    /// A copy with each variable segment replaced by the bits it is given.
+    ///
+    /// Every segment is a literal afterwards, so [`BitValue::to_uint`] reads
+    /// the whole value.
+    pub fn substitute(&self, bits: impl Fn(&Name) -> Option<BigUint>) -> Result<BitValue> {
+        let mut value = BitValue::default();
+        for segment in &self.segments {
+            let Some(name) = segment.as_var() else {
+                let literal = segment
+                    .as_bits()
+                    .with_context(|| format!("a segment of {} bits is neither", segment.width))?;
+                value.push(Segment::bits(literal.clone(), segment.width)?);
+                continue;
+            };
+            let given = bits(name).with_context(|| format!("no value for {name}"))?;
+            value.push(Segment::bits(given, segment.width)?);
+        }
+        Ok(value)
     }
 
     /// A run of bits taken out, counted from the least significant end.

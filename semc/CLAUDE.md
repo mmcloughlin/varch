@@ -24,6 +24,7 @@ specifications to support verified machine-code generation.
 - `src/specialize/builder.rs` - the semantics under construction.
 - `src/specialize/locals.rs` - the scopes of the pseudocode being read.
 - `src/validate.rs` - validating that semantics are well formed.
+- `src/differential.rs` - semantics against the pseudocode they came from.
 - `src/print.rs` - print semantics as ASL programs.
 - `src/support.rs` - taxonomy of what specialization does not support.
 - `tests/bind.rs` - binding against the real MRA data.
@@ -31,6 +32,8 @@ specifications to support verified machine-code generation.
 - `tests/eval.rs` - the evaluation rules against the reference.
 - `tests/specialize.rs` - specializing the whole architecture, and type
   checking what it produces.
+- `tests/differential.rs` - every encoding that specializes, run against
+  its pseudocode under the reference.
 - `tests/expected/` - expected semantics for named encodings.
 - `tests/print.rs` - conformance tests of semantics IR serialization and
   printing, compared against the ASL reference (`aslref`).

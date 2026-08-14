@@ -19,8 +19,8 @@ use num_bigint::BigUint;
 use aslgen::func::{Param, Signature};
 use mra::spec::{self, FieldSettings, InstFormSect, Instruction, Pattern, Setting, Spec};
 
-use crate::ir::{Expr, ExprKind, Field, Name, Ty};
-use crate::value::{BitValue, Segment, SegmentValue};
+use crate::ir::{Expr, Field, Name, Ty};
+use crate::value::{BitValue, Segment};
 
 /// One encoding, bound into a call of the function its semantics lives in.
 #[derive(Debug, Clone)]
@@ -203,12 +203,6 @@ fn fixed_value(run: &[Option<bool>]) -> Option<BigUint> {
 /// Binding writes each variable run as a named variable, so a segment holding
 /// anything else is a literal.
 fn variable_field(segment: &Segment) -> Option<Field> {
-    let SegmentValue::Expr(Expr {
-        kind: ExprKind::Var(name),
-        ..
-    }) = segment.value()
-    else {
-        return None;
-    };
+    let name = segment.as_var()?;
     Some(Field::new(name.clone(), Ty::Bits(segment.width())))
 }

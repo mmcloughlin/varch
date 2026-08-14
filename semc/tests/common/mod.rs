@@ -17,6 +17,25 @@ pub(crate) fn aslref_path() -> PathBuf {
     file_from_env("BIASM_ASLREF_PATH")
 }
 
+/// The seed a differential run draws its randomness with.
+///
+/// Drawn afresh by default, so runs explore new states over time, and read
+/// from `BIASM_DIFFERENTIAL_SEED` to replay one that failed. A run reports
+/// the seed it used either way.
+pub(crate) fn differential_seed() -> u64 {
+    match std::env::var("BIASM_DIFFERENTIAL_SEED") {
+        Ok(value) => value
+            .parse()
+            .unwrap_or_else(|err| panic!("BIASM_DIFFERENTIAL_SEED is not a seed: {err}")),
+        Err(_) => rand::random(),
+    }
+}
+
+/// The target machine profile, patched over the bundle.
+pub(crate) fn asl_profile_path() -> PathBuf {
+    file_from_env("BIASM_ASL_PROFILE_PATH")
+}
+
 /// The MRA the architecture is read from.
 pub(crate) fn isa_data_path() -> PathBuf {
     directory_from_env("BIASM_ISA_DATA_PATH")

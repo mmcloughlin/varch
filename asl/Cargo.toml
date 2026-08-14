@@ -13,6 +13,7 @@ anyhow = { workspace = true }
 indexmap = { workspace = true }
 num-bigint = { workspace = true }
 num-rational = { workspace = true }
+rand = { workspace = true }
 serde = { workspace = true }
 # serde with features and utilities for deserializing deeply nested structures.
 serde_json = { workspace = true, features = ["unbounded_depth"] }

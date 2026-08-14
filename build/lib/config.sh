@@ -83,6 +83,7 @@ export BIASM_AARCHMRS_DATA_PATH
 export BIASM_SYSREG_DATA_PATH
 export BIASM_ASL_DIR
 export BIASM_ASL_EXPORT_PATH
+export BIASM_ASL_PROFILE_PATH
 export BIASM_AARCH64_SPEC_PATH
 
 # Dedicated opam root for this project.
