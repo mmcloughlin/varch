@@ -1,5 +1,4 @@
-//! The differential: an encoding's semantics against the pseudocode it came
-//! from.
+//! An encoding's semantics against the pseudocode it came from.
 //!
 //! Each instance runs twice from the same initial machine state: side a is
 //! the class's own function with every field supplied, side b is the
@@ -24,7 +23,7 @@ pub struct Instance {
     pub fields: Vec<FieldValue>,
 }
 
-/// The value one field holds.
+/// One field and the value it holds.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldValue {
     pub name: Name,
@@ -32,7 +31,6 @@ pub struct FieldValue {
 }
 
 impl Instance {
-    /// The value held for a field.
     fn field_value(&self, name: &str) -> Option<&BigUint> {
         self.fields
             .iter()
@@ -58,7 +56,7 @@ impl Instance {
     }
 }
 
-/// Samples uniform instances, deterministically from a seed.
+/// A source of uniform instances, deterministic in its seed.
 #[derive(Debug)]
 pub struct Sampler {
     rng: StdRng,
@@ -83,7 +81,6 @@ impl Sampler {
         instances
     }
 
-    /// One value for each field.
     fn instance(&mut self, params: &[Field]) -> Instance {
         let mut fields = Vec::with_capacity(params.len());
         for param in params {
@@ -102,7 +99,7 @@ impl Sampler {
     }
 }
 
-/// The comparison to run for one encoding.
+/// The comparisons to run for one encoding.
 #[derive(Debug)]
 pub struct Case<'a> {
     pub semantics: &'a Semantics,
@@ -111,7 +108,6 @@ pub struct Case<'a> {
 }
 
 impl Case<'_> {
-    /// The label one of this case's instances is compared under.
     fn label(&self, index: usize) -> String {
         format!("{}/{index}", self.semantics.encoding)
     }
@@ -135,7 +131,6 @@ impl Case<'_> {
             .collect()
     }
 
-    /// The comparison one instance runs.
     fn comparison(&self, index: usize, instance: &Instance) -> Result<Comparison> {
         let arguments: Vec<String> = instance
             .class_arguments(self.binding)?
@@ -145,8 +140,8 @@ impl Case<'_> {
         let fields = self.semantics_arguments(instance)?;
         Ok(Comparison {
             label: self.label(index),
-            // An encoding the profile cannot execute cannot execute on any
-            // of its instances.
+            // An encoding the profile cannot execute fails on every
+            // instance.
             group: self.semantics.encoding.clone(),
             // Instance k of every encoding runs from machine state k.
             // Sharing states across encodings costs nothing, since a
@@ -199,14 +194,11 @@ impl<'a> Cases<'a> {
             .iter()
             .map(|case| case.semantics.to_string())
             .collect();
-        Ok(Suite {
-            declarations: declarations.join("\n"),
-            comparisons: self.comparisons()?,
-        })
+        Suite::new(declarations.join("\n"), self.comparisons()?)
     }
 
     /// The instance a label names.
-    pub fn instance_with_label(&self, label: &str) -> Option<&Instance> {
+    fn instance_with_label(&self, label: &str) -> Option<&Instance> {
         self.cases
             .iter()
             .find_map(|case| case.instance_with_label(label))

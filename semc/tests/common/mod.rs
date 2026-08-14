@@ -11,7 +11,7 @@ use asl::program::Program;
 use mra::spec::Spec;
 use mra::xml;
 
-/// The architecture, as the two artifacts a test reads it from.
+/// The architecture, as a test reads it.
 pub(crate) struct Architecture {
     pub(crate) program: Program,
     pub(crate) spec: Spec,
@@ -41,11 +41,10 @@ pub(crate) fn aslref_path() -> PathBuf {
 /// The environment variable a seed is replayed from.
 const TEST_SEED_ENV_VAR: &str = "BIASM_TEST_SEED";
 
-/// The random seed a test draws its randomness from, reported as it goes.
+/// The random seed a test draws its values from, printed as it runs.
 ///
 /// Drawn afresh by default, so runs explore new values over time, and read
-/// from `BIASM_TEST_SEED` to replay one that failed. Reporting it here is
-/// what makes a failure reproducible, so it is not left to the caller.
+/// from `BIASM_TEST_SEED` to replay one that failed.
 pub(crate) fn test_seed() -> u64 {
     let seed = match std::env::var(TEST_SEED_ENV_VAR) {
         Ok(value) => value

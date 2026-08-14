@@ -1,8 +1,8 @@
 //! Machine state as a single snapshot of bytes.
 //!
-//! A caller names the state to cover as a table of slots. The ASL that
-//! initializes the machine from a snapshot, captures one back, and names a
-//! slot in a verdict is generated from that table.
+//! A caller names the state to cover as a table of slots. From that table
+//! we generate the ASL that installs a snapshot, captures one back, and
+//! names a slot in a verdict.
 
 use std::fmt::Write as _;
 
@@ -31,7 +31,8 @@ pub(super) enum Place {
 /// One piece of machine state, as a verdict names it.
 pub(super) struct Slot {
     name: String,
-    /// What it holds, which may be narrower than the bytes it occupies.
+    /// Width of what it holds, which may be narrower than the bytes it
+    /// occupies.
     bits: u32,
     place: Place,
 }
@@ -67,7 +68,7 @@ impl Slot {
 /// The state a comparison covers, and where each piece of it sits.
 ///
 /// Slots tile a snapshot in the order they are given, so where each sits
-/// follows from the ones before it rather than being recorded.
+/// follows from the ones before it.
 pub(super) struct Layout {
     slots: Vec<Slot>,
 }
@@ -100,13 +101,15 @@ impl Layout {
     }
 
     fn constants_asl(&self) -> String {
-        let bytes = self.snapshot_bytes();
         format!(
-            "// The state a comparison starts from and compares.\n\
-             constant SnapshotBytes : integer{{}} = {bytes};\n\
-             constant SlotCount : integer = {slots};\n\n\
-             type Snapshot of array[[SnapshotBytes]] of bits(8);\n",
-            bytes = bytes,
+            concat!(
+                "// The state a comparison starts from and compares.\n",
+                "constant SnapshotBytes : integer{{}} = {bytes};\n",
+                "constant SlotCount : integer = {slots};\n",
+                "\n",
+                "type Snapshot of array[[SnapshotBytes]] of bits(8);\n",
+            ),
+            bytes = self.snapshot_bytes(),
             slots = self.slots.len()
         )
     }
@@ -117,8 +120,10 @@ impl Layout {
         for (index, (offset, slot)) in self.placed().enumerate() {
             writeln!(
                 out,
-                "        when {index} => return \
-                 SlotInfo{{offset = {offset}, length = {length}, name = \"{name}\"}};",
+                concat!(
+                    "        when {index} => return SlotInfo{{",
+                    "offset = {offset}, length = {length}, name = \"{name}\"}};",
+                ),
                 index = index,
                 offset = offset,
                 length = slot.byte_width(),
@@ -155,13 +160,17 @@ impl Layout {
             .collect();
         writeln!(
             out,
-            "        let all : bits({bits}) =\n            {concatenated};\n        \
-             for j = 0 to SnapshotBytes - 1 do out[[j]] = all[8 * j +: 8]; end;",
+            concat!(
+                "        let all : bits({bits}) =\n",
+                "            {concatenated};\n",
+                "        for j = 0 to SnapshotBytes - 1 do out[[j]] = all[8 * j +: 8]; end;",
+            ),
             bits = 8 * self.snapshot_bytes(),
             concatenated = concatenated.join(" ::\n            ")
         )
         .expect("writing to a string");
         out.push_str("        return out;\n    end;\n\n    setter\n");
+        out.push_str("        ResetMachine();\n");
         for (offset, slot) in self.placed() {
             let bits = 8 * slot.byte_width();
             let value = format!("ValueAt{{{bits}}}(s, {offset})");
@@ -181,34 +190,31 @@ impl Layout {
 /// The bytes a run draws its machine states from.
 pub(super) struct Randomness {
     bytes: Vec<u8>,
+    /// Distance between the offsets of consecutive states.
+    stride: usize,
 }
 
 impl Randomness {
-    /// How many snapshots' worth a run draws states from.
+    /// Draws enough randomness for the given number of machine states.
     ///
-    /// The buffer is rounded up to a power of two. That keeps a state from
-    /// wrapping far enough to read a byte twice, and makes every odd
-    /// stride run through the whole buffer.
-    const SPREAD: usize = 16;
-
-    /// Distance between the offsets of consecutive states.
-    ///
-    /// Odd, and so coprime with a power of two however the table grows.
-    const STRIDE: usize = 257;
-
-    /// Draws enough randomness for the given layout.
-    pub(super) fn new(layout: &Layout, seed: u64) -> Randomness {
-        let mut bytes = vec![0; (layout.snapshot_bytes() * Self::SPREAD).next_power_of_two()];
+    /// Sized so that every state fits without reusing a byte, and rounded
+    /// up to a power of two, which is what makes an odd stride run through
+    /// the whole buffer before it repeats.
+    pub(super) fn new(layout: &Layout, seed: u64, states: usize) -> Randomness {
+        let snapshot = layout.snapshot_bytes();
+        let mut bytes = vec![0; (snapshot * states.max(1)).next_power_of_two()];
         StdRng::seed_from_u64(seed).fill(&mut bytes[..]);
-        Randomness { bytes }
+        // A snapshot's width rounded up to odd: far enough apart that two
+        // states share no byte, and coprime with a power of two.
+        Randomness {
+            bytes,
+            stride: snapshot | 1,
+        }
     }
 
     /// Where the given state reads its bytes from.
-    ///
-    /// Consecutive states start a stride apart rather than adjacent, so
-    /// that two of them share as little as the buffer allows.
     pub(super) fn offset(&self, state_index: usize) -> usize {
-        state_index.wrapping_mul(Self::STRIDE) % self.bytes.len()
+        state_index.wrapping_mul(self.stride) % self.bytes.len()
     }
 
     /// The bytes, and how a snapshot is drawn from them.
@@ -216,16 +222,19 @@ impl Randomness {
     /// ASL has no array literal, so the bytes are one bitvector constant.
     pub(super) fn declarations_asl(&self) -> String {
         format!(
-            "constant RandomBytes : integer = {bytes};\n\
-             constant RandomBits : bits({bits}) = '{literal}';\n\n\
-             func SnapshotAt(off : integer) => Snapshot\n\
-             begin\n    \
-                 var s : Snapshot;\n    \
-                 for j = 0 to SnapshotBytes - 1 do\n        \
-                     s[[j]] = RandomBits[8 * ((off + j) MOD RandomBytes) +: 8];\n    \
-                 end;\n    \
-                 return s;\n\
-             end;\n",
+            concat!(
+                "constant RandomBytes : integer = {bytes};\n",
+                "constant RandomBits : bits({bits}) = '{literal}';\n",
+                "\n",
+                "func SnapshotAt(off : integer) => Snapshot\n",
+                "begin\n",
+                "    var s : Snapshot;\n",
+                "    for j = 0 to SnapshotBytes - 1 do\n",
+                "        s[[j]] = RandomBits[8 * ((off + j) MOD RandomBytes) +: 8];\n",
+                "    end;\n",
+                "    return s;\n",
+                "end;\n",
+            ),
             bytes = self.bytes.len(),
             bits = 8 * self.bytes.len(),
             literal = packed(&self.bytes)
@@ -275,7 +284,6 @@ mod tests {
         assert_eq!(packed(&[1, 2]), "0000001000000001");
     }
 
-    /// Slots tile the snapshot, each starting where the last one ended.
     #[test]
     fn test_slots_tile_the_snapshot() {
         let layout = layout();
@@ -284,21 +292,30 @@ mod tests {
         assert_eq!(layout.snapshot_bytes(), 9);
     }
 
-    /// A state never wraps far enough to read one of its bytes twice.
+    /// Every state a run asks for fits without reusing a byte.
     #[test]
-    fn test_randomness_outlasts_a_snapshot() {
+    fn test_randomness_holds_every_state() {
         let layout = layout();
-        let randomness = Randomness::new(&layout, 1);
-        assert!(randomness.bytes.len() >= layout.snapshot_bytes());
+        let randomness = Randomness::new(&layout, 1, 32);
+        assert!(randomness.bytes.len() >= 32 * layout.snapshot_bytes());
         assert!(randomness.bytes.len().is_power_of_two());
+    }
+
+    /// Consecutive states start at least a snapshot apart, so no byte is
+    /// read by two of them.
+    #[test]
+    fn test_states_do_not_overlap() {
+        let layout = layout();
+        let randomness = Randomness::new(&layout, 1, 32);
+        assert!(randomness.stride >= layout.snapshot_bytes());
     }
 
     /// An odd stride and a power of two are coprime, so offsets run
     /// through the whole buffer rather than a cycle of it.
     #[test]
     fn test_offsets_run_through_the_buffer() {
-        assert_eq!(Randomness::STRIDE % 2, 1);
-        let randomness = Randomness::new(&layout(), 1);
+        let randomness = Randomness::new(&layout(), 1, 32);
+        assert_eq!(randomness.stride % 2, 1);
         let seen: std::collections::HashSet<usize> = (0..randomness.bytes.len())
             .map(|state_index| randomness.offset(state_index))
             .collect();
@@ -309,12 +326,12 @@ mod tests {
     fn test_seed_decides_the_bytes() {
         let layout = layout();
         assert_eq!(
-            Randomness::new(&layout, 7).bytes,
-            Randomness::new(&layout, 7).bytes
+            Randomness::new(&layout, 7, 4).bytes,
+            Randomness::new(&layout, 7, 4).bytes
         );
         assert_ne!(
-            Randomness::new(&layout, 7).bytes,
-            Randomness::new(&layout, 8).bytes
+            Randomness::new(&layout, 7, 4).bytes,
+            Randomness::new(&layout, 8, 4).bytes
         );
     }
 }

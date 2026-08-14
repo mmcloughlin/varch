@@ -6,7 +6,7 @@
 
 mod state;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::fmt::Write as _;
 use std::fs;
@@ -18,10 +18,7 @@ use serde::Deserialize;
 
 use state::{Layout, Place, Randomness, Slot};
 
-/// Supporting definitions for running differential tests in ASL.
 const PRELUDE_ASL: &str = include_str!("differential/prelude.asl");
-
-/// Reports ASL error conditions to the harness, as exceptions it can catch.
 const PATCH_ASL: &str = include_str!("differential/patch.asl");
 
 /// The machine state every comparison starts from and compares.
@@ -60,27 +57,29 @@ fn aarch64_slots() -> Vec<Slot> {
         1,
         Place::Global("EventRegister"),
     ));
+    slots.push(Slot::new("BTypeNext", 2, Place::Global("BTypeNext")));
     slots
 }
 
-/// One comparison: two calls run from the same initial machine state.
+/// Two calls run from the same initial machine state.
+///
+/// Each call is ASL without the semicolon.
 #[derive(Debug, Clone)]
 pub struct Comparison {
     /// The name this comparison is reported under.
     pub label: String,
-    /// The group this comparison belongs to.
+    /// The group this comparison is skipped with.
     ///
     /// A crash is usually a property of what the group shares rather than
-    /// of the comparison that met it first. Each crash costs a whole run
-    /// of the interpreter, so the rest of the group is skipped.
+    /// of the comparison that met it first, and each crash costs a whole
+    /// run of the interpreter.
     pub group: String,
     /// Which machine state both sides start from.
     ///
-    /// An index into the randomness a run draws its states from. The
-    /// caller chooses it rather than the comparison's place in a run, so a
-    /// resumed batch runs each comparison on the state it started with.
+    /// The caller chooses it rather than the comparison's place in a run,
+    /// so a resumed batch runs each comparison on the state it started
+    /// with.
     pub state_index: usize,
-    /// The call each side runs, as ASL without the semicolon.
     pub a: String,
     pub b: String,
 }
@@ -118,29 +117,34 @@ impl Verdict {
     }
 }
 
-/// A slot the two sides disagree on.
+/// A slot the two sides disagree on, and the value each has in it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Difference {
-    /// The slot's name, as `X5`, `SP`, `PC` or `NZCV`.
+    /// The slot's name, such as `X5` or `NZCV`.
     pub slot: String,
-    /// The value each side has in it.
     pub a: Value,
     pub b: Value,
 }
 
 /// One side's value for a slot, least significant byte first.
-///
-/// The harness sends bytes rather than a number, since a slot can be wider
-/// than a number in the output would hold.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(transparent)]
 pub struct Value(Vec<u8>);
 
-impl fmt::Display for Value {
-    /// Hex, most significant byte first.
+impl Value {
+    /// The bytes, least significant first.
+    pub fn bytes(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+impl fmt::LowerHex for Value {
+    /// Most significant byte first, prefixed under `{:#x}`.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "0x")?;
+        if f.alternate() {
+            write!(f, "0x")?;
+        }
         for byte in self.0.iter().rev() {
             write!(f, "{byte:02x}")?;
         }
@@ -148,14 +152,19 @@ impl fmt::Display for Value {
     }
 }
 
-/// A comparison the interpreter died on uncatchably, leaving no verdict.
+impl fmt::Display for Value {
+    /// Hex, since a slot is a bit pattern rather than a number.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{self:#x}")
+    }
+}
+
+/// A comparison that stopped the interpreter, leaving no verdict.
 #[derive(Debug, Clone)]
 pub struct Crash {
     pub label: String,
     pub group: String,
     pub stderr: String,
-    /// The group's other comparisons, which are not run.
-    pub skipped: Vec<String>,
 }
 
 /// What every comparison of a run came to.
@@ -178,18 +187,16 @@ impl Report {
 enum Event {
     /// The harness reached `main`.
     Start,
-    /// One comparison's result.
+    /// The harness answered one comparison.
     Verdict(Verdict),
     /// The harness ran every comparison it was given.
     End,
 }
 
-/// Reads one line of the harness's output.
 fn parse_event_line(line: &str) -> Result<Event> {
     serde_json::from_str(line).with_context(|| format!("reading an event from {line:?}"))
 }
 
-/// Reads the events one run printed.
 fn parse_events(output: &str) -> Result<Vec<Event>> {
     output
         .lines()
@@ -232,7 +239,7 @@ enum Outcome {
     Unstarted { stderr: String },
     /// Every comparison in the program ran.
     Completed { verdicts: Vec<Verdict> },
-    /// The interpreter died after the verdicts it printed.
+    /// The interpreter stopped after the verdicts it printed.
     Stopped {
         verdicts: Vec<Verdict>,
         stderr: String,
@@ -243,9 +250,8 @@ impl Outcome {
     /// Reads what one run of the interpreter came to.
     ///
     /// Type checking precedes `main`, so a program that does not compile
-    /// prints nothing at all, which is how it tells itself apart from one
-    /// the interpreter died partway through. The exit status must say the
-    /// same, and a disagreement is a fault rather than an outcome.
+    /// prints nothing at all. The exit status must agree with what was
+    /// printed, and a disagreement is a fault rather than an outcome.
     fn read(output: &Output) -> Result<Outcome> {
         let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
         let exited_cleanly = output.status.success();
@@ -282,17 +288,48 @@ pub struct Machine {
     pub sources: Vec<PathBuf>,
     /// Declarations replacing ones the sources already hold, the target
     /// profile among them.
-    ///
-    /// Both sides of a comparison run the machine they describe.
     pub patches: Vec<PathBuf>,
 }
 
 /// The program under test, and what to run against it.
+///
+/// A label names a comparison both in the generated ASL and in the verdict
+/// answering it, so a suite holds no two that share one.
 #[derive(Debug, Clone)]
 pub struct Suite {
-    /// ASL declaring everything the comparisons call.
-    pub declarations: String,
-    pub comparisons: Vec<Comparison>,
+    declarations: String,
+    comparisons: Vec<Comparison>,
+}
+
+impl Suite {
+    /// Gathers comparisons against the ASL declaring everything they call.
+    ///
+    /// Fails on a label two comparisons share, or one that cannot be
+    /// written into ASL.
+    pub fn new(declarations: String, comparisons: Vec<Comparison>) -> Result<Suite> {
+        let mut labels = HashSet::new();
+        for comparison in &comparisons {
+            ensure!(
+                !comparison.label.contains(['"', '\\', '\n']),
+                "the label {:?} cannot be written into ASL",
+                comparison.label
+            );
+            ensure!(
+                labels.insert(comparison.label.as_str()),
+                "two comparisons share the label {:?}",
+                comparison.label
+            );
+        }
+        Ok(Suite {
+            declarations,
+            comparisons,
+        })
+    }
+
+    /// The comparisons it runs.
+    pub fn comparisons(&self) -> &[Comparison] {
+        &self.comparisons
+    }
 }
 
 /// A runner for comparisons under the reference interpreter.
@@ -300,7 +337,6 @@ pub struct Suite {
 /// Every comparison ends in a verdict or a crash.
 #[derive(Debug)]
 pub struct Runner {
-    /// Path to the `aslref` binary.
     aslref_path: PathBuf,
     machine: Machine,
     /// Where the harness directory is created.
@@ -310,13 +346,13 @@ pub struct Runner {
 }
 
 impl Runner {
-    /// Comparisons one generated program runs, as a target.
+    /// Target number of comparisons in one generated program.
     ///
     /// A group is never split, so one larger than this gets a batch of its
     /// own.
     const BATCH_COMPARISONS: usize = 500;
 
-    /// The subdirectory a runner writes into, which it owns outright.
+    /// The subdirectory a runner writes into.
     const HARNESS_DIR: &'static str = "harness";
 
     /// The files a run shares, in the order they are declared.
@@ -344,7 +380,13 @@ impl Runner {
         fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
 
         let layout = Layout::new(aarch64_slots());
-        let randomness = Randomness::new(&layout, self.seed);
+        let states = suite
+            .comparisons
+            .iter()
+            .map(|comparison| comparison.state_index + 1)
+            .max()
+            .unwrap_or(0);
+        let randomness = Randomness::new(&layout, self.seed, states);
         for (name, content) in [
             (
                 Self::STATE_FILE,
@@ -369,8 +411,8 @@ impl Runner {
         Ok(report)
     }
 
-    /// Runs one batch, resuming past any comparison the interpreter dies
-    /// on.
+    /// Runs one batch, resuming past any comparison that stops the
+    /// interpreter.
     fn run_batch(
         &self,
         randomness: &Randomness,
@@ -406,31 +448,26 @@ impl Runner {
                     return Ok(report);
                 }
 
-                // A run that stopped died on the comparison after its last
-                // verdict, and the rest of that comparison's group goes
-                // with it.
+                // A run that stopped was running the comparison after its
+                // last verdict, and the rest of that comparison's group
+                // goes with it.
                 Outcome::Stopped { verdicts, stderr } => {
                     check_answers(&name, &verdicts, &remaining)?;
                     let reached = verdicts.len();
-                    let Some(&died) = remaining.get(reached) else {
+                    let Some(&crashed) = remaining.get(reached) else {
                         bail!("{name} stopped after every verdict:\n{stderr}");
                     };
                     report.verdicts.extend(verdicts);
-                    let (skipped, rest): (Vec<&Comparison>, Vec<&Comparison>) = remaining
-                        [reached + 1..]
+                    report.crashes.push(Crash {
+                        label: crashed.label.clone(),
+                        group: crashed.group.clone(),
+                        stderr,
+                    });
+                    remaining = remaining[reached + 1..]
                         .iter()
                         .copied()
-                        .partition(|comparison| comparison.group == died.group);
-                    report.crashes.push(Crash {
-                        label: died.label.clone(),
-                        group: died.group.clone(),
-                        stderr,
-                        skipped: skipped
-                            .iter()
-                            .map(|comparison| comparison.label.clone())
-                            .collect(),
-                    });
-                    remaining = rest;
+                        .filter(|comparison| comparison.group != crashed.group)
+                        .collect();
                 }
             }
             attempt += 1;
@@ -507,8 +544,8 @@ fn check_answers(name: &str, verdicts: &[Verdict], asked: &[&Comparison]) -> Res
 
 /// The comparisons of a run, batched so that no group is split.
 ///
-/// A crash takes the rest of its group with it, so a group kept in one
-/// batch is answered for by the batch that met the crash.
+/// A crash takes the rest of its group with it, so the batch that meets a
+/// crash must hold the whole group.
 fn batches(comparisons: &[Comparison]) -> Vec<Vec<&Comparison>> {
     // Gather each group's comparisons, keeping the order they arrived in.
     let mut order: Vec<&str> = Vec::new();
@@ -553,10 +590,9 @@ fn main_function(randomness: &Randomness, comparisons: &[&Comparison]) -> String
     out
 }
 
-/// Writes one side of a comparison.
 fn write_side(out: &mut String, offset: usize, name: &str, call: &str) {
-    // Every other exception is an ending the pseudocode reached, the
-    // architecture's own undefined path included.
+    // An exception other than `UnsupportedException` is an ending the
+    // pseudocode reached, the architecture's own undefined path included.
     writeln!(
         out,
         concat!(

@@ -21,6 +21,7 @@ Arm's Architecture Specification Language (ASL) library.
   architecture's exported tree.
 - `tests/differential.rs` - checks the comparison machinery against the
   reference.
+- `tests/common/` - shared helpers for accessing test dependencies.
 
 ## Rules
 

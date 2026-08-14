@@ -36,8 +36,8 @@ specifications to support verified machine-code generation.
 - `tests/differential.rs` - checks every encoding that specializes against
   its pseudocode under the reference.
 - `tests/expected/` - expected semantics for named encodings.
-- `tests/print.rs` - conformance tests of semantics IR serialization and
-  printing, compared against the ASL reference (`aslref`).
+- `tests/print.rs` - checks semantics IR serialization and printing
+  against the reference.
 - `tests/common/` - shared helpers for accessing test dependencies.
 
 ## Rules

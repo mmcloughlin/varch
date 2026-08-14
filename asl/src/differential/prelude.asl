@@ -20,11 +20,30 @@ type Side of record {
     state : Snapshot
 };
 
-// An architectural ending the profile cannot carry out.
+// The architecture's undefined path, which the profile cannot carry out.
 type UndefinedException of exception {-};
 
 // A path the profile does not configure, so the reference cannot run it.
 type UnsupportedException of exception {-};
+
+// Returns the machine to a known state, so that what a comparison installs
+// is all that separates one side from the other.
+//
+// The rest of PSTATE is out of reach: it is an anonymous collection, so
+// there is no type name to write ARBITRARY at.
+func ResetMachine()
+begin
+    AArch64_ResetGeneralRegisters();
+    AArch64_ResetSpecialRegisters();
+    // V{width}(n) is _Z[[n]], so this covers the SIMD and FP registers too.
+    ResetSVERegisters();
+
+    // The state a comparison executes in, stated rather than inherited from
+    // fields nobody wrote. AArch64 at EL0, which selects SP_EL0.
+    PSTATE.nRW = '0';
+    PSTATE.EL = EL0;
+    PSTATE.SP = '0';
+end;
 
 // The value a snapshot holds at an offset, least significant byte first.
 func ValueAt{N}(s : Snapshot, off : integer) => bits(N)
@@ -49,8 +68,8 @@ end;
 
 // Emits a slot's bytes as a JSON array, least significant byte first.
 //
-// Rust holds the layout, so it knows the slot's width and renders the
-// value; these bytes only have to arrive exactly, at any width.
+// Bytes rather than a number, since a slot can be wider than a number the
+// reader would hold.
 func EmitBytes(s : Snapshot, off : integer, len : integer)
 begin
     print("[");
@@ -64,9 +83,6 @@ begin
 end;
 
 // Emits the event opening the stream.
-//
-// Type checking precedes main, so a run that printed this is one that
-// started.
 func EmitStart()
 begin
     println("{\"event\": \"start\"}");

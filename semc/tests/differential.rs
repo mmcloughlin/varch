@@ -2,8 +2,7 @@
 //!
 //! Every semantics the specializer builds runs against the pseudocode it
 //! came from, on sampled field values, under the reference interpreter. No
-//! instance may differ. Instances that stop at a path the profile does not
-//! configure compare nothing, so they are counted separately.
+//! instance may differ.
 
 use std::path::PathBuf;
 
@@ -19,18 +18,17 @@ use common::{
     Architecture, asl_bundle_paths, asl_profile_path, aslref_path, on_a_deep_stack, test_seed,
 };
 
-/// Encodings that specialize, which is the comparable slice.
+/// Number of encodings that specialize.
 const EXPECTED_CASES: usize = 70;
 
-/// Instances reaching a path the profile does not configure.
+/// Number of instances reaching a path the profile does not configure.
 ///
-/// Three loads translate an address, and waiting for an interrupt routes
-/// over exception levels the target does not have. Both sides stop at the
-/// same point, so the instance says nothing about specialization. Pinning
-/// the count means a rise in it fails rather than passing quietly.
+/// Loads translate an address, and waiting for an interrupt routes over
+/// exception levels the target does not have. Both sides stop at the same
+/// point, so the instance says nothing about specialization.
 const EXPECTED_UNSUPPORTED: usize = 97;
 
-/// Instances sampled per encoding.
+/// Number of instances sampled per encoding.
 const INSTANCES_PER_ENCODING: usize = 32;
 
 #[test]
@@ -90,8 +88,8 @@ fn test_agrees_with_pseudocode() {
             "semantics disagree with the pseudocode:\n{}",
             disagreed.join("\n")
         );
-        // An instance both sides stopped on compares nothing, so what the
-        // run says rests on the ones that ran to completion.
+
+        // Count the instances that compared nothing.
         let unsupported = report
             .verdicts
             .iter()
@@ -110,7 +108,8 @@ struct Specialized {
     binding: Binding,
 }
 
-/// Specializes the whole architecture, keeping what built semantics.
+/// Specializes the whole architecture, keeping the encodings that built
+/// semantics.
 fn specialized_encodings() -> Vec<Specialized> {
     let architecture = Architecture::open();
     let specializer =
