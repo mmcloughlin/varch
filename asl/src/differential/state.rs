@@ -6,8 +6,9 @@
 
 use std::fmt::Write as _;
 
+use rand::Rng as _;
 use rand::rngs::StdRng;
-use rand::{Rng as _, SeedableRng as _};
+use rand_seeder::Seeder;
 
 /// Where a piece of machine state lives.
 ///
@@ -100,6 +101,18 @@ impl Layout {
         [self.constants_asl(), self.table_asl(), self.accessor_asl()].join("\n")
     }
 
+    /// The bytes a comparison starts from, drawn for it alone.
+    ///
+    /// Its label is what decides them, so a comparison draws the same state
+    /// whatever it was batched with, and a disagreement reproduces from a
+    /// suite holding only itself.
+    pub(super) fn snapshot_literal(&self, seed: u64, label: &str) -> String {
+        let mut rng: StdRng = Seeder::from((seed, label)).into_rng();
+        let mut bytes = vec![0; self.snapshot_bytes()];
+        rng.fill(&mut bytes[..]);
+        packed(&bytes)
+    }
+
     fn constants_asl(&self) -> String {
         format!(
             concat!(
@@ -107,7 +120,7 @@ impl Layout {
                 "constant SnapshotBytes : integer{{}} = {bytes};\n",
                 "constant SlotCount : integer = {slots};\n",
                 "\n",
-                "type Snapshot of array[[SnapshotBytes]] of bits(8);\n",
+                "type Snapshot of bits(8 * SnapshotBytes);\n",
             ),
             bytes = self.snapshot_bytes(),
             slots = self.slots.len()
@@ -139,11 +152,10 @@ impl Layout {
     /// Reading the machine into a snapshot, and writing one back.
     ///
     /// A slot narrower than the bytes it occupies is zero extended on the
-    /// way out and truncated on the way in, so installing a snapshot drops
-    /// its spare bits. Both sides of a comparison drop the same ones.
+    /// way out and read back at its own width, so installing a snapshot
+    /// drops its spare bits. Both sides of a comparison drop the same ones.
     fn accessor_asl(&self) -> String {
         let mut out = String::from("accessor MachineState() <=> s : Snapshot\nbegin\n    getter\n");
-        out.push_str("        var out : Snapshot;\n");
         // Concatenation writes the first slot at the low end last, so the
         // slots run in reverse.
         let concatenated: Vec<String> = self
@@ -160,92 +172,24 @@ impl Layout {
             .collect();
         writeln!(
             out,
-            concat!(
-                "        let all : bits({bits}) =\n",
-                "            {concatenated};\n",
-                "        for j = 0 to SnapshotBytes - 1 do out[[j]] = all[8 * j +: 8]; end;",
-            ),
-            bits = 8 * self.snapshot_bytes(),
-            concatenated = concatenated.join(" ::\n            ")
+            "        return\n            {};",
+            concatenated.join(" ::\n            ")
         )
         .expect("writing to a string");
-        out.push_str("        return out;\n    end;\n\n    setter\n");
+        out.push_str("    end;\n\n    setter\n");
         out.push_str("        ResetMachine();\n");
         for (offset, slot) in self.placed() {
-            let bits = 8 * slot.byte_width();
-            let value = format!("ValueAt{{{bits}}}(s, {offset})");
-            let narrowed = if slot.bits == bits {
-                value
-            } else {
-                format!("{value}[0 +: {}]", slot.bits)
-            };
-            writeln!(out, "        {} = {narrowed};", slot.place_asl())
-                .expect("writing to a string");
+            writeln!(
+                out,
+                "        {} = s[{} +: {}];",
+                slot.place_asl(),
+                8 * offset,
+                slot.bits
+            )
+            .expect("writing to a string");
         }
         out.push_str("    end;\nend;\n");
         out
-    }
-}
-
-/// The bytes a run draws its machine states from.
-pub(super) struct Randomness {
-    bytes: Vec<u8>,
-    /// Distance between the offsets of consecutive states.
-    stride: usize,
-}
-
-impl Randomness {
-    /// How many machine states a run draws from.
-    ///
-    /// A fixed count rather than one per comparison, so that which state a
-    /// comparison runs from does not depend on the suite it was given in.
-    pub(super) const STATES: u64 = 1024;
-
-    /// Draws enough randomness for every state.
-    ///
-    /// Sized so that no two states share a byte, and rounded up to a power
-    /// of two.
-    pub(super) fn new(layout: &Layout, seed: u64) -> Randomness {
-        // A snapshot's width rounded up to odd, so that consecutive states
-        // are disjoint and the stride is coprime with a power of two.
-        let stride = layout.snapshot_bytes() | 1;
-        let mut bytes = vec![0; (stride * Self::states()).next_power_of_two()];
-        StdRng::seed_from_u64(seed).fill(&mut bytes[..]);
-        Randomness { bytes, stride }
-    }
-
-    /// Where the state a key draws reads its bytes from.
-    pub(super) fn offset(&self, key: u64) -> usize {
-        let state = usize::try_from(key % Self::STATES).expect("a remainder below the count");
-        state * self.stride % self.bytes.len()
-    }
-
-    fn states() -> usize {
-        usize::try_from(Self::STATES).expect("a state count that fits an index")
-    }
-
-    /// The bytes, and how a snapshot is drawn from them.
-    ///
-    /// ASL has no array literal, so the bytes are one bitvector constant.
-    pub(super) fn declarations_asl(&self) -> String {
-        format!(
-            concat!(
-                "constant RandomBytes : integer = {bytes};\n",
-                "constant RandomBits : bits({bits}) = '{literal}';\n",
-                "\n",
-                "func SnapshotAt(off : integer) => Snapshot\n",
-                "begin\n",
-                "    var s : Snapshot;\n",
-                "    for j = 0 to SnapshotBytes - 1 do\n",
-                "        s[[j]] = RandomBits[8 * ((off + j) MOD RandomBytes) +: 8];\n",
-                "    end;\n",
-                "    return s;\n",
-                "end;\n",
-            ),
-            bytes = self.bytes.len(),
-            bits = 8 * self.bytes.len(),
-            literal = packed(&self.bytes)
-        )
     }
 }
 
@@ -263,7 +207,7 @@ fn packed(bytes: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Layout, Place, Randomness, Slot, packed};
+    use super::{Layout, Place, Slot, packed};
 
     fn layout() -> Layout {
         Layout::new(vec![
@@ -299,46 +243,22 @@ mod tests {
         assert_eq!(layout.snapshot_bytes(), 9);
     }
 
-    /// Every state fits in the buffer without reusing a byte.
+    /// The seed and the label together decide a comparison's state, so
+    /// either one alone reproduces it and neither alone shares it.
     #[test]
-    fn test_randomness_holds_every_state() {
-        let layout = layout();
-        let randomness = Randomness::new(&layout, 1);
-        assert!(randomness.stride >= layout.snapshot_bytes());
-        assert!(randomness.bytes.len() >= Randomness::states() * randomness.stride);
-        assert!(randomness.bytes.len().is_power_of_two());
-    }
-
-    /// Distinct states start at distinct offsets, a stride apart.
-    #[test]
-    fn test_states_do_not_overlap() {
-        let randomness = Randomness::new(&layout(), 1);
-        let offsets: std::collections::HashSet<usize> = (0..Randomness::STATES)
-            .map(|state| randomness.offset(state))
-            .collect();
-        assert_eq!(offsets.len(), Randomness::states());
-    }
-
-    /// A key beyond the states available wraps onto one of them.
-    #[test]
-    fn test_keys_wrap_onto_a_state() {
-        let randomness = Randomness::new(&layout(), 1);
-        assert_eq!(
-            randomness.offset(Randomness::STATES + 3),
-            randomness.offset(3)
-        );
-    }
-
-    #[test]
-    fn test_seed_decides_the_bytes() {
+    fn test_seed_and_label_decide_the_snapshot() {
         let layout = layout();
         assert_eq!(
-            Randomness::new(&layout, 7).bytes,
-            Randomness::new(&layout, 7).bytes
+            layout.snapshot_literal(7, "one"),
+            layout.snapshot_literal(7, "one")
         );
         assert_ne!(
-            Randomness::new(&layout, 7).bytes,
-            Randomness::new(&layout, 8).bytes
+            layout.snapshot_literal(7, "one"),
+            layout.snapshot_literal(7, "two")
+        );
+        assert_ne!(
+            layout.snapshot_literal(7, "one"),
+            layout.snapshot_literal(8, "one")
         );
     }
 }

@@ -1,9 +1,13 @@
 // Supporting definitions for running differential tests in ASL.
 
 // Where one slot of machine state sits, and what a verdict calls it.
+//
+// Both are byte counts, bounded because the reference takes a slice only at
+// a width it can bound. Every slot lies within the snapshot, which is the
+// widest either can honestly be said to be.
 type SlotInfo of record {
-    offset : integer,
-    length : integer,
+    offset : integer{0..SnapshotBytes - 1},
+    length : integer{1..SnapshotBytes},
     name : string
 };
 
@@ -45,25 +49,10 @@ begin
     PSTATE.SP = '0';
 end;
 
-// The value a snapshot holds at an offset, least significant byte first.
-func ValueAt{N}(s : Snapshot, off : integer) => bits(N)
-begin
-    var v : bits(N);
-    for j = 0 to (N DIV 8) - 1 do
-        v[8 * j +: 8] = s[[off + j]];
-    end;
-    return v;
-end;
-
 // Reports whether the two sides differ in a slot.
 func SlotDiffers(a : Snapshot, b : Snapshot, slot : SlotInfo) => boolean
 begin
-    for j = 0 to slot.length - 1 do
-        if a[[slot.offset + j]] != b[[slot.offset + j]] then
-            return TRUE;
-        end;
-    end;
-    return FALSE;
+    return a[8 * slot.offset +: 8 * slot.length] != b[8 * slot.offset +: 8 * slot.length];
 end;
 
 // Emits a slot's bytes as a JSON array, least significant byte first.
@@ -77,7 +66,7 @@ begin
         if j > 0 then
             print(", ");
         end;
-        print(UInt{8}(s[[off + j]]));
+        print(UInt{8}(s[8 * (off + j) +: 8]));
     end;
     print("]");
 end;

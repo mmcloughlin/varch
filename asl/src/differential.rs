@@ -9,14 +9,12 @@ mod stream;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use std::fs;
-use std::hash::Hasher as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use anyhow::{Context as _, Result, bail, ensure};
-use fnv::FnvHasher;
 
-use state::{Layout, Place, Randomness, Slot};
+use state::{Layout, Place, Slot};
 use stream::Stream;
 
 pub use stream::{Difference, Termination, Value, Verdict};
@@ -83,19 +81,6 @@ pub struct Comparison {
     pub a: String,
     /// Second side of the comparison.
     pub b: String,
-}
-
-impl Comparison {
-    /// The key its machine state is drawn from.
-    ///
-    /// A hash of the label rather than a place in the run, so that a
-    /// comparison draws the same state whatever it was batched with, and a
-    /// disagreement reproduces from a suite holding only itself.
-    fn state_key(&self) -> u64 {
-        let mut hasher = FnvHasher::default();
-        hasher.write(self.label.as_bytes());
-        hasher.finish()
-    }
 }
 
 /// A comparison that stopped the interpreter, leaving no verdict.
@@ -271,16 +256,8 @@ impl Runner {
         fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
 
         let layout = Layout::new(aarch64_slots());
-        let randomness = Randomness::new(&layout, self.seed);
         for (name, content) in [
-            (
-                Self::STATE_FILE,
-                format!(
-                    "{}\n{}",
-                    layout.declarations_asl(),
-                    randomness.declarations_asl()
-                ),
-            ),
+            (Self::STATE_FILE, layout.declarations_asl()),
             (Self::PRELUDE_FILE, PRELUDE_ASL.to_string()),
             (Self::DECLARATIONS_FILE, suite.declarations.clone()),
             (Self::PATCH_FILE, PATCH_ASL.to_string()),
@@ -291,19 +268,14 @@ impl Runner {
         // Run each batch.
         let mut report = Report::default();
         for (index, batch) in batches(&suite.comparisons).into_iter().enumerate() {
-            report.merge(self.run_batch(&randomness, &batch, index)?);
+            report.merge(self.run_batch(&layout, &batch, index)?);
         }
         Ok(report)
     }
 
     /// Runs one batch, resuming past any comparison that stops the
     /// interpreter.
-    fn run_batch(
-        &self,
-        randomness: &Randomness,
-        batch: &[&Comparison],
-        index: usize,
-    ) -> Result<Report> {
+    fn run_batch(&self, layout: &Layout, batch: &[&Comparison], index: usize) -> Result<Report> {
         let mut report = Report::default();
         let mut remaining: Vec<&Comparison> = batch.to_vec();
         let mut attempt = 0;
@@ -311,7 +283,7 @@ impl Runner {
             // Write and run the comparisons still without an outcome.
             let name = Self::batch_name(index, attempt);
             let path = self.harness_dir().join(&name);
-            fs::write(&path, main_function(randomness, &remaining))
+            fs::write(&path, main_function(layout, self.seed, &remaining))
                 .with_context(|| format!("writing {name}"))?;
             let outcome = self
                 .run_aslref(&path)
@@ -458,16 +430,24 @@ fn batches(comparisons: &[Comparison]) -> Vec<Vec<&Comparison>> {
 }
 
 /// The `main` running every comparison, each from its own initial state.
-fn main_function(randomness: &Randomness, comparisons: &[&Comparison]) -> String {
+fn main_function(layout: &Layout, seed: u64, comparisons: &[&Comparison]) -> String {
     let mut out = String::from("func main() => integer\nbegin\n");
     out.push_str("    var a : Side;\n");
     out.push_str("    var b : Side;\n");
+    // ASL forbids redeclaring a name, so one variable serves every
+    // comparison and each assigns its own state to it.
+    out.push_str("    var state : Snapshot;\n");
     out.push_str("    EmitStart();\n");
     for comparison in comparisons {
-        let offset = randomness.offset(comparison.state_key());
         writeln!(out, "\n    // {}", comparison.label).expect("writing to a string");
-        write_side(&mut out, offset, "a", &comparison.a);
-        write_side(&mut out, offset, "b", &comparison.b);
+        writeln!(
+            out,
+            "    state = '{}';",
+            layout.snapshot_literal(seed, &comparison.label)
+        )
+        .expect("writing to a string");
+        write_side(&mut out, "a", &comparison.a);
+        write_side(&mut out, "b", &comparison.b);
         writeln!(out, "    EmitVerdict(\"{}\", a, b);", comparison.label)
             .expect("writing to a string");
     }
@@ -475,13 +455,13 @@ fn main_function(randomness: &Randomness, comparisons: &[&Comparison]) -> String
     out
 }
 
-fn write_side(out: &mut String, offset: usize, name: &str, call: &str) {
+fn write_side(out: &mut String, name: &str, call: &str) {
     // An exception other than `UnsupportedException` is an ending the
     // pseudocode reached, the architecture's own undefined path included.
     writeln!(
         out,
         concat!(
-            "    MachineState() = SnapshotAt({offset});\n",
+            "    MachineState() = state;\n",
             "    {name}.termination = Termination_Completed;\n",
             "    try\n",
             "        {call};\n",
@@ -491,7 +471,6 @@ fn write_side(out: &mut String, offset: usize, name: &str, call: &str) {
             "    end;\n",
             "    {name}.state = MachineState();"
         ),
-        offset = offset,
         name = name,
         call = call
     )

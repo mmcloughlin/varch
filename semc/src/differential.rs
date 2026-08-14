@@ -8,8 +8,8 @@
 
 use anyhow::{Result, ensure};
 use num_bigint::{BigRng09 as _, BigUint};
-use rand::SeedableRng as _;
 use rand::rngs::StdRng;
+use rand_seeder::Seeder;
 
 use asl::differential::{Comparison, Suite, Verdict};
 
@@ -56,16 +56,21 @@ impl Instance {
     }
 }
 
-/// A source of uniform instances, deterministic in its seed.
+/// A source of uniform instances for one encoding.
 #[derive(Debug)]
 pub struct Sampler {
     rng: StdRng,
 }
 
 impl Sampler {
-    pub fn new(seed: u64) -> Sampler {
+    /// Draws for the named encoding alone.
+    ///
+    /// The encoding joins the seed in deciding the values, so encodings
+    /// taking the same fields no longer draw the same ones, and what an
+    /// encoding gets does not move when another is added or removed.
+    pub fn new(seed: u64, encoding: &str) -> Sampler {
         Sampler {
-            rng: StdRng::seed_from_u64(seed),
+            rng: Seeder::from((seed, encoding)).into_rng(),
         }
     }
 

@@ -39,15 +39,13 @@ fn test_agrees_with_pseudocode() {
         let comparable = specialized_encodings();
         assert_eq!(comparable.len(), EXPECTED_CASES, "comparable encodings");
 
-        // Sample each encoding's instances with its own sampler, so what an
-        // encoding runs on does not depend on the encodings around it.
         let cases = Cases::new(
             comparable
                 .iter()
                 .map(|specialized| Case {
                     semantics: &specialized.semantics,
                     binding: &specialized.binding,
-                    instances: Sampler::new(seed)
+                    instances: Sampler::new(seed, &specialized.semantics.encoding)
                         .sample(&specialized.semantics.params, INSTANCES_PER_ENCODING),
                 })
                 .collect(),
