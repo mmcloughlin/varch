@@ -13,6 +13,8 @@ Arm's Architecture Specification Language (ASL) library.
 - `src/differential/` - the pieces a comparison is built from.
 - `src/differential/state.rs` - machine state as a single snapshot of
   bytes, and the ASL generated to initialize and capture it.
+- `src/differential/stream.rs` - the event stream a run of the harness
+  prints, read back into verdicts.
 - `src/differential/prelude.asl` - supporting definitions for running
   differential tests in ASL.
 - `src/differential/patch.asl` - reports ASL error conditions to the

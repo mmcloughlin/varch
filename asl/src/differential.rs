@@ -2,21 +2,24 @@
 //!
 //! Each comparison runs two calls from the same initial machine state, and
 //! the generated program reports where the machine differs afterwards.
-//! `aslref` runs both sides, so nothing here interprets ASL.
 
 mod state;
+mod stream;
 
 use std::collections::{HashMap, HashSet};
-use std::fmt;
 use std::fmt::Write as _;
 use std::fs;
+use std::hash::Hasher as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use anyhow::{Context as _, Result, bail, ensure};
-use serde::Deserialize;
+use fnv::FnvHasher;
 
 use state::{Layout, Place, Randomness, Slot};
+use stream::Stream;
+
+pub use stream::{Difference, Termination, Value, Verdict};
 
 const PRELUDE_ASL: &str = include_str!("differential/prelude.asl");
 const PATCH_ASL: &str = include_str!("differential/patch.asl");
@@ -61,9 +64,9 @@ fn aarch64_slots() -> Vec<Slot> {
     slots
 }
 
-/// Two calls run from the same initial machine state.
+/// A comparison of two ASL calls.
 ///
-/// Each call is ASL without the semicolon.
+/// Two calls run from the same initial machine state.
 #[derive(Debug, Clone)]
 pub struct Comparison {
     /// The name this comparison is reported under.
@@ -74,88 +77,24 @@ pub struct Comparison {
     /// of the comparison that met it first, and each crash costs a whole
     /// run of the interpreter.
     pub group: String,
-    /// Which machine state both sides start from.
+    /// First side of the comparison.
     ///
-    /// The caller chooses it rather than the comparison's place in a run,
-    /// so a resumed batch runs each comparison on the state it started
-    /// with.
-    pub state_index: usize,
+    /// Specified as an ASL call (without the semi-colon).
     pub a: String,
+    /// Second side of the comparison.
     pub b: String,
 }
 
-/// How one side of a comparison ended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Termination {
-    /// It ran to completion.
-    Completed,
-    /// It took an exception.
-    Exception,
-    /// It reached a path the profile does not configure.
+impl Comparison {
+    /// The key its machine state is drawn from.
     ///
-    /// The reference interpreter cannot run one, so both sides stopping
-    /// there agree on stopping and on nothing else.
-    Unsupported,
-}
-
-/// One comparison's verdict, as the harness printed it.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Verdict {
-    pub label: String,
-    pub a: Termination,
-    pub b: Termination,
-    /// Empty on agreement.
-    pub differences: Vec<Difference>,
-}
-
-impl Verdict {
-    /// Reports whether the two sides ended the same way in the same state.
-    pub fn agreed(&self) -> bool {
-        self.a == self.b && self.differences.is_empty()
-    }
-}
-
-/// A slot the two sides disagree on, and the value each has in it.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Difference {
-    /// The slot's name, such as `X5` or `NZCV`.
-    pub slot: String,
-    pub a: Value,
-    pub b: Value,
-}
-
-/// One side's value for a slot, least significant byte first.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(transparent)]
-pub struct Value(Vec<u8>);
-
-impl Value {
-    /// The bytes, least significant first.
-    pub fn bytes(&self) -> &[u8] {
-        &self.0
-    }
-}
-
-impl fmt::LowerHex for Value {
-    /// Most significant byte first, prefixed under `{:#x}`.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if f.alternate() {
-            write!(f, "0x")?;
-        }
-        for byte in self.0.iter().rev() {
-            write!(f, "{byte:02x}")?;
-        }
-        Ok(())
-    }
-}
-
-impl fmt::Display for Value {
-    /// Hex, since a slot is a bit pattern rather than a number.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{self:#x}")
+    /// A hash of the label rather than a place in the run, so that a
+    /// comparison draws the same state whatever it was batched with, and a
+    /// disagreement reproduces from a suite holding only itself.
+    fn state_key(&self) -> u64 {
+        let mut hasher = FnvHasher::default();
+        hasher.write(self.label.as_bytes());
+        hasher.finish()
     }
 }
 
@@ -181,58 +120,7 @@ impl Report {
     }
 }
 
-/// One line of the harness's output.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(tag = "event", rename_all = "lowercase")]
-enum Event {
-    /// The harness reached `main`.
-    Start,
-    /// The harness answered one comparison.
-    Verdict(Verdict),
-    /// The harness ran every comparison it was given.
-    End,
-}
-
-fn parse_event_line(line: &str) -> Result<Event> {
-    serde_json::from_str(line).with_context(|| format!("reading an event from {line:?}"))
-}
-
-fn parse_events(output: &str) -> Result<Vec<Event>> {
-    output
-        .lines()
-        .filter(|line| !line.trim().is_empty())
-        .map(parse_event_line)
-        .collect()
-}
-
-/// What a started stream printed.
-#[derive(Debug)]
-struct Stream {
-    verdicts: Vec<Verdict>,
-    /// Whether the harness reached the end of its comparisons.
-    ended: bool,
-}
-
-impl Stream {
-    /// Reads the events following the one that opened the stream.
-    fn read(events: &[Event]) -> Result<Stream> {
-        let mut stream = Stream {
-            verdicts: Vec::new(),
-            ended: false,
-        };
-        for event in events {
-            ensure!(!stream.ended, "an event after the stream ended");
-            match event {
-                Event::Verdict(verdict) => stream.verdicts.push(verdict.clone()),
-                Event::End => stream.ended = true,
-                Event::Start => bail!("the stream started twice"),
-            }
-        }
-        Ok(stream)
-    }
-}
-
-/// What one run of the interpreter came to.
+/// The outcome of one interpreter run on a batch of comparisons.
 #[derive(Debug)]
 enum Outcome {
     /// The program did not reach `main`, so no comparisons ran.
@@ -255,8 +143,7 @@ impl Outcome {
     fn read(output: &Output) -> Result<Outcome> {
         let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
         let exited_cleanly = output.status.success();
-        let events = parse_events(&String::from_utf8_lossy(&output.stdout))?;
-        let Some((Event::Start, rest)) = events.split_first() else {
+        let Some(stream) = Stream::read(&String::from_utf8_lossy(&output.stdout))? else {
             ensure!(
                 !exited_cleanly,
                 "the interpreter exited cleanly without running anything"
@@ -264,7 +151,6 @@ impl Outcome {
             return Ok(Outcome::Unstarted { stderr });
         };
 
-        let stream = Stream::read(rest)?;
         match (stream.ended, exited_cleanly) {
             (true, true) => Ok(Outcome::Completed {
                 verdicts: stream.verdicts,
@@ -304,14 +190,14 @@ pub struct Suite {
 impl Suite {
     /// Gathers comparisons against the ASL declaring everything they call.
     ///
-    /// Fails on a label two comparisons share, or one that cannot be
-    /// written into ASL.
+    /// Fails on a label two comparisons share, or one written with
+    /// anything else.
     pub fn new(declarations: String, comparisons: Vec<Comparison>) -> Result<Suite> {
         let mut labels = HashSet::new();
         for comparison in &comparisons {
             ensure!(
-                !comparison.label.contains(['"', '\\', '\n']),
-                "the label {:?} cannot be written into ASL",
+                comparison.label.chars().all(is_label_char),
+                "the label {:?} may only hold letters, digits and _-./",
                 comparison.label
             );
             ensure!(
@@ -330,6 +216,11 @@ impl Suite {
     pub fn comparisons(&self) -> &[Comparison] {
         &self.comparisons
     }
+}
+
+/// Characters a label may be written with.
+fn is_label_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | '/')
 }
 
 /// A runner for comparisons under the reference interpreter.
@@ -355,7 +246,7 @@ impl Runner {
     /// The subdirectory a runner writes into.
     const HARNESS_DIR: &'static str = "harness";
 
-    /// The files a run shares, in the order they are declared.
+    // The files a run shares, in the order they are declared.
     const STATE_FILE: &'static str = "state.asl";
     const PRELUDE_FILE: &'static str = "prelude.asl";
     const DECLARATIONS_FILE: &'static str = "declarations.asl";
@@ -372,7 +263,7 @@ impl Runner {
 
     /// Runs every comparison in the suite, batching and resuming.
     pub fn run(&self, suite: &Suite) -> Result<Report> {
-        // Write the files every batch shares.
+        // Setup a fresh harness working directory.
         let dir = self.harness_dir();
         if dir.exists() {
             fs::remove_dir_all(&dir).with_context(|| format!("emptying {}", dir.display()))?;
@@ -380,13 +271,7 @@ impl Runner {
         fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
 
         let layout = Layout::new(aarch64_slots());
-        let states = suite
-            .comparisons
-            .iter()
-            .map(|comparison| comparison.state_index + 1)
-            .max()
-            .unwrap_or(0);
-        let randomness = Randomness::new(&layout, self.seed, states);
+        let randomness = Randomness::new(&layout, self.seed);
         for (name, content) in [
             (
                 Self::STATE_FILE,
@@ -579,7 +464,7 @@ fn main_function(randomness: &Randomness, comparisons: &[&Comparison]) -> String
     out.push_str("    var b : Side;\n");
     out.push_str("    EmitStart();\n");
     for comparison in comparisons {
-        let offset = randomness.offset(comparison.state_index);
+        let offset = randomness.offset(comparison.state_key());
         writeln!(out, "\n    // {}", comparison.label).expect("writing to a string");
         write_side(&mut out, offset, "a", &comparison.a);
         write_side(&mut out, offset, "b", &comparison.b);

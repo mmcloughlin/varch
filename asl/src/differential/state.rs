@@ -195,26 +195,33 @@ pub(super) struct Randomness {
 }
 
 impl Randomness {
-    /// Draws enough randomness for the given number of machine states.
+    /// How many machine states a run draws from.
     ///
-    /// Sized so that every state fits without reusing a byte, and rounded
-    /// up to a power of two, which is what makes an odd stride run through
-    /// the whole buffer before it repeats.
-    pub(super) fn new(layout: &Layout, seed: u64, states: usize) -> Randomness {
-        let snapshot = layout.snapshot_bytes();
-        let mut bytes = vec![0; (snapshot * states.max(1)).next_power_of_two()];
+    /// A fixed count rather than one per comparison, so that which state a
+    /// comparison runs from does not depend on the suite it was given in.
+    pub(super) const STATES: u64 = 1024;
+
+    /// Draws enough randomness for every state.
+    ///
+    /// Sized so that no two states share a byte, and rounded up to a power
+    /// of two.
+    pub(super) fn new(layout: &Layout, seed: u64) -> Randomness {
+        // A snapshot's width rounded up to odd, so that consecutive states
+        // are disjoint and the stride is coprime with a power of two.
+        let stride = layout.snapshot_bytes() | 1;
+        let mut bytes = vec![0; (stride * Self::states()).next_power_of_two()];
         StdRng::seed_from_u64(seed).fill(&mut bytes[..]);
-        // A snapshot's width rounded up to odd: far enough apart that two
-        // states share no byte, and coprime with a power of two.
-        Randomness {
-            bytes,
-            stride: snapshot | 1,
-        }
+        Randomness { bytes, stride }
     }
 
-    /// Where the given state reads its bytes from.
-    pub(super) fn offset(&self, state_index: usize) -> usize {
-        state_index.wrapping_mul(self.stride) % self.bytes.len()
+    /// Where the state a key draws reads its bytes from.
+    pub(super) fn offset(&self, key: u64) -> usize {
+        let state = usize::try_from(key % Self::STATES).expect("a remainder below the count");
+        state * self.stride % self.bytes.len()
+    }
+
+    fn states() -> usize {
+        usize::try_from(Self::STATES).expect("a state count that fits an index")
     }
 
     /// The bytes, and how a snapshot is drawn from them.
@@ -292,46 +299,46 @@ mod tests {
         assert_eq!(layout.snapshot_bytes(), 9);
     }
 
-    /// Every state a run asks for fits without reusing a byte.
+    /// Every state fits in the buffer without reusing a byte.
     #[test]
     fn test_randomness_holds_every_state() {
         let layout = layout();
-        let randomness = Randomness::new(&layout, 1, 32);
-        assert!(randomness.bytes.len() >= 32 * layout.snapshot_bytes());
+        let randomness = Randomness::new(&layout, 1);
+        assert!(randomness.stride >= layout.snapshot_bytes());
+        assert!(randomness.bytes.len() >= Randomness::states() * randomness.stride);
         assert!(randomness.bytes.len().is_power_of_two());
     }
 
-    /// Consecutive states start at least a snapshot apart, so no byte is
-    /// read by two of them.
+    /// Distinct states start at distinct offsets, a stride apart.
     #[test]
     fn test_states_do_not_overlap() {
-        let layout = layout();
-        let randomness = Randomness::new(&layout, 1, 32);
-        assert!(randomness.stride >= layout.snapshot_bytes());
+        let randomness = Randomness::new(&layout(), 1);
+        let offsets: std::collections::HashSet<usize> = (0..Randomness::STATES)
+            .map(|state| randomness.offset(state))
+            .collect();
+        assert_eq!(offsets.len(), Randomness::states());
     }
 
-    /// An odd stride and a power of two are coprime, so offsets run
-    /// through the whole buffer rather than a cycle of it.
+    /// A key beyond the states available wraps onto one of them.
     #[test]
-    fn test_offsets_run_through_the_buffer() {
-        let randomness = Randomness::new(&layout(), 1, 32);
-        assert_eq!(randomness.stride % 2, 1);
-        let seen: std::collections::HashSet<usize> = (0..randomness.bytes.len())
-            .map(|state_index| randomness.offset(state_index))
-            .collect();
-        assert_eq!(seen.len(), randomness.bytes.len());
+    fn test_keys_wrap_onto_a_state() {
+        let randomness = Randomness::new(&layout(), 1);
+        assert_eq!(
+            randomness.offset(Randomness::STATES + 3),
+            randomness.offset(3)
+        );
     }
 
     #[test]
     fn test_seed_decides_the_bytes() {
         let layout = layout();
         assert_eq!(
-            Randomness::new(&layout, 7, 4).bytes,
-            Randomness::new(&layout, 7, 4).bytes
+            Randomness::new(&layout, 7).bytes,
+            Randomness::new(&layout, 7).bytes
         );
         assert_ne!(
-            Randomness::new(&layout, 7, 4).bytes,
-            Randomness::new(&layout, 8, 4).bytes
+            Randomness::new(&layout, 7).bytes,
+            Randomness::new(&layout, 8).bytes
         );
     }
 }

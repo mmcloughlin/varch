@@ -43,7 +43,6 @@ fn comparison(label: &str, a: &str, b: &str) -> Comparison {
     Comparison {
         label: label.to_string(),
         group: label.to_string(),
-        state_index: 0,
         a: a.to_string(),
         b: b.to_string(),
     }

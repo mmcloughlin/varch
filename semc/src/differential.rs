@@ -143,10 +143,6 @@ impl Case<'_> {
             // An encoding the profile cannot execute fails on every
             // instance.
             group: self.semantics.encoding.clone(),
-            // Instance k of every encoding runs from machine state k.
-            // Sharing states across encodings costs nothing, since a
-            // comparison is only ever read against itself.
-            state_index: index,
             a: format!("{}({})", self.binding.function, arguments.join(", ")),
             b: format!("{}({})", self.semantics.encoding, fields.join(", ")),
         })
