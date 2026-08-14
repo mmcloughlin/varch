@@ -1,4 +1,4 @@
-//! The differential over every encoding that specializes.
+//! Checks every encoding that specializes against its pseudocode.
 //!
 //! Every semantics the specializer builds runs against the pseudocode it
 //! came from, on sampled field values, under the reference interpreter. No
@@ -8,19 +8,15 @@
 use std::path::PathBuf;
 
 use asl::differential::{Machine, Runner, Termination};
-use asl::program::Program;
-use mra::spec::Spec;
-use mra::xml;
 use semc::bind::{self, Binding};
-use semc::differential::{self, Case, Sampler};
+use semc::differential::{Case, Cases, Sampler};
 use semc::ir::Semantics;
 use semc::specialize::{Outcome, Specializer};
 
 mod common;
 
 use common::{
-    asl_bundle_paths, asl_export_path, asl_profile_path, aslref_path, differential_seed,
-    isa_data_path, on_a_deep_stack,
+    Architecture, asl_bundle_paths, asl_profile_path, aslref_path, on_a_deep_stack, test_seed,
 };
 
 /// Encodings that specialize, which is the comparable slice.
@@ -35,29 +31,29 @@ const EXPECTED_CASES: usize = 70;
 const EXPECTED_UNSUPPORTED: usize = 97;
 
 /// Instances sampled per encoding.
-const INSTANCES: usize = 32;
+const INSTANCES_PER_ENCODING: usize = 32;
 
 #[test]
-fn test_semantics_agree_with_pseudocode() {
+fn test_agrees_with_pseudocode() {
     on_a_deep_stack(|| {
-        // Report the seed, which decides the field values and the machine
-        // states alike.
-        let seed = differential_seed();
-        println!("seed: {seed} (replay with BIASM_DIFFERENTIAL_SEED={seed})");
-
-        let comparable = specialize_architecture();
+        // One seed decides the field values and the machine states alike.
+        let seed = test_seed();
+        let comparable = specialized_encodings();
         assert_eq!(comparable.len(), EXPECTED_CASES, "comparable encodings");
 
         // Sample each encoding's instances with its own sampler, so what an
         // encoding runs on does not depend on the encodings around it.
-        let cases: Vec<Case> = comparable
-            .iter()
-            .map(|(semantics, binding)| Case {
-                semantics,
-                binding,
-                instances: Sampler::new(seed).sample(&semantics.params, INSTANCES),
-            })
-            .collect();
+        let cases = Cases::new(
+            comparable
+                .iter()
+                .map(|specialized| Case {
+                    semantics: &specialized.semantics,
+                    binding: &specialized.binding,
+                    instances: Sampler::new(seed)
+                        .sample(&specialized.semantics.params, INSTANCES_PER_ENCODING),
+                })
+                .collect(),
+        );
 
         let machine = Machine {
             sources: asl_bundle_paths(),
@@ -69,7 +65,7 @@ fn test_semantics_agree_with_pseudocode() {
             PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("differential"),
             seed,
         );
-        let suite = differential::suite(&cases).unwrap_or_else(|err| panic!("{err:#}"));
+        let suite = cases.suite().unwrap_or_else(|err| panic!("{err:#}"));
         let report = runner.run(&suite).unwrap_or_else(|err| panic!("{err:#}"));
 
         // Nothing may stop the interpreter, since a path it cannot run
@@ -87,7 +83,7 @@ fn test_semantics_agree_with_pseudocode() {
             .verdicts
             .iter()
             .filter(|verdict| !verdict.agreed())
-            .map(|verdict| describe(verdict, &cases))
+            .map(|verdict| cases.describe_verdict(verdict))
             .collect();
         assert!(
             disagreed.is_empty(),
@@ -108,54 +104,25 @@ fn test_semantics_agree_with_pseudocode() {
     });
 }
 
-/// A disagreement, with the values that reproduce it.
-fn describe(verdict: &asl::differential::Verdict, cases: &[Case]) -> String {
-    let mut lines = vec![format!(
-        "{}: reference {:?}, semantics {:?}",
-        verdict.label, verdict.a, verdict.b
-    )];
-    for difference in &verdict.differences {
-        lines.push(format!(
-            "  {}: reference {}, semantics {}",
-            difference.slot, difference.a, difference.b
-        ));
-    }
-    if let Some(instance) = instance_of(verdict, cases) {
-        let fields: Vec<String> = instance
-            .fields
-            .iter()
-            .map(|field| format!("{}={}", field.name, field.value))
-            .collect();
-        lines.push(format!("  on {}", fields.join(", ")));
-    }
-    lines.join("\n")
+/// One encoding's semantics, and the binding they were specialized from.
+struct Specialized {
+    semantics: Semantics,
+    binding: Binding,
 }
 
-/// The instance a verdict's label names.
-fn instance_of<'a>(
-    verdict: &asl::differential::Verdict,
-    cases: &'a [Case],
-) -> Option<&'a differential::Instance> {
-    let (encoding, index) = verdict.label.rsplit_once('/')?;
-    let case = cases
-        .iter()
-        .find(|case| case.semantics.encoding == encoding)?;
-    case.instances.get(index.parse::<usize>().ok()?)
-}
-
-/// Specialize the whole architecture, keeping what built semantics.
-fn specialize_architecture() -> Vec<(Semantics, Binding)> {
-    let program = Program::open(&asl_export_path()).unwrap_or_else(|err| panic!("{err:#}"));
-    let spec = Spec::from_xml(&xml::Spec::new(isa_data_path())).expect("reading the architecture");
-    let specializer = Specializer::new(&program).unwrap_or_else(|err| panic!("{err:#}"));
+/// Specializes the whole architecture, keeping what built semantics.
+fn specialized_encodings() -> Vec<Specialized> {
+    let architecture = Architecture::open();
+    let specializer =
+        Specializer::new(&architecture.program).unwrap_or_else(|err| panic!("{err:#}"));
 
     let mut comparable = Vec::new();
-    for binding in bind::bindings(&spec).expect("binding the architecture") {
+    for binding in bind::bindings(&architecture.spec).expect("binding the architecture") {
         let outcome = specializer
             .specialize(&binding)
             .unwrap_or_else(|err| panic!("{err:#}"));
         if let Outcome::Semantics(semantics) = outcome {
-            comparable.push((semantics, binding));
+            comparable.push(Specialized { semantics, binding });
         }
     }
     comparable

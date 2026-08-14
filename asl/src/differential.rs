@@ -348,7 +348,11 @@ impl Runner {
         for (name, content) in [
             (
                 Self::STATE_FILE,
-                format!("{}\n{}", layout.declarations(), randomness.declarations()),
+                format!(
+                    "{}\n{}",
+                    layout.declarations_asl(),
+                    randomness.declarations_asl()
+                ),
             ),
             (Self::PRELUDE_FILE, PRELUDE_ASL.to_string()),
             (Self::DECLARATIONS_FILE, suite.declarations.clone()),
@@ -383,7 +387,7 @@ impl Runner {
             fs::write(&path, main_function(randomness, &remaining))
                 .with_context(|| format!("writing {name}"))?;
             let outcome = self
-                .execute(&path)
+                .run_aslref(&path)
                 .with_context(|| format!("running {name}"))?;
 
             match outcome {
@@ -438,7 +442,7 @@ impl Runner {
     ///
     /// The harness's own patch goes last, so that it overrides both the
     /// bundle and the machine's.
-    fn execute(&self, batch_path: &Path) -> Result<Outcome> {
+    fn run_aslref(&self, batch_path: &Path) -> Result<Outcome> {
         let mut command = Command::new(&self.aslref_path);
         command.arg("--version-eac1").args(&self.machine.sources);
         for name in [

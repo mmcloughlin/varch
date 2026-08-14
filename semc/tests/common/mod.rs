@@ -7,6 +7,27 @@
 
 use std::path::PathBuf;
 
+use asl::program::Program;
+use mra::spec::Spec;
+use mra::xml;
+
+/// The architecture, as the two artifacts a test reads it from.
+pub(crate) struct Architecture {
+    pub(crate) program: Program,
+    pub(crate) spec: Spec,
+}
+
+impl Architecture {
+    /// Opens the exported ASL and the MRA the architecture is described by.
+    pub(crate) fn open() -> Architecture {
+        Architecture {
+            program: Program::open(&asl_export_path()).unwrap_or_else(|err| panic!("{err:#}")),
+            spec: Spec::from_xml(&xml::Spec::new(isa_data_path()))
+                .expect("reading the architecture"),
+        }
+    }
+}
+
 /// The exported ASL program.
 pub(crate) fn asl_export_path() -> PathBuf {
     file_from_env("BIASM_ASL_EXPORT_PATH")
@@ -17,18 +38,23 @@ pub(crate) fn aslref_path() -> PathBuf {
     file_from_env("BIASM_ASLREF_PATH")
 }
 
-/// The seed a differential run draws its randomness with.
+/// The environment variable a seed is replayed from.
+const TEST_SEED_ENV_VAR: &str = "BIASM_TEST_SEED";
+
+/// The random seed a test draws its randomness from, reported as it goes.
 ///
-/// Drawn afresh by default, so runs explore new states over time, and read
-/// from `BIASM_DIFFERENTIAL_SEED` to replay one that failed. A run reports
-/// the seed it used either way.
-pub(crate) fn differential_seed() -> u64 {
-    match std::env::var("BIASM_DIFFERENTIAL_SEED") {
+/// Drawn afresh by default, so runs explore new values over time, and read
+/// from `BIASM_TEST_SEED` to replay one that failed. Reporting it here is
+/// what makes a failure reproducible, so it is not left to the caller.
+pub(crate) fn test_seed() -> u64 {
+    let seed = match std::env::var(TEST_SEED_ENV_VAR) {
         Ok(value) => value
             .parse()
-            .unwrap_or_else(|err| panic!("BIASM_DIFFERENTIAL_SEED is not a seed: {err}")),
+            .unwrap_or_else(|err| panic!("{TEST_SEED_ENV_VAR} is not a seed: {err}")),
         Err(_) => rand::random(),
-    }
+    };
+    println!("seed: {seed} (replay with {TEST_SEED_ENV_VAR}={seed})");
+    seed
 }
 
 /// The target machine profile, patched over the bundle.

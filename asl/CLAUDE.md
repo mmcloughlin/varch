@@ -19,7 +19,7 @@ Arm's Architecture Specification Language (ASL) library.
   harness, as exceptions it can catch.
 - `tests/conformance.rs` - checks the AST against the whole
   architecture's exported tree.
-- `tests/differential.rs` - the comparison machinery against the
+- `tests/differential.rs` - checks the comparison machinery against the
   reference.
 
 ## Rules

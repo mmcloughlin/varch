@@ -147,7 +147,7 @@ fn test_resumes_after_crash() {
 
 /// A program that does not type check never runs, which is not a crash.
 #[test]
-fn test_reports_a_program_that_never_ran() {
+fn test_reports_unstarted_program() {
     let suite = Suite {
         declarations: format!("{DECLARATIONS}\nfunc broken()\nbegin\n    nosuchfunc();\nend;\n"),
         comparisons: vec![comparison("unreached", "does_nothing()", "does_nothing()")],

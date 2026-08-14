@@ -58,8 +58,8 @@ impl Slot {
         }
     }
 
-    /// Bytes it occupies in a snapshot, which rounds its width up.
-    fn bytes(&self) -> u32 {
+    /// Bytes it occupies in a snapshot, rounding its width up.
+    fn byte_width(&self) -> u32 {
         self.bits.div_ceil(8)
     }
 }
@@ -78,26 +78,29 @@ impl Layout {
     }
 
     /// Bytes one snapshot holds.
-    pub(super) fn bytes(&self) -> usize {
-        self.slots.iter().map(|slot| slot.bytes() as usize).sum()
+    pub(super) fn snapshot_bytes(&self) -> usize {
+        self.slots
+            .iter()
+            .map(|slot| slot.byte_width() as usize)
+            .sum()
     }
 
     /// Each slot with the offset it starts at.
     fn placed(&self) -> impl Iterator<Item = (u32, &Slot)> {
         self.slots.iter().scan(0, |offset, slot| {
             let start = *offset;
-            *offset += slot.bytes();
+            *offset += slot.byte_width();
             Some((start, slot))
         })
     }
 
     /// The declarations describing this state and moving it.
-    pub(super) fn declarations(&self) -> String {
-        [self.constants(), self.table(), self.accessor()].join("\n")
+    pub(super) fn declarations_asl(&self) -> String {
+        [self.constants_asl(), self.table_asl(), self.accessor_asl()].join("\n")
     }
 
-    fn constants(&self) -> String {
-        let bytes = self.bytes();
+    fn constants_asl(&self) -> String {
+        let bytes = self.snapshot_bytes();
         format!(
             "// The state a comparison starts from and compares.\n\
              constant SnapshotBytes : integer{{}} = {bytes};\n\
@@ -109,7 +112,7 @@ impl Layout {
     }
 
     /// Where each slot sits and what a verdict calls it.
-    fn table(&self) -> String {
+    fn table_asl(&self) -> String {
         let mut out = String::from("func SlotAt(k : integer) => SlotInfo\nbegin\n    case k of\n");
         for (index, (offset, slot)) in self.placed().enumerate() {
             writeln!(
@@ -118,7 +121,7 @@ impl Layout {
                  SlotInfo{{offset = {offset}, length = {length}, name = \"{name}\"}};",
                 index = index,
                 offset = offset,
-                length = slot.bytes(),
+                length = slot.byte_width(),
                 name = slot.name
             )
             .expect("writing to a string");
@@ -133,7 +136,7 @@ impl Layout {
     /// A slot narrower than the bytes it occupies is zero extended on the
     /// way out and truncated on the way in, so installing a snapshot drops
     /// its spare bits. Both sides of a comparison drop the same ones.
-    fn accessor(&self) -> String {
+    fn accessor_asl(&self) -> String {
         let mut out = String::from("accessor MachineState() <=> s : Snapshot\nbegin\n    getter\n");
         out.push_str("        var out : Snapshot;\n");
         // Concatenation writes the first slot at the low end last, so the
@@ -142,19 +145,25 @@ impl Layout {
             .slots
             .iter()
             .rev()
-            .map(|slot| format!("ZeroExtend{{{}}}({})", 8 * slot.bytes(), slot.place_asl()))
+            .map(|slot| {
+                format!(
+                    "ZeroExtend{{{}}}({})",
+                    8 * slot.byte_width(),
+                    slot.place_asl()
+                )
+            })
             .collect();
         writeln!(
             out,
             "        let all : bits({bits}) =\n            {concatenated};\n        \
              for j = 0 to SnapshotBytes - 1 do out[[j]] = all[8 * j +: 8]; end;",
-            bits = 8 * self.bytes(),
+            bits = 8 * self.snapshot_bytes(),
             concatenated = concatenated.join(" ::\n            ")
         )
         .expect("writing to a string");
         out.push_str("        return out;\n    end;\n\n    setter\n");
         for (offset, slot) in self.placed() {
-            let bits = 8 * slot.bytes();
+            let bits = 8 * slot.byte_width();
             let value = format!("ValueAt{{{bits}}}(s, {offset})");
             let narrowed = if slot.bits == bits {
                 value
@@ -189,7 +198,7 @@ impl Randomness {
 
     /// Draws enough randomness for the given layout.
     pub(super) fn new(layout: &Layout, seed: u64) -> Randomness {
-        let mut bytes = vec![0; (layout.bytes() * Self::SPREAD).next_power_of_two()];
+        let mut bytes = vec![0; (layout.snapshot_bytes() * Self::SPREAD).next_power_of_two()];
         StdRng::seed_from_u64(seed).fill(&mut bytes[..]);
         Randomness { bytes }
     }
@@ -198,14 +207,14 @@ impl Randomness {
     ///
     /// Consecutive states start a stride apart rather than adjacent, so
     /// that two of them share as little as the buffer allows.
-    pub(super) fn offset(&self, state: usize) -> usize {
-        state.wrapping_mul(Self::STRIDE) % self.bytes.len()
+    pub(super) fn offset(&self, state_index: usize) -> usize {
+        state_index.wrapping_mul(Self::STRIDE) % self.bytes.len()
     }
 
     /// The bytes, and how a snapshot is drawn from them.
     ///
     /// ASL has no array literal, so the bytes are one bitvector constant.
-    pub(super) fn declarations(&self) -> String {
+    pub(super) fn declarations_asl(&self) -> String {
         format!(
             "constant RandomBytes : integer = {bytes};\n\
              constant RandomBits : bits({bits}) = '{literal}';\n\n\
@@ -272,7 +281,7 @@ mod tests {
         let layout = layout();
         let offsets: Vec<u32> = layout.placed().map(|(offset, _)| offset).collect();
         assert_eq!(offsets, [0, 8]);
-        assert_eq!(layout.bytes(), 9);
+        assert_eq!(layout.snapshot_bytes(), 9);
     }
 
     /// A state never wraps far enough to read one of its bytes twice.
@@ -280,7 +289,7 @@ mod tests {
     fn test_randomness_outlasts_a_snapshot() {
         let layout = layout();
         let randomness = Randomness::new(&layout, 1);
-        assert!(randomness.bytes.len() >= layout.bytes());
+        assert!(randomness.bytes.len() >= layout.snapshot_bytes());
         assert!(randomness.bytes.len().is_power_of_two());
     }
 
@@ -291,7 +300,7 @@ mod tests {
         assert_eq!(Randomness::STRIDE % 2, 1);
         let randomness = Randomness::new(&layout(), 1);
         let seen: std::collections::HashSet<usize> = (0..randomness.bytes.len())
-            .map(|state| randomness.offset(state))
+            .map(|state_index| randomness.offset(state_index))
             .collect();
         assert_eq!(seen.len(), randomness.bytes.len());
     }
