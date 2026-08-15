@@ -43,7 +43,7 @@ pub enum Outcome {
 }
 
 impl Outcome {
-    /// Returns the semantics specialization built, where it built any.
+    /// The semantics specialization built, if any.
     pub fn as_semantics(&self) -> Option<&Semantics> {
         match self {
             Outcome::Semantics(semantics) => Some(semantics),
@@ -51,7 +51,7 @@ impl Outcome {
         }
     }
 
-    /// Returns the construct specialization declined, where it declined one.
+    /// The unsupported construct, if any.
     pub fn as_unsupported(&self) -> Option<&Unsupported> {
         match self {
             Outcome::Semantics(_) => None,

@@ -53,7 +53,7 @@ struct Inputs {
 }
 
 impl Inputs {
-    /// Reads the architecture and specializes every encoding it declares.
+    /// Read the architecture and specialize every encoding it declares.
     fn specialization(&self) -> Result<Specialization> {
         let program = Program::open(&self.asl_export_path)
             .with_context(|| format!("reading {}", self.asl_export_path.display()))?;
@@ -90,7 +90,7 @@ struct ReportOptions {
 }
 
 impl ReportOptions {
-    /// Returns the entries the report covers, in encoding name order.
+    /// The entries the report covers, in encoding name order.
     fn select<'a>(&self, specialization: &'a Specialization) -> Result<Vec<&'a Entry>> {
         let Some(class) = self.class.as_deref() else {
             return Ok(specialization.entries().iter().collect());

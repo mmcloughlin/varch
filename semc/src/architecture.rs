@@ -59,12 +59,12 @@ pub struct Entry {
 }
 
 impl Entry {
-    /// Returns the specialization bucket the encoding falls in.
+    /// The specialization bucket the encoding falls in.
     pub fn bucket(&self) -> Bucket {
         Bucket::from(&self.outcome)
     }
 
-    /// Returns the semantics specialization built, if any.
+    /// The semantics specialization built, if any.
     pub fn semantics(&self) -> Option<&Semantics> {
         self.outcome.as_semantics()
     }
@@ -77,7 +77,7 @@ pub struct Specialization {
 }
 
 impl Specialization {
-    /// Specializes every encoding the architecture declares.
+    /// Specialize every encoding the architecture declares.
     ///
     /// Alias pages are left out, since an alias renames an encoding rather
     /// than carrying pseudocode of its own. Declining a construct is an
@@ -113,7 +113,7 @@ impl Specialization {
         Ok(Specialization { entries })
     }
 
-    /// Returns every encoding, in encoding name order.
+    /// Every encoding, in encoding name order.
     pub fn entries(&self) -> &[Entry] {
         &self.entries
     }
@@ -124,14 +124,14 @@ impl Specialization {
             .find(|entry| entry.binding.encoding == encoding)
     }
 
-    /// Returns the encoding specializations for one instruction class.
+    /// The encoding specializations for one instruction class.
     pub fn in_class<'a>(&'a self, class: &str) -> impl Iterator<Item = &'a Entry> {
         self.entries
             .iter()
             .filter(move |entry| entry.class == class)
     }
 
-    /// Returns the instruction classes the architecture uses, in name order.
+    /// The instruction classes the architecture uses, in name order.
     pub fn classes(&self) -> BTreeSet<&str> {
         self.entries
             .iter()
@@ -139,7 +139,7 @@ impl Specialization {
             .collect()
     }
 
-    /// Returns the bucket counts over the whole architecture.
+    /// The bucket counts over the whole architecture.
     pub fn coverage(&self) -> Coverage {
         self.entries.iter().collect()
     }
@@ -152,12 +152,12 @@ pub struct Coverage {
 }
 
 impl Coverage {
-    /// Returns how many encodings were counted, over every bucket.
+    /// How many encodings were counted, over every bucket.
     pub fn total(&self) -> usize {
         self.buckets.values().sum()
     }
 
-    /// Returns the buckets holding at least one encoding.
+    /// The buckets holding at least one encoding.
     pub fn buckets(&self) -> &BTreeMap<Bucket, usize> {
         &self.buckets
     }
