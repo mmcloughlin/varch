@@ -17,86 +17,114 @@ paths:
   Rustdoc and markdown formatting are fine. Emoji, non-ASCII characters
   and typographic punctuation are not: write `-`, `'`, `"`, `...` and
   `->` rather than em dashes, smart quotes, the ellipsis character or
-  arrows. No exclamation marks.
-- **Character rules cover prose, not code or data.**
-  They govern what we write as prose: comments, assert messages, log
-  messages, documents. Code keeps its own syntax, and a fixture
-  quoting an external source keeps the characters that source uses.
+  arrows. No exclamation marks. This governs prose we write, not code,
+  data, or a fixture quoting the characters of an external source.
 
 ## Comments
 
-A comment answers one question about the item it sits on. Find the
-question, and answer it in the words its reader would use. The summary
-answers that one question; a further fact needs its own reason, and
-its own sentence.
+### Writing
+
+- **Use the word the item is named with.**
+  If the variant is `Yield`, write yields rather than hands back. Then
+  say what the name cannot, teaching the reader how to think about it.
+- **Don't overload a word.**
+  One word for three things costs the reader the distinction the
+  sentence was drawing: "support" for the profile we target, for what
+  we have not built, and for the union of the two.
+- **A qualifier that saves a lookup is worth its length.**
+  `state snapshot` stands where `Snapshot` is the type, since a reader
+  who does not yet have the file's vocabulary knows what one is.
+- **Be concise by leaving detail out, not by compressing it in.**
+  Two plain sentences beat one sentence carrying a subordinate clause
+  for each fact.
+- **A second paragraph says what the code cannot.**
+  Summary first, then what a reader could not infer from the body under
+  it. Where the only thing left to say is what the body does, there is
+  no second paragraph. A type's detail does not enumerate its fields; a
+  field that needs explaining takes a comment of its own.
+- **Technical, not literary.**
+  A coined phrase where an ordinary one exists, and an ordinary word
+  given to something that cannot do it, both read as invention. Ask
+  whether the subject of a sentence can perform its verb.
+- **Sibling items get comments in the same shape.**
+  Two variants, two fields, two overloads: hold the wording steady so
+  the only difference between the comments is the difference between
+  the items. `It ran to completion.` `It took an exception.`
 
 ### Grammar
 
-- **A type, trait or variant: a noun phrase** naming what one of them
-  is. `A structural XML event.`
-- **A field: a noun phrase**, which may name the type in domain words.
-  `Number of times this child was observed.`
-- **A function: third person**, saying what it returns, or what it does
-  when called for effect. An accessor is a function, not a field.
-  `Resolves a character reference to its replacement text.`
-- **A predicate: "reports whether"**, with no "or not". `Reports
-  whether child tags always appear in groups.`
-- **A trait method: usually nothing.** The trait's own documentation
-  covers it. Say something only where the implementation makes a
-  choice the trait cannot, such as the form a `Display` renders. `The
-  encoding, then the call it stands for.`
+- **A type, trait, variant or field: a noun phrase** naming what one of
+  them is, which may name the type in domain words. `A structural XML
+  event.` `Number of times this child was observed.`
+- **A function: say what it does, or name what it returns.**
+  One called for effect takes a verb in the imperative; one whose point
+  is the value it computes may be named by that value, so long as the
+  summary says more than the signature does. An accessor is a function,
+  not a field. `Write one labelled section of a function body.` `The
+  state a comparison starts from.`
+- **A predicate: "reports whether"**, with no "or not", the one place
+  third person stands. `Reports whether child tags always appear in
+  groups.`
+- **A trait method: documented on the trait, not on each impl.**
+  An impl says nothing unless it makes a choice the trait cannot, such
+  as the form a `Display` renders. `The encoding, then the call it
+  stands for.`
 - **A module or crate: what it is for**, not what it happens to hold.
-- **A stanza: a short verb phrase** saying what the next few lines do.
 
-One word per thing, and it is the word the identifiers use: if the
-variant is `Yield`, write yields rather than hands back. Sibling items
-take parallel wording, so that what differs between two comments is
-what differs between the items.
+### Audience
 
-### Placement
+Two of them. Documentation - `///`, `//!` and each language's
+equivalent - is for a developer who wants to use the code, and is often
+read as rendered rustdoc with the body out of sight. An ordinary `//`
+comment is for us and whoever contributes next, reading the code itself.
 
-Documentation - `///`, `//!` and each language's equivalent - is read
-by someone deciding whether to call the thing, so it has to make sense
-with the body hidden. A caveat belongs here where a caller could be
-caught by something the types do not enforce.
+- **Documentation describes what the code does, not the code that does it.**
+  It may say what happens; it may not point at the parts that make it
+  happen - not a function the body calls, not a file it reads, not a
+  private detail two parts share. `print` is the function called;
+  `publishes` is what the module does, and stays true when the stream
+  moves to a socket.
+- **A `//` comment is under no such constraint.**
+  It is written for someone reading the code it sits beside, so naming
+  what that code calls is the point of it.
+- **A note to a future contributor is a `//` comment, wherever it sits.**
+  Importance does not promote it to documentation. The exception is a
+  caveat, which is documentation where a caller could be caught by
+  something the types do not enforce.
+- **Purpose is established once, and from the top.**
+  The module says what it is for, the type says what an instance is, and
+  the public API says what a caller gets.
+- **An item explained by its context and signature needs no comment.**
+  What disqualifies a comment is adding nothing, not overlapping: a
+  layer may restate the one above it more specifically.
+- **A reason belongs in a comment when the reader can check it.**
+  "ASL has no empty block, so an empty arm is left out."
+- **No development commentary.**
+  The rejected alternative, the earlier version, the defect that
+  prompted the change, the apology for the design. The reader was not
+  in the conversation and has seen no other version of the code.
+- **One comment block is documentation or ordinary, never both.**
 
-Purpose is established once, and from the top: the module says what it
-is for, the type says what an instance is, and the public API says
-what a caller gets. An item whose role follows from those and from its
-own name and signature is documented already, and saying it again
-spreads the explanation thinner rather than adding to it.
+### Stanzas
 
-An ordinary `//` comment is read by whoever edits the code next. A
-shape awkward enough to want a concrete example, and rationale a
-caller does not need, both go here.
-
-A body that runs to several steps reads better divided into stanzas:
-blocks separated by blank lines, each opened by a one-line comment
-naming what it does. Label the steps, not every statement. The labels
-cover the body rather than picking out its hard parts, so that read on
-their own they are its outline, and saying what the next lines do is
-the point of them.
-
-One comment block is documentation or ordinary, never both.
-
-### Rationale
-
-A reason belongs in a comment when the reader can check it - "ASL has
-no empty block, so an empty arm is left out". It goes where its reader
-is: in the documentation if a caller needs it, beside the code if
-checking it means reading the body. A rejected alternative, an earlier
-version, the defect that prompted the change, or an apology for the
-design belongs in neither: the reader was not in the conversation and
-has seen no other version of the code.
+- **Divide a body of several steps into stanzas.**
+  Blocks separated by blank lines, each opened by a one-line comment
+  saying what the next few lines do.
+- **A stanza label takes a blank line before it**, unless it opens the
+  block. A comment above a `match` arm is not a stanza label and stays
+  where it is.
+- **Label the steps, not the hard parts.**
+  Read on their own the labels are the body's outline, so they cover it
+  rather than picking out what was difficult.
+- **A label says what the next lines do, not why they do it.**
+  `Confirm binding and function argument names agree.` rather than
+  `Arguments are bound by position, so the two must agree on names.`
+- **A label may carry a detail paragraph, in the same shape as
+  documentation.**
+  Summary line, blank `//`, then what the reader could not infer from
+  the code under it.
 
 ### Examples
-
-A function summarised as a value, not an action:
-
-```text
-no    /// The function's parameters.
-yes   /// Returns one parameter per named field of the register diagram.
-```
 
 A module walked through, not named:
 
@@ -122,15 +150,25 @@ no    /// A conditional whose condition an argument decides at a later point.
 yes   /// A conditional whose condition is known only at runtime.
 ```
 
-Naming what the code names is not restatement. Narrating its types is:
+An ordinary word given to something that cannot do it:
 
 ```text
-no    /// Returns a vector of `Param`.
-yes   /// Returns the declaration `name` names in `file`.
-yes   /// Number of times this child was observed.
+no    /// A comparison the interpreter died on uncatchably.
+yes   /// A comparison that crashed the interpreter, leaving no verdict.
 ```
 
-An item the module, the type and its own name have already explained:
+A summary may restate the signature. It has to add something to it, and
+read more naturally than it does:
+
+```text
+no    /// The function's parameters.
+no    /// Returns a vector of `Param`.
+yes   /// One parameter per named field of the register diagram.
+yes   /// Return the string name for the termination kind.
+```
+
+Whether to write one at all is a different question, and an item the
+module, the type and its own name have already explained needs none:
 
 ```text
 no    /// Returns the Rust type for `ty`.
@@ -149,4 +187,13 @@ Stanza labels covering a body, read on their own as its outline:
 
 // Push onto stack.
 ...
+```
+
+A stanza label carrying what the code under it cannot say:
+
+```text
+// Reset registers.
+//
+// Resetting SVE registers also covers SIMD and FP registers, since V
+// registers overlap the Z register file.
 ```
