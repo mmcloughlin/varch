@@ -96,6 +96,9 @@ pub struct Crash {
 }
 
 /// How every comparison in a run ended.
+///
+/// A crash skips the remaining comparisons in its group, so they appear in
+/// neither list and the two together can be shorter than the suite.
 #[derive(Debug, Clone, Default)]
 pub struct Report {
     pub verdicts: Vec<Verdict>,
@@ -222,8 +225,8 @@ pub struct Runner {
 impl Runner {
     /// Target number of comparisons in one generated program.
     ///
-    /// Groups are never split, so a single group larger than this
-    /// threshold may make a larger batch larger.
+    /// Groups are never split, so a group larger than this becomes a batch
+    /// of its own.
     const BATCH_COMPARISONS: usize = 500;
 
     // The files a run shares.

@@ -5,9 +5,9 @@
 // subprograms enter subsystems the profile excludes, or that we have not
 // modelled yet.
 //
-// The exception a stub throws categorizes the result: a path the
-// architecture leaves undefined, or a path we do not support. The test
-// records the category as the side's termination.
+// The exception a stub throws decides the termination recorded: a path we
+// do not support is its own outcome, and anything else is an exception the
+// pseudocode reached.
 //
 // Applied with `--patch`, since each replaces a declaration the ASL
 // architecture bundle already has.

@@ -23,6 +23,11 @@ begin
     X{64}(5) = Ones{64}();
 end;
 
+func writes_x0()
+begin
+    X{64}(5) = X{64}(0);
+end;
+
 func crashes()
 begin
     assert FALSE;
@@ -77,6 +82,7 @@ fn test_compares_two_calls() {
         comparison("one_excepts", "Undefined()", "does_nothing()"),
         comparison("both_unsupported", "unsupported()", "unsupported()"),
         comparison("one_unsupported", "unsupported()", "does_nothing()"),
+        comparison("reads_state", "writes_x0()", "writes_zeros()"),
     ]);
     let report = runner("compares")
         .run(&suite)
@@ -121,6 +127,16 @@ fn test_compares_two_calls() {
     assert!(!one_unsupported.agreed(), "{one_unsupported:?}");
     assert_eq!(one_unsupported.a, Termination::Unsupported);
     assert_eq!(one_unsupported.b, Termination::Completed);
+
+    // The state a comparison starts from reaches the registers, and comes
+    // back in the order it went in.
+    let reads_state = &report.verdicts[6];
+    assert!(!reads_state.agreed(), "{reads_state:?}");
+    assert_eq!(reads_state.differences.len(), 1, "{reads_state:?}");
+    let seeded = &reads_state.differences[0];
+    assert_eq!(seeded.slot, "X5");
+    assert_eq!(seeded.a.to_string(), "0x956472b44e5ff59c");
+    assert_eq!(seeded.b.to_string(), "0x0000000000000000");
 }
 
 /// A comparison that stops the interpreter is a crash, and the ones after
