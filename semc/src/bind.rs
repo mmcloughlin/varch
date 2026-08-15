@@ -17,7 +17,9 @@ use anyhow::{Context as _, Result, bail};
 use num_bigint::BigUint;
 
 use aslgen::func::{Param, Signature};
-use mra::spec::{self, FieldSettings, InstFormSect, Instruction, Pattern, Setting, Spec};
+use mra::spec::{
+    self, FieldSettings, InstFormSect, Instruction, InstructionClass, Pattern, Setting, Spec,
+};
 
 use crate::ir::{Expr, Field, Name, Ty};
 use crate::value::{BitValue, Segment};
@@ -138,14 +140,25 @@ pub fn bindings(spec: &Spec) -> Result<Vec<Binding>> {
 pub fn page_bindings(page: &InstFormSect, instruction: &Instruction) -> Result<Vec<Binding>> {
     let mut bindings = Vec::new();
     for class in &instruction.classes {
-        let signature = Signature::from_class(page, instruction, class);
-        let diagram = &class.class.reg_diagram.field_settings;
-        for encoding in &class.class.encodings {
-            bindings.push(
-                Binding::from_encoding(&signature, diagram, encoding)
-                    .with_context(|| format!("binding {}", encoding.name))?,
-            );
-        }
+        bindings.extend(class_bindings(page, instruction, class)?);
+    }
+    Ok(bindings)
+}
+
+/// Bind every encoding one instruction class declares.
+pub fn class_bindings(
+    page: &InstFormSect,
+    instruction: &Instruction,
+    class: &InstructionClass,
+) -> Result<Vec<Binding>> {
+    let signature = Signature::from_class(page, instruction, class);
+    let diagram = &class.class.reg_diagram.field_settings;
+    let mut bindings = Vec::new();
+    for encoding in &class.class.encodings {
+        bindings.push(
+            Binding::from_encoding(&signature, diagram, encoding)
+                .with_context(|| format!("binding {}", encoding.name))?,
+        );
     }
     Ok(bindings)
 }

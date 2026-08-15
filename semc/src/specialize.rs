@@ -42,6 +42,24 @@ pub enum Outcome {
     Unsupported(Unsupported),
 }
 
+impl Outcome {
+    /// The semantics specialization built, if any.
+    pub fn as_semantics(&self) -> Option<&Semantics> {
+        match self {
+            Outcome::Semantics(semantics) => Some(semantics),
+            Outcome::Unsupported(_) => None,
+        }
+    }
+
+    /// The unsupported construct, if any.
+    pub fn as_unsupported(&self) -> Option<&Unsupported> {
+        match self {
+            Outcome::Semantics(_) => None,
+            Outcome::Unsupported(unsupported) => Some(unsupported),
+        }
+    }
+}
+
 /// Specialization against one exported program.
 #[derive(Debug)]
 pub struct Specializer<'a> {
