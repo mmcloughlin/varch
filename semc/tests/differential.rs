@@ -7,10 +7,9 @@
 use std::path::PathBuf;
 
 use asl::differential::{Machine, Runner, Termination};
-use semc::bind::{self, Binding};
+use semc::architecture::Specialization;
 use semc::differential::{Case, Cases, Sampler};
-use semc::ir::Semantics;
-use semc::specialize::{Outcome, Specializer};
+use semc::specialize::Specializer;
 
 mod common;
 
@@ -36,20 +35,26 @@ fn test_agrees_with_pseudocode() {
     on_a_deep_stack(|| {
         // One seed decides the field values and the machine states alike.
         let seed = test_seed();
-        let comparable = specialized_encodings();
-        assert_eq!(comparable.len(), EXPECTED_CASES, "comparable encodings");
+        let architecture = Architecture::open();
+        let specializer =
+            Specializer::new(&architecture.program).unwrap_or_else(|err| panic!("{err:#}"));
+        let specialization = Specialization::build(&architecture.spec, &specializer)
+            .unwrap_or_else(|err| panic!("{err:#}"));
 
-        let cases = Cases::new(
-            comparable
-                .iter()
-                .map(|specialized| Case {
-                    semantics: &specialized.semantics,
-                    binding: &specialized.binding,
-                    instances: Sampler::new(seed, &specialized.semantics.encoding)
-                        .sample(&specialized.semantics.params, INSTANCES_PER_ENCODING),
-                })
-                .collect(),
-        );
+        let mut comparable = Vec::new();
+        for entry in specialization.entries() {
+            let Some(semantics) = entry.semantics() else {
+                continue;
+            };
+            comparable.push(Case {
+                semantics,
+                binding: &entry.binding,
+                instances: Sampler::new(seed, &semantics.encoding)
+                    .sample(&semantics.params, INSTANCES_PER_ENCODING),
+            });
+        }
+        assert_eq!(comparable.len(), EXPECTED_CASES, "comparable encodings");
+        let cases = Cases::new(comparable);
 
         let machine = Machine {
             sources: asl_bundle_paths(),
@@ -98,29 +103,4 @@ fn test_agrees_with_pseudocode() {
         assert_eq!(unsupported, EXPECTED_UNSUPPORTED, "unsupported instances");
         assert!(compared > 0, "nothing was compared");
     });
-}
-
-/// One encoding's semantics, and the binding they were specialized from.
-struct Specialized {
-    semantics: Semantics,
-    binding: Binding,
-}
-
-/// Specializes the whole architecture, keeping the encodings that built
-/// semantics.
-fn specialized_encodings() -> Vec<Specialized> {
-    let architecture = Architecture::open();
-    let specializer =
-        Specializer::new(&architecture.program).unwrap_or_else(|err| panic!("{err:#}"));
-
-    let mut comparable = Vec::new();
-    for binding in bind::bindings(&architecture.spec).expect("binding the architecture") {
-        let outcome = specializer
-            .specialize(&binding)
-            .unwrap_or_else(|err| panic!("{err:#}"));
-        if let Outcome::Semantics(semantics) = outcome {
-            comparable.push(Specialized { semantics, binding });
-        }
-    }
-    comparable
 }

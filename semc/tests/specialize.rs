@@ -5,9 +5,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use semc::bind;
+use semc::architecture::{Bucket, Specialization};
 use semc::ir::Semantics;
-use semc::specialize::{Outcome, Specializer};
+use semc::specialize::Specializer;
+use semc::support::Construct;
 use semc::validate;
 
 mod common;
@@ -18,11 +19,11 @@ use common::{Architecture, asl_bundle_paths, aslref_path, on_a_deep_stack};
 const EXPECTED_SEMANTICS_PATH: &str = "tests/expected";
 
 /// What the architecture specializes to, by outcome.
-const EXPECTED_OUTCOME_COUNTS: &[(&str, usize)] = &[
-    ("dynamic-slice", 9),
-    ("dynamic-width", 2),
-    ("semantics", 70),
-    ("surviving-branch", 4251),
+const EXPECTED_OUTCOME_COUNTS: &[(Bucket, usize)] = &[
+    (Bucket::Semantics, 70),
+    (Bucket::Declined(Construct::SurvivingBranch), 4251),
+    (Bucket::Declined(Construct::DynamicWidth), 2),
+    (Bucket::Declined(Construct::DynamicSlice), 9),
 ];
 
 #[test]
@@ -32,29 +33,25 @@ fn test_specializes_architecture() {
         let specializer =
             Specializer::new(&architecture.program).unwrap_or_else(|err| panic!("{err:#}"));
 
-        let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+        let specialization = Specialization::build(&architecture.spec, &specializer)
+            .unwrap_or_else(|err| panic!("{err:#}"));
+
+        let expected: BTreeMap<Bucket, usize> = EXPECTED_OUTCOME_COUNTS.iter().copied().collect();
+        assert_eq!(specialization.coverage().buckets(), &expected);
+
         let mut printed = String::new();
         let mut semantics: HashMap<String, String> = HashMap::new();
-        for binding in &bind::bindings(&architecture.spec).expect("binding the architecture") {
-            let outcome = specializer
-                .specialize(binding)
-                .unwrap_or_else(|err| panic!("{err:#}"));
-            match outcome {
-                Outcome::Semantics(built) => {
-                    *counts.entry("semantics").or_default() += 1;
-                    check_validity(&built);
-                    let text = built.to_string();
-                    printed.push_str(&text);
-                    printed.push('\n');
-                    semantics.insert(binding.encoding.clone(), text);
-                }
-                Outcome::Unsupported(unsupported) => {
-                    *counts.entry(unsupported.construct.label()).or_default() += 1;
-                }
-            }
+        for entry in specialization.entries() {
+            let Some(built) = entry.semantics() else {
+                continue;
+            };
+            check_validity(built);
+            let text = built.to_string();
+            printed.push_str(&text);
+            printed.push('\n');
+            semantics.insert(entry.binding.encoding.clone(), text);
         }
 
-        assert_eq!(counts, EXPECTED_OUTCOME_COUNTS.iter().copied().collect());
         check_expected(&semantics);
         type_check(&printed);
     });

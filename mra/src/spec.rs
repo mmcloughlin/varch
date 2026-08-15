@@ -687,6 +687,12 @@ impl Class {
         let n = self.reg_diagram.psname.as_deref()?.strip_prefix("A64.")?;
         n.split('.').next()
     }
+
+    /// The architecture's own classification of the class, such as `general`
+    /// or `system`.
+    pub fn instruction_class(&self) -> Option<&str> {
+        self.doc_vars.get("instr-class")
+    }
 }
 
 impl TryFrom<&schema::Iclass> for Class {
