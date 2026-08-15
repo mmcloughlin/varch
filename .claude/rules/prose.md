@@ -37,10 +37,11 @@ paths:
 - **Be concise by leaving detail out, not by compressing it in.**
   Two plain sentences beat one sentence carrying a subordinate clause
   for each fact.
-- **Comments are progressive, and each layer may restate the last.**
-  Summary, then detail, then the module around it, each more specific
-  than the one before. A reader can arrive at any layer first, so
-  overlap between them is the design rather than waste.
+- **A second paragraph says what the code cannot.**
+  Summary first, then what a reader could not infer from the body under
+  it. Where the only thing left to say is what the body does, there is
+  no second paragraph. A type's detail does not enumerate its fields; a
+  field that needs explaining takes a comment of its own.
 - **Technical, not literary.**
   A coined phrase where an ordinary one exists, and an ordinary word
   given to something that cannot do it, both read as invention. Ask
@@ -77,20 +78,25 @@ equivalent - is for a developer who wants to use the code, often read as
 rendered rustdoc with the body out of sight. An ordinary `//` comment is
 for us and whoever contributes next, reading the code itself.
 
-- **Describe what the code does, not the code that does it.**
-  Documentation may say what happens; it may not point at the parts
-  that make it happen. Not a function the body calls, not a file it
-  reads, not a private detail two parts share. `print` is the function
-  called; `publishes` is what the module does, and stays true when the
-  stream moves to a socket.
+- **Documentation describes what the code does, not the code that does it.**
+  It may say what happens; it may not point at the parts that make it
+  happen - not a function the body calls, not a file it reads, not a
+  private detail two parts share. `print` is the function called;
+  `publishes` is what the module does, and stays true when the stream
+  moves to a socket.
+- **A `//` comment is under no such constraint.**
+  It is written for someone reading the code it sits beside, so naming
+  what that code calls is the point of it.
 - **A note to a future contributor is a `//` comment, wherever it sits.**
   Importance does not promote it to documentation. The exception is a
   caveat, which is documentation where a caller could be caught by
   something the types do not enforce.
 - **Purpose is established once, and from the top.**
   The module says what it is for, the type says what an instance is, and
-  the public API says what a caller gets. An item whose role follows
-  from those and from its own name and signature is documented already.
+  the public API says what a caller gets.
+- **An item explained by its context and signature needs no comment.**
+  What disqualifies a comment is adding nothing, not overlapping: a
+  layer may restate the one above it more specifically.
 - **A reason belongs in a comment when the reader can check it.**
   "ASL has no empty block, so an empty arm is left out."
 - **No development commentary.**
@@ -161,7 +167,8 @@ yes   /// One parameter per named field of the register diagram.
 yes   /// Return the string name for the termination kind.
 ```
 
-An item the module, the type and its own name have already explained:
+Whether to write one at all is a different question, and an item the
+module, the type and its own name have already explained needs none:
 
 ```text
 no    /// Returns the Rust type for `ty`.
