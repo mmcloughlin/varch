@@ -2,6 +2,7 @@
 
 pub mod bind;
 pub mod boundary;
+pub mod differential;
 pub mod eval;
 pub mod ir;
 mod print;

@@ -3,11 +3,14 @@
 use std::collections::HashSet;
 use std::fs::File;
 use std::io::BufReader;
-use std::path::PathBuf;
 
 use asl::ast::{Decl, Func, GlobalDecl, Identifier, SubprogramType, Ty};
 use asl::program::{Program, Resolution};
 use asl::reader::{Environment, Reader};
+
+mod common;
+
+use common::asl_export_path;
 
 /// Declarations the export holds. The build pipeline pins the same count.
 const EXPECTED_DECLARATIONS: usize = 27_918;
@@ -21,20 +24,8 @@ const EXPECTED_SOURCE_NAMES: usize = 6_640;
 /// Subprograms whose name ASL declares once.
 const EXPECTED_PLAIN: usize = 4_908;
 
-fn export_path() -> PathBuf {
-    let path = std::env::var("BIASM_ASL_EXPORT_PATH")
-        .expect("BIASM_ASL_EXPORT_PATH points at the export; run the build pipeline");
-    let path = PathBuf::from(path);
-    assert!(
-        path.is_file(),
-        "the export is missing at {}; run the build pipeline",
-        path.display()
-    );
-    path
-}
-
 fn open() -> Reader<BufReader<File>> {
-    let path = export_path();
+    let path = asl_export_path();
     let file = File::open(&path).unwrap_or_else(|err| panic!("opening {}: {err}", path.display()));
     let reader = BufReader::with_capacity(1 << 20, file);
     Reader::open(reader).expect("reading the environment")
@@ -90,7 +81,7 @@ deep_stack_test!(test_conforms_over_the_whole_architecture, {
 // and resolving every subprogram it declares. The counts pin how much of the
 // architecture is overloaded at all.
 deep_stack_test!(test_resolves_the_whole_architecture, {
-    let program = Program::open(&export_path()).unwrap_or_else(|err| panic!("{err:#}"));
+    let program = Program::open(&asl_export_path()).unwrap_or_else(|err| panic!("{err:#}"));
 
     let mut source_names = HashSet::new();
     let mut plain = 0usize;

@@ -9,8 +9,22 @@ Arm's Architecture Specification Language (ASL) library.
 - `src/ast.rs` - the AST.
 - `src/reader.rs` - reads an exported program into the AST.
 - `src/program.rs` - an exported program's declarations, indexed by name.
+- `src/differential.rs` - compares two ASL calls under the reference.
+- `src/differential/` - what a comparison is run against: the state it
+  compares, the stream it reports on, and the ASL it runs.
+- `src/differential/state.rs` - machine state as a single snapshot of
+  bytes, and the ASL that serializes and deserializes it.
+- `src/differential/stream.rs` - the event stream the harness publishes,
+  read back into verdicts.
+- `src/differential/prelude.asl` - supporting definitions for running
+  differential tests in ASL.
+- `src/differential/patch.asl` - stubs for subprograms outside the target
+  profile, throwing exceptions the harness can catch.
 - `tests/conformance.rs` - checks the AST against the whole
   architecture's exported tree.
+- `tests/differential.rs` - a self-test of the harness, on trivial ASL
+  with a known answer.
+- `tests/common/` - shared helpers for accessing test dependencies.
 
 ## Rules
 

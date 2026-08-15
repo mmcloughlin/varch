@@ -5,9 +5,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use asl::program::Program;
-use mra::spec::Spec;
-use mra::xml;
 use semc::bind;
 use semc::ir::Semantics;
 use semc::specialize::{Outcome, Specializer};
@@ -15,7 +12,7 @@ use semc::validate;
 
 mod common;
 
-use common::{asl_bundle_paths, asl_export_path, aslref_path, isa_data_path, on_a_deep_stack};
+use common::{Architecture, asl_bundle_paths, aslref_path, on_a_deep_stack};
 
 /// Where the expected semantics live, one file per encoding.
 const EXPECTED_SEMANTICS_PATH: &str = "tests/expected";
@@ -31,15 +28,14 @@ const EXPECTED_OUTCOME_COUNTS: &[(&str, usize)] = &[
 #[test]
 fn test_specializes_architecture() {
     on_a_deep_stack(|| {
-        let program = Program::open(&asl_export_path()).unwrap_or_else(|err| panic!("{err:#}"));
-        let spec =
-            Spec::from_xml(&xml::Spec::new(isa_data_path())).expect("reading the architecture");
-        let specializer = Specializer::new(&program).unwrap_or_else(|err| panic!("{err:#}"));
+        let architecture = Architecture::open();
+        let specializer =
+            Specializer::new(&architecture.program).unwrap_or_else(|err| panic!("{err:#}"));
 
         let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
         let mut printed = String::new();
         let mut semantics: HashMap<String, String> = HashMap::new();
-        for binding in &bind::bindings(&spec).expect("binding the architecture") {
+        for binding in &bind::bindings(&architecture.spec).expect("binding the architecture") {
             let outcome = specializer
                 .specialize(binding)
                 .unwrap_or_else(|err| panic!("{err:#}"));
