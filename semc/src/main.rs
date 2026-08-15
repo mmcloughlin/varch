@@ -114,8 +114,10 @@ struct Row<'a> {
     class: &'a str,
     function: &'a str,
     bucket: &'a str,
-    detail: &'a str,
-    stack: &'a [String],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    detail: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stack: Option<&'a [String]>,
 }
 
 impl<'a> Row<'a> {
@@ -126,8 +128,8 @@ impl<'a> Row<'a> {
             class: &entry.class,
             function: &entry.binding.function,
             bucket: entry.bucket().label(),
-            detail: declined.map_or("", |unsupported| unsupported.detail.as_str()),
-            stack: declined.map_or(&[], |unsupported| unsupported.stack.as_slice()),
+            detail: declined.map(|unsupported| unsupported.detail.as_str()),
+            stack: declined.map(|unsupported| unsupported.stack.as_slice()),
         }
     }
 }
