@@ -1,12 +1,4 @@
-//! Specializing the whole architecture, and what comes of every encoding.
-//!
-//! Walking the architecture once and keeping what came of each encoding is
-//! what a coverage report counts, what the differential compares, and what the
-//! corpus test checks.
-//!
-//! The population is the encodings instruction pages declare, which is what
-//! [`crate::bind`] binds. An alias page renames an encoding rather than
-//! carrying pseudocode of its own, so the encodings it declares are not here.
+//! Specializing every encoding in the architecture.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -19,7 +11,7 @@ use crate::ir::Semantics;
 use crate::specialize::{Outcome, Specializer};
 use crate::support::Construct;
 
-/// The bucket an encoding falls in.
+/// A bucket grouping encodings by their specialization outcome.
 ///
 /// Every encoding falls in exactly one, since specialization either builds its
 /// semantics or names the construct that stopped it.
@@ -56,30 +48,29 @@ impl From<&Outcome> for Bucket {
     }
 }
 
-/// What specialization made of one encoding.
+/// The specialization of an encoding.
 #[derive(Debug)]
 pub struct Entry {
     /// The call the encoding's semantics were specialized from.
     pub binding: Binding,
-    /// The architecture's own classification of the encoding, such as
-    /// `general`.
+    /// The architecture's classification of the encoding, such as `general`.
     pub class: String,
     pub outcome: Outcome,
 }
 
 impl Entry {
-    /// Returns the bucket the encoding falls in.
+    /// Returns the specialization bucket the encoding falls in.
     pub fn bucket(&self) -> Bucket {
         Bucket::from(&self.outcome)
     }
 
-    /// Returns the semantics specialization built, where it built any.
+    /// Returns the semantics specialization built, if any.
     pub fn semantics(&self) -> Option<&Semantics> {
         self.outcome.as_semantics()
     }
 }
 
-/// The architecture, specialized encoding by encoding, in encoding name order.
+/// The specialization of every encoding the architecture declares.
 #[derive(Debug)]
 pub struct Specialization {
     entries: Vec<Entry>,
@@ -88,9 +79,9 @@ pub struct Specialization {
 impl Specialization {
     /// Specializes every encoding the architecture declares.
     ///
-    /// A construct specialization declines is the encoding's outcome. Any
-    /// other failure stops the walk and is returned, since it is a defect
-    /// rather than a limit on what specialization covers.
+    /// Alias pages are left out, since an alias renames an encoding rather
+    /// than carrying pseudocode of its own. Declining a construct is an
+    /// outcome rather than an error.
     pub fn build(spec: &Spec, specializer: &Specializer<'_>) -> Result<Specialization> {
         let mut entries = Vec::new();
         for page in &spec.inst_form_sects {
@@ -127,21 +118,20 @@ impl Specialization {
         &self.entries
     }
 
-    /// Returns what specialization made of the encoding named.
     pub fn entry(&self, encoding: &str) -> Option<&Entry> {
         self.entries
             .iter()
             .find(|entry| entry.binding.encoding == encoding)
     }
 
-    /// Returns the encodings one classification covers.
+    /// Returns the encoding specializations for one instruction class.
     pub fn in_class<'a>(&'a self, class: &str) -> impl Iterator<Item = &'a Entry> {
         self.entries
             .iter()
             .filter(move |entry| entry.class == class)
     }
 
-    /// Returns the classifications the architecture uses, in name order.
+    /// Returns the instruction classes the architecture uses, in name order.
     pub fn classes(&self) -> BTreeSet<&str> {
         self.entries
             .iter()
@@ -155,10 +145,7 @@ impl Specialization {
     }
 }
 
-/// How many encodings fell in each bucket.
-///
-/// Collected from whichever entries the caller selects, so the whole
-/// architecture and one classification are counted the same way.
+/// Coverage counts for each specialization bucket.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Coverage {
     buckets: BTreeMap<Bucket, usize>,

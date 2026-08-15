@@ -73,7 +73,6 @@ struct ShowOptions {
 }
 
 impl ShowOptions {
-    /// Returns what specialization made of the encoding this command names.
     fn entry<'a>(&self, specialization: &'a Specialization) -> Result<&'a Entry> {
         specialization
             .entry(&self.encoding)
@@ -92,9 +91,6 @@ struct ReportOptions {
 
 impl ReportOptions {
     /// Returns the entries the report covers, in encoding name order.
-    ///
-    /// A class the architecture does not declare is an error naming the ones it
-    /// does, since filtering to nothing otherwise reads as an empty report.
     fn select<'a>(&self, specialization: &'a Specialization) -> Result<Vec<&'a Entry>> {
         let Some(class) = self.class.as_deref() else {
             return Ok(specialization.entries().iter().collect());
@@ -111,10 +107,7 @@ impl ReportOptions {
     }
 }
 
-/// One encoding, as a report writes it.
-///
-/// A construct's detail and the subprograms it was met in are empty where
-/// specialization built semantics, so every row carries the same fields.
+/// The data reported for one encoding.
 #[derive(Serialize)]
 struct Row<'a> {
     encoding: &'a str,
