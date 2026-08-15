@@ -74,9 +74,9 @@ paths:
 ### Audience
 
 Two of them. Documentation - `///`, `//!` and each language's
-equivalent - is for a developer who wants to use the code, often read as
-rendered rustdoc with the body out of sight. An ordinary `//` comment is
-for us and whoever contributes next, reading the code itself.
+equivalent - is for a developer who wants to use the code, and is often
+read as rendered rustdoc with the body out of sight. An ordinary `//`
+comment is for us and whoever contributes next, reading the code itself.
 
 - **Documentation describes what the code does, not the code that does it.**
   It may say what happens; it may not point at the parts that make it
