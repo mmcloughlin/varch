@@ -276,9 +276,12 @@ impl BitValue {
         let mut value = BitValue::default();
         for segment in &self.segments {
             let Some(name) = segment.as_var() else {
-                let literal = segment
-                    .as_bits()
-                    .with_context(|| format!("a segment of {} bits is neither", segment.width))?;
+                let literal = segment.as_bits().with_context(|| {
+                    format!(
+                        "a segment of {} bits is neither known bits nor a variable",
+                        segment.width
+                    )
+                })?;
                 value.push(Segment::bits(literal.clone(), segment.width)?);
                 continue;
             };
