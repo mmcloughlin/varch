@@ -268,7 +268,7 @@ impl BitValue {
         certain.then_some(true)
     }
 
-    /// A copy with each variable segment replaced by the bits it is given.
+    /// Substitute variable segments with the given bits.
     ///
     /// Every segment is a literal afterwards, so [`BitValue::to_uint`] reads
     /// the whole value.

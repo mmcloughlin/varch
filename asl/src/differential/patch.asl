@@ -1,5 +1,5 @@
 // Replace subprograms that would stop the interpreter with stubs that throw
-// exceptions the test harness can catch.
+// exceptions the harness can catch.
 //
 // The target profile is the slice of the architecture we support. These
 // subprograms enter subsystems the profile excludes, or that we have not

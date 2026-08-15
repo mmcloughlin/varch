@@ -75,8 +75,8 @@ pub struct Comparison {
     ///
     /// Groupings are arbitrary string keys, but are supposed to capture when
     /// comparisons test similar behavior, such that a crash in one likely means
-    /// a crash in the others. The test harness will skip the remainder of a
-    /// group when one of its comparisons has crashed.
+    /// a crash in the others. The runner will skip the remainder of a group
+    /// when one of its comparisons has crashed.
     pub group: String,
     /// First side of the comparison.
     ///

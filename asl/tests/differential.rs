@@ -1,5 +1,7 @@
-//! Tests the differential harness against `aslref`, on hand-written
-//! comparisons.
+//! A self-test of the differential harness.
+//!
+//! Every comparison here is trivial ASL with a known answer, so what is
+//! under test is the harness rather than what it is comparing.
 
 use std::path::PathBuf;
 
@@ -79,13 +81,16 @@ fn test_compares_two_calls() {
     let report = runner("compares")
         .run(&suite)
         .expect("running the comparisons");
+    // Every comparison answered, and none crashed.
     assert!(report.crashes.is_empty(), "{:?}", report.crashes);
     assert_eq!(report.verdicts.len(), suite.comparisons().len());
 
+    // Identical calls agree.
     let same = &report.verdicts[0];
     assert!(same.agreed(), "{same:?}");
     assert_eq!(same.a, Termination::Completed);
 
+    // Differing calls name the slot and what each side left in it.
     let different = &report.verdicts[1];
     assert!(!different.agreed());
     assert_eq!(different.differences.len(), 1, "{different:?}");
@@ -94,10 +99,12 @@ fn test_compares_two_calls() {
     assert_eq!(difference.a.to_string(), "0x0000000000000000");
     assert_eq!(difference.b.to_string(), "0xffffffffffffffff");
 
+    // Both taking an exception is agreement.
     let both_except = &report.verdicts[2];
     assert!(both_except.agreed(), "{both_except:?}");
     assert_eq!(both_except.a, Termination::Exception);
 
+    // One taking an exception is not, and leaves no state to differ in.
     let one_excepts = &report.verdicts[3];
     assert!(!one_excepts.agreed(), "{one_excepts:?}");
     assert_eq!(one_excepts.a, Termination::Exception);
@@ -109,6 +116,7 @@ fn test_compares_two_calls() {
     assert!(both_unsupported.agreed(), "{both_unsupported:?}");
     assert_eq!(both_unsupported.a, Termination::Unsupported);
 
+    // One side reaching it and the other not is a disagreement.
     let one_unsupported = &report.verdicts[5];
     assert!(!one_unsupported.agreed(), "{one_unsupported:?}");
     assert_eq!(one_unsupported.a, Termination::Unsupported);
@@ -128,11 +136,13 @@ fn test_resumes_after_crash() {
         .run(&suite)
         .expect("running the comparisons");
 
+    // The comparison that crashed is named, with what the interpreter said.
     assert_eq!(report.crashes.len(), 1, "{:?}", report.crashes);
     let crash = &report.crashes[0];
     assert_eq!(crash.label, "fatal");
     assert!(crash.stderr.contains("Dynamic error"), "{}", crash.stderr);
 
+    // The ones either side of it still answered.
     let labels: Vec<&str> = report
         .verdicts
         .iter()

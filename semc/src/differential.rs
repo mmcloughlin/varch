@@ -1,10 +1,13 @@
-//! An encoding's semantics against the pseudocode it came from.
+//! Differential testing of an encoding's semantics against the original
+//! pseudocode.
 //!
-//! Each instance runs twice from the same initial machine state: side a is
-//! the class's own function with every field supplied, side b is the
-//! encoding's semantics with only the fields the encoding leaves open. Both
-//! sides run under the reference interpreter, so what is under test is
-//! specialization and nothing else.
+//! Each instance runs twice from the same initial machine state: side A is
+//! the instruction class's own ASL function with every field supplied,
+//! side B is the encoding's semantics with only its free fields.
+//!
+//! Since both sides print back to ASL, the whole comparison runs under the
+//! reference interpreter, so what is under test is specialization and
+//! nothing else.
 
 use anyhow::{Result, ensure};
 use num_bigint::{BigRng09 as _, BigUint};
@@ -16,7 +19,7 @@ use asl::differential::{Comparison, Suite, Verdict};
 use crate::bind::Binding;
 use crate::ir::{Expr, Field, Name, Semantics};
 
-/// One assignment of values to the fields an encoding leaves open.
+/// One assignment of values to an encoding's free fields.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Instance {
     /// One value per free field, in the order the semantics take them.
@@ -65,9 +68,7 @@ pub struct Sampler {
 impl Sampler {
     /// Draws for the named encoding alone.
     ///
-    /// The encoding joins the seed in deciding the values, so encodings
-    /// taking the same fields no longer draw the same ones, and what an
-    /// encoding gets does not move when another is added or removed.
+    /// The stream is a reproducible function of the seed and the encoding.
     pub fn new(seed: u64, encoding: &str) -> Sampler {
         Sampler {
             rng: Seeder::from((seed, encoding)).into_rng(),

@@ -1,8 +1,8 @@
-//! The event stream a run of the harness prints.
+//! The event stream published by the harness.
 //!
-//! Every type here is one half of a pair: the harness writes it in
-//! `prelude.asl` and this reads it back. A change to either side is a
-//! change to both, and `deny_unknown_fields` is what catches the omission.
+//! This is the wire format between the harness and the runner: one JSON
+//! object per line on standard output. The types here are its schema, and
+//! the parser reads a run's output into comparison verdicts.
 
 use std::fmt;
 
