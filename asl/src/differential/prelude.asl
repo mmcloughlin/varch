@@ -1,10 +1,6 @@
 // Supporting definitions for running differential tests in ASL.
 
 // Where one slot of machine state sits, and what a verdict calls it.
-//
-// Both are byte counts, bounded because the reference takes a slice only at
-// a width it can bound. Every slot lies within the snapshot, which is the
-// widest either can honestly be said to be.
 type SlotInfo of record {
     offset : integer{0..SnapshotBytes - 1},
     length : integer{1..SnapshotBytes},
@@ -18,47 +14,57 @@ type Termination of enumeration {
     Termination_Unsupported
 };
 
+// Returns the name of a termination.
+func TerminationString(t : Termination) => string
+begin
+    case t of
+        when Termination_Completed => return "completed";
+        when Termination_Exception => return "exception";
+        when Termination_Unsupported => return "unsupported";
+    end;
+end;
+
 // How one side ended, and the machine state it ended in.
 type Side of record {
     termination : Termination,
     state : Snapshot
 };
 
-// The architecture's undefined path, which the profile cannot carry out.
+// A path the architecture leaves undefined.
 type UndefinedException of exception {-};
 
-// A path the profile does not configure, so the reference cannot run it.
+// A path outside the target profile, or inside it but not yet modelled.
 type UnsupportedException of exception {-};
 
 // Returns the machine to a known state, so that what a comparison installs
 // is all that separates one side from the other.
-//
-// The rest of PSTATE is out of reach: it is an anonymous collection, so
-// there is no type name to write ARBITRARY at.
 func ResetMachine()
 begin
+    // Reset registers.
+    //
+    // Resetting SVE registers also covers SIMD and FP registers, since V
+    // registers overlap the Z register file.
     AArch64_ResetGeneralRegisters();
     AArch64_ResetSpecialRegisters();
-    // V{width}(n) is _Z[[n]], so this covers the SIMD and FP registers too.
     ResetSVERegisters();
 
-    // The state a comparison executes in, stated rather than inherited from
-    // fields nobody wrote. AArch64 at EL0, which selects SP_EL0.
+    // Configure PSTATE.
+    //
+    // Nothing above touches PSTATE, so the execution state is chosen here
+    // rather than left where the interpreter happened to start it. AArch64 at
+    // EL0, which selects SP_EL0.
     PSTATE.nRW = '0';
     PSTATE.EL = EL0;
     PSTATE.SP = '0';
 end;
 
-// Reports whether the two sides differ in a slot.
+// Reports whether the two state snapshots differ in a slot.
 func SlotDiffers(a : Snapshot, b : Snapshot, slot : SlotInfo) => boolean
 begin
     return a[8 * slot.offset +: 8 * slot.length] != b[8 * slot.offset +: 8 * slot.length];
 end;
 
 // Emits a slot's bytes as a JSON array, least significant byte first.
-//
-// Bytes rather than a number, since a slot can be wider than a number the
-// reader would hold.
 func EmitBytes(s : Snapshot, off : integer, len : integer)
 begin
     print("[");
@@ -83,15 +89,6 @@ begin
     println("{\"event\": \"end\"}");
 end;
 
-func EmitTermination(t : Termination)
-begin
-    case t of
-        when Termination_Completed => print("\"completed\"");
-        when Termination_Exception => print("\"exception\"");
-        when Termination_Unsupported => print("\"unsupported\"");
-    end;
-end;
-
 // Emits what each side left in one slot, as a JSON object.
 func EmitDifference(slot : SlotInfo, a : Snapshot, b : Snapshot)
 begin
@@ -102,14 +99,12 @@ begin
 end;
 
 // Emits one comparison's verdict as a JSON line.
-//
-// A slot the two sides disagree on is reported once, whatever its width.
 func EmitVerdict(label : string, a : Side, b : Side)
 begin
     print("{\"event\": \"verdict\", \"label\": \""); print(label);
-    print("\", \"a\": "); EmitTermination(a.termination);
-    print(", \"b\": "); EmitTermination(b.termination);
-    print(", \"differences\": [");
+    print("\", \"a\": \""); print(TerminationString(a.termination));
+    print("\", \"b\": \""); print(TerminationString(b.termination));
+    print("\", \"differences\": [");
     var written : boolean = FALSE;
     for k = 0 to SlotCount - 1 do
         let slot : SlotInfo = SlotAt(k);

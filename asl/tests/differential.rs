@@ -155,6 +155,6 @@ fn test_reports_unstarted_program() {
         .run(&suite)
         .expect_err("a program that does not type check");
     let message = format!("{error:#}");
-    assert!(message.contains("did not run"), "{message}");
+    assert!(message.contains("did not start"), "{message}");
     assert!(message.contains("Undefined identifier"), "{message}");
 }

@@ -1,19 +1,15 @@
 //! Machine state as a single snapshot of bytes.
 //!
-//! A caller names the state to cover as a table of slots. From that table
-//! we generate the ASL that installs a snapshot, captures one back, and
-//! names a slot in a verdict.
+//! Given a configuration of machine state slots, this module generates ASL
+//! to serialize and deserialize the entire state as a single bitvector.
+//! Differential testing needs both: a comparison starts each side from the
+//! same random snapshot, and compares the snapshots they leave behind.
 
 use std::fmt::Write as _;
 
-use rand::Rng as _;
-use rand::rngs::StdRng;
-use rand_seeder::Seeder;
+use rand::Rng;
 
-/// Where a piece of machine state lives.
-///
-/// ASL spells a read and a write of storage the same way, so one of these
-/// serves both directions.
+/// The location of a piece of machine state.
 pub(super) enum Place {
     /// Global storage, `_PC`.
     Global(&'static str),
@@ -29,11 +25,10 @@ pub(super) enum Place {
     },
 }
 
-/// One piece of machine state, as a verdict names it.
+/// One named piece of machine state.
 pub(super) struct Slot {
     name: String,
-    /// Width of what it holds, which may be narrower than the bytes it
-    /// occupies.
+    // Width of the data stored in this state slot, in bits.
     bits: u32,
     place: Place,
 }
@@ -47,15 +42,17 @@ impl Slot {
         }
     }
 
-    /// The ASL naming its storage.
+    /// The ASL syntax referring to this slot.
     fn place_asl(&self) -> String {
         match &self.place {
             Place::Global(name) => (*name).to_string(),
             Place::Accessor {
                 name,
                 index: Some(index),
-            } => format!("{name}{{{}}}({index})", self.bits),
-            Place::Accessor { name, index: None } => format!("{name}{{{}}}()", self.bits),
+            } => format!("{name}{{{bits}}}({index})", bits = self.bits),
+            Place::Accessor { name, index: None } => {
+                format!("{name}{{{bits}}}()", bits = self.bits)
+            }
             Place::Fields { base, fields } => format!("{base}.[{}]", fields.join(", ")),
         }
     }
@@ -66,10 +63,7 @@ impl Slot {
     }
 }
 
-/// The state a comparison covers, and where each piece of it sits.
-///
-/// Slots tile a snapshot in the order they are given, so where each sits
-/// follows from the ones before it.
+/// Layout of machine state into a single snapshot bitvector.
 pub(super) struct Layout {
     slots: Vec<Slot>,
 }
@@ -80,11 +74,18 @@ impl Layout {
     }
 
     /// Bytes one snapshot holds.
-    pub(super) fn snapshot_bytes(&self) -> usize {
+    fn snapshot_bytes(&self) -> usize {
         self.slots
             .iter()
             .map(|slot| slot.byte_width() as usize)
             .sum()
+    }
+
+    /// A random snapshot of this layout.
+    pub(super) fn random_snapshot(&self, rng: &mut impl Rng) -> Snapshot {
+        let mut bytes = vec![0; self.snapshot_bytes()];
+        rng.fill(&mut bytes[..]);
+        Snapshot(bytes)
     }
 
     /// Each slot with the offset it starts at.
@@ -101,18 +102,6 @@ impl Layout {
         [self.constants_asl(), self.table_asl(), self.accessor_asl()].join("\n")
     }
 
-    /// The bytes a comparison starts from, drawn for it alone.
-    ///
-    /// Its label is what decides them, so a comparison draws the same state
-    /// whatever it was batched with, and a disagreement reproduces from a
-    /// suite holding only itself.
-    pub(super) fn snapshot_literal(&self, seed: u64, label: &str) -> String {
-        let mut rng: StdRng = Seeder::from((seed, label)).into_rng();
-        let mut bytes = vec![0; self.snapshot_bytes()];
-        rng.fill(&mut bytes[..]);
-        packed(&bytes)
-    }
-
     fn constants_asl(&self) -> String {
         format!(
             concat!(
@@ -127,7 +116,10 @@ impl Layout {
         )
     }
 
-    /// Where each slot sits and what a verdict calls it.
+    /// Table of state slot metadata.
+    ///
+    /// Returned metadata describes the state slot name and its slice within a
+    /// snapshot.
     fn table_asl(&self) -> String {
         let mut out = String::from("func SlotAt(k : integer) => SlotInfo\nbegin\n    case k of\n");
         for (index, (offset, slot)) in self.placed().enumerate() {
@@ -149,24 +141,23 @@ impl Layout {
         out
     }
 
-    /// Reading the machine into a snapshot, and writing one back.
-    ///
-    /// A slot narrower than the bytes it occupies is zero extended on the
-    /// way out and read back at its own width, so installing a snapshot
-    /// drops its spare bits. Both sides of a comparison drop the same ones.
+    /// Reading the machine state into a snapshot, and writing one back.
     fn accessor_asl(&self) -> String {
-        let mut out = String::from("accessor MachineState() <=> s : Snapshot\nbegin\n    getter\n");
-        // Concatenation writes the first slot at the low end last, so the
-        // slots run in reverse.
+        let mut out = String::new();
+        out.push_str("accessor MachineState() <=> s : Snapshot\nbegin\n");
+
+        // Getter forms the snapshot as a concatenation of the slots, each zero
+        // extended to its byte width.
+        out.push_str("    getter\n");
         let concatenated: Vec<String> = self
             .slots
             .iter()
             .rev()
             .map(|slot| {
                 format!(
-                    "ZeroExtend{{{}}}({})",
-                    8 * slot.byte_width(),
-                    slot.place_asl()
+                    "ZeroExtend{{{bits}}}({place})",
+                    bits = 8 * slot.byte_width(),
+                    place = slot.place_asl()
                 )
             })
             .collect();
@@ -176,15 +167,18 @@ impl Layout {
             concatenated.join(" ::\n            ")
         )
         .expect("writing to a string");
-        out.push_str("    end;\n\n    setter\n");
+        out.push_str("    end;\n\n");
+
+        // Setter reads slots as slices of the snapshot.
+        out.push_str("    setter\n");
         out.push_str("        ResetMachine();\n");
         for (offset, slot) in self.placed() {
             writeln!(
                 out,
-                "        {} = s[{} +: {}];",
-                slot.place_asl(),
-                8 * offset,
-                slot.bits
+                "        {place} = s[{offset_bits} +: {bits}];",
+                place = slot.place_asl(),
+                offset_bits = 8 * offset,
+                bits = slot.bits
             )
             .expect("writing to a string");
         }
@@ -193,21 +187,28 @@ impl Layout {
     }
 }
 
-/// Bytes packed into one bitvector literal, the first at its low end.
-///
-/// ASL writes a literal most significant bit first, so the byte a slice at
-/// `8 * k` reads is the one written `k` places from the right.
-fn packed(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(8 * bytes.len());
-    for byte in bytes.iter().rev() {
-        write!(out, "{byte:08b}").expect("writing to a string");
+/// A machine state, captured as one snapshot.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Snapshot(Vec<u8>);
+
+impl Snapshot {
+    /// The snapshot as an ASL literal.
+    pub(super) fn asl(&self) -> String {
+        // ASL writes a literal most significant bit first, so the bytes run
+        // in reverse to put the first at the low end.
+        let mut out = String::with_capacity(8 * self.0.len() + 2);
+        out.push('\'');
+        for byte in self.0.iter().rev() {
+            write!(out, "{byte:08b}").expect("writing to a string");
+        }
+        out.push('\'');
+        out
     }
-    out
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Layout, Place, Slot, packed};
+    use super::{Layout, Place, Slot, Snapshot};
 
     fn layout() -> Layout {
         Layout::new(vec![
@@ -232,33 +233,14 @@ mod tests {
 
     #[test]
     fn test_packs_first_byte_low() {
-        assert_eq!(packed(&[1, 2]), "0000001000000001");
+        assert_eq!(Snapshot(vec![1, 2]).asl(), "'0000001000000001'");
     }
 
     #[test]
-    fn test_slots_tile_the_snapshot() {
+    fn test_tiles_slots() {
         let layout = layout();
         let offsets: Vec<u32> = layout.placed().map(|(offset, _)| offset).collect();
         assert_eq!(offsets, [0, 8]);
         assert_eq!(layout.snapshot_bytes(), 9);
-    }
-
-    /// The seed and the label together decide a comparison's state, so
-    /// either one alone reproduces it and neither alone shares it.
-    #[test]
-    fn test_seed_and_label_decide_the_snapshot() {
-        let layout = layout();
-        assert_eq!(
-            layout.snapshot_literal(7, "one"),
-            layout.snapshot_literal(7, "one")
-        );
-        assert_ne!(
-            layout.snapshot_literal(7, "one"),
-            layout.snapshot_literal(7, "two")
-        );
-        assert_ne!(
-            layout.snapshot_literal(7, "one"),
-            layout.snapshot_literal(8, "one")
-        );
     }
 }

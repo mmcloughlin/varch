@@ -1,7 +1,7 @@
 //! Differential comparison of ASL calls under the reference interpreter.
 //!
-//! Each comparison runs two calls from the same initial machine state, and
-//! the generated program reports where the machine differs afterwards.
+//! Each comparison runs two calls from the same initial machine state and
+//! checks if the machine differs afterwards.
 
 mod state;
 mod stream;
@@ -13,8 +13,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use anyhow::{Context as _, Result, bail, ensure};
+use rand::rngs::StdRng;
+use rand_seeder::Seeder;
 
-use state::{Layout, Place, Slot};
+use state::{Layout, Place, Slot, Snapshot};
 use stream::Stream;
 
 pub use stream::{Difference, Termination, Value, Verdict};
@@ -69,21 +71,23 @@ fn aarch64_slots() -> Vec<Slot> {
 pub struct Comparison {
     /// The name this comparison is reported under.
     pub label: String,
-    /// The group this comparison is skipped with.
+    /// The group this comparison belongs to.
     ///
-    /// A crash is usually a property of what the group shares rather than
-    /// of the comparison that met it first, and each crash costs a whole
-    /// run of the interpreter.
+    /// Groupings are arbitrary string keys, but are supposed to capture when
+    /// comparisons test similar behavior, such that a crash in one likely means
+    /// a crash in the others. The test harness will skip the remainder of a
+    /// group when one of its comparisons has crashed.
     pub group: String,
     /// First side of the comparison.
     ///
-    /// Specified as an ASL call (without the semi-colon).
+    /// Specified as an ASL statement (without the semi-colon). Typically, this
+    /// will be a call statement.
     pub a: String,
     /// Second side of the comparison.
     pub b: String,
 }
 
-/// A comparison that stopped the interpreter, leaving no verdict.
+/// A comparison that crashed the interpreter, leaving no verdict.
 #[derive(Debug, Clone)]
 pub struct Crash {
     pub label: String,
@@ -91,7 +95,7 @@ pub struct Crash {
     pub stderr: String,
 }
 
-/// What every comparison of a run came to.
+/// How every comparison in a run ended.
 #[derive(Debug, Clone, Default)]
 pub struct Report {
     pub verdicts: Vec<Verdict>,
@@ -120,7 +124,7 @@ enum Outcome {
 }
 
 impl Outcome {
-    /// Reads what one run of the interpreter came to.
+    /// Analyze process output to determine the outcome of an interpreter run.
     ///
     /// Type checking precedes `main`, so a program that does not compile
     /// prints nothing at all. The exit status must agree with what was
@@ -163,9 +167,6 @@ pub struct Machine {
 }
 
 /// The program under test, and what to run against it.
-///
-/// A label names a comparison both in the generated ASL and in the verdict
-/// answering it, so a suite holds no two that share one.
 #[derive(Debug, Clone)]
 pub struct Suite {
     declarations: String,
@@ -173,10 +174,9 @@ pub struct Suite {
 }
 
 impl Suite {
-    /// Gathers comparisons against the ASL declaring everything they call.
+    /// Define a suite of comparisons.
     ///
-    /// Fails on a label two comparisons share, or one written with
-    /// anything else.
+    /// Declarations are ASL code referenced by the comparisons.
     pub fn new(declarations: String, comparisons: Vec<Comparison>) -> Result<Suite> {
         let mut labels = HashSet::new();
         for comparison in &comparisons {
@@ -208,9 +208,7 @@ fn is_label_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | '/')
 }
 
-/// A runner for comparisons under the reference interpreter.
-///
-/// Every comparison ends in a verdict or a crash.
+/// A differential test runner for comparisons under the reference interpreter.
 #[derive(Debug)]
 pub struct Runner {
     aslref_path: PathBuf,
@@ -224,14 +222,11 @@ pub struct Runner {
 impl Runner {
     /// Target number of comparisons in one generated program.
     ///
-    /// A group is never split, so one larger than this gets a batch of its
-    /// own.
+    /// Groups are never split, so a single group larger than this
+    /// threshold may make a larger batch larger.
     const BATCH_COMPARISONS: usize = 500;
 
-    /// The subdirectory a runner writes into.
-    const HARNESS_DIR: &'static str = "harness";
-
-    // The files a run shares, in the order they are declared.
+    // The files a run shares.
     const STATE_FILE: &'static str = "state.asl";
     const PRELUDE_FILE: &'static str = "prelude.asl";
     const DECLARATIONS_FILE: &'static str = "declarations.asl";
@@ -255,6 +250,7 @@ impl Runner {
         }
         fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
 
+        // Write ASL files common to every batch.
         let layout = Layout::new(aarch64_slots());
         for (name, content) in [
             (Self::STATE_FILE, layout.declarations_asl()),
@@ -267,7 +263,10 @@ impl Runner {
 
         // Run each batch.
         let mut report = Report::default();
-        for (index, batch) in batches(&suite.comparisons).into_iter().enumerate() {
+        for (index, batch) in comparison_batches(&suite.comparisons, Self::BATCH_COMPARISONS)
+            .into_iter()
+            .enumerate()
+        {
             report.merge(self.run_batch(&layout, &batch, index)?);
         }
         Ok(report)
@@ -290,7 +289,7 @@ impl Runner {
                 .with_context(|| format!("running {name}"))?;
 
             match outcome {
-                Outcome::Unstarted { stderr } => bail!("{name} did not run:\n{stderr}"),
+                Outcome::Unstarted { stderr } => bail!("{name} did not start:\n{stderr}"),
 
                 // A run that ended covered every comparison it was given.
                 Outcome::Completed { verdicts } => {
@@ -305,9 +304,9 @@ impl Runner {
                     return Ok(report);
                 }
 
-                // A run that stopped was running the comparison after its
-                // last verdict, and the rest of that comparison's group
-                // goes with it.
+                // A run that stopped was running the comparison after its last
+                // verdict, and the rest of that comparison's group goes with
+                // it.
                 Outcome::Stopped { verdicts, stderr } => {
                     check_answers(&name, &verdicts, &remaining)?;
                     let reached = verdicts.len();
@@ -333,9 +332,6 @@ impl Runner {
     }
 
     /// Runs one batch's generated program under the interpreter.
-    ///
-    /// The harness's own patch goes last, so that it overrides both the
-    /// bundle and the machine's.
     fn run_aslref(&self, batch_path: &Path) -> Result<Outcome> {
         let mut command = Command::new(&self.aslref_path);
         command.arg("--version-eac1").args(&self.machine.sources);
@@ -347,6 +343,8 @@ impl Runner {
             command.arg(self.harness_dir().join(name));
         }
         command.arg(batch_path);
+
+        // Patches must be last to override declarations in prior source files.
         for patch in self
             .machine
             .patches
@@ -355,22 +353,16 @@ impl Runner {
         {
             command.arg("--patch").arg(patch);
         }
-        Outcome::read(&command.output().context("running aslref")?)
+
+        // Run the interpreter and analyze its output.
+        let output = command.output().context("running aslref")?;
+        Outcome::read(&output)
     }
 
-    /// The directory this runner owns.
-    ///
-    /// A run writes one file per attempt, so a file an earlier run left
-    /// would read as one of this run's. Owning the directory is what makes
-    /// emptying it safe.
     fn harness_dir(&self) -> PathBuf {
-        self.work_dir.join(Self::HARNESS_DIR)
+        self.work_dir.join("harness")
     }
 
-    /// The file one attempt at a batch is written to.
-    ///
-    /// The number appears only on a retry, so a crash shows in a directory
-    /// listing.
     fn batch_name(index: usize, attempt: usize) -> String {
         if attempt == 0 {
             format!("batch-{index}.asl")
@@ -380,7 +372,7 @@ impl Runner {
     }
 }
 
-/// Checks that each verdict answers the comparison it was asked about.
+/// Checks that verdicts correspond to the comparisons asked for.
 fn check_answers(name: &str, verdicts: &[Verdict], asked: &[&Comparison]) -> Result<()> {
     ensure!(
         verdicts.len() <= asked.len(),
@@ -399,11 +391,11 @@ fn check_answers(name: &str, verdicts: &[Verdict], asked: &[&Comparison]) -> Res
     Ok(())
 }
 
-/// The comparisons of a run, batched so that no group is split.
-///
-/// A crash takes the rest of its group with it, so the batch that meets a
-/// crash must hold the whole group.
-fn batches(comparisons: &[Comparison]) -> Vec<Vec<&Comparison>> {
+/// Divide comparisons into batches, keeping groups together.
+fn comparison_batches(
+    comparisons: &[Comparison],
+    target_batch_size: usize,
+) -> Vec<Vec<&Comparison>> {
     // Gather each group's comparisons, keeping the order they arrived in.
     let mut order: Vec<&str> = Vec::new();
     let mut grouped: HashMap<&str, Vec<&Comparison>> = HashMap::new();
@@ -420,7 +412,7 @@ fn batches(comparisons: &[Comparison]) -> Vec<Vec<&Comparison>> {
     for name in order {
         let group = grouped.remove(name).expect("a group that was gathered");
         match batches.last_mut() {
-            Some(batch) if batch.len() + group.len() <= Runner::BATCH_COMPARISONS => {
+            Some(batch) if batch.len() + group.len() <= target_batch_size => {
                 batch.extend(group);
             }
             _ => batches.push(group),
@@ -429,21 +421,20 @@ fn batches(comparisons: &[Comparison]) -> Vec<Vec<&Comparison>> {
     batches
 }
 
-/// The `main` running every comparison, each from its own initial state.
+/// Generate a `main` function for running a batch of comparisons, each from its
+/// own initial state.
 fn main_function(layout: &Layout, seed: u64, comparisons: &[&Comparison]) -> String {
     let mut out = String::from("func main() => integer\nbegin\n");
     out.push_str("    var a : Side;\n");
     out.push_str("    var b : Side;\n");
-    // ASL forbids redeclaring a name, so one variable serves every
-    // comparison and each assigns its own state to it.
     out.push_str("    var state : Snapshot;\n");
     out.push_str("    EmitStart();\n");
     for comparison in comparisons {
         writeln!(out, "\n    // {}", comparison.label).expect("writing to a string");
         writeln!(
             out,
-            "    state = '{}';",
-            layout.snapshot_literal(seed, &comparison.label)
+            "    state = {};",
+            snapshot(layout, seed, &comparison.label).asl()
         )
         .expect("writing to a string");
         write_side(&mut out, "a", &comparison.a);
@@ -455,7 +446,18 @@ fn main_function(layout: &Layout, seed: u64, comparisons: &[&Comparison]) -> Str
     out
 }
 
-fn write_side(out: &mut String, name: &str, call: &str) {
+/// The state a comparison starts from.
+///
+/// The snapshot is drawn deterministically from the seed and the comparison's
+/// label, so the same comparison always gets the same state regardless of
+/// where it appears in a batch, and a single comparison can be reproduced in
+/// isolation.
+fn snapshot(layout: &Layout, seed: u64, label: &str) -> Snapshot {
+    let mut rng: StdRng = Seeder::from((seed, label)).into_rng();
+    layout.random_snapshot(&mut rng)
+}
+
+fn write_side(out: &mut String, name: &str, stmt: &str) {
     // An exception other than `UnsupportedException` is an ending the
     // pseudocode reached, the architecture's own undefined path included.
     writeln!(
@@ -464,7 +466,7 @@ fn write_side(out: &mut String, name: &str, call: &str) {
             "    MachineState() = state;\n",
             "    {name}.termination = Termination_Completed;\n",
             "    try\n",
-            "        {call};\n",
+            "        {stmt};\n",
             "    catch\n",
             "        when e : UnsupportedException => {name}.termination = Termination_Unsupported;\n",
             "        otherwise => {name}.termination = Termination_Exception;\n",
@@ -472,7 +474,7 @@ fn write_side(out: &mut String, name: &str, call: &str) {
             "    {name}.state = MachineState();"
         ),
         name = name,
-        call = call
+        stmt = stmt
     )
     .expect("writing to a string");
 }
