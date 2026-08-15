@@ -50,6 +50,14 @@ impl Outcome {
             Outcome::Unsupported(_) => None,
         }
     }
+
+    /// Returns the construct specialization declined, where it declined one.
+    pub fn as_unsupported(&self) -> Option<&Unsupported> {
+        match self {
+            Outcome::Semantics(_) => None,
+            Outcome::Unsupported(unsupported) => Some(unsupported),
+        }
+    }
 }
 
 /// Specialization against one exported program.

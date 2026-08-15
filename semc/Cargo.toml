@@ -12,13 +12,12 @@ workspace = true
 anyhow = { workspace = true }
 asl = { workspace = true }
 aslgen = { workspace = true }
+clap = { workspace = true }
 mra = { workspace = true }
 num-bigint = { workspace = true, features = ["rand_0_9"] }
 num-integer = { workspace = true }
 rand = { workspace = true }
 rand_seeder = { workspace = true }
 serde = { workspace = true }
-strum = { workspace = true }
-
-[dev-dependencies]
 serde_json = { workspace = true }
+strum = { workspace = true }

@@ -129,8 +129,15 @@ impl Specialization {
         &self.entries
     }
 
+    /// Returns what specialization made of one encoding.
+    pub fn entry(&self, encoding: &str) -> Option<&Entry> {
+        self.entries
+            .iter()
+            .find(|entry| entry.binding.encoding == encoding)
+    }
+
     /// Returns the encodings one classification covers.
-    pub fn in_class<'a>(&'a self, class: &'a str) -> impl Iterator<Item = &'a Entry> + 'a {
+    pub fn in_class<'a>(&'a self, class: &str) -> impl Iterator<Item = &'a Entry> {
         self.entries
             .iter()
             .filter(move |entry| entry.class == class)

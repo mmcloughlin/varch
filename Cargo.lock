@@ -768,6 +768,7 @@ dependencies = [
  "anyhow",
  "asl",
  "aslgen",
+ "clap",
  "mra",
  "num-bigint 0.5.1",
  "num-integer",
