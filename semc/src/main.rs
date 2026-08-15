@@ -53,7 +53,7 @@ struct Inputs {
 }
 
 impl Inputs {
-    /// Specializes every encoding the architecture declares.
+    /// Reads the architecture and specializes every encoding it declares.
     fn specialization(&self) -> Result<Specialization> {
         let program = Program::open(&self.asl_export_path)
             .with_context(|| format!("reading {}", self.asl_export_path.display()))?;
@@ -73,7 +73,7 @@ struct ShowOptions {
 }
 
 impl ShowOptions {
-    /// Returns what specialization made of the encoding named.
+    /// Returns what specialization made of the encoding this command names.
     fn entry<'a>(&self, specialization: &'a Specialization) -> Result<&'a Entry> {
         specialization
             .entry(&self.encoding)
@@ -158,7 +158,6 @@ fn run(options: &Options) -> Result<()> {
     }
 }
 
-/// Prints one encoding's semantics, or the construct that stopped them.
 fn show(options: &ShowOptions) -> Result<()> {
     let specialization = options.inputs.specialization()?;
     let entry = options.entry(&specialization)?;

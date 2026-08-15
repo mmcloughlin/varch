@@ -1,10 +1,8 @@
 //! Specializing the whole architecture, and what comes of every encoding.
 //!
-//! Specialization either builds an encoding's semantics or reports the
-//! construct it could not translate, so every encoding falls in exactly one
-//! bucket. Walking the architecture once and keeping what came of each
-//! encoding is what a coverage report counts, what the differential compares,
-//! and what the corpus test checks.
+//! Walking the architecture once and keeping what came of each encoding is
+//! what a coverage report counts, what the differential compares, and what the
+//! corpus test checks.
 //!
 //! The population is the encodings instruction pages declare, which is what
 //! [`crate::bind`] binds. An alias page renames an encoding rather than
@@ -27,9 +25,9 @@ use crate::support::Construct;
 /// semantics or names the construct that stopped it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Bucket {
-    /// Specialization built the encoding's semantics.
+    /// An encoding specialization built semantics for.
     Semantics,
-    /// Specialization met a construct it does not translate.
+    /// An encoding specialization declined, and what stopped it.
     Declined(Construct),
 }
 
@@ -63,8 +61,8 @@ impl From<&Outcome> for Bucket {
 pub struct Entry {
     /// The call the encoding's semantics were specialized from.
     pub binding: Binding,
-    /// The architecture's own classification of the class declaring it, such
-    /// as `general`.
+    /// The architecture's own classification of the encoding, such as
+    /// `general`.
     pub class: String,
     pub outcome: Outcome,
 }
@@ -129,7 +127,7 @@ impl Specialization {
         &self.entries
     }
 
-    /// Returns what specialization made of one encoding.
+    /// Returns what specialization made of the encoding named.
     pub fn entry(&self, encoding: &str) -> Option<&Entry> {
         self.entries
             .iter()
@@ -151,7 +149,7 @@ impl Specialization {
             .collect()
     }
 
-    /// Returns how many encodings fell in each bucket.
+    /// Returns the bucket counts over the whole architecture.
     pub fn coverage(&self) -> Coverage {
         self.entries.iter().collect()
     }
@@ -167,11 +165,6 @@ pub struct Coverage {
 }
 
 impl Coverage {
-    /// Returns how many encodings fell in one bucket.
-    pub fn count(&self, bucket: Bucket) -> usize {
-        self.buckets.get(&bucket).copied().unwrap_or(0)
-    }
-
     /// Returns how many encodings were counted, over every bucket.
     pub fn total(&self) -> usize {
         self.buckets.values().sum()
