@@ -158,8 +158,16 @@ impl Case<'_> {
     /// values.
     ///
     /// The two lists are built from one signature, so they pair up by
-    /// position; the names are checked because nothing else enforces it.
+    /// position; the lengths and names are checked because nothing else
+    /// enforces it.
     fn semantics_arguments(&self, instance: &Instance) -> Result<Vec<String>> {
+        ensure!(
+            self.semantics.params.len() == instance.fields.len(),
+            "{} takes {} fields where the instance holds {}",
+            self.semantics.encoding,
+            self.semantics.params.len(),
+            instance.fields.len()
+        );
         let mut fields = Vec::with_capacity(instance.fields.len());
         for (param, field) in self.semantics.params.iter().zip(&instance.fields) {
             ensure!(
