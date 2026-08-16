@@ -22,9 +22,6 @@ pub enum Construct {
     /// A slice whose position or width is known only at runtime.
     DynamicSlice,
 
-    /// A local declared without an initialiser, which the reference fills with
-    /// a value of its type.
-    BaseValue,
     /// A record or exception built in the pseudocode.
     RecordValue,
     /// An array, which the target profile's pseudocode does not use.

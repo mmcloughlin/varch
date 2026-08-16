@@ -29,7 +29,7 @@ use crate::typing;
 use crate::value::{BitValue, Label, Value};
 
 use builder::Builder;
-use locals::{Local, Locals};
+use locals::Locals;
 
 // Counted loops in the MRA architecture are short, so unrolling a long one
 // likely indicates a problem.
@@ -204,8 +204,6 @@ enum Flow {
 #[derive(Debug)]
 enum Storage<'a> {
     Local(&'a Value),
-    /// A local declared without an initialiser.
-    Unassigned,
     /// A global constant, with the value the export carries for it.
     Constant(&'a ast::Literal),
     /// A global the export gives no value, which reads as machine state.
@@ -216,7 +214,7 @@ impl Storage<'_> {
     /// Reports whether the name is local to the subprogram.
     fn is_local(&self) -> bool {
         match self {
-            Storage::Local(_) | Storage::Unassigned => true,
+            Storage::Local(_) => true,
             Storage::Constant(_) | Storage::Global => false,
         }
     }
@@ -290,10 +288,13 @@ impl<'p> Specialization<'p> {
                 if let Some(ty) = ty {
                     self.ty(ty)?;
                 }
-                match initial {
-                    Some(initial) => self.define(item, initial),
-                    None => self.declare(item),
-                }
+                let Some(initial) = initial else {
+                    // The exported tree is type checked, and type checking
+                    // rewrites `var x : T;` to initialise it with the base
+                    // value of `T`. So reaching here means that changed.
+                    fail!("a declaration of {} with no initialiser", names_list(item));
+                };
+                self.define(item, initial)
             }
             ast::Stmt::Assign(lexpr, value) => self.assign(lexpr, value),
             ast::Stmt::Call(call) => self.call_statement(call),
@@ -343,13 +344,6 @@ impl<'p> Specialization<'p> {
         let flow = self.stmt(body);
         self.locals.leave_block();
         flow
-    }
-
-    fn declare(&mut self, item: &ast::LocalDeclItem) -> Result<Flow> {
-        for name in item.names() {
-            self.locals.declare(name);
-        }
-        Ok(Flow::Next)
     }
 
     fn define(&mut self, item: &ast::LocalDeclItem, initial: &ast::Expr) -> Result<Flow> {
@@ -503,7 +497,7 @@ impl<'p> Specialization<'p> {
     /// machine state.
     fn assign_var(&mut self, name: &str, value: Value) -> Result<Flow> {
         let writes_state = match self.storage(name)? {
-            Storage::Local(_) | Storage::Unassigned => false,
+            Storage::Local(_) => false,
             Storage::Global => true,
             Storage::Constant(_) => fail!("an assignment to the constant {name}"),
         };
@@ -557,8 +551,8 @@ impl<'p> Specialization<'p> {
         }
 
         // Splice them into what the local already holds.
-        let Local::Held(current) = self.locals.get(name) else {
-            fail!("{name} holds no value to write into");
+        let Some(current) = self.locals.get(name) else {
+            fail!("a write into part of {name}, which is not a local");
         };
         let Some(current) = current.as_bits() else {
             fail!("{name} holds {} rather than a bitvector", current.ty());
@@ -885,11 +879,6 @@ impl<'p> Specialization<'p> {
     fn variable(&mut self, name: &str, node: &ast::Expr) -> Result<Value> {
         let constant = match self.storage(name)? {
             Storage::Local(value) => return Ok(value.clone()),
-            // The reference materializes a value of the declared type for a
-            // local nothing has assigned. Reading one is that shape.
-            Storage::Unassigned => {
-                unsupported!(Construct::BaseValue, "{name} is read unassigned")
-            }
             Storage::Constant(literal) => Some(literal.clone()),
             Storage::Global => None,
         };
@@ -912,10 +901,8 @@ impl<'p> Specialization<'p> {
     /// The storage a name refers to, with locals shadowing the program's
     /// globals.
     fn storage(&self, name: &str) -> Result<Storage<'_>> {
-        match self.locals.get(name) {
-            Local::Held(value) => return Ok(Storage::Local(value)),
-            Local::Unassigned => return Ok(Storage::Unassigned),
-            Local::Absent => {}
+        if let Some(value) = self.locals.get(name) {
+            return Ok(Storage::Local(value));
         }
         if let Some(literal) = self.specializer.program.constant(name) {
             return Ok(Storage::Constant(literal));
@@ -1379,6 +1366,14 @@ fn exprs(values: Vec<Value>) -> Result<Vec<Expr>> {
         .into_iter()
         .map(Value::into_expr)
         .collect::<anyhow::Result<Vec<_>>>()?)
+}
+
+/// The names a declaration binds, written as a list for a diagnostic.
+fn names_list(item: &ast::LocalDeclItem) -> String {
+    item.names()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// The noun for an expression's form, intended for diagnostics.
