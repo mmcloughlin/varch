@@ -11,12 +11,6 @@ use std::fmt;
 pub enum Construct {
     /// A conditional whose condition is known only at runtime.
     SurvivingBranch,
-    /// A conditional where one arm returns and the other carries on, so the
-    /// value it hands back has no counterpart on the path that continues.
-    MixedReturn,
-    /// A return that cannot be moved into tail position, which is one inside a
-    /// loop or a `try`.
-    Escape,
     /// An exception thrown, an exception caught, or a `try` block.
     Exception,
 
@@ -48,13 +42,8 @@ pub enum Construct {
     /// A subprogram the export gives no ASL for, and that the boundary table
     /// does not name.
     NoBody,
-    /// A call nested deeper than specialization follows, which means a
-    /// recursion.
-    TooDeep,
     /// A counted loop longer than specialization unrolls.
     LoopTooLong,
-    /// A rewrite that would exceed the limit on statements produced.
-    TooLarge,
 }
 
 impl Construct {
