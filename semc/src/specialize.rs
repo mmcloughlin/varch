@@ -10,7 +10,7 @@
 mod builder;
 mod locals;
 
-use anyhow::anyhow;
+use anyhow::{Context as _, anyhow, bail};
 use num_bigint::{BigInt, BigUint};
 
 use asl::ast::{self, GlobalDeclKeyword, SubprogramType};
@@ -29,7 +29,7 @@ use crate::typing;
 use crate::value::{BitValue, Label, Value};
 
 use builder::Builder;
-use locals::{Local, Locals};
+use locals::Locals;
 
 // Counted loops in the MRA architecture are short, so unrolling a long one
 // likely indicates a problem.
@@ -76,29 +76,23 @@ impl<'a> Specializer<'a> {
         })
     }
 
-    /// Returns one encoding's semantics, by specializing the function it binds
-    /// to.
+    /// Specializes the function an encoding binds to.
     ///
     /// Reaching an unsupported construct is not an error; the outcome reports
     /// it. Any other failure is returned as an error.
     pub fn specialize(&self, binding: &Binding) -> anyhow::Result<Outcome> {
-        match self.build(binding) {
-            Ok(semantics) => Ok(Outcome::Semantics(semantics)),
-            Err(Stop::Unsupported(unsupported)) => Ok(Outcome::Unsupported(unsupported)),
-            Err(Stop::Failed(err)) => {
-                Err(err.context(format!("specializing {}", binding.encoding)))
-            }
-        }
+        self.build(binding)
+            .with_context(|| format!("specializing {}", binding.encoding))
     }
 
-    fn build(&self, binding: &Binding) -> Result<Semantics> {
+    fn build(&self, binding: &Binding) -> anyhow::Result<Outcome> {
         // Find the function the binding calls, and check it against the call.
         let func = self
             .program
             .func(&binding.function)
             .ok_or_else(|| anyhow!("the export declares no function {}", binding.function))?;
         if func.args.len() != binding.args.len() {
-            fail!(
+            bail!(
                 "{} takes {} arguments and the binding supplies {}",
                 binding.function,
                 func.args.len(),
@@ -109,7 +103,7 @@ impl<'a> Specializer<'a> {
         // Confirm binding and function argument names agree.
         for (declared, bound) in func.args.iter().zip(&binding.args) {
             if declared.name != bound.name {
-                fail!(
+                bail!(
                     "{} takes {} where the binding supplies {}",
                     binding.function,
                     declared.name,
@@ -118,48 +112,41 @@ impl<'a> Specializer<'a> {
             }
         }
 
-        let ast::SubprogramBody::Asl(source) = &func.body else {
-            unsupported!(Construct::NoBody, "{}", binding.function);
-        };
-
         // Specialize its body against the bits the encoding fixes.
         let params = binding.params();
-        let mut specialization = Specialization::new(self, func, binding, &params);
-        let flow = specialization
-            .stmt(source)
-            .map_err(|stop| stop.located_in(&specialization.stack))?;
+        let mut specialization = Specialization::new(self, binding, &params);
+        let ended = specialization.subprogram(&func.body);
 
         // Collect what that emitted into the encoding's semantics.
-        let stmts = specialization.builder.finish();
-        let body = match flow {
-            Flow::Halt => Block::halting(stmts),
+        let body = match ended {
             // Nothing follows the top level, so a return yields nothing.
-            Flow::Next | Flow::Return => Block::plain(stmts),
+            Ok(Flow::Next | Flow::Return) => Block::plain(specialization.builder.finish()),
+            Err(Stop::Halted) => Block::halting(specialization.builder.finish()),
+            Err(Stop::Unsupported(unsupported)) => {
+                return Ok(Outcome::Unsupported(
+                    unsupported.located_in(&specialization.stack),
+                ));
+            }
+            Err(Stop::Failed(err)) => return Err(err),
         };
-        Ok(Semantics {
+        Ok(Outcome::Semantics(Semantics {
             encoding: binding.encoding.clone(),
             function: binding.function.clone(),
             params,
             body,
-        })
+        }))
     }
 }
 
-/// Why specialization stopped.
+/// Why the traversal stopped.
+///
+/// Halting is not a failure: the path was specialized successfully.
 #[derive(Debug)]
 enum Stop {
     Unsupported(Unsupported),
     Failed(anyhow::Error),
-}
-
-impl Stop {
-    /// Records the subprograms an unsupported construct was reached in.
-    fn located_in(mut self, stack: &[Name]) -> Self {
-        if let Stop::Unsupported(unsupported) = &mut self {
-            unsupported.stack = stack.to_vec();
-        }
-        self
-    }
+    /// A path ended by a call the architecture declares `noreturn`.
+    Halted,
 }
 
 impl From<anyhow::Error> for Stop {
@@ -187,8 +174,6 @@ macro_rules! fail {
     };
 }
 
-use {fail, unsupported};
-
 /// Where control goes after a statement.
 #[derive(Debug)]
 enum Flow {
@@ -196,16 +181,12 @@ enum Flow {
     Next,
     /// Out of the subprogram.
     Return,
-    /// Nowhere: a call the architecture declares `noreturn` ended the path.
-    Halt,
 }
 
 /// The storage a name in the pseudocode refers to, and what it holds.
 #[derive(Debug)]
 enum Storage<'a> {
     Local(&'a Value),
-    /// A local declared without an initialiser.
-    Unassigned,
     /// A global constant, with the value the export carries for it.
     Constant(&'a ast::Literal),
     /// A global the export gives no value, which reads as machine state.
@@ -216,7 +197,7 @@ impl Storage<'_> {
     /// Reports whether the name is local to the subprogram.
     fn is_local(&self) -> bool {
         match self {
-            Storage::Local(_) | Storage::Unassigned => true,
+            Storage::Local(_) => true,
             Storage::Constant(_) | Storage::Global => false,
         }
     }
@@ -241,7 +222,6 @@ struct Specialization<'p> {
 impl<'p> Specialization<'p> {
     fn new(
         specializer: &'p Specializer<'p>,
-        func: &ast::Func,
         binding: &Binding,
         params: &[Field],
     ) -> Specialization<'p> {
@@ -254,12 +234,24 @@ impl<'p> Specialization<'p> {
 
         // The encoding's bits reach the pseudocode as the values of the
         // function's arguments, which is what there is to specialize against.
-        for (arg, bound) in func.args.iter().zip(&binding.args) {
+        for bound in &binding.args {
             specialization
                 .locals
-                .set(&arg.name, Value::Bits(bound.value.clone()));
+                .set(&bound.name, Value::Bits(bound.value.clone()));
         }
         specialization
+    }
+
+    /// Specializes a subprogram's body.
+    ///
+    /// Primitives are unsupported, since they do not have an ASL body.
+    fn subprogram(&mut self, body: &ast::SubprogramBody) -> Result<Flow> {
+        match body {
+            ast::SubprogramBody::Asl(source) => self.stmt(source),
+            ast::SubprogramBody::Primitive { side_effecting: _ } => {
+                unsupported!(Construct::NoBody, "a native primitive")
+            }
+        }
     }
 
     /// Returns what a body computes, with the statements it emitted collected
@@ -282,7 +274,7 @@ impl<'p> Specialization<'p> {
             ast::Stmt::Pass | ast::Stmt::Pragma(_, _) => Ok(Flow::Next),
             ast::Stmt::Seq(first, second) => match self.stmt(first)? {
                 Flow::Next => self.stmt(second),
-                done @ (Flow::Return | Flow::Halt) => Ok(done),
+                Flow::Return => Ok(Flow::Return),
             },
             ast::Stmt::Decl(_, item, ty, initial) => {
                 // A declared type is read for the widths it names, which have
@@ -290,10 +282,13 @@ impl<'p> Specialization<'p> {
                 if let Some(ty) = ty {
                     self.ty(ty)?;
                 }
-                match initial {
-                    Some(initial) => self.define(item, initial),
-                    None => self.declare(item),
-                }
+                let Some(initial) = initial else {
+                    // The exported tree is type checked, and type checking
+                    // rewrites `var x : T;` to initialise it with the base
+                    // value of `T`. So reaching here means it no longer does.
+                    fail!("a declaration of {} with no initialiser", names_list(item));
+                };
+                self.define(item, initial)
             }
             ast::Stmt::Assign(lexpr, value) => self.assign(lexpr, value),
             ast::Stmt::Call(call) => self.call_statement(call),
@@ -343,13 +338,6 @@ impl<'p> Specialization<'p> {
         let flow = self.stmt(body);
         self.locals.leave_block();
         flow
-    }
-
-    fn declare(&mut self, item: &ast::LocalDeclItem) -> Result<Flow> {
-        for name in item.names() {
-            self.locals.declare(name);
-        }
-        Ok(Flow::Next)
     }
 
     fn define(&mut self, item: &ast::LocalDeclItem, initial: &ast::Expr) -> Result<Flow> {
@@ -503,7 +491,7 @@ impl<'p> Specialization<'p> {
     /// machine state.
     fn assign_var(&mut self, name: &str, value: Value) -> Result<Flow> {
         let writes_state = match self.storage(name)? {
-            Storage::Local(_) | Storage::Unassigned => false,
+            Storage::Local(_) => false,
             Storage::Global => true,
             Storage::Constant(_) => fail!("an assignment to the constant {name}"),
         };
@@ -557,8 +545,8 @@ impl<'p> Specialization<'p> {
         }
 
         // Splice them into what the local already holds.
-        let Local::Held(current) = self.locals.get(name) else {
-            fail!("{name} holds no value to write into");
+        let Some(current) = self.locals.get(name) else {
+            fail!("a write into part of {name}, which is not a local");
         };
         let Some(current) = current.as_bits() else {
             fail!("{name} holds {} rather than a bitvector", current.ty());
@@ -645,7 +633,7 @@ impl<'p> Specialization<'p> {
             self.locals.set(index, Value::Int(step.clone()));
             match self.block(body)? {
                 Flow::Next => {}
-                done @ (Flow::Return | Flow::Halt) => return Ok(done),
+                Flow::Return => return Ok(Flow::Return),
             }
         }
         Ok(Flow::Next)
@@ -682,10 +670,10 @@ impl<'p> Specialization<'p> {
             args: exprs(invocation.args)?,
         };
         self.builder.emit(Stmt::Call(call));
-        Ok(match effect {
-            Effect::NoReturn => Flow::Halt,
-            Effect::Pure | Effect::ReadOnly | Effect::Unrestricted => Flow::Next,
-        })
+        match effect {
+            Effect::NoReturn => Err(Stop::Halted),
+            Effect::Pure | Effect::ReadOnly | Effect::Unrestricted => Ok(Flow::Next),
+        }
     }
 
     /// Specializes a setter call, which the source writes as an assignment.
@@ -885,11 +873,6 @@ impl<'p> Specialization<'p> {
     fn variable(&mut self, name: &str, node: &ast::Expr) -> Result<Value> {
         let constant = match self.storage(name)? {
             Storage::Local(value) => return Ok(value.clone()),
-            // The reference materializes a value of the declared type for a
-            // local nothing has assigned. Reading one is that shape.
-            Storage::Unassigned => {
-                unsupported!(Construct::BaseValue, "{name} is read unassigned")
-            }
             Storage::Constant(literal) => Some(literal.clone()),
             Storage::Global => None,
         };
@@ -912,10 +895,8 @@ impl<'p> Specialization<'p> {
     /// The storage a name refers to, with locals shadowing the program's
     /// globals.
     fn storage(&self, name: &str) -> Result<Storage<'_>> {
-        match self.locals.get(name) {
-            Local::Held(value) => return Ok(Storage::Local(value)),
-            Local::Unassigned => return Ok(Storage::Unassigned),
-            Local::Absent => {}
+        if let Some(value) = self.locals.get(name) {
+            return Ok(Storage::Local(value));
         }
         if let Some(literal) = self.specializer.program.constant(name) {
             return Ok(Storage::Constant(literal));
@@ -1379,6 +1360,14 @@ fn exprs(values: Vec<Value>) -> Result<Vec<Expr>> {
         .into_iter()
         .map(Value::into_expr)
         .collect::<anyhow::Result<Vec<_>>>()?)
+}
+
+/// The names a declaration binds, written as a list for a diagnostic.
+fn names_list(item: &ast::LocalDeclItem) -> String {
+    item.names()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// The noun for an expression's form, intended for diagnostics.

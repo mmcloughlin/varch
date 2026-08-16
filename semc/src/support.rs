@@ -22,9 +22,6 @@ pub enum Construct {
     /// A slice whose position or width is known only at runtime.
     DynamicSlice,
 
-    /// A local declared without an initialiser, which the reference fills with
-    /// a value of its type.
-    BaseValue,
     /// A record or exception built in the pseudocode.
     RecordValue,
     /// An array, which the target profile's pseudocode does not use.
@@ -76,6 +73,13 @@ impl Unsupported {
             detail: detail.into(),
             stack: Vec::new(),
         }
+    }
+
+    /// The same construct, recorded as reached inside the given subprograms.
+    #[must_use]
+    pub fn located_in(mut self, stack: &[String]) -> Unsupported {
+        self.stack = stack.to_vec();
+        self
     }
 }
 

@@ -10,16 +10,6 @@ use std::collections::HashMap;
 use crate::ir::Name;
 use crate::value::Value;
 
-/// What a declared name holds.
-///
-/// ASL declares a name before assigning it, so a declared name may still be
-/// unassigned.
-#[derive(Debug, Clone)]
-enum Declared {
-    Unassigned,
-    Value(Value),
-}
-
 /// Whether names outside a scope are visible from inside it.
 ///
 /// A block is transparent. A subprogram is opaque, so a lookup inside it never
@@ -32,7 +22,7 @@ enum Visibility {
 
 #[derive(Debug)]
 struct Scope {
-    declared: HashMap<Name, Declared>,
+    declared: HashMap<Name, Value>,
     visibility: Visibility,
 }
 
@@ -54,18 +44,6 @@ pub(super) struct Locals {
     scopes: Vec<Scope>,
 }
 
-/// The result of looking a name up.
-///
-/// A name this subprogram does not declare is `Absent`, machine state and
-/// global constants included. The caller decides which it is.
-#[derive(Debug, Clone, Copy)]
-pub(super) enum Local<'a> {
-    Absent,
-    /// Declared, but nothing has assigned it yet.
-    Unassigned,
-    Held(&'a Value),
-}
-
 impl Locals {
     pub(super) fn new() -> Locals {
         // The subprogram's own scope is the outermost one, and is opaque.
@@ -81,25 +59,15 @@ impl Locals {
         // declared nowhere is new, and belongs to the innermost scope, which is
         // how a loop index and a subprogram's arguments arrive.
         let holder = self.holder(name).unwrap_or(self.scopes.len() - 1);
-        self.scopes[holder]
-            .declared
-            .insert(name.to_string(), Declared::Value(value));
+        self.scopes[holder].declared.insert(name.to_string(), value);
     }
 
-    /// Declares a name as unassigned, as `var x : bits(8);` does.
-    pub(super) fn declare(&mut self, name: &str) {
-        self.innermost()
-            .declared
-            .insert(name.to_string(), Declared::Unassigned);
-    }
-
-    pub(super) fn get(&self, name: &str) -> Local<'_> {
-        self.holder(name)
-            .and_then(|scope| self.scopes[scope].declared.get(name))
-            .map_or(Local::Absent, |declared| match declared {
-                Declared::Unassigned => Local::Unassigned,
-                Declared::Value(value) => Local::Held(value),
-            })
+    /// The value a name holds, or none where no visible scope declares it.
+    ///
+    /// Such a name, a global for instance, is the caller's to resolve.
+    pub(super) fn get(&self, name: &str) -> Option<&Value> {
+        let scope = self.holder(name)?;
+        self.scopes[scope].declared.get(name)
     }
 
     /// Opens a scope for a block: a conditional's arm or a loop body.
@@ -126,23 +94,12 @@ impl Locals {
         }
         None
     }
-
-    fn innermost(&mut self) -> &mut Scope {
-        self.scopes.last_mut().expect("a scope is always open")
-    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Local, Locals};
+    use super::Locals;
     use crate::value::Value;
-
-    fn held(locals: &Locals, name: &str) -> Option<Value> {
-        match locals.get(name) {
-            Local::Held(value) => Some(value.clone()),
-            Local::Absent | Local::Unassigned => None,
-        }
-    }
 
     /// A block's names go out of scope with it, and a write to a name from
     /// outside the block reaches past it.
@@ -154,7 +111,7 @@ mod tests {
         locals.set("inner", Value::Bool(true));
         locals.set("outer", Value::Bool(false));
         locals.leave_block();
-        assert_eq!(held(&locals, "inner"), None);
-        assert_eq!(held(&locals, "outer"), Some(Value::Bool(false)));
+        assert_eq!(locals.get("inner"), None);
+        assert_eq!(locals.get("outer"), Some(&Value::Bool(false)));
     }
 }
