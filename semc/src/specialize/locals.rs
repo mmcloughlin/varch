@@ -64,8 +64,7 @@ impl Locals {
 
     /// The value a name holds, or none where no visible scope declares it.
     ///
-    /// A name none of them declares, such as a global, is the caller's to
-    /// resolve.
+    /// Such a name, a global for instance, is the caller's to resolve.
     pub(super) fn get(&self, name: &str) -> Option<&Value> {
         let scope = self.holder(name)?;
         self.scopes[scope].declared.get(name)

@@ -74,6 +74,13 @@ impl Unsupported {
             stack: Vec::new(),
         }
     }
+
+    /// The same construct, recorded as reached inside the given subprograms.
+    #[must_use]
+    pub fn located_in(mut self, stack: &[String]) -> Unsupported {
+        self.stack = stack.to_vec();
+        self
+    }
 }
 
 impl fmt::Display for Unsupported {
