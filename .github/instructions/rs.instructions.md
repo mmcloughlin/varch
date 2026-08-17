@@ -51,9 +51,9 @@ applyTo: '**/*.rs'
 - **Hide smart pointers behind domain types.**
   `Rc`, `Arc`, `Box`, `RefCell` are implementation details. Public
   signatures expose domain concepts, not the storage strategy.
-- **Return values, not out-parameters.**
-  Tuples and structs for multiple returns. `&mut` outputs hinder
-  composition and obscure intent.
+- **A `&mut` parameter is not where a result goes.**
+  Not an out-parameter, nor an accumulator threaded through a
+  recursion; a traversal needing state takes `&mut self`.
 - **Expose intermediate results to avoid duplicate work.**
   If callers will likely want a value computed mid-function,
   return it. Don't force them to recompute.
