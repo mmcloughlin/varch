@@ -656,24 +656,35 @@ impl<'p> Specialization<'p> {
 
     fn procedure(&mut self, call: &ast::Call) -> Result<Flow> {
         let invocation = self.invocation(call)?;
-
-        // Every primitive is pure, so calling one for its effect computes
-        // nothing and means nothing.
-        if let Some(op) = self.primitive(&invocation.name)? {
-            fail!("the primitive {} was called for its effect", op.name());
+        match self.policy(&invocation.name)? {
+            // The encoding is not an instruction, and the semantics say so in
+            // their own form rather than by a name a reader must recognize.
+            Policy::Undefined => {
+                self.builder.emit(Stmt::Undefined);
+                Err(Stop::Halted)
+            }
+            // Every primitive is pure, so calling one for its effect computes
+            // nothing and means nothing.
+            Policy::Primitive(op) => {
+                fail!("the primitive {} was called for its effect", op.name())
+            }
+            Policy::Boundary | Policy::Inline => match self.emit_call(invocation)? {
+                Effect::NoReturn => Err(Stop::Halted),
+                Effect::Pure | Effect::ReadOnly | Effect::Unrestricted => Ok(Flow::Next),
+            },
         }
+    }
+
+    /// Emits a call made for its effect, and returns the effect it carries.
+    fn emit_call(&mut self, invocation: Invocation) -> Result<Effect> {
         let effect = self.effect(&invocation.name);
-        let call = Call {
+        self.builder.emit(Stmt::Call(Call {
             callee: self.callee(&invocation.name)?,
             effect,
             params: invocation.params,
             args: exprs(invocation.args)?,
-        };
-        self.builder.emit(Stmt::Call(call));
-        match effect {
-            Effect::NoReturn => Err(Stop::Halted),
-            Effect::Pure | Effect::ReadOnly | Effect::Unrestricted => Ok(Flow::Next),
-        }
+        }));
+        Ok(effect)
     }
 
     /// Specializes a setter call, which the source writes as an assignment.
@@ -747,13 +758,16 @@ impl<'p> Specialization<'p> {
         })
     }
 
+    /// What specialization does with a call to a name.
+    fn policy(&self, name: &str) -> Result<Policy> {
+        Ok(self.specializer.policies.policy(self.source_name(name)?))
+    }
+
     fn primitive(&self, name: &str) -> Result<Option<Primitive>> {
-        Ok(
-            match self.specializer.policies.policy(self.source_name(name)?) {
-                Policy::Primitive(op) => Some(op),
-                Policy::Boundary | Policy::Inline => None,
-            },
-        )
+        Ok(match self.policy(name)? {
+            Policy::Primitive(op) => Some(op),
+            Policy::Boundary | Policy::Inline | Policy::Undefined => None,
+        })
     }
 
     fn callee(&self, name: &str) -> Result<FuncName> {

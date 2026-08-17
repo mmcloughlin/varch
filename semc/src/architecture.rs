@@ -19,6 +19,9 @@ use crate::support::Construct;
 pub enum Bucket {
     /// An encoding specialization built semantics for.
     Semantics,
+    /// An encoding the semantics leave undefined, because the target profile
+    /// does not implement it.
+    Undefined,
     /// An encoding specialization declined, and what stopped it.
     Declined(Construct),
 }
@@ -28,6 +31,7 @@ impl Bucket {
     pub fn label(self) -> &'static str {
         match self {
             Bucket::Semantics => "semantics",
+            Bucket::Undefined => "undefined",
             Bucket::Declined(construct) => construct.label(),
         }
     }
@@ -42,6 +46,7 @@ impl fmt::Display for Bucket {
 impl From<&Outcome> for Bucket {
     fn from(outcome: &Outcome) -> Bucket {
         match outcome {
+            Outcome::Semantics(semantics) if semantics.body.is_undefined() => Bucket::Undefined,
             Outcome::Semantics(_) => Bucket::Semantics,
             Outcome::Unsupported(unsupported) => Bucket::Declined(unsupported.construct),
         }

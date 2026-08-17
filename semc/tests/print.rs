@@ -21,7 +21,14 @@ struct Case {
 }
 
 fn cases() -> Vec<Case> {
-    vec![adcs(), chosen(), guarded(), empty(), vocabulary()]
+    vec![
+        adcs(),
+        chosen(),
+        guarded(),
+        empty(),
+        undefined(),
+        vocabulary(),
+    ]
 }
 
 #[test]
@@ -345,6 +352,27 @@ begin
     else
         CheckSPAlignment();
     end;
+end;
+",
+    }
+}
+
+/// An encoding the target profile does not implement.
+fn undefined() -> Case {
+    let semantics = Semantics {
+        encoding: "UNDEFINED".to_string(),
+        function: "instr_undefined".to_string(),
+        params: vec![Field::new("Rn", Ty::Bits(5))],
+        body: Block::halting(vec![Stmt::Undefined]),
+    };
+    Case {
+        shape: "semantics that leave the encoding undefined",
+        semantics,
+        printed: "\
+// UNDEFINED from instr_undefined
+func UNDEFINED(Rn: bits(5))
+begin
+    Undefined();
 end;
 ",
     }

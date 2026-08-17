@@ -26,7 +26,6 @@ const BOUNDARY_NAMES: &[&str] = &[
     "PC64",
     "CheckSPAlignment",
     // Rejecting an encoding, and where that leads.
-    "Undefined",
     "ExecuteAsNOP",
     "BranchTargetCheck",
     "EndOfInstruction",
@@ -102,6 +101,13 @@ const BOUNDARY_NAMES: &[&str] = &[
     "NewAccDesc",
 ];
 
+/// The subprogram the architecture calls where an encoding is not an
+/// instruction.
+///
+/// Semantics print an undefined encoding as a call to it, so what they emit
+/// is what this table recognizes.
+pub(crate) const UNDEFINED_NAME: &str = "Undefined";
+
 /// An operation the emitter renders itself rather than translating.
 ///
 /// Two kinds sit here for two reasons. The first are primitives with no ASL
@@ -167,6 +173,9 @@ pub enum Policy {
     Primitive(Primitive),
     /// Ordinary pseudocode, translated by inlining the callee's body.
     Inline,
+    /// The architecture's answer where an encoding is not an instruction.
+    /// The call becomes a statement of its own, and the path ends there.
+    Undefined,
 }
 
 /// The configuration specialization consults at every call.
@@ -178,20 +187,20 @@ pub struct PolicyTable {
 impl PolicyTable {
     /// The table this crate carries, checked against a program.
     pub fn checked(program: &Program) -> Result<PolicyTable> {
-        PolicyTable::from_names(BOUNDARY_NAMES, Primitive::VARIANTS, program)
+        let boundary = BOUNDARY_NAMES.iter().map(|name| (*name, Policy::Boundary));
+        let primitive = Primitive::VARIANTS
+            .iter()
+            .map(|op| (op.name(), Policy::Primitive(*op)));
+        let undefined = std::iter::once((UNDEFINED_NAME, Policy::Undefined));
+        PolicyTable::from_policies(boundary.chain(primitive).chain(undefined), program)
     }
 
-    /// The table a pair of name lists describes, checked against a program.
-    fn from_names(
-        boundary: &[&'static str],
-        primitive: &[Primitive],
+    /// The table a list of names and their policies describes, checked
+    /// against a program.
+    fn from_policies(
+        listed: impl IntoIterator<Item = (&'static str, Policy)>,
         program: &Program,
     ) -> Result<PolicyTable> {
-        let listed = boundary.iter().map(|name| (*name, Policy::Boundary)).chain(
-            primitive
-                .iter()
-                .map(|op| (op.name(), Policy::Primitive(*op))),
-        );
         let mut policies = HashMap::new();
         for (name, policy) in listed {
             check_source_name(program, name)?;
@@ -230,7 +239,7 @@ mod tests {
     use asl::program::Program;
     use serde_json::{Value, json};
 
-    use super::{PolicyTable, Primitive};
+    use super::{Policy, PolicyTable, Primitive};
 
     /// A subprogram of the given name, with an empty body.
     fn func(name: &str) -> Value {
@@ -260,8 +269,8 @@ mod tests {
     }
 
     /// Building the table fails, reporting the expected cause.
-    fn assert_rejects(boundary: &[&'static str], primitive: &[Primitive], expected: &str) {
-        let err = PolicyTable::from_names(boundary, primitive, &program())
+    fn assert_rejects(listed: &[(&'static str, Policy)], expected: &str) {
+        let err = PolicyTable::from_policies(listed.iter().copied(), &program())
             .expect_err("the table is rejected");
         let reported = format!("{err:#}");
         assert!(reported.contains(expected), "{reported}");
@@ -269,16 +278,28 @@ mod tests {
 
     #[test]
     fn test_rejects_undeclared() {
-        assert_rejects(&["Absent"], &[], "which declares no subprogram");
+        assert_rejects(
+            &[("Absent", Policy::Boundary)],
+            "which declares no subprogram",
+        );
     }
 
     #[test]
     fn test_rejects_renamed_overload() {
-        assert_rejects(&["Mem-1"], &[], "which is an overload of Mem");
+        assert_rejects(
+            &[("Mem-1", Policy::Boundary)],
+            "which is an overload of Mem",
+        );
     }
 
     #[test]
     fn test_rejects_repeated() {
-        assert_rejects(&["Len"], &[Primitive::Len], "more than once");
+        assert_rejects(
+            &[
+                ("Len", Policy::Boundary),
+                ("Len", Policy::Primitive(Primitive::Len)),
+            ],
+            "more than once",
+        );
     }
 }

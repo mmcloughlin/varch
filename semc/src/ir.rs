@@ -658,6 +658,17 @@ impl Block {
             Exit::Yield(_) => false,
         }
     }
+
+    /// Reports whether every path through the block is undefined.
+    ///
+    /// A block that falls through is not, whatever it holds, since execution
+    /// goes on past it.
+    pub fn is_undefined(&self) -> bool {
+        match self.exit {
+            Exit::Halt => self.stmts.last().is_some_and(Stmt::is_undefined),
+            Exit::Yield(_) => false,
+        }
+    }
 }
 
 /// A conditional statement.
@@ -705,6 +716,11 @@ impl If {
     pub fn halts(&self) -> bool {
         self.then.halts() && self.otherwise.halts()
     }
+
+    /// Reports whether both arms are undefined.
+    pub fn is_undefined(&self) -> bool {
+        self.then.is_undefined() && self.otherwise.is_undefined()
+    }
 }
 
 /// A statement.
@@ -721,6 +737,8 @@ pub enum Stmt {
     /// A condition the architecture asserts and specialization could not
     /// discharge.
     Assert(Expr),
+    /// The encoding is not an instruction, which ends the path here.
+    Undefined,
 }
 
 impl Stmt {
@@ -729,8 +747,23 @@ impl Stmt {
         match self {
             Stmt::Call(call) => call.effect == Effect::NoReturn,
             Stmt::If(conditional) => conditional.halts(),
+            Stmt::Undefined => true,
             Stmt::Let(_)
             | Stmt::LetTuple(_)
+            | Stmt::Assign(_)
+            | Stmt::Write(_)
+            | Stmt::Assert(_) => false,
+        }
+    }
+
+    /// Reports whether every path through the statement is undefined.
+    pub fn is_undefined(&self) -> bool {
+        match self {
+            Stmt::Undefined => true,
+            Stmt::If(conditional) => conditional.is_undefined(),
+            Stmt::Let(_)
+            | Stmt::LetTuple(_)
+            | Stmt::Call(_)
             | Stmt::Assign(_)
             | Stmt::Write(_)
             | Stmt::Assert(_) => false,
@@ -747,6 +780,7 @@ impl Stmt {
             Stmt::Write(write) => vec![&write.value],
             Stmt::If(conditional) => vec![&conditional.cond],
             Stmt::Assert(condition) => vec![condition],
+            Stmt::Undefined => Vec::new(),
         }
     }
 
@@ -759,7 +793,8 @@ impl Stmt {
             | Stmt::Call(_)
             | Stmt::Assign(_)
             | Stmt::Write(_)
-            | Stmt::Assert(_) => Vec::new(),
+            | Stmt::Assert(_)
+            | Stmt::Undefined => Vec::new(),
         }
     }
 }
@@ -863,7 +898,7 @@ mod tests {
 
     /// An arm that halts is exempt: it never reaches the point of yielding.
     #[test]
-    fn test_an_arm_yields_one_value_per_bound_name() {
+    fn test_arm_yields_one_value_per_bound_name() {
         let bind = || vec![Field::new("x", Ty::Bits(1))];
         let one = || Block::yielding(vec![], vec![Expr::bits(1u32, 1).expect("fits")]);
         let err = If::new(bind(), Expr::bool(true), one(), Block::plain(vec![]))
@@ -879,12 +914,17 @@ mod tests {
 
     /// A call the architecture declares `noreturn`.
     fn halting_call() -> Stmt {
-        Stmt::Call(Call::new("Undefined", Effect::NoReturn, vec![]))
+        Stmt::Call(Call::new("EndOfInstruction", Effect::NoReturn, vec![]))
     }
 
     /// A block ending in a call that halts.
     fn halting_block() -> Block {
         Block::halting(vec![halting_call()])
+    }
+
+    /// A block ending undefined.
+    fn undefined_block() -> Block {
+        Block::halting(vec![Stmt::Undefined])
     }
 
     /// A conditional whose then arm halts, taking the other arm.
@@ -903,5 +943,40 @@ mod tests {
     fn test_halts_on_conditional_without_fallthrough() {
         assert!(conditional(halting_block()).halts());
         assert!(!conditional(Block::plain(vec![])).halts());
+    }
+
+    /// Ending undefined, against ending some other way that halts.
+    #[test]
+    fn test_undefined_on_undefined_statement() {
+        assert!(undefined_block().is_undefined());
+        assert!(!halting_block().is_undefined());
+    }
+
+    #[test]
+    fn test_undefined_needs_both_arms() {
+        let both = If::new(
+            vec![],
+            Expr::bool(true),
+            undefined_block(),
+            undefined_block(),
+        )
+        .expect("builds");
+        assert!(Block::halting(vec![Stmt::If(both)]).is_undefined());
+        let one =
+            If::new(vec![], Expr::bool(true), undefined_block(), halting_block()).expect("builds");
+        assert!(!Block::halting(vec![Stmt::If(one)]).is_undefined());
+    }
+
+    /// An encoding undefined on one path goes on along the other.
+    #[test]
+    fn test_fallthrough_is_not_undefined() {
+        let one = If::new(
+            vec![],
+            Expr::bool(true),
+            undefined_block(),
+            Block::plain(vec![]),
+        )
+        .expect("builds");
+        assert!(!Block::plain(vec![Stmt::If(one)]).is_undefined());
     }
 }
