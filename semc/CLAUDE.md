@@ -23,6 +23,7 @@ specifications to support verified machine-code generation.
 - `src/specialize/` - the pieces specialization is written against.
 - `src/specialize/builder.rs` - the semantics under construction.
 - `src/specialize/locals.rs` - the scopes of the pseudocode being read.
+- `src/analysis.rs` - deriving facts from a whole semantics program.
 - `src/architecture.rs` - specializing every encoding, and what comes of each.
 - `src/validate.rs` - validating that semantics are well formed.
 - `src/differential.rs` - differential testing of semantics against their

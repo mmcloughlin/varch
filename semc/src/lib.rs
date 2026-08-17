@@ -1,5 +1,6 @@
 //! Derives the semantics of AArch64 encodings from Arm's pseudocode.
 
+pub mod analysis;
 pub mod architecture;
 pub mod bind;
 pub mod boundary;

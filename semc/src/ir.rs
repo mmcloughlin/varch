@@ -483,6 +483,26 @@ impl Expr {
             _ => None,
         }
     }
+
+    /// The expressions this one is built from.
+    pub fn operands(&self) -> Vec<&Expr> {
+        match &self.kind {
+            ExprKind::Unop(unary) => vec![&unary.operand],
+            ExprKind::Binop(binary) => vec![&binary.left, &binary.right],
+            ExprKind::Call(call) => call.args.iter().collect(),
+            ExprKind::Slice(slice) => vec![&slice.value],
+            ExprKind::Concat(parts) => parts.iter().collect(),
+            ExprKind::GetField(field) => vec![&field.value],
+            ExprKind::Int(_)
+            | ExprKind::Bool(_)
+            | ExprKind::Bits(_)
+            | ExprKind::Label(_)
+            | ExprKind::Str(_)
+            | ExprKind::Var(_)
+            | ExprKind::Read(_)
+            | ExprKind::Arbitrary => Vec::new(),
+        }
+    }
 }
 
 /// A name and its type.
@@ -714,6 +734,32 @@ impl Stmt {
             | Stmt::Assign(_)
             | Stmt::Write(_)
             | Stmt::Assert(_) => false,
+        }
+    }
+
+    /// The expressions the statement holds itself.
+    pub fn exprs(&self) -> Vec<&Expr> {
+        match self {
+            Stmt::Let(binding) => vec![&binding.value],
+            Stmt::LetTuple(binding) => vec![&binding.value],
+            Stmt::Call(call) => call.args.iter().collect(),
+            Stmt::Assign(assign) => assign.args.iter().chain([&assign.value]).collect(),
+            Stmt::Write(write) => vec![&write.value],
+            Stmt::If(conditional) => vec![&conditional.cond],
+            Stmt::Assert(condition) => vec![condition],
+        }
+    }
+
+    /// The blocks the statement holds.
+    pub fn blocks(&self) -> Vec<&Block> {
+        match self {
+            Stmt::If(conditional) => vec![&conditional.then, &conditional.otherwise],
+            Stmt::Let(_)
+            | Stmt::LetTuple(_)
+            | Stmt::Call(_)
+            | Stmt::Assign(_)
+            | Stmt::Write(_)
+            | Stmt::Assert(_) => Vec::new(),
         }
     }
 }
