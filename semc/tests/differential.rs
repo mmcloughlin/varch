@@ -18,7 +18,7 @@ use common::{
 };
 
 /// Number of encodings that specialize.
-const EXPECTED_CASES: usize = 70;
+const EXPECTED_CASES: usize = 4087;
 
 /// Number of instances reaching a path the profile does not configure.
 ///
@@ -50,7 +50,7 @@ fn test_agrees_with_pseudocode() {
                 semantics,
                 binding: &entry.binding,
                 instances: Sampler::new(seed, &semantics.encoding)
-                    .sample(&semantics.params, INSTANCES_PER_ENCODING),
+                    .sample(semantics, INSTANCES_PER_ENCODING),
             });
         }
         assert_eq!(comparable.len(), EXPECTED_CASES, "comparable encodings");

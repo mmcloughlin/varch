@@ -16,6 +16,7 @@ use rand_seeder::Seeder;
 
 use asl::differential::{Comparison, Suite, Verdict};
 
+use crate::analysis;
 use crate::bind::Binding;
 use crate::ir::{Expr, Field, Name, Semantics};
 
@@ -75,14 +76,19 @@ impl Sampler {
         }
     }
 
-    /// Samples instances for the given fields.
+    /// Samples instances for an encoding's fields.
     ///
-    /// With no fields there is only one instance, whatever the count.
-    pub fn sample(&mut self, params: &[Field], count: usize) -> Vec<Instance> {
-        let count = if params.is_empty() { 1 } else { count };
+    /// If the semantics have no dependence on the encoding's fields, only one
+    /// instance is sampled.
+    pub fn sample(&mut self, semantics: &Semantics, count: usize) -> Vec<Instance> {
+        let count = if analysis::params_read(semantics).is_empty() {
+            1
+        } else {
+            count
+        };
         let mut instances = Vec::with_capacity(count);
         for _ in 0..count {
-            instances.push(self.instance(params));
+            instances.push(self.instance(&semantics.params));
         }
         instances
     }

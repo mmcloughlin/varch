@@ -20,10 +20,12 @@ const EXPECTED_SEMANTICS_PATH: &str = "tests/expected";
 
 /// What the architecture specializes to, by outcome.
 const EXPECTED_OUTCOME_COUNTS: &[(Bucket, usize)] = &[
-    (Bucket::Semantics, 70),
-    (Bucket::Declined(Construct::SurvivingBranch), 4251),
+    (Bucket::Semantics, 80),
+    (Bucket::Undefined, 4007),
+    (Bucket::Declined(Construct::SurvivingBranch), 233),
     (Bucket::Declined(Construct::DynamicWidth), 2),
     (Bucket::Declined(Construct::DynamicSlice), 9),
+    (Bucket::Declined(Construct::RecordValue), 1),
 ];
 
 #[test]

@@ -41,6 +41,8 @@ pub enum Construct {
     NoBody,
     /// A counted loop longer than specialization unrolls.
     LoopTooLong,
+    /// A call nested deeper than specialization inlines.
+    TooDeep,
 }
 
 impl Construct {

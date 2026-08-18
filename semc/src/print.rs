@@ -4,6 +4,7 @@ use std::fmt::{self, Display, Write as _};
 
 use num_bigint::BigInt;
 
+use crate::boundary::UNDEFINED_NAME;
 use crate::ir::{
     Assign, Binder, Binop, Block, Call, ConstraintKind, Expr, ExprKind, Field, FuncName, If,
     IntConstraint, Read, Semantics, Stmt, Ty, Unop, Write,
@@ -85,6 +86,7 @@ impl<W: fmt::Write> Printer<W> {
             }
             Stmt::If(conditional) => self.conditional(conditional),
             Stmt::Assert(condition) => self.line(format_args!("assert {condition};")),
+            Stmt::Undefined => self.line(format_args!("{UNDEFINED_NAME}();")),
         }
     }
 

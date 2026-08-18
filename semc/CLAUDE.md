@@ -23,6 +23,7 @@ specifications to support verified machine-code generation.
 - `src/specialize/` - the pieces specialization is written against.
 - `src/specialize/builder.rs` - the semantics under construction.
 - `src/specialize/locals.rs` - the scopes of the pseudocode being read.
+- `src/analysis.rs` - deriving facts from a whole semantics program.
 - `src/architecture.rs` - specializing every encoding, and what comes of each.
 - `src/validate.rs` - validating that semantics are well formed.
 - `src/differential.rs` - differential testing of semantics against their
@@ -49,6 +50,9 @@ specifications to support verified machine-code generation.
 - **A function's signature comes from the generator that wrote it.**
   Binding takes the name and parameters of an instruction's function from
   `aslgen`, so the caller and the declaration cannot drift apart.
+- **Translation stops only where the boundary table says.**
+  `src/boundary.rs` names the calls the semantics keep; every other
+  call is translated by traversing the callee.
 - **The value domain manipulates bits; evaluation applies ASL's rules.**
   `src/value.rs` holds the capability: slicing, shifting, extension,
   equality on part-known values. `src/eval.rs` holds the policy over it,

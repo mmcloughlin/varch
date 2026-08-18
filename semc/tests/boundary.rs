@@ -17,7 +17,7 @@ fn test_checks_architecture() {
         let table = PolicyTable::checked(&program).unwrap_or_else(|err| panic!("{err:#}"));
 
         assert_eq!(table.policy("X"), Policy::Boundary);
-        assert_eq!(table.policy("Undefined"), Policy::Boundary);
+        assert_eq!(table.policy("Undefined"), Policy::Undefined);
         assert_eq!(table.policy("UInt"), Policy::Primitive(Primitive::UInt));
         assert_eq!(table.policy("AddWithCarry"), Policy::Inline);
     });

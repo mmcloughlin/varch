@@ -1,4 +1,4 @@
-//! Tracks the value of each local variable while a subprogram is specialized.
+//! Tracks the value of each local variable while pseudocode is specialized.
 //!
 //! Specialization substitutes an encoding's fixed bits into the pseudocode, so
 //! most locals have a known value by the time they are read. This module holds
@@ -35,10 +35,10 @@ impl Scope {
     }
 }
 
-/// The local variables of the subprogram being specialized.
+/// The local variables in view where specialization has reached.
 ///
-/// A stack of scopes, one per block open inside the subprogram, searched from
-/// the innermost outward.
+/// A stack of scopes, arising from entered blocks and inlined subprograms,
+/// searched from the innermost outward.
 #[derive(Debug)]
 pub(super) struct Locals {
     scopes: Vec<Scope>,
@@ -46,7 +46,8 @@ pub(super) struct Locals {
 
 impl Locals {
     pub(super) fn new() -> Locals {
-        // The subprogram's own scope is the outermost one, and is opaque.
+        // The outermost scope encloses every subprogram entered, and is opaque,
+        // so nothing reaches past the first one.
         Locals {
             scopes: vec![Scope::new(Visibility::Opaque)],
         }
@@ -72,12 +73,35 @@ impl Locals {
 
     /// Opens a scope for a block: a conditional's arm or a loop body.
     pub(super) fn enter_block(&mut self) {
-        self.scopes.push(Scope::new(Visibility::Transparent));
+        self.enter_scope(Visibility::Transparent);
     }
 
     /// Closes the scope [`Locals::enter_block`] opened, discarding its names.
     pub(super) fn leave_block(&mut self) {
-        self.scopes.pop().expect("a block was opened");
+        self.leave_scope(Visibility::Transparent);
+    }
+
+    /// Opens a scope for a subprogram: the caller's names are outside it.
+    pub(super) fn enter_subprogram(&mut self) {
+        self.enter_scope(Visibility::Opaque);
+    }
+
+    /// Closes the scope [`Locals::enter_subprogram`] opened, discarding its
+    /// names.
+    pub(super) fn leave_subprogram(&mut self) {
+        self.leave_scope(Visibility::Opaque);
+    }
+
+    fn enter_scope(&mut self, visibility: Visibility) {
+        self.scopes.push(Scope::new(visibility));
+    }
+
+    fn leave_scope(&mut self, visibility: Visibility) {
+        let exited = self.scopes.pop().expect("a scope was entered");
+        assert_eq!(
+            exited.visibility, visibility,
+            "the scope exited was not the one entered"
+        );
         assert!(!self.scopes.is_empty(), "the outermost scope was left");
     }
 
@@ -113,5 +137,18 @@ mod tests {
         locals.leave_block();
         assert_eq!(locals.get("inner"), None);
         assert_eq!(locals.get("outer"), Some(&Value::Bool(false)));
+    }
+
+    /// A callee cannot see its caller's names, so a name it sets is its own
+    /// and goes out of scope when it returns.
+    #[test]
+    fn test_subprogram_hides_its_caller() {
+        let mut locals = Locals::new();
+        locals.set("caller", Value::Bool(true));
+        locals.enter_subprogram();
+        assert_eq!(locals.get("caller"), None);
+        locals.set("caller", Value::Bool(false));
+        locals.leave_subprogram();
+        assert_eq!(locals.get("caller"), Some(&Value::Bool(true)));
     }
 }
