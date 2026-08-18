@@ -10,113 +10,129 @@ use std::collections::HashMap;
 use crate::ir::Name;
 use crate::value::Value;
 
-/// Whether names outside a scope are visible from inside it.
+/// The names one block declares, and what each holds.
+type Scope = HashMap<Name, Value>;
+
+/// One subprogram's scopes, innermost last.
 ///
-/// A block is transparent. A subprogram is opaque, so a lookup inside it never
-/// reaches its caller's names.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Visibility {
-    Transparent,
-    Opaque,
-}
-
+/// ASL gives a subprogram no view of its caller's names, so a frame is the
+/// whole of what a lookup searches.
 #[derive(Debug)]
-struct Scope {
-    declared: HashMap<Name, Value>,
-    visibility: Visibility,
-}
-
-impl Scope {
-    fn new(visibility: Visibility) -> Scope {
-        Scope {
-            declared: HashMap::new(),
-            visibility,
-        }
-    }
-}
-
-/// The local variables in view where specialization has reached.
-///
-/// A stack of scopes, arising from entered blocks and inlined subprograms,
-/// searched from the innermost outward.
-#[derive(Debug)]
-pub(super) struct Locals {
+struct Frame {
     scopes: Vec<Scope>,
 }
 
-impl Locals {
-    pub(super) fn new() -> Locals {
-        // The outermost scope encloses every subprogram entered, and is opaque,
-        // so nothing reaches past the first one.
-        Locals {
-            scopes: vec![Scope::new(Visibility::Opaque)],
+impl Frame {
+    /// A frame holding one scope, for the subprogram's own body.
+    fn new() -> Frame {
+        Frame {
+            scopes: vec![Scope::new()],
         }
     }
 
+    /// The value a name holds, or none where the subprogram declares no such
+    /// name.
+    fn get(&self, name: &str) -> Option<&Value> {
+        self.scopes[self.holder(name)?].get(name)
+    }
+
     /// Sets the value of a name, in the scope that declares it.
-    pub(super) fn set(&mut self, name: &str, value: Value) {
+    fn set(&mut self, name: &str, value: Value) {
         // ASL rejects a declaration that shadows, so a name found further out
         // is the same variable rather than one this block redeclares. A name
         // declared nowhere is new, and belongs to the innermost scope, which is
         // how a loop index and a subprogram's arguments arrive.
         let holder = self.holder(name).unwrap_or(self.scopes.len() - 1);
-        self.scopes[holder].declared.insert(name.to_string(), value);
+        self.scopes[holder].insert(name.to_string(), value);
+    }
+
+    /// Opens a scope, which a block's declarations go into.
+    fn enter_scope(&mut self) {
+        self.scopes.push(Scope::new());
+    }
+
+    /// Closes the innermost scope, discarding its names.
+    fn leave_scope(&mut self) {
+        self.scopes.pop().expect("a scope was entered");
+        assert!(!self.scopes.is_empty(), "the frame's own scope was left");
+    }
+
+    /// Reports whether a block is open in the frame.
+    fn has_open_block(&self) -> bool {
+        self.scopes.len() > 1
+    }
+
+    /// The scope a name refers to under ASL's scoping rule, searched from the
+    /// innermost outward.
+    fn holder(&self, name: &str) -> Option<usize> {
+        self.scopes
+            .iter()
+            .rposition(|scope| scope.contains_key(name))
+    }
+}
+
+/// The local variables in view where specialization has reached.
+///
+/// A stack of frames, one per subprogram inlined, each a stack of the scopes
+/// its blocks opened.
+#[derive(Debug)]
+pub(super) struct Locals {
+    frames: Vec<Frame>,
+}
+
+impl Locals {
+    pub(super) fn new() -> Locals {
+        // The outermost frame encloses every subprogram entered, so leaving
+        // one always leaves a frame behind.
+        Locals {
+            frames: vec![Frame::new()],
+        }
+    }
+
+    /// Sets the value of a name, in the scope that declares it.
+    pub(super) fn set(&mut self, name: &str, value: Value) {
+        self.frame_mut().set(name, value);
     }
 
     /// The value a name holds, or none where no visible scope declares it.
     ///
     /// Such a name, a global for instance, is the caller's to resolve.
     pub(super) fn get(&self, name: &str) -> Option<&Value> {
-        let scope = self.holder(name)?;
-        self.scopes[scope].declared.get(name)
+        self.frame().get(name)
     }
 
     /// Opens a scope for a block: a conditional's arm or a loop body.
     pub(super) fn enter_block(&mut self) {
-        self.enter_scope(Visibility::Transparent);
+        self.frame_mut().enter_scope();
     }
 
     /// Closes the scope [`Locals::enter_block`] opened, discarding its names.
     pub(super) fn leave_block(&mut self) {
-        self.leave_scope(Visibility::Transparent);
+        self.frame_mut().leave_scope();
     }
 
-    /// Opens a scope for a subprogram: the caller's names are outside it.
+    /// Opens a frame for a subprogram: the caller's names are outside it.
     pub(super) fn enter_subprogram(&mut self) {
-        self.enter_scope(Visibility::Opaque);
+        self.frames.push(Frame::new());
     }
 
-    /// Closes the scope [`Locals::enter_subprogram`] opened, discarding its
+    /// Closes the frame [`Locals::enter_subprogram`] opened, discarding its
     /// names.
     pub(super) fn leave_subprogram(&mut self) {
-        self.leave_scope(Visibility::Opaque);
-    }
-
-    fn enter_scope(&mut self, visibility: Visibility) {
-        self.scopes.push(Scope::new(visibility));
-    }
-
-    fn leave_scope(&mut self, visibility: Visibility) {
-        let exited = self.scopes.pop().expect("a scope was entered");
-        assert_eq!(
-            exited.visibility, visibility,
-            "the scope exited was not the one entered"
+        let left = self.frames.pop().expect("a subprogram was entered");
+        assert!(
+            !left.has_open_block(),
+            "a block was left open where a subprogram ended"
         );
-        assert!(!self.scopes.is_empty(), "the outermost scope was left");
+        assert!(!self.frames.is_empty(), "the outermost frame was left");
     }
 
-    fn holder(&self, name: &str) -> Option<usize> {
-        for (position, scope) in self.scopes.iter().enumerate().rev() {
-            if scope.declared.contains_key(name) {
-                return Some(position);
-            }
+    fn frame(&self) -> &Frame {
+        self.frames.last().expect("a frame is always open")
+    }
 
-            // Nothing outside an opaque scope is visible, so the search stops.
-            if scope.visibility == Visibility::Opaque {
-                break;
-            }
-        }
-        None
+    fn frame_mut(&mut self) -> &mut Frame {
+        self.frames.last_mut().expect("a frame is always open")
     }
 }
 
