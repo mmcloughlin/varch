@@ -50,10 +50,9 @@ specifications to support verified machine-code generation.
 - **A function's signature comes from the generator that wrote it.**
   Binding takes the name and parameters of an instruction's function from
   `aslgen`, so the caller and the declaration cannot drift apart.
-- **A call is translated by traversing the callee, unless the table names it.**
-  `src/boundary.rs` says where translation stops; everything else is
-  read where it stands. A subsystem there is named by every subprogram
-  it reaches, not by its entry point alone.
+- **Translation stops only where the boundary table says.**
+  `src/boundary.rs` names the calls the semantics keep; every other
+  call is translated by traversing the callee.
 - **The value domain manipulates bits; evaluation applies ASL's rules.**
   `src/value.rs` holds the capability: slicing, shifting, extension,
   equality on part-known values. `src/eval.rs` holds the policy over it,

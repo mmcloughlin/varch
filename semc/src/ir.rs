@@ -737,7 +737,7 @@ pub enum Stmt {
     /// A condition the architecture asserts and specialization could not
     /// discharge.
     Assert(Expr),
-    /// The encoding is not an instruction, which ends the path here.
+    /// An encoding that is not an instruction, which ends the path here.
     Undefined,
 }
 
@@ -945,9 +945,8 @@ mod tests {
         assert!(!conditional(Block::plain(vec![])).halts());
     }
 
-    /// Ending undefined, against ending some other way that halts.
     #[test]
-    fn test_undefined_on_undefined_statement() {
+    fn test_halt_is_not_undefined() {
         assert!(undefined_block().is_undefined());
         assert!(!halting_block().is_undefined());
     }
@@ -967,9 +966,8 @@ mod tests {
         assert!(!Block::halting(vec![Stmt::If(one)]).is_undefined());
     }
 
-    /// An encoding undefined on one path goes on along the other.
     #[test]
-    fn test_fallthrough_is_not_undefined() {
+    fn test_fallthrough_not_undefined() {
         let one = If::new(
             vec![],
             Expr::bool(true),

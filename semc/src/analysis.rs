@@ -4,10 +4,10 @@ use std::collections::BTreeSet;
 
 use crate::ir::{Block, Expr, Name, Semantics};
 
-/// Every name the block reads.
+/// Collects every name read by the block.
 ///
-/// A name the block binds is here only where something reads it. Machine
-/// state is read under a name of its own, which is not one of these.
+/// Returns all bound variables that are read in the block. This does not
+/// include reads of machine state.
 pub fn names_read(block: &Block) -> BTreeSet<&Name> {
     let mut reads = NameCollector::default();
     reads.traverse_block(block);
@@ -16,9 +16,8 @@ pub fn names_read(block: &Block) -> BTreeSet<&Name> {
 
 /// The encoding fields the semantics depend on.
 ///
-/// Semantics are closed over their parameters: a field reaching a call they
-/// keep is an argument of that call, so it is read where the call stands. A
-/// parameter absent here therefore cannot change what the semantics do.
+/// Concretely, this returns the subset of the semantics' parameters that are
+/// read in the body.
 pub fn params_read(semantics: &Semantics) -> BTreeSet<&Name> {
     let read = names_read(&semantics.body);
     semantics
@@ -29,14 +28,13 @@ pub fn params_read(semantics: &Semantics) -> BTreeSet<&Name> {
         .collect()
 }
 
-/// Gathers the names read, over as much of a program as it is given.
+/// Traversal over semantics IR collecting all read names.
 #[derive(Debug, Default)]
 struct NameCollector<'a> {
     names: BTreeSet<&'a Name>,
 }
 
 impl<'a> NameCollector<'a> {
-    /// Traverses a block, and the values it yields.
     fn traverse_block(&mut self, block: &'a Block) {
         for stmt in &block.stmts {
             for expr in stmt.exprs() {
@@ -51,7 +49,6 @@ impl<'a> NameCollector<'a> {
         }
     }
 
-    /// Traverses an expression, and the ones it is built from.
     fn traverse_expr(&mut self, expr: &'a Expr) {
         if let Some(name) = expr.as_var() {
             self.names.insert(name);
@@ -72,7 +69,6 @@ mod tests {
         Expr::var("n", Ty::Bits(64))
     }
 
-    /// An arm reads where the block holding the conditional does not.
     #[test]
     fn test_reads_inside_arm() {
         let arm = Block::plain(vec![Stmt::Assert(word())]);
@@ -82,7 +78,6 @@ mod tests {
         assert_eq!(names_read(&body), ["n".to_string()].iter().collect());
     }
 
-    /// A block reads the values it yields, which no statement holds.
     #[test]
     fn test_reads_yielded_value() {
         let body = Block {

@@ -35,9 +35,9 @@ use locals::Locals;
 // likely indicates a problem.
 const UNROLL_LIMIT: u32 = 256;
 
-// How deep calls may nest before specialization declines, which bounds both a
-// recursive subprogram and the native stack the traversal runs on.
-const INLINE_DEPTH: usize = 64;
+// How deep calls may nest, which bounds both recursion in the pseudocode and
+// the native stack the traversal uses.
+const INLINE_DEPTH_LIMIT: usize = 64;
 
 /// The outcome of specializing one encoding.
 #[derive(Debug)]
@@ -147,7 +147,7 @@ impl<'a> Specializer<'a> {
 enum Stop {
     Unsupported(Unsupported),
     Failed(anyhow::Error),
-    /// A path ended by a call the architecture declares `noreturn`.
+    /// A path ended by a `noreturn` call or undefined encoding.
     Halted,
 }
 
@@ -155,8 +155,8 @@ impl Stop {
     /// Annotate the stop with the subprogram stack it occurred in.
     fn located_in(self, stack: &[Name]) -> Stop {
         match self {
-            // The frame it passes first holds the whole stack; one further out
-            // has already left the subprogram that stopped.
+            // The frame a stop passes first holds the whole stack; one further
+            // out has already left the subprogram that stopped.
             Stop::Unsupported(unsupported) if unsupported.stack.is_empty() => {
                 Stop::Unsupported(unsupported.located_in(stack))
             }
@@ -263,11 +263,10 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// Specializes a call by traversing the callee's body where it stands.
+    /// Specializes a call by traversing the callee's body in place.
     ///
-    /// The names inside the callee are its own, and the statements it leaves
-    /// behind land in the caller's block, ahead of the statement the call
-    /// appeared in.
+    /// The names inside the callee are its own, and the statements it emits
+    /// land in the caller's block.
     fn inline(&mut self, invocation: Invocation) -> Result<Flow> {
         // Find the callee, and check the call against it.
         let program = self.specializer.program;
@@ -292,8 +291,10 @@ impl<'p> Specialization<'p> {
         }
 
         // Traverse the body in a frame of its own, with what the call supplies
-        // bound in it. Binding the parameters is what makes the widths inside
-        // the callee literal.
+        // bound in it.
+        //
+        // Binding the parameters is what makes the widths inside the callee
+        // concrete.
         self.frame(&func.name, |this| {
             for (declared, value) in func.parameters.iter().zip(invocation.params) {
                 this.locals.set(&declared.name, Value::Int(value));
@@ -307,8 +308,11 @@ impl<'p> Specialization<'p> {
 
     /// Runs `body` inside a subprogram's frame, closing it afterwards.
     fn frame<T>(&mut self, name: &str, body: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
-        if self.stack.len() >= INLINE_DEPTH {
-            unsupported!(Construct::TooDeep, "{name} nested {INLINE_DEPTH} deep");
+        if self.stack.len() >= INLINE_DEPTH_LIMIT {
+            unsupported!(
+                Construct::TooDeep,
+                "{name} nested {INLINE_DEPTH_LIMIT} deep"
+            );
         }
         self.stack.push(name.to_string());
         self.locals.enter_subprogram();
@@ -734,14 +738,12 @@ impl<'p> Specialization<'p> {
     fn procedure(&mut self, call: &ast::Call) -> Result<Flow> {
         let invocation = self.invocation(call)?;
         match self.policy(&invocation.name)? {
-            // The encoding is not an instruction, and the semantics say so in
-            // their own form rather than by a name a reader must recognize.
             Policy::Undefined => {
                 self.builder.emit(Stmt::Undefined);
                 Err(Stop::Halted)
             }
-            // Every primitive is pure, so calling one for its effect computes
-            // nothing and means nothing.
+            // Every primitive is pure, so calling one for its effect is
+            // meaningless.
             Policy::Primitive(op) => {
                 fail!("the primitive {} was called for its effect", op.name())
             }
@@ -794,9 +796,9 @@ impl<'p> Specialization<'p> {
     fn call_expr(&mut self, call: &ast::Call, node: &ast::Expr) -> Result<Value> {
         let invocation = self.invocation(call)?;
         match self.policy(&invocation.name)? {
-            // A primitive whose arguments the encoding does not determine
-            // stays a call, so this arm falls through to the one below.
             Policy::Primitive(op) => {
+                // Take the value where the arguments determine one. Otherwise
+                // the call stays, emitted below.
                 if let Some(value) = eval::primitive(op, &invocation.params, &invocation.args)? {
                     return Ok(value);
                 }
@@ -1072,7 +1074,7 @@ impl<'p> Specialization<'p> {
                 return Ok(Value::Bool(behavior.result));
             }
             // The left operand determined nothing, so the result is the right
-            // one, evaluated where it stands.
+            // one, evaluated in place.
             Some(_) => return self.expr(right),
             None => {}
         }
@@ -1298,21 +1300,19 @@ impl<'p> Specialization<'p> {
         self.ty(ty)
     }
 
-    /// Converts one of the reference's types, evaluating the widths and bounds
-    /// written inside it.
-    ///
-    /// Nothing may be emitted while a type is read, since ASL does not
-    /// evaluate a type where it stands.
+    /// Specializes a type into a concrete semantics type.
     fn ty(&mut self, ty: &ast::Ty) -> Result<Ty> {
         let (converted, emitted) = self.emitted(|this| this.convert_ty(ty))?;
-        // Type checking requires every expression a type depends on to be free
-        // of side effects.
+        // ASL does not evaluate a type in place, and its type checker requires
+        // every expression a type depends on to be free of side effects, so
+        // nothing should have been emitted.
         if !emitted.is_empty() {
             fail!("a type emitted {} statements", emitted.len());
         }
         Ok(converted)
     }
 
+    /// Converts a type, evaluating the widths and bounds written inside it.
     fn convert_ty(&mut self, ty: &ast::Ty) -> Result<Ty> {
         let program = self.specializer.program;
         Ok(match ty {

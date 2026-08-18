@@ -9,8 +9,7 @@
 //! out for that reason: it dispatches on its argument to `ExecuteAsNOP`,
 //! `Undefined` or nothing, so a call to it says nothing about whether the path
 //! ends. Its callers pass the reason as a literal, so inlining lets the case
-//! evaluate and the walk reaches `Undefined`, which the reference declares
-//! `noreturn`.
+//! evaluate and the traversal reaches `Undefined`, where the path ends.
 
 use std::collections::HashMap;
 
@@ -25,7 +24,7 @@ const BOUNDARY_NAMES: &[&str] = &[
     "SP",
     "PC64",
     "CheckSPAlignment",
-    // Rejecting an encoding, and where that leads.
+    // Ending an instruction, and the choices left unpredictable.
     "BranchTargetCheck",
     "EndOfInstruction",
     "ConstrainUnpredictable",
@@ -52,7 +51,8 @@ const BOUNDARY_NAMES: &[&str] = &[
     "ImpDefInt",
     "Unimplemented",
     "UnimplementedIDRegister",
-    // Interrupts and the traps they route.
+    // Waiting for an interrupt, which enters exception levels beyond the target
+    // profile.
     "Hint_WFI",
     // Computing an address. The width a branch target is extended from depends
     // on the translation control register rather than on anything the
@@ -104,9 +104,6 @@ const BOUNDARY_NAMES: &[&str] = &[
 
 /// The subprogram the architecture calls where an encoding is not an
 /// instruction.
-///
-/// Semantics print an undefined encoding as a call to it, so what they emit
-/// is what this table recognizes.
 pub(crate) const UNDEFINED_NAME: &str = "Undefined";
 
 /// An operation the emitter renders itself rather than translating.

@@ -357,7 +357,6 @@ end;
     }
 }
 
-/// An encoding the target profile does not implement.
 fn undefined() -> Case {
     let semantics = Semantics {
         encoding: "UNDEFINED".to_string(),

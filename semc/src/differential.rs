@@ -78,10 +78,8 @@ impl Sampler {
 
     /// Samples instances for an encoding's fields.
     ///
-    /// Sampling explores how the semantics depend on those fields, so
-    /// semantics that read none have one instance whatever the count. That
-    /// reads this side of the comparison alone: semantics that dropped a
-    /// field dependence in error are run once rather than in full.
+    /// If the semantics have no dependence on the encoding's fields, only one
+    /// instance is sampled.
     pub fn sample(&mut self, semantics: &Semantics, count: usize) -> Vec<Instance> {
         let count = if analysis::params_read(semantics).is_empty() {
             1

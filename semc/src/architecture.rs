@@ -14,13 +14,14 @@ use crate::support::Construct;
 /// A bucket grouping encodings by their specialization outcome.
 ///
 /// Every encoding falls in exactly one, since specialization either builds its
-/// semantics or names the construct that stopped it.
+/// semantics, undefined or otherwise, or names the construct that stopped it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Bucket {
     /// An encoding specialization built semantics for.
     Semantics,
-    /// An encoding the semantics leave undefined, because the target profile
-    /// does not implement it.
+    /// An encoding the semantics leave undefined.
+    ///
+    /// Typically an encoding the target machine profile does not implement.
     Undefined,
     /// An encoding specialization declined, and what stopped it.
     Declined(Construct),
