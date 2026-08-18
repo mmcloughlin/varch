@@ -737,6 +737,8 @@ pub enum Stmt {
     /// A condition the architecture asserts and specialization could not
     /// discharge.
     Assert(Expr),
+    /// A case the architecture says cannot arise, which ends the path here.
+    Unreachable,
     /// An encoding that is not an instruction, which ends the path here.
     Undefined,
 }
@@ -747,7 +749,7 @@ impl Stmt {
         match self {
             Stmt::Call(call) => call.effect == Effect::NoReturn,
             Stmt::If(conditional) => conditional.halts(),
-            Stmt::Undefined => true,
+            Stmt::Unreachable | Stmt::Undefined => true,
             Stmt::Let(_)
             | Stmt::LetTuple(_)
             | Stmt::Assign(_)
@@ -766,7 +768,8 @@ impl Stmt {
             | Stmt::Call(_)
             | Stmt::Assign(_)
             | Stmt::Write(_)
-            | Stmt::Assert(_) => false,
+            | Stmt::Assert(_)
+            | Stmt::Unreachable => false,
         }
     }
 
@@ -780,7 +783,7 @@ impl Stmt {
             Stmt::Write(write) => vec![&write.value],
             Stmt::If(conditional) => vec![&conditional.cond],
             Stmt::Assert(condition) => vec![condition],
-            Stmt::Undefined => Vec::new(),
+            Stmt::Unreachable | Stmt::Undefined => Vec::new(),
         }
     }
 
@@ -794,6 +797,7 @@ impl Stmt {
             | Stmt::Assign(_)
             | Stmt::Write(_)
             | Stmt::Assert(_)
+            | Stmt::Unreachable
             | Stmt::Undefined => Vec::new(),
         }
     }

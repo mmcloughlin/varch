@@ -27,6 +27,7 @@ fn cases() -> Vec<Case> {
         guarded(),
         empty(),
         undefined(),
+        unreachable(),
         vocabulary(),
     ]
 }
@@ -92,6 +93,11 @@ fn index() -> Ty {
 
 fn word() -> Ty {
     Ty::Bits(32)
+}
+
+/// The enumeration a shifted-register instruction decodes its shift into.
+fn shift_type() -> Ty {
+    Ty::Named("ShiftType".to_string())
 }
 
 /// Reading a general register, which ASL spells as a call to an accessor.
@@ -372,6 +378,52 @@ fn undefined() -> Case {
 func UNDEFINED(Rn: bits(5))
 begin
     Undefined();
+end;
+",
+    }
+}
+
+/// The last arm of a linearised case chain, where the cases above it are
+/// every value the subject can take.
+fn unreachable() -> Case {
+    let semantics = Semantics {
+        encoding: "UNREACHABLE".to_string(),
+        function: "instr_unreachable".to_string(),
+        params: vec![Field::new("shift", Ty::Bits(2))],
+        body: Block::plain(vec![Stmt::If(
+            If::new(
+                vec![Field::new("shift_type", shift_type())],
+                Expr::binop(
+                    Ty::Bool,
+                    Binop::Eq,
+                    Expr::var("shift", Ty::Bits(2)),
+                    Expr::bits(3u32, 2).expect("fits"),
+                ),
+                Block::yielding(
+                    vec![],
+                    vec![Expr::new(
+                        shift_type(),
+                        ExprKind::Label("ShiftType_ROR".to_string()),
+                    )],
+                ),
+                Block::halting(vec![Stmt::Unreachable]),
+            )
+            .expect("one value per bound name"),
+        )]),
+    };
+    Case {
+        shape: "an arm that cannot arise, under a name the conditional binds",
+        semantics,
+        printed: "\
+// UNREACHABLE from instr_unreachable
+func UNREACHABLE(shift: bits(2))
+begin
+    var shift_type : ShiftType;
+    if (shift == '11') then
+        shift_type = ShiftType_ROR;
+    else
+        unreachable;
+    end;
 end;
 ",
     }

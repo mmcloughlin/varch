@@ -86,6 +86,7 @@ impl<W: fmt::Write> Printer<W> {
             }
             Stmt::If(conditional) => self.conditional(conditional),
             Stmt::Assert(condition) => self.line(format_args!("assert {condition};")),
+            Stmt::Unreachable => self.line(format_args!("unreachable;")),
             Stmt::Undefined => self.line(format_args!("{UNDEFINED_NAME}();")),
         }
     }

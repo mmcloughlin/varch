@@ -158,7 +158,7 @@ impl Validator {
             Stmt::Write(write) => self.walk_expr(&write.value),
             Stmt::If(conditional) => self.walk_conditional(conditional),
             Stmt::Assert(condition) => self.walk_expr(condition),
-            Stmt::Undefined => {}
+            Stmt::Unreachable | Stmt::Undefined => {}
         }
     }
 
