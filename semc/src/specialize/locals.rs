@@ -81,6 +81,18 @@ impl Locals {
         assert!(!self.scopes.is_empty(), "the outermost scope was left");
     }
 
+    /// Opens a scope for a subprogram, which its caller's names are outside.
+    pub(super) fn enter_subprogram(&mut self) {
+        self.scopes.push(Scope::new(Visibility::Opaque));
+    }
+
+    /// Closes the scope [`Locals::enter_subprogram`] opened, discarding its
+    /// names.
+    pub(super) fn leave_subprogram(&mut self) {
+        self.scopes.pop().expect("a subprogram was entered");
+        assert!(!self.scopes.is_empty(), "the outermost scope was left");
+    }
+
     fn holder(&self, name: &str) -> Option<usize> {
         for (position, scope) in self.scopes.iter().enumerate().rev() {
             if scope.declared.contains_key(name) {
@@ -113,5 +125,18 @@ mod tests {
         locals.leave_block();
         assert_eq!(locals.get("inner"), None);
         assert_eq!(locals.get("outer"), Some(&Value::Bool(false)));
+    }
+
+    /// A callee cannot see its caller's names, so a name it sets is its own
+    /// and goes out of scope when it returns.
+    #[test]
+    fn test_subprogram_hides_its_caller() {
+        let mut locals = Locals::new();
+        locals.set("caller", Value::Bool(true));
+        locals.enter_subprogram();
+        assert_eq!(locals.get("caller"), None);
+        locals.set("caller", Value::Bool(false));
+        locals.leave_subprogram();
+        assert_eq!(locals.get("caller"), Some(&Value::Bool(true)));
     }
 }

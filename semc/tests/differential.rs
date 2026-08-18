@@ -18,7 +18,7 @@ use common::{
 };
 
 /// Number of encodings that specialize.
-const EXPECTED_CASES: usize = 70;
+const EXPECTED_CASES: usize = 4087;
 
 /// Number of instances reaching a path the profile does not configure.
 ///

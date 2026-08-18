@@ -26,7 +26,6 @@ const BOUNDARY_NAMES: &[&str] = &[
     "PC64",
     "CheckSPAlignment",
     // Rejecting an encoding, and where that leads.
-    "ExecuteAsNOP",
     "BranchTargetCheck",
     "EndOfInstruction",
     "ConstrainUnpredictable",
@@ -53,6 +52,8 @@ const BOUNDARY_NAMES: &[&str] = &[
     "ImpDefInt",
     "Unimplemented",
     "UnimplementedIDRegister",
+    // Interrupts and the traps they route.
+    "Hint_WFI",
     // Computing an address. The width a branch target is extended from depends
     // on the translation control register rather than on anything the
     // architecture settles, which is what makes computing one a definition

@@ -17,7 +17,7 @@ use asl::ast::{self, GlobalDeclKeyword, SubprogramType};
 use asl::program::{Program, Resolution};
 
 use crate::bind::Binding;
-use crate::boundary::{Policy, PolicyTable, Primitive};
+use crate::boundary::{Policy, PolicyTable};
 use crate::eval;
 use crate::ir::{
     Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind, Field,
@@ -34,6 +34,10 @@ use locals::Locals;
 // Counted loops in the MRA architecture are short, so unrolling a long one
 // likely indicates a problem.
 const UNROLL_LIMIT: u32 = 256;
+
+// How deep calls may nest before specialization declines, which bounds both a
+// recursive subprogram and the native stack the traversal runs on.
+const INLINE_DEPTH: usize = 64;
 
 /// The outcome of specializing one encoding.
 #[derive(Debug)]
@@ -114,19 +118,17 @@ impl<'a> Specializer<'a> {
 
         // Specialize its body against the bits the encoding fixes.
         let params = binding.params();
-        let mut specialization = Specialization::new(self, binding, &params);
-        let ended = specialization.subprogram(&func.body);
+        let mut specialization = Specialization::new(self, &params);
+        let ended = specialization.inline(Invocation::from_binding(binding));
 
         // Collect what that emitted into the encoding's semantics.
         let body = match ended {
-            // Nothing follows the top level, so a return yields nothing.
-            Ok(Flow::Next | Flow::Return) => Block::plain(specialization.builder.finish()),
-            Err(Stop::Halted) => Block::halting(specialization.builder.finish()),
-            Err(Stop::Unsupported(unsupported)) => {
-                return Ok(Outcome::Unsupported(
-                    unsupported.located_in(&specialization.stack),
-                ));
+            Ok(Flow::Next | Flow::Return(None)) => Block::plain(specialization.builder.finish()),
+            Ok(Flow::Return(Some(_))) => {
+                bail!("{} is a procedure and returned a value", binding.function)
             }
+            Err(Stop::Halted) => Block::halting(specialization.builder.finish()),
+            Err(Stop::Unsupported(unsupported)) => return Ok(Outcome::Unsupported(unsupported)),
             Err(Stop::Failed(err)) => return Err(err),
         };
         Ok(Outcome::Semantics(Semantics {
@@ -147,6 +149,20 @@ enum Stop {
     Failed(anyhow::Error),
     /// A path ended by a call the architecture declares `noreturn`.
     Halted,
+}
+
+impl Stop {
+    /// Annotate the stop with the subprogram stack it occurred in.
+    fn located_in(self, stack: &[Name]) -> Stop {
+        match self {
+            // The frame it passes first holds the whole stack; one further out
+            // has already left the subprogram that stopped.
+            Stop::Unsupported(unsupported) if unsupported.stack.is_empty() => {
+                Stop::Unsupported(unsupported.located_in(stack))
+            }
+            located @ (Stop::Unsupported(_) | Stop::Failed(_) | Stop::Halted) => located,
+        }
+    }
 }
 
 impl From<anyhow::Error> for Stop {
@@ -179,8 +195,8 @@ macro_rules! fail {
 enum Flow {
     /// On to the next statement.
     Next,
-    /// Out of the subprogram.
-    Return,
+    /// Out of the subprogram, with the value it returns.
+    Return(Option<Value>),
 }
 
 /// The storage a name in the pseudocode refers to, and what it holds.
@@ -210,6 +226,24 @@ struct Invocation {
     args: Vec<Value>,
 }
 
+impl Invocation {
+    /// The call an encoding makes, taking the bits it fixes as the arguments.
+    ///
+    /// A generated instruction function has no width parameters, since the
+    /// encoding decides every width inside it.
+    fn from_binding(binding: &Binding) -> Invocation {
+        Invocation {
+            name: binding.function.clone(),
+            params: Vec::new(),
+            args: binding
+                .args
+                .iter()
+                .map(|bound| Value::Bits(bound.value.clone()))
+                .collect(),
+        }
+    }
+}
+
 /// One encoding's specialization.
 struct Specialization<'p> {
     specializer: &'p Specializer<'p>,
@@ -220,26 +254,68 @@ struct Specialization<'p> {
 }
 
 impl<'p> Specialization<'p> {
-    fn new(
-        specializer: &'p Specializer<'p>,
-        binding: &Binding,
-        params: &[Field],
-    ) -> Specialization<'p> {
-        let mut specialization = Specialization {
+    fn new(specializer: &'p Specializer<'p>, params: &[Field]) -> Specialization<'p> {
+        Specialization {
             specializer,
             builder: Builder::new(params.iter().map(|field| field.name.clone())),
             locals: Locals::new(),
-            stack: vec![binding.function.clone()],
-        };
-
-        // The encoding's bits reach the pseudocode as the values of the
-        // function's arguments, which is what there is to specialize against.
-        for bound in &binding.args {
-            specialization
-                .locals
-                .set(&bound.name, Value::Bits(bound.value.clone()));
+            stack: Vec::new(),
         }
-        specialization
+    }
+
+    /// Specializes a call by traversing the callee's body where it stands.
+    ///
+    /// The names inside the callee are its own, and the statements it leaves
+    /// behind land in the caller's block, ahead of the statement the call
+    /// appeared in.
+    fn inline(&mut self, invocation: Invocation) -> Result<Flow> {
+        // Find the callee, and check the call against it.
+        let program = self.specializer.program;
+        let Some(func) = program.func(&invocation.name) else {
+            fail!("the export declares no function {}", invocation.name);
+        };
+        if func.parameters.len() != invocation.params.len() {
+            fail!(
+                "{} takes {} parameters and the call supplies {}",
+                invocation.name,
+                func.parameters.len(),
+                invocation.params.len()
+            );
+        }
+        if func.args.len() != invocation.args.len() {
+            fail!(
+                "{} takes {} arguments and the call supplies {}",
+                invocation.name,
+                func.args.len(),
+                invocation.args.len()
+            );
+        }
+
+        // Traverse the body in a frame of its own, with what the call supplies
+        // bound in it. Binding the parameters is what makes the widths inside
+        // the callee literal.
+        self.frame(&func.name, |this| {
+            for (declared, value) in func.parameters.iter().zip(invocation.params) {
+                this.locals.set(&declared.name, Value::Int(value));
+            }
+            for (declared, value) in func.args.iter().zip(invocation.args) {
+                this.locals.set(&declared.name, value);
+            }
+            this.subprogram(&func.body)
+        })
+    }
+
+    /// Runs `body` inside a subprogram's frame, closing it afterwards.
+    fn frame<T>(&mut self, name: &str, body: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        if self.stack.len() >= INLINE_DEPTH {
+            unsupported!(Construct::TooDeep, "{name} nested {INLINE_DEPTH} deep");
+        }
+        self.stack.push(name.to_string());
+        self.locals.enter_subprogram();
+        let result = body(self).map_err(|stop| stop.located_in(&self.stack));
+        self.locals.leave_subprogram();
+        self.stack.pop();
+        result
     }
 
     /// Specializes a subprogram's body.
@@ -274,7 +350,7 @@ impl<'p> Specialization<'p> {
             ast::Stmt::Pass | ast::Stmt::Pragma(_, _) => Ok(Flow::Next),
             ast::Stmt::Seq(first, second) => match self.stmt(first)? {
                 Flow::Next => self.stmt(second),
-                Flow::Return => Ok(Flow::Return),
+                returned @ Flow::Return(_) => Ok(returned),
             },
             ast::Stmt::Decl(_, item, ty, initial) => {
                 // A declared type is read for the widths it names, which have
@@ -292,9 +368,10 @@ impl<'p> Specialization<'p> {
             }
             ast::Stmt::Assign(lexpr, value) => self.assign(lexpr, value),
             ast::Stmt::Call(call) => self.call_statement(call),
-            ast::Stmt::Return(None) => Ok(Flow::Return),
-            ast::Stmt::Return(Some(_)) => {
-                unsupported!(Construct::UnhandledStatement, "a return of a value")
+            ast::Stmt::Return(None) => Ok(Flow::Return(None)),
+            ast::Stmt::Return(Some(value)) => {
+                let value = self.expr(value)?;
+                Ok(Flow::Return(Some(value)))
             }
             ast::Stmt::Cond(cond, then, otherwise) => {
                 let holds = self.cond_holds(cond)?;
@@ -633,7 +710,7 @@ impl<'p> Specialization<'p> {
             self.locals.set(index, Value::Int(step.clone()));
             match self.block(body)? {
                 Flow::Next => {}
-                Flow::Return => return Ok(Flow::Return),
+                returned @ Flow::Return(_) => return Ok(returned),
             }
         }
         Ok(Flow::Next)
@@ -668,7 +745,11 @@ impl<'p> Specialization<'p> {
             Policy::Primitive(op) => {
                 fail!("the primitive {} was called for its effect", op.name())
             }
-            Policy::Boundary | Policy::Inline => match self.emit_call(invocation)? {
+            Policy::Inline => match self.inline(invocation)? {
+                Flow::Next | Flow::Return(None) => Ok(Flow::Next),
+                Flow::Return(Some(_)) => fail!("{} is a procedure and returned a value", call.name),
+            },
+            Policy::Boundary => match self.emit_call(invocation)? {
                 Effect::NoReturn => Err(Stop::Halted),
                 Effect::Pure | Effect::ReadOnly | Effect::Unrestricted => Ok(Flow::Next),
             },
@@ -712,11 +793,21 @@ impl<'p> Specialization<'p> {
     /// Specializes a call in expression position, at the type the node carries.
     fn call_expr(&mut self, call: &ast::Call, node: &ast::Expr) -> Result<Value> {
         let invocation = self.invocation(call)?;
-        if let Some(op) = self.primitive(&invocation.name)?
-            && let Some(value) = eval::primitive(op, &invocation.params, &invocation.args)?
-        {
-            return Ok(value);
+        match self.policy(&invocation.name)? {
+            // A primitive whose arguments the encoding does not determine
+            // stays a call, so this arm falls through to the one below.
+            Policy::Primitive(op) => {
+                if let Some(value) = eval::primitive(op, &invocation.params, &invocation.args)? {
+                    return Ok(value);
+                }
+            }
+            Policy::Inline => return self.inline_value(invocation),
+            // `Undefined` returns nothing, so ASL cannot call it for a value.
+            Policy::Undefined => fail!("{} was called for a value", invocation.name),
+            Policy::Boundary => {}
         }
+
+        // The call stays, at the type the node carries.
         let ty = self.ty_of(node)?;
         let call = Call {
             callee: self.callee(&invocation.name)?,
@@ -725,6 +816,16 @@ impl<'p> Specialization<'p> {
             args: exprs(invocation.args)?,
         };
         Ok(Value::from_expr(Expr::call(ty, call))?)
+    }
+
+    /// Specializes an inlined call made for its value.
+    fn inline_value(&mut self, invocation: Invocation) -> Result<Value> {
+        let name = invocation.name.clone();
+        match self.inline(invocation)? {
+            Flow::Return(Some(value)) => Ok(value),
+            Flow::Return(None) => fail!("{name} was called for a value and returned none"),
+            Flow::Next => fail!("{name} was called for a value and never returned"),
+        }
     }
 
     fn invocation(&mut self, call: &ast::Call) -> Result<Invocation> {
@@ -761,13 +862,6 @@ impl<'p> Specialization<'p> {
     /// What specialization does with a call to a name.
     fn policy(&self, name: &str) -> Result<Policy> {
         Ok(self.specializer.policies.policy(self.source_name(name)?))
-    }
-
-    fn primitive(&self, name: &str) -> Result<Option<Primitive>> {
-        Ok(match self.policy(name)? {
-            Policy::Primitive(op) => Some(op),
-            Policy::Boundary | Policy::Inline | Policy::Undefined => None,
-        })
     }
 
     fn callee(&self, name: &str) -> Result<FuncName> {
@@ -1206,7 +1300,20 @@ impl<'p> Specialization<'p> {
 
     /// Converts one of the reference's types, evaluating the widths and bounds
     /// written inside it.
+    ///
+    /// Nothing may be emitted while a type is read, since ASL does not
+    /// evaluate a type where it stands.
     fn ty(&mut self, ty: &ast::Ty) -> Result<Ty> {
+        let (converted, emitted) = self.emitted(|this| this.convert_ty(ty))?;
+        // Type checking requires every expression a type depends on to be free
+        // of side effects.
+        if !emitted.is_empty() {
+            fail!("a type emitted {} statements", emitted.len());
+        }
+        Ok(converted)
+    }
+
+    fn convert_ty(&mut self, ty: &ast::Ty) -> Result<Ty> {
         let program = self.specializer.program;
         Ok(match ty {
             ast::Ty::Bits(width, _) => Ty::Bits(self.bitvector_width(width)?),
