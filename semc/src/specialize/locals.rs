@@ -111,8 +111,8 @@ impl Locals {
         self.frame().get(name)
     }
 
-    /// The frame specialization is in, to start an arm from and to compare
-    /// against.
+    /// The frame specialization is in, to start a conditional's arm from and
+    /// to compare against.
     pub(super) fn capture(&self) -> Frame {
         self.frame().clone()
     }

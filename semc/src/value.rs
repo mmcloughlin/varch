@@ -610,19 +610,18 @@ impl Value {
         }
     }
 
-    /// The expression this value denotes, at a type covering its own.
+    /// The expression this value denotes, at a type wider than its own.
     ///
-    /// A conditional binds a name at the type covering both its arms, and the
-    /// value an arm yields for it takes that type rather than the one the arm
-    /// computed. A type that does not cover the value's own is rejected.
+    /// A binding may be declared at a type wider than the value it takes, and
+    /// the expression carries the declared one. A type that does not cover the
+    /// value's own is rejected.
     pub fn to_expr_at(&self, ty: &Ty) -> Result<Expr> {
         let own = self.ty();
         if !typing::covers(ty, &own) {
             bail!("a value of {own} taken at {ty}, which does not cover it");
         }
-        let mut expr = self.clone().into_expr()?;
-        expr.ty = ty.clone();
-        Ok(expr)
+        let expr = self.clone().into_expr()?;
+        Ok(Expr::new(ty.clone(), expr.kind))
     }
 
     /// The expression this value denotes.

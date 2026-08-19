@@ -383,8 +383,8 @@ end;
     }
 }
 
-/// The last arm of a linearised case chain, where the cases above it are
-/// every value the subject can take.
+/// The last arm of the conditional chain `aslref` linearises a `case` into,
+/// where the cases above it are every value the subject can take.
 fn unreachable() -> Case {
     let semantics = Semantics {
         encoding: "UNREACHABLE".to_string(),

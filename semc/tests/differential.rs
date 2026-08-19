@@ -88,9 +88,9 @@ fn test_agrees_with_pseudocode() {
         // Report the instances that compared nothing.
         //
         // Each reached a path the profile does not configure and stopped at
-        // the same point on both sides. How many do depends on the operands,
-        // since a conditional decides whether the path reaches one, so the
-        // count is reported rather than checked.
+        // the same point on both sides. Field values are drawn at random, so
+        // which paths the instances take is not fixed and the count is
+        // reported rather than checked.
         let unsupported = report
             .verdicts
             .iter()

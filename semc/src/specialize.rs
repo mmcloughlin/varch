@@ -1765,8 +1765,6 @@ impl ShortCircuit {
 }
 
 /// The type a conditional binds a name at, given what each arm holds for it.
-///
-/// Nothing, where neither arm holds a value.
 fn bound_ty(then: Option<&Value>, otherwise: Option<&Value>) -> Result<Option<Ty>> {
     Ok(match (then, otherwise) {
         (Some(then), Some(otherwise)) => Some(typing::join(&then.ty(), &otherwise.ty())?),
@@ -1778,10 +1776,6 @@ fn bound_ty(then: Option<&Value>, otherwise: Option<&Value>) -> Result<Option<Ty
 }
 
 /// The elements of a tuple value, which must be as many as expected.
-///
-/// Only specialization builds a tuple value, so one at a tuple type that is
-/// not a tuple came from a call the semantics kept, which nothing here can
-/// take apart.
 fn elements(value: &Value, arity: usize) -> Result<&[Value]> {
     let Some(elements) = value.as_tuple() else {
         unsupported!(

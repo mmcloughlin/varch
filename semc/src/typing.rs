@@ -189,7 +189,7 @@ pub(crate) fn binop(op: Binop, left: &Ty, right: &Ty) -> Result<Ty> {
     })
 }
 
-/// Returns the type covering what both arms of a conditional yield.
+/// Returns the type covering two others.
 ///
 /// Two constrained integers join as the union of what each allows, which is
 /// the constraint ASL writes for the pair. Anything else has to agree already,
@@ -198,7 +198,7 @@ pub(crate) fn join(left: &Ty, right: &Ty) -> Result<Ty> {
     Ok(match (left, right) {
         _ if left == right => left.clone(),
         (Ty::Int(left), Ty::Int(right)) => Ty::Int(union(left, right)),
-        _ => bail!("one arm yields {left} and the other {right}"),
+        _ => bail!("no type covers both {left} and {right}"),
     })
 }
 
