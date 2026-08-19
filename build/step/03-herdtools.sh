@@ -16,10 +16,11 @@ if [[ -f "${stamp}" ]]; then
 fi
 
 # Fetch and extract pinned herdtools7 source.
-archive="$(fetch_archive \
+archive="$(fetch_file \
     "https://github.com/herd/herdtools7/archive/${BIASM_HERDTOOLS7_SHA}.tar.gz" \
     "${BIASM_HERDTOOLS7_SHA256}" \
-    "${BIASM_CACHE_DIR}")"
+    "${BIASM_CACHE_DIR}" \
+    ".tar.gz")"
 extract_archive "${archive}" "${BIASM_HERDTOOLS7_SRC}" 1
 
 # Setup dedicated opam root.
