@@ -96,7 +96,7 @@ pub enum IntConstraint {
 }
 
 impl IntConstraint {
-    /// Reports whether every integer another constraint allows this allows too.
+    /// Reports whether this constraint allows everything another does.
     pub fn covers(&self, other: &Self) -> bool {
         let allowed = self.allowed();
         let narrower = other.allowed();
@@ -420,12 +420,11 @@ pub enum ExprKind {
     Var(Name),
     Unop(Unary),
     Binop(Binary),
-    /// An asserting type conversion, `e as ty`.
+    /// An asserting type conversion, `e as ty`, which ASL shortens to ATC.
     ///
-    /// ASL abbreviates this an ATC and gives it two roles: it asserts at
-    /// runtime that the operand is of the type, and it takes that type rather
-    /// than the operand's. The type it converts to is this expression's own,
-    /// so the variant holds only the operand.
+    /// It does two things: it asserts at runtime that the operand is of the
+    /// type, and it takes that type rather than the operand's. That type is
+    /// this expression's own, so the variant holds only the operand.
     Atc(Box<Expr>),
     /// A function or accessor read. A call for its effect is [`Stmt::Call`],
     /// and an accessor write is [`Stmt::Assign`].

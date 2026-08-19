@@ -251,9 +251,9 @@ pub(crate) fn unop(op: Unop, operand: &Ty) -> Result<Ty> {
 
 #[cfg(test)]
 mod tests {
-    use crate::ir::{Binop, Ty, Unop};
+    use crate::ir::{Binop, ConstraintKind, IntConstraint, Ty, Unop};
 
-    use super::{binop, unop};
+    use super::{binop, covers, unop};
 
     #[test]
     fn test_comparison_over_integers() {
@@ -278,5 +278,35 @@ mod tests {
         assert!(binop(Binop::And, &Ty::int(), &Ty::int()).is_err());
         assert!(binop(Binop::Add, &Ty::Bits(8), &Ty::Bits(16)).is_err());
         assert!(unop(Unop::Not, &Ty::Bool).is_err());
+    }
+
+    #[test]
+    fn test_covers_integer_ranges() {
+        let narrow = Ty::Int(ConstraintKind::range(0, 4));
+        let wide = Ty::Int(ConstraintKind::range(0, 7));
+        assert!(covers(&narrow, &Ty::Int(ConstraintKind::exact(3))));
+        assert!(!covers(&narrow, &Ty::Int(ConstraintKind::exact(7))));
+        assert!(covers(&wide, &narrow));
+        assert!(!covers(&narrow, &wide));
+        assert!(covers(&Ty::int(), &narrow));
+        assert!(!covers(&narrow, &Ty::int()));
+    }
+
+    /// An operand size is `integer{32,64}`, so a constraint is a list.
+    #[test]
+    fn test_covers_listed_integers() {
+        let sizes = Ty::Int(ConstraintKind::WellConstrained(vec![
+            IntConstraint::Exact(32.into()),
+            IntConstraint::Exact(64.into()),
+        ]));
+        assert!(covers(&sizes, &Ty::Int(ConstraintKind::exact(64))));
+        assert!(!covers(&sizes, &Ty::Int(ConstraintKind::exact(48))));
+    }
+
+    #[test]
+    fn test_rejects_covering_other_kinds() {
+        assert!(covers(&Ty::Bits(32), &Ty::Bits(32)));
+        assert!(!covers(&Ty::Bits(64), &Ty::Bits(32)));
+        assert!(!covers(&Ty::int(), &Ty::Bits(32)));
     }
 }
