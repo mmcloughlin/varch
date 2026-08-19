@@ -7,6 +7,7 @@
 //! bitvector types resolved to concrete widths.
 
 use std::fmt::Display;
+use std::ops::RangeInclusive;
 use std::str::FromStr;
 
 use anyhow::{Result, bail};
@@ -92,6 +93,23 @@ impl Interval {
 pub enum IntConstraint {
     Exact(#[serde(deserialize_with = "parse_text", serialize_with = "write_text")] BigInt),
     Range(Interval),
+}
+
+impl IntConstraint {
+    /// Reports whether this constraint allows everything another does.
+    pub fn covers(&self, other: &Self) -> bool {
+        let allowed = self.allowed();
+        let narrower = other.allowed();
+        allowed.start() <= narrower.start() && narrower.end() <= allowed.end()
+    }
+
+    /// The range of integers this allows.
+    fn allowed(&self) -> RangeInclusive<&BigInt> {
+        match self {
+            Self::Exact(value) => value..=value,
+            Self::Range(range) => &range.low..=&range.high,
+        }
+    }
 }
 
 /// How an integer type is constrained.
@@ -402,6 +420,12 @@ pub enum ExprKind {
     Var(Name),
     Unop(Unary),
     Binop(Binary),
+    /// An asserting type conversion, `e as ty`, which ASL shortens to ATC.
+    ///
+    /// It does two things: it asserts at runtime that the operand is of the
+    /// type, and it takes that type rather than the operand's. That type is
+    /// this expression's own, so the variant holds only the operand.
+    Atc(Box<Expr>),
     /// A function or accessor read. A call for its effect is [`Stmt::Call`],
     /// and an accessor write is [`Stmt::Assign`].
     Call(Call),
@@ -468,6 +492,11 @@ impl Expr {
         Expr::new(ty, ExprKind::Binop(binary))
     }
 
+    /// A value at the type the source asserted for it.
+    pub fn atc(ty: Ty, value: Expr) -> Self {
+        Expr::new(ty, ExprKind::Atc(Box::new(value)))
+    }
+
     /// The bitvector value, when this is a literal one.
     pub fn as_bits(&self) -> Option<&BigUint> {
         match &self.kind {
@@ -489,6 +518,7 @@ impl Expr {
         match &self.kind {
             ExprKind::Unop(unary) => vec![&unary.operand],
             ExprKind::Binop(binary) => vec![&binary.left, &binary.right],
+            ExprKind::Atc(value) => vec![value],
             ExprKind::Call(call) => call.args.iter().collect(),
             ExprKind::Slice(slice) => vec![&slice.value],
             ExprKind::Concat(parts) => parts.iter().collect(),

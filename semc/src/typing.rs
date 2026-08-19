@@ -204,10 +204,21 @@ pub(crate) fn join(left: &Ty, right: &Ty) -> Result<Ty> {
 
 /// Reports whether every value of the narrower type is a value of the wider.
 ///
-/// Joining a pair gives the type covering both, so one covers the other
-/// exactly where joining the two leaves it as it was.
+/// A constrained integer covers another where each of the narrower's
+/// constraints sits inside one of the wider's. One spanning two of them is
+/// not recognised, and no type the architecture writes needs it.
 pub(crate) fn covers(wider: &Ty, narrower: &Ty) -> bool {
-    join(wider, narrower).is_ok_and(|joined| joined == *wider)
+    match (wider, narrower) {
+        _ if wider == narrower => true,
+        (Ty::Int(ConstraintKind::UnConstrained), Ty::Int(_)) => true,
+        (
+            Ty::Int(ConstraintKind::WellConstrained(wider)),
+            Ty::Int(ConstraintKind::WellConstrained(narrower)),
+        ) => narrower
+            .iter()
+            .all(|inner| wider.iter().any(|outer| outer.covers(inner))),
+        _ => false,
+    }
 }
 
 /// The constraint allowing every value that either of two allows.
@@ -240,9 +251,9 @@ pub(crate) fn unop(op: Unop, operand: &Ty) -> Result<Ty> {
 
 #[cfg(test)]
 mod tests {
-    use crate::ir::{Binop, Ty, Unop};
+    use crate::ir::{Binop, ConstraintKind, IntConstraint, Ty, Unop};
 
-    use super::{binop, unop};
+    use super::{binop, covers, unop};
 
     #[test]
     fn test_comparison_over_integers() {
@@ -267,5 +278,35 @@ mod tests {
         assert!(binop(Binop::And, &Ty::int(), &Ty::int()).is_err());
         assert!(binop(Binop::Add, &Ty::Bits(8), &Ty::Bits(16)).is_err());
         assert!(unop(Unop::Not, &Ty::Bool).is_err());
+    }
+
+    #[test]
+    fn test_covers_integer_ranges() {
+        let narrow = Ty::Int(ConstraintKind::range(0, 4));
+        let wide = Ty::Int(ConstraintKind::range(0, 7));
+        assert!(covers(&narrow, &Ty::Int(ConstraintKind::exact(3))));
+        assert!(!covers(&narrow, &Ty::Int(ConstraintKind::exact(7))));
+        assert!(covers(&wide, &narrow));
+        assert!(!covers(&narrow, &wide));
+        assert!(covers(&Ty::int(), &narrow));
+        assert!(!covers(&narrow, &Ty::int()));
+    }
+
+    /// An operand size is `integer{32,64}`, so a constraint is a list.
+    #[test]
+    fn test_covers_listed_integers() {
+        let sizes = Ty::Int(ConstraintKind::WellConstrained(vec![
+            IntConstraint::Exact(32.into()),
+            IntConstraint::Exact(64.into()),
+        ]));
+        assert!(covers(&sizes, &Ty::Int(ConstraintKind::exact(64))));
+        assert!(!covers(&sizes, &Ty::Int(ConstraintKind::exact(48))));
+    }
+
+    #[test]
+    fn test_rejects_covering_other_kinds() {
+        assert!(covers(&Ty::Bits(32), &Ty::Bits(32)));
+        assert!(!covers(&Ty::Bits(64), &Ty::Bits(32)));
+        assert!(!covers(&Ty::int(), &Ty::Bits(32)));
     }
 }

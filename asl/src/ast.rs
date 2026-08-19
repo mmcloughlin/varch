@@ -257,7 +257,7 @@ pub type Expr = Typed<ExprDesc>;
 pub enum ExprDesc {
     Literal(Literal),
     Var(Identifier),
-    /// Asserted type conversion, `e as ty`.
+    /// Asserting type conversion, `e as ty`.
     Atc(Box<Expr>, Box<Ty>),
     Binop(Binop, Box<Expr>, Box<Expr>),
     Unop(Unop, Box<Expr>),

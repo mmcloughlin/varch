@@ -1180,7 +1180,7 @@ impl<'p> Specialization<'p> {
         match &expr.desc {
             ast::ExprDesc::Literal(literal) => self.literal(literal, expr),
             ast::ExprDesc::Var(name) => self.variable(name, expr),
-            ast::ExprDesc::Atc(inner, ty) => self.type_assertion(inner, ty),
+            ast::ExprDesc::Atc(inner, ty) => self.atc(inner, ty),
             ast::ExprDesc::Binop(op, left, right) => self.binary(*op, left, right, expr),
             ast::ExprDesc::Unop(op, inner) => self.unary(*op, inner, expr),
             ast::ExprDesc::Call(call) => self.call_expr(call, expr),
@@ -1259,17 +1259,33 @@ impl<'p> Specialization<'p> {
 
     /// A value at the type the source asserted for it.
     ///
-    /// Type assertions are checked at runtime where the type checker could not
-    /// prove them at compile time. During specialization, we accept values
-    /// whose type exactly matches the asserted type. Anything that requires
-    /// more complex type constraint checking is unsupported.
-    fn type_assertion(&mut self, inner: &ast::Expr, asserted: &ast::Ty) -> Result<Value> {
+    /// Most of these need nothing: the type already holds the value, so the
+    /// value is returned as it is. The rest keep the conversion, and the check
+    /// it makes happens at runtime.
+    fn atc(&mut self, inner: &ast::Expr, asserted: &ast::Ty) -> Result<Value> {
         let value = self.expr(inner)?;
         let ty = self.ty(asserted)?;
-        if value.ty() == ty {
+        let own = value.ty();
+
+        // ASL converts within a kind, so the reference would have rejected a
+        // conversion between two. Reaching one means specialization derived
+        // the wrong type for the value.
+        if !ty.same_kind(&own) {
+            fail!("a conversion of {own} to {ty}");
+        }
+
+        // A type covering the value's own holds it whatever it turns out to be.
+        if typing::covers(&ty, &own) {
             return Ok(value);
         }
-        unsupported!(Construct::UnhandledExpression, "a type assertion to {ty}")
+
+        // A value the encoding fixes takes that value for its type, 42 giving
+        // `integer{42}`, so the check above ran over the number itself and the
+        // asserted type does not hold it.
+        if value.is_known() {
+            fail!("{ty} does not hold {}", describe(&value));
+        }
+        Ok(Value::from_expr(Expr::atc(ty, value.into_expr()?))?)
     }
 
     fn literal(&mut self, literal: &ast::Literal, node: &ast::Expr) -> Result<Value> {
@@ -1854,7 +1870,7 @@ fn expr_noun(expr: &ast::Expr) -> &'static str {
     match &expr.desc {
         ast::ExprDesc::Literal(_) => "literal",
         ast::ExprDesc::Var(_) => "variable",
-        ast::ExprDesc::Atc(_, _) => "type assertion",
+        ast::ExprDesc::Atc(_, _) => "type conversion",
         ast::ExprDesc::Binop(_, _, _) => "binary operator",
         ast::ExprDesc::Unop(_, _) => "unary operator",
         ast::ExprDesc::Call(_) => "call",
