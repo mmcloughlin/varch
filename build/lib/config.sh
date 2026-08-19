@@ -22,6 +22,7 @@ BIASM_SHARED_DIR="${BIASM_SHARED_DIR:-${XDG_CACHE_HOME:-${HOME}/.cache}/biasm}"
 
 BIASM_CACHE_DIR="${BIASM_SHARED_DIR}/cache"
 BIASM_DATA_DIR="${BIASM_SHARED_DIR}/data"
+BIASM_DOC_DIR="${BIASM_SHARED_DIR}/doc"
 BIASM_TOOLS_DIR="${BIASM_SHARED_DIR}/tools"
 
 # Output derived by this checkout, private to it.
@@ -67,6 +68,22 @@ BIASM_HERDTOOLS7_SRC="${BIASM_HERDTOOLS7_DIR}/src"
 BIASM_HERDTOOLS7_PREFIX="${BIASM_HERDTOOLS7_DIR}/prefix"
 BIASM_ASLREF_PATH="${BIASM_HERDTOOLS7_PREFIX}/bin/aslref"
 
+# Arm's ASL documents, from the Arm documentation service.
+#
+# A resource id names one file of one document version, and comes from the
+# documentation service API at
+# https://documentation-service.arm.com/documentation/<docid>/<version>.
+
+# Architecture Specification Language Reference (docid ddi0626, version 00eac2).
+BIASM_ASL_REFERENCE_RESOURCE_ID="6a5fe5e3232dfa7a5117f4f4"
+BIASM_ASL_REFERENCE_SHA256="f0bc7db337e89cb8e5559132c32a49929fc9f508a326cb80ab00dccce0493d63"
+BIASM_ASL_REFERENCE_PATH="${BIASM_DOC_DIR}/asl-reference.pdf"
+
+# Architecture Specification Language Readers' Guide (docid 111069, version aa).
+BIASM_ASL_READERS_GUIDE_RESOURCE_ID="6901ca9402789941c1920b3a"
+BIASM_ASL_READERS_GUIDE_SHA256="5906cdc10c09a5e9557fc3e876115182e7a6131d2589404e86cfc7234af10695"
+BIASM_ASL_READERS_GUIDE_PATH="${BIASM_DOC_DIR}/asl-readers-guide.pdf"
+
 # The typed tree exported from the ASL bundle.
 BIASM_ASL_EXPORT_PATH="${BIASM_ASL_DIR}/export.jsonl"
 
@@ -84,6 +101,8 @@ export BIASM_SYSREG_DATA_PATH
 export BIASM_ASL_DIR
 export BIASM_ASL_EXPORT_PATH
 export BIASM_ASL_PROFILE_PATH
+export BIASM_ASL_REFERENCE_PATH
+export BIASM_ASL_READERS_GUIDE_PATH
 export BIASM_AARCH64_SPEC_PATH
 
 # Dedicated opam root for this project.

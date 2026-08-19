@@ -68,30 +68,30 @@ function check_sha256() {
     echo "${sha256}  ${path}" | sha256sum --check --quiet >&2
 }
 
-# Place a verified archive in the hash-addressed download cache and
-# print its path.
-function fetch_archive() {
+# Place a verified file in the hash-addressed download cache and print its path.
+function fetch_file() {
     local url="${1}"
     local sha256="${2}"
     local cache_dir="${3}"
+    local ext="${4}"
 
-    local archive="${cache_dir}/${sha256}.tar.gz"
+    local path="${cache_dir}/${sha256}${ext}"
 
     mkdir -p "${cache_dir}"
 
-    if [[ -f "${archive}" ]]; then
-        log_info "using cached archive: ${archive}"
-        check_sha256 "${archive}" "${sha256}"
+    if [[ -f "${path}" ]]; then
+        log_info "using cached download: ${path}"
+        check_sha256 "${path}" "${sha256}"
     else
         # Download under a temporary name, so an interrupted transfer
         # never lands under the hash it failed to produce.
         log_info "downloading: ${url}"
-        wget --quiet --output-document "${archive}.download" "${url}"
-        check_sha256 "${archive}.download" "${sha256}"
-        mv "${archive}.download" "${archive}"
+        wget --quiet --output-document "${path}.download" "${url}"
+        check_sha256 "${path}.download" "${sha256}"
+        mv "${path}.download" "${path}"
     fi
 
-    echo "${archive}"
+    echo "${path}"
 }
 
 # Replace a directory with the contents of an archive.
