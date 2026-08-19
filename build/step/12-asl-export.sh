@@ -3,6 +3,7 @@
 # Export the typed ASL tree from the pseudocode bundle.
 
 set -euo pipefail
+shopt -s inherit_errexit
 shopt -s nullglob
 
 source build/lib/config.sh

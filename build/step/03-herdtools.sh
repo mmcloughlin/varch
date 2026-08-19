@@ -3,6 +3,7 @@
 # Build aslref, the pinned reference implementation of ASL.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 source build/lib/config.sh
 source build/lib/lib.sh

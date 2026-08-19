@@ -4,6 +4,7 @@
 # spec and the committed bidsl mappings.
 
 set -euo pipefail
+shopt -s inherit_errexit
 shopt -s globstar
 
 source build/lib/config.sh

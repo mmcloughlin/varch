@@ -3,6 +3,7 @@
 # Detect uncommitted changes left by the build.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 source build/lib/lib.sh
 

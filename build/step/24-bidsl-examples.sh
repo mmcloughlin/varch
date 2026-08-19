@@ -3,6 +3,7 @@
 # Regenerate bidsl example outputs from their .bi sources.
 
 set -euo pipefail
+shopt -s inherit_errexit
 shopt -s nullglob
 
 for source in bidsl/example/*.bi; do

@@ -3,6 +3,7 @@
 # Report toolchain versions.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 source build/lib/config.sh
 source build/lib/lib.sh
@@ -27,6 +28,7 @@ function require_version() {
     fi
 }
 
+show_version bash
 show_version rustc
 show_version rustfmt
 show_version cargo

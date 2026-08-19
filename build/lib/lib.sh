@@ -65,7 +65,7 @@ function check_sha256() {
     local path="${1}"
     local sha256="${2}"
 
-    echo "${sha256}  ${path}" | sha256sum --check --quiet
+    echo "${sha256}  ${path}" | sha256sum --check --quiet >&2
 }
 
 # Place a verified archive in the hash-addressed download cache and

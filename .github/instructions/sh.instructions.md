@@ -7,9 +7,10 @@ applyTo: '**/*.sh'
 - **`#!/usr/bin/env bash` shebang on executables.**
   Not `#!/bin/bash` -- bash may not live there.
   Libraries omit the shebang; the project's `.shellcheckrc` sets `shell=bash` globally.
-- **`set -euo pipefail` on executables.**
-  Fail fast on errors, unset variables, and pipe failures.
-  Libraries omit it -- mutating the caller's shell options is a footgun.
+- **`set -euo pipefail` and `shopt -s inherit_errexit` on executables.**
+  Fail fast on errors, unset variables, and pipe failures, in a command
+  substitution as well.
+  Libraries omit them -- mutating the caller's shell options is a footgun.
 - **One-sentence purpose comment at the top.**
   Describe what the script does, not how.
   Blank line above and below.
@@ -33,6 +34,7 @@ applyTo: '**/*.sh'
     # Build the project end to end.
 
     set -euo pipefail
+    shopt -s inherit_errexit
     ```
 
 - **Quote string literals and command substitutions.**

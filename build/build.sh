@@ -3,6 +3,7 @@
 # Run all build steps in order.
 
 set -euo pipefail
+shopt -s inherit_errexit
 shopt -s nullglob
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
