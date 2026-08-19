@@ -15,7 +15,7 @@ The definitions an encoding's derived semantics are built from.
 - **Definitions are `open`, against the usual preference for `closed`.**
   A consumer evaluates the body. A carrier's field is public for the same
   reason.
-- **Every operation carries a well-formedness lemma.**
+- **Every operation returning a `Bits<N>` carries a well-formedness lemma.**
   A specification function takes no precondition, so fitting the width is
   proved rather than assumed.
 - **Every module carries tests at concrete values.**
