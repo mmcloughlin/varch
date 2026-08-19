@@ -1235,17 +1235,23 @@ impl<'p> Specialization<'p> {
         then: &ast::Expr,
         otherwise: &ast::Expr,
     ) -> Result<Value> {
-        let (then, then_stmts) = self.emitted(|this| this.expr(then))?;
-        let (otherwise, otherwise_stmts) = self.emitted(|this| this.expr(otherwise))?;
-        let ty = typing::join(&then.ty(), &otherwise.ty())?;
+        let (then_value, then_stmts) = self.emitted(|this| this.expr(then))?;
+        let (otherwise_value, otherwise_stmts) = self.emitted(|this| this.expr(otherwise))?;
+        let ty = typing::join(&then_value.ty(), &otherwise_value.ty())?;
+        let then = Block::yielding(then_stmts, vec![then_value.to_expr_at(&ty)?]);
+        let otherwise = Block::yielding(otherwise_stmts, vec![otherwise_value.to_expr_at(&ty)?]);
+        self.chosen(guard, ty, then, otherwise)
+    }
 
+    /// Emits a conditional in expression position, bound to a fresh name.
+    fn chosen(&mut self, guard: Value, ty: Ty, then: Block, otherwise: Block) -> Result<Value> {
         // The pseudocode gives the value no name of its own.
         let name = self.builder.fresh("chosen");
         let conditional = If::new(
             vec![Field::new(name.clone(), ty.clone())],
             guard.into_expr()?,
-            Block::yielding(then_stmts, vec![then.to_expr_at(&ty)?]),
-            Block::yielding(otherwise_stmts, vec![otherwise.to_expr_at(&ty)?]),
+            then,
+            otherwise,
         )?;
         self.builder.emit(Stmt::If(conditional));
         Ok(Value::from_expr(Expr::var(name, ty))?)
@@ -1373,8 +1379,8 @@ impl<'p> Specialization<'p> {
         Ok(eval::binop(ty, op, left, right)?)
     }
 
-    /// Specializes a short-circuiting operator, where ASL evaluates the right
-    /// operand only if the left does not settle the result.
+    /// Specializes a short-circuiting operator, whose right operand ASL
+    /// evaluates only where the left does not decide the answer.
     fn short_circuit(
         &mut self,
         op: Binop,
@@ -1383,28 +1389,35 @@ impl<'p> Specialization<'p> {
         right: &ast::Expr,
     ) -> Result<Value> {
         let guard = self.expr(left)?;
-        match guard.as_bool() {
-            Some(known) if known == behavior.settles => {
-                return Ok(Value::Bool(behavior.result));
+        match (behavior, guard.as_bool()) {
+            (ShortCircuit::And, Some(false)) => return Ok(Value::Bool(false)),
+            (ShortCircuit::Or, Some(true)) | (ShortCircuit::Implies, Some(false)) => {
+                return Ok(Value::Bool(true));
             }
-            // The left operand determined nothing, so the result is the right
+            // The left operand decided nothing, so the result is the right
             // one, evaluated in place.
-            Some(_) => return self.expr(right),
-            None => {}
+            (_, Some(_)) => return self.expr(right),
+            (_, None) => {}
         }
 
-        // An operand that emits nothing evaluates the same either way, so the
-        // operator is the form the semantics take for it. One that emits would
-        // have to be guarded by the condition the source wrote.
+        // An operand that emits no statements has no effect to guard, so the
+        // semantics keep the operator.
         let (value, guarded) = self.emitted(|this| this.expr(right))?;
-        if !guarded.is_empty() {
-            unsupported!(
-                Construct::SurvivingBranch,
-                "a guarded operand of {} statements",
-                guarded.len()
-            );
+        if guarded.is_empty() {
+            return Ok(eval::binop(Ty::Bool, op, guard, value)?);
         }
-        Ok(eval::binop(Ty::Bool, op, guard, value)?)
+
+        // Emitted statements have to run under a conditional guard. The
+        // equivalent conditional depends on the operator's short-circuiting
+        // behavior.
+        let operand = Block::yielding(guarded, vec![value.to_expr_at(&Ty::Bool)?]);
+        let constant = |value| Block::yielding(Vec::new(), vec![Expr::bool(value)]);
+        let (then, otherwise) = match behavior {
+            ShortCircuit::And => (operand, constant(false)),
+            ShortCircuit::Or => (constant(true), operand),
+            ShortCircuit::Implies => (operand, constant(true)),
+        };
+        self.chosen(guard, Ty::Bool, then, otherwise)
     }
 
     fn unary(&mut self, op: ast::Unop, inner: &ast::Expr, node: &ast::Expr) -> Result<Value> {
@@ -1718,28 +1731,30 @@ impl<'p> Specialization<'p> {
     }
 }
 
-/// Short-circuit behavior of a boolean operator.
+/// A boolean operator with short-circuiting behavior.
 ///
-/// Specified by the left operand value that determines the operator's result,
-/// and what that result is.  For example, for boolean AND, we see `FALSE && b`
-/// is `FALSE`. For implication, `FALSE ==> b` is `TRUE`.
+/// ASL defines each of these operators as a conditional over its left operand.
 #[derive(Debug, Clone, Copy)]
-struct ShortCircuit {
-    settles: bool,
-    result: bool,
+enum ShortCircuit {
+    /// `a && b` is `if a then b else FALSE`.
+    And,
+    /// `a || b` is `if a then TRUE else b`.
+    Or,
+    /// `a ==> b` is `if a then b else TRUE`.
+    Implies,
 }
 
 impl ShortCircuit {
     /// How an operator short-circuits, for those that do.
     ///
     /// ASL evaluates the right operand of `&&`, `||` and `==>` only where the
-    /// left does not determine the answer. `<=>` evaluates both, as every other
+    /// left does not decide the answer. `<=>` evaluates both, as every other
     /// operator does.
     fn of(op: Binop) -> Option<ShortCircuit> {
-        let (settles, result) = match op {
-            Binop::Band => (false, false),
-            Binop::Bor => (true, true),
-            Binop::Impl => (false, true),
+        Some(match op {
+            Binop::Band => ShortCircuit::And,
+            Binop::Bor => ShortCircuit::Or,
+            Binop::Impl => ShortCircuit::Implies,
             Binop::Add
             | Binop::Sub
             | Binop::Mul
@@ -1759,8 +1774,7 @@ impl ShortCircuit {
             | Binop::Gt
             | Binop::Ge
             | Binop::Beq => return None,
-        };
-        Some(ShortCircuit { settles, result })
+        })
     }
 }
 

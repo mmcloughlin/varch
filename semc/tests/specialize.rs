@@ -22,8 +22,7 @@ const EXPECTED_SEMANTICS_PATH: &str = "tests/expected";
 const EXPECTED_OUTCOME_COUNTS: &[(Bucket, usize)] = &[
     (Bucket::Semantics, 289),
     (Bucket::Undefined, 4010),
-    (Bucket::Declined(Construct::SurvivingBranch), 1),
-    (Bucket::Declined(Construct::MixedReturn), 8),
+    (Bucket::Declined(Construct::MixedReturn), 9),
     (Bucket::Declined(Construct::DynamicWidth), 2),
     (Bucket::Declined(Construct::DynamicSlice), 10),
     (Bucket::Declined(Construct::RecordValue), 1),
