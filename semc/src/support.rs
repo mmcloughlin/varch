@@ -11,6 +11,8 @@ use std::fmt;
 pub enum Construct {
     /// A conditional whose condition is known only at runtime.
     SurvivingBranch,
+    /// A conditional whose arms disagree about returning.
+    MixedReturn,
     /// An exception thrown, an exception caught, or a `try` block.
     Exception,
 
@@ -21,6 +23,8 @@ pub enum Construct {
     DynamicWidth,
     /// A slice whose position or width is known only at runtime.
     DynamicSlice,
+    /// A type whose bound is known only at runtime.
+    DynamicType,
 
     /// A record or exception built in the pseudocode.
     RecordValue,

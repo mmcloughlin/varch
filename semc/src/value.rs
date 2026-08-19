@@ -11,6 +11,7 @@ use num_bigint::{BigInt, BigUint};
 use num_integer::Integer as _;
 
 use crate::ir::{BitRange, ConstraintKind, Expr, ExprKind, Name, Slice, Ty};
+use crate::typing;
 
 /// Whether every bit of a bitvector is clear or every bit is set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -607,6 +608,20 @@ impl Value {
             Value::Tuple(parts) => Ty::Tuple(parts.iter().map(Value::ty).collect()),
             Value::Symbolic(expr) => expr.ty.clone(),
         }
+    }
+
+    /// The expression this value denotes, at a type wider than its own.
+    ///
+    /// A binding may be declared at a type wider than the value it takes, and
+    /// the expression carries the declared one. A type that does not cover the
+    /// value's own is rejected.
+    pub fn to_expr_at(&self, ty: &Ty) -> Result<Expr> {
+        let own = self.ty();
+        if !typing::covers(ty, &own) {
+            bail!("a value of {own} taken at {ty}, which does not cover it");
+        }
+        let expr = self.clone().into_expr()?;
+        Ok(Expr::new(ty.clone(), expr.kind))
     }
 
     /// The expression this value denotes.

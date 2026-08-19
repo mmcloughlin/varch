@@ -5,7 +5,7 @@
 
 use anyhow::{Context as _, Result, bail};
 
-use crate::ir::{Binop, Ty, Unop};
+use crate::ir::{Binop, ConstraintKind, Ty, Unop};
 
 /// The operators ASL applies to two integers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -187,6 +187,45 @@ pub(crate) fn binop(op: Binop, left: &Ty, right: &Ty) -> Result<Ty> {
         // right, so the left operand carries the width either way.
         Operation::Bits(_) | Operation::BitsInt(_) => left.clone(),
     })
+}
+
+/// Returns the type covering two others.
+///
+/// Two constrained integers join as the union of what each allows, which is
+/// the constraint ASL writes for the pair. Anything else has to agree already,
+/// since the semantics carry no type wide enough to hold both.
+pub(crate) fn join(left: &Ty, right: &Ty) -> Result<Ty> {
+    Ok(match (left, right) {
+        _ if left == right => left.clone(),
+        (Ty::Int(left), Ty::Int(right)) => Ty::Int(union(left, right)),
+        _ => bail!("no type covers both {left} and {right}"),
+    })
+}
+
+/// Reports whether every value of the narrower type is a value of the wider.
+///
+/// Joining a pair gives the type covering both, so one covers the other
+/// exactly where joining the two leaves it as it was.
+pub(crate) fn covers(wider: &Ty, narrower: &Ty) -> bool {
+    join(wider, narrower).is_ok_and(|joined| joined == *wider)
+}
+
+/// The constraint allowing every value that either of two allows.
+///
+/// A plain `integer` allows all of them, so a union with one is unconstrained.
+fn union(left: &ConstraintKind, right: &ConstraintKind) -> ConstraintKind {
+    let (ConstraintKind::WellConstrained(left), ConstraintKind::WellConstrained(right)) =
+        (left, right)
+    else {
+        return ConstraintKind::UnConstrained;
+    };
+    let mut allowed = left.clone();
+    for constraint in right {
+        if !allowed.contains(constraint) {
+            allowed.push(constraint.clone());
+        }
+    }
+    ConstraintKind::WellConstrained(allowed)
 }
 
 /// Returns the type a unary operation produces.

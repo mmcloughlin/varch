@@ -10,6 +10,8 @@
 mod builder;
 mod locals;
 
+use std::collections::BTreeSet;
+
 use anyhow::{Context as _, anyhow, bail};
 use num_bigint::{BigInt, BigUint};
 
@@ -21,15 +23,15 @@ use crate::boundary::{Policy, PolicyTable};
 use crate::eval;
 use crate::ir::{
     Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind, Field,
-    FuncName, GetField, IntConstraint, Interval, LetTuple, Name, Read, Semantics, Slice, Stmt, Ty,
-    Unop, Write,
+    FuncName, GetField, If, IntConstraint, Interval, LetTuple, Name, Read, Semantics, Slice, Stmt,
+    Ty, Unop, Write,
 };
 use crate::support::{Construct, Unsupported};
 use crate::typing;
 use crate::value::{BitValue, Label, Value};
 
 use builder::Builder;
-use locals::Locals;
+use locals::{Frame, Locals};
 
 // Counted loops in the MRA architecture are short, so unrolling a long one
 // likely indicates a problem.
@@ -197,6 +199,95 @@ enum Flow {
     Next,
     /// Out of the subprogram, with the value it returns.
     Return(Option<Value>),
+}
+
+/// One branch of a conditional, as specialized.
+#[derive(Debug)]
+struct Arm {
+    stmts: Vec<Stmt>,
+    exit: ArmExit,
+}
+
+/// Where control went at the end of an arm, and what the arm left behind.
+///
+/// This is [`Flow`] seen from the conditional: the halt that normally travels
+/// as a stop is a third case here, and an arm that carries on leaves the
+/// locals it wrote.
+#[derive(Debug)]
+enum ArmExit {
+    /// Control carries on past the conditional, with the locals the arm left.
+    FallThrough(Frame),
+    /// Control left the subprogram, with the value it hands back.
+    ///
+    /// No frame comes with it. ASL propagates a return out of every enclosing
+    /// statement, so nothing of the subprogram runs afterwards and no local of
+    /// it is read again.
+    Return(Option<Value>),
+    /// Control ended, as a `noreturn` call or a case that cannot arise ends
+    /// it.
+    Halt,
+}
+
+impl ArmExit {
+    /// The locals the arm left, where control carries on past it.
+    fn frame(&self) -> Option<&Frame> {
+        match self {
+            ArmExit::FallThrough(frame) => Some(frame),
+            ArmExit::Return(_) | ArmExit::Halt => None,
+        }
+    }
+
+    /// The value the arm returned, where it returned one.
+    fn returned(&self) -> Option<&Value> {
+        match self {
+            ArmExit::Return(value) => value.as_ref(),
+            ArmExit::FallThrough(_) | ArmExit::Halt => None,
+        }
+    }
+
+    /// The block an arm leaving this way becomes, yielding the values the
+    /// conditional binds.
+    fn block(&self, stmts: Vec<Stmt>, values: Vec<Expr>) -> Block {
+        match self {
+            ArmExit::Halt => Block::halting(stmts),
+            ArmExit::FallThrough(_) | ArmExit::Return(_) => Block::yielding(stmts, values),
+        }
+    }
+
+    /// Reports whether one arm returns where the other carries on.
+    ///
+    /// It is the one pair a conditional cannot join, since the value one hands
+    /// back has no counterpart on the path the other takes.
+    fn disagrees_about_returning(&self, other: &ArmExit) -> bool {
+        matches!(
+            (self, other),
+            (ArmExit::Return(_), ArmExit::FallThrough(_))
+                | (ArmExit::FallThrough(_), ArmExit::Return(_))
+        )
+    }
+}
+
+/// One name a conditional binds, and what each arm yields for it.
+#[derive(Debug)]
+struct Join {
+    field: Field,
+    /// What the `then` arm yields, and nothing where it does not fall
+    /// through.
+    then: Option<Expr>,
+    /// What the `otherwise` arm yields, on the same terms.
+    otherwise: Option<Expr>,
+    source: Source,
+}
+
+/// What a bound name stands for once the conditional has been emitted.
+#[derive(Debug)]
+enum Source {
+    /// A local of the subprogram, which reads the bound name from here on.
+    Local(Name),
+    /// The value the subprogram hands back.
+    Returned,
+    /// One element of a tuple the subprogram hands back, in order.
+    Element,
 }
 
 /// The storage a name in the pseudocode refers to, and what it holds.
@@ -378,8 +469,11 @@ impl<'p> Specialization<'p> {
                 Ok(Flow::Return(Some(value)))
             }
             ast::Stmt::Cond(cond, then, otherwise) => {
-                let holds = self.cond_holds(cond)?;
-                self.block(if holds { then } else { otherwise })
+                let guard = self.expr(cond)?;
+                match guard.as_bool() {
+                    Some(holds) => self.block(if holds { then } else { otherwise }),
+                    None => self.conditional_statement(guard, then, otherwise),
+                }
             }
             ast::Stmt::Assert(condition) => self.assertion(condition),
             ast::Stmt::For {
@@ -401,17 +495,207 @@ impl<'p> Specialization<'p> {
                 newline: _,
                 debug: _,
             } => unsupported!(Construct::UnhandledStatement, "a print"),
-            ast::Stmt::Unreachable => fail!("reached unreachable statement"),
+            // The reference writes this at the end of a linearised case chain,
+            // where the cases above it are every value the subject can take.
+            ast::Stmt::Unreachable => {
+                self.builder.emit(Stmt::Unreachable);
+                Err(Stop::Halted)
+            }
         }
     }
 
-    /// Reports whether a condition holds, which the encoding must decide.
-    fn cond_holds(&mut self, cond: &ast::Expr) -> Result<bool> {
-        let value = self.expr(cond)?;
-        match value.as_bool() {
-            Some(holds) => Ok(holds),
-            None => unsupported!(Construct::SurvivingBranch, "{}", describe(&value)),
+    /// Specializes a conditional the encoding did not decide, which stays one.
+    ///
+    /// Both arms are specialized from the locals as they stand, and the names
+    /// they disagree about are bound by the conditional itself.
+    fn conditional_statement(
+        &mut self,
+        guard: Value,
+        then: &ast::Stmt,
+        otherwise: &ast::Stmt,
+    ) -> Result<Flow> {
+        // Specialize each arm into a statement list of its own, both starting
+        // where the conditional does.
+        let before = self.locals.capture();
+        let then = self.arm(then)?;
+        self.locals.restore(before.clone());
+        let otherwise = self.arm(otherwise)?;
+        self.locals.restore(before.clone());
+
+        // Refuse a pair with no answer, before anything is built on it.
+        //
+        // An arm that carries on owes the conditional a value for every name
+        // bound, and a returned value has none to give on that path.
+        if then.exit.disagrees_about_returning(&otherwise.exit) {
+            unsupported!(
+                Construct::MixedReturn,
+                "one arm returns and the other carries on"
+            );
         }
+
+        // Emit the conditional, each arm yielding one value per name it binds.
+        //
+        // An arm that does not fall through yields nothing at all, which is
+        // what leaves a name the other arm decides bound here.
+        let joins = self.joins(&before, &then.exit, &otherwise.exit)?;
+        let conditional = If::new(
+            joins.iter().map(|join| join.field.clone()).collect(),
+            guard.into_expr()?,
+            then.exit.block(
+                then.stmts,
+                joins.iter().filter_map(|join| join.then.clone()).collect(),
+            ),
+            otherwise.exit.block(
+                otherwise.stmts,
+                joins
+                    .iter()
+                    .filter_map(|join| join.otherwise.clone())
+                    .collect(),
+            ),
+        )?;
+        self.builder.emit(Stmt::If(conditional));
+
+        // Point the pseudocode's names at what it bound, and say where control
+        // goes.
+        //
+        // An arm that halts leaves the other to decide. The two agree in every
+        // other pair, since the one that disagrees was refused above.
+        let returned = self.rebind(joins)?;
+        match (&then.exit, &otherwise.exit) {
+            (ArmExit::Halt, ArmExit::Halt) => Err(Stop::Halted),
+            (ArmExit::Return(_), _) | (_, ArmExit::Return(_)) => Ok(Flow::Return(returned)),
+            _ => Ok(Flow::Next),
+        }
+    }
+
+    /// Specializes one branch of a conditional into an arm of its own.
+    ///
+    /// A halt stops the arm rather than the traversal, since the conditional
+    /// carries on through its other arm. That is why the flow comes back to be
+    /// read here rather than propagating.
+    fn arm(&mut self, body: &ast::Stmt) -> Result<Arm> {
+        let (flow, stmts) = self.emitted(|this| Ok(this.block(body)))?;
+        let exit = match flow {
+            Ok(Flow::Next) => ArmExit::FallThrough(self.locals.capture()),
+            Ok(Flow::Return(value)) => ArmExit::Return(value),
+            Err(Stop::Halted) => ArmExit::Halt,
+            Err(stop @ (Stop::Unsupported(_) | Stop::Failed(_))) => return Err(stop),
+        };
+        Ok(Arm { stmts, exit })
+    }
+
+    /// The names a conditional binds: the locals its arms disagree about, and
+    /// the value they hand back.
+    fn joins(&mut self, before: &Frame, then: &ArmExit, otherwise: &ArmExit) -> Result<Vec<Join>> {
+        let mut joins = self.joined_locals(before, then, otherwise)?;
+        joins.extend(self.joined_return(then, otherwise)?);
+        Ok(joins)
+    }
+
+    /// The locals the arms leave holding different values.
+    ///
+    /// A name only one arm decides is bound too, since the value it holds may
+    /// name locals of that arm, which do not outlive it.
+    fn joined_locals(
+        &mut self,
+        before: &Frame,
+        then: &ArmExit,
+        otherwise: &ArmExit,
+    ) -> Result<Vec<Join>> {
+        // What either arm changed, which is where the two can disagree. The
+        // set orders them, so what a conditional binds is reproducible.
+        let mut changed = BTreeSet::new();
+        for frame in [then.frame(), otherwise.frame()].into_iter().flatten() {
+            changed.extend(before.differences(frame));
+        }
+
+        let mut joins = Vec::new();
+        for name in changed {
+            let left = then.frame().and_then(|frame| frame.get(name));
+            let right = otherwise.frame().and_then(|frame| frame.get(name));
+            // Both arms hold the same value, or neither holds one, so the name
+            // is what it was.
+            if left == right {
+                continue;
+            }
+            let Some(ty) = bound_ty(left, right)? else {
+                continue;
+            };
+            joins.push(Join {
+                then: left.map(|value| value.to_expr_at(&ty)).transpose()?,
+                otherwise: right.map(|value| value.to_expr_at(&ty)).transpose()?,
+                field: Field::new(self.builder.fresh(name), ty),
+                source: Source::Local(name.clone()),
+            });
+        }
+        Ok(joins)
+    }
+
+    /// The value the conditional hands back, where its arms return one.
+    ///
+    /// A tuple joins element by element, since a conditional binds names and a
+    /// tuple is not one name.
+    fn joined_return(&mut self, then: &ArmExit, otherwise: &ArmExit) -> Result<Vec<Join>> {
+        let (left, right) = (then.returned(), otherwise.returned());
+        let Some(ty) = bound_ty(left, right)? else {
+            return Ok(Vec::new());
+        };
+        let Ty::Tuple(types) = ty else {
+            let field = Field::new(self.returned_name()?, ty.clone());
+            return Ok(vec![Join {
+                then: left.map(|value| value.to_expr_at(&ty)).transpose()?,
+                otherwise: right.map(|value| value.to_expr_at(&ty)).transpose()?,
+                field,
+                source: Source::Returned,
+            }]);
+        };
+
+        // Take each side apart, and bind one name per element.
+        let arity = types.len();
+        let left = left.map(|value| elements(value, arity)).transpose()?;
+        let right = right.map(|value| elements(value, arity)).transpose()?;
+        let mut joins = Vec::new();
+        for (index, ty) in types.into_iter().enumerate() {
+            let field = Field::new(self.returned_name()?, ty.clone());
+            joins.push(Join {
+                then: left
+                    .map(|values| values[index].to_expr_at(&ty))
+                    .transpose()?,
+                otherwise: right
+                    .map(|values| values[index].to_expr_at(&ty))
+                    .transpose()?,
+                field,
+                source: Source::Element,
+            });
+        }
+        Ok(joins)
+    }
+
+    /// A name for the value a subprogram hands back, based on its own name.
+    fn returned_name(&mut self) -> Result<Name> {
+        let Some(callee) = self.stack.last().cloned() else {
+            fail!("a value was returned outside a subprogram");
+        };
+        Ok(self.builder.fresh(&callee))
+    }
+
+    /// Points the pseudocode's names at what the conditional bound, and
+    /// returns the value it hands back.
+    fn rebind(&mut self, joins: Vec<Join>) -> Result<Option<Value>> {
+        let mut returned = None;
+        let mut elements = Vec::new();
+        for join in joins {
+            let value = Value::from_expr(Expr::var(join.field.name, join.field.ty))?;
+            match join.source {
+                Source::Local(name) => self.locals.set(&name, value),
+                Source::Returned => returned = Some(value),
+                Source::Element => elements.push(value),
+            }
+        }
+        if !elements.is_empty() {
+            returned = Some(Value::Tuple(elements));
+        }
+        Ok(returned)
     }
 
     fn block(&mut self, body: &ast::Stmt) -> Result<Flow> {
@@ -902,8 +1186,11 @@ impl<'p> Specialization<'p> {
             ast::ExprDesc::Call(call) => self.call_expr(call, expr),
             ast::ExprDesc::Slice(base, slices) => self.slice(base, slices),
             ast::ExprDesc::Cond(cond, then, otherwise) => {
-                let holds = self.cond_holds(cond)?;
-                self.expr(if holds { then } else { otherwise })
+                let guard = self.expr(cond)?;
+                match guard.as_bool() {
+                    Some(holds) => self.expr(if holds { then } else { otherwise }),
+                    None => self.conditional_expr(guard, then, otherwise),
+                }
             }
             ast::ExprDesc::GetField(base, field) => self.get_field(base, field, expr),
             ast::ExprDesc::GetFields(base, fields) => self.get_fields(base, fields, expr),
@@ -935,6 +1222,33 @@ impl<'p> Specialization<'p> {
             ast::ExprDesc::GetArray(_, _) => unsupported!(Construct::Array, "a read of an array"),
             ast::ExprDesc::Array { .. } => unsupported!(Construct::Array, "an array built"),
         }
+    }
+
+    /// Specializes a conditional in expression position, which becomes the
+    /// same node bound to one name.
+    ///
+    /// ASL has no assignment in an expression, so the arms cannot disagree
+    /// about a local and only the value joins.
+    fn conditional_expr(
+        &mut self,
+        guard: Value,
+        then: &ast::Expr,
+        otherwise: &ast::Expr,
+    ) -> Result<Value> {
+        let (then, then_stmts) = self.emitted(|this| this.expr(then))?;
+        let (otherwise, otherwise_stmts) = self.emitted(|this| this.expr(otherwise))?;
+        let ty = typing::join(&then.ty(), &otherwise.ty())?;
+
+        // The pseudocode gives the value no name of its own.
+        let name = self.builder.fresh("chosen");
+        let conditional = If::new(
+            vec![Field::new(name.clone(), ty.clone())],
+            guard.into_expr()?,
+            Block::yielding(then_stmts, vec![then.to_expr_at(&ty)?]),
+            Block::yielding(otherwise_stmts, vec![otherwise.to_expr_at(&ty)?]),
+        )?;
+        self.builder.emit(Stmt::If(conditional));
+        Ok(Value::from_expr(Expr::var(name, ty))?)
     }
 
     /// A value at the type the source asserted for it.
@@ -1303,11 +1617,16 @@ impl<'p> Specialization<'p> {
     /// Specializes a type into a concrete semantics type.
     fn ty(&mut self, ty: &ast::Ty) -> Result<Ty> {
         let (converted, emitted) = self.emitted(|this| this.convert_ty(ty))?;
-        // ASL does not evaluate a type in place, and its type checker requires
-        // every expression a type depends on to be free of side effects, so
-        // nothing should have been emitted.
+        // Every expression a type depends on is symbolically evaluable, so ASL
+        // evaluates none of them in place. The semantics have no form for one
+        // that emitted a statement, which a conditional in a constraint bound
+        // does.
         if !emitted.is_empty() {
-            fail!("a type emitted {} statements", emitted.len());
+            unsupported!(
+                Construct::DynamicType,
+                "a type emitting {} statements",
+                emitted.len()
+            );
         }
         Ok(converted)
     }
@@ -1443,6 +1762,31 @@ impl ShortCircuit {
         };
         Some(ShortCircuit { settles, result })
     }
+}
+
+/// The type a conditional binds a name at, given what each arm holds for it.
+fn bound_ty(then: Option<&Value>, otherwise: Option<&Value>) -> Result<Option<Ty>> {
+    Ok(match (then, otherwise) {
+        (Some(then), Some(otherwise)) => Some(typing::join(&then.ty(), &otherwise.ty())?),
+        // One arm holds the value the name takes, since the other decides
+        // nothing about it.
+        (Some(only), None) | (None, Some(only)) => Some(only.ty()),
+        (None, None) => None,
+    })
+}
+
+/// The elements of a tuple value, which must be as many as expected.
+fn elements(value: &Value, arity: usize) -> Result<&[Value]> {
+    let Some(elements) = value.as_tuple() else {
+        unsupported!(
+            Construct::UnhandledExpression,
+            "a tuple from a call the semantics keep"
+        );
+    };
+    if elements.len() != arity {
+        fail!("a tuple of {} for {arity} names", elements.len());
+    }
+    Ok(elements)
 }
 
 /// Extract a range of bits from a value.
