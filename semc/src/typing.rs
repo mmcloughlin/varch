@@ -4,9 +4,8 @@
 #![deny(clippy::wildcard_enum_match_arm)]
 
 use anyhow::{Context as _, Result, bail};
-use num_bigint::BigInt;
 
-use crate::ir::{Binop, ConstraintKind, IntConstraint, Ty, Unop};
+use crate::ir::{Binop, ConstraintKind, Ty, Unop};
 
 /// The operators ASL applies to two integers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -205,25 +204,21 @@ pub(crate) fn join(left: &Ty, right: &Ty) -> Result<Ty> {
 
 /// Reports whether every value of the narrower type is a value of the wider.
 ///
-/// Joining a pair gives the type covering both, so one covers the other
-/// exactly where joining the two leaves it as it was.
+/// A constrained integer covers another where each of the narrower's
+/// constraints sits inside one of the wider's. One spanning two of them is
+/// not recognised, and no type the architecture writes needs it.
 pub(crate) fn covers(wider: &Ty, narrower: &Ty) -> bool {
-    join(wider, narrower).is_ok_and(|joined| joined == *wider)
-}
-
-/// Reports whether a constraint allows an integer.
-///
-/// [`covers`] answers the same question of two types, but it compares what
-/// each was written as, so it says no to a range holding a value written as
-/// its own constraint. One integer in hand is decided rather than compared.
-pub(crate) fn allows(constraint: &ConstraintKind, value: &BigInt) -> bool {
-    let ConstraintKind::WellConstrained(constraints) = constraint else {
-        return true;
-    };
-    constraints.iter().any(|one| match one {
-        IntConstraint::Exact(allowed) => value == allowed,
-        IntConstraint::Range(range) => range.low <= *value && *value <= range.high,
-    })
+    match (wider, narrower) {
+        _ if wider == narrower => true,
+        (Ty::Int(ConstraintKind::UnConstrained), Ty::Int(_)) => true,
+        (
+            Ty::Int(ConstraintKind::WellConstrained(wider)),
+            Ty::Int(ConstraintKind::WellConstrained(narrower)),
+        ) => narrower
+            .iter()
+            .all(|inner| wider.iter().any(|outer| outer.covers(inner))),
+        _ => false,
+    }
 }
 
 /// The constraint allowing every value that either of two allows.

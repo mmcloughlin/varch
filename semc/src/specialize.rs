@@ -1274,20 +1274,16 @@ impl<'p> Specialization<'p> {
             fail!("a conversion of {own} to {ty}");
         }
 
-        // Where the encoding fixes the integer, the check is made here.
-        // Keeping the conversion would wrap the number in an expression, and
-        // nothing downstream could fold it.
-        if let (Some(number), Ty::Int(constraint)) = (value.as_int(), &ty) {
-            if !typing::allows(constraint, number) {
-                fail!("the target profile puts {number} outside {ty}");
-            }
+        // A type covering the value's own holds it whatever it turns out to be.
+        if typing::covers(&ty, &own) {
             return Ok(value);
         }
 
-        // A type covering the value's own holds it whatever it turns out to
-        // be.
-        if typing::covers(&ty, &own) {
-            return Ok(value);
+        // A value the encoding fixes takes that value for its type, 42 giving
+        // `integer{42}`, so the check above ran over the number itself and the
+        // asserted type does not hold it.
+        if value.is_known() {
+            fail!("{ty} does not hold {}", describe(&value));
         }
         Ok(Value::from_expr(Expr::atc(ty, value.into_expr()?))?)
     }

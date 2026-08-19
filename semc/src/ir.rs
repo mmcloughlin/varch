@@ -7,6 +7,7 @@
 //! bitvector types resolved to concrete widths.
 
 use std::fmt::Display;
+use std::ops::RangeInclusive;
 use std::str::FromStr;
 
 use anyhow::{Result, bail};
@@ -92,6 +93,23 @@ impl Interval {
 pub enum IntConstraint {
     Exact(#[serde(deserialize_with = "parse_text", serialize_with = "write_text")] BigInt),
     Range(Interval),
+}
+
+impl IntConstraint {
+    /// Reports whether every integer another constraint allows this allows too.
+    pub fn covers(&self, other: &Self) -> bool {
+        let allowed = self.allowed();
+        let narrower = other.allowed();
+        allowed.start() <= narrower.start() && narrower.end() <= allowed.end()
+    }
+
+    /// The range of integers this allows.
+    fn allowed(&self) -> RangeInclusive<&BigInt> {
+        match self {
+            Self::Exact(value) => value..=value,
+            Self::Range(range) => &range.low..=&range.high,
+        }
+    }
 }
 
 /// How an integer type is constrained.
