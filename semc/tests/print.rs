@@ -517,6 +517,12 @@ fn vocabulary() -> Case {
                     Expr::var("implied", Ty::Bool),
                 ),
             ),
+            // A value at a type narrower than the one it is read at.
+            let_(
+                "narrowed",
+                Ty::Int(ConstraintKind::range(0, 4)),
+                Expr::atc(Ty::Int(ConstraintKind::range(0, 4)), n()),
+            ),
             // A field of a record, an unconstrained value, and a string.
             let_(
                 "kind",
@@ -554,6 +560,7 @@ begin
     let scaled : integer = ((n DIVRM 2) MOD 3);
     let implied : boolean = (flipped ==> (n <= 31));
     let same : boolean = (flipped <=> implied);
+    let narrowed : integer{0..4} = (n as integer{0..4});
     let kind : AccessType = accdesc.acctype;
     let choice : bits(4) = ARBITRARY : bits(4);
     let reason : string = \"unpredictable\";

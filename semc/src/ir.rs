@@ -402,6 +402,13 @@ pub enum ExprKind {
     Var(Name),
     Unop(Unary),
     Binop(Binary),
+    /// An asserting type conversion, `e as ty`.
+    ///
+    /// ASL abbreviates this an ATC and gives it two roles: it asserts at
+    /// runtime that the operand is of the type, and it takes that type rather
+    /// than the operand's. The type it converts to is this expression's own,
+    /// so the variant holds only the operand.
+    Atc(Box<Expr>),
     /// A function or accessor read. A call for its effect is [`Stmt::Call`],
     /// and an accessor write is [`Stmt::Assign`].
     Call(Call),
@@ -468,6 +475,11 @@ impl Expr {
         Expr::new(ty, ExprKind::Binop(binary))
     }
 
+    /// A value at the type the source asserted for it.
+    pub fn atc(ty: Ty, value: Expr) -> Self {
+        Expr::new(ty, ExprKind::Atc(Box::new(value)))
+    }
+
     /// The bitvector value, when this is a literal one.
     pub fn as_bits(&self) -> Option<&BigUint> {
         match &self.kind {
@@ -489,6 +501,7 @@ impl Expr {
         match &self.kind {
             ExprKind::Unop(unary) => vec![&unary.operand],
             ExprKind::Binop(binary) => vec![&binary.left, &binary.right],
+            ExprKind::Atc(value) => vec![value],
             ExprKind::Call(call) => call.args.iter().collect(),
             ExprKind::Slice(slice) => vec![&slice.value],
             ExprKind::Concat(parts) => parts.iter().collect(),

@@ -180,6 +180,7 @@ impl Validator {
                 self.walk_expr(&binary.left);
                 self.walk_expr(&binary.right);
             }
+            ExprKind::Atc(value) => self.walk_expr(value),
             ExprKind::Call(call) => self.walk_exprs(&call.args),
             ExprKind::Slice(slice) => self.walk_expr(&slice.value),
             ExprKind::Concat(parts) => self.walk_exprs(parts),

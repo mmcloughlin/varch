@@ -215,6 +215,7 @@ impl Display for Expr {
             ExprKind::Binop(binary) => {
                 write!(f, "({} {} {})", binary.left, binary.op, binary.right)
             }
+            ExprKind::Atc(value) => write!(f, "({value} as {})", self.ty),
             ExprKind::Call(called) => write!(f, "{called}"),
             ExprKind::Slice(slice) => write!(
                 f,
