@@ -4,8 +4,9 @@
 #![deny(clippy::wildcard_enum_match_arm)]
 
 use anyhow::{Context as _, Result, bail};
+use num_bigint::BigInt;
 
-use crate::ir::{Binop, ConstraintKind, Ty, Unop};
+use crate::ir::{Binop, ConstraintKind, IntConstraint, Ty, Unop};
 
 /// The operators ASL applies to two integers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -208,6 +209,21 @@ pub(crate) fn join(left: &Ty, right: &Ty) -> Result<Ty> {
 /// exactly where joining the two leaves it as it was.
 pub(crate) fn covers(wider: &Ty, narrower: &Ty) -> bool {
     join(wider, narrower).is_ok_and(|joined| joined == *wider)
+}
+
+/// Reports whether a constraint allows an integer.
+///
+/// [`covers`] answers the same question of two types, but it compares what
+/// each was written as, so it says no to a range holding a value written as
+/// its own constraint. One integer in hand is decided rather than compared.
+pub(crate) fn allows(constraint: &ConstraintKind, value: &BigInt) -> bool {
+    let ConstraintKind::WellConstrained(constraints) = constraint else {
+        return true;
+    };
+    constraints.iter().any(|one| match one {
+        IntConstraint::Exact(allowed) => value == allowed,
+        IntConstraint::Range(range) => range.low <= *value && *value <= range.high,
+    })
 }
 
 /// The constraint allowing every value that either of two allows.
