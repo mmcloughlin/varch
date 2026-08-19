@@ -11,6 +11,7 @@ use num_bigint::{BigInt, BigUint};
 use num_integer::Integer as _;
 
 use crate::ir::{BitRange, ConstraintKind, Expr, ExprKind, Name, Slice, Ty};
+use crate::typing;
 
 /// Whether every bit of a bitvector is clear or every bit is set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -607,6 +608,21 @@ impl Value {
             Value::Tuple(parts) => Ty::Tuple(parts.iter().map(Value::ty).collect()),
             Value::Symbolic(expr) => expr.ty.clone(),
         }
+    }
+
+    /// The expression this value denotes, at a type covering its own.
+    ///
+    /// A conditional binds a name at the type covering both its arms, and the
+    /// value an arm yields for it takes that type rather than the one the arm
+    /// computed.
+    pub fn to_expr_at(&self, ty: &Ty) -> Result<Expr> {
+        let own = self.ty();
+        if !typing::covers(ty, &own) {
+            bail!("a value of {own} taken at {ty}, which does not cover it");
+        }
+        let mut expr = self.clone().into_expr()?;
+        expr.ty = ty.clone();
+        Ok(expr)
     }
 
     /// The expression this value denotes.

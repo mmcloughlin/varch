@@ -16,9 +16,10 @@ type Scope = HashMap<Name, Value>;
 /// One subprogram's scopes, innermost last.
 ///
 /// ASL gives a subprogram no view of its caller's names, so a frame is the
-/// whole of what a lookup searches.
-#[derive(Debug)]
-struct Frame {
+/// whole of what a lookup searches, and the whole of what a conditional's arm
+/// can change.
+#[derive(Debug, Clone)]
+pub(super) struct Frame {
     scopes: Vec<Scope>,
 }
 
@@ -32,8 +33,18 @@ impl Frame {
 
     /// The value a name holds, or none where the subprogram declares no such
     /// name.
-    fn get(&self, name: &str) -> Option<&Value> {
+    pub(super) fn get(&self, name: &str) -> Option<&Value> {
         self.scopes[self.holder(name)?].get(name)
+    }
+
+    /// The names this frame and another hold different values for, in no
+    /// particular order.
+    pub(super) fn differences<'a>(&'a self, other: &Frame) -> Vec<&'a Name> {
+        self.scopes
+            .iter()
+            .flat_map(Scope::keys)
+            .filter(|name| self.get(name) != other.get(name))
+            .collect()
     }
 
     /// Sets the value of a name, in the scope that declares it.
@@ -99,6 +110,17 @@ impl Locals {
     /// Such a name, a global for instance, is the caller's to resolve.
     pub(super) fn get(&self, name: &str) -> Option<&Value> {
         self.frame().get(name)
+    }
+
+    /// The frame specialization is in, to specialize an arm from and compare
+    /// an arm against.
+    pub(super) fn capture(&self) -> Frame {
+        self.frame().clone()
+    }
+
+    /// Puts a captured frame back, discarding what the arms did to it.
+    pub(super) fn restore(&mut self, frame: Frame) {
+        *self.frame_mut() = frame;
     }
 
     /// Opens a scope for a block: a conditional's arm or a loop body.
