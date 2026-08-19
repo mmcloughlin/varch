@@ -3,6 +3,7 @@
 # Generate GitHub Copilot instructions from the Claude Code rules.
 
 set -euo pipefail
+shopt -s inherit_errexit
 shopt -s nullglob
 
 # Remove prior outputs so deleted or renamed rules leave no stale files.

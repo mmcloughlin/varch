@@ -3,6 +3,7 @@
 # Download and stage Arm ISA data archives.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 source build/lib/config.sh
 source build/lib/lib.sh

@@ -3,6 +3,7 @@
 # Lint Markdown files.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 source build/lib/lib.sh
 

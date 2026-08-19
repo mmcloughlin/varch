@@ -3,6 +3,7 @@
 # Bundle the MRA pseudocode into type-checkable ASL.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 source build/lib/config.sh
 source build/lib/lib.sh

@@ -3,6 +3,7 @@
 # Run the build under CI.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 

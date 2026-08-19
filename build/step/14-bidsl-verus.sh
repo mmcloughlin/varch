@@ -3,6 +3,7 @@
 # Verify bidsl example outputs with verus.
 
 set -euo pipefail
+shopt -s inherit_errexit
 shopt -s nullglob
 
 workdir=$(mktemp -d)

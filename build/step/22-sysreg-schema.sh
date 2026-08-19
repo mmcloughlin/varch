@@ -3,6 +3,7 @@
 # Generate the system register schema from the system register XML data.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 source build/lib/config.sh
 

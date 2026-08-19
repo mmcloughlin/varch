@@ -3,6 +3,7 @@
 # Apply code formatting in place.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 build/lint/verusfmtall
 cargo fmt
