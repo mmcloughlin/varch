@@ -9,8 +9,6 @@ use std::fmt;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::IntoStaticStr)]
 #[strum(serialize_all = "kebab-case")]
 pub enum Construct {
-    /// A conditional whose condition is known only at runtime.
-    SurvivingBranch,
     /// A conditional whose arms disagree about returning.
     MixedReturn,
     /// An exception thrown, an exception caught, or a `try` block.
