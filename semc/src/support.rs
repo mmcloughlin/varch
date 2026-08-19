@@ -23,7 +23,7 @@ pub enum Construct {
     DynamicWidth,
     /// A slice whose position or width is known only at runtime.
     DynamicSlice,
-    /// A type depending on an expression known only at runtime.
+    /// A type whose bound is known only at runtime.
     DynamicType,
 
     /// A record or exception built in the pseudocode.

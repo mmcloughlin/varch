@@ -16,8 +16,7 @@ type Scope = HashMap<Name, Value>;
 /// One subprogram's scopes, innermost last.
 ///
 /// ASL gives a subprogram no view of its caller's names, so a frame is the
-/// whole of what a lookup searches, and the whole of what a conditional's arm
-/// can change.
+/// whole of what a lookup searches.
 #[derive(Debug, Clone)]
 pub(super) struct Frame {
     scopes: Vec<Scope>,
@@ -57,7 +56,7 @@ impl Frame {
         self.scopes[holder].insert(name.to_string(), value);
     }
 
-    /// Opens a scope, which a block's declarations go into.
+    /// Opens a scope for the names a block declares.
     fn enter_scope(&mut self) {
         self.scopes.push(Scope::new());
     }
@@ -112,13 +111,13 @@ impl Locals {
         self.frame().get(name)
     }
 
-    /// The frame specialization is in, to specialize an arm from and compare
-    /// an arm against.
+    /// The frame specialization is in, to start an arm from and to compare
+    /// against.
     pub(super) fn capture(&self) -> Frame {
         self.frame().clone()
     }
 
-    /// Puts a captured frame back, discarding what the arms did to it.
+    /// Puts a captured frame back, discarding what has happened since.
     pub(super) fn restore(&mut self, frame: Frame) {
         *self.frame_mut() = frame;
     }

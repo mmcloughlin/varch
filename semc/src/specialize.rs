@@ -210,21 +210,20 @@ struct Arm {
 
 /// Where control went at the end of an arm, and what the arm left behind.
 ///
-/// This is [`Flow`] seen from the conditional: the halt that otherwise travels
+/// This is [`Flow`] seen from the conditional: the halt that normally travels
 /// as a stop is a third case here, and an arm that carries on leaves the
 /// locals it wrote.
 #[derive(Debug)]
 enum ArmExit {
-    /// Control carries on past the conditional, with the locals as the arm
-    /// left them.
+    /// Control carries on past the conditional, with the locals the arm left.
     FallThrough(Frame),
-    /// The subprogram returned, handing back a value where it has one.
+    /// Control left the subprogram, with the value it hands back.
     ///
     /// No frame comes with it. ASL propagates a return out of every enclosing
     /// statement, so nothing of the subprogram runs afterwards and no local of
     /// it is read again.
     Return(Option<Value>),
-    /// The path ended, as a `noreturn` call or a case that cannot arise ends
+    /// Control ended, as a `noreturn` call or a case that cannot arise ends
     /// it.
     Halt,
 }
@@ -255,11 +254,10 @@ impl ArmExit {
         }
     }
 
-    /// Reports whether this arm returns where the other carries on, which is
-    /// the one pair a conditional cannot join.
+    /// Reports whether one arm returns where the other carries on.
     ///
-    /// The value one arm hands back has no counterpart on the path that
-    /// carries on.
+    /// It is the one pair a conditional cannot join, since the value one hands
+    /// back has no counterpart on the path the other takes.
     fn disagrees_about_returning(&self, other: &ArmExit) -> bool {
         matches!(
             (self, other),
@@ -276,7 +274,7 @@ struct Join {
     /// What the `then` arm yields, and nothing where it does not fall
     /// through.
     then: Option<Expr>,
-    /// What the `else` arm yields, on the same terms.
+    /// What the `otherwise` arm yields, on the same terms.
     otherwise: Option<Expr>,
     source: Source,
 }
@@ -524,8 +522,10 @@ impl<'p> Specialization<'p> {
         let otherwise = self.arm(otherwise)?;
         self.locals.restore(before.clone());
 
-        // Refuse a pair with no answer before anything is built, since an arm
-        // that carries on owes the conditional a value for every name bound.
+        // Refuse a pair with no answer, before anything is built on it.
+        //
+        // An arm that carries on owes the conditional a value for every name
+        // bound, and a returned value has none to give on that path.
         if then.exit.disagrees_about_returning(&otherwise.exit) {
             unsupported!(
                 Construct::MixedReturn,
@@ -533,8 +533,10 @@ impl<'p> Specialization<'p> {
             );
         }
 
-        // Emit it, each arm yielding one value per name bound. An arm that
-        // does not fall through yields nothing.
+        // Emit the conditional, each arm yielding one value per name it binds.
+        //
+        // An arm that does not fall through yields nothing at all, which is
+        // what leaves a name the other arm decides bound here.
         let joins = self.joins(&before, &then.exit, &otherwise.exit)?;
         let conditional = If::new(
             joins.iter().map(|join| join.field.clone()).collect(),
@@ -554,8 +556,10 @@ impl<'p> Specialization<'p> {
         self.builder.emit(Stmt::If(conditional));
 
         // Point the pseudocode's names at what it bound, and say where control
-        // goes: an arm that halts leaves the other to decide, and the two agree
-        // otherwise, a mixed return having been refused above.
+        // goes.
+        //
+        // An arm that halts leaves the other to decide. The two agree in every
+        // other pair, since the one that disagrees was refused above.
         let returned = self.rebind(joins)?;
         match (&then.exit, &otherwise.exit) {
             (ArmExit::Halt, ArmExit::Halt) => Err(Stop::Halted),
@@ -564,8 +568,7 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// Specializes one branch of a conditional, into a statement list and a
-    /// frame of its own.
+    /// Specializes one branch of a conditional into an arm of its own.
     ///
     /// A halt stops the arm rather than the traversal, since the conditional
     /// carries on through its other arm. That is why the flow comes back to be
@@ -668,7 +671,7 @@ impl<'p> Specialization<'p> {
         Ok(joins)
     }
 
-    /// A name for the value a subprogram hands back, taken from its own.
+    /// A name for the value a subprogram hands back, based on its own name.
     fn returned_name(&mut self) -> Result<Name> {
         let Some(callee) = self.stack.last().cloned() else {
             fail!("a value was returned outside a subprogram");
@@ -1761,8 +1764,9 @@ impl ShortCircuit {
     }
 }
 
-/// The type a conditional binds a name at, given what each arm holds for it,
-/// and nothing where neither arm holds a value.
+/// The type a conditional binds a name at, given what each arm holds for it.
+///
+/// Nothing, where neither arm holds a value.
 fn bound_ty(then: Option<&Value>, otherwise: Option<&Value>) -> Result<Option<Ty>> {
     Ok(match (then, otherwise) {
         (Some(then), Some(otherwise)) => Some(typing::join(&then.ty(), &otherwise.ty())?),
@@ -1773,11 +1777,11 @@ fn bound_ty(then: Option<&Value>, otherwise: Option<&Value>) -> Result<Option<Ty
     })
 }
 
-/// The elements of a tuple value, which must number the arity expected.
+/// The elements of a tuple value, which must be as many as expected.
 ///
-/// A tuple value is one specialization built, so a value at a tuple type that
-/// is not one came from a call the semantics kept, which nothing here can take
-/// apart.
+/// Only specialization builds a tuple value, so one at a tuple type that is
+/// not a tuple came from a call the semantics kept, which nothing here can
+/// take apart.
 fn elements(value: &Value, arity: usize) -> Result<&[Value]> {
     let Some(elements) = value.as_tuple() else {
         unsupported!(
