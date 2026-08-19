@@ -12,6 +12,7 @@ members = [
     "isaspec",
     "mra",
     "mrsschema",
+    "sem",
     "semc",
     "specgen",
     "sysreg",
@@ -58,6 +59,7 @@ extasm = { path = "extasm" }
 isaspec = { path = "isaspec" }
 mra = { path = "mra" }
 mrsschema = { path = "mrsschema" }
+sem = { path = "sem" }
 semc = { path = "semc" }
 specgen = { path = "specgen" }
 sysreg = { path = "sysreg" }
@@ -65,6 +67,7 @@ xmlschema = { path = "xmlschema" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_keep_ghost)'] }
 missing_debug_implementations = "warn"
 unused_extern_crates = "warn"
 trivial_numeric_casts = "warn"

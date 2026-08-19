@@ -27,6 +27,8 @@ Arm's Machine Readable Architecture (MRA).
 - `mra/` - typed access to the Arm MRA XML.
 - `mrsschema/` - generates Rust types and documentation from the
   aarchmrs schema.
+- `sem/` - the definitions an encoding's derived semantics are built
+  from.
 - `semc/` - derives the semantics of an encoding from Arm's ASL
   pseudocode.
 - `specgen/` - consumes MRA data, applies classification and
