@@ -135,7 +135,7 @@ impl<const N: u64> Bits<N> {
             1 <= N,
             self.wf(),
     {
-        if self.x >= pow2((N - 1) as nat) {
+        if 1 <= N && self.x >= pow2((N - 1) as nat) {
             self.x - pow2(N as nat)
         } else {
             self.x as int
@@ -437,6 +437,7 @@ proof fn test_sint() {
     lemma2_to64();
     assert(Bits::<4>::new(0b0011).sint() == 3);
     assert(Bits::<4>::new(0b1100).sint() == -4);
+    assert(Bits::<0>::new(0).sint() == 0);
 }
 
 /// Only the all-zero value is zero.
