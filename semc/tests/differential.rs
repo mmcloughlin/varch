@@ -18,7 +18,7 @@ use common::{
 };
 
 /// Number of encodings that specialize.
-const EXPECTED_CASES: usize = 4311;
+const EXPECTED_CASES: usize = 4317;
 
 /// Number of instances sampled per encoding.
 const INSTANCES_PER_ENCODING: usize = 32;

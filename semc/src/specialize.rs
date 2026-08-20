@@ -28,7 +28,7 @@ use crate::ir::{
 };
 use crate::support::{Construct, Unsupported};
 use crate::typing;
-use crate::value::{BitValue, Label, Value};
+use crate::value::{BitValue, Fill, Label, Value};
 
 use builder::Builder;
 use locals::{Frame, Locals};
@@ -952,15 +952,42 @@ impl<'p> Specialization<'p> {
         let Some(current) = current.as_bits() else {
             fail!("{name} holds {} rather than a bitvector", current.ty());
         };
-        let written = match bounds.offset {
-            Offset::Fixed(offset) => current.splice(offset, value)?,
-            Offset::Symbolic(_) => unsupported!(
-                Construct::DynamicSlice,
-                "a write into {name} at a position known only at runtime"
-            ),
-        };
-        self.locals.set(name, Value::Bits(written));
+        let written = self.splice(current, bounds, value)?;
+        self.locals.set(name, written);
         Ok(Flow::Next)
+    }
+
+    /// Splice a run of bits into a bitvector.
+    fn splice(&self, current: &BitValue, bounds: SliceBounds, value: &BitValue) -> Result<Value> {
+        // When the offset is fixed, the splice can be handled by the segmented
+        // representation of bitvectors.
+        let offset = match bounds.offset {
+            Offset::Fixed(offset) => return Ok(Value::Bits(current.splice(offset, value)?)),
+            Offset::Symbolic(offset) => offset,
+        };
+
+        // Otherwise, we construct the splice with bitwise operations.  First,
+        // shift the bits up to the position, and a mask of the same width with
+        // them.
+        let width = current.width();
+        let ty = Ty::Bits(width);
+        let placed = self.place(value, width, &offset)?;
+        let mask = self.place(&BitValue::ones(bounds.width), width, &offset)?;
+
+        // Combine them as `(current AND NOT mask) OR placed`.
+        let kept = eval::binop(
+            ty.clone(),
+            Binop::And,
+            Value::Bits(current.clone()),
+            eval::unop(ty.clone(), Unop::Not, mask)?,
+        )?;
+        Ok(eval::binop(ty, Binop::Or, kept, placed)?)
+    }
+
+    /// Bits widened and shifted up to a position known only at runtime.
+    fn place(&self, bits: &BitValue, width: u32, offset: &Expr) -> Result<Value> {
+        let widened = bits.extend(width, Fill::Zeros)?;
+        self.shift(Primitive::Lsl, widened, offset.clone())
     }
 
     /// Specializes an assertion: one proved true is dropped, one proved false
