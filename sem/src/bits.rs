@@ -8,7 +8,9 @@ use vstd::prelude::*;
 verus! {
 
 #[cfg(verus_keep_ghost)]
-use vstd::arithmetic::power2::{lemma2_to64, lemma_pow2_pos, pow2};
+use vstd::arithmetic::mul::{lemma_mul_inequality, lemma_mul_is_distributive_add_other_way};
+#[cfg(verus_keep_ghost)]
+use vstd::arithmetic::power2::{lemma2_to64, lemma_pow2_adds, lemma_pow2_pos, pow2};
 #[cfg(verus_keep_ghost)]
 use vstd::bits::{lemma_low_bits_mask_values, low_bits_mask};
 
@@ -61,6 +63,67 @@ impl<const N: u64> Bits<N> {
         lemma_pow2_pos(N as nat);
     }
 
+    /// The `N` bits of an integer at offset `OFF` (ASL's `v[OFF +: N]`).
+    ///
+    /// A negative value reads as its two's complement.
+    pub open spec fn int_slice<const OFF: u64>(v: int) -> Bits<N> {
+        // Verus takes a non-negative remainder, which at the positive divisor
+        // here is the rounding ASL's `DIVRM` and `MOD` also take, so a
+        // negative value needs no sign case.
+        Bits::<N>::new(((v / pow2(OFF as nat) as int) % pow2(N as nat) as int) as nat)
+    }
+
+    /// A slice of an integer is well formed.
+    pub proof fn lemma_int_slice_wf<const OFF: u64>(v: int)
+        ensures
+            Bits::<N>::int_slice::<OFF>(v).wf(),
+    {
+        lemma_pow2_pos(N as nat);
+    }
+
+    /// The low `N` bits of an integer.
+    ///
+    /// This is how an arithmetic result comes back to the width it is held at.
+    pub open spec fn trunc(v: int) -> Bits<N> {
+        Bits::<N>::int_slice::<0>(v)
+    }
+
+    /// A truncated integer is well formed.
+    pub proof fn lemma_trunc_wf(v: int)
+        ensures
+            Bits::<N>::trunc(v).wf(),
+    {
+        Bits::<N>::lemma_int_slice_wf::<0>(v);
+    }
+
+    /// The bits of `hi` above the bits of `lo` (ASL's `hi :: lo`).
+    ///
+    /// Stable Rust has no arithmetic on const generics, so `H + L == N` cannot
+    /// be enforced. The result width is written and the operand widths are
+    /// inferred.
+    pub open spec fn concat<const H: u64, const L: u64>(hi: Bits<H>, lo: Bits<L>) -> Bits<N>
+        recommends
+            H + L == N,
+            hi.wf(),
+            lo.wf(),
+    {
+        Bits::<N>::new(hi.x * pow2(L as nat) + lo.x)
+    }
+
+    /// Concatenating well-formed values is well formed.
+    pub proof fn lemma_concat_wf<const H: u64, const L: u64>(hi: Bits<H>, lo: Bits<L>)
+        requires
+            H + L == N,
+            hi.wf(),
+            lo.wf(),
+        ensures
+            Bits::<N>::concat::<H, L>(hi, lo).wf(),
+    {
+        lemma_pow2_adds(H as nat, L as nat);
+        lemma_mul_inequality(hi.x as int + 1, pow2(H as nat) as int, pow2(L as nat) as int);
+        lemma_mul_is_distributive_add_other_way(pow2(L as nat) as int, hi.x as int, 1);
+    }
+
     /// The value read as an unsigned integer (ASL's `UInt()`).
     pub open spec fn uint(self) -> nat {
         self.x
@@ -95,8 +158,7 @@ impl<const N: u64> Bits<N> {
 
     /// One where every bit is zero, and zero elsewhere (ASL's `IsZeroBit()`).
     ///
-    /// This is [`Bits::is_zero`] as a one-bit value, which is the form a
-    /// condition flag is written from.
+    /// This is the form a condition flag is written from.
     pub open spec fn is_zero_bit(self) -> Bits<1> {
         if self.is_zero() {
             Bits::<1>::ones()
@@ -115,13 +177,12 @@ impl<const N: u64> Bits<N> {
     }
 
     /// Every bit inverted (ASL's `NOT`).
-    ///
-    /// Inverting each of `N` bits leaves the difference from the all-ones
-    /// value, so this is arithmetic and no width is out of its reach.
     pub open spec fn not(self) -> Bits<N>
         recommends
             self.wf(),
     {
+        // Inverting each of `N` bits leaves the difference from the all-ones
+        // value, so this is arithmetic and no width is out of its reach.
         Bits::<N>::new((low_bits_mask(N as nat) - self.x) as nat)
     }
 
@@ -134,6 +195,94 @@ impl<const N: u64> Bits<N> {
     {
         lemma_pow2_pos(N as nat);
     }
+
+    /// The `W` bits at offset `OFF` (ASL's `x[OFF +: W]`).
+    pub open spec fn slice<const OFF: u64, const W: u64>(self) -> Bits<W>
+        recommends
+            OFF + W <= N,
+    {
+        Bits::<W>::int_slice::<OFF>(self.x as int)
+    }
+
+    /// A slice is well formed.
+    pub proof fn lemma_slice_wf<const OFF: u64, const W: u64>(self)
+        ensures
+            self.slice::<OFF, W>().wf(),
+    {
+        Bits::<W>::lemma_int_slice_wf::<OFF>(self.x as int);
+    }
+
+    /// The bit at index `i` (ASL's `x[i]`).
+    ///
+    /// The index is a value rather than a const generic argument, so it can be
+    /// relative to the width, such as the top bit. [`Bits::slice`] takes a
+    /// constant offset instead.
+    pub open spec fn bit(self, i: u64) -> Bits<1>
+        recommends
+            i < N,
+    {
+        Bits::<1>::new((self.x / pow2(i as nat)) % 2)
+    }
+
+    /// A single bit is well formed.
+    pub proof fn lemma_bit_wf(self, i: u64)
+        ensures
+            self.bit(i).wf(),
+    {
+        lemma2_to64();
+    }
+
+    /// The sum, modulo the width (ASL's `+`).
+    pub open spec fn add(self, b: Bits<N>) -> Bits<N> {
+        Bits::<N>::trunc(self.x as int + b.x as int)
+    }
+
+    /// A sum is well formed.
+    pub proof fn lemma_add_wf(self, b: Bits<N>)
+        ensures
+            self.add(b).wf(),
+    {
+        Bits::<N>::lemma_trunc_wf(self.x as int + b.x as int);
+    }
+
+    /// The difference, modulo the width (ASL's `-`).
+    pub open spec fn sub(self, b: Bits<N>) -> Bits<N> {
+        Bits::<N>::trunc(self.x as int - b.x as int)
+    }
+
+    /// A difference is well formed.
+    pub proof fn lemma_sub_wf(self, b: Bits<N>)
+        ensures
+            self.sub(b).wf(),
+    {
+        Bits::<N>::lemma_trunc_wf(self.x as int - b.x as int);
+    }
+
+    /// The sum with an integer, modulo the width (ASL's `+`).
+    pub open spec fn add_int(self, v: int) -> Bits<N> {
+        Bits::<N>::trunc(self.x as int + v)
+    }
+
+    /// A sum with an integer is well formed.
+    pub proof fn lemma_add_int_wf(self, v: int)
+        ensures
+            self.add_int(v).wf(),
+    {
+        Bits::<N>::lemma_trunc_wf(self.x as int + v);
+    }
+
+    /// The value less an integer, modulo the width (ASL's `-`).
+    pub open spec fn sub_int(self, v: int) -> Bits<N> {
+        Bits::<N>::trunc(self.x as int - v)
+    }
+
+    /// A value less an integer is well formed.
+    pub proof fn lemma_sub_int_wf(self, v: int)
+        ensures
+            self.sub_int(v).wf(),
+    {
+        Bits::<N>::lemma_trunc_wf(self.x as int - v);
+    }
 }
 
 /// The all-zero value reads back as zero.
@@ -145,6 +294,27 @@ proof fn test_zeros() {
 proof fn test_ones() {
     lemma_low_bits_mask_values();
     assert(Bits::<4>::ones().uint() == 0b1111);
+}
+
+/// A slice of an integer reads the bits at the offset, negative or not.
+proof fn test_int_slice() {
+    lemma2_to64();
+    assert(Bits::<4>::int_slice::<8>(0x0ab0).uint() == 0xa);
+    assert(Bits::<4>::int_slice::<0>(-1).uint() == 0b1111);
+    assert(Bits::<4>::int_slice::<4>(-3).uint() == 0b1111);
+}
+
+/// Truncation keeps the low bits.
+proof fn test_trunc() {
+    lemma2_to64();
+    assert(Bits::<4>::trunc(0x1c).uint() == 0xc);
+    assert(Bits::<4>::trunc(-2).uint() == 0b1110);
+}
+
+/// Concatenation puts the first operand above the second.
+proof fn test_concat() {
+    lemma2_to64();
+    assert(Bits::<8>::concat(Bits::<4>::new(0b1010), Bits::<4>::new(0b0011)).uint() == 0b1010_0011);
 }
 
 /// A signed reading takes the top bit as the sign.
@@ -178,6 +348,48 @@ proof fn test_is_zero_bit() {
 proof fn test_not() {
     lemma_low_bits_mask_values();
     assert(Bits::<4>::new(0b1100).not().uint() == 0b0011);
+}
+
+/// A slice reads the bits at the offset.
+proof fn test_slice() {
+    lemma2_to64();
+    assert(Bits::<8>::new(0xab).slice::<4, 4>().uint() == 0xa);
+    assert(Bits::<8>::new(0xab).slice::<0, 4>().uint() == 0xb);
+}
+
+/// A bit reads a single index.
+proof fn test_bit() {
+    lemma2_to64();
+    assert(Bits::<4>::new(0b1010).bit(0).uint() == 0);
+    assert(Bits::<4>::new(0b1010).bit(3).uint() == 1);
+}
+
+/// Addition wraps past the top of the width.
+proof fn test_add() {
+    lemma2_to64();
+    assert(Bits::<4>::new(3).add(Bits::<4>::new(4)).uint() == 7);
+    assert(Bits::<4>::new(0b1111).add(Bits::<4>::new(1)).uint() == 0);
+}
+
+/// Subtraction wraps below zero.
+proof fn test_sub() {
+    lemma2_to64();
+    assert(Bits::<4>::new(7).sub(Bits::<4>::new(4)).uint() == 3);
+    assert(Bits::<4>::new(0).sub(Bits::<4>::new(1)).uint() == 0b1111);
+}
+
+/// Adding an integer wraps, a negative one included.
+proof fn test_add_int() {
+    lemma2_to64();
+    assert(Bits::<4>::new(0b1110).add_int(3).uint() == 1);
+    assert(Bits::<4>::new(1).add_int(-3).uint() == 0b1110);
+}
+
+/// Subtracting an integer wraps, a negative one included.
+proof fn test_sub_int() {
+    lemma2_to64();
+    assert(Bits::<4>::new(1).sub_int(3).uint() == 0b1110);
+    assert(Bits::<4>::new(0b1110).sub_int(-3).uint() == 1);
 }
 
 } // verus!
