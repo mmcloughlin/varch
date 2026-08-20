@@ -19,7 +19,7 @@ use asl::ast::{self, GlobalDeclKeyword, SubprogramType};
 use asl::program::{Program, Resolution};
 
 use crate::bind::Binding;
-use crate::boundary::{Policy, PolicyTable};
+use crate::boundary::{Policy, PolicyTable, Primitive};
 use crate::eval;
 use crate::ir::{
     Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind, Field,
@@ -307,6 +307,42 @@ impl Storage<'_> {
             Storage::Local(_) => true,
             Storage::Constant(_) | Storage::Global => false,
         }
+    }
+}
+
+/// Range of bits referenced by a slice operation.
+///
+/// The encoding must decide the width of any slice operation, so the width is
+/// always known here. The offset may still be symbolic.
+#[derive(Debug)]
+struct SliceBounds {
+    offset: Offset,
+    width: u32,
+}
+
+/// The bit position of a slice operation.
+#[derive(Debug)]
+enum Offset {
+    /// A position fixed by the encoding.
+    Fixed(u32),
+    /// A symbolic position known only at runtime.
+    Symbolic(Expr),
+}
+
+impl Offset {
+    fn from_value(value: Value) -> Result<Offset> {
+        if let Some(number) = value.as_int() {
+            let offset =
+                u32::try_from(number).with_context(|| format!("a slice at bit {number}"))?;
+            return Ok(Offset::Fixed(offset));
+        }
+
+        // ASL indices are integers. Reaching any other type during
+        // specialization is an error.
+        if !matches!(value.ty(), Ty::Int(_)) {
+            fail!("a slice at {}", describe(&value));
+        }
+        Ok(Offset::Symbolic(value.into_expr()?))
     }
 }
 
@@ -897,15 +933,15 @@ impl<'p> Specialization<'p> {
         };
 
         // The run written, and the bits written into it, have to agree.
-        let range = self.bounds(slice)?;
+        let bounds = self.bounds(slice)?;
         let Some(value) = assigned.as_bits() else {
             fail!("a write of {} into part of {name}", assigned.ty());
         };
-        if value.width() != range.width {
+        if value.width() != bounds.width {
             fail!(
                 "{} bits written into a run of {}",
                 value.width(),
-                range.width
+                bounds.width
             );
         }
 
@@ -916,7 +952,13 @@ impl<'p> Specialization<'p> {
         let Some(current) = current.as_bits() else {
             fail!("{name} holds {} rather than a bitvector", current.ty());
         };
-        let written = current.splice(range.offset, value)?;
+        let written = match bounds.offset {
+            Offset::Fixed(offset) => current.splice(offset, value)?,
+            Offset::Symbolic(_) => unsupported!(
+                Construct::DynamicSlice,
+                "a write into {name} at a position known only at runtime"
+            ),
+        };
         self.locals.set(name, Value::Bits(written));
         Ok(Flow::Next)
     }
@@ -1458,43 +1500,89 @@ impl<'p> Specialization<'p> {
         let value = self.expr(base)?;
         let mut parts = Vec::new();
         for slice in slices {
-            let range = self.bounds(slice)?;
-            parts.push(extract(&value, range)?);
+            let bounds = self.bounds(slice)?;
+            parts.push(self.extract(&value, bounds)?);
         }
         Ok(Value::Bits(BitValue::join(parts)))
     }
 
-    /// Returns the bit range a slice takes, whose offset and width the
-    /// encoding must determine.
-    fn bounds(&mut self, slice: &ast::Slice) -> Result<BitRange> {
-        let (offset, width) = match slice {
-            ast::Slice::Single(index) => (self.slice_operand(index)?, BigInt::ONE),
-            ast::Slice::Range(high, low) => {
-                let high = self.slice_operand(high)?;
-                let low = self.slice_operand(low)?;
-                (low.clone(), high - low + 1)
+    /// Extract a range of bits from a value, at bounds whose offset may be
+    /// symbolic.
+    fn extract(&self, value: &Value, bounds: SliceBounds) -> Result<BitValue> {
+        match bounds.offset {
+            // When the offset is fixed, the extraction can be handled by the
+            // segmented representation of bitvectors.
+            Offset::Fixed(offset) => extract_range(value, BitRange::new(offset, bounds.width)),
+
+            // A symbolic offset is rewritten as a shift and a slice at zero.
+            // The shift is a primitive call, in which the shift amount taken
+            // from the offset may be symbolic.
+            Offset::Symbolic(offset) => {
+                let Some(bits) = value.as_bits() else {
+                    unsupported!(
+                        Construct::DynamicSlice,
+                        "a slice of {} at a position known only at runtime",
+                        value.ty()
+                    );
+                };
+                let shifted = self.shift(Primitive::Lsr, bits.clone(), offset)?;
+                extract_range(&shifted, BitRange::new(0, bounds.width))
             }
-            ast::Slice::Length(offset, length) => {
-                (self.slice_operand(offset)?, self.slice_operand(length)?)
-            }
-            ast::Slice::Star(factor, length) => {
-                let factor = self.slice_operand(factor)?;
-                let length = self.slice_operand(length)?;
-                (factor * &length, length)
-            }
-        };
-        let (Ok(offset), Ok(width)) = (u32::try_from(&offset), u32::try_from(&width)) else {
-            unsupported!(Construct::DynamicSlice, "a run of {width} bits at {offset}");
-        };
-        Ok(BitRange::new(offset, width))
+        }
     }
 
-    fn slice_operand(&mut self, what: &ast::Expr) -> Result<BigInt> {
-        let value = self.expr(what)?;
-        match value.as_int() {
-            Some(number) => Ok(number.clone()),
-            None => unsupported!(Construct::DynamicSlice, "{}", describe(&value)),
-        }
+    fn bounds(&mut self, slice: &ast::Slice) -> Result<SliceBounds> {
+        let (offset, width) = match slice {
+            // `[i]` takes one bit at `i`.
+            ast::Slice::Single(index) => (self.expr(index)?, Value::int(1)),
+            // `[hi:lo]` takes `hi - lo + 1` bits at `lo`.
+            ast::Slice::Range(high, low) => {
+                let high = self.expr(high)?;
+                let low = self.expr(low)?;
+                let span = eval::binop(Ty::int(), Binop::Sub, high, low.clone())?;
+                let width = eval::binop(Ty::int(), Binop::Add, span, Value::int(1))?;
+                (low, width)
+            }
+            // `[off +: len]` takes `len` bits at `off`.
+            ast::Slice::Length(offset, length) => (self.expr(offset)?, self.expr(length)?),
+            // `[factor *: len]` takes `len` bits at `factor * len`.
+            ast::Slice::Star(factor, length) => {
+                let factor = self.expr(factor)?;
+                let length = self.expr(length)?;
+                let offset = eval::binop(Ty::int(), Binop::Mul, factor, length.clone())?;
+                (offset, length)
+            }
+        };
+
+        // Width must be fixed by the encoding.
+        let Some(number) = width.as_int() else {
+            unsupported!(
+                Construct::DynamicSlice,
+                "a slice of {} bits",
+                describe(&width)
+            );
+        };
+        let width = u32::try_from(number).with_context(|| format!("a slice of {number} bits"))?;
+        Ok(SliceBounds {
+            offset: Offset::from_value(offset)?,
+            width,
+        })
+    }
+
+    /// Shifts a bitvector by a symbolic amount.
+    ///
+    /// The standard library defines a shift by any amount, so one past the
+    /// width comes out as zeros rather than as an error.
+    fn shift(&self, op: Primitive, bits: BitValue, places: Expr) -> Result<Value> {
+        let width = bits.width();
+        let name = op.name();
+        let call = Call {
+            callee: self.callee(name)?,
+            effect: self.effect(name),
+            params: vec![width.into()],
+            args: vec![bits.into_expr()?, places],
+        };
+        Ok(Value::from_expr(Expr::call(Ty::Bits(width), call))?)
     }
 
     /// Specializes a read of a record field.
@@ -1820,7 +1908,7 @@ fn elements(value: &Value, arity: usize) -> Result<&[Value]> {
 }
 
 /// Extract a range of bits from a value.
-fn extract(value: &Value, range: BitRange) -> Result<BitValue> {
+fn extract_range(value: &Value, range: BitRange) -> Result<BitValue> {
     match value {
         Value::Bits(bits) => Ok(bits.slice(range)?),
         // Slicing an integer is how the reference expresses truncation.
