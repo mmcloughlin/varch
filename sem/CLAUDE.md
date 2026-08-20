@@ -18,6 +18,6 @@ The definitions an encoding's derived semantics are built from.
 - **Every operation returning a `Bits<N>` carries a well-formedness lemma.**
   A specification function takes no precondition, so fitting the width is
   proved rather than assumed.
-- **Every module carries tests at concrete values.**
-  Nothing else catches a definition that is quietly vacuous. Where cost
-  depends on the width, test at the architecture's own.
+- **Every module carries tests at concrete values, and may carry properties.**
+  Only a concrete value catches a definition that is quietly vacuous. Where
+  cost depends on the width, test at the architecture's own.
