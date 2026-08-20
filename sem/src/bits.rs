@@ -7,19 +7,14 @@ use vstd::prelude::*;
 verus! {
 
 #[cfg(verus_keep_ghost)]
-use vstd::arithmetic::div_mod::lemma_small_mod;
-#[cfg(verus_keep_ghost)]
-use vstd::arithmetic::mul::{lemma_mul_inequality, lemma_mul_is_distributive_add_other_way};
-#[cfg(verus_keep_ghost)]
-use vstd::arithmetic::power2::{
-    lemma2_to64,
-    lemma_pow2_adds,
-    lemma_pow2_pos,
-    lemma_pow2_strictly_increases,
-    pow2,
+use vstd::{
+    arithmetic::{
+        div_mod::lemma_small_mod,
+        mul::{lemma_mul_inequality, lemma_mul_is_distributive_add_other_way},
+        power2::{lemma2_to64, lemma_pow2_adds, lemma_pow2_pos, lemma_pow2_strictly_increases, pow2},
+    },
+    bits::{lemma_low_bits_mask_values, lemma_u64_low_bits_mask_is_mod, low_bits_mask},
 };
-#[cfg(verus_keep_ghost)]
-use vstd::bits::{lemma_low_bits_mask_values, lemma_u64_low_bits_mask_is_mod, low_bits_mask};
 
 /// A bitvector of `N` bits.
 ///
