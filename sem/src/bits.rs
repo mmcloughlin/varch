@@ -132,7 +132,6 @@ impl<const N: u64> Bits<N> {
     /// as the sign.
     pub open spec fn sint(self) -> int
         recommends
-            1 <= N,
             self.wf(),
     {
         if 1 <= N && self.x >= pow2((N - 1) as nat) {
