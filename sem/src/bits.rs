@@ -1,8 +1,7 @@
-//! Representation of arbitrary-width bitvector in Verus specification language.
+//! Arbitrary-width bitvectors, corresponding to ASL's `bits(N)`.
 //!
-//! This type corresponds to ASL's `bits(N)`. The operations provided mirror
-//! those offered by ASL and support the specification of ASL semantics in
-//! Verus.
+//! The operations mirror ASL's own, so an encoding's derived semantics can be
+//! written in terms of them.
 use vstd::prelude::*;
 
 verus! {
@@ -32,7 +31,7 @@ pub ghost struct Bits<const N: u64> {
 }
 
 impl<const N: u64> Bits<N> {
-    /// Reports whether the value fits in the bit width.
+    /// Reports whether the value fits the width.
     pub open spec fn wf(self) -> bool {
         self.x < pow2(N as nat)
     }
@@ -45,7 +44,7 @@ impl<const N: u64> Bits<N> {
         Bits { x }
     }
 
-    /// The all-zero value.
+    /// The all-zero value (ASL's `Zeros`).
     pub open spec fn zeros() -> Bits<N> {
         Bits::<N>::new(0)
     }
@@ -58,7 +57,7 @@ impl<const N: u64> Bits<N> {
         lemma_pow2_pos(N as nat);
     }
 
-    /// The all-ones value.
+    /// The all-ones value (ASL's `Ones`).
     pub open spec fn ones() -> Bits<N> {
         Bits::<N>::new(low_bits_mask(N as nat))
     }
@@ -71,12 +70,12 @@ impl<const N: u64> Bits<N> {
         lemma_pow2_pos(N as nat);
     }
 
-    /// The `N` bits of an integer at offset `OFF` (ASL's `v[OFF +: N]`).
+    /// The `N`-bit slice of an integer at offset `OFF` (ASL's `v[OFF +: N]`).
     ///
-    /// A negative value reads as its two's complement.
+    /// A negative value is represented in two's complement.
     pub open spec fn int_slice<const OFF: u64>(v: int) -> Bits<N> {
-        // Verus takes a non-negative remainder, which at the positive divisor
-        // here is the rounding ASL's `DIVRM` and `MOD` also take, so a
+        // Verus spec division is Euclidean with a non-negative remainder. At a
+        // positive divisor here, this agrees with ASL's `DIVRM` and `MOD`, so a
         // negative value needs no sign case.
         Bits::<N>::new(((v / pow2(OFF as nat) as int) % pow2(N as nat) as int) as nat)
     }
@@ -90,8 +89,6 @@ impl<const N: u64> Bits<N> {
     }
 
     /// The low `N` bits of an integer.
-    ///
-    /// This is how an arithmetic result comes back to the width it is held at.
     pub open spec fn trunc(v: int) -> Bits<N> {
         Bits::<N>::int_slice::<0>(v)
     }
@@ -104,11 +101,10 @@ impl<const N: u64> Bits<N> {
         Bits::<N>::lemma_int_slice_wf::<0>(v);
     }
 
-    /// The bits of `hi` above the bits of `lo` (ASL's `hi :: lo`).
+    /// The concatenation of the bits `hi` above the bits `lo` (ASL's `hi :: lo`).
     ///
-    /// Stable Rust has no arithmetic on const generics, so `H + L == N` cannot
-    /// be enforced. The result width is written and the operand widths are
-    /// inferred.
+    /// The caller must ensure the widths agree (`H + L == N`), since stable Rust
+    /// has no arithmetic on const generic parameters.
     pub open spec fn concat<const H: u64, const L: u64>(hi: Bits<H>, lo: Bits<L>) -> Bits<N>
         recommends
             H + L == N,
@@ -132,12 +128,12 @@ impl<const N: u64> Bits<N> {
         lemma_mul_is_distributive_add_other_way(pow2(L as nat) as int, hi.x as int, 1);
     }
 
-    /// The value read as an unsigned integer (ASL's `UInt()`).
+    /// The value read as an unsigned integer (ASL's `UInt`).
     pub open spec fn uint(self) -> nat {
         self.x
     }
 
-    /// The value read as a signed integer (ASL's `SInt()`), taking the top bit
+    /// The value read as a signed integer (ASL's `SInt`), taking the top bit
     /// as the sign.
     pub open spec fn sint(self) -> int
         recommends
@@ -151,12 +147,12 @@ impl<const N: u64> Bits<N> {
         }
     }
 
-    /// Reports whether every bit is zero (ASL's `IsZero()`).
+    /// Reports whether every bit is zero (ASL's `IsZero`).
     pub open spec fn is_zero(self) -> bool {
         self.x == 0
     }
 
-    /// Reports whether every bit is one (ASL's `IsOnes()`).
+    /// Reports whether every bit is one (ASL's `IsOnes`).
     pub open spec fn is_ones(self) -> bool
         recommends
             self.wf(),
@@ -164,9 +160,7 @@ impl<const N: u64> Bits<N> {
         self.x == low_bits_mask(N as nat)
     }
 
-    /// One where every bit is zero, and zero elsewhere (ASL's `IsZeroBit()`).
-    ///
-    /// This is the form a condition flag is written from.
+    /// One if every bit is zero, zero if not (ASL's `IsZeroBit`).
     pub open spec fn is_zero_bit(self) -> Bits<1> {
         if self.is_zero() {
             Bits::<1>::ones()
@@ -184,17 +178,15 @@ impl<const N: u64> Bits<N> {
         Bits::<1>::lemma_ones_wf();
     }
 
-    /// Every bit inverted (ASL's `NOT`).
+    /// Bitwise not (ASL's `NOT`). Computes `!self` within the width.
     pub open spec fn not(self) -> Bits<N>
         recommends
             self.wf(),
     {
-        // Inverting each of `N` bits leaves the difference from the all-ones
-        // value, so this is arithmetic and no width is out of its reach.
         Bits::<N>::new((low_bits_mask(N as nat) - self.x) as nat)
     }
 
-    /// Inverting a well-formed value is well formed.
+    /// Bitwise not is well formed.
     pub proof fn lemma_not_wf(self)
         requires
             self.wf(),
@@ -204,7 +196,7 @@ impl<const N: u64> Bits<N> {
         lemma_pow2_pos(N as nat);
     }
 
-    /// Bitwise and (ASL's `AND`).
+    /// Bitwise and (ASL's `AND`). Computes `self & b`.
     ///
     /// Faithful only up to 64 bits, the width of the native operation this
     /// casts to.
@@ -217,7 +209,7 @@ impl<const N: u64> Bits<N> {
         Bits::<N>::new(((self.x as u64) & (b.x as u64)) as nat)
     }
 
-    /// A bitwise and is well formed.
+    /// Bitwise and is well formed.
     pub proof fn lemma_and_wf(self, b: Bits<N>)
         requires
             N <= 64,
@@ -238,7 +230,7 @@ impl<const N: u64> Bits<N> {
         }
     }
 
-    /// Bitwise or (ASL's `OR`).
+    /// Bitwise or (ASL's `OR`). Computes `self | b`.
     ///
     /// Faithful only up to 64 bits, the width of the native operation this
     /// casts to.
@@ -251,7 +243,7 @@ impl<const N: u64> Bits<N> {
         Bits::<N>::new(((self.x as u64) | (b.x as u64)) as nat)
     }
 
-    /// A bitwise or is well formed.
+    /// Bitwise or is well formed.
     pub proof fn lemma_or_wf(self, b: Bits<N>)
         requires
             N <= 64,
@@ -272,7 +264,7 @@ impl<const N: u64> Bits<N> {
         }
     }
 
-    /// Bitwise exclusive or (ASL's `XOR`).
+    /// Bitwise exclusive or (ASL's `XOR`). Computes `self ^ b`.
     ///
     /// Faithful only up to 64 bits, the width of the native operation this
     /// casts to.
@@ -285,7 +277,7 @@ impl<const N: u64> Bits<N> {
         Bits::<N>::new(((self.x as u64) ^ (b.x as u64)) as nat)
     }
 
-    /// A bitwise exclusive or is well formed.
+    /// Bitwise exclusive or is well formed.
     pub proof fn lemma_xor_wf(self, b: Bits<N>)
         requires
             N <= 64,
@@ -306,7 +298,7 @@ impl<const N: u64> Bits<N> {
         }
     }
 
-    /// The `W` bits at offset `OFF` (ASL's `x[OFF +: W]`).
+    /// The `W` bits at offset `OFF` (ASL's `v[OFF +: W]`).
     pub open spec fn slice<const OFF: u64, const W: u64>(self) -> Bits<W>
         recommends
             OFF + W <= N,
@@ -322,7 +314,7 @@ impl<const N: u64> Bits<N> {
         Bits::<W>::lemma_int_slice_wf::<OFF>(self.x as int);
     }
 
-    /// The bit at index `i` (ASL's `x[i]`).
+    /// The bit at index `i` (ASL's `v[i]`).
     ///
     /// The index is a value rather than a const generic argument, so it can be
     /// relative to the width, such as the top bit. [`Bits::slice`] takes a
@@ -342,12 +334,13 @@ impl<const N: u64> Bits<N> {
         lemma2_to64();
     }
 
-    /// The sum, modulo the width (ASL's `+`).
+    /// Wrapping addition (ASL's `+`). Computes `self + b`, wrapping around at
+    /// the boundary of the type.
     pub open spec fn add(self, b: Bits<N>) -> Bits<N> {
         Bits::<N>::trunc(self.x as int + b.x as int)
     }
 
-    /// A sum is well formed.
+    /// Wrapping addition is well formed.
     pub proof fn lemma_add_wf(self, b: Bits<N>)
         ensures
             self.add(b).wf(),
@@ -355,12 +348,13 @@ impl<const N: u64> Bits<N> {
         Bits::<N>::lemma_trunc_wf(self.x as int + b.x as int);
     }
 
-    /// The difference, modulo the width (ASL's `-`).
+    /// Wrapping subtraction (ASL's `-`). Computes `self - b`, wrapping around
+    /// at the boundary of the type.
     pub open spec fn sub(self, b: Bits<N>) -> Bits<N> {
         Bits::<N>::trunc(self.x as int - b.x as int)
     }
 
-    /// A difference is well formed.
+    /// Wrapping subtraction is well formed.
     pub proof fn lemma_sub_wf(self, b: Bits<N>)
         ensures
             self.sub(b).wf(),
@@ -368,12 +362,13 @@ impl<const N: u64> Bits<N> {
         Bits::<N>::lemma_trunc_wf(self.x as int - b.x as int);
     }
 
-    /// The sum with an integer, modulo the width (ASL's `+`).
+    /// Wrapping addition of an integer (ASL's `+`). Computes `self + v`,
+    /// wrapping around at the boundary of the type.
     pub open spec fn add_int(self, v: int) -> Bits<N> {
         Bits::<N>::trunc(self.x as int + v)
     }
 
-    /// A sum with an integer is well formed.
+    /// Wrapping addition of an integer is well formed.
     pub proof fn lemma_add_int_wf(self, v: int)
         ensures
             self.add_int(v).wf(),
@@ -381,12 +376,13 @@ impl<const N: u64> Bits<N> {
         Bits::<N>::lemma_trunc_wf(self.x as int + v);
     }
 
-    /// The value less an integer, modulo the width (ASL's `-`).
+    /// Wrapping subtraction of an integer (ASL's `-`). Computes `self - v`,
+    /// wrapping around at the boundary of the type.
     pub open spec fn sub_int(self, v: int) -> Bits<N> {
         Bits::<N>::trunc(self.x as int - v)
     }
 
-    /// A value less an integer is well formed.
+    /// Wrapping subtraction of an integer is well formed.
     pub proof fn lemma_sub_int_wf(self, v: int)
         ensures
             self.sub_int(v).wf(),
@@ -492,7 +488,7 @@ proof fn test_xor() {
     assert(Bits::<4>::new(0b1100).xor(Bits::<4>::new(0b1010)).uint() == 0b0110);
 }
 
-/// A bitwise operation costs the same at the architecture's own width.
+/// Bitwise and keeps the bits both operands have at 64 bits.
 proof fn test_and_at_64() {
     assert((0x0f0f_0f0f_0f0f_0f0fu64 & 0x00ff_00ff_00ff_00ffu64) == 0x000f_000f_000f_000fu64)
         by (compute_only);
@@ -515,7 +511,7 @@ proof fn test_slice() {
     assert(Bits::<8>::new(0xab).slice::<0, 4>().uint() == 0xb);
 }
 
-/// A bit reads a single index.
+/// A bit reads the one bit at the index.
 proof fn test_bit() {
     lemma2_to64();
     assert(Bits::<4>::new(0b1010).bit(0).uint() == 0);
