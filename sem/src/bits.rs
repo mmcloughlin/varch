@@ -430,11 +430,10 @@ impl<const N: u64> Bits<N> {
     }
 
     /// Arithmetic shift right (ASL's `ASR`). Computes `self >> s`, filling the
-    /// top bit.
+    /// sign bit.
     ///
-    /// The bits arriving at the top take the value of the one already there,
-    /// so the result reads as the signed value divided by the shift, rounding
-    /// towards minus infinity. A shift of the width or more leaves the top bit
+    /// The result reads as the signed value halved `s` times, rounding towards
+    /// minus infinity. A shift of the width or more leaves the sign bit
     /// throughout.
     pub open spec fn asr(self, s: nat) -> Bits<N>
         recommends
@@ -451,8 +450,8 @@ impl<const N: u64> Bits<N> {
         Bits::<N>::lemma_trunc_wf(self.sint() / pow2(s) as int);
     }
 
-    /// Rotate right (ASL's `ROR`). Computes `self` turned down by `s`, the bits
-    /// leaving the bottom arriving at the top.
+    /// Rotate right (ASL's `ROR`). Computes `self` moved down by `s`, with the
+    /// bits leaving the bottom arriving at the top.
     ///
     /// Rotating by the width leaves the value alone, so only the remainder of
     /// the amount matters.
@@ -487,7 +486,7 @@ impl<const N: u64> Bits<N> {
     }
 
     /// Sign extension (ASL's `SignExtend`). Computes `self` at `M` bits, with
-    /// the top bit repeated above it.
+    /// the sign bit repeated above it.
     ///
     /// The caller must ensure the result is no narrower (`N <= M`), since
     /// stable Rust has no arithmetic on const generic parameters.
@@ -682,7 +681,7 @@ proof fn test_lsr() {
     assert(Bits::<8>::new(0b1001_0110).lsr(9).uint() == 0);
 }
 
-/// An arithmetic right shift repeats the top bit.
+/// An arithmetic right shift moves the bits down, repeating the sign bit.
 proof fn test_asr() {
     lemma2_to64();
     assert(Bits::<8>::new(0b1001_0110).asr(2).uint() == 0b1110_0101);
@@ -704,7 +703,7 @@ proof fn test_ror() {
     assert(Bits::<8>::new(0b1001_0110).ror(10).uint() == 0b1010_0101);
 }
 
-/// A sign extension repeats the top bit into the width above.
+/// A sign extension repeats the sign bit into the width above.
 proof fn test_sign_extend() {
     lemma2_to64();
     assert(Bits::<8>::new(0b1001_0110).sign_extend::<16>().uint() == 0b1111_1111_1001_0110);
