@@ -9,7 +9,12 @@ verus! {
 #[cfg(verus_keep_ghost)]
 use vstd::{
     arithmetic::{
-        div_mod::lemma_small_mod,
+        div_mod::{
+            lemma_div_nonincreasing,
+            lemma_mod_bound,
+            lemma_multiply_divide_lt,
+            lemma_small_mod,
+        },
         mul::{lemma_mul_inequality, lemma_mul_is_distributive_add_other_way},
         power2::{lemma2_to64, lemma_pow2_adds, lemma_pow2_pos, lemma_pow2_strictly_increases, pow2},
     },
@@ -383,6 +388,119 @@ impl<const N: u64> Bits<N> {
     {
         Bits::<N>::lemma_trunc_wf(self.x as int - v);
     }
+
+    /// Logical shift left (ASL's `LSL`). Computes `self << s` within the width.
+    ///
+    /// A shift of the width or more leaves nothing.
+    pub open spec fn lsl(self, s: nat) -> Bits<N> {
+        Bits::<N>::trunc(self.x as int * pow2(s) as int)
+    }
+
+    /// A left shift is well formed.
+    pub proof fn lemma_lsl_wf(self, s: nat)
+        ensures
+            self.lsl(s).wf(),
+    {
+        Bits::<N>::lemma_trunc_wf(self.x as int * pow2(s) as int);
+    }
+
+    /// Logical shift right (ASL's `LSR`). Computes `self >> s`, filling zero.
+    ///
+    /// A shift of the width or more leaves nothing.
+    pub open spec fn lsr(self, s: nat) -> Bits<N>
+        recommends
+            self.wf(),
+    {
+        Bits::<N>::new(self.x / pow2(s))
+    }
+
+    /// A right shift of a well-formed value is well formed.
+    pub proof fn lemma_lsr_wf(self, s: nat)
+        requires
+            self.wf(),
+        ensures
+            self.lsr(s).wf(),
+    {
+        lemma_pow2_pos(s);
+        lemma_div_nonincreasing(self.x as int, pow2(s) as int);
+    }
+
+    /// Arithmetic shift right (ASL's `ASR`). Computes `self >> s`, filling the
+    /// sign bit.
+    ///
+    /// The result reads as the signed value halved `s` times, rounding towards
+    /// minus infinity. A shift of the width or more leaves the sign bit
+    /// throughout.
+    pub open spec fn asr(self, s: nat) -> Bits<N>
+        recommends
+            self.wf(),
+    {
+        Bits::<N>::trunc(self.sint() / pow2(s) as int)
+    }
+
+    /// An arithmetic shift is well formed.
+    pub proof fn lemma_asr_wf(self, s: nat)
+        ensures
+            self.asr(s).wf(),
+    {
+        Bits::<N>::lemma_trunc_wf(self.sint() / pow2(s) as int);
+    }
+
+    /// Rotate right (ASL's `ROR`). Computes `self` moved down by `s`, with the
+    /// bits leaving the bottom arriving at the top.
+    ///
+    /// Rotating by the width leaves the value alone, so only the remainder of
+    /// the amount matters.
+    pub open spec fn ror(self, s: nat) -> Bits<N>
+        recommends
+            1 <= N,
+            self.wf(),
+    {
+        let k = s % (N as nat);
+        Bits::<N>::new(self.x / pow2(k) + (self.x % pow2(k)) * pow2((N - k) as nat))
+    }
+
+    /// A rotate of a well-formed value is well formed.
+    pub proof fn lemma_ror_wf(self, s: nat)
+        requires
+            1 <= N,
+            self.wf(),
+        ensures
+            self.ror(s).wf(),
+    {
+        // A rotated value is the two halves concatenated, so this is the
+        // bound `concat` proves: a quotient below the width the remainder is
+        // scaled by, and a remainder below the rest.
+        let k = s % (N as nat);
+        lemma_mod_bound(s as int, N as int);
+        lemma_pow2_pos((N - k) as nat);
+        lemma_pow2_adds(k, (N - k) as nat);
+        let r = self.x as int % pow2(k) as int;
+        lemma_multiply_divide_lt(self.x as int, pow2(k) as int, pow2((N - k) as nat) as int);
+        lemma_mul_inequality(r + 1, pow2(k) as int, pow2((N - k) as nat) as int);
+        lemma_mul_is_distributive_add_other_way(pow2((N - k) as nat) as int, r, 1);
+    }
+
+    /// Sign extension (ASL's `SignExtend`). Computes `self` at `M` bits, with
+    /// the sign bit repeated above it.
+    ///
+    /// The caller must ensure the result is no narrower (`N <= M`), since
+    /// stable Rust has no arithmetic on const generic parameters.
+    pub open spec fn sign_extend<const M: u64>(self) -> Bits<M>
+        recommends
+            N <= M,
+            self.wf(),
+    {
+        Bits::<M>::trunc(self.sint())
+    }
+
+    /// A sign extension is well formed.
+    pub proof fn lemma_sign_extend_wf<const M: u64>(self)
+        ensures
+            self.sign_extend::<M>().wf(),
+    {
+        Bits::<M>::lemma_trunc_wf(self.sint());
+    }
 }
 
 /// Masking a value that fits the width leaves it unchanged.
@@ -539,6 +657,59 @@ proof fn test_sub_int() {
     lemma2_to64();
     assert(Bits::<4>::new(1).sub_int(3).uint() == 0b1110);
     assert(Bits::<4>::new(0b1110).sub_int(-3).uint() == 1);
+}
+
+/// A left shift moves the bits up, emptying past the width.
+proof fn test_lsl() {
+    lemma2_to64();
+    assert(Bits::<8>::new(0b1001_0110).lsl(2).uint() == 0b0101_1000);
+    assert(Bits::<8>::new(0b1001_0110).lsl(0).uint() == 0b1001_0110);
+    assert(Bits::<8>::new(0b1001_0110).lsl(8).uint() == 0);
+    assert(Bits::<8>::new(0b1001_0110).lsl(9).uint() == 0);
+}
+
+/// A right shift moves the bits down, emptying past the width.
+proof fn test_lsr() {
+    lemma2_to64();
+    assert(Bits::<8>::new(0b1001_0110).lsr(2).uint() == 0b0010_0101);
+    assert(Bits::<8>::new(0b1001_0110).lsr(0).uint() == 0b1001_0110);
+    assert(Bits::<8>::new(0b1001_0110).lsr(8).uint() == 0);
+    assert(Bits::<8>::new(0b1001_0110).lsr(9).uint() == 0);
+}
+
+/// An arithmetic right shift moves the bits down, repeating the sign bit.
+proof fn test_asr() {
+    broadcast use vstd::arithmetic::div_mod::group_div_basics;
+
+    lemma2_to64();
+    assert(Bits::<8>::new(0b1001_0110).asr(2).uint() == 0b1110_0101);
+    assert(Bits::<8>::new(0b0001_0110).asr(2).uint() == 0b0000_0101);
+    assert(Bits::<8>::new(0b1001_0110).asr(0).uint() == 0b1001_0110);
+    assert(Bits::<8>::new(0b1001_0110).asr(8).uint() == 0b1111_1111);
+    assert(Bits::<8>::new(0b1001_0110).asr(9).uint() == 0b1111_1111);
+}
+
+/// A rotate wraps the bits leaving the bottom around to the top.
+proof fn test_ror() {
+    lemma2_to64();
+    // Helper assertions required by the test assertions below.
+    assert(2nat % 8nat == 2 && 0nat % 8nat == 0) by (compute_only);
+    assert((8 - 2nat) as nat == 6nat && (8 - 0nat) as nat == 8nat) by (compute_only);
+    assert(Bits::<8>::new(0b1001_0110).ror(2).uint() == 0b1010_0101);
+    assert(Bits::<8>::new(0b1001_0110).ror(0).uint() == 0b1001_0110);
+    assert(Bits::<8>::new(0b1001_0110).ror(8).uint() == 0b1001_0110);
+    assert(Bits::<8>::new(0b1001_0110).ror(10).uint() == 0b1010_0101);
+}
+
+/// A sign extension repeats the sign bit into the width above.
+proof fn test_sign_extend() {
+    broadcast use vstd::arithmetic::div_mod::group_div_basics;
+
+    lemma2_to64();
+    assert(Bits::<8>::new(0b1001_0110).sign_extend::<16>().uint() == 0b1111_1111_1001_0110);
+    assert(Bits::<8>::new(0b0001_0110).sign_extend::<16>().uint() == 0b0000_0000_0001_0110);
+    assert(Bits::<9>::new(0b1_1111_0110).sign_extend::<64>().uint() == 0xffff_ffff_ffff_fff6);
+    assert(Bits::<9>::new(0b0_1111_0110).sign_extend::<64>().uint() == 0xf6);
 }
 
 } // verus!
