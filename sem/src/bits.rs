@@ -496,6 +496,27 @@ impl<const N: u64> Bits<N> {
                 pow2((N - k) as nat) > 0,
         ;
     }
+
+    /// Sign extension (ASL's `SignExtend`). Computes `self` at `M` bits, with
+    /// the top bit repeated above it.
+    ///
+    /// The caller must ensure the result is no narrower (`N <= M`), since
+    /// stable Rust has no arithmetic on const generic parameters.
+    pub open spec fn sign_extend<const M: u64>(self) -> Bits<M>
+        recommends
+            N <= M,
+            self.wf(),
+    {
+        Bits::<M>::trunc(self.sint())
+    }
+
+    /// A sign extension is well formed.
+    pub proof fn lemma_sign_extend_wf<const M: u64>(self)
+        ensures
+            self.sign_extend::<M>().wf(),
+    {
+        Bits::<M>::lemma_trunc_wf(self.sint());
+    }
 }
 
 /// Masking a value that fits the width leaves it unchanged.
@@ -692,6 +713,15 @@ proof fn test_ror() {
     assert(Bits::<8>::new(0b1001_0110).ror(0).uint() == 0b1001_0110);
     assert(Bits::<8>::new(0b1001_0110).ror(8).uint() == 0b1001_0110);
     assert(Bits::<8>::new(0b1001_0110).ror(10).uint() == 0b1010_0101);
+}
+
+/// A sign extension repeats the top bit into the width above.
+proof fn test_sign_extend() {
+    lemma2_to64();
+    assert(Bits::<8>::new(0b1001_0110).sign_extend::<16>().uint() == 0b1111_1111_1001_0110);
+    assert(Bits::<8>::new(0b0001_0110).sign_extend::<16>().uint() == 0b0000_0000_0001_0110);
+    assert(Bits::<9>::new(0b1_1111_0110).sign_extend::<64>().uint() == 0xffff_ffff_ffff_fff6);
+    assert(Bits::<9>::new(0b0_1111_0110).sign_extend::<64>().uint() == 0xf6);
 }
 
 } // verus!
