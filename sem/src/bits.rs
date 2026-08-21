@@ -21,10 +21,6 @@ use vstd::{
     bits::{lemma_low_bits_mask_values, lemma_u64_low_bits_mask_is_mod, low_bits_mask},
 };
 
-// Basic division facts, so that the instances below need not restate that a
-// slice at offset zero divides by one.
-broadcast use vstd::arithmetic::div_mod::group_div_basics;
-
 /// A bitvector of `N` bits.
 ///
 /// The underlying carrier is an unbounded natural number (Verus `nat`), so any
@@ -683,6 +679,8 @@ proof fn test_lsr() {
 
 /// An arithmetic right shift moves the bits down, repeating the sign bit.
 proof fn test_asr() {
+    broadcast use vstd::arithmetic::div_mod::group_div_basics;
+
     lemma2_to64();
     assert(Bits::<8>::new(0b1001_0110).asr(2).uint() == 0b1110_0101);
     assert(Bits::<8>::new(0b0001_0110).asr(2).uint() == 0b0000_0101);
@@ -705,6 +703,8 @@ proof fn test_ror() {
 
 /// A sign extension repeats the sign bit into the width above.
 proof fn test_sign_extend() {
+    broadcast use vstd::arithmetic::div_mod::group_div_basics;
+
     lemma2_to64();
     assert(Bits::<8>::new(0b1001_0110).sign_extend::<16>().uint() == 0b1111_1111_1001_0110);
     assert(Bits::<8>::new(0b0001_0110).sign_extend::<16>().uint() == 0b0000_0000_0001_0110);
