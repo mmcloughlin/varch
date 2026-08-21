@@ -11,8 +11,8 @@ use vstd::{
     arithmetic::{
         div_mod::{
             lemma_div_nonincreasing,
-            lemma_fundamental_div_mod,
             lemma_mod_bound,
+            lemma_multiply_divide_lt,
             lemma_small_mod,
         },
         mul::{lemma_mul_inequality, lemma_mul_is_distributive_add_other_way},
@@ -473,28 +473,17 @@ impl<const N: u64> Bits<N> {
         ensures
             self.ror(s).wf(),
     {
+        // A rotated value is the two halves concatenated, so this is the
+        // bound `concat` proves: a quotient below the width the remainder is
+        // scaled by, and a remainder below the rest.
         let k = s % (N as nat);
         lemma_mod_bound(s as int, N as int);
-        lemma_pow2_pos(k);
         lemma_pow2_pos((N - k) as nat);
         lemma_pow2_adds(k, (N - k) as nat);
-        lemma_fundamental_div_mod(self.x as int, pow2(k) as int);
-        lemma_mod_bound(self.x as int, pow2(k) as int);
-        let q = self.x as int / pow2(k) as int;
         let r = self.x as int % pow2(k) as int;
-        assert(q < pow2((N - k) as nat)) by (nonlinear_arith)
-            requires
-                self.x == pow2(k) * q + r,
-                0 <= r < pow2(k),
-                self.x < pow2(k) * pow2((N - k) as nat),
-                pow2(k) > 0,
-        ;
-        assert(q + r * pow2((N - k) as nat) < pow2(k) * pow2((N - k) as nat)) by (nonlinear_arith)
-            requires
-                0 <= q < pow2((N - k) as nat),
-                0 <= r < pow2(k),
-                pow2((N - k) as nat) > 0,
-        ;
+        lemma_multiply_divide_lt(self.x as int, pow2(k) as int, pow2((N - k) as nat) as int);
+        lemma_mul_inequality(r + 1, pow2(k) as int, pow2((N - k) as nat) as int);
+        lemma_mul_is_distributive_add_other_way(pow2((N - k) as nat) as int, r, 1);
     }
 
     /// Sign extension (ASL's `SignExtend`). Computes `self` at `M` bits, with
