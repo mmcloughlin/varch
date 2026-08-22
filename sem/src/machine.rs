@@ -17,11 +17,11 @@ pub open spec fn num_gprs() -> nat {
     31
 }
 
-/// The process state register (`PSTATE`).
+/// The process state (`PSTATE`).
 ///
-/// This is a minimal subset of the architecture's `PSTATE` register required to
-/// support the instruction semantics.  The full register has 30+ fields,
-/// however they relate to sub-systems outside our user-space machine model.
+/// This is a minimal subset of the architecture's `PSTATE` required to support
+/// the instruction semantics. The full state has 30+ fields; the rest relate
+/// to subsystems outside our user-space machine model.
 pub ghost struct Pstate {
     /// The negative condition flag.
     pub n: Bits<1>,
