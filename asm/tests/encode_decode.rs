@@ -209,26 +209,6 @@ fn madd_64a_dp_3src_distinct_from_umulh() {
     assert_eq!(Inst::decode(bits), Some(madd));
 }
 
-/// The sixteen conditions in encoding order.
-const CONDITIONS: [CselOp; 16] = [
-    CselOp::Eq,
-    CselOp::Ne,
-    CselOp::Cs,
-    CselOp::Cc,
-    CselOp::Mi,
-    CselOp::Pl,
-    CselOp::Vs,
-    CselOp::Vc,
-    CselOp::Hi,
-    CselOp::Ls,
-    CselOp::Ge,
-    CselOp::Lt,
-    CselOp::Gt,
-    CselOp::Le,
-    CselOp::Al,
-    CselOp::Nv,
-];
-
 #[test]
 fn csel_64_condsel() {
     // CSEL X1, X2, X3, EQ
@@ -259,8 +239,9 @@ fn csel_64_condsel_zr() {
 
 #[test]
 fn csel_64_condsel_conditions() {
-    // The cond field saturates its four bits, so every pattern decodes.
-    for (index, cond) in CONDITIONS.into_iter().enumerate() {
+    // The condition table is dense and in order, so a variant's position
+    // in `ALL` is the pattern that encodes it, and every pattern decodes.
+    for (index, cond) in CselOp::ALL.into_iter().enumerate() {
         let value = u32::try_from(index).expect("condition index in range");
         let inst = Inst::Csel64Condsel(Csel64Condsel {
             xd: gpr(1),

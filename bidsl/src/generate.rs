@@ -169,6 +169,23 @@ impl<W: Write> Generator<W> {
         for variant in &e.variants {
             writeln!(self.writer, "    {variant},")?;
         }
+        writeln!(self.writer, "}}")?;
+        writeln!(self.writer)?;
+        self.gen_enum_variants(e)
+    }
+
+    /// Write the `ALL` constant, every variant in declaration order.
+    fn gen_enum_variants(&mut self, e: &types::DeclEnum) -> fmt::Result {
+        writeln!(self.writer, "impl {} {{", e.name)?;
+        writeln!(
+            self.writer,
+            "    pub const ALL: [Self; {}] = [",
+            e.variants.len(),
+        )?;
+        for variant in &e.variants {
+            writeln!(self.writer, "        Self::{variant},")?;
+        }
+        writeln!(self.writer, "    ];")?;
         writeln!(self.writer, "}}")
     }
 

@@ -9,6 +9,10 @@ pub enum Size {
     X,
 }
 
+impl Size {
+    pub const ALL: [Self; 2] = [Self::W, Self::X];
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reg {
     pub size: Size,
@@ -20,6 +24,10 @@ pub enum ShiftType {
     LSL,
     LSR,
     ASR,
+}
+
+impl ShiftType {
+    pub const ALL: [Self; 3] = [Self::LSL, Self::LSR, Self::ASR];
 }
 
 pub open spec fn spec_encdec_reg_fwd(reg: Reg) -> Option<u8> {

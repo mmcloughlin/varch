@@ -24,26 +24,6 @@ fn gpr_sp(index: u8) -> GprSp {
     }
 }
 
-/// The sixteen conditions in encoding order.
-const CONDITIONS: [CselOp; 16] = [
-    CselOp::Eq,
-    CselOp::Ne,
-    CselOp::Cs,
-    CselOp::Cc,
-    CselOp::Mi,
-    CselOp::Pl,
-    CselOp::Vs,
-    CselOp::Vc,
-    CselOp::Hi,
-    CselOp::Ls,
-    CselOp::Ge,
-    CselOp::Lt,
-    CselOp::Gt,
-    CselOp::Le,
-    CselOp::Al,
-    CselOp::Nv,
-];
-
 fn diff_cases() -> Vec<Inst> {
     let mut cases = vec![
         Inst::Add64AddsubShift(Add64AddsubShift {
@@ -175,7 +155,7 @@ fn diff_cases() -> Vec<Inst> {
             xa: gpr(31),
         }),
     ];
-    cases.extend(CONDITIONS.map(|cond| {
+    cases.extend(CselOp::ALL.map(|cond| {
         Inst::Csel64Condsel(Csel64Condsel {
             xd: gpr(1),
             xn: gpr(2),
