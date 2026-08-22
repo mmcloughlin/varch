@@ -75,9 +75,7 @@ impl Machine {
 
     /// The low `W` bits of general-purpose register `n` (ASL's `X{W}(n)`).
     ///
-    /// Register 31 reads as zero rather than as the stack pointer, which is
-    /// the architecture's own definition of this accessor. The caller must
-    /// ensure the register number is no greater than 31.
+    /// Register 31 reads as zero rather than as the stack pointer.
     pub open spec fn x<const W: u64>(self, n: nat) -> Bits<W>
         recommends
             n <= num_gprs(),
@@ -106,8 +104,7 @@ impl Machine {
     /// Write `W` bits to general-purpose register `n` (ASL's `X{W}(n) = v`).
     ///
     /// The value is zero extended to 64 bits, and a write to register 31 is
-    /// discarded. The caller must ensure the register number is no greater
-    /// than 31.
+    /// discarded.
     pub open spec fn set_x<const W: u64>(self, n: nat, v: Bits<W>) -> Machine
         recommends
             n <= num_gprs(),

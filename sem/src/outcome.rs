@@ -7,9 +7,9 @@ verus! {
 
 /// How an instruction ended.
 ///
-/// ASL ends an instruction by throwing, and what it throws tells the two
-/// apart. An instruction that retires has finished; an undefined one enters
-/// the exception machinery instead.
+/// An instruction that stops early having retired has still run to
+/// completion, which is how ASL treats one that does nothing; an undefined
+/// encoding enters the exception machinery instead.
 pub ghost enum Ending {
     /// It ran to completion.
     Completed,
