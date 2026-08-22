@@ -1,4 +1,4 @@
-//! The state an instruction acts on, and the accessors that reach it.
+//! The machine an instruction acts on, and the accessors that reach it.
 //!
 //! Each accessor is a transcription of the ASL accessor it is named for, so
 //! where the architecture writes a case the definition writes the same case.
@@ -13,9 +13,9 @@ use vstd::arithmetic::power2::{lemma2_to64, lemma_pow2_strictly_increases};
 
 /// The number of general-purpose registers.
 ///
-/// It is also the register number the architecture keeps back: the registers
-/// are numbered up to one below it, and the number itself names the zero
-/// register or the stack pointer, depending on the instruction.
+/// It is also the register number the architecture reserves: the registers are
+/// numbered up to one below it, and the number itself names the zero register
+/// or the stack pointer, depending on the instruction.
 #[verifier::inline]
 pub open spec fn num_gprs() -> nat {
     31
@@ -23,10 +23,9 @@ pub open spec fn num_gprs() -> nat {
 
 /// The process state (ASL's `PSTATE`), holding the four condition flags.
 ///
-/// ASL declares `PSTATE` as a collection of thirty-three storage elements.
-/// These four are the ones an instruction reads and writes directly; the rest
-/// are interrupt masks, debug state and execution state, which an instruction
-/// reaches only through a subsystem described by hand.
+/// ASL declares `PSTATE` as a collection of thirty-three storage elements. The
+/// other twenty-nine carry interrupt masks, debug state and the execution
+/// state.
 pub ghost struct Pstate {
     /// The negative condition flag.
     pub n: Bits<1>,
@@ -55,7 +54,7 @@ pub ghost struct Machine {
     /// The current stack pointer.
     ///
     /// ASL holds one per exception level and selects between them by reading
-    /// execution state, so holding a single one assumes the level and the
+    /// execution state. Holding one here assumes that the level and the
     /// stack-pointer select do not change within an instruction.
     pub sp: Bits<64>,
     /// The program counter (ASL's `_PC`).
@@ -106,9 +105,9 @@ impl Machine {
 
     /// Write `W` bits to general-purpose register `n` (ASL's `X{W}(n) = v`).
     ///
-    /// The value is zero extended to the full register, and a write to
-    /// register 31 is discarded. The caller must ensure the register number is
-    /// no greater than 31.
+    /// The value is zero extended to 64 bits, and a write to register 31 is
+    /// discarded. The caller must ensure the register number is no greater
+    /// than 31.
     pub open spec fn set_x<const W: u64>(self, n: nat, v: Bits<W>) -> Machine
         recommends
             n <= num_gprs(),
@@ -157,7 +156,7 @@ impl Machine {
 
     /// Write `W` bits to the current stack pointer (ASL's `SP{W}() = v`).
     ///
-    /// The value is zero extended to the full 64 bits.
+    /// The value is zero extended to 64 bits.
     pub open spec fn set_sp<const W: u64>(self, v: Bits<W>) -> Machine
         recommends
             W == 32 || W == 64,
