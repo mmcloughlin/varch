@@ -1,8 +1,8 @@
 use asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
-    Umulh64Dp3src,
+    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, LogicalImmediate32,
+    LogicalImmediate64, Madd64aDp3src, Umulh64Dp3src,
 };
 use asm::{Inst, U8Max, U16Max};
 
@@ -207,6 +207,71 @@ fn madd_64a_dp_3src_distinct_from_umulh() {
     let bits = 0x9b007c00u32;
     assert_eq!(madd.clone().encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(madd));
+}
+
+/// The sixteen conditions in encoding order.
+const CONDITIONS: [CselOp; 16] = [
+    CselOp::Eq,
+    CselOp::Ne,
+    CselOp::Cs,
+    CselOp::Cc,
+    CselOp::Mi,
+    CselOp::Pl,
+    CselOp::Vs,
+    CselOp::Vc,
+    CselOp::Hi,
+    CselOp::Ls,
+    CselOp::Ge,
+    CselOp::Lt,
+    CselOp::Gt,
+    CselOp::Le,
+    CselOp::Al,
+    CselOp::Nv,
+];
+
+#[test]
+fn csel_64_condsel() {
+    // CSEL X1, X2, X3, EQ
+    let inst = Inst::Csel64Condsel(Csel64Condsel {
+        xd: gpr(1),
+        xn: gpr(2),
+        xm: gpr(3),
+        cond: CselOp::Eq,
+    });
+    let bits = 0x9a830041u32;
+    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn csel_64_condsel_zr() {
+    // CSEL XZR, XZR, XZR, NV
+    let inst = Inst::Csel64Condsel(Csel64Condsel {
+        xd: gpr(31),
+        xn: gpr(31),
+        xm: gpr(31),
+        cond: CselOp::Nv,
+    });
+    let bits = 0x9a9ff3ffu32;
+    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn csel_64_condsel_conditions() {
+    // The cond field saturates its four bits, so every pattern decodes.
+    for (index, cond) in CONDITIONS.into_iter().enumerate() {
+        let value = u32::try_from(index).expect("condition index in range");
+        let inst = Inst::Csel64Condsel(Csel64Condsel {
+            xd: gpr(1),
+            xn: gpr(2),
+            xm: gpr(3),
+            cond,
+        });
+        let bits = 0x9a830041u32 | (value << 12);
+        assert_eq!(inst.clone().encode(), Some(bits), "cond = {value}");
+        assert_eq!(Inst::decode(bits), Some(inst), "cond = {value}");
+    }
 }
 
 #[test]

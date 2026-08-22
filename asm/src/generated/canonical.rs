@@ -45,4 +45,8 @@ impl Canonical for EncMadd64aDp3src {
 
 }
 
+impl Canonical for EncCsel64Condsel {
+
+}
+
 } // verus!

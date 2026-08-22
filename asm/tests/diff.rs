@@ -3,8 +3,8 @@
 use asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
-    Umulh64Dp3src,
+    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, LogicalImmediate32,
+    LogicalImmediate64, Madd64aDp3src, Umulh64Dp3src,
 };
 use asm::{Inst, U8Max, U16Max};
 use extasm::Assembler;
@@ -24,8 +24,28 @@ fn gpr_sp(index: u8) -> GprSp {
     }
 }
 
+/// The sixteen conditions in encoding order.
+const CONDITIONS: [CselOp; 16] = [
+    CselOp::Eq,
+    CselOp::Ne,
+    CselOp::Cs,
+    CselOp::Cc,
+    CselOp::Mi,
+    CselOp::Pl,
+    CselOp::Vs,
+    CselOp::Vc,
+    CselOp::Hi,
+    CselOp::Ls,
+    CselOp::Ge,
+    CselOp::Lt,
+    CselOp::Gt,
+    CselOp::Le,
+    CselOp::Al,
+    CselOp::Nv,
+];
+
 fn diff_cases() -> Vec<Inst> {
-    vec![
+    let mut cases = vec![
         Inst::Add64AddsubShift(Add64AddsubShift {
             xd: gpr(1),
             xn: gpr(2),
@@ -154,7 +174,16 @@ fn diff_cases() -> Vec<Inst> {
             xm: gpr(31),
             xa: gpr(31),
         }),
-    ]
+    ];
+    cases.extend(CONDITIONS.map(|cond| {
+        Inst::Csel64Condsel(Csel64Condsel {
+            xd: gpr(1),
+            xn: gpr(2),
+            xm: gpr(31),
+            cond,
+        })
+    }));
+    cases
 }
 
 fn xreg(r: &Gpr) -> String {
@@ -296,6 +325,32 @@ fn format(inst: &Inst) -> String {
                 xreg(&i.xn),
                 xreg(&i.xm),
                 xreg(&i.xa),
+            )
+        }
+        Inst::Csel64Condsel(i) => {
+            let cond = match i.cond {
+                CselOp::Eq => "eq",
+                CselOp::Ne => "ne",
+                CselOp::Cs => "cs",
+                CselOp::Cc => "cc",
+                CselOp::Mi => "mi",
+                CselOp::Pl => "pl",
+                CselOp::Vs => "vs",
+                CselOp::Vc => "vc",
+                CselOp::Hi => "hi",
+                CselOp::Ls => "ls",
+                CselOp::Ge => "ge",
+                CselOp::Lt => "lt",
+                CselOp::Gt => "gt",
+                CselOp::Le => "le",
+                CselOp::Al => "al",
+                CselOp::Nv => "nv",
+            };
+            format!(
+                "csel {}, {}, {}, {cond}",
+                xreg(&i.xd),
+                xreg(&i.xn),
+                xreg(&i.xm),
             )
         }
     }
