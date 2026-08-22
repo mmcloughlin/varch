@@ -9,6 +9,10 @@ pub enum Size {
     X,
 }
 
+impl Size {
+    pub const ALL: [Self; 2] = [Self::W, Self::X];
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reg {
     pub size: Size,
@@ -26,6 +30,20 @@ pub enum ExtendType {
     SXTH,
     SXTW,
     SXTX,
+}
+
+impl ExtendType {
+    pub const ALL: [Self; 9] = [
+        Self::UXTB,
+        Self::UXTH,
+        Self::UXTW,
+        Self::LSL,
+        Self::UXTX,
+        Self::SXTB,
+        Self::SXTH,
+        Self::SXTW,
+        Self::SXTX,
+    ];
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

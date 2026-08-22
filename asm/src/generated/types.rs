@@ -16,11 +16,19 @@ pub enum AddAddsubShiftOp {
     Asr,
 }
 
+impl AddAddsubShiftOp {
+    pub const ALL: [Self; 3] = [Self::Lsl, Self::Lsr, Self::Asr];
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AddsAddsubShiftOp {
     Lsl,
     Lsr,
     Asr,
+}
+
+impl AddsAddsubShiftOp {
+    pub const ALL: [Self; 3] = [Self::Lsl, Self::Lsr, Self::Asr];
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,6 +37,10 @@ pub enum AndLogShiftOp {
     Lsr,
     Asr,
     Ror,
+}
+
+impl AndLogShiftOp {
+    pub const ALL: [Self; 4] = [Self::Lsl, Self::Lsr, Self::Asr, Self::Ror];
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,6 +52,10 @@ pub struct GprSp {
 pub enum AddAddsubImmOp {
     Lsl0,
     Lsl12,
+}
+
+impl AddAddsubImmOp {
+    pub const ALL: [Self; 2] = [Self::Lsl0, Self::Lsl12];
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -67,6 +83,19 @@ pub enum AddAddsubExtOp {
     Sxtx,
 }
 
+impl AddAddsubExtOp {
+    pub const ALL: [Self; 8] = [
+        Self::Uxtb,
+        Self::Uxth,
+        Self::Uxtw,
+        Self::Uxtx,
+        Self::Sxtb,
+        Self::Sxth,
+        Self::Sxtw,
+        Self::Sxtx,
+    ];
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CselOp {
     Eq,
@@ -85,6 +114,27 @@ pub enum CselOp {
     Le,
     Al,
     Nv,
+}
+
+impl CselOp {
+    pub const ALL: [Self; 16] = [
+        Self::Eq,
+        Self::Ne,
+        Self::Cs,
+        Self::Cc,
+        Self::Mi,
+        Self::Pl,
+        Self::Vs,
+        Self::Vc,
+        Self::Hi,
+        Self::Ls,
+        Self::Ge,
+        Self::Lt,
+        Self::Gt,
+        Self::Le,
+        Self::Al,
+        Self::Nv,
+    ];
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
