@@ -5,32 +5,25 @@ use crate::machine::Machine;
 
 verus! {
 
-/// How an instruction ended.
+/// How an instruction execution ended.
 ///
-/// An instruction that stops early having retired has still run to
-/// completion, which is how ASL treats one that does nothing; an undefined
-/// encoding enters the exception machinery instead.
+/// An instruction that stops early having retired ran to completion, which is
+/// how the architecture ends one that does nothing.
 pub ghost enum Outcome {
-    /// It ran to completion.
+    /// Ran to completion.
     Completed,
-    /// It took an exception, because no machine executes this encoding.
+    /// Took an exception, because the encoding is not an instruction this
+    /// machine executes.
     Undefined,
 }
 
-/// The machine after an instruction, and how the instruction ended.
+/// The machine after an instruction execution, and how it ended.
 ///
-/// The state is meaningful either way, since an instruction that takes an
-/// exception leaves the registers it had already written.
+/// The state is meaningful whether the execution completed or not. When an
+/// exception occurs, the state contains any effects up to that point.
 pub ghost struct Execution {
     pub state: Machine,
     pub outcome: Outcome,
-}
-
-impl Execution {
-    /// Reports whether the machine the instruction left is well formed.
-    pub open spec fn wf(self) -> bool {
-        self.state.wf()
-    }
 }
 
 } // verus!
