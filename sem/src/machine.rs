@@ -170,51 +170,54 @@ impl Machine {
 }
 
 /// A register reads back what was written, and the others are left alone.
-proof fn test_x() {
-    assert forall|s: Machine, v: Bits<64>, d: nat, n: nat|
-        s.wf() && v.wf() && d < num_gprs() && n < num_gprs() && d != n implies {
-        &&& s.set_x::<64>(d, v).x::<64>(d) == v
-        &&& #[trigger] s.set_x::<64>(d, v).x::<64>(n) == s.x::<64>(n)
-    } by {
-        lemma2_to64();
-    }
+proof fn test_x(s: Machine, v: Bits<64>, d: nat, n: nat)
+    requires
+        s.wf(),
+        v.wf(),
+        d < num_gprs(),
+        n < num_gprs(),
+        d != n,
+{
+    lemma2_to64();
+    assert(s.set_x::<64>(d, v).x::<64>(d) == v);
+    assert(s.set_x::<64>(d, v).x::<64>(n) == s.x::<64>(n));
 }
 
 /// Register 31 reads as zero, and a write to it is discarded.
-proof fn test_x_at_31() {
-    assert forall|s: Machine, v: Bits<64>| #[trigger] s.set_x::<64>(31, v) == s by {}
-    assert forall|s: Machine| (#[trigger] s.x::<64>(31)).uint() == 0 by {}
+proof fn test_x_at_31(s: Machine, v: Bits<64>) {
+    assert(s.set_x::<64>(31, v) == s);
+    assert(s.x::<64>(31).uint() == 0);
 }
 
 /// A narrow read takes the low bits of the register.
-proof fn test_x_narrow() {
-    assert forall|s: Machine| s.wf() implies (#[trigger] s.set_x::<64>(
-        3,
-        Bits::<64>::new(0x1234_5678_9abc_def0),
-    )).x::<32>(3).uint() == 0x9abc_def0 by {
-        lemma2_to64();
-    }
+proof fn test_x_narrow(s: Machine)
+    requires
+        s.wf(),
+{
+    lemma2_to64();
+    let t = s.set_x::<64>(3, Bits::<64>::new(0x1234_5678_9abc_def0));
+    assert(t.x::<32>(3).uint() == 0x9abc_def0);
 }
 
 /// A narrow write zero extends into the register.
-proof fn test_set_x_zero_extends() {
-    assert forall|s: Machine| s.wf() implies (#[trigger] s.set_x::<32>(
-        3,
-        Bits::<32>::new(0xffff_ffff),
-    )).x::<64>(3).uint() == 0xffff_ffff by {
-        lemma2_to64();
-    }
+proof fn test_set_x_zero_extends(s: Machine)
+    requires
+        s.wf(),
+{
+    lemma2_to64();
+    let t = s.set_x::<32>(3, Bits::<32>::new(0xffff_ffff));
+    assert(t.x::<64>(3).uint() == 0xffff_ffff);
 }
 
 /// The stack pointer reads back what was written, at either width.
-proof fn test_sp() {
-    assert forall|s: Machine| s.wf() implies {
-        let t = #[trigger] s.set_sp::<64>(Bits::<64>::new(0x1234_5678_9abc_def0));
-        &&& t.sp::<64>().uint() == 0x1234_5678_9abc_def0
-        &&& t.sp::<32>().uint() == 0x9abc_def0
-    } by {
-        lemma2_to64();
-    }
+proof fn test_sp(s: Machine)
+    requires
+        s.wf(),
+{
+    lemma2_to64();
+    let t = s.set_sp::<64>(Bits::<64>::new(0x1234_5678_9abc_def0));
+    assert(t.sp::<64>().uint() == 0x1234_5678_9abc_def0);
+    assert(t.sp::<32>().uint() == 0x9abc_def0);
 }
 
 } // verus!
