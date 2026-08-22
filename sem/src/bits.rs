@@ -483,8 +483,7 @@ impl<const N: u64> Bits<N> {
     /// Zero extension (ASL's `ZeroExtend`). Computes `self` at `M` bits, with
     /// zeros above it.
     ///
-    /// The caller must ensure the result is no narrower (`N <= M`), since
-    /// stable Rust has no arithmetic on const generic parameters.
+    /// The caller must ensure the result is no narrower (`N <= M`).
     pub open spec fn zero_extend<const M: u64>(self) -> Bits<M>
         recommends
             N <= M,
@@ -509,8 +508,7 @@ impl<const N: u64> Bits<N> {
     /// Sign extension (ASL's `SignExtend`). Computes `self` at `M` bits, with
     /// the sign bit repeated above it.
     ///
-    /// The caller must ensure the result is no narrower (`N <= M`), since
-    /// stable Rust has no arithmetic on const generic parameters.
+    /// The caller must ensure the result is no narrower (`N <= M`).
     pub open spec fn sign_extend<const M: u64>(self) -> Bits<M>
         recommends
             N <= M,

@@ -7,5 +7,5 @@
 )]
 
 pub mod bits;
+pub mod execution;
 pub mod machine;
-pub mod outcome;

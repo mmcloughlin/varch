@@ -52,9 +52,8 @@ pub ghost struct Machine {
     pub r: Seq<Bits<64>>,
     /// The current stack pointer.
     ///
-    /// The architecture holds one per exception level and selects between them
-    /// by reading execution state. Holding one here assumes that the level
-    /// and the stack-pointer select do not change within an instruction.
+    /// The architecture has one per exception level. Our target runs at one
+    /// level, so one is enough.
     pub sp: Bits<64>,
     /// The program counter (`_PC`).
     pub pc: Bits<64>,
@@ -62,8 +61,7 @@ pub ghost struct Machine {
 }
 
 impl Machine {
-    /// Reports whether every register and flag fits its width, and the
-    /// register file is the size the architecture declares.
+    /// Reports whether every value fits its width and no register is missing.
     pub open spec fn wf(self) -> bool {
         &&& self.r.len() == num_gprs()
         &&& forall|i: int| 0 <= i < num_gprs() ==> (#[trigger] self.r[i]).wf()
