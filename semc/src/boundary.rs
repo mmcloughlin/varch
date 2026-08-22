@@ -19,10 +19,10 @@ use strum::VariantArray as _;
 
 /// The hand-written subsystems, as the general instructions reach them.
 const BOUNDARY_NAMES: &[&str] = &[
-    // The general-purpose registers, the stack pointer and the program counter.
+    // The general-purpose registers and the stack pointer. Reading the program
+    // counter translates, since its accessor's body is a read and nothing else.
     "X",
     "SP",
-    "PC64",
     "CheckSPAlignment",
     // Ending an instruction, and the choices left unpredictable.
     "BranchTargetCheck",

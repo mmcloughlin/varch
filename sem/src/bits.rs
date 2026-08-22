@@ -25,7 +25,6 @@ use vstd::{
 ///
 /// The underlying carrier is an unbounded natural number (Verus `nat`), so any
 /// width can be represented.
-#[expect(missing_debug_implementations, reason = "ghost types do not need Debug")]
 pub ghost struct Bits<const N: u64> {
     pub x: nat,
 }
