@@ -25,7 +25,6 @@ use vstd::{
 ///
 /// The underlying carrier is an unbounded natural number (Verus `nat`), so any
 /// width can be represented.
-#[expect(missing_debug_implementations, reason = "ghost types do not need Debug")]
 pub ghost struct Bits<const N: u64> {
     pub x: nat,
 }
@@ -481,11 +480,35 @@ impl<const N: u64> Bits<N> {
         lemma_mul_is_distributive_add_other_way(pow2((N - k) as nat) as int, r, 1);
     }
 
+    /// Zero extension (ASL's `ZeroExtend`). Computes `self` at `M` bits, with
+    /// zeros above it.
+    ///
+    /// The caller must ensure the result is no narrower (`N <= M`).
+    pub open spec fn zero_extend<const M: u64>(self) -> Bits<M>
+        recommends
+            N <= M,
+            self.wf(),
+    {
+        Bits::<M>::new(self.x)
+    }
+
+    /// A zero extension is well formed.
+    pub proof fn lemma_zero_extend_wf<const M: u64>(self)
+        requires
+            N <= M,
+            self.wf(),
+        ensures
+            self.zero_extend::<M>().wf(),
+    {
+        if N < M {
+            lemma_pow2_strictly_increases(N as nat, M as nat);
+        }
+    }
+
     /// Sign extension (ASL's `SignExtend`). Computes `self` at `M` bits, with
     /// the sign bit repeated above it.
     ///
-    /// The caller must ensure the result is no narrower (`N <= M`), since
-    /// stable Rust has no arithmetic on const generic parameters.
+    /// The caller must ensure the result is no narrower (`N <= M`).
     pub open spec fn sign_extend<const M: u64>(self) -> Bits<M>
         recommends
             N <= M,
@@ -699,6 +722,13 @@ proof fn test_ror() {
     assert(Bits::<8>::new(0b1001_0110).ror(0).uint() == 0b1001_0110);
     assert(Bits::<8>::new(0b1001_0110).ror(8).uint() == 0b1001_0110);
     assert(Bits::<8>::new(0b1001_0110).ror(10).uint() == 0b1010_0101);
+}
+
+/// A zero extension leaves the width above empty.
+proof fn test_zero_extend() {
+    lemma2_to64();
+    assert(Bits::<8>::new(0b1001_0110).zero_extend::<16>().uint() == 0b1001_0110);
+    assert(Bits::<9>::new(0b1_1111_0110).zero_extend::<64>().uint() == 0x1f6);
 }
 
 /// A sign extension repeats the sign bit into the width above.

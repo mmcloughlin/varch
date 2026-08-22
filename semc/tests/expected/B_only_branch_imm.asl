@@ -6,6 +6,6 @@ begin
     let aarch32 : boolean = (PSTATE.[nRW] == '1');
     assert !aarch32;
     assert !aarch32;
-    let target_vaddress : bits(64) = AArch64_BranchAddr((PC64() + offset), PSTATE.[EL]);
+    let target_vaddress : bits(64) = AArch64_BranchAddr((_PC + offset), PSTATE.[EL]);
     _PC = target_vaddress;
 end;
