@@ -735,6 +735,78 @@
           }
         ]
       }
+    },
+    {
+      "name": "MADD_64A_dp_3src",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "1"
+          },
+          {
+            "lsb": 29,
+            "name": "op54",
+            "value": "00"
+          },
+          {
+            "lsb": 24,
+            "value": "11011"
+          },
+          {
+            "lsb": 21,
+            "name": "op31",
+            "value": "000"
+          },
+          {
+            "lsb": 16,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "0"
+          },
+          {
+            "lsb": 10,
+            "name": "Ra",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Madd64aDp3src",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "Gpr"
+          },
+          {
+            "name": "xm",
+            "type": "Gpr"
+          },
+          {
+            "name": "xa",
+            "type": "Gpr"
+          }
+        ]
+      }
     }
   ],
   "decode_tree": {
@@ -1088,6 +1160,18 @@
                         }
                       ],
                       "edges": [
+                        {
+                          "patterns": [
+                            "1",
+                            "00",
+                            "000",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MADD_64A_dp_3src"
+                          }
+                        },
                         {
                           "patterns": [
                             "1",

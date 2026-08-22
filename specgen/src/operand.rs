@@ -31,11 +31,14 @@ pub struct RegisterOperand {
 }
 
 /// The register file an operand draws from.
+///
+/// Width is not part of the classification: it is determined by the instruction
+/// encoding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RegisterClass {
-    /// 64-bit general-purpose register, ZR-encoded at index 31.
+    /// General-purpose register, ZR-encoded at index 31.
     Gpr,
-    /// 64-bit general-purpose register, SP-encoded at index 31.
+    /// General-purpose register, SP-encoded at index 31.
     GprSp,
 }
 
@@ -100,10 +103,12 @@ pub fn classify_operand(
     match name.as_str() {
         // `<R>` is the width specifier of a `<R><m>` register pair.
         "R" => Ok(Operand::WidthSelector),
-        "Xd" | "Xn" | "Xm" | "Wd" | "Wn" | "Wm" | "m" => Ok(Operand::Register(RegisterOperand {
-            class: RegisterClass::Gpr,
-            index_bits: encoded_width(explanation, field_settings)?,
-        })),
+        "Xd" | "Xn" | "Xm" | "Xa" | "Wd" | "Wn" | "Wm" | "Wa" | "m" => {
+            Ok(Operand::Register(RegisterOperand {
+                class: RegisterClass::Gpr,
+                index_bits: encoded_width(explanation, field_settings)?,
+            }))
+        }
         "Xd|SP" | "Xn|SP" | "Xm|SP" | "Wd|WSP" => Ok(Operand::Register(RegisterOperand {
             class: RegisterClass::GprSp,
             index_bits: encoded_width(explanation, field_settings)?,

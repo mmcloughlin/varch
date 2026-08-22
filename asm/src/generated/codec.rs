@@ -55,6 +55,12 @@ macro_rules! for_each_codec {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            EncMadd64aDp3src (0xffe08000u32, 0x9b000000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (ra, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
         }
     };
 }

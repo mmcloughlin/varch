@@ -127,4 +127,13 @@ impl WellFormed for Umulh64Dp3src {
     }
 }
 
+impl WellFormed for Madd64aDp3src {
+    open spec fn wf(self) -> bool {
+        &&& self.xd.wf()
+        &&& self.xn.wf()
+        &&& self.xm.wf()
+        &&& self.xa.wf()
+    }
+}
+
 } // verus!

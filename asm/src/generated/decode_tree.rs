@@ -34,6 +34,7 @@ macro_rules! for_each_route_node {
                 [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)] => (leaf Add64AddsubExt);
             }
             dp_3src {
+                [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)] => (leaf Madd64aDp3src);
                 [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)] => (leaf Umulh64Dp3src);
             }
         }
@@ -186,6 +187,28 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
+            Madd64aDp3src lemma_route_madd_64a_dp_3src (0xffe08000u32, 0x9b000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)]
+                    not [
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)],
+                    ]
+                }
+            }
             Umulh64Dp3src lemma_route_umulh_64_dp_3src (0xffe08000u32, 0x9bc00000u32) {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
@@ -203,7 +226,9 @@ macro_rules! for_each_route_leaf {
                 }
                 {
                     take [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)]
-                    not []
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                    ]
                 }
             }
         }

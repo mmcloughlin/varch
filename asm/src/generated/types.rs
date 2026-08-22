@@ -201,4 +201,20 @@ pub struct EncUmulh64Dp3src {
     pub rd: b5,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Madd64aDp3src {
+    pub xd: Gpr,
+    pub xn: Gpr,
+    pub xm: Gpr,
+    pub xa: Gpr,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EncMadd64aDp3src {
+    pub rm: b5,
+    pub ra: b5,
+    pub rn: b5,
+    pub rd: b5,
+}
+
 } // verus!

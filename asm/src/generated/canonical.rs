@@ -41,4 +41,8 @@ impl Canonical for EncUmulh64Dp3src {
     }
 }
 
+impl Canonical for EncMadd64aDp3src {
+
+}
+
 } // verus!
