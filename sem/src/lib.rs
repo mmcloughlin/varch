@@ -3,7 +3,7 @@
 #![forbid(unsafe_code)]
 #![expect(
     missing_debug_implementations,
-    reason = "the crate defines ghost types only"
+    reason = "spec-only crate defines ghost types that cannot implement Debug"
 )]
 
 pub mod bits;
