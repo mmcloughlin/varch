@@ -8,3 +8,4 @@
 
 pub mod bits;
 pub mod machine;
+pub mod outcome;
