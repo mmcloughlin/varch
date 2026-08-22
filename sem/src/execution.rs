@@ -1,4 +1,4 @@
-//! What executing an instruction produces.
+//! The result of executing an instruction.
 use vstd::prelude::*;
 
 use crate::machine::Machine;
@@ -6,12 +6,9 @@ use crate::machine::Machine;
 verus! {
 
 /// How an instruction execution ended.
-///
-/// An instruction that stops early having retired ran to completion, which is
-/// how the architecture ends one that does nothing.
 pub ghost enum Outcome {
     /// Ran to completion.
-    Completed,
+    Retired,
     /// Took an exception, because the encoding is not an instruction this
     /// machine executes.
     Undefined,
@@ -19,8 +16,9 @@ pub ghost enum Outcome {
 
 /// The machine after an instruction execution, and how it ended.
 ///
-/// The state is meaningful whether the execution completed or not. When an
-/// exception occurs, the state contains any effects up to that point.
+/// The state is meaningful whether the instruction retired or took an
+/// exception. When an exception occurs, the state contains any effects up
+/// to that point.
 pub ghost struct Execution {
     pub state: Machine,
     pub outcome: Outcome,
