@@ -94,8 +94,11 @@ impl Machine {
         ensures
             self.x::<W>(n).wf(),
     {
-        Bits::<W>::lemma_zeros_wf();
-        self.r[n as int].lemma_slice_wf::<0, W>();
+        if n == num_gprs() {
+            Bits::<W>::lemma_zeros_wf();
+        } else {
+            self.r[n as int].lemma_slice_wf::<0, W>();
+        }
     }
 
     /// Write `W` bits to general-purpose register `n` (`X{W}(n) = v`).
