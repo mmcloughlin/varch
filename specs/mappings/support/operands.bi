@@ -53,3 +53,24 @@ mapping encdec_add_addsub_ext_op (op: AddAddsubExtOp) <-> (option: bits(3)) {
         AddAddsubExtOp::Sxtx <-> 0b111,
     }
 }
+
+mapping encdec_csel_op (op: CselOp) <-> (cond: bits(4)) {
+    match op <-> cond {
+        CselOp::Eq <-> 0b0000,
+        CselOp::Ne <-> 0b0001,
+        CselOp::Cs <-> 0b0010,
+        CselOp::Cc <-> 0b0011,
+        CselOp::Mi <-> 0b0100,
+        CselOp::Pl <-> 0b0101,
+        CselOp::Vs <-> 0b0110,
+        CselOp::Vc <-> 0b0111,
+        CselOp::Hi <-> 0b1000,
+        CselOp::Ls <-> 0b1001,
+        CselOp::Ge <-> 0b1010,
+        CselOp::Lt <-> 0b1011,
+        CselOp::Gt <-> 0b1100,
+        CselOp::Le <-> 0b1101,
+        CselOp::Al <-> 0b1110,
+        CselOp::Nv <-> 0b1111,
+    }
+}

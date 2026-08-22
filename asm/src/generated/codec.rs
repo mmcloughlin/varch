@@ -61,6 +61,12 @@ macro_rules! for_each_codec {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            EncCsel64Condsel (0xffe00c00u32, 0x9a800000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
         }
     };
 }

@@ -68,6 +68,26 @@ pub enum AddAddsubExtOp {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CselOp {
+    Eq,
+    Ne,
+    Cs,
+    Cc,
+    Mi,
+    Pl,
+    Vs,
+    Vc,
+    Hi,
+    Ls,
+    Ge,
+    Lt,
+    Gt,
+    Le,
+    Al,
+    Nv,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Add64AddsubShift {
     pub xd: Gpr,
     pub xn: Gpr,
@@ -213,6 +233,22 @@ pub struct Madd64aDp3src {
 pub struct EncMadd64aDp3src {
     pub rm: b5,
     pub ra: b5,
+    pub rn: b5,
+    pub rd: b5,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Csel64Condsel {
+    pub xd: Gpr,
+    pub xn: Gpr,
+    pub xm: Gpr,
+    pub cond: CselOp,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EncCsel64Condsel {
+    pub rm: b5,
+    pub cond: b4,
     pub rn: b5,
     pub rd: b5,
 }

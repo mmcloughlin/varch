@@ -327,4 +327,106 @@ pub exec fn encdec_add_addsub_ext_op_back(option: b3) -> Option<AddAddsubExtOp>
     Some(op)
 }
 
+pub open spec fn spec_encdec_csel_op_fwd(op: CselOp) -> Option<b4> {
+    match match op {
+        CselOp::Eq => Some(b4::spec_from_bits(0b0000)),
+        CselOp::Ne => Some(b4::spec_from_bits(0b0001)),
+        CselOp::Cs => Some(b4::spec_from_bits(0b0010)),
+        CselOp::Cc => Some(b4::spec_from_bits(0b0011)),
+        CselOp::Mi => Some(b4::spec_from_bits(0b0100)),
+        CselOp::Pl => Some(b4::spec_from_bits(0b0101)),
+        CselOp::Vs => Some(b4::spec_from_bits(0b0110)),
+        CselOp::Vc => Some(b4::spec_from_bits(0b0111)),
+        CselOp::Hi => Some(b4::spec_from_bits(0b1000)),
+        CselOp::Ls => Some(b4::spec_from_bits(0b1001)),
+        CselOp::Ge => Some(b4::spec_from_bits(0b1010)),
+        CselOp::Lt => Some(b4::spec_from_bits(0b1011)),
+        CselOp::Gt => Some(b4::spec_from_bits(0b1100)),
+        CselOp::Le => Some(b4::spec_from_bits(0b1101)),
+        CselOp::Al => Some(b4::spec_from_bits(0b1110)),
+        CselOp::Nv => Some(b4::spec_from_bits(0b1111)),
+        _ => None,
+    } {
+        Some(cond) => { Some(cond) },
+        _ => None,
+    }
+}
+
+pub exec fn encdec_csel_op_fwd(op: CselOp) -> Option<b4>
+    returns
+        spec_encdec_csel_op_fwd(op),
+{
+    let cond = match op {
+        CselOp::Eq => Some(b4::from_bits(0b0000)),
+        CselOp::Ne => Some(b4::from_bits(0b0001)),
+        CselOp::Cs => Some(b4::from_bits(0b0010)),
+        CselOp::Cc => Some(b4::from_bits(0b0011)),
+        CselOp::Mi => Some(b4::from_bits(0b0100)),
+        CselOp::Pl => Some(b4::from_bits(0b0101)),
+        CselOp::Vs => Some(b4::from_bits(0b0110)),
+        CselOp::Vc => Some(b4::from_bits(0b0111)),
+        CselOp::Hi => Some(b4::from_bits(0b1000)),
+        CselOp::Ls => Some(b4::from_bits(0b1001)),
+        CselOp::Ge => Some(b4::from_bits(0b1010)),
+        CselOp::Lt => Some(b4::from_bits(0b1011)),
+        CselOp::Gt => Some(b4::from_bits(0b1100)),
+        CselOp::Le => Some(b4::from_bits(0b1101)),
+        CselOp::Al => Some(b4::from_bits(0b1110)),
+        CselOp::Nv => Some(b4::from_bits(0b1111)),
+        _ => None,
+    }?;
+    Some(cond)
+}
+
+pub open spec fn spec_encdec_csel_op_back(cond: b4) -> Option<CselOp> {
+    match match cond@ {
+        0b0000 => Some(CselOp::Eq),
+        0b0001 => Some(CselOp::Ne),
+        0b0010 => Some(CselOp::Cs),
+        0b0011 => Some(CselOp::Cc),
+        0b0100 => Some(CselOp::Mi),
+        0b0101 => Some(CselOp::Pl),
+        0b0110 => Some(CselOp::Vs),
+        0b0111 => Some(CselOp::Vc),
+        0b1000 => Some(CselOp::Hi),
+        0b1001 => Some(CselOp::Ls),
+        0b1010 => Some(CselOp::Ge),
+        0b1011 => Some(CselOp::Lt),
+        0b1100 => Some(CselOp::Gt),
+        0b1101 => Some(CselOp::Le),
+        0b1110 => Some(CselOp::Al),
+        0b1111 => Some(CselOp::Nv),
+        _ => None,
+    } {
+        Some(op) => { Some(op) },
+        _ => None,
+    }
+}
+
+pub exec fn encdec_csel_op_back(cond: b4) -> Option<CselOp>
+    returns
+        spec_encdec_csel_op_back(cond),
+{
+    let op = match cond.value() {
+        0b0000 => Some(CselOp::Eq),
+        0b0001 => Some(CselOp::Ne),
+        0b0010 => Some(CselOp::Cs),
+        0b0011 => Some(CselOp::Cc),
+        0b0100 => Some(CselOp::Mi),
+        0b0101 => Some(CselOp::Pl),
+        0b0110 => Some(CselOp::Vs),
+        0b0111 => Some(CselOp::Vc),
+        0b1000 => Some(CselOp::Hi),
+        0b1001 => Some(CselOp::Ls),
+        0b1010 => Some(CselOp::Ge),
+        0b1011 => Some(CselOp::Lt),
+        0b1100 => Some(CselOp::Gt),
+        0b1101 => Some(CselOp::Le),
+        0b1110 => Some(CselOp::Al),
+        0b1111 => Some(CselOp::Nv),
+        _ => None,
+    }?;
+    Some(op)
+}
+
 } // verus!

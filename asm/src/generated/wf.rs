@@ -54,6 +54,10 @@ impl WellFormed for AddAddsubExtOp {
 
 }
 
+impl WellFormed for CselOp {
+
+}
+
 impl WellFormed for Add64AddsubShift {
     open spec fn wf(self) -> bool {
         &&& self.xd.wf()
@@ -133,6 +137,15 @@ impl WellFormed for Madd64aDp3src {
         &&& self.xn.wf()
         &&& self.xm.wf()
         &&& self.xa.wf()
+    }
+}
+
+impl WellFormed for Csel64Condsel {
+    open spec fn wf(self) -> bool {
+        &&& self.xd.wf()
+        &&& self.xn.wf()
+        &&& self.xm.wf()
+        &&& self.cond.wf()
     }
 }
 
