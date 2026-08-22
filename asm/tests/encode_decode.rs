@@ -1,7 +1,8 @@
 use asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64, Umulh64Dp3src,
+    And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
+    Umulh64Dp3src,
 };
 use asm::{Inst, U8Max, U16Max};
 
@@ -163,6 +164,49 @@ fn umulh_64_dp_3src_should_be_tolerance() {
         let inst = Inst::decode(word).expect("decodes to umulh");
         assert_eq!(inst.encode(), Some(canonical), "word = {word:#010x}");
     }
+}
+
+#[test]
+fn madd_64a_dp_3src() {
+    // MADD X1, X2, X3, X4
+    let inst = Inst::Madd64aDp3src(Madd64aDp3src {
+        xd: gpr(1),
+        xn: gpr(2),
+        xm: gpr(3),
+        xa: gpr(4),
+    });
+    let bits = 0x9b031041u32;
+    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn madd_64a_dp_3src_zr() {
+    // MADD XZR, XZR, XZR, XZR
+    let inst = Inst::Madd64aDp3src(Madd64aDp3src {
+        xd: gpr(31),
+        xn: gpr(31),
+        xm: gpr(31),
+        xa: gpr(31),
+    });
+    let bits = 0x9b1f7fffu32;
+    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn madd_64a_dp_3src_distinct_from_umulh() {
+    // Both sit in dp_3src with Ra live for one and should-be for the
+    // other, so the decode tree has to keep them apart on op31 alone.
+    let madd = Inst::Madd64aDp3src(Madd64aDp3src {
+        xd: gpr(0),
+        xn: gpr(0),
+        xm: gpr(0),
+        xa: gpr(31),
+    });
+    let bits = 0x9b007c00u32;
+    assert_eq!(madd.clone().encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(madd));
 }
 
 #[test]

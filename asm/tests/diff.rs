@@ -3,7 +3,8 @@
 use asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64, Umulh64Dp3src,
+    And64LogImm, AndLogShiftOp, Gpr, GprSp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
+    Umulh64Dp3src,
 };
 use asm::{Inst, U8Max, U16Max};
 use extasm::Assembler;
@@ -134,6 +135,24 @@ fn diff_cases() -> Vec<Inst> {
             xd: gpr(31),
             xn: gpr(31),
             xm: gpr(31),
+        }),
+        Inst::Madd64aDp3src(Madd64aDp3src {
+            xd: gpr(1),
+            xn: gpr(2),
+            xm: gpr(3),
+            xa: gpr(4),
+        }),
+        Inst::Madd64aDp3src(Madd64aDp3src {
+            xd: gpr(0),
+            xn: gpr(0),
+            xm: gpr(0),
+            xa: gpr(31),
+        }),
+        Inst::Madd64aDp3src(Madd64aDp3src {
+            xd: gpr(31),
+            xn: gpr(31),
+            xm: gpr(31),
+            xa: gpr(31),
         }),
     ]
 }
@@ -269,6 +288,15 @@ fn format(inst: &Inst) -> String {
         }
         Inst::Umulh64Dp3src(i) => {
             format!("umulh {}, {}, {}", xreg(&i.xd), xreg(&i.xn), xreg(&i.xm))
+        }
+        Inst::Madd64aDp3src(i) => {
+            format!(
+                "madd {}, {}, {}, {}",
+                xreg(&i.xd),
+                xreg(&i.xn),
+                xreg(&i.xm),
+                xreg(&i.xa),
+            )
         }
     }
 }
