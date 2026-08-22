@@ -171,11 +171,11 @@ impl<W: Write> Generator<W> {
         }
         writeln!(self.writer, "}}")?;
         writeln!(self.writer)?;
-        self.gen_enum_variants(e)
+        self.gen_enum_all(e)
     }
 
     /// Write the `ALL` constant, every variant in declaration order.
-    fn gen_enum_variants(&mut self, e: &types::DeclEnum) -> fmt::Result {
+    fn gen_enum_all(&mut self, e: &types::DeclEnum) -> fmt::Result {
         writeln!(self.writer, "impl {} {{", e.name)?;
         writeln!(
             self.writer,
