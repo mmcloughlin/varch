@@ -29,6 +29,7 @@ specifications to support verified machine-code generation.
 - `src/differential.rs` - differential testing of semantics against their
   pseudocode.
 - `src/print.rs` - print semantics as ASL programs.
+- `src/verus.rs` - syntax tree for generating Verus source.
 - `src/support.rs` - taxonomy of what specialization does not support.
 - `tests/bind.rs` - checks binding against the real MRA data.
 - `tests/boundary.rs` - checks the boundary table against the real export.

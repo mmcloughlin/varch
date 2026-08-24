@@ -13,3 +13,4 @@ pub mod support;
 pub(crate) mod typing;
 pub mod validate;
 pub mod value;
+pub mod verus;
