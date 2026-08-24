@@ -190,36 +190,45 @@ pub type Value = Positioned<ValueKind>;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum ValueKind {
+    /// A variable: `amount`.
     Var(Ident),
+    /// A bit-pattern literal: `0b11111`.
     BitsLit(BitsLit),
+    /// An enum variant: `ShiftType::Lsl`.
     Variant(Variant),
+    /// A struct value: `Gpr { index: r }`.
     Struct(ValueStruct),
+    /// A tuple value: `(imm, reg)`.
     Tuple(Vec<Value>),
+    /// A defaulted position: `default(0b11111)`.
+    ///
+    /// Builds the expression, reads any value.
+    Default(Expr),
 }
 
+/// A struct value: `Gpr { index: r }`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ValueStruct {
     pub name: Ident,
     pub fields: Vec<ValueField>,
 }
 
+/// One field of a struct value: `index: r`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ValueField {
     pub name: Ident,
-    pub value: Option<FieldValue>,
+    /// Absent under the field shorthand `Gpr { index }`, which names the
+    /// field alone.
+    pub value: Option<Value>,
 }
 
-pub type FieldValue = Positioned<FieldValueKind>;
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum FieldValueKind {
-    /// Variable reference: `field: var_name`
-    Var(Ident),
-    /// Enum variant: `field: EnumName::Variant`
-    Variant(Variant),
-    /// Default expression: `field: default(expr)`
-    Default(Expr),
+impl ValueField {
+    /// The value this field carries.
+    pub fn to_value(&self) -> Value {
+        self.value
+            .clone()
+            .unwrap_or_else(|| Positioned::new(self.name.pos(), ValueKind::Var(self.name.clone())))
+    }
 }
 
 /// An `import <name>;` directive at the head of a [`File`].

@@ -226,7 +226,7 @@ impl<W: Write> Printer<W> {
                     write!(self.writer, "{}", field.name)?;
                     if let Some(v) = &field.value {
                         write!(self.writer, ": ")?;
-                        self.print_bi_field_value(v)?;
+                        self.print_bi_value(v)?;
                     }
                 }
                 write!(self.writer, " }}")
@@ -241,23 +241,16 @@ impl<W: Write> Printer<W> {
                 }
                 write!(self.writer, ")")
             }
-        }
-    }
-
-    fn print_bi_variant(&mut self, v: &bi::Variant) -> fmt::Result {
-        write!(self.writer, "{}::{}", v.enum_name, v.variant)
-    }
-
-    fn print_bi_field_value(&mut self, fv: &bi::FieldValue) -> fmt::Result {
-        match &fv.x {
-            bi::FieldValueKind::Var(name) => write!(self.writer, "{name}"),
-            bi::FieldValueKind::Variant(v) => self.print_bi_variant(v),
-            bi::FieldValueKind::Default(expr) => {
+            bi::ValueKind::Default(expr) => {
                 write!(self.writer, "default(")?;
                 self.print_bi_expr(expr)?;
                 write!(self.writer, ")")
             }
         }
+    }
+
+    fn print_bi_variant(&mut self, v: &bi::Variant) -> fmt::Result {
+        write!(self.writer, "{}::{}", v.enum_name, v.variant)
     }
 
     fn print_bi_expr(&mut self, expr: &bi::Expr) -> fmt::Result {

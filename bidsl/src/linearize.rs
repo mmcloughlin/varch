@@ -178,22 +178,16 @@ impl MappingFunctions {
             bi::ValueKind::Tuple(elems) => {
                 uni::Pattern::Tuple(elems.iter().map(Self::build_pattern).collect())
             }
+            // The direction reading this end ignores what the other one writes
+            // here.
+            bi::ValueKind::Default(_) => uni::Pattern::Wildcard,
         }
     }
 
     fn build_pattern_field(field: &bi::ValueField) -> uni::PatternField {
-        let pattern = match field.value.as_ref().map(|fv| &fv.x) {
-            None => uni::Pattern::Var(field.name.clone()),
-            Some(bi::FieldValueKind::Var(var_name)) => uni::Pattern::Var(var_name.clone()),
-            Some(bi::FieldValueKind::Variant(v)) => uni::Pattern::Variant(uni::Variant {
-                enum_name: v.enum_name.clone(),
-                variant: v.variant.clone(),
-            }),
-            Some(bi::FieldValueKind::Default(_)) => uni::Pattern::Wildcard,
-        };
         uni::PatternField {
             name: field.name.clone(),
-            pattern,
+            pattern: Self::build_pattern(&field.to_value()),
         }
     }
 
@@ -215,22 +209,14 @@ impl MappingFunctions {
             bi::ValueKind::Tuple(elems) => {
                 uni::Expr::Tuple(elems.iter().map(Self::build_value).collect())
             }
+            bi::ValueKind::Default(expr) => Self::build_expr(expr),
         }
     }
 
     fn build_value_field(field: &bi::ValueField) -> uni::ExprStructField {
-        let value = match field.value.as_ref().map(|fv| &fv.x) {
-            None => uni::Expr::Var(field.name.clone()),
-            Some(bi::FieldValueKind::Var(var_name)) => uni::Expr::Var(var_name.clone()),
-            Some(bi::FieldValueKind::Variant(v)) => uni::Expr::Variant(uni::Variant {
-                enum_name: v.enum_name.clone(),
-                variant: v.variant.clone(),
-            }),
-            Some(bi::FieldValueKind::Default(expr)) => Self::build_expr(expr),
-        };
         uni::ExprStructField {
             name: field.name.clone(),
-            value,
+            value: Self::build_value(&field.to_value()),
         }
     }
 

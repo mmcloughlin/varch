@@ -9,9 +9,9 @@ use pest_derive::Parser;
 
 use crate::bi::{
     self, Bound, Bounded, Ctx, CtxParam, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Dir,
-    Expr, ExprBinary, ExprKind, Field, FieldValue, FieldValueKind, File, FileId, Ident, Import,
-    ImportTarget, LineCol, Loc, MappingParam, MatchArm, MatchCase, Pos, Positioned, Stmt,
-    StmtAssign, StmtCall, StmtKind, StmtMatch, Value, ValueField, ValueKind, ValueStruct, Variant,
+    Expr, ExprBinary, ExprKind, Field, File, FileId, Ident, Import, ImportTarget, LineCol, Loc,
+    MappingParam, MatchArm, MatchCase, Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind,
+    StmtMatch, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::types::{Type, Uint};
 
@@ -330,6 +330,9 @@ impl Parser {
             Rule::value_tuple => {
                 ValueKind::Tuple(inner.into_inner().map(|p| self.parse_value(p)).collect())
             }
+            Rule::value_default => {
+                ValueKind::Default(self.parse_expr(inner.into_inner().next().unwrap().into_inner()))
+            }
             _ => unreachable!(),
         };
         Positioned::new(pos, kind)
@@ -349,23 +352,8 @@ impl Parser {
     fn parse_value_field(&self, pair: Pair<'_, Rule>) -> ValueField {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
-        let value = inner.next().map(|p| self.parse_field_value(p));
+        let value = inner.next().map(|p| self.parse_value(p));
         ValueField { name, value }
-    }
-
-    fn parse_field_value(&self, pair: Pair<'_, Rule>) -> FieldValue {
-        let inner = pair.into_inner().next().unwrap();
-        let pos = self.pos(&inner);
-        let kind = match inner.as_rule() {
-            Rule::field_value_var => FieldValueKind::Var(self.ident(&inner)),
-            Rule::field_value_variant => FieldValueKind::Variant(self.parse_variant(inner)),
-            Rule::field_value_default => {
-                let expr = self.parse_expr(inner.into_inner().next().unwrap().into_inner());
-                FieldValueKind::Default(expr)
-            }
-            _ => unreachable!(),
-        };
-        Positioned::new(pos, kind)
     }
 
     fn parse_var(&self, pair: &Pair<'_, Rule>) -> Value {

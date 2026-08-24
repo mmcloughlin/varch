@@ -61,19 +61,16 @@ guard      = { "if" ~ expr }
 
 // Values (used in statement positions)
 
-value         =  { value_tuple | value_struct | value_variant | value_lit | value_var }
+value         =  { value_tuple | value_struct | value_default | value_variant | value_lit | value_var }
 value_variant =  { ident ~ "::" ~ ident }
 value_var     = @{ ident }
 value_lit     = @{ bits_lit }
 value_struct  =  { ident ~ "{" ~ value_field_list ~ "}" }
 value_tuple   =  { "(" ~ value ~ ("," ~ value)+ ~ ")" }
+value_default =  { "default" ~ "(" ~ expr ~ ")" }
 
-value_field_list    =  { value_field ~ ("," ~ value_field)* }
-value_field         =  { ident ~ (":" ~ field_value)? }
-field_value         =  { field_value_default | field_value_variant | field_value_var }
-field_value_var     = @{ ident }
-field_value_variant =  { ident ~ "::" ~ ident }
-field_value_default =  { "default" ~ "(" ~ expr ~ ")" }
+value_field_list = { value_field ~ ("," ~ value_field)* }
+value_field      = { ident ~ (":" ~ value)? }
 
 // Expressions (precedence handled by PrattParser in Rust)
 
