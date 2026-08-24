@@ -1,24 +1,9 @@
 {
   "decls": [
     {
-      "kind": "enum",
-      "name": "Size",
-      "variants": [
-        "W",
-        "X"
-      ]
-    },
-    {
       "kind": "struct",
-      "name": "Reg",
+      "name": "Gpr",
       "fields": [
-        {
-          "name": "size",
-          "ty": {
-            "kind": "named",
-            "value": "Size"
-          }
-        },
         {
           "name": "index",
           "ty": {
@@ -30,198 +15,43 @@
     },
     {
       "kind": "enum",
-      "name": "ShiftType",
+      "name": "AddAddsubShiftOp",
       "variants": [
-        "LSL",
-        "LSR",
-        "ASR"
-      ]
-    },
-    {
-      "kind": "mapping",
-      "name": "encdec_reg",
-      "left": {
-        "name": "reg",
-        "ty": {
-          "kind": "named",
-          "value": "Reg"
-        }
-      },
-      "right": {
-        "name": "r",
-        "ty": {
-          "kind": "bits",
-          "value": 5
-        }
-      },
-      "context": [
-        {
-          "dir": {
-            "kind": "backward"
-          },
-          "name": "size",
-          "ty": {
-            "kind": "named",
-            "value": "Size"
-          }
-        }
-      ],
-      "body": [
-        {
-          "kind": "assign",
-          "left": {
-            "kind": "var",
-            "value": "reg"
-          },
-          "right": {
-            "kind": "struct",
-            "value": {
-              "name": "Reg",
-              "fields": [
-                {
-                  "name": "index",
-                  "value": {
-                    "kind": "var",
-                    "value": "r"
-                  }
-                },
-                {
-                  "name": "size",
-                  "value": {
-                    "kind": "default",
-                    "value": {
-                      "kind": "var",
-                      "value": "size"
-                    }
-                  }
-                }
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "kind": "mapping",
-      "name": "encdec_shift_type",
-      "left": {
-        "name": "shift_type",
-        "ty": {
-          "kind": "named",
-          "value": "ShiftType"
-        }
-      },
-      "right": {
-        "name": "shift",
-        "ty": {
-          "kind": "bits",
-          "value": 2
-        }
-      },
-      "context": [],
-      "body": [
-        {
-          "kind": "match",
-          "left": {
-            "kind": "var",
-            "value": "shift_type"
-          },
-          "right": {
-            "kind": "var",
-            "value": "shift"
-          },
-          "cases": [
-            {
-              "left": {
-                "value": {
-                  "kind": "variant",
-                  "value": {
-                    "enum_name": "ShiftType",
-                    "variant": "LSL"
-                  }
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "bits_lit",
-                  "value": "0b00"
-                },
-                "guard": null
-              }
-            },
-            {
-              "left": {
-                "value": {
-                  "kind": "variant",
-                  "value": {
-                    "enum_name": "ShiftType",
-                    "variant": "LSR"
-                  }
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "bits_lit",
-                  "value": "0b01"
-                },
-                "guard": null
-              }
-            },
-            {
-              "left": {
-                "value": {
-                  "kind": "variant",
-                  "value": {
-                    "enum_name": "ShiftType",
-                    "variant": "ASR"
-                  }
-                },
-                "guard": null
-              },
-              "right": {
-                "value": {
-                  "kind": "bits_lit",
-                  "value": "0b10"
-                },
-                "guard": null
-              }
-            }
-          ]
-        }
+        "Lsl",
+        "Lsr",
+        "Asr"
       ]
     },
     {
       "kind": "struct",
-      "name": "AddAddsubShift",
+      "name": "Add64AddsubShift",
       "fields": [
         {
-          "name": "rd",
+          "name": "xd",
           "ty": {
             "kind": "named",
-            "value": "Reg"
+            "value": "Gpr"
           }
         },
         {
-          "name": "rn",
+          "name": "xn",
           "ty": {
             "kind": "named",
-            "value": "Reg"
+            "value": "Gpr"
           }
         },
         {
-          "name": "rm",
+          "name": "xm",
           "ty": {
             "kind": "named",
-            "value": "Reg"
+            "value": "Gpr"
           }
         },
         {
-          "name": "shift_type",
+          "name": "shift",
           "ty": {
             "kind": "named",
-            "value": "ShiftType"
+            "value": "AddAddsubShiftOp"
           }
         },
         {
@@ -235,7 +65,7 @@
     },
     {
       "kind": "struct",
-      "name": "EncAddAddsubShift",
+      "name": "EncAdd64AddsubShift",
       "fields": [
         {
           "name": "shift",
@@ -276,19 +106,153 @@
     },
     {
       "kind": "mapping",
-      "name": "encdec_add_addsub_shift_64",
+      "name": "encdec_gpr",
+      "left": {
+        "name": "reg",
+        "ty": {
+          "kind": "named",
+          "value": "Gpr"
+        }
+      },
+      "right": {
+        "name": "r",
+        "ty": {
+          "kind": "bits",
+          "value": 5
+        }
+      },
+      "context": [],
+      "body": [
+        {
+          "kind": "assign",
+          "left": {
+            "kind": "var",
+            "value": "reg"
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "Gpr",
+              "fields": [
+                {
+                  "name": "index",
+                  "value": {
+                    "kind": "var",
+                    "value": "r"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_add_addsub_shift_op",
+      "left": {
+        "name": "op",
+        "ty": {
+          "kind": "named",
+          "value": "AddAddsubShiftOp"
+        }
+      },
+      "right": {
+        "name": "shift",
+        "ty": {
+          "kind": "bits",
+          "value": 2
+        }
+      },
+      "context": [],
+      "body": [
+        {
+          "kind": "match",
+          "left": {
+            "kind": "var",
+            "value": "op"
+          },
+          "right": {
+            "kind": "var",
+            "value": "shift"
+          },
+          "cases": [
+            {
+              "left": {
+                "value": {
+                  "kind": "variant",
+                  "value": {
+                    "enum_name": "AddAddsubShiftOp",
+                    "variant": "Lsl"
+                  }
+                },
+                "guard": null
+              },
+              "right": {
+                "value": {
+                  "kind": "bits_lit",
+                  "value": "0b00"
+                },
+                "guard": null
+              }
+            },
+            {
+              "left": {
+                "value": {
+                  "kind": "variant",
+                  "value": {
+                    "enum_name": "AddAddsubShiftOp",
+                    "variant": "Lsr"
+                  }
+                },
+                "guard": null
+              },
+              "right": {
+                "value": {
+                  "kind": "bits_lit",
+                  "value": "0b01"
+                },
+                "guard": null
+              }
+            },
+            {
+              "left": {
+                "value": {
+                  "kind": "variant",
+                  "value": {
+                    "enum_name": "AddAddsubShiftOp",
+                    "variant": "Asr"
+                  }
+                },
+                "guard": null
+              },
+              "right": {
+                "value": {
+                  "kind": "bits_lit",
+                  "value": "0b10"
+                },
+                "guard": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_add_64_addsub_shift",
       "left": {
         "name": "asm",
         "ty": {
           "kind": "named",
-          "value": "AddAddsubShift"
+          "value": "Add64AddsubShift"
         }
       },
       "right": {
         "name": "enc",
         "ty": {
           "kind": "named",
-          "value": "EncAddAddsubShift"
+          "value": "EncAdd64AddsubShift"
         }
       },
       "context": [],
@@ -302,22 +266,22 @@
           "right": {
             "kind": "struct",
             "value": {
-              "name": "AddAddsubShift",
+              "name": "Add64AddsubShift",
               "fields": [
                 {
-                  "name": "rd",
+                  "name": "xd",
                   "value": null
                 },
                 {
-                  "name": "rn",
+                  "name": "xn",
                   "value": null
                 },
                 {
-                  "name": "rm",
+                  "name": "xm",
                   "value": null
                 },
                 {
-                  "name": "shift_type",
+                  "name": "shift",
                   "value": null
                 },
                 {
@@ -332,94 +296,52 @@
           "kind": "call",
           "left": {
             "kind": "var",
-            "value": "rd"
+            "value": "xd"
           },
-          "func": "encdec_reg",
-          "context": [
-            {
-              "dir": {
-                "kind": "backward"
-              },
-              "name": "size",
-              "value": {
-                "kind": "variant",
-                "value": {
-                  "enum_name": "Size",
-                  "variant": "X"
-                }
-              }
-            }
-          ],
-          "right": {
-            "kind": "var",
-            "value": "rd_enc"
-          }
-        },
-        {
-          "kind": "call",
-          "left": {
-            "kind": "var",
-            "value": "rn"
-          },
-          "func": "encdec_reg",
-          "context": [
-            {
-              "dir": {
-                "kind": "backward"
-              },
-              "name": "size",
-              "value": {
-                "kind": "variant",
-                "value": {
-                  "enum_name": "Size",
-                  "variant": "X"
-                }
-              }
-            }
-          ],
-          "right": {
-            "kind": "var",
-            "value": "rn_enc"
-          }
-        },
-        {
-          "kind": "call",
-          "left": {
-            "kind": "var",
-            "value": "rm"
-          },
-          "func": "encdec_reg",
-          "context": [
-            {
-              "dir": {
-                "kind": "backward"
-              },
-              "name": "size",
-              "value": {
-                "kind": "variant",
-                "value": {
-                  "enum_name": "Size",
-                  "variant": "X"
-                }
-              }
-            }
-          ],
-          "right": {
-            "kind": "var",
-            "value": "rm_enc"
-          }
-        },
-        {
-          "kind": "call",
-          "left": {
-            "kind": "var",
-            "value": "shift_type"
-          },
-          "func": "encdec_shift_type",
+          "func": "encdec_gpr",
           "context": [],
           "right": {
             "kind": "var",
+            "value": "rd"
+          }
+        },
+        {
+          "kind": "call",
+          "left": {
+            "kind": "var",
+            "value": "xn"
+          },
+          "func": "encdec_gpr",
+          "context": [],
+          "right": {
+            "kind": "var",
+            "value": "rn"
+          }
+        },
+        {
+          "kind": "call",
+          "left": {
+            "kind": "var",
+            "value": "xm"
+          },
+          "func": "encdec_gpr",
+          "context": [],
+          "right": {
+            "kind": "var",
+            "value": "rm"
+          }
+        },
+        {
+          "kind": "call",
+          "left": {
+            "kind": "var",
             "value": "shift"
+          },
+          "func": "encdec_add_addsub_shift_op",
+          "context": [],
+          "right": {
+            "kind": "var",
+            "value": "shift_enc"
           }
         },
         {
@@ -427,18 +349,18 @@
           "left": {
             "kind": "struct",
             "value": {
-              "name": "EncAddAddsubShift",
+              "name": "EncAdd64AddsubShift",
               "fields": [
                 {
                   "name": "shift",
-                  "value": null
+                  "value": {
+                    "kind": "var",
+                    "value": "shift_enc"
+                  }
                 },
                 {
                   "name": "rm",
-                  "value": {
-                    "kind": "var",
-                    "value": "rm_enc"
-                  }
+                  "value": null
                 },
                 {
                   "name": "imm6",
@@ -449,17 +371,11 @@
                 },
                 {
                   "name": "rn",
-                  "value": {
-                    "kind": "var",
-                    "value": "rn_enc"
-                  }
+                  "value": null
                 },
                 {
                   "name": "rd",
-                  "value": {
-                    "kind": "var",
-                    "value": "rd_enc"
-                  }
+                  "value": null
                 }
               ]
             }
