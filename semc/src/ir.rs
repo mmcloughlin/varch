@@ -135,6 +135,19 @@ impl ConstraintKind {
     pub fn range(low: impl Into<BigInt>, high: impl Into<BigInt>) -> Self {
         ConstraintKind::WellConstrained(vec![IntConstraint::Range(Interval::new(low, high))])
     }
+
+    /// Reports whether every value this allows is non-negative.
+    pub fn is_nonnegative(&self) -> bool {
+        match self {
+            ConstraintKind::UnConstrained => false,
+            ConstraintKind::WellConstrained(constraints) => {
+                !constraints.is_empty()
+                    && constraints
+                        .iter()
+                        .all(|one| **one.allowed().start() >= BigInt::ZERO)
+            }
+        }
+    }
 }
 
 /// A type.
