@@ -1,0 +1,87 @@
+// Stand-ins for the definitions the printed cases name, so that the printed
+// form can be checked against the Verus compiler. What the library actually
+// defines is checked where the generated crate is compiled.
+
+use vstd::prelude::*;
+
+verus! {
+
+pub ghost struct Bits<const N: u64> {
+    pub x: nat,
+}
+
+impl<const N: u64> Bits<N> {
+    pub open spec fn zeros() -> Bits<N> {
+        Bits { x: 0 }
+    }
+
+    pub open spec fn int_slice<const OFF: u64>(v: int) -> Bits<N> {
+        Bits { x: v as nat }
+    }
+
+    pub open spec fn uint(self) -> nat {
+        self.x
+    }
+
+    pub open spec fn sint(self) -> int {
+        self.x as int
+    }
+
+    pub open spec fn is_zero(self) -> bool {
+        self.x == 0
+    }
+}
+
+pub ghost struct Pstate {
+    pub n: Bits<1>,
+    pub z: Bits<1>,
+    pub c: Bits<1>,
+    pub v: Bits<1>,
+}
+
+pub ghost struct Machine {
+    pub pstate: Pstate,
+    pub pc: Bits<64>,
+}
+
+impl Machine {
+    pub open spec fn x<const W: u64>(self, _n: nat) -> Bits<W> {
+        Bits::<W>::zeros()
+    }
+
+    pub open spec fn set_x<const W: u64>(self, _n: nat, _v: Bits<W>) -> Machine {
+        self
+    }
+}
+
+pub ghost enum Outcome {
+    Retired,
+    Undefined,
+}
+
+pub ghost struct Execution {
+    pub state: Machine,
+    pub outcome: Outcome,
+}
+
+pub open spec fn asserted<T>(holds: bool, v: T) -> T {
+    if holds {
+        v
+    } else {
+        arbitrary()
+    }
+}
+
+pub open spec fn divrm(a: int, b: int) -> int {
+    a / b
+}
+
+pub open spec fn abs(x: int) -> int {
+    if x < 0 {
+        -x
+    } else {
+        x
+    }
+}
+
+} // verus!

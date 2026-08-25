@@ -1,0 +1,18 @@
+verus! {
+
+pub open spec fn vocabulary(state: Machine, sf: bool, w: int, k: nat, imm: Bits<12>) -> Execution {
+    let (a, _) = (imm.uint(), sf);
+    let old = state.pstate.n;
+    let wide = asserted((a <= 4), (a as int));
+    let sum = (((w + wide) * 2int) - 1int);
+    let ok = (((sf && (!old.is_zero())) || (sum != 0)) ==> ((k >= 4nat) <==> (wide > 0)));
+    let flag = if ok {
+        Bits::<1>::zeros()
+    } else {
+        asserted(false, arbitrary())
+    };
+    let state = Machine { pstate: Pstate { n: flag, z: flag, c: flag, v: old }, ..state };
+    Execution { state, outcome: Outcome::Undefined }
+}
+
+} // verus!

@@ -1,0 +1,15 @@
+use vstd::prelude::*;
+
+verus! {
+
+/// How a register operand is shifted.
+///
+/// Decoded from the two bits that name it.
+pub ghost enum ShiftType {
+    Lsl,
+    Lsr,
+    Asr,
+    Ror,
+}
+
+} // verus!

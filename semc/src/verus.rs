@@ -3,6 +3,8 @@
 //! The nodes cover a subset of the language intended for emitting instruction
 //! semantics.
 
+mod print;
+
 use num_bigint::BigInt;
 
 /// A complete file of Verus source code.
@@ -280,6 +282,40 @@ impl PathSegment {
     }
 }
 
+impl Type {
+    /// A type named by one path segment: `Machine`.
+    pub fn named(ident: impl Into<String>) -> Type {
+        Type::Path(Path::plain(ident))
+    }
+}
+
+impl Local {
+    /// A binding of one name.
+    pub fn bind(ident: impl Into<String>, value: Expr) -> Local {
+        Local {
+            pat: Pat::Ident(ident.into()),
+            value,
+        }
+    }
+}
+
+impl FieldValue {
+    pub fn new(member: impl Into<String>, value: Expr) -> FieldValue {
+        FieldValue {
+            member: member.into(),
+            value: Some(value),
+        }
+    }
+
+    /// A field taking the value of the local that shares its name.
+    pub fn shorthand(member: impl Into<String>) -> FieldValue {
+        FieldValue {
+            member: member.into(),
+            value: None,
+        }
+    }
+}
+
 impl Block {
     pub fn new(locals: Vec<Local>, tail: Expr) -> Block {
         Block {
@@ -382,5 +418,46 @@ impl Expr {
             holds: Box::new(holds),
             value: Box::new(value),
         })
+    }
+}
+
+impl UnOp {
+    /// The operator as Verus writes it.
+    pub fn token(self) -> &'static str {
+        match self {
+            UnOp::Not => "!",
+            UnOp::Neg => "-",
+        }
+    }
+}
+
+impl BinOp {
+    /// The operator as Verus writes it.
+    pub fn token(self) -> &'static str {
+        match self {
+            BinOp::Add => "+",
+            BinOp::Sub => "-",
+            BinOp::Mul => "*",
+            BinOp::Eq => "==",
+            BinOp::Ne => "!=",
+            BinOp::Lt => "<",
+            BinOp::Le => "<=",
+            BinOp::Gt => ">",
+            BinOp::Ge => ">=",
+            BinOp::And => "&&",
+            BinOp::Or => "||",
+            BinOp::Imply => "==>",
+            BinOp::Equiv => "<==>",
+        }
+    }
+}
+
+impl Suffix {
+    /// The suffix as Verus writes it.
+    pub fn token(self) -> &'static str {
+        match self {
+            Suffix::Int => "int",
+            Suffix::Nat => "nat",
+        }
     }
 }

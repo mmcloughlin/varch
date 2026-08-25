@@ -30,6 +30,8 @@ specifications to support verified machine-code generation.
   pseudocode.
 - `src/print.rs` - print semantics as ASL programs.
 - `src/verus.rs` - syntax tree for generating Verus source.
+- `src/verus/` - the pieces the syntax tree is written against.
+- `src/verus/print.rs` - print the syntax tree as Verus.
 - `src/support.rs` - taxonomy of what specialization does not support.
 - `tests/bind.rs` - checks binding against the real MRA data.
 - `tests/boundary.rs` - checks the boundary table against the real export.
@@ -38,9 +40,14 @@ specifications to support verified machine-code generation.
   the semantics it builds.
 - `tests/differential.rs` - checks every encoding that specializes against
   its pseudocode under the reference.
-- `tests/expected/` - expected semantics for named encodings.
 - `tests/print.rs` - checks semantics IR serialization and printing
   against the reference.
+- `tests/verus.rs` - checks the syntax tree's printed form against the
+  Verus compiler.
+- `tests/data/` - test data, under a directory per test that owns it.
+- `tests/data/specialize/` - expected semantics for named encodings.
+- `tests/data/verus/` - stand-ins for the library the printed trees call.
+- `tests/data/verus/expected/` - expected Verus for named syntax trees.
 - `tests/common/` - shared helpers for accessing test dependencies.
 
 ## Rules
@@ -48,6 +55,16 @@ specifications to support verified machine-code generation.
 - **The printed form is ASL checked against the reference.**
   Semantics print as valid ASL. Tests check that `aslref` parses the
   printed output.
+- **The emitted form is Verus both tools accept.**
+  A golden is the printed tree laid out by `verusfmt`, which is the form
+  that would be committed, and a test checks that `verus` compiles it
+  against stand-ins for the library the specifications call. The two
+  parse with grammars of their own, so accepting one says nothing about
+  the other.
+- **The formatter decides layout; the printer decides grouping.**
+  A body is printed as one line of spaced tokens, since `verusfmt` lays
+  out whatever it is given. Redundant parentheses it leaves alone, so
+  those are the printer's own to decide.
 - **A function's signature comes from the generator that wrote it.**
   Binding takes the name and parameters of an instruction's function from
   `aslgen`, so the caller and the declaration cannot drift apart.
