@@ -15,7 +15,6 @@ the instruction word.
 - `src/generator.rs` - the whole program, ordered by function name.
 - `src/main.rs` - command line entry point.
 - `tests/generate.rs` - generation against the real MRA data.
-- `tests/expected/` - expected text for named functions.
 
 ## Rules
 

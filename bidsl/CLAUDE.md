@@ -15,7 +15,6 @@ Rust code targeting Verus.
 - `src/print.rs` - pretty-printer for `bi`, `uni`, and shared types.
 - `src/types.rs` - shared type representations used by `bi` and `uni`.
 - `src/uni.rs` - unidirectional function AST.
-- `tests/cases/` - bidirectional DSL test inputs with expected JSON ASTs.
 - `tests/parse.rs` - integration tests over the parser and AST round-trip.
 
 ## Build, Test, and Verify
