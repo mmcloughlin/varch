@@ -55,16 +55,6 @@ specifications to support verified machine-code generation.
 - **The printed form is ASL checked against the reference.**
   Semantics print as valid ASL. Tests check that `aslref` parses the
   printed output.
-- **The emitted form is Verus both tools accept.**
-  A golden is the printed tree laid out by `verusfmt`, which is the form
-  that would be committed, and a test checks that `verus` compiles it
-  against stand-ins for the library the specifications call. The two
-  parse with grammars of their own, so accepting one says nothing about
-  the other.
-- **The formatter decides layout; the printer decides grouping.**
-  A body is printed as one line of spaced tokens, since `verusfmt` lays
-  out whatever it is given. Redundant parentheses it leaves alone, so
-  those are the printer's own to decide.
 - **A function's signature comes from the generator that wrote it.**
   Binding takes the name and parameters of an instruction's function from
   `aslgen`, so the caller and the declaration cannot drift apart.
