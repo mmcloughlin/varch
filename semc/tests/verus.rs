@@ -5,7 +5,7 @@ use std::process::Command;
 
 use semc::verus::{
     BinOp, Block, Else, Expr, ExprIf, ExprStruct, FieldValue, File, FnArg, Item, ItemEnum, ItemFn,
-    Local, Pat, Path, PathSegment, Suffix, Type, UnOp,
+    Local, Pat, Path, PathSegment, Type, UnOp,
 };
 
 /// Directory holding expected Verus output for each test case.
@@ -297,7 +297,7 @@ fn sdiv() -> Case {
     };
     let result = Expr::conditional(
         Expr::binary(BinOp::Eq, Expr::path("divisor"), Expr::int(0)),
-        Block::value(Expr::suffixed(0, Suffix::Int)),
+        Block::value(Expr::int(0)),
         Else::If(same_sign),
     );
     let write = Expr::method(
@@ -362,7 +362,7 @@ fn sdiv() -> Case {
     }
 }
 
-/// An enumeration a residual's types name.
+/// An enumeration the semantics' types name.
 fn shift_type() -> Case {
     Case {
         name: "shift_type",
@@ -410,7 +410,7 @@ fn vocabulary() -> Case {
         ),
         Expr::binary(
             BinOp::Equiv,
-            Expr::binary(BinOp::Ge, Expr::path("k"), Expr::suffixed(4, Suffix::Nat)),
+            Expr::binary(BinOp::Ge, Expr::path("k"), Expr::int(4)),
             Expr::binary(BinOp::Gt, Expr::path("wide"), Expr::int(0)),
         ),
     );
@@ -419,9 +419,9 @@ fn vocabulary() -> Case {
         Expr::binary(
             BinOp::Mul,
             Expr::binary(BinOp::Add, Expr::path("w"), Expr::path("wide")),
-            Expr::suffixed(2, Suffix::Int),
+            Expr::int(2),
         ),
-        Expr::suffixed(1, Suffix::Int),
+        Expr::int(1),
     );
     // The shape an unreachable arm takes: a claim that never holds.
     let unreachable = Expr::asserted(Expr::bool(false), Expr::Arbitrary);

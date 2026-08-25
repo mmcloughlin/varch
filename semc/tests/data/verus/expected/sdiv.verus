@@ -16,7 +16,7 @@ pub open spec fn SDIV_32_dp_2src(
     let dividend = state.x::<32>(n).sint();
     let divisor = state.x::<32>(m).sint();
     let result = if divisor == 0 {
-        0int
+        0
     } else if (dividend < 0) == (divisor < 0) {
         divrm(abs(dividend), abs(divisor))
     } else {
