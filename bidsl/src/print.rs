@@ -107,25 +107,7 @@ impl<W: Write> Printer<W> {
         write!(self.writer, ") <-> (")?;
         write!(self.writer, "{}: ", m.right.name)?;
         self.print_type(&m.right.ty)?;
-        write!(self.writer, ")")?;
-
-        if m.context.is_empty() {
-            writeln!(self.writer, " {{")?;
-        } else {
-            writeln!(self.writer)?;
-            self.write_indent()?;
-            write!(self.writer, "    context (")?;
-            for (i, ctx) in m.context.iter().enumerate() {
-                if i > 0 {
-                    write!(self.writer, ", ")?;
-                }
-                self.print_bi_ctx_param(ctx)?;
-            }
-            write!(self.writer, ")")?;
-            writeln!(self.writer)?;
-            self.write_indent()?;
-            writeln!(self.writer, "{{")?;
-        }
+        writeln!(self.writer, ") {{")?;
 
         self.indented(|p| {
             for stmt in &m.body {
@@ -138,16 +120,6 @@ impl<W: Write> Printer<W> {
         write!(self.writer, "}}")
     }
 
-    fn print_bi_ctx_param(&mut self, ctx: &bi::CtxParam) -> fmt::Result {
-        match ctx.dir {
-            None => {}
-            Some(bi::Dir::Forward) => write!(self.writer, "fwd ")?,
-            Some(bi::Dir::Backward) => write!(self.writer, "back ")?,
-        }
-        write!(self.writer, "{}: ", ctx.name)?;
-        self.print_type(&ctx.ty)
-    }
-
     fn print_bi_stmt(&mut self, stmt: &bi::Stmt) -> fmt::Result {
         match &stmt.x {
             bi::StmtKind::Assign(a) => {
@@ -158,29 +130,12 @@ impl<W: Write> Printer<W> {
             }
             bi::StmtKind::Call(c) => {
                 self.print_bi_value(&c.left)?;
-                write!(self.writer, " <-> {}(", c.func)?;
-                for (i, ctx) in c.context.iter().enumerate() {
-                    if i > 0 {
-                        write!(self.writer, ", ")?;
-                    }
-                    self.print_bi_ctx(ctx)?;
-                }
-                write!(self.writer, ") <-> ")?;
+                write!(self.writer, " <-> {}() <-> ", c.func)?;
                 self.print_bi_value(&c.right)?;
                 write!(self.writer, ";")
             }
             bi::StmtKind::Match(m) => self.print_bi_match(m),
         }
-    }
-
-    fn print_bi_ctx(&mut self, ctx: &bi::Ctx) -> fmt::Result {
-        match ctx.dir {
-            None => {}
-            Some(bi::Dir::Forward) => write!(self.writer, "fwd ")?,
-            Some(bi::Dir::Backward) => write!(self.writer, "back ")?,
-        }
-        write!(self.writer, "{}: ", ctx.name)?;
-        self.print_bi_expr(&ctx.value)
     }
 
     fn print_bi_match(&mut self, m: &bi::StmtMatch) -> fmt::Result {

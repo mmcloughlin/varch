@@ -28,15 +28,10 @@ ty_named   = @{ ident }
 // Mapping declarations
 
 decl_mapping = {
-    "mapping" ~ ident ~ "(" ~ mapping_param ~ ")" ~ "<->" ~ "(" ~ mapping_param ~ ")" ~ context_clause? ~ "{" ~ stmt* ~ "}"
+    "mapping" ~ ident ~ "(" ~ mapping_param ~ ")" ~ "<->" ~ "(" ~ mapping_param ~ ")" ~ "{" ~ stmt* ~ "}"
 }
 
 mapping_param = { ident ~ ":" ~ ty }
-
-context_clause = { "context" ~ "(" ~ (ctx_param ~ ",")* ~ ctx_param ~ ")" }
-ctx_param      = { dir? ~ ident ~ ":" ~ ty }
-
-dir = { "back" | "fwd" }
 
 // Statements
 
@@ -45,11 +40,8 @@ stmt = { stmt_match | stmt_call | stmt_assign }
 stmt_assign = { value ~ "<->" ~ value ~ ";" }
 
 stmt_call = {
-    value ~ "<->" ~ ident ~ "(" ~ call_args? ~ ")" ~ "<->" ~ value ~ ";"
+    value ~ "<->" ~ ident ~ "(" ~ ")" ~ "<->" ~ value ~ ";"
 }
-
-call_args = { ctx_arg ~ ("," ~ ctx_arg)* }
-ctx_arg   = { dir? ~ ident ~ ":" ~ expr }
 
 stmt_match = {
     "match" ~ ident ~ "<->" ~ ident ~ "{" ~ match_case* ~ "}"

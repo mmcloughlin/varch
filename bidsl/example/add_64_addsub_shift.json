@@ -121,7 +121,6 @@
           "value": 5
         }
       },
-      "context": [],
       "body": [
         {
           "kind": "assign",
@@ -164,7 +163,6 @@
           "value": 2
         }
       },
-      "context": [],
       "body": [
         {
           "kind": "match",
@@ -255,7 +253,6 @@
           "value": "EncAdd64AddsubShift"
         }
       },
-      "context": [],
       "body": [
         {
           "kind": "assign",
@@ -299,7 +296,6 @@
             "value": "xd"
           },
           "func": "encdec_gpr",
-          "context": [],
           "right": {
             "kind": "var",
             "value": "rd"
@@ -312,7 +308,6 @@
             "value": "xn"
           },
           "func": "encdec_gpr",
-          "context": [],
           "right": {
             "kind": "var",
             "value": "rn"
@@ -325,7 +320,6 @@
             "value": "xm"
           },
           "func": "encdec_gpr",
-          "context": [],
           "right": {
             "kind": "var",
             "value": "rm"
@@ -338,7 +332,6 @@
             "value": "shift"
           },
           "func": "encdec_add_addsub_shift_op",
-          "context": [],
           "right": {
             "kind": "var",
             "value": "shift_enc"

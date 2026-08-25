@@ -17,28 +17,6 @@
           "value": 3
         }
       },
-      "context": [
-        {
-          "dir": {
-            "kind": "backward"
-          },
-          "name": "x",
-          "ty": {
-            "kind": "bits",
-            "value": 5
-          }
-        },
-        {
-          "dir": {
-            "kind": "backward"
-          },
-          "name": "y",
-          "ty": {
-            "kind": "bits",
-            "value": 5
-          }
-        }
-      ],
       "body": [
         {
           "kind": "match",
@@ -78,11 +56,11 @@
                         },
                         "left": {
                           "kind": "var",
-                          "value": "x"
+                          "value": "b"
                         },
                         "right": {
                           "kind": "bits_lit",
-                          "value": "0b11111"
+                          "value": "0b010"
                         }
                       }
                     },
@@ -94,11 +72,11 @@
                         },
                         "left": {
                           "kind": "var",
-                          "value": "y"
+                          "value": "b"
                         },
                         "right": {
                           "kind": "bits_lit",
-                          "value": "0b11111"
+                          "value": "0b011"
                         }
                       }
                     }

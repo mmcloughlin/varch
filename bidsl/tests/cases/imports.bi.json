@@ -22,7 +22,6 @@
           "value": 8
         }
       },
-      "context": [],
       "body": [
         {
           "kind": "assign",

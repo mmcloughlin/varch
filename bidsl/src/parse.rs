@@ -8,10 +8,10 @@ use pest::pratt_parser::{Assoc, Op, PrattParser};
 use pest_derive::Parser;
 
 use crate::bi::{
-    self, Bound, Bounded, Ctx, CtxParam, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Dir,
-    Expr, ExprBinary, ExprKind, Field, File, FileId, Ident, Import, ImportTarget, LineCol, Loc,
-    MappingParam, MatchArm, MatchCase, Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind,
-    StmtMatch, Value, ValueField, ValueKind, ValueStruct, Variant,
+    self, Bound, Bounded, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Expr, ExprBinary,
+    ExprKind, Field, File, FileId, Ident, Import, ImportTarget, LineCol, Loc, MappingParam,
+    MatchArm, MatchCase, Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind, StmtMatch, Value,
+    ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::types::{Type, Uint};
 
@@ -183,27 +183,13 @@ impl Parser {
         let name = self.ident(&inner.next().unwrap());
         let left = self.parse_mapping_param(inner.next().unwrap());
         let right = self.parse_mapping_param(inner.next().unwrap());
-
-        let mut context = Vec::new();
-        let mut body = Vec::new();
-
-        for p in inner {
-            match p.as_rule() {
-                Rule::context_clause => {
-                    context = p.into_inner().map(|p| self.parse_ctx_param(p)).collect();
-                }
-                Rule::stmt => {
-                    body.push(self.parse_stmt(p.into_inner().next().unwrap()));
-                }
-                _ => unreachable!(),
-            }
-        }
-
+        let body = inner
+            .map(|p| self.parse_stmt(p.into_inner().next().unwrap()))
+            .collect();
         DeclMapping {
             name,
             left,
             right,
-            context,
             body,
         }
     }
@@ -213,29 +199,6 @@ impl Parser {
         let name = self.ident(&inner.next().unwrap());
         let ty = self.parse_ty(inner.next().unwrap());
         MappingParam { name, ty }
-    }
-
-    fn parse_ctx_param(&self, pair: Pair<'_, Rule>) -> CtxParam {
-        let mut inner = pair.into_inner();
-        let first = inner.next().unwrap();
-        let (dir, name) = if first.as_rule() == Rule::dir {
-            (
-                Some(self.parse_dir(&first)),
-                self.ident(&inner.next().unwrap()),
-            )
-        } else {
-            (None, self.ident(&first))
-        };
-        let ty = self.parse_ty(inner.next().unwrap());
-        CtxParam { dir, name, ty }
-    }
-
-    fn parse_dir(&self, pair: &Pair<'_, Rule>) -> Dir {
-        match pair.as_str() {
-            "back" => Dir::Backward,
-            "fwd" => Dir::Forward,
-            _ => unreachable!(),
-        }
     }
 
     fn parse_stmt(&self, pair: Pair<'_, Rule>) -> Stmt {
@@ -260,34 +223,8 @@ impl Parser {
         let mut inner = pair.into_inner();
         let left = self.parse_value(inner.next().unwrap());
         let func = self.ident(&inner.next().unwrap());
-        let next = inner.next().unwrap();
-        let (context, right) = if next.as_rule() == Rule::call_args {
-            let context = next.into_inner().map(|p| self.parse_ctx_arg(p)).collect();
-            (context, self.parse_value(inner.next().unwrap()))
-        } else {
-            (Vec::new(), self.parse_value(next))
-        };
-        StmtCall {
-            left,
-            func,
-            context,
-            right,
-        }
-    }
-
-    fn parse_ctx_arg(&self, pair: Pair<'_, Rule>) -> Ctx {
-        let mut inner = pair.into_inner();
-        let first = inner.next().unwrap();
-        let (dir, name) = if first.as_rule() == Rule::dir {
-            (
-                Some(self.parse_dir(&first)),
-                self.ident(&inner.next().unwrap()),
-            )
-        } else {
-            (None, self.ident(&first))
-        };
-        let value = self.parse_expr(inner.next().unwrap().into_inner());
-        Ctx { dir, name, value }
+        let right = self.parse_value(inner.next().unwrap());
+        StmtCall { left, func, right }
     }
 
     fn parse_stmt_match(&self, pair: Pair<'_, Rule>) -> StmtMatch {

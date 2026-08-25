@@ -24,20 +24,11 @@ pub struct MappingParam {
     pub ty: Type,
 }
 
-/// Context parameter declaration for a mapping.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct CtxParam {
-    pub dir: Option<Dir>,
-    pub name: Ident,
-    pub ty: Type,
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeclMapping {
     pub name: Ident,
     pub left: MappingParam,
     pub right: MappingParam,
-    pub context: Vec<CtxParam>,
     pub body: Vec<Stmt>,
 }
 
@@ -61,7 +52,6 @@ pub struct StmtAssign {
 pub struct StmtCall {
     pub left: Value,
     pub func: Ident,
-    pub context: Vec<Ctx>,
     pub right: Value,
 }
 
@@ -84,18 +74,11 @@ pub struct MatchArm {
     pub guard: Option<Expr>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+/// Direction of mapping execution.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Dir {
     Forward,
     Backward,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Ctx {
-    pub dir: Option<Dir>,
-    pub name: Ident,
-    pub value: Expr,
 }
 
 /// Qualified enum variant reference.

@@ -26,7 +26,6 @@
           ]
         }
       },
-      "context": [],
       "body": [
         {
           "kind": "call",
@@ -35,7 +34,6 @@
             "value": "imm"
           },
           "func": "encdec_split",
-          "context": [],
           "right": {
             "kind": "tuple",
             "value": [

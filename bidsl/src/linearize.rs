@@ -39,18 +39,10 @@ impl MappingFunctions {
             bi::Dir::Forward => (&mapping.left, &mapping.right),
             bi::Dir::Backward => (&mapping.right, &mapping.left),
         };
-        let mut params = vec![uni::FuncParam {
+        let params = vec![uni::FuncParam {
             name: input.name.clone(),
             ty: input.ty.clone(),
         }];
-        for ctx in &mapping.context {
-            if ctx.dir == Some(dir) {
-                params.push(uni::FuncParam {
-                    name: ctx.name.clone(),
-                    ty: ctx.ty.clone(),
-                });
-            }
-        }
 
         // Body.
         let mut body: Vec<uni::Stmt> = match dir {
@@ -110,12 +102,7 @@ impl MappingFunctions {
         dir: bi::Dir,
     ) -> uni::Stmt {
         let func = Self::directional(&stmt_call.func, dir);
-        let mut args = vec![Self::build_value(input)];
-        for ctx in &stmt_call.context {
-            if ctx.dir.is_none() || ctx.dir == Some(dir) {
-                args.push(Self::build_expr(&ctx.value));
-            }
-        }
+        let args = vec![Self::build_value(input)];
         uni::Stmt::Let(uni::StmtLet {
             pattern: Self::build_pattern(output),
             value: uni::Expr::Call(uni::ExprCall { func, args }),

@@ -17,7 +17,6 @@
           "value": 5
         }
       },
-      "context": [],
       "body": [
         {
           "kind": "call",
@@ -26,7 +25,6 @@
             "value": "a"
           },
           "func": "inner",
-          "context": [],
           "right": {
             "kind": "var",
             "value": "b"

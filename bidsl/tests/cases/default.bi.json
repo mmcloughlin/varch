@@ -17,18 +17,6 @@
           "value": 8
         }
       },
-      "context": [
-        {
-          "dir": {
-            "kind": "backward"
-          },
-          "name": "c",
-          "ty": {
-            "kind": "bits",
-            "value": 8
-          }
-        }
-      ],
       "body": [
         {
           "kind": "assign",
@@ -47,7 +35,7 @@
                     "kind": "default",
                     "value": {
                       "kind": "var",
-                      "value": "c"
+                      "value": "b"
                     }
                   }
                 },

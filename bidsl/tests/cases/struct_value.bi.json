@@ -45,7 +45,6 @@
           "value": 5
         }
       },
-      "context": [],
       "body": [
         {
           "kind": "assign",
