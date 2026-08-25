@@ -15,12 +15,12 @@ pub open spec fn SDIV_32_dp_2src(
     let m = Rm.uint();
     let dividend = state.x::<32>(n).sint();
     let divisor = state.x::<32>(m).sint();
-    let result = if (divisor == 0) {
+    let result = if divisor == 0 {
         0int
-    } else if ((dividend < 0) == (divisor < 0)) {
+    } else if (dividend < 0) == (divisor < 0) {
         divrm(abs(dividend), abs(divisor))
     } else {
-        (-divrm(abs(dividend), abs(divisor)))
+        -divrm(abs(dividend), abs(divisor))
     };
     let state = state.set_x::<32>(d, Bits::<32>::int_slice::<0>(result));
     Execution { state, outcome: Outcome::Retired }

@@ -195,28 +195,22 @@ impl<W: fmt::Write> Printer<W> {
             }
             Expr::MethodCall(node) => self.method_call(node),
             Expr::Field(node) => {
-                self.expr(&node.base)?;
+                self.operand(&node.base)?;
                 write!(self.out, ".{}", node.member)
             }
             Expr::Unary(node) => {
-                self.out.write_char('(')?;
                 self.out.write_str(node.op.token())?;
-                self.expr(&node.expr)?;
-                self.out.write_char(')')
+                self.operand(&node.expr)
             }
             Expr::Binary(node) => {
-                self.out.write_char('(')?;
-                self.expr(&node.left)?;
+                self.operand(&node.left)?;
                 write!(self.out, " {} ", node.op.token())?;
-                self.expr(&node.right)?;
-                self.out.write_char(')')
+                self.operand(&node.right)
             }
             Expr::Cast(node) => {
-                self.out.write_char('(')?;
-                self.expr(&node.expr)?;
+                self.operand(&node.expr)?;
                 self.out.write_str(" as ")?;
-                self.ty(&node.ty)?;
-                self.out.write_char(')')
+                self.ty(&node.ty)
             }
             Expr::If(node) => self.conditional(node),
             Expr::Tuple(elems) => {
@@ -230,8 +224,33 @@ impl<W: fmt::Write> Printer<W> {
         }
     }
 
+    /// An operand, with parentheses if necessary.
+    fn operand(&mut self, expr: &Expr) -> fmt::Result {
+        match expr {
+            // Expressions that need parentheses as operands.
+            //
+            // Without them `x * (a + b)` prints as `x * a + b`, and
+            // `if x == (P { n }) { .. }` prints as `if x == P { n } { .. }`,
+            // whose first brace is read as the conditional's block.
+            Expr::Unary(_) | Expr::Binary(_) | Expr::Cast(_) | Expr::If(_) | Expr::Struct(_) => {
+                self.out.write_char('(')?;
+                self.expr(expr)?;
+                self.out.write_char(')')
+            }
+            // Expressions that stand alone as operands.
+            Expr::Lit(_)
+            | Expr::Path(_)
+            | Expr::Call(_)
+            | Expr::MethodCall(_)
+            | Expr::Field(_)
+            | Expr::Tuple(_)
+            | Expr::Asserted(_)
+            | Expr::Arbitrary => self.expr(expr),
+        }
+    }
+
     fn method_call(&mut self, node: &ExprMethodCall) -> fmt::Result {
-        self.expr(&node.receiver)?;
+        self.operand(&node.receiver)?;
         write!(self.out, ".{}", node.method)?;
         if !node.generics.is_empty() {
             self.out.write_str("::<")?;

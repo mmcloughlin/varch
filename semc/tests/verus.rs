@@ -76,7 +76,7 @@ fn test_prints_operators() {
                 Expr::binary(BinOp::Lt, Expr::path("a"), Expr::path("b")),
                 Expr::binary(BinOp::Gt, Expr::path("a"), Expr::path("b")),
             ),
-            "((a < b) == (a > b))",
+            "(a < b) == (a > b)",
         ),
         (
             "a disjunction nested to the right",
@@ -85,7 +85,7 @@ fn test_prints_operators() {
                 Expr::path("a"),
                 Expr::binary(BinOp::Or, Expr::path("b"), Expr::path("c")),
             ),
-            "(a || (b || c))",
+            "a || (b || c)",
         ),
         (
             "a sum under a product",
@@ -94,7 +94,7 @@ fn test_prints_operators() {
                 Expr::binary(BinOp::Add, Expr::path("a"), Expr::path("b")),
                 Expr::path("c"),
             ),
-            "((a + b) * c)",
+            "(a + b) * c",
         ),
         (
             "a product under a sum",
@@ -103,7 +103,7 @@ fn test_prints_operators() {
                 Expr::binary(BinOp::Mul, Expr::path("a"), Expr::path("b")),
                 Expr::path("c"),
             ),
-            "((a * b) + c)",
+            "(a * b) + c",
         ),
         (
             "an implication nested to the left",
@@ -112,7 +112,7 @@ fn test_prints_operators() {
                 Expr::binary(BinOp::Imply, Expr::path("a"), Expr::path("b")),
                 Expr::path("c"),
             ),
-            "((a ==> b) ==> c)",
+            "(a ==> b) ==> c",
         ),
         (
             "an implication nested to the right",
@@ -121,7 +121,7 @@ fn test_prints_operators() {
                 Expr::path("a"),
                 Expr::binary(BinOp::Imply, Expr::path("b"), Expr::path("c")),
             ),
-            "(a ==> (b ==> c))",
+            "a ==> (b ==> c)",
         ),
         (
             "an equivalence nested to the left",
@@ -130,7 +130,7 @@ fn test_prints_operators() {
                 Expr::binary(BinOp::Equiv, Expr::path("a"), Expr::path("b")),
                 Expr::path("c"),
             ),
-            "((a <==> b) <==> c)",
+            "(a <==> b) <==> c",
         ),
         (
             "a comparison under a negation",
@@ -138,7 +138,7 @@ fn test_prints_operators() {
                 UnOp::Not,
                 Expr::binary(BinOp::Lt, Expr::path("a"), Expr::path("b")),
             ),
-            "(!(a < b))",
+            "!(a < b)",
         ),
         (
             "a sum under a negation",
@@ -146,7 +146,7 @@ fn test_prints_operators() {
                 UnOp::Neg,
                 Expr::binary(BinOp::Add, Expr::path("a"), Expr::path("b")),
             ),
-            "(-(a + b))",
+            "-(a + b)",
         ),
         (
             "a sum under a method call",
@@ -164,12 +164,25 @@ fn test_prints_operators() {
                 Expr::binary(BinOp::Add, Expr::path("a"), Expr::path("b")),
                 Type::Nat,
             ),
-            "((a + b) as nat)",
+            "(a + b) as nat",
         ),
         (
             "the boolean literals",
             Expr::binary(BinOp::Equiv, Expr::bool(true), Expr::bool(false)),
-            "(true <==> false)",
+            "true <==> false",
+        ),
+        (
+            "a struct literal under a comparison",
+            Expr::binary(
+                BinOp::Eq,
+                Expr::path("old"),
+                Expr::Struct(ExprStruct {
+                    path: Path::plain("Pstate"),
+                    fields: vec![FieldValue::shorthand("n")],
+                    rest: None,
+                }),
+            ),
+            "old == (Pstate { n })",
         ),
     ];
     for (shape, expr, printed) in cases {
