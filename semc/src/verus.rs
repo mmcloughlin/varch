@@ -1,13 +1,11 @@
 //! A syntax tree for generating Verus source.
 //!
-//! The nodes cover a subset of the language intended for emitting instruction
-//! semantics.
+//! The nodes cover only what emitting instruction semantics needs.
 
 mod print;
 
 use num_bigint::BigInt;
 
-/// A complete file of Verus source code.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct File {
     pub doc: Vec<String>,
@@ -16,7 +14,7 @@ pub struct File {
     pub items: Vec<Item>,
 }
 
-/// Things that can appear directly inside a `verus!` block.
+/// An item inside a `verus!` block.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Item {
     Enum(ItemEnum),
@@ -92,7 +90,6 @@ pub struct Local {
     pub value: Expr,
 }
 
-/// A Verus expression.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Expr {
     Lit(Lit),
@@ -104,7 +101,7 @@ pub enum Expr {
     Binary(ExprBinary),
     Cast(ExprCast),
     If(ExprIf),
-    /// A tuple expression: `(a, b, c, d)`.
+    /// A tuple expression: `(a, b)`.
     Tuple(Vec<Expr>),
     Struct(ExprStruct),
     Asserted(ExprAsserted),
@@ -194,13 +191,11 @@ pub enum Else {
 }
 
 /// A struct literal expression: `Machine { pc: v, pstate: p }`.
-///
-/// The `rest` provides the value of the remaining fields as in
-/// `Machine { pc: v, ..state }`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExprStruct {
     pub path: Path,
     pub fields: Vec<FieldValue>,
+    /// The value of the fields left out: `Machine { pc: v, ..state }`.
     pub rest: Option<Box<Expr>>,
 }
 
@@ -213,7 +208,7 @@ pub struct FieldValue {
 
 /// A value guarded by a claim: `asserted(c, v)`.
 ///
-/// The value where the claim holds, and nothing constrained where it does not.
+/// The value where the claim holds, and unconstrained where it does not.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExprAsserted {
     pub holds: Box<Expr>,

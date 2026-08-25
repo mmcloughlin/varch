@@ -1,6 +1,5 @@
 // Stand-ins for the definitions the printed cases name, so that the printed
-// form can be checked against the Verus compiler. What the library actually
-// defines is checked where the generated crate is compiled.
+// form can be checked against the Verus compiler.
 
 use vstd::prelude::*;
 

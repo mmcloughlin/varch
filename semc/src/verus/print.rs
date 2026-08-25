@@ -1,7 +1,6 @@
 //! Printing the syntax tree as Verus source.
 
-// Apply strict enum matching, so that a node added to the tree is given a
-// printed form rather than falling into a wildcard.
+// Apply strict enum matching to ensure all nodes are printed.
 #![deny(clippy::wildcard_enum_match_arm)]
 
 use std::fmt::{self, Display};
@@ -11,7 +10,6 @@ use crate::verus::{
     ItemEnum, ItemFn, Lit, LitInt, Pat, Path, Type,
 };
 
-/// One nesting level of indentation.
 const INDENT: &str = "    ";
 
 impl Display for File {
@@ -344,7 +342,7 @@ impl PathKind {
     }
 }
 
-/// Which kind of documentation comment a line opens.
+/// The kind of documentation comment a line opens.
 #[derive(Clone, Copy)]
 enum Doc {
     /// `//!`

@@ -8,23 +8,21 @@ use semc::verus::{
     Local, Pat, Path, PathSegment, Suffix, Type, UnOp,
 };
 
-/// The Verus each case is expected to print as.
+/// Directory holding expected Verus output for each test case.
 const EXPECTED_PATH: &str = "tests/data/verus/expected";
 
-/// Stand-ins for the definitions the cases name.
-const LIBRARY: &str = include_str!("data/verus/library.verus");
+/// Definitions referenced by the test cases, included so the cases can compile.
+const LIBRARY_SOURCE: &str = include_str!("data/verus/library.verus");
 
 /// One tree and the shape it is here to show.
 struct Case {
-    /// The expected file's name, which is also the crate the check compiles.
     name: &'static str,
     shape: &'static str,
     file: File,
 }
 
-/// The tree named `name` as `verusfmt` lays it out, which is the form that
-/// would be committed.
-fn expected(name: &str) -> String {
+/// The expected printed output for the named test case.
+fn read_expected(name: &str) -> String {
     let path = FilePath::new(env!("CARGO_MANIFEST_DIR"))
         .join(EXPECTED_PATH)
         .join(format!("{name}.verus"));
@@ -42,14 +40,14 @@ fn test_prints_as_verus() {
         let formatted = format(case.name, &raw).unwrap_or_else(|diagnostics| {
             panic!("verusfmt rejected {}:\n{raw}\n{diagnostics}", case.shape)
         });
-        assert_eq!(formatted, expected(case.name), "{}", case.shape);
+        assert_eq!(formatted, read_expected(case.name), "{}", case.shape);
     }
 }
 
 #[test]
 fn test_print_parses_as_verus() {
     for case in cases() {
-        let source = expected(case.name);
+        let source = read_expected(case.name);
         compile(case.name, &source).unwrap_or_else(|diagnostics| {
             panic!("verus rejected {}:\n{source}\n{diagnostics}", case.shape)
         });
@@ -65,7 +63,6 @@ fn test_compile_check_catches_errors() {
     );
 }
 
-/// Every operator, printed in the position that decides its parentheses.
 #[test]
 fn test_prints_operators() {
     let cases: Vec<(&str, Expr, &str)> = vec![
@@ -193,7 +190,7 @@ fn test_prints_operators() {
 /// Compile the source with `verus`, returning diagnostics on error.
 fn compile(name: &str, source: &str) -> Result<(), String> {
     let path = FilePath::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}.rs"));
-    std::fs::write(&path, format!("{source}\n{LIBRARY}")).expect("writing the source");
+    std::fs::write(&path, format!("{source}\n{LIBRARY_SOURCE}")).expect("writing the source");
     let output = Command::new("verus")
         .args(["--crate-type=lib", "--no-verify"])
         .arg(&path)
@@ -205,10 +202,7 @@ fn compile(name: &str, source: &str) -> Result<(), String> {
     Err(String::from_utf8_lossy(&output.stderr).into_owned())
 }
 
-/// Lay the source out with `verusfmt`, returning diagnostics on error.
-///
-/// The formatter parses with a grammar of its own rather than the compiler's,
-/// so what it accepts and what compiles are separate questions.
+/// Format source with `verusfmt`, returning diagnostics on error.
 fn format(name: &str, source: &str) -> Result<String, String> {
     let path = FilePath::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}_fmt.rs"));
     std::fs::write(&path, source).expect("writing the source");
@@ -257,9 +251,14 @@ fn quotient() -> Expr {
     )
 }
 
-/// Whether the local `name` holds a negative value.
+/// The test that the local `name` holds a negative value.
 fn negative(name: &str) -> Expr {
     Expr::binary(BinOp::Lt, Expr::path(name), Expr::int(0))
+}
+
+/// A register field read as an index.
+fn index(field: &str) -> Expr {
+    Expr::method(Expr::path(field), "uint", [], Vec::new())
 }
 
 /// A general register read as a signed word.
@@ -272,8 +271,7 @@ fn read(register: &str) -> Expr {
     )
 }
 
-/// A signed division, which is the encoding a case chain and a guarded
-/// operator both arise in.
+/// A signed division, where a case chain and a guarded operator both arise.
 fn sdiv() -> Case {
     let same_sign = ExprIf {
         cond: Box::new(Expr::binary(
@@ -309,7 +307,6 @@ fn sdiv() -> Case {
             ),
         ],
     );
-    let index = |name: &str| Expr::method(Expr::path(name), "uint", [], Vec::new());
     Case {
         name: "sdiv",
         shape: "a signed division",
