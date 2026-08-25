@@ -16,7 +16,7 @@ mod common;
 use common::{Architecture, asl_bundle_paths, aslref_path, on_a_deep_stack};
 
 /// Where the expected semantics live, one file per encoding.
-const EXPECTED_SEMANTICS_PATH: &str = "tests/expected";
+const EXPECTED_SEMANTICS_PATH: &str = "tests/data/specialize";
 
 /// What the architecture specializes to, by outcome.
 const EXPECTED_OUTCOME_COUNTS: &[(Bucket, usize)] = &[
