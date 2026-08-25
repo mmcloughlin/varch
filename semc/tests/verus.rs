@@ -64,7 +64,7 @@ fn test_compile_check_catches_errors() {
 }
 
 #[test]
-fn test_prints_operators() {
+fn test_prints_exprs() {
     let cases: Vec<(&str, Expr, &str)> = vec![
         (
             "a comparison of comparisons",
@@ -180,6 +180,16 @@ fn test_prints_operators() {
                 }),
             ),
             "old == (Pstate { n })",
+        ),
+        (
+            "a one-element tuple",
+            Expr::Tuple(vec![Expr::path("a")]),
+            "(a,)",
+        ),
+        (
+            "a two-element tuple",
+            Expr::Tuple(vec![Expr::path("a"), Expr::path("b")]),
+            "(a, b)",
         ),
     ];
     for (shape, expr, printed) in cases {

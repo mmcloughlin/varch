@@ -64,6 +64,21 @@ impl<W: fmt::Write> Printer<W> {
         Ok(())
     }
 
+    /// Several items in parentheses, separated by commas.
+    fn tuple<T>(
+        &mut self,
+        items: &[T],
+        write: impl FnMut(&mut Self, &T) -> fmt::Result,
+    ) -> fmt::Result {
+        self.out.write_char('(')?;
+        self.separated(items, ", ", write)?;
+        // A trailing comma is what tells one item from a parenthesised value.
+        if items.len() == 1 {
+            self.out.write_char(',')?;
+        }
+        self.out.write_char(')')
+    }
+
     /// Documentation lines, each opened by its marker.
     fn doc(&mut self, lines: &[String], kind: Doc) -> fmt::Result {
         for line in lines {
@@ -157,11 +172,7 @@ impl<W: fmt::Write> Printer<W> {
         match pat {
             Pat::Ident(ident) => self.out.write_str(ident),
             Pat::Wild => self.out.write_char('_'),
-            Pat::Tuple(pats) => {
-                self.out.write_char('(')?;
-                self.separated(pats, ", ", Printer::pat)?;
-                self.out.write_char(')')
-            }
+            Pat::Tuple(pats) => self.tuple(pats, Printer::pat),
         }
     }
 
@@ -211,11 +222,7 @@ impl<W: fmt::Write> Printer<W> {
                 self.ty(&node.ty)
             }
             Expr::If(node) => self.conditional(node),
-            Expr::Tuple(elems) => {
-                self.out.write_char('(')?;
-                self.separated(elems, ", ", Printer::expr)?;
-                self.out.write_char(')')
-            }
+            Expr::Tuple(elems) => self.tuple(elems, Printer::expr),
             Expr::Struct(node) => self.struct_literal(node),
             Expr::Asserted(node) => self.asserted(node),
             Expr::Arbitrary => self.out.write_str("arbitrary()"),
