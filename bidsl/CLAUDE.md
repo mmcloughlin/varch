@@ -10,6 +10,7 @@ Rust code targeting Verus.
 - `example/` - example .bi inputs with companion .json, .uni, and .rs outputs.
 - `src/bi.rs` - bidirectional mapping AST.
 - `src/bidsl.pest` - PEG grammar for the bidirectional DSL.
+- `src/diag.rs` - compiler diagnostics: located errors, and how they report.
 - `src/generate.rs` - code generation from the `uni` AST to Verus Rust output.
 - `src/linearize.rs` - lowers `bi::File` to `uni::Program`.
 - `src/parse.rs` - pest-driven parser producing `bi::File`.

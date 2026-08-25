@@ -1,4 +1,5 @@
 pub mod bi;
+pub mod diag;
 pub mod generate;
 pub mod linearize;
 pub mod parse;

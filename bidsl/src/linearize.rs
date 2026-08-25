@@ -1,9 +1,8 @@
-use anyhow::{Result, bail};
-
+use crate::diag::Error;
 use crate::source::Ident;
 use crate::{bi, uni};
 
-pub fn linearize(file: &bi::File) -> Result<uni::Program> {
+pub fn linearize(file: &bi::File) -> Result<uni::Program, Error> {
     let mut decls = Vec::new();
     for decl in &file.decls {
         match &decl.x {
@@ -27,16 +26,14 @@ pub struct MappingFunctions {
 
 impl MappingFunctions {
     /// The two directions of `mapping`, which has to be written as statements.
-    pub fn build(mapping: &bi::DeclMapping) -> Result<Self> {
+    pub fn build(mapping: &bi::DeclMapping) -> Result<Self, Error> {
         let bi::Body::Stmts(stmts) = &mapping.body else {
-            bail!("mapping {}: nothing lowers a clause body yet", mapping.name);
+            return Err(Error::new(
+                mapping.name.pos(),
+                "nothing lowers a clause body yet",
+            ));
         };
-        if stmts.iter().any(Self::stmt_calls) {
-            bail!(
-                "mapping {}: a statement body cannot call another mapping",
-                mapping.name
-            );
-        }
+        stmts.iter().try_for_each(Self::check_stmt)?;
         Ok(Self {
             forward: Self::build_function(mapping, stmts, bi::Dir::Forward),
             backward: Self::build_function(mapping, stmts, bi::Dir::Backward),
@@ -81,26 +78,35 @@ impl MappingFunctions {
     // A call is a clause form, and `value` is one production shared by both
     // bodies, so a statement body can hold one syntactically. Nothing lowers
     // it.
-    fn stmt_calls(stmt: &bi::Stmt) -> bool {
+    fn check_stmt(stmt: &bi::Stmt) -> Result<(), Error> {
         match &stmt.x {
-            bi::StmtKind::Assign(a) => Self::value_calls(&a.left) || Self::value_calls(&a.right),
-            bi::StmtKind::Call(c) => Self::value_calls(&c.left) || Self::value_calls(&c.right),
-            bi::StmtKind::Match(m) => m
-                .cases
-                .iter()
-                .any(|c| Self::value_calls(&c.left.value) || Self::value_calls(&c.right.value)),
+            bi::StmtKind::Assign(a) => {
+                Self::check_value(&a.left)?;
+                Self::check_value(&a.right)
+            }
+            bi::StmtKind::Call(c) => {
+                Self::check_value(&c.left)?;
+                Self::check_value(&c.right)
+            }
+            bi::StmtKind::Match(m) => m.cases.iter().try_for_each(|c| {
+                Self::check_value(&c.left.value)?;
+                Self::check_value(&c.right.value)
+            }),
         }
     }
 
-    fn value_calls(value: &bi::Value) -> bool {
+    fn check_value(value: &bi::Value) -> Result<(), Error> {
         match &value.x {
-            bi::ValueKind::Call(_) => true,
+            bi::ValueKind::Call(_) => Err(Error::new(
+                value.pos,
+                "a call may only appear in a clause body",
+            )),
             bi::ValueKind::Struct(s) => s
                 .fields
                 .iter()
-                .any(|f| f.value.as_ref().is_some_and(Self::value_calls)),
-            bi::ValueKind::Tuple(elems) => elems.iter().any(Self::value_calls),
-            _ => false,
+                .try_for_each(|f| f.value.as_ref().map_or(Ok(()), Self::check_value)),
+            bi::ValueKind::Tuple(elems) => elems.iter().try_for_each(Self::check_value),
+            _ => Ok(()),
         }
     }
 
