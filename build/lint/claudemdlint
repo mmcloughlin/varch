@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
 
 
@@ -121,10 +122,25 @@ def parse_layout(path: Path) -> ParseResult:
     return ParseResult(found, entries)
 
 
+class Level(StrEnum):
+    ERROR = "error"
+    NOTE = "note"
+
+
 @dataclass
 class Finding:
     path: Path
     message: str
+    level: Level = Level.ERROR
+
+    @classmethod
+    def note(cls, path: Path, message: str) -> "Finding":
+        """A finding reported without failing the build."""
+        return cls(path, message, Level.NOTE)
+
+    def fails(self) -> bool:
+        """Reports whether this finding fails the build."""
+        return self.level is Level.ERROR
 
 
 def lint(claude_md: Path) -> list[Finding]:
@@ -145,6 +161,9 @@ def lint(claude_md: Path) -> list[Finding]:
         spelled = entry_name(target, claude_md.parent)
         if spelled != name:
             findings.append(Finding(claude_md, f"entry {name!r} should be {spelled!r}"))
+        elif target.is_dir():
+            message = f"optional entry {name!r} (a directory needs no entry)"
+            findings.append(Finding.note(claude_md, message))
     return findings
 
 
@@ -168,10 +187,13 @@ def main() -> int:
     findings: list[Finding] = []
     for claude_md in find_claude_mds(root):
         findings.extend(lint(claude_md))
+    status = 0
     for finding in findings:
         rel = finding.path.relative_to(root)
-        print(f"{rel}: {finding.message}", file=sys.stderr)
-    return 1 if findings else 0
+        print(f"{rel}: {finding.level}: {finding.message}", file=sys.stderr)
+        if finding.fails():
+            status = 1
+    return status
 
 
 if __name__ == "__main__":
