@@ -102,11 +102,11 @@ impl<W: Write> Printer<W> {
 
     fn print_bi_mapping(&mut self, m: &bi::DeclMapping) -> fmt::Result {
         write!(self.writer, "mapping {} (", m.name)?;
-        write!(self.writer, "{}: ", m.left.name)?;
-        self.print_type(&m.left.ty)?;
+        write!(self.writer, "{}: ", m.params.left.name)?;
+        self.print_type(&m.params.left.ty)?;
         write!(self.writer, ") <-> (")?;
-        write!(self.writer, "{}: ", m.right.name)?;
-        self.print_type(&m.right.ty)?;
+        write!(self.writer, "{}: ", m.params.right.name)?;
+        self.print_type(&m.params.right.ty)?;
         writeln!(self.writer, ") {{")?;
 
         self.indented(|p| {

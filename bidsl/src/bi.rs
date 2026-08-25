@@ -27,9 +27,32 @@ pub struct MappingParam {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeclMapping {
     pub name: Ident,
-    pub left: MappingParam,
-    pub right: MappingParam,
+    #[serde(flatten)]
+    pub params: Ends<MappingParam>,
     pub body: Vec<Stmt>,
+}
+
+/// A `T` at each end of a mapping.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Ends<T> {
+    pub left: T,
+    pub right: T,
+}
+
+impl<T> Ends<T> {
+    pub fn on(&self, side: Side) -> &T {
+        match side {
+            Side::Left => &self.left,
+            Side::Right => &self.right,
+        }
+    }
+}
+
+/// Which end of a mapping.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Left,
+    Right,
 }
 
 pub type Stmt = Positioned<StmtKind>;
@@ -79,6 +102,24 @@ pub struct MatchArm {
 pub enum Dir {
     Forward,
     Backward,
+}
+
+impl Dir {
+    /// The end this direction reads.
+    pub fn input(self) -> Side {
+        match self {
+            Self::Forward => Side::Left,
+            Self::Backward => Side::Right,
+        }
+    }
+
+    /// The end this direction writes.
+    pub fn output(self) -> Side {
+        match self {
+            Self::Forward => Side::Right,
+            Self::Backward => Side::Left,
+        }
+    }
 }
 
 /// Qualified enum variant reference.

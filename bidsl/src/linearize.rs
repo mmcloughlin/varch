@@ -35,10 +35,8 @@ impl MappingFunctions {
         let name = Self::directional(&mapping.name, dir);
 
         // Signature.
-        let (input, output) = match dir {
-            bi::Dir::Forward => (&mapping.left, &mapping.right),
-            bi::Dir::Backward => (&mapping.right, &mapping.left),
-        };
+        let input = mapping.params.on(dir.input());
+        let output = mapping.params.on(dir.output());
         let params = vec![uni::FuncParam {
             name: input.name.clone(),
             ty: input.ty.clone(),

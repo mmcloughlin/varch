@@ -8,10 +8,10 @@ use pest::pratt_parser::{Assoc, Op, PrattParser};
 use pest_derive::Parser;
 
 use crate::bi::{
-    self, Bound, Bounded, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Expr, ExprBinary,
-    ExprKind, Field, File, FileId, Ident, Import, ImportTarget, LineCol, Loc, MappingParam,
-    MatchArm, MatchCase, Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind, StmtMatch, Value,
-    ValueField, ValueKind, ValueStruct, Variant,
+    self, Bound, Bounded, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Ends, Expr,
+    ExprBinary, ExprKind, Field, File, FileId, Ident, Import, ImportTarget, LineCol, Loc,
+    MappingParam, MatchArm, MatchCase, Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind,
+    StmtMatch, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::types::{Type, Uint};
 
@@ -181,17 +181,14 @@ impl Parser {
     fn parse_decl_mapping(&self, pair: Pair<'_, Rule>) -> DeclMapping {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
-        let left = self.parse_mapping_param(inner.next().unwrap());
-        let right = self.parse_mapping_param(inner.next().unwrap());
+        let params = Ends {
+            left: self.parse_mapping_param(inner.next().unwrap()),
+            right: self.parse_mapping_param(inner.next().unwrap()),
+        };
         let body = inner
             .map(|p| self.parse_stmt(p.into_inner().next().unwrap()))
             .collect();
-        DeclMapping {
-            name,
-            left,
-            right,
-            body,
-        }
+        DeclMapping { name, params, body }
     }
 
     fn parse_mapping_param(&self, pair: Pair<'_, Rule>) -> MappingParam {

@@ -453,13 +453,17 @@ impl<W: Write> Generator<W> {
             }
             write!(self.writer, "{}", param.name)?;
         }
-        writeln!(self.writer, ") matches Some({}) ==>", mapping.left.name)?;
+        writeln!(
+            self.writer,
+            ") matches Some({}) ==>",
+            mapping.params.left.name
+        )?;
         self.indent();
         self.write_indent()?;
         write!(
             self.writer,
             "spec_{}_fwd({}",
-            mapping.name, mapping.left.name
+            mapping.name, mapping.params.left.name
         )?;
         for param in fwd_func.params.iter().skip(1) {
             write!(self.writer, ", {}", param.name)?;
