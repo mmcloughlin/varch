@@ -75,6 +75,15 @@ pub enum Side {
     Right,
 }
 
+impl fmt::Display for Side {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Left => "left",
+            Self::Right => "right",
+        })
+    }
+}
+
 pub type Stmt = Positioned<StmtKind>;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
