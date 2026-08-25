@@ -20,7 +20,6 @@ specifications to support verified machine-code generation.
 - `src/typing.rs` - the type domain of the semantics.
 - `src/eval.rs` - evaluating an operation against the value domain.
 - `src/specialize.rs` - specializing an encoding's pseudocode.
-- `src/specialize/` - the pieces specialization is written against.
 - `src/specialize/builder.rs` - the semantics under construction.
 - `src/specialize/locals.rs` - the scopes of the pseudocode being read.
 - `src/analysis.rs` - deriving facts from a whole semantics program.
@@ -30,7 +29,6 @@ specifications to support verified machine-code generation.
   pseudocode.
 - `src/print.rs` - print semantics as ASL programs.
 - `src/verus.rs` - syntax tree for generating Verus source.
-- `src/verus/` - the pieces the syntax tree is written against.
 - `src/verus/print.rs` - print the syntax tree as Verus.
 - `src/support.rs` - taxonomy of what specialization does not support.
 - `tests/bind.rs` - checks binding against the real MRA data.
@@ -44,10 +42,6 @@ specifications to support verified machine-code generation.
   against the reference.
 - `tests/verus.rs` - checks the syntax tree's printed form against the
   Verus compiler.
-- `tests/data/` - test data, under a directory per test that owns it.
-- `tests/data/specialize/` - expected semantics for named encodings.
-- `tests/data/verus/` - stand-ins for the library the printed trees call.
-- `tests/data/verus/expected/` - expected Verus for named syntax trees.
 - `tests/common/` - shared helpers for accessing test dependencies.
 
 ## Rules

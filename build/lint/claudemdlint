@@ -77,12 +77,15 @@ def entry_name(path: Path, directory: Path) -> str:
 
 
 def expected_entries(directory: Path, cfg: Config) -> set[str]:
+    """Return the entries a Layout section has to document."""
     candidates: list[Path] = []
     for child in directory.iterdir():
         if not included(child.name, cfg):
             continue
         if child.is_dir() and child.name in cfg.flatten:
-            candidates += [g for g in child.iterdir() if included(g.name, cfg)]
+            candidates += [
+                g for g in child.iterdir() if included(g.name, cfg) and g.is_file()
+            ]
         else:
             candidates.append(child)
     ignored = ignored_paths(directory, candidates)
@@ -135,9 +138,13 @@ def lint(claude_md: Path) -> list[Finding]:
     for name in sorted(expected - parsed.entries):
         findings.append(Finding(claude_md, f"missing entry for {name!r}"))
     for name in sorted(parsed.entries - expected):
-        if (claude_md.parent / name).exists():
+        target = claude_md.parent / name
+        if not target.exists():
+            findings.append(Finding(claude_md, f"extra entry {name!r} (no such file)"))
             continue
-        findings.append(Finding(claude_md, f"extra entry {name!r} (no such file)"))
+        spelled = entry_name(target, claude_md.parent)
+        if spelled != name:
+            findings.append(Finding(claude_md, f"entry {name!r} should be {spelled!r}"))
     return findings
 
 
