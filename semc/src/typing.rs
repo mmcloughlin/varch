@@ -282,10 +282,10 @@ mod tests {
 
     #[test]
     fn test_covers_integer_ranges() {
-        let narrow = Ty::Int(ConstraintKind::range(0, 4));
-        let wide = Ty::Int(ConstraintKind::range(0, 7));
-        assert!(covers(&narrow, &Ty::Int(ConstraintKind::exact(3))));
-        assert!(!covers(&narrow, &Ty::Int(ConstraintKind::exact(7))));
+        let narrow = Ty::int_range(0, 4);
+        let wide = Ty::int_range(0, 7);
+        assert!(covers(&narrow, &Ty::int_exact(3)));
+        assert!(!covers(&narrow, &Ty::int_exact(7)));
         assert!(covers(&wide, &narrow));
         assert!(!covers(&narrow, &wide));
         assert!(covers(&Ty::int(), &narrow));
@@ -299,8 +299,8 @@ mod tests {
             IntConstraint::Exact(32.into()),
             IntConstraint::Exact(64.into()),
         ]));
-        assert!(covers(&sizes, &Ty::Int(ConstraintKind::exact(64))));
-        assert!(!covers(&sizes, &Ty::Int(ConstraintKind::exact(48))));
+        assert!(covers(&sizes, &Ty::int_exact(64)));
+        assert!(!covers(&sizes, &Ty::int_exact(48)));
     }
 
     #[test]

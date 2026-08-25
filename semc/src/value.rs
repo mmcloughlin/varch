@@ -10,7 +10,7 @@ use anyhow::{Context as _, Result, bail};
 use num_bigint::{BigInt, BigUint};
 use num_integer::Integer as _;
 
-use crate::ir::{BitRange, ConstraintKind, Expr, ExprKind, Name, Slice, Ty};
+use crate::ir::{BitRange, Expr, ExprKind, Name, Slice, Ty};
 use crate::typing;
 
 /// Whether every bit of a bitvector is clear or every bit is set.
@@ -601,7 +601,7 @@ impl Value {
     /// The type this value has.
     pub fn ty(&self) -> Ty {
         match self {
-            Value::Int(value) => Ty::Int(ConstraintKind::exact(value.clone())),
+            Value::Int(value) => Ty::int_exact(value.clone()),
             Value::Bool(_) => Ty::Bool,
             Value::Label(label) => Ty::Named(label.enumeration.clone()),
             Value::Bits(bits) => Ty::Bits(bits.width()),

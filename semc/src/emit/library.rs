@@ -11,10 +11,15 @@ use std::str::FromStr as _;
 use anyhow::{Result, bail};
 use asl::program::Program;
 use heck::{ToSnakeCase as _, ToUpperCamelCase as _};
+use num_bigint::BigInt;
 
 use crate::boundary::Primitive;
 use crate::ir::Ty;
-use crate::verus::Path;
+use crate::verus::{Path, PathSegment, Type};
+
+/// The width the library defines its bitwise operations at, by casting to a
+/// machine word.
+pub const NATIVE_WIDTH: u32 = 64;
 
 /// One storage element the machine holds.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,8 +34,8 @@ pub struct Element {
 /// The storage elements the machine holds.
 ///
 /// The process state declares thirty or more fields and the machine models
-/// four, so naming the fields rather than the global is what declines a read
-/// of the rest.
+/// four, so naming the fields rather than the global is what leaves a read of
+/// the rest unsupported.
 const ELEMENTS: &[Element] = &[
     Element {
         state: "PSTATE",
@@ -120,9 +125,56 @@ impl Element {
     }
 }
 
-/// The path to the bitvector carrier at a width: `Bits::<W>`.
-pub fn bits_path(width: u32) -> Path {
+/// The bitvector carrier at a width: `Bits::<W>`.
+fn bits_path(width: u32) -> Path {
     Path::generic("Bits", [u64::from(width)])
+}
+
+/// The constructor taking a value at a width: `Bits::<W>::new`.
+pub fn bits_new(width: u32) -> Path {
+    bits_path(width).push(PathSegment::plain("new"))
+}
+
+/// The run of bits an integer holds: `Bits::<W>::int_slice::<OFF>`.
+pub fn bits_int_slice(width: u32, offset: u64) -> Path {
+    bits_path(width).push(PathSegment::generic("int_slice", [offset]))
+}
+
+/// Two bitvectors joined: `Bits::<H + L>::concat::<H, L>`.
+pub fn bits_concat(high: u32, low: u32) -> Path {
+    bits_path(high + low).push(PathSegment::generic(
+        "concat",
+        [u64::from(high), u64::from(low)],
+    ))
+}
+
+/// One label of an enumeration: `ShiftType::Lsl`.
+pub fn label_path(ty: &str, label: &str) -> Path {
+    Path::plain(type_name(ty)).push(PathSegment::plain(label_name(ty, label)))
+}
+
+/// The const generic arguments a call must be written with.
+///
+/// A parameter ASL writes in braces is a width, and Rust infers one an
+/// argument's type already carries, so `UInt{5}(Rd)` at `Rd: Bits<5>` writes
+/// none where `X{64}(n)` at `n: nat` writes its own. Matching is by value, and
+/// each width an argument carries is consumed once.
+pub fn width_const_generic_args(params: &[BigInt], args: &[Ty], target: &Target) -> Vec<u64> {
+    let mut carried: Vec<u64> = args.iter().filter_map(Ty::width).map(u64::from).collect();
+    if let Target::Associated { class, .. } = target {
+        let held = class.segments.iter().flat_map(|segment| &segment.generics);
+        carried.extend(held.copied());
+    }
+    let mut kept = Vec::new();
+    for param in params {
+        let param = u64::try_from(param).expect("a width parameter fits a machine word");
+        if let Some(index) = carried.iter().position(|width| *width == param) {
+            carried.remove(index);
+        } else {
+            kept.push(param);
+        }
+    }
+    kept
 }
 
 /// How the library spells a call, or nothing where it defines none.
@@ -186,6 +238,14 @@ impl Integer {
             Integer::Int
         })
     }
+
+    /// The type as the output language writes it.
+    pub fn ty(self) -> Type {
+        match self {
+            Integer::Int => Type::Int,
+            Integer::Nat => Type::Nat,
+        }
+    }
 }
 
 /// Reports whether the library defines a primitive.
@@ -243,24 +303,23 @@ mod tests {
 
     #[test]
     fn test_targets() {
-        let bits = || Ty::Bits(32);
         let calls = [
             (
                 "X",
                 vec![Ty::int()],
-                bits(),
+                Ty::Bits(32),
                 Some(Target::Machine("x".into())),
             ),
             (
                 "UInt",
-                vec![bits()],
+                vec![Ty::Bits(32)],
                 Ty::int(),
                 Some(Target::Method("uint".into())),
             ),
             (
                 "Zeros",
                 vec![],
-                bits(),
+                Ty::Bits(32),
                 Some(Target::Associated {
                     class: bits_path(32),
                     name: "zeros".into(),
@@ -275,13 +334,13 @@ mod tests {
             // A primitive the enumeration spells differently from its variant.
             (
                 "LSL",
-                vec![bits(), Ty::int()],
-                bits(),
+                vec![Ty::Bits(32), Ty::int()],
+                Ty::Bits(32),
                 Some(Target::Method("lsl".into())),
             ),
             // One the library has no definition for, and one it never sees.
-            ("Reverse", vec![bits()], bits(), None),
-            ("AddWithCarry", vec![bits()], bits(), None),
+            ("Reverse", vec![Ty::Bits(32)], Ty::Bits(32), None),
+            ("AddWithCarry", vec![Ty::Bits(32)], Ty::Bits(32), None),
         ];
         for (callee, args, result, expected) in calls {
             assert_eq!(target(callee, &args, &result), expected, "{callee}");
@@ -290,15 +349,11 @@ mod tests {
 
     #[test]
     fn test_integer_of() {
-        let range = |low: i64, high: i64| Ty::Int(ConstraintKind::range(low, high));
         assert_eq!(Integer::of(&Ty::int()), Some(Integer::Int));
-        assert_eq!(Integer::of(&range(0, 31)), Some(Integer::Nat));
-        assert_eq!(Integer::of(&range(-1, 31)), Some(Integer::Int));
-        assert_eq!(
-            Integer::of(&Ty::Int(ConstraintKind::exact(64))),
-            Some(Integer::Nat)
-        );
-        // A constraint allowing nothing, which no residual carries.
+        assert_eq!(Integer::of(&Ty::int_range(0, 31)), Some(Integer::Nat));
+        assert_eq!(Integer::of(&Ty::int_range(-1, 31)), Some(Integer::Int));
+        assert_eq!(Integer::of(&Ty::int_exact(64)), Some(Integer::Nat));
+        // A constraint allowing nothing, which the semantics never build.
         let empty = Ty::Int(ConstraintKind::WellConstrained(Vec::new()));
         assert_eq!(Integer::of(&empty), Some(Integer::Int));
         assert_eq!(Integer::of(&Ty::Bool), None);
