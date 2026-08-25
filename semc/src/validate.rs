@@ -5,10 +5,10 @@
 // Apply strict enum matching, so semantics IR nodes must be explicitly handled.
 #![deny(clippy::wildcard_enum_match_arm)]
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 
-use crate::ir::{Binder, Block, Expr, ExprKind, Field, If, Name, Semantics, Stmt};
+use crate::ir::{Binder, Block, Expr, ExprKind, Field, If, LetTuple, Name, Semantics, Stmt, Ty};
 
 /// A checked property of well-formed semantics.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::IntoStaticStr)]
@@ -26,6 +26,10 @@ pub enum Property {
     /// A block yields one value per name its conditional binds, at that
     /// name's type.
     YieldsMatchBinds,
+    /// A binding's declared type is the type of the value it binds.
+    BindingTypesAgree,
+    /// A name is read at the type it was bound at.
+    ReadTypesAgree,
 }
 
 impl Property {
@@ -60,7 +64,7 @@ pub fn validate(semantics: &Semantics) -> Vec<Violation> {
     let mut validator = Validator::new();
     // The encoding's free fields are bound before the body is entered.
     for param in &semantics.params {
-        validator.bind(&param.name);
+        validator.bind(&param.name, &param.ty);
     }
     validator.walk_block(&semantics.body, &[]);
     validator.violations
@@ -72,8 +76,8 @@ pub fn validate(semantics: &Semantics) -> Vec<Violation> {
 /// every violation they report.
 #[derive(Debug)]
 struct Validator {
-    /// Names visible here, innermost last.
-    scopes: Vec<HashSet<Name>>,
+    /// Names visible here with the type each was bound at, innermost last.
+    scopes: Vec<HashMap<Name, Ty>>,
     /// Every name bound anywhere, which nothing may bind again.
     bound: HashSet<Name>,
     violations: Vec<Violation>,
@@ -83,7 +87,7 @@ impl Validator {
     /// A validator with the parameters' scope open and nothing bound.
     fn new() -> Validator {
         Validator {
-            scopes: vec![HashSet::new()],
+            scopes: vec![HashMap::new()],
             bound: HashSet::new(),
             violations: Vec::new(),
         }
@@ -99,29 +103,24 @@ impl Validator {
     /// Binds a name in the innermost scope open.
     ///
     /// Checks that the name is not bound anywhere else.
-    fn bind(&mut self, name: &Name) {
+    fn bind(&mut self, name: &Name, ty: &Ty) {
         self.check_name_is_bound_once(name);
         self.bound.insert(name.clone());
-        self.innermost().insert(name.clone());
+        self.innermost().insert(name.clone(), ty.clone());
     }
 
-    fn innermost(&mut self) -> &mut HashSet<Name> {
+    fn innermost(&mut self) -> &mut HashMap<Name, Ty> {
         self.scopes.last_mut().expect("a scope is always open")
     }
 
-    /// Reports whether a name is visible here.
-    fn visible(&self, name: &str) -> bool {
-        for scope in &self.scopes {
-            if scope.contains(name) {
-                return true;
-            }
-        }
-        false
+    /// The type a visible name was bound at.
+    fn bound_type(&self, name: &str) -> Option<&Ty> {
+        self.scopes.iter().rev().find_map(|scope| scope.get(name))
     }
 
     /// Walks a block, and the names the conditional holding it binds.
     fn walk_block(&mut self, block: &Block, binds: &[Field]) {
-        self.scopes.push(HashSet::new());
+        self.scopes.push(HashMap::new());
         for stmt in &block.stmts {
             self.walk_stmt(stmt);
         }
@@ -139,16 +138,12 @@ impl Validator {
         match stmt {
             Stmt::Let(binding) => {
                 self.walk_expr(&binding.value);
-                self.bind(&binding.name);
+                self.check_binding_types_agree(&binding.name, &binding.ty, &binding.value.ty);
+                self.bind(&binding.name, &binding.ty);
             }
             Stmt::LetTuple(binding) => {
                 self.walk_expr(&binding.value);
-                for binder in &binding.binders {
-                    match binder {
-                        Binder::Bind(field) => self.bind(&field.name),
-                        Binder::Discard => {}
-                    }
-                }
+                self.walk_tuple_binding(binding);
             }
             Stmt::Call(call) => self.walk_exprs(&call.args),
             Stmt::Assign(assign) => {
@@ -168,13 +163,13 @@ impl Validator {
         self.walk_block(&conditional.otherwise, &conditional.binds);
         // What a conditional binds is visible after it, not inside its arms.
         for field in &conditional.binds {
-            self.bind(&field.name);
+            self.bind(&field.name, &field.ty);
         }
     }
 
     fn walk_expr(&mut self, expr: &Expr) {
         match &expr.kind {
-            ExprKind::Var(name) => self.check_name_is_in_scope(name),
+            ExprKind::Var(name) => self.check_read_types_agree(name, &expr.ty),
             ExprKind::Unop(unary) => self.walk_expr(&unary.operand),
             ExprKind::Binop(binary) => {
                 self.walk_expr(&binary.left);
@@ -202,13 +197,48 @@ impl Validator {
         }
     }
 
-    /// Reports a name read where it is not visible.
-    fn check_name_is_in_scope(&mut self, name: &Name) {
-        if !self.visible(name) {
-            self.report(
+    /// Reports a name read where it is not visible, or at another type.
+    fn check_read_types_agree(&mut self, name: &Name, read: &Ty) {
+        let Some(bound) = self.bound_type(name) else {
+            return self.report(
                 Property::NameIsInScope,
                 format!("{name} is read where it is not in scope"),
             );
+        };
+        if bound != read {
+            let detail = format!("{name} is bound at {bound} and read at {read}");
+            self.report(Property::ReadTypesAgree, detail);
+        }
+    }
+
+    /// Reports a binding whose declared type is not its value's.
+    fn check_binding_types_agree(&mut self, name: &Name, bound: &Ty, value: &Ty) {
+        if bound != value {
+            let detail = format!("{name} is bound at {bound} to a value of {value}");
+            self.report(Property::BindingTypesAgree, detail);
+        }
+    }
+
+    /// Walks a tuple binding, checking each binder against its element.
+    fn walk_tuple_binding(&mut self, binding: &LetTuple) {
+        let Ty::Tuple(elements) = &binding.value.ty else {
+            let detail = format!("a tuple binding takes a value of {}", binding.value.ty);
+            return self.report(Property::BindingTypesAgree, detail);
+        };
+        if elements.len() != binding.binders.len() {
+            let detail = format!(
+                "{} binders take a value of {} elements",
+                binding.binders.len(),
+                elements.len()
+            );
+            return self.report(Property::BindingTypesAgree, detail);
+        }
+        for (binder, element) in binding.binders.iter().zip(elements) {
+            let Binder::Bind(field) = binder else {
+                continue;
+            };
+            self.check_binding_types_agree(&field.name, &field.ty, element);
+            self.bind(&field.name, &field.ty);
         }
     }
 
@@ -353,6 +383,29 @@ mod tests {
             Exit::Yield(Vec::new()),
         );
         assert_eq!(properties(&semantics), vec![Property::NameIsInScope]);
+    }
+
+    #[test]
+    fn test_reports_mistyped_binding() {
+        let binding = Stmt::Let(Let {
+            name: "n".to_string(),
+            ty: Ty::Bits(64),
+            value: word(),
+        });
+        let semantics = semantics(vec![binding], Exit::Yield(Vec::new()));
+        assert_eq!(properties(&semantics), vec![Property::BindingTypesAgree]);
+    }
+
+    #[test]
+    fn test_reports_mistyped_read() {
+        let semantics = semantics(
+            vec![
+                binding("n", word()),
+                binding("copy", Expr::var("n", Ty::Bits(16))),
+            ],
+            Exit::Yield(Vec::new()),
+        );
+        assert_eq!(properties(&semantics), vec![Property::ReadTypesAgree]);
     }
 
     #[test]
