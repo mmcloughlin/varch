@@ -1,20 +1,22 @@
+use anyhow::{Result, bail};
+
 use crate::source::Ident;
 use crate::{bi, uni};
 
-pub fn linearize(file: &bi::File) -> uni::Program {
+pub fn linearize(file: &bi::File) -> Result<uni::Program> {
     let mut decls = Vec::new();
     for decl in &file.decls {
         match &decl.x {
             bi::DeclKind::Struct(decl_struct) => decls.push(uni::Decl::Struct(decl_struct.clone())),
             bi::DeclKind::Enum(decl_enum) => decls.push(uni::Decl::Enum(decl_enum.clone())),
             bi::DeclKind::Mapping(decl_mapping) => {
-                let fns = MappingFunctions::build(decl_mapping);
+                let fns = MappingFunctions::build(decl_mapping)?;
                 decls.push(uni::Decl::Func(fns.forward));
                 decls.push(uni::Decl::Func(fns.backward));
             }
         }
     }
-    uni::Program { decls }
+    Ok(uni::Program { decls })
 }
 
 #[derive(Debug)]
@@ -24,13 +26,28 @@ pub struct MappingFunctions {
 }
 
 impl MappingFunctions {
-    pub fn build(mapping: &bi::DeclMapping) -> Self {
-        let forward = Self::build_function(mapping, bi::Dir::Forward);
-        let backward = Self::build_function(mapping, bi::Dir::Backward);
-        Self { forward, backward }
+    /// The two directions of `mapping`, which has to be written as statements.
+    pub fn build(mapping: &bi::DeclMapping) -> Result<Self> {
+        let bi::Body::Stmts(stmts) = &mapping.body else {
+            bail!("mapping {}: nothing lowers a clause body yet", mapping.name);
+        };
+        if stmts.iter().any(Self::stmt_calls) {
+            bail!(
+                "mapping {}: a statement body cannot call another mapping",
+                mapping.name
+            );
+        }
+        Ok(Self {
+            forward: Self::build_function(mapping, stmts, bi::Dir::Forward),
+            backward: Self::build_function(mapping, stmts, bi::Dir::Backward),
+        })
     }
 
-    fn build_function(mapping: &bi::DeclMapping, dir: bi::Dir) -> uni::DeclFunc {
+    fn build_function(
+        mapping: &bi::DeclMapping,
+        stmts: &[bi::Stmt],
+        dir: bi::Dir,
+    ) -> uni::DeclFunc {
         // Name.
         let name = Self::directional(&mapping.name, dir);
 
@@ -44,16 +61,11 @@ impl MappingFunctions {
 
         // Body.
         let mut body: Vec<uni::Stmt> = match dir {
-            bi::Dir::Forward => mapping
-                .body
-                .iter()
-                .map(|stmt| Self::build_stmt(stmt, dir))
-                .collect(),
-            bi::Dir::Backward => mapping
-                .body
+            bi::Dir::Forward => stmts.iter().map(|s| Self::build_stmt(s, dir)).collect(),
+            bi::Dir::Backward => stmts
                 .iter()
                 .rev()
-                .map(|stmt| Self::build_stmt(stmt, dir))
+                .map(|s| Self::build_stmt(s, dir))
                 .collect(),
         };
         body.push(uni::Stmt::Return(uni::Expr::Var(output.name.clone())));
@@ -63,6 +75,32 @@ impl MappingFunctions {
             params,
             ret: output.ty.clone(),
             body,
+        }
+    }
+
+    // A call is a clause form, and `value` is one production shared by both
+    // bodies, so a statement body can hold one syntactically. Nothing lowers
+    // it.
+    fn stmt_calls(stmt: &bi::Stmt) -> bool {
+        match &stmt.x {
+            bi::StmtKind::Assign(a) => Self::value_calls(&a.left) || Self::value_calls(&a.right),
+            bi::StmtKind::Call(c) => Self::value_calls(&c.left) || Self::value_calls(&c.right),
+            bi::StmtKind::Match(m) => m
+                .cases
+                .iter()
+                .any(|c| Self::value_calls(&c.left.value) || Self::value_calls(&c.right.value)),
+        }
+    }
+
+    fn value_calls(value: &bi::Value) -> bool {
+        match &value.x {
+            bi::ValueKind::Call(_) => true,
+            bi::ValueKind::Struct(s) => s
+                .fields
+                .iter()
+                .any(|f| f.value.as_ref().is_some_and(Self::value_calls)),
+            bi::ValueKind::Tuple(elems) => elems.iter().any(Self::value_calls),
+            _ => false,
         }
     }
 
@@ -166,6 +204,9 @@ impl MappingFunctions {
             // The direction reading this end ignores what the other one writes
             // here.
             bi::ValueKind::Default(_) => uni::Pattern::Wildcard,
+            bi::ValueKind::Call(_) => {
+                unreachable!("a statement body with a call is refused in `build`")
+            }
         }
     }
 
@@ -195,6 +236,9 @@ impl MappingFunctions {
                 uni::Expr::Tuple(elems.iter().map(Self::build_value).collect())
             }
             bi::ValueKind::Default(expr) => Self::build_expr(expr),
+            bi::ValueKind::Call(_) => {
+                unreachable!("a statement body with a call is refused in `build`")
+            }
         }
     }
 

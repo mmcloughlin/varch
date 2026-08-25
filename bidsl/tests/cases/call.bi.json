@@ -17,20 +17,22 @@
           "value": 5
         }
       },
-      "body": [
-        {
-          "kind": "call",
-          "left": {
-            "kind": "var",
-            "value": "a"
-          },
-          "func": "inner",
-          "right": {
-            "kind": "var",
-            "value": "b"
+      "body": {
+        "stmts": [
+          {
+            "kind": "call",
+            "left": {
+              "kind": "var",
+              "value": "a"
+            },
+            "func": "inner",
+            "right": {
+              "kind": "var",
+              "value": "b"
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   ]
 }

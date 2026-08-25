@@ -28,10 +28,18 @@ ty_named   = @{ ident }
 // Mapping declarations
 
 decl_mapping = {
-    "mapping" ~ ident ~ "(" ~ mapping_param ~ ")" ~ "<->" ~ "(" ~ mapping_param ~ ")" ~ "{" ~ stmt* ~ "}"
+    "mapping" ~ ident ~ "(" ~ mapping_param ~ ")" ~ "<->" ~ "(" ~ mapping_param ~ ")" ~ body
 }
 
 mapping_param = { ident ~ ":" ~ ty }
+
+body         = { body_stmts | body_clauses }
+body_stmts   = { "{" ~ stmt* ~ "}" }
+body_clauses = { "{" ~ (clause ~ ("," ~ clause)* ~ ","?)? ~ "}" }
+
+// Clauses
+
+clause = { arm ~ "<->" ~ arm }
 
 // Statements
 
@@ -47,19 +55,21 @@ stmt_match = {
     "match" ~ ident ~ "<->" ~ ident ~ "{" ~ (match_case ~ ("," ~ match_case)* ~ ","?)? ~ "}"
 }
 
-match_case = { match_arm ~ "<->" ~ match_arm }
-match_arm  = { value ~ guard? }
-guard      = { "if" ~ expr }
+match_case = { arm ~ "<->" ~ arm }
 
-// Values (used in statement positions)
+arm   = { value ~ guard? }
+guard = { "if" ~ expr }
 
-value         =  { value_tuple | value_struct | value_default | value_variant | value_lit | value_var }
+// Values
+
+value         =  { value_tuple | value_struct | value_default | value_call | value_variant | value_lit | value_var }
 value_variant =  { ident ~ "::" ~ ident }
 value_var     = @{ ident }
 value_lit     = @{ bits_lit }
 value_struct  =  { ident ~ "{" ~ value_field_list ~ "}" }
 value_tuple   =  { "(" ~ value ~ ("," ~ value)+ ~ ","? ~ ")" }
 value_default =  { "default" ~ "(" ~ expr ~ ")" }
+value_call    =  { ident ~ "(" ~ value ~ ")" }
 
 value_field_list = { value_field ~ ("," ~ value_field)* ~ ","? }
 value_field      = { ident ~ (":" ~ value)? }

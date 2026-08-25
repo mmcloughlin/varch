@@ -8,9 +8,9 @@ use pest::pratt_parser::{Assoc, Op, PrattParser};
 use pest_derive::Parser;
 
 use crate::bi::{
-    self, Bound, Bounded, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Ends, Expr,
-    ExprBinary, ExprKind, Field, File, FileId, Ident, Import, ImportTarget, LineCol, Loc,
-    MappingParam, MatchArm, MatchCase, Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind,
+    self, Arm, Body, Bound, Bounded, Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping,
+    DeclStruct, Ends, Expr, ExprBinary, ExprKind, Field, File, FileId, Ident, Import, ImportTarget,
+    LineCol, Loc, MappingParam, MatchCase, Pos, Positioned, Stmt, StmtAssign, StmtCall, StmtKind,
     StmtMatch, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::types::{Type, Uint};
@@ -185,10 +185,34 @@ impl Parser {
             left: self.parse_mapping_param(inner.next().unwrap()),
             right: self.parse_mapping_param(inner.next().unwrap()),
         };
-        let body = inner
-            .map(|p| self.parse_stmt(p.into_inner().next().unwrap()))
-            .collect();
+        let body = self.parse_body(inner.next().unwrap());
         DeclMapping { name, params, body }
+    }
+
+    fn parse_body(&self, pair: Pair<'_, Rule>) -> Body {
+        let inner = pair.into_inner().next().unwrap();
+        match inner.as_rule() {
+            Rule::body_stmts => Body::Stmts(
+                inner
+                    .into_inner()
+                    .map(|p| self.parse_stmt(p.into_inner().next().unwrap()))
+                    .collect(),
+            ),
+            Rule::body_clauses => {
+                Body::Clauses(inner.into_inner().map(|p| self.parse_clause(p)).collect())
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    fn parse_clause(&self, pair: Pair<'_, Rule>) -> Clause {
+        let pos = self.pos(&pair);
+        let mut inner = pair.into_inner();
+        let ends = Ends {
+            left: self.parse_arm(inner.next().unwrap()),
+            right: self.parse_arm(inner.next().unwrap()),
+        };
+        Positioned::new(pos, ends)
     }
 
     fn parse_mapping_param(&self, pair: Pair<'_, Rule>) -> MappingParam {
@@ -234,18 +258,18 @@ impl Parser {
 
     fn parse_match_case(&self, pair: Pair<'_, Rule>) -> MatchCase {
         let mut inner = pair.into_inner();
-        let left = self.parse_match_arm(inner.next().unwrap());
-        let right = self.parse_match_arm(inner.next().unwrap());
+        let left = self.parse_arm(inner.next().unwrap());
+        let right = self.parse_arm(inner.next().unwrap());
         MatchCase { left, right }
     }
 
-    fn parse_match_arm(&self, pair: Pair<'_, Rule>) -> MatchArm {
+    fn parse_arm(&self, pair: Pair<'_, Rule>) -> Arm {
         let mut inner = pair.into_inner();
         let value = self.parse_value(inner.next().unwrap());
         let guard = inner
             .next()
             .map(|p| self.parse_expr(p.into_inner().next().unwrap().into_inner()));
-        MatchArm { value, guard }
+        Arm { value, guard }
     }
 
     fn parse_value(&self, pair: Pair<'_, Rule>) -> Value {
@@ -266,6 +290,12 @@ impl Parser {
             }
             Rule::value_default => {
                 ValueKind::Default(self.parse_expr(inner.into_inner().next().unwrap().into_inner()))
+            }
+            Rule::value_call => {
+                let mut parts = inner.into_inner();
+                let mapping = self.ident(&parts.next().unwrap());
+                let arg = self.parse_value(parts.next().unwrap());
+                ValueKind::Call(Box::new(Call { mapping, arg }))
             }
             _ => unreachable!(),
         };

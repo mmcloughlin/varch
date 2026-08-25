@@ -45,9 +45,9 @@ fn main() -> Result<()> {
     };
     let output = match args.output.extension() {
         Some(ext) if ext == "bi" => to_bi(file),
-        Some(ext) if ext == "uni" => to_uni(file),
+        Some(ext) if ext == "uni" => to_uni(file)?,
         Some(ext) if ext == "json" => to_json(file)?,
-        Some(ext) if ext == "rs" => to_rust(file, options),
+        Some(ext) if ext == "rs" => to_rust(file, options)?,
         _ => bail!("unknown output extension: {}", args.output.display()),
     };
 
@@ -64,11 +64,11 @@ fn to_bi(file: &File) -> String {
 }
 
 /// The AST linearized and printed as unidirectional functions.
-fn to_uni(file: &File) -> String {
-    let program = linearize(file);
+fn to_uni(file: &File) -> Result<String> {
+    let program = linearize(file)?;
     let mut src = String::new();
     Printer::new(&mut src).print_uni_program(&program).unwrap();
-    src
+    Ok(src)
 }
 
 /// The AST as pretty JSON, ending in a newline.
@@ -79,11 +79,10 @@ fn to_json(file: &File) -> Result<String> {
 }
 
 /// The AST rendered as Verus Rust.
-fn to_rust(file: &File, options: CodegenOptions) -> String {
+fn to_rust(file: &File, options: CodegenOptions) -> Result<String> {
     let mut src = String::new();
     Generator::new(&mut src)
         .with_options(options)
-        .generate_file(file)
-        .unwrap();
-    src
+        .generate_file(file)?;
+    Ok(src)
 }

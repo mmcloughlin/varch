@@ -22,19 +22,21 @@
           "value": 8
         }
       },
-      "body": [
-        {
-          "kind": "assign",
-          "left": {
-            "kind": "var",
-            "value": "a"
-          },
-          "right": {
-            "kind": "var",
-            "value": "b"
+      "body": {
+        "stmts": [
+          {
+            "kind": "assign",
+            "left": {
+              "kind": "var",
+              "value": "a"
+            },
+            "right": {
+              "kind": "var",
+              "value": "b"
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   ]
 }

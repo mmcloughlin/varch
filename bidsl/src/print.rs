@@ -109,15 +109,31 @@ impl<W: Write> Printer<W> {
         self.print_type(&m.params.right.ty)?;
         writeln!(self.writer, ") {{")?;
 
-        self.indented(|p| {
-            for stmt in &m.body {
-                p.write_indent()?;
-                p.print_bi_stmt(stmt)?;
-                writeln!(p.writer)?;
+        self.indented(|p| match &m.body {
+            bi::Body::Stmts(stmts) => {
+                for stmt in stmts {
+                    p.write_indent()?;
+                    p.print_bi_stmt(stmt)?;
+                    writeln!(p.writer)?;
+                }
+                Ok(())
             }
-            Ok(())
+            bi::Body::Clauses(clauses) => {
+                for clause in clauses {
+                    p.write_indent()?;
+                    p.print_bi_clause(clause)?;
+                    writeln!(p.writer, ",")?;
+                }
+                Ok(())
+            }
         })?;
         write!(self.writer, "}}")
+    }
+
+    fn print_bi_clause(&mut self, clause: &bi::Clause) -> fmt::Result {
+        self.print_bi_arm(&clause.x.left)?;
+        write!(self.writer, " <-> ")?;
+        self.print_bi_arm(&clause.x.right)
     }
 
     fn print_bi_stmt(&mut self, stmt: &bi::Stmt) -> fmt::Result {
@@ -147,9 +163,9 @@ impl<W: Write> Printer<W> {
         self.indented(|p| {
             for case in &m.cases {
                 p.write_indent()?;
-                p.print_bi_match_arm(&case.left)?;
+                p.print_bi_arm(&case.left)?;
                 write!(p.writer, " <-> ")?;
-                p.print_bi_match_arm(&case.right)?;
+                p.print_bi_arm(&case.right)?;
                 writeln!(p.writer, ",")?;
             }
             Ok(())
@@ -158,7 +174,7 @@ impl<W: Write> Printer<W> {
         write!(self.writer, "}}")
     }
 
-    fn print_bi_match_arm(&mut self, arm: &bi::MatchArm) -> fmt::Result {
+    fn print_bi_arm(&mut self, arm: &bi::Arm) -> fmt::Result {
         self.print_bi_value(&arm.value)?;
         if let Some(guard) = &arm.guard {
             write!(self.writer, " if ")?;
@@ -199,6 +215,11 @@ impl<W: Write> Printer<W> {
             bi::ValueKind::Default(expr) => {
                 write!(self.writer, "default(")?;
                 self.print_bi_expr(expr)?;
+                write!(self.writer, ")")
+            }
+            bi::ValueKind::Call(call) => {
+                write!(self.writer, "{}(", call.mapping)?;
+                self.print_bi_value(&call.arg)?;
                 write!(self.writer, ")")
             }
         }

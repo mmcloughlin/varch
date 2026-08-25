@@ -26,49 +26,51 @@
           ]
         }
       },
-      "body": [
-        {
-          "kind": "call",
-          "left": {
-            "kind": "var",
-            "value": "imm"
+      "body": {
+        "stmts": [
+          {
+            "kind": "call",
+            "left": {
+              "kind": "var",
+              "value": "imm"
+            },
+            "func": "encdec_split",
+            "right": {
+              "kind": "tuple",
+              "value": [
+                {
+                  "kind": "var",
+                  "value": "hi"
+                },
+                {
+                  "kind": "var",
+                  "value": "lo"
+                }
+              ]
+            }
           },
-          "func": "encdec_split",
-          "right": {
-            "kind": "tuple",
-            "value": [
-              {
-                "kind": "var",
-                "value": "hi"
-              },
-              {
-                "kind": "var",
-                "value": "lo"
-              }
-            ]
+          {
+            "kind": "assign",
+            "left": {
+              "kind": "tuple",
+              "value": [
+                {
+                  "kind": "var",
+                  "value": "hi"
+                },
+                {
+                  "kind": "var",
+                  "value": "lo"
+                }
+              ]
+            },
+            "right": {
+              "kind": "var",
+              "value": "parts"
+            }
           }
-        },
-        {
-          "kind": "assign",
-          "left": {
-            "kind": "tuple",
-            "value": [
-              {
-                "kind": "var",
-                "value": "hi"
-              },
-              {
-                "kind": "var",
-                "value": "lo"
-              }
-            ]
-          },
-          "right": {
-            "kind": "var",
-            "value": "parts"
-          }
-        }
-      ]
+        ]
+      }
     }
   ]
 }

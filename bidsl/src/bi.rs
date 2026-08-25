@@ -29,7 +29,27 @@ pub struct DeclMapping {
     pub name: Ident,
     #[serde(flatten)]
     pub params: Ends<MappingParam>,
-    pub body: Vec<Stmt>,
+    pub body: Body,
+}
+
+/// Definition of a mapping.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Body {
+    /// Clauses tried in order: `A <-> B, C <-> D,`.
+    Clauses(Vec<Clause>),
+    /// Statements run in sequence: `a <-> b; b <-> c;`.
+    Stmts(Vec<Stmt>),
+}
+
+/// One clause of a mapping: `Gpr { index: r } <-> r`.
+pub type Clause = Positioned<Ends<Arm>>;
+
+/// One end of a clause: `0b011 if rn == 0b11111`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Arm {
+    pub value: Value,
+    pub guard: Option<Expr>,
 }
 
 /// A `T` at each end of a mapping.
@@ -87,14 +107,8 @@ pub struct StmtMatch {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MatchCase {
-    pub left: MatchArm,
-    pub right: MatchArm,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct MatchArm {
-    pub value: Value,
-    pub guard: Option<Expr>,
+    pub left: Arm,
+    pub right: Arm,
 }
 
 /// Direction of mapping execution.
@@ -228,6 +242,15 @@ pub enum ValueKind {
     ///
     /// Builds the expression, reads any value.
     Default(Expr),
+    /// A call to another mapping: `encdec_gpr(xd)`.
+    Call(Box<Call>),
+}
+
+/// A call to another mapping: `encdec_gpr(xd)`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Call {
+    pub mapping: Ident,
+    pub arg: Value,
 }
 
 /// A struct value: `Gpr { index: r }`.
