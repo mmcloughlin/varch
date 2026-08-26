@@ -1,7 +1,4 @@
 {
-  "origin": {
-    "path": "bidsl/example/sub_addsub_ext.bi"
-  },
   "decls": [
     {
       "kind": "enum",

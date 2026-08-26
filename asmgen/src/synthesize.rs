@@ -2,8 +2,8 @@
 //! [`isaspec::Module`].
 
 use anyhow::{Result, bail};
-use bidsl::bi::{Decl, DeclKind, File, Import, Origin, Pos};
-use bidsl::types::{DeclEnum, DeclStruct, Field, Type};
+use bidsl::bi::{Decl, DeclKind, File, Ident, Import, ImportTarget, Pos};
+use bidsl::types::{Bound, Bounded, DeclEnum, DeclStruct, Field, Type, Uint};
 use heck::ToSnakeCase;
 
 /// Synthesise bidsl type declarations: named types, per-entry IR
@@ -18,11 +18,10 @@ pub fn synthesize_types(module: &isaspec::Module) -> Result<File> {
         decls.push(decl_struct(encoding_struct(entry)));
     }
     Ok(File {
-        origin: Origin::Synthetic,
-        // The refined field types live in primitives.
+        // The refined field types live in the builtins runtime.
         imports: vec![Import {
-            pos: Pos::default(),
-            name: "primitives".to_string(),
+            pos: Pos::Synthetic,
+            target: ImportTarget::Builtins,
         }],
         decls,
     })
@@ -30,22 +29,21 @@ pub fn synthesize_types(module: &isaspec::Module) -> Result<File> {
 
 fn decl_from_type(ty: &isaspec::Type) -> Result<Decl> {
     Ok(match ty {
-        isaspec::Type::Struct(s) => DeclKind::Struct(struct_from_isaspec(s)?).into(),
-        isaspec::Type::Enum(e) => DeclKind::Enum(DeclEnum {
-            name: e.name.clone(),
-            variants: e.variants.clone(),
-        })
-        .into(),
+        isaspec::Type::Struct(s) => Decl::synthetic(DeclKind::Struct(struct_from_isaspec(s)?)),
+        isaspec::Type::Enum(e) => Decl::synthetic(DeclKind::Enum(DeclEnum {
+            name: Ident::synthetic(&e.name),
+            variants: e.variants.iter().map(Ident::synthetic).collect(),
+        })),
     })
 }
 
 fn decl_struct(s: DeclStruct) -> Decl {
-    DeclKind::Struct(s).into()
+    Decl::synthetic(DeclKind::Struct(s))
 }
 
 fn struct_from_isaspec(s: &isaspec::StructType) -> Result<DeclStruct> {
     Ok(DeclStruct {
-        name: s.name.clone(),
+        name: Ident::synthetic(&s.name),
         fields: s
             .fields
             .iter()
@@ -56,29 +54,37 @@ fn struct_from_isaspec(s: &isaspec::StructType) -> Result<DeclStruct> {
 
 fn field_from_isaspec(f: &isaspec::Field) -> Result<Field> {
     Ok(Field {
-        name: f.name.clone(),
+        name: Ident::synthetic(&f.name),
         ty: type_from_isaspec(&f.ty)?,
     })
 }
 
 fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
     Ok(match ty {
-        isaspec::FieldType::Named(name) => Type::Named(name.clone()),
+        isaspec::FieldType::Named(name) => Type::Named(Ident::synthetic(name)),
         isaspec::FieldType::Primitive(isaspec::Primitive::Bits(isaspec::Bits { width })) => {
             Type::Bits(*width)
         }
         isaspec::FieldType::Primitive(isaspec::Primitive::Bounded(isaspec::Bounded {
             width,
             max,
-        })) => Type::Named(format!("U{}Max<{max}>", backing_bits(*width)?)),
+        })) => {
+            let Ok(max) = u16::try_from(*max) else {
+                bail!("field bound {max} exceeds the supported 16 bits");
+            };
+            Type::Bounded(Bounded {
+                backing: backing_uint(*width)?,
+                max: Bound::Lit(max),
+            })
+        }
     })
 }
 
-/// The bit width of the unsigned integer that backs a field of the given width.
-pub(crate) fn backing_bits(width: u8) -> Result<u8> {
+/// The raw unsigned integer that backs a field of the given bit width.
+pub(crate) fn backing_uint(width: u8) -> Result<Uint> {
     match width {
-        1..=8 => Ok(8),
-        9..=16 => Ok(16),
+        1..=8 => Ok(Uint::U8),
+        9..=16 => Ok(Uint::U16),
         _ => bail!("field width {width} exceeds the supported 16 bits"),
     }
 }
@@ -92,13 +98,13 @@ fn encoding_struct(entry: &isaspec::Entry) -> DeclStruct {
         .filter_map(|segment| {
             let name = segment.name.as_ref()?;
             Some(Field {
-                name: name.to_snake_case(),
+                name: Ident::synthetic(name.to_snake_case()),
                 ty: Type::Bits(segment.value.width()),
             })
         })
         .collect();
     DeclStruct {
-        name: format!("Enc{}", entry.ir.name),
+        name: Ident::synthetic(format!("Enc{}", entry.ir.name)),
         fields,
     }
 }

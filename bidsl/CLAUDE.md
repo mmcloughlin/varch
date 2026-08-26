@@ -6,6 +6,7 @@ Rust code targeting Verus.
 
 ## Layout
 
+- `builtins/` - the `bidsl-builtins` runtime, vendored into generated crates.
 - `example/` - example .bi inputs with companion .json, .uni, and .rs outputs.
 - `src/bi.rs` - bidirectional mapping AST.
 - `src/bidsl.pest` - PEG grammar for the bidirectional DSL.
@@ -13,6 +14,8 @@ Rust code targeting Verus.
 - `src/linearize.rs` - lowers `bi::File` to `uni::Program`.
 - `src/parse.rs` - pest-driven parser producing `bi::File`.
 - `src/print.rs` - pretty-printer for `bi`, `uni`, and shared types.
+- `src/program.rs` - the files a program is built from, by module name.
+- `src/source.rs` - source files and positions, and the nodes that carry them.
 - `src/types.rs` - shared type representations used by `bi` and `uni`.
 - `src/uni.rs` - unidirectional function AST.
 - `tests/parse.rs` - integration tests over the parser and AST round-trip.
@@ -43,33 +46,42 @@ verifies the regenerated `.rs` files with verus.
 ## Pipeline
 
 ```text
-.bi source -> parse -> bi::File -> linearize -> uni::Program -> generate -> .rs (Verus)
-                          |                          |
-                          v                          v
-                      print (.bi)                print (.uni)
-                      json (.json)
+.bi sources -> parse -> program::Program (a bi::File per module)
+                             |
+                             +- linearize -> uni::Program -> print (.uni)
+                             |
+                             +- generate -> .rs (Verus)
+                             |
+                             +- print (.bi), json (.json)
 ```
 
+- **program::Program**: The files a program is built from, each under the module
+  name `import` refers to it by. A `FileId` is a file's position in insertion
+  order.
 - **bi::File**: Bidirectional AST for a single source file. Carries
   imports and decls.
-- **bi::Program**: Aggregate of multiple `bi::File`s, used when
-  generating across more than one input file.
 - **uni::Program**: Unidirectional AST (forward/backward function pairs).
 - **Linearization**: Each `mapping` becomes two functions; backward reverses statement order
   and swaps left/right.
 - **Code generation**: Produces spec functions, exec functions, and round-trip proof lemma stubs.
+- **Crate**: A generated crate (`generate::Crate`): a program plus where each
+  module is written. Adding a module places it, so `Crate::write` renders every
+  module it holds and emits `builtins.rs` once when any imports the builtins.
 
 ## Design Patterns
 
 ### AST
 
-- **`Positioned<T>`** wraps AST nodes with positional information, which is ignored in equality
-  checks and serialization.
+- **`Pos`**: a node is written at a `Loc` - a `FileId` with a `LineCol` - `Synthetic` because a
+  generator produced it, or `Unknown`. A tree deserialized from `.bi.json` is all `Unknown`,
+  since the serialized form drops positions.
+- **`Positioned<T>` and `Ident`** carry a position that equality and serialization ignore, so
+  the `.bi.json` fixtures pin AST shape rather than formatting.
 - **`Kind` suffix convention**: Enum AST types use `ExprKind`, `StmtKind`, `ValueKind` etc.
   Type aliases `type Expr = Positioned<ExprKind>` provide the clean names.
 - **JSON serialization**: using `serde`
-- **Shared types**: `types.rs` holds `DeclStruct`, `DeclEnum`, `Field`, and `Type`, which are
-  shared between `bi` and `uni` modules via `pub use` re-exports.
+- **Shared types**: `types.rs` and `source.rs` are shared between `bi` and `uni` modules via
+  `pub use` re-exports.
 
 ### Parsing
 

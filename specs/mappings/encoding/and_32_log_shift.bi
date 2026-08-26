@@ -1,6 +1,6 @@
 import types;
 import operands;
-import primitives;
+import builtins;
 
 mapping encdec_and_32_log_shift (asm: And32LogShift) <-> (enc: EncAnd32LogShift) {
     asm <-> And32LogShift { wd, wn, wm, shift, amount };

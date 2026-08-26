@@ -1,4 +1,8 @@
-//! Refined operand-value primitives.
+//! The bidsl builtin types, vendored into each generated crate.
+#![allow(
+    dead_code,
+    reason = "vendored runtime: each crate uses a different subset"
+)]
 use bidir::WellFormed;
 use vstd::prelude::*;
 

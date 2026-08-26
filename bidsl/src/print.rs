@@ -32,6 +32,7 @@ impl<W: Write> Printer<W> {
     fn print_type(&mut self, ty: &types::Type) -> fmt::Result {
         match ty {
             types::Type::Bits(n) => write!(self.writer, "bits({n})"),
+            types::Type::Bounded(b) => write!(self.writer, "{}({})", b.backing, b.max),
             types::Type::Named(name) => write!(self.writer, "{name}"),
             types::Type::Tuple(elems) => {
                 write!(self.writer, "(")?;
@@ -76,7 +77,7 @@ impl<W: Write> Printer<W> {
 
     pub fn print_bi_file(&mut self, file: &bi::File) -> fmt::Result {
         for import in &file.imports {
-            writeln!(self.writer, "import {};", import.name)?;
+            writeln!(self.writer, "import {};", import.target)?;
         }
         if !file.imports.is_empty() && !file.decls.is_empty() {
             writeln!(self.writer)?;

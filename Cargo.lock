@@ -160,11 +160,20 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "indexmap",
  "pest",
  "pest_derive",
  "serde",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "bidsl-builtins"
+version = "0.1.0"
+dependencies = [
+ "bidir",
+ "vstd",
 ]
 
 [[package]]

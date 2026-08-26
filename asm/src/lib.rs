@@ -4,16 +4,15 @@
 
 mod generated;
 mod imm;
-pub mod primitives;
 
 pub use bidir::{
     Canonical, ConditionalBijection, DecodeRoundTrip, EncodeCanonical, EncodeRoundTrip,
     EncodeWellFormed, Mapping, SpecMapping, WellFormed,
 };
-pub use generated::{encodings, operands, types};
-pub use primitives::{U8Max, U16Max};
+pub use builtins::{U8Max, U16Max};
+pub use generated::{builtins, encodings, operands, types};
 
-use crate::primitives::*;
+use crate::builtins::*;
 
 use generated::codec::for_each_codec;
 use generated::decode_tree::{for_each_route_leaf, for_each_route_node};
@@ -64,25 +63,25 @@ macro_rules! impl_codec {
 
                 impl EncodeRoundTrip<types::$enc> for types::$ir {
                     proof fn round_trip(self) {
-                        broadcast use crate::primitives::group_umax_lemmas;
+                        broadcast use crate::builtins::group_umax_lemmas;
                     }
                 }
 
                 impl EncodeCanonical<types::$enc> for types::$ir {
                     proof fn encode_canonical(self) {
-                        broadcast use crate::primitives::group_umax_lemmas;
+                        broadcast use crate::builtins::group_umax_lemmas;
                     }
                 }
 
                 impl DecodeRoundTrip<types::$enc> for types::$ir {
                     proof fn canonical_round_trip(enc: types::$enc) {
-                        broadcast use crate::primitives::group_umax_lemmas;
+                        broadcast use crate::builtins::group_umax_lemmas;
                     }
                 }
 
                 impl EncodeWellFormed<types::$enc> for types::$ir {
                     proof fn encode_wf(self) {
-                        broadcast use crate::primitives::group_umax_lemmas;
+                        broadcast use crate::builtins::group_umax_lemmas;
                     }
                 }
             )+
@@ -267,7 +266,7 @@ macro_rules! codec_impl {
                         ensures
                             Self::spec_unpack(bits) matches Some(f) ==> f.spec_pack() == bits,
                     {
-                        broadcast use crate::primitives::group_umax_lemmas;
+                        broadcast use crate::builtins::group_umax_lemmas;
                         if (bits & $mask) == $value {
                             assert(
                                 $value $( | (((((bits >> $lsb) & $fmask) as $backing) as u32) << $lsb) )+
@@ -302,7 +301,7 @@ macro_rules! codec_impl {
 
                 impl EncodeRoundTrip<Word> for crate::types::$enc {
                     proof fn round_trip(self) {
-                        broadcast use crate::primitives::group_umax_lemmas;
+                        broadcast use crate::builtins::group_umax_lemmas;
                         if self.wf() {
                             $( let $field = self.$field@; )+
                             let w = self.spec_pack();
@@ -330,7 +329,7 @@ macro_rules! codec_impl {
 
                 impl DecodeRoundTrip<Word> for crate::types::$enc {
                     proof fn canonical_round_trip(enc: Word) {
-                        broadcast use crate::primitives::group_umax_lemmas;
+                        broadcast use crate::builtins::group_umax_lemmas;
                         let w = enc.0;
                         Self::lemma_enc_side(w);
                         if (w & $mask) == $value {
