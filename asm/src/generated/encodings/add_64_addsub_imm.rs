@@ -8,15 +8,16 @@ verus! {
 pub open spec fn spec_encdec_add_64_addsub_imm_fwd(asm: Add64AddsubImm) -> Option<
     EncAdd64AddsubImm,
 > {
-    let Add64AddsubImm { xd, xn, imm, shift } = asm;
-    match spec_encdec_gpr_sp_fwd(xd) {
-        Some(rd) => {
-            match spec_encdec_gpr_sp_fwd(xn) {
-                Some(rn) => {
-                    match spec_encdec_add_addsub_imm_shift_fwd(shift) {
-                        Some(sh) => {
-                            let enc = EncAdd64AddsubImm { sh, imm12: imm, rn, rd };
-                            Some(enc)
+    match match asm {
+        Add64AddsubImm { xd, xn, imm, shift } => {
+            match spec_encdec_add_addsub_imm_shift_fwd(shift) {
+                Some(sh) => {
+                    match spec_encdec_gpr_sp_fwd(xn) {
+                        Some(rn) => {
+                            match spec_encdec_gpr_sp_fwd(xd) {
+                                Some(rd) => { Some(EncAdd64AddsubImm { sh, imm12: imm, rn, rd }) },
+                                _ => None,
+                            }
                         },
                         _ => None,
                     }
@@ -24,6 +25,8 @@ pub open spec fn spec_encdec_add_64_addsub_imm_fwd(asm: Add64AddsubImm) -> Optio
                 _ => None,
             }
         },
+    } {
+        Some(enc) => { Some(enc) },
         _ => None,
     }
 }
@@ -32,26 +35,30 @@ pub exec fn encdec_add_64_addsub_imm_fwd(asm: Add64AddsubImm) -> Option<EncAdd64
     returns
         spec_encdec_add_64_addsub_imm_fwd(asm),
 {
-    let Add64AddsubImm { xd, xn, imm, shift } = asm;
-    let rd = encdec_gpr_sp_fwd(xd)?;
-    let rn = encdec_gpr_sp_fwd(xn)?;
-    let sh = encdec_add_addsub_imm_shift_fwd(shift)?;
-    let enc = EncAdd64AddsubImm { sh, imm12: imm, rn, rd };
+    let enc = match asm {
+        Add64AddsubImm { xd, xn, imm, shift } => {
+            let sh = encdec_add_addsub_imm_shift_fwd(shift)?;
+            let rn = encdec_gpr_sp_fwd(xn)?;
+            let rd = encdec_gpr_sp_fwd(xd)?;
+            Some(EncAdd64AddsubImm { sh, imm12: imm, rn, rd })
+        },
+    }?;
     Some(enc)
 }
 
 pub open spec fn spec_encdec_add_64_addsub_imm_back(enc: EncAdd64AddsubImm) -> Option<
     Add64AddsubImm,
 > {
-    let EncAdd64AddsubImm { sh, imm12: imm, rn, rd } = enc;
-    match spec_encdec_add_addsub_imm_shift_back(sh) {
-        Some(shift) => {
-            match spec_encdec_gpr_sp_back(rn) {
-                Some(xn) => {
-                    match spec_encdec_gpr_sp_back(rd) {
-                        Some(xd) => {
-                            let asm = Add64AddsubImm { xd, xn, imm, shift };
-                            Some(asm)
+    match match enc {
+        EncAdd64AddsubImm { sh, imm12: imm, rn, rd } => {
+            match spec_encdec_add_addsub_imm_shift_back(sh) {
+                Some(shift) => {
+                    match spec_encdec_gpr_sp_back(rn) {
+                        Some(xn) => {
+                            match spec_encdec_gpr_sp_back(rd) {
+                                Some(xd) => { Some(Add64AddsubImm { xd, xn, imm, shift }) },
+                                _ => None,
+                            }
                         },
                         _ => None,
                     }
@@ -59,6 +66,8 @@ pub open spec fn spec_encdec_add_64_addsub_imm_back(enc: EncAdd64AddsubImm) -> O
                 _ => None,
             }
         },
+    } {
+        Some(asm) => { Some(asm) },
         _ => None,
     }
 }
@@ -67,11 +76,14 @@ pub exec fn encdec_add_64_addsub_imm_back(enc: EncAdd64AddsubImm) -> Option<Add6
     returns
         spec_encdec_add_64_addsub_imm_back(enc),
 {
-    let EncAdd64AddsubImm { sh, imm12: imm, rn, rd } = enc;
-    let shift = encdec_add_addsub_imm_shift_back(sh)?;
-    let xn = encdec_gpr_sp_back(rn)?;
-    let xd = encdec_gpr_sp_back(rd)?;
-    let asm = Add64AddsubImm { xd, xn, imm, shift };
+    let asm = match enc {
+        EncAdd64AddsubImm { sh, imm12: imm, rn, rd } => {
+            let shift = encdec_add_addsub_imm_shift_back(sh)?;
+            let xn = encdec_gpr_sp_back(rn)?;
+            let xd = encdec_gpr_sp_back(rd)?;
+            Some(Add64AddsubImm { xd, xn, imm, shift })
+        },
+    }?;
     Some(asm)
 }
 
