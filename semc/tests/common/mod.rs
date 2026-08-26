@@ -5,7 +5,8 @@
     reason = "each test binary compiles the module and uses a different part of it"
 )]
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use asl::program::Program;
 use mra::spec::Spec;
@@ -81,6 +82,22 @@ pub(crate) fn asl_bundle_paths() -> Vec<PathBuf> {
     files.sort();
     assert!(!files.is_empty(), "no ASL in {}", dir.display());
     files
+}
+
+/// Format Verus source with `verusfmt`, returning diagnostics on error.
+///
+/// The name distinguishes one case's scratch file from another's.
+pub(crate) fn verusfmt(name: &str, source: &str) -> Result<String, String> {
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}_fmt.rs"));
+    std::fs::write(&path, source).expect("writing the source");
+    let output = Command::new("verusfmt")
+        .arg(&path)
+        .output()
+        .expect("running verusfmt");
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).into_owned());
+    }
+    Ok(std::fs::read_to_string(&path).expect("reading the formatted source"))
 }
 
 /// Run a test body on a thread with room for the deepest declaration.
