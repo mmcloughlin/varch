@@ -27,22 +27,22 @@ struct EncAdd64AddsubShift {
 }
 
 mapping encdec_gpr (reg: Gpr) <-> (r: bits(5)) {
-    reg <-> Gpr { index: r };
+    Gpr { index: r } <-> r,
 }
 
 mapping encdec_add_addsub_shift_op (op: AddAddsubShiftOp) <-> (shift: bits(2)) {
-    match op <-> shift {
-        AddAddsubShiftOp::Lsl <-> 0b00,
-        AddAddsubShiftOp::Lsr <-> 0b01,
-        AddAddsubShiftOp::Asr <-> 0b10,
-    }
+    AddAddsubShiftOp::Lsl <-> 0b00,
+    AddAddsubShiftOp::Lsr <-> 0b01,
+    AddAddsubShiftOp::Asr <-> 0b10,
 }
 
 mapping encdec_add_64_addsub_shift (asm: Add64AddsubShift) <-> (enc: EncAdd64AddsubShift) {
-    asm <-> Add64AddsubShift { xd, xn, xm, shift, amount };
-    xd <-> encdec_gpr() <-> rd;
-    xn <-> encdec_gpr() <-> rn;
-    xm <-> encdec_gpr() <-> rm;
-    shift <-> encdec_add_addsub_shift_op() <-> shift_enc;
-    EncAdd64AddsubShift { shift: shift_enc, rm, imm6: amount, rn, rd } <-> enc;
+    Add64AddsubShift { xd, xn, xm, shift, amount }
+      <-> EncAdd64AddsubShift {
+              shift: encdec_add_addsub_shift_op(shift),
+              rm: encdec_gpr(xm),
+              imm6: amount,
+              rn: encdec_gpr(xn),
+              rd: encdec_gpr(xd),
+          },
 }
