@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use crate::bi::{self, Dir, Directions, Ident, ValueKind};
 use crate::derive::{self, Step};
 use crate::diag::Error;
-use crate::{linearize, uni};
+use crate::uni;
 
 /// Lower every declaration of `file`.
 pub fn program(file: &bi::File) -> Result<uni::Program, Error> {
@@ -24,20 +24,11 @@ pub fn program(file: &bi::File) -> Result<uni::Program, Error> {
     Ok(uni::Program { decls })
 }
 
-/// Both directions of `mapping`, whichever body form it is written in.
+/// Both directions of `mapping`.
 pub fn directions(mapping: &bi::DeclMapping) -> Result<Directions<uni::DeclFunc>, Error> {
-    let bi::Body::Clauses(clauses) = &mapping.body else {
-        // Transitional: the statement path lowers its own bodies, and goes
-        // when the corpus is on clauses.
-        let fns = linearize::MappingFunctions::build(mapping)?;
-        return Ok(Directions {
-            forward: fns.forward,
-            backward: fns.backward,
-        });
-    };
     Ok(Directions {
-        forward: function(mapping, clauses, Dir::Forward)?,
-        backward: function(mapping, clauses, Dir::Backward)?,
+        forward: function(mapping, Dir::Forward)?,
+        backward: function(mapping, Dir::Backward)?,
     })
 }
 
@@ -47,14 +38,11 @@ pub fn directional(mapping: &Ident, dir: Dir) -> Ident {
 }
 
 /// `mapping` run in one direction.
-fn function(
-    mapping: &bi::DeclMapping,
-    clauses: &[bi::Clause],
-    dir: Dir,
-) -> Result<uni::DeclFunc, Error> {
+fn function(mapping: &bi::DeclMapping, dir: Dir) -> Result<uni::DeclFunc, Error> {
     let input = mapping.params.on(dir.input());
     let output = mapping.params.on(dir.output());
-    let cases = clauses
+    let cases = mapping
+        .body
         .iter()
         .map(|clause| case(clause, dir))
         .collect::<Result<Vec<_>, Error>>()?;

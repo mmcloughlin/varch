@@ -138,7 +138,7 @@ fn reject_calls(value: &Value) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bi::{Body, DeclKind, DeclMapping};
+    use crate::bi::{DeclKind, DeclMapping};
     use crate::program::Program;
 
     /// The one mapping declared in `src`.
@@ -153,10 +153,7 @@ mod tests {
 
     /// The steps of the one clause in `mapping`, one per line.
     fn steps_of(mapping: &DeclMapping, dir: Dir) -> Result<String, Error> {
-        let Body::Clauses(clauses) = &mapping.body else {
-            panic!("expected a clause body");
-        };
-        Ok(steps(&clauses[0], dir)?
+        Ok(steps(&mapping.body[0], dir)?
             .iter()
             .map(render)
             .collect::<Vec<_>>()

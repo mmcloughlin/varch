@@ -33,29 +33,11 @@ decl_mapping = {
 
 mapping_param = { ident ~ ":" ~ ty }
 
-body         = { body_stmts | body_clauses }
-body_stmts   = { "{" ~ stmt* ~ "}" }
-body_clauses = { "{" ~ (clause ~ ("," ~ clause)* ~ ","?)? ~ "}" }
+body = { "{" ~ (clause ~ ("," ~ clause)* ~ ","?)? ~ "}" }
 
 // Clauses
 
 clause = { arm ~ "<->" ~ arm }
-
-// Statements
-
-stmt = { stmt_match | stmt_call | stmt_assign }
-
-stmt_assign = { value ~ "<->" ~ value ~ ";" }
-
-stmt_call = {
-    value ~ "<->" ~ ident ~ "(" ~ ")" ~ "<->" ~ value ~ ";"
-}
-
-stmt_match = {
-    "match" ~ ident ~ "<->" ~ ident ~ "{" ~ (match_case ~ ("," ~ match_case)* ~ ","?)? ~ "}"
-}
-
-match_case = { arm ~ "<->" ~ arm }
 
 arm   = { value ~ guard? }
 guard = { "if" ~ expr }

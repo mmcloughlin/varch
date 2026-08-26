@@ -61,26 +61,24 @@
           }
         }
       },
-      "body": {
-        "clauses": [
-          {
-            "left": {
-              "value": {
-                "kind": "var",
-                "value": "x"
-              },
-              "guard": null
+      "body": [
+        {
+          "left": {
+            "value": {
+              "kind": "var",
+              "value": "x"
             },
-            "right": {
-              "value": {
-                "kind": "var",
-                "value": "y"
-              },
-              "guard": null
-            }
+            "guard": null
+          },
+          "right": {
+            "value": {
+              "kind": "var",
+              "value": "y"
+            },
+            "guard": null
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

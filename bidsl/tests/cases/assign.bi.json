@@ -17,26 +17,24 @@
           "value": 8
         }
       },
-      "body": {
-        "clauses": [
-          {
-            "left": {
-              "value": {
-                "kind": "var",
-                "value": "a"
-              },
-              "guard": null
+      "body": [
+        {
+          "left": {
+            "value": {
+              "kind": "var",
+              "value": "a"
             },
-            "right": {
-              "value": {
-                "kind": "var",
-                "value": "b"
-              },
-              "guard": null
-            }
+            "guard": null
+          },
+          "right": {
+            "value": {
+              "kind": "var",
+              "value": "b"
+            },
+            "guard": null
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

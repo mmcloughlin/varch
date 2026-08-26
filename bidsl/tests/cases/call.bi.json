@@ -17,51 +17,49 @@
           "value": "Inner"
         }
       },
-      "body": {
-        "clauses": [
-          {
-            "left": {
+      "body": [
+        {
+          "left": {
+            "value": {
+              "kind": "struct",
               "value": {
-                "kind": "struct",
-                "value": {
-                  "name": "Outer",
-                  "fields": [
-                    {
-                      "name": "x",
-                      "value": null
-                    }
-                  ]
-                }
-              },
-              "guard": null
+                "name": "Outer",
+                "fields": [
+                  {
+                    "name": "x",
+                    "value": null
+                  }
+                ]
+              }
             },
-            "right": {
+            "guard": null
+          },
+          "right": {
+            "value": {
+              "kind": "struct",
               "value": {
-                "kind": "struct",
-                "value": {
-                  "name": "Inner",
-                  "fields": [
-                    {
-                      "name": "y",
+                "name": "Inner",
+                "fields": [
+                  {
+                    "name": "y",
+                    "value": {
+                      "kind": "call",
                       "value": {
-                        "kind": "call",
-                        "value": {
-                          "mapping": "inner",
-                          "arg": {
-                            "kind": "var",
-                            "value": "x"
-                          }
+                        "mapping": "inner",
+                        "arg": {
+                          "kind": "var",
+                          "value": "x"
                         }
                       }
                     }
-                  ]
-                }
-              },
-              "guard": null
-            }
+                  }
+                ]
+              }
+            },
+            "guard": null
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

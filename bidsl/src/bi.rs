@@ -29,17 +29,8 @@ pub struct DeclMapping {
     pub name: Ident,
     #[serde(flatten)]
     pub params: Ends<MappingParam>,
-    pub body: Body,
-}
-
-/// Definition of a mapping.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Body {
-    /// Clauses tried in order: `A <-> B, C <-> D,`.
-    Clauses(Vec<Clause>),
-    /// Statements run in sequence: `a <-> b; b <-> c;`.
-    Stmts(Vec<Stmt>),
+    /// The clauses of the mapping, tried in order.
+    pub body: Vec<Clause>,
 }
 
 /// One clause of a mapping: `Gpr { index: r } <-> r`.
@@ -82,42 +73,6 @@ impl fmt::Display for Side {
             Self::Right => "right",
         })
     }
-}
-
-pub type Stmt = Positioned<StmtKind>;
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum StmtKind {
-    Assign(StmtAssign),
-    Call(StmtCall),
-    Match(StmtMatch),
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct StmtAssign {
-    pub left: Value,
-    pub right: Value,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct StmtCall {
-    pub left: Value,
-    pub func: Ident,
-    pub right: Value,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct StmtMatch {
-    pub left: Value,
-    pub right: Value,
-    pub cases: Vec<MatchCase>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct MatchCase {
-    pub left: Arm,
-    pub right: Arm,
 }
 
 /// Direction of mapping execution.

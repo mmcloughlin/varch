@@ -2,7 +2,6 @@ pub mod bi;
 pub mod derive;
 pub mod diag;
 pub mod generate;
-pub mod linearize;
 pub mod parse;
 pub mod print;
 pub mod program;

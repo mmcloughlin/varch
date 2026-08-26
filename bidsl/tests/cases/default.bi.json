@@ -17,47 +17,45 @@
           "value": 8
         }
       },
-      "body": {
-        "clauses": [
-          {
-            "left": {
-              "value": {
-                "kind": "var",
-                "value": "a"
-              },
-              "guard": null
+      "body": [
+        {
+          "left": {
+            "value": {
+              "kind": "var",
+              "value": "a"
             },
-            "right": {
+            "guard": null
+          },
+          "right": {
+            "value": {
+              "kind": "struct",
               "value": {
-                "kind": "struct",
-                "value": {
-                  "name": "Foo",
-                  "fields": [
-                    {
-                      "name": "x",
-                      "value": {
-                        "kind": "default",
-                        "value": {
-                          "kind": "var",
-                          "value": "b"
-                        }
-                      }
-                    },
-                    {
-                      "name": "y",
+                "name": "Foo",
+                "fields": [
+                  {
+                    "name": "x",
+                    "value": {
+                      "kind": "default",
                       "value": {
                         "kind": "var",
                         "value": "b"
                       }
                     }
-                  ]
-                }
-              },
-              "guard": null
-            }
+                  },
+                  {
+                    "name": "y",
+                    "value": {
+                      "kind": "var",
+                      "value": "b"
+                    }
+                  }
+                ]
+              }
+            },
+            "guard": null
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

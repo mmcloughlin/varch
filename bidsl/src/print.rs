@@ -109,23 +109,13 @@ impl<W: Write> Printer<W> {
         self.print_type(&m.params.right.ty)?;
         writeln!(self.writer, ") {{")?;
 
-        self.indented(|p| match &m.body {
-            bi::Body::Stmts(stmts) => {
-                for stmt in stmts {
-                    p.write_indent()?;
-                    p.print_bi_stmt(stmt)?;
-                    writeln!(p.writer)?;
-                }
-                Ok(())
+        self.indented(|p| {
+            for clause in &m.body {
+                p.write_indent()?;
+                p.print_bi_clause(clause)?;
+                writeln!(p.writer, ",")?;
             }
-            bi::Body::Clauses(clauses) => {
-                for clause in clauses {
-                    p.write_indent()?;
-                    p.print_bi_clause(clause)?;
-                    writeln!(p.writer, ",")?;
-                }
-                Ok(())
-            }
+            Ok(())
         })?;
         write!(self.writer, "}}")
     }
@@ -134,44 +124,6 @@ impl<W: Write> Printer<W> {
         self.print_bi_arm(&clause.x.left)?;
         write!(self.writer, " <-> ")?;
         self.print_bi_arm(&clause.x.right)
-    }
-
-    fn print_bi_stmt(&mut self, stmt: &bi::Stmt) -> fmt::Result {
-        match &stmt.x {
-            bi::StmtKind::Assign(a) => {
-                self.print_bi_value(&a.left)?;
-                write!(self.writer, " <-> ")?;
-                self.print_bi_value(&a.right)?;
-                write!(self.writer, ";")
-            }
-            bi::StmtKind::Call(c) => {
-                self.print_bi_value(&c.left)?;
-                write!(self.writer, " <-> {}() <-> ", c.func)?;
-                self.print_bi_value(&c.right)?;
-                write!(self.writer, ";")
-            }
-            bi::StmtKind::Match(m) => self.print_bi_match(m),
-        }
-    }
-
-    fn print_bi_match(&mut self, m: &bi::StmtMatch) -> fmt::Result {
-        write!(self.writer, "match ")?;
-        self.print_bi_value(&m.left)?;
-        write!(self.writer, " <-> ")?;
-        self.print_bi_value(&m.right)?;
-        writeln!(self.writer, " {{")?;
-        self.indented(|p| {
-            for case in &m.cases {
-                p.write_indent()?;
-                p.print_bi_arm(&case.left)?;
-                write!(p.writer, " <-> ")?;
-                p.print_bi_arm(&case.right)?;
-                writeln!(p.writer, ",")?;
-            }
-            Ok(())
-        })?;
-        self.write_indent()?;
-        write!(self.writer, "}}")
     }
 
     fn print_bi_arm(&mut self, arm: &bi::Arm) -> fmt::Result {
