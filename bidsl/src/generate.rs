@@ -43,6 +43,10 @@ pub fn write_file(path: &Path, file: &bi::File, options: CodegenOptions) -> Resu
 /// a mapping is written against ships alongside the mapping.
 const BUILTINS_SRC: &str = include_str!("../builtins/src/builtins.rs");
 
+/// Where a generated crate writes the builtins runtime, reserved against any
+/// module claiming it.
+const BUILTINS_DEST: &str = "builtins.rs";
+
 /// Render the builtins runtime file: the generated header, then the source.
 fn render_builtins() -> String {
     format!(
@@ -83,6 +87,12 @@ impl Crate {
     }
 
     fn place(&mut self, id: FileId, dest: PathBuf) -> Result<()> {
+        if dest == Path::new(BUILTINS_DEST) {
+            bail!(
+                "module {} claims {BUILTINS_DEST}, where the builtins runtime is written",
+                self.program.name(id),
+            );
+        }
         if let Some(taken) = self.dests.get(&dest) {
             bail!(
                 "modules {} and {} are both written to {}",
@@ -109,7 +119,7 @@ impl Crate {
             write_file(&path, &self.program.module(*id).ast, options)?;
         }
         if self.program.imports_builtins() {
-            let path = out_dir.join("builtins.rs");
+            let path = out_dir.join(BUILTINS_DEST);
             fs::write(&path, render_builtins())
                 .with_context(|| format!("writing {}", path.display()))?;
         }

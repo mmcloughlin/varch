@@ -71,8 +71,11 @@ impl Program {
         Ok(id)
     }
 
-    /// The id the next file takes, unless `name` is already taken.
+    /// The id the next file takes, unless `name` is reserved or already taken.
     fn next_id(&self, name: &str) -> Result<FileId> {
+        if name == bi::BUILTINS_IMPORT {
+            bail!("module name {name} is reserved for the builtins runtime");
+        }
         if self.files.contains_key(name) {
             bail!("module {name} is declared by more than one file");
         }

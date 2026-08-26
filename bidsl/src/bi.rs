@@ -248,7 +248,7 @@ pub enum ImportTarget {
 }
 
 /// The reserved import name selecting the builtins runtime.
-const BUILTINS_IMPORT: &str = "builtins";
+pub const BUILTINS_IMPORT: &str = "builtins";
 
 impl ImportTarget {
     /// Reports whether this import brings in the builtins runtime.
