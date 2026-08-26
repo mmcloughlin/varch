@@ -5,7 +5,6 @@
 #![expect(
     clippy::match_single_binding,
     clippy::needless_pass_by_value,
-    non_shorthand_field_patterns,
     unreachable_patterns,
     reason = "generated code rather than hand-written"
 )]
