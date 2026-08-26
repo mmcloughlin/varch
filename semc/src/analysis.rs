@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::ir::{Block, Expr, Name, Semantics};
+use crate::ir::{Block, Expr, Name, Semantics, Stmt};
 
 /// Collects every name read by the block.
 ///
@@ -26,6 +26,74 @@ pub fn params_read(semantics: &Semantics) -> BTreeSet<&Name> {
         .map(|param| &param.name)
         .filter(|name| read.contains(name))
         .collect()
+}
+
+/// Every name the semantics bind, the encoding's free fields included.
+pub fn names_bound(semantics: &Semantics) -> BTreeSet<&str> {
+    let mut bindings = BindingCollector::default();
+    bindings.traverse_semantics(semantics);
+    bindings.names
+}
+
+/// Reports whether any path through the block writes state.
+pub fn writes_state(block: &Block) -> bool {
+    block.stmts.iter().any(|stmt| match stmt {
+        Stmt::Assign(_) | Stmt::Write(_) => true,
+        Stmt::If(conditional) => {
+            writes_state(&conditional.then) || writes_state(&conditional.otherwise)
+        }
+        Stmt::Let(_)
+        | Stmt::LetTuple(_)
+        | Stmt::Call(_)
+        | Stmt::Assert(_)
+        | Stmt::Unreachable
+        | Stmt::Undefined => false,
+    })
+}
+
+/// Traversal over semantics IR collecting every name bound.
+#[derive(Debug, Default)]
+struct BindingCollector<'a> {
+    names: BTreeSet<&'a str>,
+}
+
+impl<'a> BindingCollector<'a> {
+    fn traverse_semantics(&mut self, semantics: &'a Semantics) {
+        self.names
+            .extend(semantics.params.iter().map(|param| param.name.as_str()));
+        self.traverse_block(&semantics.body);
+    }
+
+    fn traverse_block(&mut self, block: &'a Block) {
+        for stmt in &block.stmts {
+            self.traverse_stmt(stmt);
+            for inner in stmt.blocks() {
+                self.traverse_block(inner);
+            }
+        }
+    }
+
+    fn traverse_stmt(&mut self, stmt: &'a Stmt) {
+        match stmt {
+            Stmt::Let(binding) => {
+                self.names.insert(&binding.name);
+            }
+            Stmt::LetTuple(binding) => {
+                self.names
+                    .extend(binding.binds().map(|field| field.name.as_str()));
+            }
+            Stmt::If(conditional) => {
+                self.names
+                    .extend(conditional.binds.iter().map(|bind| bind.name.as_str()));
+            }
+            Stmt::Call(_)
+            | Stmt::Assign(_)
+            | Stmt::Write(_)
+            | Stmt::Assert(_)
+            | Stmt::Unreachable
+            | Stmt::Undefined => {}
+        }
+    }
 }
 
 /// Traversal over semantics IR collecting all read names.

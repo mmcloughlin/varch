@@ -1,0 +1,28 @@
+/*
+// ENC from instr_enc
+func ENC()
+begin
+    PSTATE.[N, Z, C, V] = nzcv;
+end;
+*/
+
+use crate::prelude::*;
+use vstd::prelude::*;
+
+verus! {
+
+/// `ENC`, specialized from `instr_enc`.
+pub open spec fn ENC(state: Machine) -> Execution {
+    let state = Machine {
+        pstate: Pstate {
+            n: nzcv.slice::<3, 1>(),
+            z: nzcv.slice::<2, 1>(),
+            c: nzcv.slice::<1, 1>(),
+            v: nzcv.slice::<0, 1>(),
+        },
+        ..state
+    };
+    Execution { state, outcome: Outcome::Retired }
+}
+
+} // verus!

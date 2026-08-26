@@ -609,6 +609,16 @@ pub struct LetTuple {
     pub value: Expr,
 }
 
+impl LetTuple {
+    /// The fields it binds, leaving out the elements the source discarded.
+    pub fn binds(&self) -> impl Iterator<Item = &Field> {
+        self.binders.iter().filter_map(|binder| match binder {
+            Binder::Bind(field) => Some(field),
+            Binder::Discard => None,
+        })
+    }
+}
+
 /// A write through an accessor: `X{32}(d) = value`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -633,6 +643,12 @@ impl Assign {
             args,
             value,
         }
+    }
+
+    /// The write's arguments in the order the source writes them: the
+    /// accessor's own, and then the value assigned.
+    pub fn accessor_args(&self) -> impl Iterator<Item = &Expr> {
+        self.args.iter().chain([&self.value])
     }
 }
 
@@ -720,15 +736,20 @@ impl Block {
         }
     }
 
+    /// The statement that halted the block, or nothing where it falls through.
+    pub fn halted_by(&self) -> Option<&Stmt> {
+        match self.exit {
+            Exit::Halt => self.stmts.last(),
+            Exit::Yield(_) => None,
+        }
+    }
+
     /// Reports whether every path through the block is undefined.
     ///
     /// A block that falls through is not, whatever it holds, since execution
     /// goes on past it.
     pub fn is_undefined(&self) -> bool {
-        match self.exit {
-            Exit::Halt => self.stmts.last().is_some_and(Stmt::is_undefined),
-            Exit::Yield(_) => false,
-        }
+        self.halted_by().is_some_and(Stmt::is_undefined)
     }
 }
 

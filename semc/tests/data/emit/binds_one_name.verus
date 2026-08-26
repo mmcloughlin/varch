@@ -1,0 +1,24 @@
+/*
+// ENC from instr_enc
+func ENC()
+begin
+    let operand : bits(64) = if (d == 31) then a else b;
+end;
+*/
+
+use crate::prelude::*;
+use vstd::prelude::*;
+
+verus! {
+
+/// `ENC`, specialized from `instr_enc`.
+pub open spec fn ENC(state: Machine) -> Execution {
+    let operand = if d == 31 {
+        a
+    } else {
+        b
+    };
+    Execution { state, outcome: Outcome::Retired }
+}
+
+} // verus!

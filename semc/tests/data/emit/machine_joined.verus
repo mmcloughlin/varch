@@ -1,0 +1,30 @@
+/*
+// ENC from instr_enc
+func ENC()
+begin
+    if (d == 31) then
+        SP{64}() = result;
+    else
+        X{64}(d) = result;
+    end;
+end;
+*/
+
+use crate::prelude::*;
+use vstd::prelude::*;
+
+verus! {
+
+/// `ENC`, specialized from `instr_enc`.
+pub open spec fn ENC(state: Machine) -> Execution {
+    let state = if d == 31 {
+        let state = state.set_sp(result);
+        state
+    } else {
+        let state = state.set_x(d, result);
+        state
+    };
+    Execution { state, outcome: Outcome::Retired }
+}
+
+} // verus!

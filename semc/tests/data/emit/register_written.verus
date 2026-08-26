@@ -1,0 +1,20 @@
+/*
+// ENC from instr_enc
+func ENC()
+begin
+    X{64}(d) = result;
+end;
+*/
+
+use crate::prelude::*;
+use vstd::prelude::*;
+
+verus! {
+
+/// `ENC`, specialized from `instr_enc`.
+pub open spec fn ENC(state: Machine) -> Execution {
+    let state = state.set_x(d, result);
+    Execution { state, outcome: Outcome::Retired }
+}
+
+} // verus!

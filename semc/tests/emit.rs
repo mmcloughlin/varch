@@ -1,14 +1,23 @@
 //! Tests the emitter against its expected Verus output.
 
+use std::path::{Path as FilePath, PathBuf};
+
 use asl::program::Program;
 
 use semc::emit::library::Library;
 use semc::emit::{Emitter, Error, Unsupported};
-use semc::ir::{Binop, BitRange, Call, Effect, Expr, ExprKind, GetField, Read, Slice, Ty, Unop};
+use semc::ir::{
+    Assign, Binop, BitRange, Block, Call, Effect, Expr, ExprKind, Field, GetField, If, Let, Read,
+    Semantics, Slice, Stmt, Ty, Unop, Write,
+};
+use semc::verus;
 
 mod common;
 
-use common::{asl_export_path, on_a_deep_stack};
+use common::{asl_export_path, on_a_deep_stack, verusfmt};
+
+/// Directory holding the file each body case emits.
+const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// One expression and the Verus it emits as.
 struct Case {
@@ -24,10 +33,49 @@ struct UnsupportedCase {
     construct: Unsupported,
 }
 
+/// One encoding's semantics and the file it emits as.
+struct BodyCase {
+    name: &'static str,
+    shape: &'static str,
+    semantics: Semantics,
+}
+
+/// One statement list the emitter has no rule for.
+struct UnsupportedBody {
+    shape: &'static str,
+    body: Block,
+    construct: Unsupported,
+}
+
 /// The library an emitter is built with, checked against the architecture.
 fn library() -> Library {
     let program = Program::open(&asl_export_path()).unwrap_or_else(|err| panic!("{err:#}"));
     Library::checked(&program).unwrap_or_else(|err| panic!("{err:#}"))
+}
+
+/// Where the expected file for the named case lives.
+fn expected_path(name: &str) -> PathBuf {
+    FilePath::new(env!("CARGO_MANIFEST_DIR"))
+        .join(EXPECTED_PATH)
+        .join(format!("{name}.verus"))
+}
+
+/// The expected file for the named case.
+fn read_expected(name: &str) -> String {
+    let path = expected_path(name);
+    std::fs::read_to_string(&path).unwrap_or_else(|err| panic!("reading {}: {err}", path.display()))
+}
+
+/// One case's file: the semantics it was built from, then the Verus emitted.
+fn case_source(case: &BodyCase, file: &verus::File) -> String {
+    let formatted = verusfmt(case.name, &file.to_string())
+        .unwrap_or_else(|diagnostics| panic!("verusfmt rejected {}:\n{diagnostics}", case.shape));
+    format!("/*\n{}*/\n\n{formatted}", case.semantics)
+}
+
+/// Reports whether the run writes the expected files rather than checking them.
+fn writes_expected() -> bool {
+    std::env::var_os("UPDATE_EXPECT").is_some()
 }
 
 #[test]
@@ -51,6 +99,44 @@ fn test_reports_unsupported() {
         let emitter = Emitter::new(&library);
         for case in unsupported_cases() {
             match emitter.expr(&case.expr) {
+                Err(Error::Unsupported(construct)) => {
+                    assert_eq!(construct, case.construct, "{}", case.shape);
+                }
+                outcome => panic!(
+                    "{}: expected {:?}, got {outcome:?}",
+                    case.shape, case.construct
+                ),
+            }
+        }
+    });
+}
+
+#[test]
+fn test_emits_files() {
+    on_a_deep_stack(|| {
+        let library = library();
+        let emitter = Emitter::new(&library);
+        for case in body_cases() {
+            let file = emitter
+                .file(&case.semantics)
+                .unwrap_or_else(|err| panic!("{} did not emit: {err:?}", case.shape));
+            let source = case_source(&case, &file);
+            if writes_expected() {
+                std::fs::write(expected_path(case.name), &source).expect("writing the expected");
+            } else {
+                assert_eq!(source, read_expected(case.name), "{}", case.shape);
+            }
+        }
+    });
+}
+
+#[test]
+fn test_reports_unsupported_stmts() {
+    on_a_deep_stack(|| {
+        let library = library();
+        let emitter = Emitter::new(&library);
+        for case in unsupported_bodies() {
+            match emitter.file(&encoding(case.body)) {
                 Err(Error::Unsupported(construct)) => {
                     assert_eq!(construct, case.construct, "{}", case.shape);
                 }
@@ -360,12 +446,21 @@ fn call_cases() -> Vec<Case> {
     ]
 }
 
+/// One expression per construct with no rule, and what it names.
+///
+/// With `unsupported_bodies`, one case for every variant of `Unsupported`,
+/// which is what an encoding that does not emit is reported as.
 fn unsupported_cases() -> Vec<UnsupportedCase> {
     vec![
         UnsupportedCase {
             shape: "a subprogram the library does not define",
             expr: parameterized("Reverse", &[32], vec![var("v", Ty::Bits(32))], Ty::Bits(32)),
             construct: Unsupported::Callee("Reverse".to_string()),
+        },
+        UnsupportedCase {
+            shape: "an operator the library does not define",
+            expr: binop(Binop::Pow, var("a", nat()), Expr::int(2), nat()),
+            construct: Unsupported::Operator(Binop::Pow),
         },
         UnsupportedCase {
             shape: "process state the machine does not model",
@@ -397,6 +492,178 @@ fn unsupported_cases() -> Vec<UnsupportedCase> {
             shape: "a string",
             expr: Expr::new(Ty::Str, ExprKind::Str("chosen".to_string())),
             construct: Unsupported::Str,
+        },
+    ]
+}
+
+// Building the statement lists the body cases are made of.
+
+/// An encoding whose semantics are one statement list.
+fn encoding(body: Block) -> Semantics {
+    encoding_with_fields(Vec::new(), body)
+}
+
+/// The same, taking the fields the encoding leaves free.
+fn encoding_with_fields(params: Vec<Field>, body: Block) -> Semantics {
+    Semantics {
+        encoding: "ENC".to_string(),
+        function: "instr_enc".to_string(),
+        params,
+        body,
+    }
+}
+
+fn let_(name: &str, ty: Ty, value: Expr) -> Stmt {
+    Stmt::Let(Let {
+        name: name.to_string(),
+        ty,
+        value,
+    })
+}
+
+fn uint(value: Expr) -> Expr {
+    parameterized("UInt", &[5], vec![value], nat())
+}
+
+fn word(name: &str) -> Expr {
+    var(name, Ty::Bits(64))
+}
+
+/// A conditional, rejecting arms that disagree with what it binds.
+fn conditional(binds: Vec<Field>, cond: Expr, then: Block, otherwise: Block) -> Stmt {
+    Stmt::If(If::new(binds, cond, then, otherwise).expect("arms agreeing with what is bound"))
+}
+
+/// A register read as unsigned, which is the condition a machine join turns on.
+fn is_sp() -> Expr {
+    binop(Binop::Eq, var("d", nat()), Expr::int(31), Ty::Bool)
+}
+
+/// A write through an accessor.
+fn assign(callee: &str, args: Vec<Expr>, value: Expr) -> Stmt {
+    Stmt::Assign(Assign::new(callee, [64], args, value))
+}
+
+/// One encoding per rule the fold has, each against the file it emits.
+fn body_cases() -> Vec<BodyCase> {
+    vec![
+        BodyCase {
+            name: "falls_off_the_end",
+            shape: "a body that falls off the end",
+            semantics: encoding_with_fields(
+                vec![Field::new("Rd", Ty::Bits(5))],
+                Block::plain(vec![let_("d", nat(), uint(var("Rd", Ty::Bits(5))))]),
+            ),
+        },
+        BodyCase {
+            name: "instruction_ended",
+            shape: "an instruction ended",
+            semantics: encoding(Block::halting(vec![Stmt::Call(Call::with_params(
+                "EndOfInstruction",
+                Effect::NoReturn,
+                [0; 0],
+                Vec::new(),
+            ))])),
+        },
+        BodyCase {
+            name: "register_written",
+            shape: "a register written",
+            semantics: encoding(Block::plain(vec![assign(
+                "X",
+                vec![var("d", nat())],
+                word("result"),
+            )])),
+        },
+        BodyCase {
+            name: "flags_written",
+            shape: "the condition flags written",
+            semantics: encoding(Block::plain(vec![Stmt::Write(Write {
+                state: "PSTATE".to_string(),
+                fields: ["N", "Z", "C", "V"].map(str::to_string).to_vec(),
+                value: var("nzcv", Ty::Bits(4)),
+            })])),
+        },
+        BodyCase {
+            name: "binds_one_name",
+            shape: "a conditional binding one name",
+            semantics: encoding(Block::plain(vec![conditional(
+                vec![Field::new("operand", Ty::Bits(64))],
+                is_sp(),
+                Block::yielding(Vec::new(), vec![word("a")]),
+                Block::yielding(Vec::new(), vec![word("b")]),
+            )])),
+        },
+        BodyCase {
+            name: "binds_two_names",
+            shape: "a conditional binding two names",
+            semantics: encoding(Block::plain(vec![conditional(
+                vec![
+                    Field::new("scope", Ty::Bits(64)),
+                    Field::new("kind", Ty::Bits(64)),
+                ],
+                is_sp(),
+                Block::yielding(Vec::new(), vec![word("a"), word("b")]),
+                Block::yielding(Vec::new(), vec![word("b"), word("a")]),
+            )])),
+        },
+        BodyCase {
+            name: "machine_joined",
+            shape: "the machine joined",
+            semantics: encoding(Block::plain(vec![conditional(
+                Vec::new(),
+                is_sp(),
+                Block::plain(vec![assign("SP", Vec::new(), word("result"))]),
+                Block::plain(vec![assign("X", vec![var("d", nat())], word("result"))]),
+            )])),
+        },
+        BodyCase {
+            name: "unreachable_arm",
+            shape: "an arm the architecture says cannot be taken",
+            semantics: encoding(Block::plain(vec![conditional(
+                vec![Field::new("operand", Ty::Bits(64))],
+                is_sp(),
+                Block::yielding(Vec::new(), vec![word("a")]),
+                Block::halting(vec![Stmt::Unreachable]),
+            )])),
+        },
+        BodyCase {
+            name: "undefined_arm",
+            shape: "an arm that is not an instruction, with what follows inside the other",
+            semantics: encoding(Block::plain(vec![
+                conditional(
+                    Vec::new(),
+                    is_sp(),
+                    Block::halting(vec![Stmt::Undefined]),
+                    Block::plain(Vec::new()),
+                ),
+                assign("X", vec![var("d", nat())], word("result")),
+            ])),
+        },
+    ]
+}
+
+/// One statement list per construct with no rule, and what it names.
+///
+/// With `unsupported_cases`, one case for every variant of `Unsupported`.
+fn unsupported_bodies() -> Vec<UnsupportedBody> {
+    vec![
+        UnsupportedBody {
+            shape: "several names bound from one value",
+            body: Block::plain(vec![Stmt::LetTuple(semc::ir::LetTuple {
+                binders: Vec::new(),
+                value: word("pair"),
+            })]),
+            construct: Unsupported::TupleBinding,
+        },
+        UnsupportedBody {
+            shape: "a condition the architecture asserts",
+            body: Block::plain(vec![Stmt::Assert(Expr::bool(true))]),
+            construct: Unsupported::Assertion,
+        },
+        UnsupportedBody {
+            shape: "a write the machine defines no accessor for",
+            body: Block::plain(vec![assign("Mem", vec![word("address")], word("result"))]),
+            construct: Unsupported::Callee("Mem".to_string()),
         },
     ]
 }
