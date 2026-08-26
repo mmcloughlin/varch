@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
 
 
@@ -77,12 +78,15 @@ def entry_name(path: Path, directory: Path) -> str:
 
 
 def expected_entries(directory: Path, cfg: Config) -> set[str]:
+    """Return the entries a Layout section has to document."""
     candidates: list[Path] = []
     for child in directory.iterdir():
         if not included(child.name, cfg):
             continue
         if child.is_dir() and child.name in cfg.flatten:
-            candidates += [g for g in child.iterdir() if included(g.name, cfg)]
+            candidates += [
+                g for g in child.iterdir() if included(g.name, cfg) and g.is_file()
+            ]
         else:
             candidates.append(child)
     ignored = ignored_paths(directory, candidates)
@@ -118,10 +122,34 @@ def parse_layout(path: Path) -> ParseResult:
     return ParseResult(found, entries)
 
 
+class Level(StrEnum):
+    """A finding's severity, least to most."""
+
+    NOTE = "note"
+    ERROR = "error"
+
+
+LEVELS = tuple(Level)
+
+
 @dataclass
 class Finding:
     path: Path
     message: str
+    level: Level = Level.ERROR
+
+    @classmethod
+    def note(cls, path: Path, message: str) -> "Finding":
+        """A finding reported without failing the build."""
+        return cls(path, message, Level.NOTE)
+
+    def fails(self) -> bool:
+        """Reports whether this finding fails the build."""
+        return self.level is Level.ERROR
+
+    def reaches(self, minimum: Level) -> bool:
+        """Reports whether this finding is at least as severe as minimum."""
+        return LEVELS.index(self.level) >= LEVELS.index(minimum)
 
 
 def lint(claude_md: Path) -> list[Finding]:
@@ -135,9 +163,15 @@ def lint(claude_md: Path) -> list[Finding]:
     for name in sorted(expected - parsed.entries):
         findings.append(Finding(claude_md, f"missing entry for {name!r}"))
     for name in sorted(parsed.entries - expected):
-        if (claude_md.parent / name).exists():
+        target = claude_md.parent / name
+        if not target.exists():
+            findings.append(Finding(claude_md, f"extra entry {name!r} (no such file)"))
             continue
-        findings.append(Finding(claude_md, f"extra entry {name!r} (no such file)"))
+        spelled = entry_name(target, claude_md.parent)
+        if spelled != name:
+            findings.append(Finding(claude_md, f"entry {name!r} should be {spelled!r}"))
+        else:
+            findings.append(Finding.note(claude_md, f"optional entry {name!r}"))
     return findings
 
 
@@ -156,15 +190,27 @@ def main() -> int:
         default=Path.cwd(),
         help="repo root to search (default: cwd)",
     )
+    parser.add_argument(
+        "--min-level",
+        type=Level,
+        choices=LEVELS,
+        default=Level.NOTE,
+        help="lowest level to report (default: note)",
+    )
     args = parser.parse_args()
     root = args.root.resolve()
     findings: list[Finding] = []
     for claude_md in find_claude_mds(root):
         findings.extend(lint(claude_md))
+    status = 0
     for finding in findings:
+        if finding.fails():
+            status = 1
+        if not finding.reaches(args.min_level):
+            continue
         rel = finding.path.relative_to(root)
-        print(f"{rel}: {finding.message}", file=sys.stderr)
-    return 1 if findings else 0
+        print(f"{rel}: {finding.level}: {finding.message}", file=sys.stderr)
+    return status
 
 
 if __name__ == "__main__":
