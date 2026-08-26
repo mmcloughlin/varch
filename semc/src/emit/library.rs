@@ -65,8 +65,12 @@ const ELEMENTS: &[Element] = &[
     },
 ];
 
-/// What every emitted specification imports.
-pub const IMPORTS: &[&str] = &["vstd::prelude::*", "crate::prelude::*"];
+/// What an emitted specification imports.
+pub const SPECIFICATION_IMPORTS: &[&str] = &["vstd::prelude::*", "crate::prelude::*"];
+
+/// What the emitted file of declarations imports, which is only what declaring
+/// a ghost type needs.
+pub const DECLARATION_IMPORTS: &[&str] = &["vstd::prelude::*"];
 
 /// The field of an execution holding the machine.
 pub const MACHINE_FIELD: &str = "state";

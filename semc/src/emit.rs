@@ -5,17 +5,20 @@
 
 pub mod library;
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use anyhow::Context as _;
+use asl::ast;
+use asl::program::Program;
 use num_bigint::BigInt;
 use strum::IntoStaticStr;
 
 use crate::analysis;
 use crate::ir;
 use crate::verus::{
-    BinOp, Block, Else, Expr, ExprStruct, FieldValue, File, FnArg, Item, ItemFn, Local, Pat, Path,
-    PathSegment, Type, UnOp,
+    BinOp, Block, Else, Expr, ExprStruct, FieldValue, File, FnArg, Item, ItemEnum, ItemFn, Local,
+    Pat, Path, PathSegment, Type, UnOp,
 };
 use library::{Element, Integer, Library, NATIVE_WIDTH, Target};
 
@@ -145,6 +148,70 @@ enum Joins {
     NamesOnly,
 }
 
+/// The result of emitting a set of encodings.
+#[derive(Debug)]
+pub struct Specifications {
+    encodings: BTreeMap<ir::Name, File>,
+    unsupported: BTreeMap<ir::Name, Unsupported>,
+    declarations: File,
+}
+
+impl Specifications {
+    /// The specification each encoding emitted as.
+    pub fn encodings(&self) -> &BTreeMap<ir::Name, File> {
+        &self.encodings
+    }
+
+    /// The construct that stopped each encoding that emitted none.
+    pub fn unsupported(&self) -> &BTreeMap<ir::Name, Unsupported> {
+        &self.unsupported
+    }
+
+    /// The named types every specification is written against.
+    pub fn declarations(&self) -> &File {
+        &self.declarations
+    }
+}
+
+/// The named types a set of semantics refer to, declared as a file.
+///
+/// The labels are the architecture's own, so a type is declared with every one
+/// it has rather than the ones an encoding happened to reach.
+fn declarations<'a>(
+    program: &Program,
+    semantics: impl IntoIterator<Item = &'a ir::Semantics>,
+) -> Result<File> {
+    let mut named = BTreeSet::new();
+    for one in semantics {
+        named.extend(analysis::types_named(one));
+    }
+    let mut items = Vec::new();
+    for name in named {
+        // Every name here is an enumeration: a label belongs to one by
+        // construction, and an encoding's fields are bitvectors.
+        let Some(ast::Ty::Enum(labels)) = program.named_type(name) else {
+            fail!("the semantics refer to {name}, which declares no enumeration");
+        };
+        items.push(Item::Enum(ItemEnum {
+            doc: vec![format!("The architecture's `{name}`.")],
+            ident: library::type_name(name),
+            variants: labels
+                .iter()
+                .map(|label| library::label_name(name, label))
+                .collect(),
+        }));
+    }
+    let uses = library::DECLARATION_IMPORTS
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    Ok(File {
+        doc: Vec::new(),
+        uses,
+        items,
+    })
+}
+
 /// Lowers an encoding's semantics to a Verus specification.
 #[derive(Debug)]
 pub struct Emitter<'a> {
@@ -156,13 +223,50 @@ impl<'a> Emitter<'a> {
         Emitter { library }
     }
 
+    /// Emit every encoding, with the declarations they depend on.
+    ///
+    /// An encoding with no rule emits nothing and is recorded under the
+    /// construct that stopped it. Every other encoding given is emitted,
+    /// including one the semantics leave undefined, so which encodings deserve
+    /// a specification is the caller's to decide.
+    pub fn architecture<'s>(
+        &self,
+        program: &Program,
+        semantics: impl IntoIterator<Item = &'s ir::Semantics>,
+    ) -> Result<Specifications> {
+        let mut encodings = BTreeMap::new();
+        let mut unsupported = BTreeMap::new();
+        let mut emitted = Vec::new();
+        for one in semantics {
+            let name = &one.encoding;
+            if encodings.contains_key(name) || unsupported.contains_key(name) {
+                fail!("{name} appears twice among the semantics");
+            }
+            match self.file(one) {
+                Ok(file) => {
+                    emitted.push(one);
+                    encodings.insert(name.clone(), file);
+                }
+                Err(Error::Unsupported(construct)) => {
+                    unsupported.insert(name.clone(), construct);
+                }
+                Err(failed @ Error::Failed(_)) => return Err(failed),
+            }
+        }
+        Ok(Specifications {
+            declarations: declarations(program, emitted)?,
+            encodings,
+            unsupported,
+        })
+    }
+
     /// Emit an encoding's semantics as a file of Verus source.
     pub fn file(&self, semantics: &ir::Semantics) -> Result<File> {
         Ok(File {
             doc: Vec::new(),
-            uses: library::IMPORTS
+            uses: library::SPECIFICATION_IMPORTS
                 .iter()
-                .map(|path| (*path).to_string())
+                .map(ToString::to_string)
                 .collect(),
             items: vec![Item::Fn(self.specification(semantics)?)],
         })

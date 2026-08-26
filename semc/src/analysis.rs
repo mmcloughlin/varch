@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::ir::{Block, Expr, Name, Semantics, Stmt};
+use crate::ir::{Block, Expr, ExprKind, Name, Semantics, Stmt, Ty};
 
 /// Collects every name read by the block.
 ///
@@ -33,6 +33,17 @@ pub fn names_bound(semantics: &Semantics) -> BTreeSet<&str> {
     let mut bindings = BindingCollector::default();
     bindings.traverse_semantics(semantics);
     bindings.names
+}
+
+/// The named types the semantics name directly.
+///
+/// A named type reaches emitted code in two places: the enumeration a label
+/// belongs to, and the type a parameter is declared at. A binding's type is not
+/// one of them, since a binding is emitted without an annotation.
+pub fn types_named(semantics: &Semantics) -> BTreeSet<&str> {
+    let mut types = TypeCollector::default();
+    types.traverse_semantics(semantics);
+    types.names
 }
 
 /// Reports whether any path through the block writes state.
@@ -96,6 +107,51 @@ impl<'a> BindingCollector<'a> {
     }
 }
 
+/// Traversal over semantics IR collecting the named types a specification
+/// refers to.
+#[derive(Debug, Default)]
+struct TypeCollector<'a> {
+    names: BTreeSet<&'a str>,
+}
+
+impl<'a> TypeCollector<'a> {
+    fn traverse_semantics(&mut self, semantics: &'a Semantics) {
+        for param in &semantics.params {
+            self.traverse_ty(&param.ty);
+        }
+        self.traverse_block(&semantics.body);
+    }
+
+    fn traverse_block(&mut self, block: &'a Block) {
+        for stmt in &block.stmts {
+            for expr in stmt.exprs() {
+                self.traverse_expr(expr);
+            }
+            for inner in stmt.blocks() {
+                self.traverse_block(inner);
+            }
+        }
+        for value in block.values().unwrap_or_default() {
+            self.traverse_expr(value);
+        }
+    }
+
+    fn traverse_expr(&mut self, expr: &'a Expr) {
+        if let ExprKind::Label(_) = expr.kind {
+            self.traverse_ty(&expr.ty);
+        }
+        for operand in expr.operands() {
+            self.traverse_expr(operand);
+        }
+    }
+
+    fn traverse_ty(&mut self, ty: &'a Ty) {
+        if let Some(name) = ty.named() {
+            self.names.insert(name);
+        }
+    }
+}
+
 /// Traversal over semantics IR collecting all read names.
 #[derive(Debug, Default)]
 struct NameCollector<'a> {
@@ -129,9 +185,9 @@ impl<'a> NameCollector<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::ir::{Block, Exit, Expr, Field, If, Semantics, Stmt, Ty};
+    use crate::ir::{Block, Exit, Expr, ExprKind, Field, If, Let, Semantics, Stmt, Ty};
 
-    use super::{names_read, params_read};
+    use super::{names_read, params_read, types_named};
 
     fn word() -> Expr {
         Expr::var("n", Ty::Bits(64))
@@ -153,6 +209,26 @@ mod tests {
             exit: Exit::Yield(vec![word()]),
         };
         assert_eq!(names_read(&body), ["n".to_string()].iter().collect());
+    }
+
+    #[test]
+    fn test_excludes_bound_type() {
+        let label = Expr::new(
+            Ty::Named("ShiftType".to_string()),
+            ExprKind::Label("ShiftType_LSL".to_string()),
+        );
+        let binding = Stmt::Let(Let {
+            name: "shift".to_string(),
+            ty: Ty::Named("ExtendType".to_string()),
+            value: label,
+        });
+        let semantics = Semantics {
+            encoding: "ENC".to_string(),
+            function: "instr_enc".to_string(),
+            params: vec![Field::new("Rd", Ty::Bits(5))],
+            body: Block::plain(vec![binding]),
+        };
+        assert_eq!(types_named(&semantics), ["ShiftType"].into_iter().collect());
     }
 
     #[test]

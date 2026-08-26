@@ -1,0 +1,22 @@
+/*
+// ENC from instr_enc
+func ENC()
+begin
+    let shift : ShiftType = ShiftType_LSL;
+    let kind : MBReqTypes = MBReqTypes_All;
+end;
+*/
+
+use crate::prelude::*;
+use vstd::prelude::*;
+
+verus! {
+
+/// `ENC`, specialized from `instr_enc`.
+pub open spec fn ENC(state: Machine) -> Execution {
+    let shift = ShiftType::Lsl;
+    let kind = MbReqTypes::All;
+    Execution { state, outcome: Outcome::Retired }
+}
+
+} // verus!
