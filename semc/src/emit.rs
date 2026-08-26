@@ -9,27 +9,28 @@ use std::fmt;
 
 use anyhow::Context as _;
 use num_bigint::BigInt;
+use strum::IntoStaticStr;
 
 use crate::ir;
 use crate::verus::{BinOp, Expr, Path, UnOp};
 use library::{Element, Integer, Library, NATIVE_WIDTH, Target};
 
-/// The name the machine is threaded under.
+/// The variable name the machine state is threaded under.
 const STATE_NAME: &str = "state";
 
-/// A construct the emitter has no rule for.
-#[derive(Debug, Clone, PartialEq, Eq, strum::IntoStaticStr)]
+/// A construct the emitter does not support.
+#[derive(Debug, Clone, PartialEq, Eq, IntoStaticStr)]
 #[strum(serialize_all = "kebab-case")]
 pub enum Unsupported {
     /// A subprogram the library does not define.
     Callee(ir::Name),
-    /// Machine state the machine does not hold.
+    /// A state element the machine does not hold.
     State(ir::Name),
-    /// A bitwise operation above the native width, which would clip.
+    /// A bitwise operation above the native width.
     Width(u32),
     /// An operator the library does not define.
     Operator(ir::Binop),
-    /// A field of a record, which arrives with memory's access descriptor.
+    /// A field of a record.
     RecordField(ir::Name),
     /// A string, which only ever names a diagnostic or a machine's choice.
     Str,
@@ -57,12 +58,16 @@ impl fmt::Display for Unsupported {
 }
 
 /// Why an encoding did not emit.
-///
-/// A construct with no rule leaves the encoding without a specification, where
-/// a failure is a defect in what reached the emitter.
 #[derive(Debug)]
 pub enum Error {
+    /// A construct the emitter does not support.
+    ///
+    /// Expected, since the emitter's rules do not cover every construct.
     Unsupported(Unsupported),
+    /// A failure emitting the semantics.
+    ///
+    /// Unexpected, and indicates a bug in the emitter or a defect in the
+    /// semantics it was given.
     Failed(anyhow::Error),
 }
 
@@ -133,15 +138,15 @@ impl<'a> Emitter<'a> {
     }
 
     /// One expression, emitted at the integer type its position takes.
-    fn emitted_at(&self, expr: &ir::Expr, want: Integer) -> Result<Expr> {
+    fn integer_expr(&self, expr: &ir::Expr, ty: Integer) -> Result<Expr> {
         let value = self.expr(expr)?;
         // A literal takes the type of its position rather than carrying one.
         if matches!(expr.kind, ir::ExprKind::Int(_)) {
             return Ok(value);
         }
-        let have =
+        let actual =
             Integer::of(&expr.ty).context("the value at an integer position is not an integer")?;
-        Ok(coerced(value, have, want))
+        Ok(coerced(value, actual, ty))
     }
 
     fn unop(&self, node: &ir::Unary) -> Result<Expr> {
@@ -200,7 +205,7 @@ impl<'a> Emitter<'a> {
             }
             (ir::Ty::Bits(_), _) => {
                 let left = self.expr(&node.left)?;
-                let right = self.emitted_at(&node.right, Integer::Int)?;
+                let right = self.integer_expr(&node.right, Integer::Int)?;
                 Ok(Expr::method(left, format!("{name}_int"), [], vec![right]))
             }
             _ => self.binary_operator(node, op),
@@ -223,8 +228,8 @@ impl<'a> Emitter<'a> {
         Ok(Expr::method(left, name, [], vec![right]))
     }
 
-    /// One of ASL's operators on the integer that the library names, each
-    /// taking and returning an `int`.
+    /// One of ASL's integer operators that the library defines, taking and
+    /// returning an `int`.
     fn integer_call(
         &self,
         name: &str,
@@ -233,8 +238,8 @@ impl<'a> Emitter<'a> {
         ty: &ir::Ty,
     ) -> Result<Expr> {
         let args = vec![
-            self.emitted_at(&node.left, Integer::Int)?,
-            self.emitted_at(&node.right, right)?,
+            self.integer_expr(&node.left, Integer::Int)?,
+            self.integer_expr(&node.right, right)?,
         ];
         let call = Expr::call(Path::plain(name), args);
         let result =
@@ -289,7 +294,8 @@ impl<'a> Emitter<'a> {
         })
     }
 
-    /// A run of bits, taken from a bitvector or from the one an integer makes.
+    /// A run of bits, taken from a bitvector or from the bitvector an integer
+    /// makes.
     fn slice(&self, slice: &ir::Slice, ty: &ir::Ty) -> Result<Expr> {
         let offset = u64::from(slice.range.offset);
         let taken = u64::from(slice.range.width);
@@ -299,7 +305,7 @@ impl<'a> Emitter<'a> {
                 Ok(Expr::method(value, "slice", [offset, taken], Vec::new()))
             }
             ir::Ty::Int(_) => {
-                let value = self.emitted_at(&slice.value, Integer::Int)?;
+                let value = self.integer_expr(&slice.value, Integer::Int)?;
                 let width = ty.width().context("a slice of an integer needs a width")?;
                 Ok(Expr::call(
                     library::bits_int_slice(width, offset),
@@ -313,26 +319,26 @@ impl<'a> Emitter<'a> {
         }
     }
 
-    /// Bitvectors joined into one value.
+    /// Bitvectors concatenated into one value.
     fn concat(&self, parts: &[ir::Expr]) -> Result<Expr> {
         let mut segments = Vec::new();
         for part in parts {
             let width = part
                 .ty
                 .width()
-                .context("a concatenation joins bitvectors")?;
+                .context("a concatenation takes bitvectors")?;
             segments.push(Segment {
                 value: self.expr(part)?,
                 width,
             });
         }
-        joined(segments)
+        concatenated(segments)
     }
 
     /// A read of machine state, joining the elements its field list names.
     fn read(&self, read: &ir::Read) -> Result<Expr> {
         // An empty field list reads the whole global; otherwise one element
-        // per field, joined most significant first.
+        // per field, concatenated most significant first.
         let named: Vec<Option<&str>> = match read.fields.as_slice() {
             [] => vec![None],
             fields => fields.iter().map(|field| Some(field.as_str())).collect(),
@@ -351,7 +357,7 @@ impl<'a> Emitter<'a> {
                 width: held.width,
             });
         }
-        joined(segments)
+        concatenated(segments)
     }
 
     /// Every expression of a list.
@@ -360,19 +366,19 @@ impl<'a> Emitter<'a> {
     }
 }
 
-/// One bitvector of a value several are joined into.
+/// One bitvector of a concatenation.
 struct Segment {
     value: Expr,
     width: u32,
 }
 
-/// Bitvectors joined into one value, most significant first.
-fn joined(segments: Vec<Segment>) -> Result<Expr> {
-    // Each segment goes above what the ones after it are joined into, so the
+/// Bitvectors concatenated into one value, most significant first.
+fn concatenated(segments: Vec<Segment>) -> Result<Expr> {
+    // Each segment goes above what the ones after it are concatenated into, so
     // calls nest to the right and every `hi` argument is a segment itself.
     let mut segments = segments.into_iter().rev();
     let Some(mut low) = segments.next() else {
-        fail!("a concatenation joins nothing");
+        fail!("a concatenation has no parts");
     };
     for high in segments {
         let path = library::bits_concat(high.width, low.width);

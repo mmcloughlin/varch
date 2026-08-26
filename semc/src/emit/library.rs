@@ -1,7 +1,9 @@
-//! What `sem` defines, and what each name is called there.
+//! The library defined by the `sem` crate.
 //!
-//! The emitter computes a name rather than looking one up, so a hand-written
-//! name in `sem` that disagrees produces generated code that does not compile.
+//! The semantics crate includes manually defined primitives for the machine's
+//! state, ASL's types, and operations on them. This module describes to the
+//! emitter which parts of the architecture are provided by the `sem` crate, and
+//! how to refer to them.
 
 // Apply strict enum matching, so the inventory must decide on every primitive.
 #![deny(clippy::wildcard_enum_match_arm)]
@@ -33,9 +35,8 @@ pub struct Element {
 
 /// The storage elements the machine holds.
 ///
-/// The process state declares thirty or more fields and the machine models
-/// four, so naming the fields rather than the global is what leaves a read of
-/// the rest unsupported.
+/// This list declares the subset of the process state's fields that the machine
+/// models.
 const ELEMENTS: &[Element] = &[
     Element {
         state: "PSTATE",
@@ -213,7 +214,7 @@ pub fn setter_name(asl: &str) -> String {
     format!("set_{}", subprogram_name(asl))
 }
 
-/// The Verus spelling of a type name, which a collection takes from its global.
+/// The Verus spelling of a type name.
 pub fn type_name(asl: &str) -> String {
     asl.to_upper_camel_case()
 }
@@ -239,7 +240,7 @@ impl Integer {
         })
     }
 
-    /// The type as the output language writes it.
+    /// The type as Verus writes it.
     pub fn ty(self) -> Type {
         match self {
             Integer::Int => Type::Int,

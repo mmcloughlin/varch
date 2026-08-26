@@ -1,4 +1,4 @@
-//! The emitter against the whole architecture's export.
+//! Tests the emitter against its expected Verus output.
 
 use asl::program::Program;
 
@@ -17,7 +17,7 @@ struct Case {
     printed: &'static str,
 }
 
-/// One expression the emitter has no rule for.
+/// One expression the emitter does not support.
 struct UnsupportedCase {
     shape: &'static str,
     expr: Expr,
@@ -118,7 +118,7 @@ fn slice(value: Expr, offset: u32, width: u32, ty: Ty) -> Expr {
     )
 }
 
-/// One expression per rule the emitter has, and what it prints as.
+/// One case per rule the emitter has.
 fn cases() -> Vec<Case> {
     [
         value_cases(),
@@ -132,7 +132,6 @@ fn cases() -> Vec<Case> {
     .collect()
 }
 
-/// Literals, a variable, and a value nothing constrains.
 fn value_cases() -> Vec<Case> {
     vec![
         Case {
@@ -171,7 +170,6 @@ fn value_cases() -> Vec<Case> {
     ]
 }
 
-/// Reads of the machine's storage elements.
 fn state_cases() -> Vec<Case> {
     vec![
         Case {
@@ -194,7 +192,6 @@ fn state_cases() -> Vec<Case> {
     ]
 }
 
-/// Slices and concatenations of bitvectors.
 fn bits_cases() -> Vec<Case> {
     vec![
         Case {
@@ -218,7 +215,6 @@ fn bits_cases() -> Vec<Case> {
     ]
 }
 
-/// Operators, and the conversion a constrained type asserts.
 fn operator_cases() -> Vec<Case> {
     vec![
         Case {
@@ -314,7 +310,6 @@ fn operator_cases() -> Vec<Case> {
     ]
 }
 
-/// Calls, by the shape the library gives each.
 fn call_cases() -> Vec<Case> {
     vec![
         Case {
@@ -365,7 +360,6 @@ fn call_cases() -> Vec<Case> {
     ]
 }
 
-/// One expression per construct with no rule, and what it names.
 fn unsupported_cases() -> Vec<UnsupportedCase> {
     vec![
         UnsupportedCase {

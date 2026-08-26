@@ -8,10 +8,12 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
+use strum::IntoStaticStr;
+
 use crate::ir::{Binder, Block, Expr, ExprKind, Field, If, LetTuple, Name, Semantics, Stmt, Ty};
 
 /// A checked property of well-formed semantics.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::IntoStaticStr)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, IntoStaticStr)]
 #[strum(serialize_all = "kebab-case")]
 pub enum Property {
     /// Every name read is bound, and in scope where it is read.

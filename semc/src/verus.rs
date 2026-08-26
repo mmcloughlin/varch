@@ -384,12 +384,12 @@ impl Expr {
         })
     }
 
-    /// Both of two conditions: `a && b`.
+    /// Boolean and: `a && b`.
     pub fn and(left: Expr, right: Expr) -> Expr {
         Expr::binary(BinOp::And, left, right)
     }
 
-    /// Either of two conditions: `a || b`.
+    /// Boolean or: `a || b`.
     pub fn or(left: Expr, right: Expr) -> Expr {
         Expr::binary(BinOp::Or, left, right)
     }

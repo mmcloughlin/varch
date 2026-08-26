@@ -5,8 +5,10 @@
 
 use std::fmt;
 
+use strum::IntoStaticStr;
+
 /// A construct that specialization cannot translate.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::IntoStaticStr)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, IntoStaticStr)]
 #[strum(serialize_all = "kebab-case")]
 pub enum Construct {
     /// A conditional whose arms disagree about returning.

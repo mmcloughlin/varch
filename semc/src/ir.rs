@@ -178,7 +178,7 @@ impl Ty {
         Ty::Int(ConstraintKind::UnConstrained)
     }
 
-    /// One known integer.
+    /// An integer known exactly.
     pub fn int_exact(value: impl Into<BigInt>) -> Ty {
         Ty::Int(ConstraintKind::exact(value))
     }
