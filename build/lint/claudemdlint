@@ -161,9 +161,8 @@ def lint(claude_md: Path) -> list[Finding]:
         spelled = entry_name(target, claude_md.parent)
         if spelled != name:
             findings.append(Finding(claude_md, f"entry {name!r} should be {spelled!r}"))
-        elif target.is_dir():
-            message = f"optional entry {name!r} (a directory needs no entry)"
-            findings.append(Finding.note(claude_md, message))
+        else:
+            findings.append(Finding.note(claude_md, f"optional entry {name!r}"))
     return findings
 
 
