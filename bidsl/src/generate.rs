@@ -8,7 +8,7 @@ use indexmap::IndexMap;
 use crate::diag::{Error, Reported};
 use crate::program::Program;
 use crate::source::FileId;
-use crate::{bi, linearize, types, uni};
+use crate::{bi, project, types, uni};
 
 /// Code generation options.
 #[derive(Clone, Copy, Debug)]
@@ -298,7 +298,7 @@ impl<W: Write> Generator<W> {
     }
 
     fn gen_mapping(&mut self, mapping: &bi::DeclMapping) -> Result<(), Error> {
-        let fns = linearize::MappingFunctions::build(mapping)?;
+        let fns = project::directions(mapping)?;
 
         self.gen_spec_func(&fns.forward)?;
         writeln!(self.writer)?;
@@ -337,41 +337,51 @@ impl<W: Write> Generator<W> {
         self.gen_type(&func.ret)?;
         writeln!(self.writer, "> {{")?;
         self.indent();
+        self.gen_body(&func.body, Mode::Spec)?;
+        self.dedent();
+        writeln!(self.writer, "}}")
+    }
 
+    /// Write a block: its bindings, then the value it builds.
+    fn gen_body(&mut self, block: &uni::Block, mode: Mode) -> fmt::Result {
+        match mode {
+            Mode::Spec => self.gen_spec_body(block),
+            Mode::Exec => self.gen_exec_body(block),
+        }
+    }
+
+    /// Spec mode: a fallible binding becomes a match on `Option` nested around
+    /// everything after it, so the whole block is one expression.
+    fn gen_spec_body(&mut self, block: &uni::Block) -> fmt::Result {
         let mut open_matches: u32 = 0;
 
-        for stmt in &func.body {
-            match stmt {
-                uni::Stmt::Let(s) => {
-                    if Self::is_fallible(&s.value) {
-                        self.write_indent()?;
-                        write!(self.writer, "match ")?;
-                        self.gen_expr(&s.value, Mode::Spec)?;
-                        writeln!(self.writer, " {{")?;
-                        self.indent();
-                        self.write_indent()?;
-                        write!(self.writer, "Some(")?;
-                        self.gen_pattern(&s.pattern)?;
-                        writeln!(self.writer, ") => {{")?;
-                        self.indent();
-                        open_matches += 1;
-                    } else {
-                        self.write_indent()?;
-                        write!(self.writer, "let ")?;
-                        self.gen_pattern(&s.pattern)?;
-                        write!(self.writer, " = ")?;
-                        self.gen_expr(&s.value, Mode::Spec)?;
-                        writeln!(self.writer, ";")?;
-                    }
-                }
-                uni::Stmt::Return(e) => {
-                    self.write_indent()?;
-                    write!(self.writer, "Some(")?;
-                    self.gen_expr(e, Mode::Spec)?;
-                    writeln!(self.writer, ")")?;
-                }
+        for binding in &block.lets {
+            if Self::is_fallible(&binding.value) {
+                self.write_indent()?;
+                write!(self.writer, "match ")?;
+                self.gen_expr(&binding.value, Mode::Spec)?;
+                writeln!(self.writer, " {{")?;
+                self.indent();
+                self.write_indent()?;
+                write!(self.writer, "Some(")?;
+                self.gen_pattern(&binding.pattern)?;
+                writeln!(self.writer, ") => {{")?;
+                self.indent();
+                open_matches += 1;
+            } else {
+                self.write_indent()?;
+                write!(self.writer, "let ")?;
+                self.gen_pattern(&binding.pattern)?;
+                write!(self.writer, " = ")?;
+                self.gen_expr(&binding.value, Mode::Spec)?;
+                writeln!(self.writer, ";")?;
             }
         }
+
+        self.write_indent()?;
+        write!(self.writer, "Some(")?;
+        self.gen_expr(&block.value, Mode::Spec)?;
+        writeln!(self.writer, ")")?;
 
         for _ in 0..open_matches {
             self.dedent();
@@ -383,9 +393,22 @@ impl<W: Write> Generator<W> {
             self.write_indent()?;
             writeln!(self.writer, "}}")?;
         }
+        Ok(())
+    }
 
-        self.dedent();
-        writeln!(self.writer, "}}")
+    fn gen_exec_body(&mut self, block: &uni::Block) -> fmt::Result {
+        for binding in &block.lets {
+            self.write_indent()?;
+            write!(self.writer, "let ")?;
+            self.gen_pattern(&binding.pattern)?;
+            write!(self.writer, " = ")?;
+            self.gen_expr(&binding.value, Mode::Exec)?;
+            writeln!(self.writer, ";")?;
+        }
+        self.write_indent()?;
+        write!(self.writer, "Some(")?;
+        self.gen_expr(&block.value, Mode::Exec)?;
+        writeln!(self.writer, ")")
     }
 
     fn gen_exec_func(&mut self, func: &uni::DeclFunc) -> fmt::Result {
@@ -407,29 +430,9 @@ impl<W: Write> Generator<W> {
         self.dedent();
         writeln!(self.writer, "{{")?;
         self.indent();
-        for stmt in &func.body {
-            self.gen_stmt(stmt)?;
-        }
+        self.gen_body(&func.body, Mode::Exec)?;
         self.dedent();
         writeln!(self.writer, "}}")
-    }
-
-    fn gen_stmt(&mut self, stmt: &uni::Stmt) -> fmt::Result {
-        self.write_indent()?;
-        match stmt {
-            uni::Stmt::Let(s) => {
-                write!(self.writer, "let ")?;
-                self.gen_pattern(&s.pattern)?;
-                write!(self.writer, " = ")?;
-                self.gen_expr(&s.value, Mode::Exec)?;
-                writeln!(self.writer, ";")
-            }
-            uni::Stmt::Return(e) => {
-                write!(self.writer, "Some(")?;
-                self.gen_expr(e, Mode::Exec)?;
-                writeln!(self.writer, ")")
-            }
-        }
     }
 
     fn gen_proof_lemma(
@@ -617,9 +620,19 @@ impl<W: Write> Generator<W> {
                         write!(self.writer, " if ")?;
                         self.gen_expr(guard, mode)?;
                     }
-                    write!(self.writer, " => Some(")?;
-                    self.gen_expr(&case.body, mode)?;
-                    writeln!(self.writer, "),")?;
+                    write!(self.writer, " => ")?;
+                    if case.body.lets.is_empty() {
+                        write!(self.writer, "Some(")?;
+                        self.gen_expr(&case.body.value, mode)?;
+                        writeln!(self.writer, "),")?;
+                    } else {
+                        writeln!(self.writer, "{{")?;
+                        self.indent();
+                        self.gen_body(&case.body, mode)?;
+                        self.dedent();
+                        self.write_indent()?;
+                        writeln!(self.writer, "}},")?;
+                    }
                 }
                 self.write_indent()?;
                 writeln!(self.writer, "_ => None,")?;

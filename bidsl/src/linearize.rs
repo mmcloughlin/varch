@@ -1,22 +1,6 @@
 use crate::diag::Error;
-use crate::source::Ident;
+use crate::project::directional;
 use crate::{bi, uni};
-
-pub fn linearize(file: &bi::File) -> Result<uni::Program, Error> {
-    let mut decls = Vec::new();
-    for decl in &file.decls {
-        match &decl.x {
-            bi::DeclKind::Struct(decl_struct) => decls.push(uni::Decl::Struct(decl_struct.clone())),
-            bi::DeclKind::Enum(decl_enum) => decls.push(uni::Decl::Enum(decl_enum.clone())),
-            bi::DeclKind::Mapping(decl_mapping) => {
-                let fns = MappingFunctions::build(decl_mapping)?;
-                decls.push(uni::Decl::Func(fns.forward));
-                decls.push(uni::Decl::Func(fns.backward));
-            }
-        }
-    }
-    Ok(uni::Program { decls })
-}
 
 #[derive(Debug)]
 pub struct MappingFunctions {
@@ -46,7 +30,7 @@ impl MappingFunctions {
         dir: bi::Dir,
     ) -> uni::DeclFunc {
         // Name.
-        let name = Self::directional(&mapping.name, dir);
+        let name = directional(&mapping.name, dir);
 
         // Signature.
         let input = mapping.params.on(dir.input());
@@ -57,7 +41,7 @@ impl MappingFunctions {
         }];
 
         // Body.
-        let mut body: Vec<uni::Stmt> = match dir {
+        let lets: Vec<uni::Let> = match dir {
             bi::Dir::Forward => stmts.iter().map(|s| Self::build_stmt(s, dir)).collect(),
             bi::Dir::Backward => stmts
                 .iter()
@@ -65,13 +49,15 @@ impl MappingFunctions {
                 .map(|s| Self::build_stmt(s, dir))
                 .collect(),
         };
-        body.push(uni::Stmt::Return(uni::Expr::Var(output.name.clone())));
 
         uni::DeclFunc {
             name,
             params,
             ret: output.ty.clone(),
-            body,
+            body: uni::Block {
+                lets,
+                value: uni::Expr::Var(output.name.clone()),
+            },
         }
     }
 
@@ -110,7 +96,7 @@ impl MappingFunctions {
         }
     }
 
-    fn build_stmt(stmt: &bi::Stmt, dir: bi::Dir) -> uni::Stmt {
+    fn build_stmt(stmt: &bi::Stmt, dir: bi::Dir) -> uni::Let {
         match &stmt.x {
             bi::StmtKind::Assign(bi::StmtAssign { left, right }) => match dir {
                 bi::Dir::Forward => Self::build_assign(right, left),
@@ -128,37 +114,28 @@ impl MappingFunctions {
         }
     }
 
-    /// The name of `mapping`'s function in one direction, at the mapping's position.
-    fn directional(mapping: &Ident, dir: bi::Dir) -> Ident {
-        let suffix = match dir {
-            bi::Dir::Forward => "fwd",
-            bi::Dir::Backward => "back",
-        };
-        Ident::new(format!("{mapping}_{suffix}"), mapping.pos())
-    }
-
     fn build_call(
         stmt_call: &bi::StmtCall,
         input: &bi::Value,
         output: &bi::Value,
         dir: bi::Dir,
-    ) -> uni::Stmt {
-        let func = Self::directional(&stmt_call.func, dir);
+    ) -> uni::Let {
+        let func = directional(&stmt_call.func, dir);
         let args = vec![Self::build_value(input)];
-        uni::Stmt::Let(uni::StmtLet {
+        uni::Let {
             pattern: Self::build_pattern(output),
             value: uni::Expr::Call(uni::ExprCall { func, args }),
-        })
+        }
     }
 
-    fn build_assign(left: &bi::Value, right: &bi::Value) -> uni::Stmt {
-        uni::Stmt::Let(uni::StmtLet {
+    fn build_assign(left: &bi::Value, right: &bi::Value) -> uni::Let {
+        uni::Let {
             pattern: Self::build_pattern(left),
             value: Self::build_value(right),
-        })
+        }
     }
 
-    fn build_match(stmt_match: &bi::StmtMatch, dir: bi::Dir) -> uni::Stmt {
+    fn build_match(stmt_match: &bi::StmtMatch, dir: bi::Dir) -> uni::Let {
         let (scrutinee_val, output_val) = match dir {
             bi::Dir::Forward => (&stmt_match.left, &stmt_match.right),
             bi::Dir::Backward => (&stmt_match.right, &stmt_match.left),
@@ -168,13 +145,13 @@ impl MappingFunctions {
             .iter()
             .map(|case| Self::build_match_case(case, dir))
             .collect();
-        uni::Stmt::Let(uni::StmtLet {
+        uni::Let {
             pattern: Self::build_pattern(output_val),
             value: uni::Expr::Match(Box::new(uni::ExprMatch {
                 scrutinee: Self::build_value(scrutinee_val),
                 cases,
             })),
-        })
+        }
     }
 
     fn build_match_case(case: &bi::MatchCase, dir: bi::Dir) -> uni::MatchCase {
@@ -185,7 +162,10 @@ impl MappingFunctions {
         uni::MatchCase {
             pattern: Self::build_pattern(&arm.value),
             guard: arm.guard.as_ref().map(Self::build_expr),
-            body: Self::build_value(&body_arm.value),
+            body: uni::Block {
+                lets: Vec::new(),
+                value: Self::build_value(&body_arm.value),
+            },
         }
     }
 

@@ -6,6 +6,7 @@ pub mod linearize;
 pub mod parse;
 pub mod print;
 pub mod program;
+pub mod project;
 pub mod source;
 pub mod types;
 pub mod uni;

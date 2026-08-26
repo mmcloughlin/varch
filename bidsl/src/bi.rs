@@ -143,6 +143,21 @@ impl Dir {
             Self::Backward => Side::Left,
         }
     }
+
+    /// This direction's name, abbreviated.
+    pub fn abbrev(self) -> &'static str {
+        match self {
+            Self::Forward => "fwd",
+            Self::Backward => "back",
+        }
+    }
+}
+
+/// A `T` for each direction of a mapping.
+#[derive(Debug)]
+pub struct Directions<T> {
+    pub forward: T,
+    pub backward: T,
 }
 
 /// Qualified enum variant reference.

@@ -1,9 +1,9 @@
 //! Derivations over one clause.
 
-use crate::bi::{Call, Clause, Dir, Ident, Side, Value, ValueField, ValueKind};
+use crate::bi::{Call, Clause, Dir, Ident, Positioned, Side, Value, ValueField, ValueKind};
 use crate::diag::Error;
 
-/// One call in a clause, and the field it fills.
+/// One call in a clause, and its two ends.
 ///
 /// In `Umulh { xd } <-> Enc { rd: encdec_gpr(xd) }` the call on the right end
 /// takes `xd` as its argument and fills the field `rd`. Building the right end
@@ -14,10 +14,32 @@ pub struct Step<'a> {
     pub mapping: &'a Ident,
     /// The end of the clause the call is written on.
     pub side: Side,
-    /// The struct field the call fills.
-    pub at: Ident,
+    /// The call's value, under a name the clause supplies.
+    ///
+    /// For example, a call filling a struct field takes the field's name.
+    pub value: Value,
     /// The call's other end.
     pub arg: &'a Value,
+}
+
+impl Step<'_> {
+    /// The value this call reads, running in `dir`.
+    pub fn input(&self, dir: Dir) -> &Value {
+        if self.side == dir.input() {
+            &self.value
+        } else {
+            self.arg
+        }
+    }
+
+    /// The value this call produces, running in `dir`.
+    pub fn output(&self, dir: Dir) -> &Value {
+        if self.side == dir.input() {
+            self.arg
+        } else {
+            &self.value
+        }
+    }
 }
 
 /// The calls in `clause`, in the order `dir` has to run them.
@@ -87,7 +109,7 @@ impl<'a> StepWalk<'a> {
         self.steps.push(Step {
             mapping: &call.mapping,
             side: self.side,
-            at: at.clone(),
+            value: Positioned::new(at.pos(), ValueKind::Var(at.clone())),
             arg: &call.arg,
         });
         Ok(())
@@ -141,19 +163,19 @@ mod tests {
             .join("\n"))
     }
 
-    /// One step as `<mapping> <side>.<at> <arg>`.
+    /// One step as `<mapping> <side>.<value> <arg>`.
     fn render(step: &Step<'_>) -> String {
         format!(
             "{} {}.{} {}",
             step.mapping,
             step.side,
-            step.at,
-            arg(step.arg),
+            show(&step.value),
+            show(step.arg),
         )
     }
 
     /// A value, in enough detail to tell the cases apart.
-    fn arg(value: &Value) -> String {
+    fn show(value: &Value) -> String {
         match &value.x {
             ValueKind::Var(name) => name.to_string(),
             ValueKind::Struct(s) => format!("{} {{ .. }}", s.name),

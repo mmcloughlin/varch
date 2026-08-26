@@ -25,18 +25,21 @@ pub struct DeclFunc {
     pub name: Ident,
     pub params: Vec<FuncParam>,
     pub ret: Type,
-    pub body: Vec<Stmt>,
+    pub body: Block,
+}
+
+/// Bindings, and the value they build.
+///
+/// A function and a match arm both have one, so neither can be missing its
+/// value or carry a binding after it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Block {
+    pub lets: Vec<Let>,
+    pub value: Expr,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum Stmt {
-    Let(StmtLet),
-    Return(Expr),
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StmtLet {
+pub struct Let {
     pub pattern: Pattern,
     pub value: Expr,
 }
@@ -101,7 +104,7 @@ pub struct ExprMatch {
 pub struct MatchCase {
     pub pattern: Pattern,
     pub guard: Option<Expr>,
-    pub body: Expr,
+    pub body: Block,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]

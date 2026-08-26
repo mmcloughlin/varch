@@ -4,9 +4,9 @@ use anyhow::{Context, Result, bail};
 use bidsl::bi::{File, FileId};
 use bidsl::diag::Reported;
 use bidsl::generate::{CodegenOptions, Generator};
-use bidsl::linearize::linearize;
 use bidsl::print::Printer;
 use bidsl::program::Program;
+use bidsl::project;
 use clap::Parser;
 
 #[derive(Parser)]
@@ -64,9 +64,9 @@ fn to_bi(file: &File) -> String {
     src
 }
 
-/// The AST linearized and printed as unidirectional functions.
+/// The AST lowered and printed as unidirectional functions.
 fn to_uni(program: &Program, id: FileId) -> Result<String> {
-    let uni = linearize(&program.module(id).ast).reported(program)?;
+    let uni = project::program(&program.module(id).ast).reported(program)?;
     let mut src = String::new();
     Printer::new(&mut src).print_uni_program(&uni).unwrap();
     Ok(src)

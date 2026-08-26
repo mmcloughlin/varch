@@ -282,31 +282,25 @@ impl<W: Write> Printer<W> {
         self.print_type(&f.ret)?;
         writeln!(self.writer, " {{")?;
         self.indented(|p| {
-            for stmt in &f.body {
-                p.write_indent()?;
-                p.print_uni_stmt(stmt)?;
-                writeln!(p.writer)?;
-            }
-            Ok(())
+            p.print_uni_lets(&f.body)?;
+            p.write_indent()?;
+            write!(p.writer, "return ")?;
+            p.print_uni_expr(&f.body.value)?;
+            writeln!(p.writer, ";")
         })?;
         write!(self.writer, "}}")
     }
 
-    fn print_uni_stmt(&mut self, stmt: &uni::Stmt) -> fmt::Result {
-        match stmt {
-            uni::Stmt::Let(s) => {
-                write!(self.writer, "let ")?;
-                self.print_uni_pattern(&s.pattern)?;
-                write!(self.writer, " = ")?;
-                self.print_uni_expr(&s.value)?;
-                write!(self.writer, ";")
-            }
-            uni::Stmt::Return(e) => {
-                write!(self.writer, "return ")?;
-                self.print_uni_expr(e)?;
-                write!(self.writer, ";")
-            }
+    fn print_uni_lets(&mut self, block: &uni::Block) -> fmt::Result {
+        for binding in &block.lets {
+            self.write_indent()?;
+            write!(self.writer, "let ")?;
+            self.print_uni_pattern(&binding.pattern)?;
+            write!(self.writer, " = ")?;
+            self.print_uni_expr(&binding.value)?;
+            writeln!(self.writer, ";")?;
         }
+        Ok(())
     }
 
     fn print_uni_pattern(&mut self, pat: &uni::Pattern) -> fmt::Result {
@@ -399,8 +393,20 @@ impl<W: Write> Printer<W> {
                             p.print_uni_expr(guard)?;
                         }
                         write!(p.writer, " => ")?;
-                        p.print_uni_expr(&case.body)?;
-                        writeln!(p.writer, ",")?;
+                        if case.body.lets.is_empty() {
+                            p.print_uni_expr(&case.body.value)?;
+                            writeln!(p.writer, ",")?;
+                        } else {
+                            writeln!(p.writer, "{{")?;
+                            p.indented(|p| {
+                                p.print_uni_lets(&case.body)?;
+                                p.write_indent()?;
+                                p.print_uni_expr(&case.body.value)?;
+                                writeln!(p.writer)
+                            })?;
+                            p.write_indent()?;
+                            writeln!(p.writer, "}},")?;
+                        }
                     }
                     Ok(())
                 })?;
