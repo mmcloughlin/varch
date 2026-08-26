@@ -123,8 +123,13 @@ def parse_layout(path: Path) -> ParseResult:
 
 
 class Level(StrEnum):
-    ERROR = "error"
+    """A finding's severity, least to most."""
+
     NOTE = "note"
+    ERROR = "error"
+
+
+LEVELS = tuple(Level)
 
 
 @dataclass
@@ -141,6 +146,10 @@ class Finding:
     def fails(self) -> bool:
         """Reports whether this finding fails the build."""
         return self.level is Level.ERROR
+
+    def reaches(self, minimum: Level) -> bool:
+        """Reports whether this finding is at least as severe as minimum."""
+        return LEVELS.index(self.level) >= LEVELS.index(minimum)
 
 
 def lint(claude_md: Path) -> list[Finding]:
@@ -181,6 +190,13 @@ def main() -> int:
         default=Path.cwd(),
         help="repo root to search (default: cwd)",
     )
+    parser.add_argument(
+        "--min-level",
+        type=Level,
+        choices=LEVELS,
+        default=Level.NOTE,
+        help="lowest level to report (default: note)",
+    )
     args = parser.parse_args()
     root = args.root.resolve()
     findings: list[Finding] = []
@@ -188,10 +204,12 @@ def main() -> int:
         findings.extend(lint(claude_md))
     status = 0
     for finding in findings:
-        rel = finding.path.relative_to(root)
-        print(f"{rel}: {finding.level}: {finding.message}", file=sys.stderr)
         if finding.fails():
             status = 1
+        if not finding.reaches(args.min_level):
+            continue
+        rel = finding.path.relative_to(root)
+        print(f"{rel}: {finding.level}: {finding.message}", file=sys.stderr)
     return status
 
 
