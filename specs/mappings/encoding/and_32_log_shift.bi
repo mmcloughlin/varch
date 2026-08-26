@@ -3,11 +3,12 @@ import operands;
 import builtins;
 
 mapping encdec_and_32_log_shift (asm: And32LogShift) <-> (enc: EncAnd32LogShift) {
-    asm <-> And32LogShift { wd, wn, wm, shift, amount };
-    wd <-> encdec_gpr() <-> rd;
-    wn <-> encdec_gpr() <-> rn;
-    wm <-> encdec_gpr() <-> rm;
-    shift <-> encdec_and_log_shift_op() <-> shift_enc;
-    amount <-> encdec_u8max() <-> imm6;
-    EncAnd32LogShift { shift: shift_enc, rm, imm6, rn, rd } <-> enc;
+    And32LogShift { wd, wn, wm, shift, amount }
+      <-> EncAnd32LogShift {
+              shift: encdec_and_log_shift_op(shift),
+              rm: encdec_gpr(wm),
+              imm6: encdec_u8max(amount),
+              rn: encdec_gpr(wn),
+              rd: encdec_gpr(wd),
+          },
 }
