@@ -3,10 +3,11 @@
 // Grouped under one module so the lint relaxations they need
 // live in one place.
 #![expect(
+    clippy::match_single_binding,
     clippy::needless_pass_by_value,
     non_shorthand_field_patterns,
     unreachable_patterns,
-    reason = "triggered by bidsl signatures and by the verus macro re-desugaring shorthand patterns"
+    reason = "generated code rather than hand-written"
 )]
 
 pub mod builtins;

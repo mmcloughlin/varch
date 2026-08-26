@@ -2,11 +2,11 @@ import types;
 import builtins;
 
 mapping encdec_gpr (reg: Gpr) <-> (r: bits(5)) {
-    reg <-> Gpr { index: r };
+    Gpr { index: r } <-> r,
 }
 
 mapping encdec_gpr_sp (reg: GprSp) <-> (r: bits(5)) {
-    reg <-> GprSp { index: r };
+    GprSp { index: r } <-> r,
 }
 
 mapping encdec_add_addsub_shift_op (op: AddAddsubShiftOp) <-> (shift: bits(2)) {
