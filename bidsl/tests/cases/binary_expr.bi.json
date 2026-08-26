@@ -18,90 +18,77 @@
         }
       },
       "body": {
-        "stmts": [
+        "clauses": [
           {
-            "kind": "match",
             "left": {
-              "kind": "var",
-              "value": "a"
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b001"
+              },
+              "guard": null
             },
             "right": {
-              "kind": "var",
-              "value": "b"
-            },
-            "cases": [
-              {
-                "left": {
-                  "value": {
-                    "kind": "bits_lit",
-                    "value": "0b001"
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b010"
+              },
+              "guard": {
+                "kind": "binary",
+                "value": {
+                  "op": {
+                    "kind": "or"
                   },
-                  "guard": null
-                },
-                "right": {
-                  "value": {
-                    "kind": "bits_lit",
-                    "value": "0b010"
-                  },
-                  "guard": {
+                  "left": {
                     "kind": "binary",
                     "value": {
                       "op": {
-                        "kind": "or"
+                        "kind": "eq"
                       },
                       "left": {
-                        "kind": "binary",
-                        "value": {
-                          "op": {
-                            "kind": "eq"
-                          },
-                          "left": {
-                            "kind": "var",
-                            "value": "b"
-                          },
-                          "right": {
-                            "kind": "bits_lit",
-                            "value": "0b010"
-                          }
-                        }
+                        "kind": "var",
+                        "value": "b"
                       },
                       "right": {
-                        "kind": "binary",
-                        "value": {
-                          "op": {
-                            "kind": "eq"
-                          },
-                          "left": {
-                            "kind": "var",
-                            "value": "b"
-                          },
-                          "right": {
-                            "kind": "bits_lit",
-                            "value": "0b011"
-                          }
-                        }
+                        "kind": "bits_lit",
+                        "value": "0b010"
+                      }
+                    }
+                  },
+                  "right": {
+                    "kind": "binary",
+                    "value": {
+                      "op": {
+                        "kind": "eq"
+                      },
+                      "left": {
+                        "kind": "var",
+                        "value": "b"
+                      },
+                      "right": {
+                        "kind": "bits_lit",
+                        "value": "0b011"
                       }
                     }
                   }
                 }
-              },
-              {
-                "left": {
-                  "value": {
-                    "kind": "bits_lit",
-                    "value": "0b001"
-                  },
-                  "guard": null
-                },
-                "right": {
-                  "value": {
-                    "kind": "bits_lit",
-                    "value": "0b011"
-                  },
-                  "guard": null
-                }
               }
-            ]
+            }
+          },
+          {
+            "left": {
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b001"
+              },
+              "guard": null
+            },
+            "right": {
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b011"
+              },
+              "guard": null
+            }
           }
         ]
       }

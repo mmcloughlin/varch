@@ -9,6 +9,5 @@ struct Foo {
 }
 
 mapping enc_foo (f: Foo) <-> (e: bits(5)) {
-    f <-> Foo { tag: Tag::A, val };
-    val <-> e;
+    Foo { tag: Tag::A, val } <-> val,
 }

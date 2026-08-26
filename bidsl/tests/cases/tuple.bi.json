@@ -2,16 +2,9 @@
   "decls": [
     {
       "kind": "mapping",
-      "name": "split",
+      "name": "swap",
       "left": {
         "name": "imm",
-        "ty": {
-          "kind": "bits",
-          "value": 7
-        }
-      },
-      "right": {
-        "name": "parts",
         "ty": {
           "kind": "tuple",
           "value": [
@@ -26,47 +19,56 @@
           ]
         }
       },
-      "body": {
-        "stmts": [
-          {
-            "kind": "call",
-            "left": {
-              "kind": "var",
-              "value": "imm"
+      "right": {
+        "name": "parts",
+        "ty": {
+          "kind": "tuple",
+          "value": [
+            {
+              "kind": "bits",
+              "value": 3
             },
-            "func": "encdec_split",
-            "right": {
-              "kind": "tuple",
-              "value": [
-                {
-                  "kind": "var",
-                  "value": "hi"
-                },
-                {
-                  "kind": "var",
-                  "value": "lo"
-                }
-              ]
+            {
+              "kind": "bits",
+              "value": 4
             }
-          },
+          ]
+        }
+      },
+      "body": {
+        "clauses": [
           {
-            "kind": "assign",
             "left": {
-              "kind": "tuple",
-              "value": [
-                {
-                  "kind": "var",
-                  "value": "hi"
-                },
-                {
-                  "kind": "var",
-                  "value": "lo"
-                }
-              ]
+              "value": {
+                "kind": "tuple",
+                "value": [
+                  {
+                    "kind": "var",
+                    "value": "hi"
+                  },
+                  {
+                    "kind": "var",
+                    "value": "lo"
+                  }
+                ]
+              },
+              "guard": null
             },
             "right": {
-              "kind": "var",
-              "value": "parts"
+              "value": {
+                "kind": "tuple",
+                "value": [
+                  {
+                    "kind": "var",
+                    "value": "lo"
+                  },
+                  {
+                    "kind": "var",
+                    "value": "hi"
+                  }
+                ]
+              },
+              "guard": null
             }
           }
         ]

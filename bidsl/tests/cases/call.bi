@@ -1,3 +1,3 @@
-mapping outer (a: bits(5)) <-> (b: bits(5)) {
-    a <-> inner() <-> b;
+mapping outer (a: Outer) <-> (b: Inner) {
+    Outer { x } <-> Inner { y: inner(x) },
 }

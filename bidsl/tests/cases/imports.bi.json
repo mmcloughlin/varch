@@ -23,16 +23,21 @@
         }
       },
       "body": {
-        "stmts": [
+        "clauses": [
           {
-            "kind": "assign",
             "left": {
-              "kind": "var",
-              "value": "a"
+              "value": {
+                "kind": "var",
+                "value": "a"
+              },
+              "guard": null
             },
             "right": {
-              "kind": "var",
-              "value": "b"
+              "value": {
+                "kind": "var",
+                "value": "b"
+              },
+              "guard": null
             }
           }
         ]

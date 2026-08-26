@@ -46,45 +46,39 @@
         }
       },
       "body": {
-        "stmts": [
+        "clauses": [
           {
-            "kind": "assign",
             "left": {
-              "kind": "var",
-              "value": "f"
-            },
-            "right": {
-              "kind": "struct",
               "value": {
-                "name": "Foo",
-                "fields": [
-                  {
-                    "name": "tag",
-                    "value": {
-                      "kind": "variant",
+                "kind": "struct",
+                "value": {
+                  "name": "Foo",
+                  "fields": [
+                    {
+                      "name": "tag",
                       "value": {
-                        "enum_name": "Tag",
-                        "variant": "A"
+                        "kind": "variant",
+                        "value": {
+                          "enum_name": "Tag",
+                          "variant": "A"
+                        }
                       }
+                    },
+                    {
+                      "name": "val",
+                      "value": null
                     }
-                  },
-                  {
-                    "name": "val",
-                    "value": null
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "kind": "assign",
-            "left": {
-              "kind": "var",
-              "value": "val"
+                  ]
+                }
+              },
+              "guard": null
             },
             "right": {
-              "kind": "var",
-              "value": "e"
+              "value": {
+                "kind": "var",
+                "value": "val"
+              },
+              "guard": null
             }
           }
         ]

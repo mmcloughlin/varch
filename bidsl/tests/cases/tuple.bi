@@ -1,4 +1,3 @@
-mapping split (imm: bits(7)) <-> (parts: (bits(4), bits(3))) {
-    imm <-> encdec_split() <-> (hi, lo);
-    (hi, lo) <-> parts;
+mapping swap (imm: (bits(4), bits(3))) <-> (parts: (bits(3), bits(4))) {
+    (hi, lo) <-> (lo, hi),
 }

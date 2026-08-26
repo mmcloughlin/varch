@@ -18,37 +18,42 @@
         }
       },
       "body": {
-        "stmts": [
+        "clauses": [
           {
-            "kind": "assign",
             "left": {
-              "kind": "var",
-              "value": "a"
+              "value": {
+                "kind": "var",
+                "value": "a"
+              },
+              "guard": null
             },
             "right": {
-              "kind": "struct",
               "value": {
-                "name": "Foo",
-                "fields": [
-                  {
-                    "name": "x",
-                    "value": {
-                      "kind": "default",
+                "kind": "struct",
+                "value": {
+                  "name": "Foo",
+                  "fields": [
+                    {
+                      "name": "x",
+                      "value": {
+                        "kind": "default",
+                        "value": {
+                          "kind": "var",
+                          "value": "b"
+                        }
+                      }
+                    },
+                    {
+                      "name": "y",
                       "value": {
                         "kind": "var",
                         "value": "b"
                       }
                     }
-                  },
-                  {
-                    "name": "y",
-                    "value": {
-                      "kind": "var",
-                      "value": "b"
-                    }
-                  }
-                ]
-              }
+                  ]
+                }
+              },
+              "guard": null
             }
           }
         ]

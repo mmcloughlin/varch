@@ -4,5 +4,5 @@ struct Bounds {
 }
 
 mapping widen (x: u8(SMALL)) <-> (y: u8(BIG)) {
-    x <-> y;
+    x <-> y,
 }
