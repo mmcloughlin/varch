@@ -10,6 +10,7 @@ pub mod bits;
 pub mod execution;
 pub mod integer;
 pub mod machine;
+pub mod prelude;
 
 use vstd::prelude::*;
 
@@ -29,9 +30,21 @@ pub open spec fn asserted<T>(holds: bool, v: T) -> T {
     }
 }
 
+/// The value of a path the architecture says cannot be taken.
+///
+/// Arbitrary, since nothing reaches it to observe one. It stands where a value
+/// is wanted, so it takes the type of that position rather than one of its own.
+pub open spec fn unreachable<A>() -> A {
+    arbitrary()
+}
+
 proof fn test_asserted() {
     assert(asserted(true, 3int) == 3);
     assert(asserted(false, 3int) == arbitrary::<int>());
+}
+
+proof fn test_unreachable() {
+    assert(unreachable::<int>() == arbitrary::<int>());
 }
 
 } // verus!
