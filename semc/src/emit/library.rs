@@ -14,6 +14,7 @@ use anyhow::{Result, bail};
 use asl::program::Program;
 use heck::{ToSnakeCase as _, ToUpperCamelCase as _};
 use num_bigint::BigInt;
+use strum::IntoStaticStr;
 
 use crate::boundary::Primitive;
 use crate::ir::Ty;
@@ -94,34 +95,34 @@ pub const BITS_ADD: &str = "add";
 /// `-`, as a method on a bitvector.
 pub const BITS_SUB: &str = "sub";
 
-/// `DIVRM`, as a function on the integer.
+/// `DIVRM`, as a function on an integer.
 pub const INT_DIVRM: &str = "divrm";
-/// `MOD`, as a function on the integer.
+/// `MOD`, as a function on an integer.
 pub const INT_MODULO: &str = "modulo";
-/// `<<`, as a function on the integer.
+/// `<<`, as a function on an integer.
 pub const INT_SHL: &str = "shl";
 
 /// The boundary subprogram ending an instruction, which the machine holds no
 /// definition for because retiring is an outcome rather than a call.
 const RETIRES: &str = "EndOfInstruction";
 
-/// Reports whether a call ends the instruction, having retired.
+/// Reports whether a call ends the instruction by retiring.
 pub fn ends_instruction(callee: &str) -> bool {
     callee == RETIRES
 }
 
-/// The machine an encoding acts on.
+/// The machine an encoding acts on: `Machine`.
 pub fn machine_path() -> Path {
     Path::plain("Machine")
 }
 
-/// The result of executing one encoding.
+/// The result of executing one encoding: `Execution`.
 pub fn execution_path() -> Path {
     Path::plain("Execution")
 }
 
 /// How an execution ended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::IntoStaticStr)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, IntoStaticStr)]
 pub enum Outcome {
     Retired,
     Undefined,

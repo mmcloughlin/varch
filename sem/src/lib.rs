@@ -30,11 +30,10 @@ pub open spec fn asserted<T>(holds: bool, v: T) -> T {
     }
 }
 
-/// The value of a path the architecture says cannot be taken.
+/// The value of an unreachable path.
 ///
-/// Arbitrary, since nothing reaches it to observe one. It stands where a value
-/// is wanted, so it takes the type of that position rather than one of its own.
-pub open spec fn unreachable<A>() -> A {
+/// The value is arbitrary, taking whatever type is expected at its position.
+pub open spec fn unreachable<T>() -> T {
     arbitrary()
 }
 

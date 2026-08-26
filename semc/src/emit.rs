@@ -117,17 +117,7 @@ enum Tail {
     Halts,
 }
 
-/// What a statement emits as.
-#[derive(Debug)]
-enum Emitted {
-    /// A binding, after which the block goes on.
-    Binding(Local),
-    /// The block's value, after which nothing follows.
-    Value(Expr),
-}
-
 impl Tail {
-    /// The value a block takes where its statements run out.
     fn value(&self) -> Result<Expr> {
         match self {
             Tail::Execution => Ok(execution(library::Outcome::Retired)),
@@ -139,6 +129,15 @@ impl Tail {
             Tail::Halts => fail!("a block that halts reached its end"),
         }
     }
+}
+
+/// What a statement emits as.
+#[derive(Debug)]
+enum Emitted {
+    /// A binding, after which the block goes on.
+    Binding(Local),
+    /// The block's value, after which nothing follows.
+    Value(Expr),
 }
 
 /// Whether a conditional's arms yield the machine as well as what it binds.
@@ -167,16 +166,13 @@ impl Specifications {
         &self.unsupported
     }
 
-    /// The named types every specification is written against.
+    /// The declarations referenced by the encoding specifications.
     pub fn declarations(&self) -> &File {
         &self.declarations
     }
 }
 
-/// The named types a set of semantics refer to, declared as a file.
-///
-/// The labels are the architecture's own, so a type is declared with every one
-/// it has rather than the ones an encoding happened to reach.
+/// Declarations for the types the semantics depend on.
 fn declarations<'a>(
     program: &Program,
     semantics: impl IntoIterator<Item = &'a ir::Semantics>,
@@ -190,7 +186,7 @@ fn declarations<'a>(
         // Every name here is an enumeration: a label belongs to one by
         // construction, and an encoding's fields are bitvectors.
         let Some(ast::Ty::Enum(labels)) = program.named_type(name) else {
-            fail!("the semantics refer to {name}, which declares no enumeration");
+            fail!("the semantics name {name}, which declares no enumeration");
         };
         items.push(Item::Enum(ItemEnum {
             doc: vec![format!("The architecture's `{name}`.")],
@@ -223,12 +219,10 @@ impl<'a> Emitter<'a> {
         Emitter { library }
     }
 
-    /// Emit every encoding, with the declarations they depend on.
+    /// Emit encoding semantics as Verus specification files.
     ///
-    /// An encoding with no rule emits nothing and is recorded under the
-    /// construct that stopped it. Every other encoding given is emitted,
-    /// including one the semantics leave undefined, so which encodings deserve
-    /// a specification is the caller's to decide.
+    /// An encoding the emitter does not support is not included, and is
+    /// recorded under `unsupported` instead.
     pub fn architecture<'s>(
         &self,
         program: &Program,
@@ -272,8 +266,8 @@ impl<'a> Emitter<'a> {
         })
     }
 
-    /// The specification function an encoding's semantics are, taking the
-    /// machine and the encoding's free fields.
+    /// An encoding's semantics as a specification function, taking the machine
+    /// state and the encoding's free fields.
     fn specification(&self, semantics: &ir::Semantics) -> Result<ItemFn> {
         // Confirm nothing the encoding binds is the machine's own name.
         //
@@ -295,7 +289,7 @@ impl<'a> Emitter<'a> {
             });
         }
 
-        // Fold the body, which is the specification's result.
+        // Assemble the function around the folded body.
         Ok(ItemFn {
             doc: vec![format!(
                 "`{}`, specialized from `{}`.",
@@ -308,7 +302,7 @@ impl<'a> Emitter<'a> {
         })
     }
 
-    /// A statement list, and the value the block takes once it is done.
+    /// Fold a statement list into a block ending at the value the tail names.
     fn block(&self, stmts: &[ir::Stmt], tail: &Tail) -> Result<Block> {
         let mut locals = Vec::new();
         let mut stmts = stmts;
@@ -322,7 +316,7 @@ impl<'a> Emitter<'a> {
         Ok(Block::new(locals, tail.value()?))
     }
 
-    /// One statement, and what it emits as in the block it is in.
+    /// One statement, and what it emits as given the rest of its block.
     fn statement(&self, stmt: &ir::Stmt, rest: &[ir::Stmt], tail: &Tail) -> Result<Emitted> {
         Ok(match stmt {
             ir::Stmt::Let(node) => {
@@ -357,9 +351,9 @@ impl<'a> Emitter<'a> {
         }
 
         // Otherwise both arms yield, and the machine is one of the values
-        // where an arm rebinds it or where nothing else is bound.
-        let rebound = analysis::writes_state(&node.then) || analysis::writes_state(&node.otherwise);
-        let joins = if node.binds.is_empty() || rebound {
+        // where an arm writes it or where nothing else is bound.
+        let writes = analysis::writes_state(&node.then) || analysis::writes_state(&node.otherwise);
+        let joins = if node.binds.is_empty() || writes {
             Joins::Machine
         } else {
             Joins::NamesOnly
@@ -374,8 +368,10 @@ impl<'a> Emitter<'a> {
         }))
     }
 
-    /// One arm of a conditional that is the block's value, which takes on what
-    /// follows the conditional where the arm goes on.
+    /// One arm of a conditional that is the block's value.
+    ///
+    /// Where the arm goes on rather than halting, what followed the
+    /// conditional moves inside it.
     fn continued_arm(
         &self,
         arm: &ir::Block,
@@ -383,6 +379,7 @@ impl<'a> Emitter<'a> {
         rest: &[ir::Stmt],
         tail: &Tail,
     ) -> Result<Block> {
+        // An arm yields no values where it halts, and nothing follows it.
         let Some(values) = arm.values() else {
             return self.block(&arm.stmts, &Tail::Halts);
         };
@@ -416,7 +413,7 @@ impl<'a> Emitter<'a> {
         self.block(&block.stmts, &tail)
     }
 
-    /// A write through an accessor, which rebinds the machine.
+    /// A write through an accessor.
     fn assign(&self, assign: &ir::Assign) -> Result<Local> {
         let name = assign.callee.name();
         let Some(target) = Target::setter(name) else {
@@ -434,7 +431,7 @@ impl<'a> Emitter<'a> {
         ))
     }
 
-    /// A write of machine state, which rebinds the machine.
+    /// A write of machine state.
     fn write(&self, write: &ir::Write) -> Result<Local> {
         let value = self.expr(&write.value)?;
         let elements = self.elements(&write.state, &write.fields)?;

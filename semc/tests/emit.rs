@@ -40,7 +40,7 @@ struct EncodingCase {
     semantics: Semantics,
 }
 
-/// An encoding the emitter has no rule for.
+/// One encoding the emitter has no rule for.
 struct EncodingUnsupported {
     shape: &'static str,
     body: Block,
@@ -464,8 +464,7 @@ fn call_cases() -> Vec<ExprCase> {
 
 /// One expression per construct with no rule, and what it names.
 ///
-/// With `encoding_unsupported`, one case for every variant of `Unsupported`,
-/// which is what an encoding that does not emit is reported as.
+/// With `encoding_unsupported`, one case for every variant of `Unsupported`.
 fn expr_unsupported() -> Vec<ExprUnsupported> {
     vec![
         ExprUnsupported {
@@ -550,7 +549,7 @@ fn conditional(binds: Vec<Field>, cond: Expr, then: Block, otherwise: Block) -> 
     Stmt::If(If::new(binds, cond, then, otherwise).expect("arms agreeing with what is bound"))
 }
 
-/// A register read as unsigned, which is the condition a machine join turns on.
+/// The test for register 31, which is the condition a machine join turns on.
 fn is_sp() -> Expr {
     binop(Binop::Eq, var("d", nat()), Expr::int(31), Ty::Bool)
 }

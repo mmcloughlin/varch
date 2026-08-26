@@ -35,11 +35,11 @@ pub fn names_bound(semantics: &Semantics) -> BTreeSet<&str> {
     bindings.names
 }
 
-/// The named types the semantics name directly.
+/// The named types the semantics name.
 ///
-/// A named type reaches emitted code in two places: the enumeration a label
-/// belongs to, and the type a parameter is declared at. A binding's type is not
-/// one of them, since a binding is emitted without an annotation.
+/// This covers any types that are explicitly named in the semantics, for
+/// example enumeration labels and parameter types.  Binding types are inferred,
+/// so their type names would not be included.
 pub fn types_named(semantics: &Semantics) -> BTreeSet<&str> {
     let mut types = TypeCollector::default();
     types.traverse_semantics(semantics);
@@ -107,8 +107,7 @@ impl<'a> BindingCollector<'a> {
     }
 }
 
-/// Traversal over semantics IR collecting the named types a specification
-/// refers to.
+/// Traversal over semantics IR collecting every named type.
 #[derive(Debug, Default)]
 struct TypeCollector<'a> {
     names: BTreeSet<&'a str>,

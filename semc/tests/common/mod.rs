@@ -88,7 +88,9 @@ pub(crate) fn asl_bundle_paths() -> Vec<PathBuf> {
 ///
 /// The name distinguishes one case's scratch file from another's.
 pub(crate) fn verusfmt(name: &str, source: &str) -> Result<String, String> {
-    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}_fmt.rs"));
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("verusfmt");
+    std::fs::create_dir_all(&dir).expect("creating the scratch directory");
+    let path = dir.join(format!("{name}.rs"));
     std::fs::write(&path, source).expect("writing the source");
     let output = Command::new("verusfmt")
         .arg(&path)
