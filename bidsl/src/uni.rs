@@ -62,6 +62,18 @@ pub enum Pattern {
     Tuple(Vec<Pattern>),
 }
 
+impl Pattern {
+    /// Reports whether this pattern can fail to match.
+    pub fn refutable(&self) -> bool {
+        match self {
+            Self::Wildcard | Self::Var(_) => false,
+            Self::BitsLit(_) | Self::Variant(_) => true,
+            Self::Struct(s) => s.fields.iter().any(|f| f.pattern.refutable()),
+            Self::Tuple(elems) => elems.iter().any(Self::refutable),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PatternStruct {
     pub name: Ident,
@@ -98,6 +110,19 @@ pub struct ExprField {
 pub struct ExprMatch {
     pub scrutinee: Expr,
     pub cases: Vec<MatchCase>,
+}
+
+impl ExprMatch {
+    /// Reports whether every arm can fail, leaving the match with none to
+    /// take.
+    ///
+    /// One arm is read at a time, so arms that only together cover every
+    /// value - an enum's variants in full - count as failing.
+    pub fn refutable(&self) -> bool {
+        self.cases
+            .iter()
+            .all(|case| case.guard.is_some() || case.pattern.refutable())
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

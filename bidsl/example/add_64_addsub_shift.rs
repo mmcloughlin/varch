@@ -40,7 +40,6 @@ pub struct EncAdd64AddsubShift {
 pub open spec fn spec_encdec_gpr_fwd(reg: Gpr) -> Option<u8> {
     match match reg {
         Gpr { index: r } => Some(r),
-        _ => None,
     } {
         Some(r) => { Some(r) },
         _ => None,
@@ -53,7 +52,6 @@ pub exec fn encdec_gpr_fwd(reg: Gpr) -> Option<u8>
 {
     let r = match reg {
         Gpr { index: r } => Some(r),
-        _ => None,
     }?;
     Some(r)
 }
@@ -61,7 +59,6 @@ pub exec fn encdec_gpr_fwd(reg: Gpr) -> Option<u8>
 pub open spec fn spec_encdec_gpr_back(r: u8) -> Option<Gpr> {
     match match r {
         r => Some(Gpr { index: r }),
-        _ => None,
     } {
         Some(reg) => { Some(reg) },
         _ => None,
@@ -74,7 +71,6 @@ pub exec fn encdec_gpr_back(r: u8) -> Option<Gpr>
 {
     let reg = match r {
         r => Some(Gpr { index: r }),
-        _ => None,
     }?;
     Some(reg)
 }
@@ -177,7 +173,6 @@ pub open spec fn spec_encdec_add_64_addsub_shift_fwd(asm: Add64AddsubShift) -> O
                 _ => None,
             }
         },
-        _ => None,
     } {
         Some(enc) => { Some(enc) },
         _ => None,
@@ -196,7 +191,6 @@ pub exec fn encdec_add_64_addsub_shift_fwd(asm: Add64AddsubShift) -> Option<EncA
             let rd = encdec_gpr_fwd(xd)?;
             Some(EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd })
         },
-        _ => None,
     }?;
     Some(enc)
 }
@@ -228,7 +222,6 @@ pub open spec fn spec_encdec_add_64_addsub_shift_back(enc: EncAdd64AddsubShift) 
                 _ => None,
             }
         },
-        _ => None,
     } {
         Some(asm) => { Some(asm) },
         _ => None,
@@ -247,7 +240,6 @@ pub exec fn encdec_add_64_addsub_shift_back(enc: EncAdd64AddsubShift) -> Option<
             let xd = encdec_gpr_back(rd)?;
             Some(Add64AddsubShift { xd, xn, xm, shift, amount })
         },
-        _ => None,
     }?;
     Some(asm)
 }

@@ -539,6 +539,57 @@ impl<W: Write> Generator<W> {
         Ok(())
     }
 
+    /// Write a match: its arms, and a catch-all where every one of them can
+    /// fail.
+    fn gen_match(&mut self, m: &uni::ExprMatch, mode: Mode) -> fmt::Result {
+        write!(self.writer, "match ")?;
+        self.gen_match_scrutinee(m, mode)?;
+        writeln!(self.writer, " {{")?;
+        self.indent();
+        for case in &m.cases {
+            self.gen_match_case(case, mode)?;
+        }
+
+        // A catch-all no value can reach is one rustc warns on.
+        if m.refutable() {
+            self.write_indent()?;
+            writeln!(self.writer, "_ => None,")?;
+        }
+
+        self.dedent();
+        self.write_indent()?;
+        write!(self.writer, "}}")?;
+        if mode == Mode::Exec {
+            write!(self.writer, "?")?;
+        }
+        Ok(())
+    }
+
+    /// Write one arm: what it matches, then the block it runs.
+    fn gen_match_case(&mut self, case: &uni::MatchCase, mode: Mode) -> fmt::Result {
+        self.write_indent()?;
+        self.gen_pattern(&case.pattern)?;
+        if let Some(guard) = &case.guard {
+            write!(self.writer, " if ")?;
+            self.gen_expr(guard, mode)?;
+        }
+        write!(self.writer, " => ")?;
+
+        // An arm binding nothing is its value, so it stays on the one line.
+        if case.body.lets.is_empty() {
+            write!(self.writer, "Some(")?;
+            self.gen_expr(&case.body.value, mode)?;
+            return writeln!(self.writer, "),");
+        }
+
+        writeln!(self.writer, "{{")?;
+        self.indent();
+        self.gen_body(&case.body, mode)?;
+        self.dedent();
+        self.write_indent()?;
+        writeln!(self.writer, "}},")
+    }
+
     fn gen_expr(&mut self, expr: &uni::Expr, mode: Mode) -> fmt::Result {
         match expr {
             uni::Expr::Var(name) => write!(self.writer, "{name}"),
@@ -608,42 +659,7 @@ impl<W: Write> Generator<W> {
                 self.gen_expr(&b.right, mode)?;
                 write!(self.writer, ")")
             }
-            uni::Expr::Match(m) => {
-                write!(self.writer, "match ")?;
-                self.gen_match_scrutinee(m, mode)?;
-                writeln!(self.writer, " {{")?;
-                self.indent();
-                for case in &m.cases {
-                    self.write_indent()?;
-                    self.gen_pattern(&case.pattern)?;
-                    if let Some(guard) = &case.guard {
-                        write!(self.writer, " if ")?;
-                        self.gen_expr(guard, mode)?;
-                    }
-                    write!(self.writer, " => ")?;
-                    if case.body.lets.is_empty() {
-                        write!(self.writer, "Some(")?;
-                        self.gen_expr(&case.body.value, mode)?;
-                        writeln!(self.writer, "),")?;
-                    } else {
-                        writeln!(self.writer, "{{")?;
-                        self.indent();
-                        self.gen_body(&case.body, mode)?;
-                        self.dedent();
-                        self.write_indent()?;
-                        writeln!(self.writer, "}},")?;
-                    }
-                }
-                self.write_indent()?;
-                writeln!(self.writer, "_ => None,")?;
-                self.dedent();
-                self.write_indent()?;
-                write!(self.writer, "}}")?;
-                if mode == Mode::Exec {
-                    write!(self.writer, "?")?;
-                }
-                Ok(())
-            }
+            uni::Expr::Match(m) => self.gen_match(m, mode),
             uni::Expr::Tuple(elems) => {
                 write!(self.writer, "(")?;
                 for (i, elem) in elems.iter().enumerate() {
