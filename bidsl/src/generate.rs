@@ -223,9 +223,9 @@ impl<W: Write> Generator<W> {
     /// `refined_bits`, else the unsigned integer backing it.
     fn bounded_type(&self, b: &types::Bounded) -> String {
         if self.options.refined_bits {
-            format!("U{}Max<{}>", b.backing, b.max)
+            format!("U{}Max<{}>", b.backing.bits(), b.max)
         } else {
-            format!("u{}", b.backing)
+            b.backing.to_string()
         }
     }
 

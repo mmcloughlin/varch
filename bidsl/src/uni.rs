@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 pub use crate::bi::BitsLit;
 pub use crate::source::Ident;
-pub use crate::types::{Bound, Bounded, DeclEnum, DeclStruct, Field, Type};
+pub use crate::types::{Bound, Bounded, DeclEnum, DeclStruct, Field, Type, Uint};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]

@@ -3,7 +3,7 @@
 
 use anyhow::{Result, bail};
 use bidsl::bi::{Decl, DeclKind, File, Ident, Import, ImportTarget, Pos};
-use bidsl::types::{Bound, Bounded, DeclEnum, DeclStruct, Field, Type};
+use bidsl::types::{Bound, Bounded, DeclEnum, DeclStruct, Field, Type, Uint};
 use heck::ToSnakeCase;
 
 /// Synthesise bidsl type declarations: named types, per-entry IR
@@ -73,18 +73,18 @@ fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
                 bail!("field bound {max} exceeds the supported 16 bits");
             };
             Type::Bounded(Bounded {
-                backing: backing_bits(*width)?,
+                backing: backing_uint(*width)?,
                 max: Bound::Lit(max),
             })
         }
     })
 }
 
-/// The bit width of the unsigned integer that backs a field of the given width.
-pub(crate) fn backing_bits(width: u8) -> Result<u8> {
+/// The raw unsigned integer that backs a field of the given bit width.
+pub(crate) fn backing_uint(width: u8) -> Result<Uint> {
     match width {
-        1..=8 => Ok(8),
-        9..=16 => Ok(16),
+        1..=8 => Ok(Uint::U8),
+        9..=16 => Ok(Uint::U16),
         _ => bail!("field width {width} exceeds the supported 16 bits"),
     }
 }

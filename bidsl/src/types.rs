@@ -17,9 +17,32 @@ pub enum Type {
 /// An unsigned integer refined by an inclusive maximum.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Bounded {
-    /// Width of the unsigned integer holding the value: 8 or 16.
-    pub backing: u8,
+    pub backing: Uint,
     pub max: Bound,
+}
+
+/// A raw unsigned integer, as the runtime stamps it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Uint {
+    U8,
+    U16,
+}
+
+impl Uint {
+    /// How many bits it holds.
+    pub fn bits(self) -> u8 {
+        match self {
+            Self::U8 => 8,
+            Self::U16 => 16,
+        }
+    }
+}
+
+impl fmt::Display for Uint {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "u{}", self.bits())
+    }
 }
 
 /// The largest value a [`Bounded`] admits.

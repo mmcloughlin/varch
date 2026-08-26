@@ -13,7 +13,7 @@ use crate::bi::{
     ImportTarget, LineCol, Loc, MappingParam, MatchArm, MatchCase, Pos, Positioned, Stmt,
     StmtAssign, StmtCall, StmtKind, StmtMatch, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
-use crate::types::Type;
+use crate::types::{Type, Uint};
 
 /// Parse error with source location information.
 #[derive(Debug, thiserror::Error)]
@@ -156,8 +156,8 @@ impl Parser {
             Rule::ty_bounded => {
                 let mut parts = inner.into_inner();
                 let backing = match parts.next().unwrap().as_str() {
-                    "u8" => 8,
-                    "u16" => 16,
+                    "u8" => Uint::U8,
+                    "u16" => Uint::U16,
                     _ => unreachable!(),
                 };
                 let max = self.parse_bound(parts.next().unwrap());
