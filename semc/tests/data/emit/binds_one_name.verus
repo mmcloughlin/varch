@@ -1,8 +1,9 @@
 /*
 // ENC from instr_enc
-func ENC()
+func ENC(Rd: bits(5))
 begin
-    let operand : bits(64) = if (d == 31) then a else b;
+    let d : integer{0..31} = UInt{5}(Rd);
+    let operand : bits(64) = if (d == 31) then SP{64}() else X{64}(d);
 end;
 */
 
@@ -12,11 +13,12 @@ use vstd::prelude::*;
 verus! {
 
 /// `ENC`, specialized from `instr_enc`.
-pub open spec fn ENC(state: Machine) -> Execution {
+pub open spec fn ENC(state: Machine, Rd: Bits<5>) -> Execution {
+    let d = Rd.uint();
     let operand = if d == 31 {
-        a
+        state.sp::<64>()
     } else {
-        b
+        state.x::<64>(d)
     };
     Execution { state, outcome: Outcome::Retired }
 }

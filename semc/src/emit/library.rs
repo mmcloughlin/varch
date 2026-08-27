@@ -218,7 +218,7 @@ pub struct Library {
 }
 
 impl Library {
-    /// The library this crate holds, checked against a program.
+    /// The library this crate carries, checked against a program.
     pub fn checked(program: &Program) -> Result<Library> {
         for element in ELEMENTS {
             if program.global_keyword(element.state).is_none() {
@@ -263,7 +263,7 @@ impl Element {
 
 /// The machine's field holding one global: `pstate`.
 pub fn global_name(state: &str) -> String {
-    // Snake case drops the leading underscore a global name may begin with.
+    // Snake case drops the leading underscore a global name may carry.
     state.to_snake_case()
 }
 
@@ -307,10 +307,10 @@ pub fn label_path(ty: &str, label: &str) -> Path {
 
 /// The const generic arguments a call must be written with.
 ///
-/// A parameter ASL writes in braces is a width, and Rust infers one the call
-/// site already supplies, so `UInt{5}(Rd)` at `Rd: Bits<5>` writes none where
-/// `X{64}(n)` at `n: nat` writes its own. Matching is by value, and each width
-/// supplied is consumed once.
+/// A parameter ASL writes in braces is a width, and Rust infers one an
+/// argument's type already carries, so `UInt{5}(Rd)` at `Rd: Bits<5>` writes
+/// none where `X{64}(n)` at `n: nat` writes its own. Matching is by value, and
+/// each width an argument carries is consumed once.
 pub fn width_const_generic_args(params: &[BigInt], passed: &[Ty], target: &Target) -> Vec<u64> {
     let mut carried: Vec<u64> = passed.iter().filter_map(Ty::width).map(u64::from).collect();
     carried.extend(target.written_const_generic_args());

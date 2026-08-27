@@ -587,7 +587,7 @@ impl<'a> Emitter<'a> {
     }
 
     /// A bitwise operation, which the library defines by casting to a machine
-    /// word and so cannot go above that width.
+    /// word and so cannot carry above that width.
     fn bitwise(&self, node: &ir::Binary, name: &str) -> Result<Expr> {
         let width = node
             .left
@@ -862,8 +862,8 @@ fn element_projection(element: &Element) -> Expr {
         .fold(Expr::path(STATE_NAME), Expr::field)
 }
 
-/// A value cast where its own integer type and the type its position takes
-/// differ.
+/// A value cast where it carries one integer type and its position takes the
+/// other.
 fn coerced(value: Expr, have: Integer, want: Integer) -> Expr {
     if have == want {
         return value;

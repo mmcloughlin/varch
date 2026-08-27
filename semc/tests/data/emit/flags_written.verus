@@ -2,6 +2,7 @@
 // ENC from instr_enc
 func ENC()
 begin
+    let nzcv : bits(4) = PSTATE.[N, Z, C, V];
     PSTATE.[N, Z, C, V] = nzcv;
 end;
 */
@@ -13,6 +14,13 @@ verus! {
 
 /// `ENC`, specialized from `instr_enc`.
 pub open spec fn ENC(state: Machine) -> Execution {
+    let nzcv = Bits::<4>::concat::<1, 3>(
+        state.pstate.n,
+        Bits::<3>::concat::<1, 2>(
+            state.pstate.z,
+            Bits::<2>::concat::<1, 1>(state.pstate.c, state.pstate.v),
+        ),
+    );
     let state = Machine {
         pstate: Pstate {
             n: nzcv.slice::<3, 1>(),

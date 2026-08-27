@@ -1,4 +1,4 @@
-//! Each rule the emitter has, against the Verus it emits.
+//! Tests the emitter against its expected Verus output.
 
 use std::path::{Path as FilePath, PathBuf};
 
@@ -10,6 +10,7 @@ use semc::ir::{
     Assign, Binop, BitRange, Block, Call, Effect, Expr, ExprKind, Field, GetField, If, Let, Read,
     Semantics, Slice, Stmt, Ty, Unop, Write,
 };
+use semc::validate;
 use semc::verus;
 
 mod common;
@@ -80,6 +81,15 @@ fn check_golden(name: &str, shape: &str, source: &str) {
     assert_eq!(source, expected, "{shape}");
 }
 
+/// Confirm a case's semantics are well formed before it is emitted.
+fn check_validity(semantics: &Semantics, shape: &str) {
+    let violations: Vec<String> = validate::validate(semantics)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert!(violations.is_empty(), "{shape}: {}", violations.join(", "));
+}
+
 impl EncodingCase {
     /// Check the file this case emitted against its expected file.
     ///
@@ -133,6 +143,7 @@ fn test_emits_files() {
         let library = library(&program());
         let emitter = Emitter::new(&library);
         for case in encoding_cases() {
+            check_validity(&case.semantics, case.shape);
             let file = emitter
                 .file(&case.semantics)
                 .unwrap_or_else(|err| panic!("{} did not emit: {err:?}", case.shape));
@@ -544,6 +555,31 @@ fn word(name: &str) -> Expr {
     var(name, Ty::Bits(64))
 }
 
+/// Binds the register number an encoding's field gives, which `is_sp` tests.
+fn let_index() -> Stmt {
+    let_("d", nat(), uint(var("Rd", Ty::Bits(5))))
+}
+
+/// Binds a name to a value at a machine word.
+fn let_word(name: &str, value: Expr) -> Stmt {
+    let_(name, Ty::Bits(64), value)
+}
+
+/// A read of the register a name indexes.
+fn register(index: &str) -> Expr {
+    parameterized("X", &[64], vec![var(index, nat())], Ty::Bits(64))
+}
+
+/// A read of the stack pointer.
+fn stack_pointer() -> Expr {
+    parameterized("SP", &[64], Vec::new(), Ty::Bits(64))
+}
+
+/// The one field the cases binding a register number leave free.
+fn index_field() -> Vec<Field> {
+    vec![Field::new("Rd", Ty::Bits(5))]
+}
+
 /// A conditional, rejecting arms that disagree with what it binds.
 fn conditional(binds: Vec<Field>, cond: Expr, then: Block, otherwise: Block) -> Stmt {
     Stmt::If(If::new(binds, cond, then, otherwise).expect("arms agreeing with what is bound"))
@@ -599,76 +635,116 @@ fn encoding_cases() -> Vec<EncodingCase> {
         EncodingCase {
             name: "register_written",
             shape: "a register written",
-            semantics: encoding(Block::plain(vec![assign(
-                "X",
-                vec![var("d", nat())],
-                word("result"),
-            )])),
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    let_word("result", stack_pointer()),
+                    assign("X", vec![var("d", nat())], word("result")),
+                ]),
+            ),
         },
         EncodingCase {
             name: "flags_written",
             shape: "the condition flags written",
-            semantics: encoding(Block::plain(vec![Stmt::Write(Write {
-                state: "PSTATE".to_string(),
-                fields: ["N", "Z", "C", "V"].map(str::to_string).to_vec(),
-                value: var("nzcv", Ty::Bits(4)),
-            })])),
+            semantics: encoding(Block::plain(vec![
+                let_(
+                    "nzcv",
+                    Ty::Bits(4),
+                    read("PSTATE", &["N", "Z", "C", "V"], Ty::Bits(4)),
+                ),
+                Stmt::Write(Write {
+                    state: "PSTATE".to_string(),
+                    fields: ["N", "Z", "C", "V"].map(str::to_string).to_vec(),
+                    value: var("nzcv", Ty::Bits(4)),
+                }),
+            ])),
         },
         EncodingCase {
             name: "binds_one_name",
             shape: "a conditional binding one name",
-            semantics: encoding(Block::plain(vec![conditional(
-                vec![Field::new("operand", Ty::Bits(64))],
-                is_sp(),
-                Block::yielding(Vec::new(), vec![word("a")]),
-                Block::yielding(Vec::new(), vec![word("b")]),
-            )])),
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    conditional(
+                        vec![Field::new("operand", Ty::Bits(64))],
+                        is_sp(),
+                        Block::yielding(Vec::new(), vec![stack_pointer()]),
+                        Block::yielding(Vec::new(), vec![register("d")]),
+                    ),
+                ]),
+            ),
         },
         EncodingCase {
             name: "binds_two_names",
             shape: "a conditional binding two names",
-            semantics: encoding(Block::plain(vec![conditional(
-                vec![
-                    Field::new("scope", Ty::Bits(64)),
-                    Field::new("kind", Ty::Bits(64)),
-                ],
-                is_sp(),
-                Block::yielding(Vec::new(), vec![word("a"), word("b")]),
-                Block::yielding(Vec::new(), vec![word("b"), word("a")]),
-            )])),
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    conditional(
+                        vec![
+                            Field::new("scope", Ty::Bits(64)),
+                            Field::new("kind", Ty::Bits(64)),
+                        ],
+                        is_sp(),
+                        Block::yielding(Vec::new(), vec![stack_pointer(), register("d")]),
+                        Block::yielding(Vec::new(), vec![register("d"), stack_pointer()]),
+                    ),
+                ]),
+            ),
         },
         EncodingCase {
             name: "machine_joined",
             shape: "the machine joined",
-            semantics: encoding(Block::plain(vec![conditional(
-                Vec::new(),
-                is_sp(),
-                Block::plain(vec![assign("SP", Vec::new(), word("result"))]),
-                Block::plain(vec![assign("X", vec![var("d", nat())], word("result"))]),
-            )])),
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    let_word("result", stack_pointer()),
+                    conditional(
+                        Vec::new(),
+                        is_sp(),
+                        Block::plain(vec![assign("SP", Vec::new(), word("result"))]),
+                        Block::plain(vec![assign("X", vec![var("d", nat())], word("result"))]),
+                    ),
+                ]),
+            ),
         },
         EncodingCase {
             name: "unreachable_arm",
             shape: "an arm the architecture says cannot be taken",
-            semantics: encoding(Block::plain(vec![conditional(
-                vec![Field::new("operand", Ty::Bits(64))],
-                is_sp(),
-                Block::yielding(Vec::new(), vec![word("a")]),
-                Block::halting(vec![Stmt::Unreachable]),
-            )])),
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    conditional(
+                        vec![Field::new("operand", Ty::Bits(64))],
+                        is_sp(),
+                        Block::yielding(Vec::new(), vec![register("d")]),
+                        Block::halting(vec![Stmt::Unreachable]),
+                    ),
+                ]),
+            ),
         },
         EncodingCase {
             name: "undefined_arm",
             shape: "an arm that is not an instruction, with what follows inside the other",
-            semantics: encoding(Block::plain(vec![
-                conditional(
-                    Vec::new(),
-                    is_sp(),
-                    Block::halting(vec![Stmt::Undefined]),
-                    Block::plain(Vec::new()),
-                ),
-                assign("X", vec![var("d", nat())], word("result")),
-            ])),
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    let_word("result", stack_pointer()),
+                    conditional(
+                        Vec::new(),
+                        is_sp(),
+                        Block::halting(vec![Stmt::Undefined]),
+                        Block::plain(Vec::new()),
+                    ),
+                    assign("X", vec![var("d", nat())], word("result")),
+                ]),
+            ),
         },
     ]
 }
