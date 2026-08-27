@@ -140,12 +140,12 @@ impl<'a> Emitter<'a> {
     /// One expression, emitted at the integer type its position takes.
     fn integer_expr(&self, expr: &ir::Expr, ty: Integer) -> Result<Expr> {
         let value = self.expr(expr)?;
+        let actual =
+            Integer::of(&expr.ty).context("the value at an integer position is not an integer")?;
         // A literal takes the type of its position rather than carrying one.
         if matches!(expr.kind, ir::ExprKind::Int(_)) {
             return Ok(value);
         }
-        let actual =
-            Integer::of(&expr.ty).context("the value at an integer position is not an integer")?;
         Ok(coerced(value, actual, ty))
     }
 
