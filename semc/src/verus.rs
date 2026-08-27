@@ -109,7 +109,7 @@ pub enum Expr {
     Arbitrary,
 }
 
-/// A literal: `1`, `1int`, `true`.
+/// A literal: `1`, `true`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lit {
     Int(LitInt),

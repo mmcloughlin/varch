@@ -362,7 +362,7 @@ fn sdiv() -> Case {
     }
 }
 
-/// An enumeration the semantics' types name.
+/// One of the architecture's enumeration declarations.
 fn shift_type() -> Case {
     Case {
         name: "shift_type",
