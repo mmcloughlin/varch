@@ -47,7 +47,7 @@ serde_json = "1"
 strum = { version = "0.28", features = ["derive"] }
 syn = "2"
 thiserror = "2"
-vstd = "0.0.0-2026-08-09-0044"
+vstd = "0.0.0-2026-08-23-0033"
 
 aarchmrs = { path = "aarchmrs" }
 asl = { path = "asl" }
