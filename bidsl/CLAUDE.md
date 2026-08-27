@@ -10,11 +10,13 @@ Rust code targeting Verus.
 - `example/` - example .bi inputs with companion .json, .uni, and .rs outputs.
 - `src/bi.rs` - bidirectional mapping AST.
 - `src/bidsl.pest` - PEG grammar for the bidirectional DSL.
+- `src/derive.rs` - derivations over one clause: the calls a direction runs.
+- `src/diag.rs` - compiler diagnostics: located errors, and how they report.
 - `src/generate.rs` - code generation from the `uni` AST to Verus Rust output.
-- `src/linearize.rs` - lowers `bi::File` to `uni::Program`.
 - `src/parse.rs` - pest-driven parser producing `bi::File`.
 - `src/print.rs` - pretty-printer for `bi`, `uni`, and shared types.
 - `src/program.rs` - the files a program is built from, by module name.
+- `src/project.rs` - lowers `bi::File` to `uni::Program`.
 - `src/source.rs` - source files and positions, and the nodes that carry them.
 - `src/types.rs` - shared type representations used by `bi` and `uni`.
 - `src/uni.rs` - unidirectional function AST.
@@ -48,7 +50,7 @@ verifies the regenerated `.rs` files with verus.
 ```text
 .bi sources -> parse -> program::Program (a bi::File per module)
                              |
-                             +- linearize -> uni::Program -> print (.uni)
+                             +- project -> uni::Program -> print (.uni)
                              |
                              +- generate -> .rs (Verus)
                              |
@@ -61,8 +63,11 @@ verifies the regenerated `.rs` files with verus.
 - **bi::File**: Bidirectional AST for a single source file. Carries
   imports and decls.
 - **uni::Program**: Unidirectional AST (forward/backward function pairs).
-- **Linearization**: Each `mapping` becomes two functions; backward reverses statement order
-  and swaps left/right.
+- **Projection**: Each `mapping` becomes two functions, one per direction. A direction reads
+  one end and builds the other, so each clause becomes a match arm: the read end as the
+  pattern, its guard, the calls the clause runs, and the built end as the value.
+- **Derivations**: The calls one clause runs in one direction, and the order they run in.
+  Read end first, since the built end depends on them.
 - **Code generation**: Produces spec functions, exec functions, and round-trip proof lemma stubs.
 - **Crate**: A generated crate (`generate::Crate`): a program plus where each
   module is written. Adding a module places it, so `Crate::write` renders every
@@ -77,7 +82,7 @@ verifies the regenerated `.rs` files with verus.
   since the serialized form drops positions.
 - **`Positioned<T>` and `Ident`** carry a position that equality and serialization ignore, so
   the `.bi.json` fixtures pin AST shape rather than formatting.
-- **`Kind` suffix convention**: Enum AST types use `ExprKind`, `StmtKind`, `ValueKind` etc.
+- **`Kind` suffix convention**: Enum AST types use `ExprKind`, `ValueKind`, `DeclKind` etc.
   Type aliases `type Expr = Positioned<ExprKind>` provide the clean names.
 - **JSON serialization**: using `serde`
 - **Shared types**: `types.rs` and `source.rs` are shared between `bi` and `uni` modules via
@@ -105,5 +110,5 @@ Parsing:
 cargo run -- --input <path> --output <path>
 ```
 
-Formats inferred from extension: `.bi` (DSL source), `.json` (AST), `.uni` (linearized), `.rs`
-(Verus code).
+Formats inferred from extension: `.bi` (DSL source), `.json` (AST), `.uni` (unidirectional
+functions), `.rs` (Verus code).

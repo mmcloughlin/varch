@@ -1,0 +1,328 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Gpr",
+      "fields": [
+        {
+          "name": "index",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Imm12",
+      "fields": [
+        {
+          "name": "value",
+          "ty": {
+            "kind": "bits",
+            "value": 12
+          }
+        }
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "AddAddsubImmShiftOp",
+      "variants": [
+        "Lsl0",
+        "Lsl12"
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Add64AddsubImm",
+      "fields": [
+        {
+          "name": "xd",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "xn",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "imm",
+          "ty": {
+            "kind": "named",
+            "value": "Imm12"
+          }
+        },
+        {
+          "name": "shift",
+          "ty": {
+            "kind": "named",
+            "value": "AddAddsubImmShiftOp"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EncAdd64AddsubImm",
+      "fields": [
+        {
+          "name": "sh",
+          "ty": {
+            "kind": "bits",
+            "value": 1
+          }
+        },
+        {
+          "name": "imm12",
+          "ty": {
+            "kind": "bits",
+            "value": 12
+          }
+        },
+        {
+          "name": "rn",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        },
+        {
+          "name": "rd",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_gpr",
+      "left": {
+        "name": "reg",
+        "ty": {
+          "kind": "named",
+          "value": "Gpr"
+        }
+      },
+      "right": {
+        "name": "r",
+        "ty": {
+          "kind": "bits",
+          "value": 5
+        }
+      },
+      "body": [
+        {
+          "left": {
+            "value": {
+              "kind": "struct",
+              "value": {
+                "name": "Gpr",
+                "fields": [
+                  {
+                    "name": "index",
+                    "value": {
+                      "kind": "var",
+                      "value": "r"
+                    }
+                  }
+                ]
+              }
+            },
+            "guard": null
+          },
+          "right": {
+            "value": {
+              "kind": "var",
+              "value": "r"
+            },
+            "guard": null
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_add_addsub_imm_shift_op",
+      "left": {
+        "name": "op",
+        "ty": {
+          "kind": "named",
+          "value": "AddAddsubImmShiftOp"
+        }
+      },
+      "right": {
+        "name": "sh",
+        "ty": {
+          "kind": "bits",
+          "value": 1
+        }
+      },
+      "body": [
+        {
+          "left": {
+            "value": {
+              "kind": "variant",
+              "value": {
+                "enum_name": "AddAddsubImmShiftOp",
+                "variant": "Lsl0"
+              }
+            },
+            "guard": null
+          },
+          "right": {
+            "value": {
+              "kind": "bits_lit",
+              "value": "0b0"
+            },
+            "guard": null
+          }
+        },
+        {
+          "left": {
+            "value": {
+              "kind": "variant",
+              "value": {
+                "enum_name": "AddAddsubImmShiftOp",
+                "variant": "Lsl12"
+              }
+            },
+            "guard": null
+          },
+          "right": {
+            "value": {
+              "kind": "bits_lit",
+              "value": "0b1"
+            },
+            "guard": null
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_add_64_addsub_imm",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "Add64AddsubImm"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncAdd64AddsubImm"
+        }
+      },
+      "body": [
+        {
+          "left": {
+            "value": {
+              "kind": "struct",
+              "value": {
+                "name": "Add64AddsubImm",
+                "fields": [
+                  {
+                    "name": "xd",
+                    "value": null
+                  },
+                  {
+                    "name": "xn",
+                    "value": null
+                  },
+                  {
+                    "name": "imm",
+                    "value": {
+                      "kind": "struct",
+                      "value": {
+                        "name": "Imm12",
+                        "fields": [
+                          {
+                            "name": "value",
+                            "value": {
+                              "kind": "var",
+                              "value": "imm12"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "shift",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "guard": null
+          },
+          "right": {
+            "value": {
+              "kind": "struct",
+              "value": {
+                "name": "EncAdd64AddsubImm",
+                "fields": [
+                  {
+                    "name": "sh",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "encdec_add_addsub_imm_shift_op",
+                        "arg": {
+                          "kind": "var",
+                          "value": "shift"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "imm12",
+                    "value": null
+                  },
+                  {
+                    "name": "rn",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "encdec_gpr",
+                        "arg": {
+                          "kind": "var",
+                          "value": "xn"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "rd",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "encdec_gpr",
+                        "arg": {
+                          "kind": "var",
+                          "value": "xd"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "guard": null
+          }
+        }
+      ]
+    }
+  ]
+}

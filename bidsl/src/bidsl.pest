@@ -11,9 +11,9 @@ decl = { decl_enum | decl_struct | decl_mapping }
 
 // Type declarations
 
-decl_enum = { "enum" ~ ident ~ "{" ~ (ident ~ ",")* ~ "}" }
+decl_enum = { "enum" ~ ident ~ "{" ~ (ident ~ ("," ~ ident)* ~ ","?)? ~ "}" }
 
-decl_struct = { "struct" ~ ident ~ "{" ~ (field ~ ",")* ~ "}" }
+decl_struct = { "struct" ~ ident ~ "{" ~ (field ~ ("," ~ field)* ~ ","?)? ~ "}" }
 
 field = { ident ~ ":" ~ ty }
 
@@ -22,58 +22,39 @@ ty_bits    =  { "bits" ~ "(" ~ number ~ ")" }
 ty_bounded =  { backing ~ "(" ~ bound ~ ")" }
 backing    = @{ "u8" | "u16" }
 bound      =  { number | ident }
-ty_tuple   =  { "(" ~ ty ~ ("," ~ ty)+ ~ ")" }
+ty_tuple   =  { "(" ~ ty ~ ("," ~ ty)+ ~ ","? ~ ")" }
 ty_named   = @{ ident }
 
 // Mapping declarations
 
 decl_mapping = {
-    "mapping" ~ ident ~ "(" ~ mapping_param ~ ")" ~ "<->" ~ "(" ~ mapping_param ~ ")" ~ context_clause? ~ "{" ~ stmt* ~ "}"
+    "mapping" ~ ident ~ "(" ~ mapping_param ~ ")" ~ "<->" ~ "(" ~ mapping_param ~ ")" ~ body
 }
 
 mapping_param = { ident ~ ":" ~ ty }
 
-context_clause = { "context" ~ "(" ~ (ctx_param ~ ",")* ~ ctx_param ~ ")" }
-ctx_param      = { dir? ~ ident ~ ":" ~ ty }
+body = { "{" ~ (clause ~ ("," ~ clause)* ~ ","?)? ~ "}" }
 
-dir = { "back" | "fwd" }
+// Clauses
 
-// Statements
+clause = { arm ~ "<->" ~ arm }
 
-stmt = { stmt_match | stmt_call | stmt_assign }
+arm   = { value ~ guard? }
+guard = { "if" ~ expr }
 
-stmt_assign = { value ~ "<->" ~ value ~ ";" }
+// Values
 
-stmt_call = {
-    value ~ "<->" ~ ident ~ "(" ~ call_args? ~ ")" ~ "<->" ~ value ~ ";"
-}
-
-call_args = { ctx_arg ~ ("," ~ ctx_arg)* }
-ctx_arg   = { dir? ~ ident ~ ":" ~ expr }
-
-stmt_match = {
-    "match" ~ ident ~ "<->" ~ ident ~ "{" ~ match_case* ~ "}"
-}
-
-match_case = { match_arm ~ "<->" ~ match_arm ~ "," }
-match_arm  = { value ~ guard? }
-guard      = { "if" ~ expr }
-
-// Values (used in statement positions)
-
-value         =  { value_tuple | value_struct | value_variant | value_lit | value_var }
+value         =  { value_tuple | value_struct | value_default | value_call | value_variant | value_lit | value_var }
 value_variant =  { ident ~ "::" ~ ident }
 value_var     = @{ ident }
 value_lit     = @{ bits_lit }
 value_struct  =  { ident ~ "{" ~ value_field_list ~ "}" }
-value_tuple   =  { "(" ~ value ~ ("," ~ value)+ ~ ")" }
+value_tuple   =  { "(" ~ value ~ ("," ~ value)+ ~ ","? ~ ")" }
+value_default =  { "default" ~ "(" ~ expr ~ ")" }
+value_call    =  { ident ~ "(" ~ value ~ ")" }
 
-value_field_list    =  { value_field ~ ("," ~ value_field)* }
-value_field         =  { ident ~ (":" ~ field_value)? }
-field_value         =  { field_value_default | field_value_variant | field_value_var }
-field_value_var     = @{ ident }
-field_value_variant =  { ident ~ "::" ~ ident }
-field_value_default =  { "default" ~ "(" ~ expr ~ ")" }
+value_field_list = { value_field ~ ("," ~ value_field)* ~ ","? }
+value_field      = { ident ~ (":" ~ value)? }
 
 // Expressions (precedence handled by PrattParser in Rust)
 

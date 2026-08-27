@@ -8,10 +8,9 @@ use pest::pratt_parser::{Assoc, Op, PrattParser};
 use pest_derive::Parser;
 
 use crate::bi::{
-    self, Bound, Bounded, Ctx, CtxParam, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Dir,
-    Expr, ExprBinary, ExprKind, Field, FieldValue, FieldValueKind, File, FileId, Ident, Import,
-    ImportTarget, LineCol, Loc, MappingParam, MatchArm, MatchCase, Pos, Positioned, Stmt,
-    StmtAssign, StmtCall, StmtKind, StmtMatch, Value, ValueField, ValueKind, ValueStruct, Variant,
+    self, Arm, Bound, Bounded, Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct,
+    Ends, Expr, ExprBinary, ExprKind, Field, File, FileId, Ident, Import, ImportTarget, LineCol,
+    Loc, MappingParam, Pos, Positioned, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::types::{Type, Uint};
 
@@ -181,31 +180,26 @@ impl Parser {
     fn parse_decl_mapping(&self, pair: Pair<'_, Rule>) -> DeclMapping {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
-        let left = self.parse_mapping_param(inner.next().unwrap());
-        let right = self.parse_mapping_param(inner.next().unwrap());
+        let params = Ends {
+            left: self.parse_mapping_param(inner.next().unwrap()),
+            right: self.parse_mapping_param(inner.next().unwrap()),
+        };
+        let body = self.parse_body(inner.next().unwrap());
+        DeclMapping { name, params, body }
+    }
 
-        let mut context = Vec::new();
-        let mut body = Vec::new();
+    fn parse_body(&self, pair: Pair<'_, Rule>) -> Vec<Clause> {
+        pair.into_inner().map(|p| self.parse_clause(p)).collect()
+    }
 
-        for p in inner {
-            match p.as_rule() {
-                Rule::context_clause => {
-                    context = p.into_inner().map(|p| self.parse_ctx_param(p)).collect();
-                }
-                Rule::stmt => {
-                    body.push(self.parse_stmt(p.into_inner().next().unwrap()));
-                }
-                _ => unreachable!(),
-            }
-        }
-
-        DeclMapping {
-            name,
-            left,
-            right,
-            context,
-            body,
-        }
+    fn parse_clause(&self, pair: Pair<'_, Rule>) -> Clause {
+        let pos = self.pos(&pair);
+        let mut inner = pair.into_inner();
+        let ends = Ends {
+            left: self.parse_arm(inner.next().unwrap()),
+            right: self.parse_arm(inner.next().unwrap()),
+        };
+        Positioned::new(pos, ends)
     }
 
     fn parse_mapping_param(&self, pair: Pair<'_, Rule>) -> MappingParam {
@@ -215,103 +209,13 @@ impl Parser {
         MappingParam { name, ty }
     }
 
-    fn parse_ctx_param(&self, pair: Pair<'_, Rule>) -> CtxParam {
-        let mut inner = pair.into_inner();
-        let first = inner.next().unwrap();
-        let (dir, name) = if first.as_rule() == Rule::dir {
-            (
-                Some(self.parse_dir(&first)),
-                self.ident(&inner.next().unwrap()),
-            )
-        } else {
-            (None, self.ident(&first))
-        };
-        let ty = self.parse_ty(inner.next().unwrap());
-        CtxParam { dir, name, ty }
-    }
-
-    fn parse_dir(&self, pair: &Pair<'_, Rule>) -> Dir {
-        match pair.as_str() {
-            "back" => Dir::Backward,
-            "fwd" => Dir::Forward,
-            _ => unreachable!(),
-        }
-    }
-
-    fn parse_stmt(&self, pair: Pair<'_, Rule>) -> Stmt {
-        let pos = self.pos(&pair);
-        let kind = match pair.as_rule() {
-            Rule::stmt_assign => StmtKind::Assign(self.parse_stmt_assign(pair)),
-            Rule::stmt_call => StmtKind::Call(self.parse_stmt_call(pair)),
-            Rule::stmt_match => StmtKind::Match(self.parse_stmt_match(pair)),
-            _ => unreachable!(),
-        };
-        Positioned::new(pos, kind)
-    }
-
-    fn parse_stmt_assign(&self, pair: Pair<'_, Rule>) -> StmtAssign {
-        let mut inner = pair.into_inner();
-        let left = self.parse_value(inner.next().unwrap());
-        let right = self.parse_value(inner.next().unwrap());
-        StmtAssign { left, right }
-    }
-
-    fn parse_stmt_call(&self, pair: Pair<'_, Rule>) -> StmtCall {
-        let mut inner = pair.into_inner();
-        let left = self.parse_value(inner.next().unwrap());
-        let func = self.ident(&inner.next().unwrap());
-        let next = inner.next().unwrap();
-        let (context, right) = if next.as_rule() == Rule::call_args {
-            let context = next.into_inner().map(|p| self.parse_ctx_arg(p)).collect();
-            (context, self.parse_value(inner.next().unwrap()))
-        } else {
-            (Vec::new(), self.parse_value(next))
-        };
-        StmtCall {
-            left,
-            func,
-            context,
-            right,
-        }
-    }
-
-    fn parse_ctx_arg(&self, pair: Pair<'_, Rule>) -> Ctx {
-        let mut inner = pair.into_inner();
-        let first = inner.next().unwrap();
-        let (dir, name) = if first.as_rule() == Rule::dir {
-            (
-                Some(self.parse_dir(&first)),
-                self.ident(&inner.next().unwrap()),
-            )
-        } else {
-            (None, self.ident(&first))
-        };
-        let value = self.parse_expr(inner.next().unwrap().into_inner());
-        Ctx { dir, name, value }
-    }
-
-    fn parse_stmt_match(&self, pair: Pair<'_, Rule>) -> StmtMatch {
-        let mut inner = pair.into_inner();
-        let left = self.parse_var(&inner.next().unwrap());
-        let right = self.parse_var(&inner.next().unwrap());
-        let cases = inner.map(|p| self.parse_match_case(p)).collect();
-        StmtMatch { left, right, cases }
-    }
-
-    fn parse_match_case(&self, pair: Pair<'_, Rule>) -> MatchCase {
-        let mut inner = pair.into_inner();
-        let left = self.parse_match_arm(inner.next().unwrap());
-        let right = self.parse_match_arm(inner.next().unwrap());
-        MatchCase { left, right }
-    }
-
-    fn parse_match_arm(&self, pair: Pair<'_, Rule>) -> MatchArm {
+    fn parse_arm(&self, pair: Pair<'_, Rule>) -> Arm {
         let mut inner = pair.into_inner();
         let value = self.parse_value(inner.next().unwrap());
         let guard = inner
             .next()
             .map(|p| self.parse_expr(p.into_inner().next().unwrap().into_inner()));
-        MatchArm { value, guard }
+        Arm { value, guard }
     }
 
     fn parse_value(&self, pair: Pair<'_, Rule>) -> Value {
@@ -329,6 +233,15 @@ impl Parser {
             Rule::value_struct => ValueKind::Struct(self.parse_value_struct(inner)),
             Rule::value_tuple => {
                 ValueKind::Tuple(inner.into_inner().map(|p| self.parse_value(p)).collect())
+            }
+            Rule::value_default => {
+                ValueKind::Default(self.parse_expr(inner.into_inner().next().unwrap().into_inner()))
+            }
+            Rule::value_call => {
+                let mut parts = inner.into_inner();
+                let mapping = self.ident(&parts.next().unwrap());
+                let arg = self.parse_value(parts.next().unwrap());
+                ValueKind::Call(Box::new(Call { mapping, arg }))
             }
             _ => unreachable!(),
         };
@@ -349,28 +262,8 @@ impl Parser {
     fn parse_value_field(&self, pair: Pair<'_, Rule>) -> ValueField {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
-        let value = inner.next().map(|p| self.parse_field_value(p));
+        let value = inner.next().map(|p| self.parse_value(p));
         ValueField { name, value }
-    }
-
-    fn parse_field_value(&self, pair: Pair<'_, Rule>) -> FieldValue {
-        let inner = pair.into_inner().next().unwrap();
-        let pos = self.pos(&inner);
-        let kind = match inner.as_rule() {
-            Rule::field_value_var => FieldValueKind::Var(self.ident(&inner)),
-            Rule::field_value_variant => FieldValueKind::Variant(self.parse_variant(inner)),
-            Rule::field_value_default => {
-                let expr = self.parse_expr(inner.into_inner().next().unwrap().into_inner());
-                FieldValueKind::Default(expr)
-            }
-            _ => unreachable!(),
-        };
-        Positioned::new(pos, kind)
-    }
-
-    fn parse_var(&self, pair: &Pair<'_, Rule>) -> Value {
-        let pos = self.pos(pair);
-        Positioned::new(pos, ValueKind::Var(self.ident(pair)))
     }
 
     fn parse_variant(&self, pair: Pair<'_, Rule>) -> Variant {

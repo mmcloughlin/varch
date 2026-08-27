@@ -6,30 +6,57 @@
       "left": {
         "name": "a",
         "ty": {
-          "kind": "bits",
-          "value": 5
+          "kind": "named",
+          "value": "Outer"
         }
       },
       "right": {
         "name": "b",
         "ty": {
-          "kind": "bits",
-          "value": 5
+          "kind": "named",
+          "value": "Inner"
         }
       },
-      "context": [],
       "body": [
         {
-          "kind": "call",
           "left": {
-            "kind": "var",
-            "value": "a"
+            "value": {
+              "kind": "struct",
+              "value": {
+                "name": "Outer",
+                "fields": [
+                  {
+                    "name": "x",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "guard": null
           },
-          "func": "inner",
-          "context": [],
           "right": {
-            "kind": "var",
-            "value": "b"
+            "value": {
+              "kind": "struct",
+              "value": {
+                "name": "Inner",
+                "fields": [
+                  {
+                    "name": "y",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "inner",
+                        "arg": {
+                          "kind": "var",
+                          "value": "x"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "guard": null
           }
         }
       ]

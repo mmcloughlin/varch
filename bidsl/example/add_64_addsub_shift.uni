@@ -1,0 +1,83 @@
+struct Gpr {
+    index: bits(5),
+}
+
+enum AddAddsubShiftOp {
+    Lsl,
+    Lsr,
+    Asr,
+}
+
+struct Add64AddsubShift {
+    xd: Gpr,
+    xn: Gpr,
+    xm: Gpr,
+    shift: AddAddsubShiftOp,
+    amount: bits(6),
+}
+
+struct EncAdd64AddsubShift {
+    shift: bits(2),
+    rm: bits(5),
+    imm6: bits(6),
+    rn: bits(5),
+    rd: bits(5),
+}
+
+fn encdec_gpr_fwd(reg: Gpr) -> bits(5) {
+    let r = match reg {
+        Gpr { index: r } => r,
+    };
+    return r;
+}
+
+fn encdec_gpr_back(r: bits(5)) -> Gpr {
+    let reg = match r {
+        r => Gpr { index: r },
+    };
+    return reg;
+}
+
+fn encdec_add_addsub_shift_op_fwd(op: AddAddsubShiftOp) -> bits(2) {
+    let shift = match op {
+        AddAddsubShiftOp::Lsl => 0b00,
+        AddAddsubShiftOp::Lsr => 0b01,
+        AddAddsubShiftOp::Asr => 0b10,
+    };
+    return shift;
+}
+
+fn encdec_add_addsub_shift_op_back(shift: bits(2)) -> AddAddsubShiftOp {
+    let op = match shift {
+        0b00 => AddAddsubShiftOp::Lsl,
+        0b01 => AddAddsubShiftOp::Lsr,
+        0b10 => AddAddsubShiftOp::Asr,
+    };
+    return op;
+}
+
+fn encdec_add_64_addsub_shift_fwd(asm: Add64AddsubShift) -> EncAdd64AddsubShift {
+    let enc = match asm {
+        Add64AddsubShift { xd: xd, xn: xn, xm: xm, shift: shift, amount: amount } => {
+            let shift = encdec_add_addsub_shift_op_fwd(shift);
+            let rm = encdec_gpr_fwd(xm);
+            let rn = encdec_gpr_fwd(xn);
+            let rd = encdec_gpr_fwd(xd);
+            EncAdd64AddsubShift { shift: shift, rm: rm, imm6: amount, rn: rn, rd: rd }
+        },
+    };
+    return enc;
+}
+
+fn encdec_add_64_addsub_shift_back(enc: EncAdd64AddsubShift) -> Add64AddsubShift {
+    let asm = match enc {
+        EncAdd64AddsubShift { shift: shift, rm: rm, imm6: amount, rn: rn, rd: rd } => {
+            let shift = encdec_add_addsub_shift_op_back(shift);
+            let xm = encdec_gpr_back(rm);
+            let xn = encdec_gpr_back(rn);
+            let xd = encdec_gpr_back(rd);
+            Add64AddsubShift { xd: xd, xn: xn, xm: xm, shift: shift, amount: amount }
+        },
+    };
+    return asm;
+}

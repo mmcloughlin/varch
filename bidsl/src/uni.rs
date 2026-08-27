@@ -25,18 +25,21 @@ pub struct DeclFunc {
     pub name: Ident,
     pub params: Vec<FuncParam>,
     pub ret: Type,
-    pub body: Vec<Stmt>,
+    pub body: Block,
+}
+
+/// Bindings, and the value they build.
+///
+/// A function and a match arm both have one, so neither can be missing its
+/// value or carry a binding after it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Block {
+    pub lets: Vec<Let>,
+    pub value: Expr,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum Stmt {
-    Let(StmtLet),
-    Return(Expr),
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StmtLet {
+pub struct Let {
     pub pattern: Pattern,
     pub value: Expr,
 }
@@ -57,6 +60,18 @@ pub enum Pattern {
     Variant(Variant),
     Struct(PatternStruct),
     Tuple(Vec<Pattern>),
+}
+
+impl Pattern {
+    /// Reports whether this pattern can fail to match.
+    pub fn refutable(&self) -> bool {
+        match self {
+            Self::Wildcard | Self::Var(_) => false,
+            Self::BitsLit(_) | Self::Variant(_) => true,
+            Self::Struct(s) => s.fields.iter().any(|f| f.pattern.refutable()),
+            Self::Tuple(elems) => elems.iter().any(Self::refutable),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -97,11 +112,25 @@ pub struct ExprMatch {
     pub cases: Vec<MatchCase>,
 }
 
+impl ExprMatch {
+    /// Reports whether every arm can fail.
+    ///
+    /// Conservative: each arm is judged on its own, so arms that only
+    /// together cover every value - an enum's variants in full - all count
+    /// as failing. The error is one-sided, costing a catch-all nothing
+    /// reaches rather than a match rustc rejects as non-exhaustive.
+    pub fn refutable(&self) -> bool {
+        self.cases
+            .iter()
+            .all(|case| case.guard.is_some() || case.pattern.refutable())
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MatchCase {
     pub pattern: Pattern,
     pub guard: Option<Expr>,
-    pub body: Expr,
+    pub body: Block,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]

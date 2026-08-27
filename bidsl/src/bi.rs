@@ -24,78 +24,95 @@ pub struct MappingParam {
     pub ty: Type,
 }
 
-/// Context parameter declaration for a mapping.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct CtxParam {
-    pub dir: Option<Dir>,
-    pub name: Ident,
-    pub ty: Type,
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeclMapping {
     pub name: Ident,
-    pub left: MappingParam,
-    pub right: MappingParam,
-    pub context: Vec<CtxParam>,
-    pub body: Vec<Stmt>,
+    #[serde(flatten)]
+    pub params: Ends<MappingParam>,
+    /// The clauses of the mapping, tried in order.
+    pub body: Vec<Clause>,
 }
 
-pub type Stmt = Positioned<StmtKind>;
+/// One clause of a mapping: `Gpr { index: r } <-> r`.
+pub type Clause = Positioned<Ends<Arm>>;
 
+/// One end of a clause: `0b011 if rn == 0b11111`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum StmtKind {
-    Assign(StmtAssign),
-    Call(StmtCall),
-    Match(StmtMatch),
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct StmtAssign {
-    pub left: Value,
-    pub right: Value,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct StmtCall {
-    pub left: Value,
-    pub func: Ident,
-    pub context: Vec<Ctx>,
-    pub right: Value,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct StmtMatch {
-    pub left: Value,
-    pub right: Value,
-    pub cases: Vec<MatchCase>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct MatchCase {
-    pub left: MatchArm,
-    pub right: MatchArm,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct MatchArm {
+pub struct Arm {
     pub value: Value,
     pub guard: Option<Expr>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+/// A `T` at each end of a mapping.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Ends<T> {
+    pub left: T,
+    pub right: T,
+}
+
+impl<T> Ends<T> {
+    pub fn on(&self, side: Side) -> &T {
+        match side {
+            Side::Left => &self.left,
+            Side::Right => &self.right,
+        }
+    }
+}
+
+/// Which end of a mapping.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Left,
+    Right,
+}
+
+impl fmt::Display for Side {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Left => "left",
+            Self::Right => "right",
+        })
+    }
+}
+
+/// Direction of mapping execution.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Dir {
     Forward,
     Backward,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Ctx {
-    pub dir: Option<Dir>,
-    pub name: Ident,
-    pub value: Expr,
+impl Dir {
+    /// The end this direction reads.
+    pub fn input(self) -> Side {
+        match self {
+            Self::Forward => Side::Left,
+            Self::Backward => Side::Right,
+        }
+    }
+
+    /// The end this direction writes.
+    pub fn output(self) -> Side {
+        match self {
+            Self::Forward => Side::Right,
+            Self::Backward => Side::Left,
+        }
+    }
+
+    /// This direction's name, abbreviated.
+    pub fn abbrev(self) -> &'static str {
+        match self {
+            Self::Forward => "fwd",
+            Self::Backward => "back",
+        }
+    }
+}
+
+/// A `T` for each direction of a mapping.
+#[derive(Debug)]
+pub struct Directions<T> {
+    pub forward: T,
+    pub backward: T,
 }
 
 /// Qualified enum variant reference.
@@ -190,36 +207,54 @@ pub type Value = Positioned<ValueKind>;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum ValueKind {
+    /// A variable: `amount`.
     Var(Ident),
+    /// A bit-pattern literal: `0b11111`.
     BitsLit(BitsLit),
+    /// An enum variant: `ShiftType::Lsl`.
     Variant(Variant),
+    /// A struct value: `Gpr { index: r }`.
     Struct(ValueStruct),
+    /// A tuple value: `(imm, reg)`.
     Tuple(Vec<Value>),
+    /// A defaulted position: `default(0b11111)`.
+    ///
+    /// Builds the expression, reads any value.
+    Default(Expr),
+    /// A call to another mapping: `encdec_gpr(xd)`.
+    Call(Box<Call>),
 }
 
+/// A call to another mapping: `encdec_gpr(xd)`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Call {
+    pub mapping: Ident,
+    pub arg: Value,
+}
+
+/// A struct value: `Gpr { index: r }`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ValueStruct {
     pub name: Ident,
     pub fields: Vec<ValueField>,
 }
 
+/// One field of a struct value: `index: r`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ValueField {
     pub name: Ident,
-    pub value: Option<FieldValue>,
+    /// Absent under the field shorthand `Gpr { index }`, which names the
+    /// field alone.
+    pub value: Option<Value>,
 }
 
-pub type FieldValue = Positioned<FieldValueKind>;
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum FieldValueKind {
-    /// Variable reference: `field: var_name`
-    Var(Ident),
-    /// Enum variant: `field: EnumName::Variant`
-    Variant(Variant),
-    /// Default expression: `field: default(expr)`
-    Default(Expr),
+impl ValueField {
+    /// The value this field carries.
+    pub fn to_value(&self) -> Value {
+        self.value
+            .clone()
+            .unwrap_or_else(|| Positioned::new(self.name.pos(), ValueKind::Var(self.name.clone())))
+    }
 }
 
 /// An `import <name>;` directive at the head of a [`File`].

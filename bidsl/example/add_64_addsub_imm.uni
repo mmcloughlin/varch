@@ -1,0 +1,80 @@
+struct Gpr {
+    index: bits(5),
+}
+
+struct Imm12 {
+    value: bits(12),
+}
+
+enum AddAddsubImmShiftOp {
+    Lsl0,
+    Lsl12,
+}
+
+struct Add64AddsubImm {
+    xd: Gpr,
+    xn: Gpr,
+    imm: Imm12,
+    shift: AddAddsubImmShiftOp,
+}
+
+struct EncAdd64AddsubImm {
+    sh: bits(1),
+    imm12: bits(12),
+    rn: bits(5),
+    rd: bits(5),
+}
+
+fn encdec_gpr_fwd(reg: Gpr) -> bits(5) {
+    let r = match reg {
+        Gpr { index: r } => r,
+    };
+    return r;
+}
+
+fn encdec_gpr_back(r: bits(5)) -> Gpr {
+    let reg = match r {
+        r => Gpr { index: r },
+    };
+    return reg;
+}
+
+fn encdec_add_addsub_imm_shift_op_fwd(op: AddAddsubImmShiftOp) -> bits(1) {
+    let sh = match op {
+        AddAddsubImmShiftOp::Lsl0 => 0b0,
+        AddAddsubImmShiftOp::Lsl12 => 0b1,
+    };
+    return sh;
+}
+
+fn encdec_add_addsub_imm_shift_op_back(sh: bits(1)) -> AddAddsubImmShiftOp {
+    let op = match sh {
+        0b0 => AddAddsubImmShiftOp::Lsl0,
+        0b1 => AddAddsubImmShiftOp::Lsl12,
+    };
+    return op;
+}
+
+fn encdec_add_64_addsub_imm_fwd(asm: Add64AddsubImm) -> EncAdd64AddsubImm {
+    let enc = match asm {
+        Add64AddsubImm { xd: xd, xn: xn, imm: Imm12 { value: imm12 }, shift: shift } => {
+            let sh = encdec_add_addsub_imm_shift_op_fwd(shift);
+            let rn = encdec_gpr_fwd(xn);
+            let rd = encdec_gpr_fwd(xd);
+            EncAdd64AddsubImm { sh: sh, imm12: imm12, rn: rn, rd: rd }
+        },
+    };
+    return enc;
+}
+
+fn encdec_add_64_addsub_imm_back(enc: EncAdd64AddsubImm) -> Add64AddsubImm {
+    let asm = match enc {
+        EncAdd64AddsubImm { sh: sh, imm12: imm12, rn: rn, rd: rd } => {
+            let shift = encdec_add_addsub_imm_shift_op_back(sh);
+            let xn = encdec_gpr_back(rn);
+            let xd = encdec_gpr_back(rd);
+            Add64AddsubImm { xd: xd, xn: xn, imm: Imm12 { value: imm12 }, shift: shift }
+        },
+    };
+    return asm;
+}

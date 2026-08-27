@@ -6,54 +6,78 @@ use vstd::prelude::*;
 verus! {
 
 pub open spec fn spec_encdec_gpr_fwd(reg: Gpr) -> Option<b5> {
-    let Gpr { index: r } = reg;
-    Some(r)
+    match match reg {
+        Gpr { index: r } => Some(r),
+    } {
+        Some(r) => { Some(r) },
+        _ => None,
+    }
 }
 
 pub exec fn encdec_gpr_fwd(reg: Gpr) -> Option<b5>
     returns
         spec_encdec_gpr_fwd(reg),
 {
-    let Gpr { index: r } = reg;
+    let r = match reg {
+        Gpr { index: r } => Some(r),
+    }?;
     Some(r)
 }
 
 pub open spec fn spec_encdec_gpr_back(r: b5) -> Option<Gpr> {
-    let reg = Gpr { index: r };
-    Some(reg)
+    match match r {
+        r => Some(Gpr { index: r }),
+    } {
+        Some(reg) => { Some(reg) },
+        _ => None,
+    }
 }
 
 pub exec fn encdec_gpr_back(r: b5) -> Option<Gpr>
     returns
         spec_encdec_gpr_back(r),
 {
-    let reg = Gpr { index: r };
+    let reg = match r {
+        r => Some(Gpr { index: r }),
+    }?;
     Some(reg)
 }
 
 pub open spec fn spec_encdec_gpr_sp_fwd(reg: GprSp) -> Option<b5> {
-    let GprSp { index: r } = reg;
-    Some(r)
+    match match reg {
+        GprSp { index: r } => Some(r),
+    } {
+        Some(r) => { Some(r) },
+        _ => None,
+    }
 }
 
 pub exec fn encdec_gpr_sp_fwd(reg: GprSp) -> Option<b5>
     returns
         spec_encdec_gpr_sp_fwd(reg),
 {
-    let GprSp { index: r } = reg;
+    let r = match reg {
+        GprSp { index: r } => Some(r),
+    }?;
     Some(r)
 }
 
 pub open spec fn spec_encdec_gpr_sp_back(r: b5) -> Option<GprSp> {
-    let reg = GprSp { index: r };
-    Some(reg)
+    match match r {
+        r => Some(GprSp { index: r }),
+    } {
+        Some(reg) => { Some(reg) },
+        _ => None,
+    }
 }
 
 pub exec fn encdec_gpr_sp_back(r: b5) -> Option<GprSp>
     returns
         spec_encdec_gpr_sp_back(r),
 {
-    let reg = GprSp { index: r };
+    let reg = match r {
+        r => Some(GprSp { index: r }),
+    }?;
     Some(reg)
 }
 

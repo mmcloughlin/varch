@@ -102,108 +102,31 @@ impl<W: Write> Printer<W> {
 
     fn print_bi_mapping(&mut self, m: &bi::DeclMapping) -> fmt::Result {
         write!(self.writer, "mapping {} (", m.name)?;
-        write!(self.writer, "{}: ", m.left.name)?;
-        self.print_type(&m.left.ty)?;
+        write!(self.writer, "{}: ", m.params.left.name)?;
+        self.print_type(&m.params.left.ty)?;
         write!(self.writer, ") <-> (")?;
-        write!(self.writer, "{}: ", m.right.name)?;
-        self.print_type(&m.right.ty)?;
-        write!(self.writer, ")")?;
-
-        if m.context.is_empty() {
-            writeln!(self.writer, " {{")?;
-        } else {
-            writeln!(self.writer)?;
-            self.write_indent()?;
-            write!(self.writer, "    context (")?;
-            for (i, ctx) in m.context.iter().enumerate() {
-                if i > 0 {
-                    write!(self.writer, ", ")?;
-                }
-                self.print_bi_ctx_param(ctx)?;
-            }
-            write!(self.writer, ")")?;
-            writeln!(self.writer)?;
-            self.write_indent()?;
-            writeln!(self.writer, "{{")?;
-        }
+        write!(self.writer, "{}: ", m.params.right.name)?;
+        self.print_type(&m.params.right.ty)?;
+        writeln!(self.writer, ") {{")?;
 
         self.indented(|p| {
-            for stmt in &m.body {
+            for clause in &m.body {
                 p.write_indent()?;
-                p.print_bi_stmt(stmt)?;
-                writeln!(p.writer)?;
-            }
-            Ok(())
-        })?;
-        write!(self.writer, "}}")
-    }
-
-    fn print_bi_ctx_param(&mut self, ctx: &bi::CtxParam) -> fmt::Result {
-        match ctx.dir {
-            None => {}
-            Some(bi::Dir::Forward) => write!(self.writer, "fwd ")?,
-            Some(bi::Dir::Backward) => write!(self.writer, "back ")?,
-        }
-        write!(self.writer, "{}: ", ctx.name)?;
-        self.print_type(&ctx.ty)
-    }
-
-    fn print_bi_stmt(&mut self, stmt: &bi::Stmt) -> fmt::Result {
-        match &stmt.x {
-            bi::StmtKind::Assign(a) => {
-                self.print_bi_value(&a.left)?;
-                write!(self.writer, " <-> ")?;
-                self.print_bi_value(&a.right)?;
-                write!(self.writer, ";")
-            }
-            bi::StmtKind::Call(c) => {
-                self.print_bi_value(&c.left)?;
-                write!(self.writer, " <-> {}(", c.func)?;
-                for (i, ctx) in c.context.iter().enumerate() {
-                    if i > 0 {
-                        write!(self.writer, ", ")?;
-                    }
-                    self.print_bi_ctx(ctx)?;
-                }
-                write!(self.writer, ") <-> ")?;
-                self.print_bi_value(&c.right)?;
-                write!(self.writer, ";")
-            }
-            bi::StmtKind::Match(m) => self.print_bi_match(m),
-        }
-    }
-
-    fn print_bi_ctx(&mut self, ctx: &bi::Ctx) -> fmt::Result {
-        match ctx.dir {
-            None => {}
-            Some(bi::Dir::Forward) => write!(self.writer, "fwd ")?,
-            Some(bi::Dir::Backward) => write!(self.writer, "back ")?,
-        }
-        write!(self.writer, "{}: ", ctx.name)?;
-        self.print_bi_expr(&ctx.value)
-    }
-
-    fn print_bi_match(&mut self, m: &bi::StmtMatch) -> fmt::Result {
-        write!(self.writer, "match ")?;
-        self.print_bi_value(&m.left)?;
-        write!(self.writer, " <-> ")?;
-        self.print_bi_value(&m.right)?;
-        writeln!(self.writer, " {{")?;
-        self.indented(|p| {
-            for case in &m.cases {
-                p.write_indent()?;
-                p.print_bi_match_arm(&case.left)?;
-                write!(p.writer, " <-> ")?;
-                p.print_bi_match_arm(&case.right)?;
+                p.print_bi_clause(clause)?;
                 writeln!(p.writer, ",")?;
             }
             Ok(())
         })?;
-        self.write_indent()?;
         write!(self.writer, "}}")
     }
 
-    fn print_bi_match_arm(&mut self, arm: &bi::MatchArm) -> fmt::Result {
+    fn print_bi_clause(&mut self, clause: &bi::Clause) -> fmt::Result {
+        self.print_bi_arm(&clause.x.left)?;
+        write!(self.writer, " <-> ")?;
+        self.print_bi_arm(&clause.x.right)
+    }
+
+    fn print_bi_arm(&mut self, arm: &bi::Arm) -> fmt::Result {
         self.print_bi_value(&arm.value)?;
         if let Some(guard) = &arm.guard {
             write!(self.writer, " if ")?;
@@ -226,7 +149,7 @@ impl<W: Write> Printer<W> {
                     write!(self.writer, "{}", field.name)?;
                     if let Some(v) = &field.value {
                         write!(self.writer, ": ")?;
-                        self.print_bi_field_value(v)?;
+                        self.print_bi_value(v)?;
                     }
                 }
                 write!(self.writer, " }}")
@@ -241,23 +164,21 @@ impl<W: Write> Printer<W> {
                 }
                 write!(self.writer, ")")
             }
+            bi::ValueKind::Default(expr) => {
+                write!(self.writer, "default(")?;
+                self.print_bi_expr(expr)?;
+                write!(self.writer, ")")
+            }
+            bi::ValueKind::Call(call) => {
+                write!(self.writer, "{}(", call.mapping)?;
+                self.print_bi_value(&call.arg)?;
+                write!(self.writer, ")")
+            }
         }
     }
 
     fn print_bi_variant(&mut self, v: &bi::Variant) -> fmt::Result {
         write!(self.writer, "{}::{}", v.enum_name, v.variant)
-    }
-
-    fn print_bi_field_value(&mut self, fv: &bi::FieldValue) -> fmt::Result {
-        match &fv.x {
-            bi::FieldValueKind::Var(name) => write!(self.writer, "{name}"),
-            bi::FieldValueKind::Variant(v) => self.print_bi_variant(v),
-            bi::FieldValueKind::Default(expr) => {
-                write!(self.writer, "default(")?;
-                self.print_bi_expr(expr)?;
-                write!(self.writer, ")")
-            }
-        }
     }
 
     fn print_bi_expr(&mut self, expr: &bi::Expr) -> fmt::Result {
@@ -313,31 +234,25 @@ impl<W: Write> Printer<W> {
         self.print_type(&f.ret)?;
         writeln!(self.writer, " {{")?;
         self.indented(|p| {
-            for stmt in &f.body {
-                p.write_indent()?;
-                p.print_uni_stmt(stmt)?;
-                writeln!(p.writer)?;
-            }
-            Ok(())
+            p.print_uni_lets(&f.body)?;
+            p.write_indent()?;
+            write!(p.writer, "return ")?;
+            p.print_uni_expr(&f.body.value)?;
+            writeln!(p.writer, ";")
         })?;
         write!(self.writer, "}}")
     }
 
-    fn print_uni_stmt(&mut self, stmt: &uni::Stmt) -> fmt::Result {
-        match stmt {
-            uni::Stmt::Let(s) => {
-                write!(self.writer, "let ")?;
-                self.print_uni_pattern(&s.pattern)?;
-                write!(self.writer, " = ")?;
-                self.print_uni_expr(&s.value)?;
-                write!(self.writer, ";")
-            }
-            uni::Stmt::Return(e) => {
-                write!(self.writer, "return ")?;
-                self.print_uni_expr(e)?;
-                write!(self.writer, ";")
-            }
+    fn print_uni_lets(&mut self, block: &uni::Block) -> fmt::Result {
+        for binding in &block.lets {
+            self.write_indent()?;
+            write!(self.writer, "let ")?;
+            self.print_uni_pattern(&binding.pattern)?;
+            write!(self.writer, " = ")?;
+            self.print_uni_expr(&binding.value)?;
+            writeln!(self.writer, ";")?;
         }
+        Ok(())
     }
 
     fn print_uni_pattern(&mut self, pat: &uni::Pattern) -> fmt::Result {
@@ -430,8 +345,20 @@ impl<W: Write> Printer<W> {
                             p.print_uni_expr(guard)?;
                         }
                         write!(p.writer, " => ")?;
-                        p.print_uni_expr(&case.body)?;
-                        writeln!(p.writer, ",")?;
+                        if case.body.lets.is_empty() {
+                            p.print_uni_expr(&case.body.value)?;
+                            writeln!(p.writer, ",")?;
+                        } else {
+                            writeln!(p.writer, "{{")?;
+                            p.indented(|p| {
+                                p.print_uni_lets(&case.body)?;
+                                p.write_indent()?;
+                                p.print_uni_expr(&case.body.value)?;
+                                writeln!(p.writer)
+                            })?;
+                            p.write_indent()?;
+                            writeln!(p.writer, "}},")?;
+                        }
                     }
                     Ok(())
                 })?;

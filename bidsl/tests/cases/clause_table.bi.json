@@ -1,0 +1,90 @@
+{
+  "decls": [
+    {
+      "kind": "enum",
+      "name": "ShiftType",
+      "variants": [
+        "Lsl",
+        "Lsr",
+        "Asr"
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_shift",
+      "left": {
+        "name": "op",
+        "ty": {
+          "kind": "named",
+          "value": "ShiftType"
+        }
+      },
+      "right": {
+        "name": "shift",
+        "ty": {
+          "kind": "bits",
+          "value": 2
+        }
+      },
+      "body": [
+        {
+          "left": {
+            "value": {
+              "kind": "variant",
+              "value": {
+                "enum_name": "ShiftType",
+                "variant": "Lsl"
+              }
+            },
+            "guard": null
+          },
+          "right": {
+            "value": {
+              "kind": "bits_lit",
+              "value": "0b00"
+            },
+            "guard": null
+          }
+        },
+        {
+          "left": {
+            "value": {
+              "kind": "variant",
+              "value": {
+                "enum_name": "ShiftType",
+                "variant": "Lsr"
+              }
+            },
+            "guard": null
+          },
+          "right": {
+            "value": {
+              "kind": "bits_lit",
+              "value": "0b01"
+            },
+            "guard": null
+          }
+        },
+        {
+          "left": {
+            "value": {
+              "kind": "variant",
+              "value": {
+                "enum_name": "ShiftType",
+                "variant": "Asr"
+              }
+            },
+            "guard": null
+          },
+          "right": {
+            "value": {
+              "kind": "bits_lit",
+              "value": "0b10"
+            },
+            "guard": null
+          }
+        }
+      ]
+    }
+  ]
+}

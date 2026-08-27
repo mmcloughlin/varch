@@ -1,11 +1,12 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
-use bidsl::bi::File;
+use bidsl::bi::{File, FileId};
+use bidsl::diag::Reported;
 use bidsl::generate::{CodegenOptions, Generator};
-use bidsl::linearize::linearize;
 use bidsl::print::Printer;
 use bidsl::program::Program;
+use bidsl::project;
 use clap::Parser;
 
 #[derive(Parser)]
@@ -45,9 +46,9 @@ fn main() -> Result<()> {
     };
     let output = match args.output.extension() {
         Some(ext) if ext == "bi" => to_bi(file),
-        Some(ext) if ext == "uni" => to_uni(file),
+        Some(ext) if ext == "uni" => to_uni(&program, id)?,
         Some(ext) if ext == "json" => to_json(file)?,
-        Some(ext) if ext == "rs" => to_rust(file, options),
+        Some(ext) if ext == "rs" => to_rust(&program, id, options)?,
         _ => bail!("unknown output extension: {}", args.output.display()),
     };
 
@@ -63,12 +64,12 @@ fn to_bi(file: &File) -> String {
     src
 }
 
-/// The AST linearized and printed as unidirectional functions.
-fn to_uni(file: &File) -> String {
-    let program = linearize(file);
+/// The AST lowered and printed as unidirectional functions.
+fn to_uni(program: &Program, id: FileId) -> Result<String> {
+    let uni = project::program(&program.module(id).ast).reported(program)?;
     let mut src = String::new();
-    Printer::new(&mut src).print_uni_program(&program).unwrap();
-    src
+    Printer::new(&mut src).print_uni_program(&uni).unwrap();
+    Ok(src)
 }
 
 /// The AST as pretty JSON, ending in a newline.
@@ -79,11 +80,11 @@ fn to_json(file: &File) -> Result<String> {
 }
 
 /// The AST rendered as Verus Rust.
-fn to_rust(file: &File, options: CodegenOptions) -> String {
+fn to_rust(program: &Program, id: FileId, options: CodegenOptions) -> Result<String> {
     let mut src = String::new();
     Generator::new(&mut src)
         .with_options(options)
-        .generate_file(file)
-        .unwrap();
-    src
+        .generate_file(&program.module(id).ast)
+        .reported(program)?;
+    Ok(src)
 }
