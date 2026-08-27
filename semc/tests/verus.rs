@@ -8,6 +8,10 @@ use semc::verus::{
     Local, Pat, Path, PathSegment, Type, UnOp,
 };
 
+mod common;
+
+use common::verusfmt;
+
 /// Directory holding expected Verus output for each test case.
 const EXPECTED_PATH: &str = "tests/data/verus/expected";
 
@@ -37,7 +41,7 @@ fn cases() -> Vec<Case> {
 fn test_prints_as_verus() {
     for case in cases() {
         let raw = case.file.to_string();
-        let formatted = format(case.name, &raw).unwrap_or_else(|diagnostics| {
+        let formatted = verusfmt(case.name, &raw).unwrap_or_else(|diagnostics| {
             panic!("verusfmt rejected {}:\n{raw}\n{diagnostics}", case.shape)
         });
         assert_eq!(formatted, read_expected(case.name), "{}", case.shape);
@@ -210,20 +214,6 @@ fn compile(name: &str, source: &str) -> Result<(), String> {
         return Ok(());
     }
     Err(String::from_utf8_lossy(&output.stderr).into_owned())
-}
-
-/// Format source with `verusfmt`, returning diagnostics on error.
-fn format(name: &str, source: &str) -> Result<String, String> {
-    let path = FilePath::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}_fmt.rs"));
-    std::fs::write(&path, source).expect("writing the source");
-    let output = Command::new("verusfmt")
-        .arg(&path)
-        .output()
-        .expect("running verusfmt");
-    if !output.status.success() {
-        return Err(String::from_utf8_lossy(&output.stderr).into_owned());
-    }
-    Ok(std::fs::read_to_string(&path).expect("reading the formatted source"))
 }
 
 // Shared helpers for building syntax tree test cases.

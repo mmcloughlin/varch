@@ -1,0 +1,31 @@
+/*
+// ENC from instr_enc
+func ENC(Rd: bits(5))
+begin
+    let d : integer{0..31} = UInt{5}(Rd);
+    var operand : bits(64);
+    if (d == 31) then
+        operand = X{64}(d);
+    else
+        unreachable;
+    end;
+end;
+*/
+
+use crate::prelude::*;
+use vstd::prelude::*;
+
+verus! {
+
+/// `ENC`, specialized from `instr_enc`.
+pub open spec fn ENC(state: Machine, Rd: Bits<5>) -> Execution {
+    let d = Rd.uint();
+    let operand = if d == 31 {
+        state.x::<64>(d)
+    } else {
+        unreachable()
+    };
+    Execution { state, outcome: Outcome::Retired }
+}
+
+} // verus!

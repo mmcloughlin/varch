@@ -124,6 +124,18 @@ impl Specialization {
         &self.entries
     }
 
+    /// The semantics of every encoding the target machine executes.
+    pub fn defined(&self) -> impl Iterator<Item = &Semantics> {
+        self.entries
+            .iter()
+            .filter_map(|entry| match entry.bucket() {
+                Bucket::Semantics => entry.semantics(),
+                // An encoding left undefined carries semantics too, of a body that
+                // takes an exception, so it has to be excluded by name.
+                Bucket::Undefined | Bucket::Declined(_) => None,
+            })
+    }
+
     pub fn entry(&self, encoding: &str) -> Option<&Entry> {
         self.entries
             .iter()

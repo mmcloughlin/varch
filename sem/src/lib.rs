@@ -10,6 +10,7 @@ pub mod bits;
 pub mod execution;
 pub mod integer;
 pub mod machine;
+pub mod prelude;
 
 use vstd::prelude::*;
 
@@ -29,9 +30,20 @@ pub open spec fn asserted<T>(holds: bool, v: T) -> T {
     }
 }
 
+/// The value of an unreachable path.
+///
+/// The value is arbitrary, taking whatever type is expected at its position.
+pub open spec fn unreachable<T>() -> T {
+    arbitrary()
+}
+
 proof fn test_asserted() {
     assert(asserted(true, 3int) == 3);
     assert(asserted(false, 3int) == arbitrary::<int>());
+}
+
+proof fn test_unreachable() {
+    assert(unreachable::<int>() == arbitrary::<int>());
 }
 
 } // verus!

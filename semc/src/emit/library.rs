@@ -14,6 +14,7 @@ use anyhow::{Result, bail};
 use asl::program::Program;
 use heck::{ToSnakeCase as _, ToUpperCamelCase as _};
 use num_bigint::BigInt;
+use strum::IntoStaticStr;
 
 use crate::boundary::Primitive;
 use crate::ir::Ty;
@@ -65,8 +66,75 @@ const ELEMENTS: &[Element] = &[
     },
 ];
 
-/// The boundary subprograms the machine defines an accessor for.
-const ACCESSORS: &[&str] = &["X", "SP"];
+/// What an emitted specification imports.
+pub const SPECIFICATION_IMPORTS: &[&str] = &["vstd::prelude::*", "crate::prelude::*"];
+
+/// What the emitted file of declarations imports, which is only what declaring
+/// a ghost type needs.
+pub const DECLARATION_IMPORTS: &[&str] = &["vstd::prelude::*"];
+
+/// The field of an execution holding the machine.
+pub const MACHINE_FIELD: &str = "state";
+
+/// The field of an execution holding how it ended.
+pub const OUTCOME_FIELD: &str = "outcome";
+
+/// The value of a path the architecture says cannot be taken.
+pub const UNREACHABLE: &str = "unreachable";
+
+/// `NOT`, as a method on a bitvector.
+pub const BITS_NOT: &str = "not";
+/// `AND`, as a method on a bitvector.
+pub const BITS_AND: &str = "and";
+/// `OR`, as a method on a bitvector.
+pub const BITS_OR: &str = "or";
+/// `EOR`, as a method on a bitvector.
+pub const BITS_XOR: &str = "xor";
+/// `+`, as a method on a bitvector.
+pub const BITS_ADD: &str = "add";
+/// `-`, as a method on a bitvector.
+pub const BITS_SUB: &str = "sub";
+
+/// `DIVRM`, as a function on an integer.
+pub const INT_DIVRM: &str = "divrm";
+/// `MOD`, as a function on an integer.
+pub const INT_MODULO: &str = "modulo";
+/// `<<`, as a function on an integer.
+pub const INT_SHL: &str = "shl";
+
+/// The boundary subprogram ending an instruction, which the machine holds no
+/// definition for because retiring is an outcome rather than a call.
+const RETIRES: &str = "EndOfInstruction";
+
+/// Reports whether a call ends the instruction by retiring.
+pub fn ends_instruction(callee: &str) -> bool {
+    callee == RETIRES
+}
+
+/// The machine an encoding acts on: `Machine`.
+pub fn machine_path() -> Path {
+    Path::plain("Machine")
+}
+
+/// The result of executing one encoding: `Execution`.
+pub fn execution_path() -> Path {
+    Path::plain("Execution")
+}
+
+/// How an execution ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, IntoStaticStr)]
+pub enum Outcome {
+    Retired,
+    Undefined,
+}
+
+impl Outcome {
+    /// The path naming it: `Outcome::Retired`.
+    pub fn path(self) -> Path {
+        let ended: &'static str = self.into();
+        Path::plain("Outcome").push(PathSegment::plain(ended))
+    }
+}
 
 /// What a call becomes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,6 +147,61 @@ pub enum Target {
     Associated { class: Path, name: String },
     /// A free function: `abs(v)`.
     Free(String),
+}
+
+/// The boundary subprograms the machine defines an accessor for.
+const ACCESSORS: &[&str] = &["X", "SP"];
+
+impl Target {
+    /// How the library spells a call, or nothing where it defines none.
+    pub fn call(callee: &str, args: &[Ty], result: &Ty) -> Option<Target> {
+        let name = subprogram_name(callee);
+        if ACCESSORS.contains(&callee) {
+            return Some(Target::Machine(name));
+        }
+        if !defines_primitive(Primitive::from_str(callee).ok()?) {
+            return None;
+        }
+        Some(match (args.first(), result) {
+            (Some(Ty::Bits(_)), _) => Target::Method(name),
+            (_, Ty::Bits(width)) => Target::Associated {
+                class: bits_path(*width),
+                name,
+            },
+            _ => Target::Free(name),
+        })
+    }
+
+    /// How the library spells a write through an accessor, or nothing where
+    /// the machine defines none.
+    pub fn setter(callee: &str) -> Option<Target> {
+        ACCESSORS
+            .contains(&callee)
+            .then(|| Target::Machine(format!("set_{}", subprogram_name(callee))))
+    }
+
+    /// The name it is called by.
+    pub fn name(&self) -> &str {
+        match self {
+            Target::Machine(name)
+            | Target::Method(name)
+            | Target::Associated { name, .. }
+            | Target::Free(name) => name,
+        }
+    }
+
+    /// The const generic arguments the target's own path already writes.
+    pub fn written_const_generic_args(&self) -> Vec<u64> {
+        match self {
+            Target::Associated { class, .. } => class
+                .segments
+                .iter()
+                .flat_map(|segment| &segment.generics)
+                .copied()
+                .collect(),
+            Target::Machine(_) | Target::Method(_) | Target::Free(_) => Vec::new(),
+        }
+    }
 }
 
 /// Which of Verus's two integer types a value takes.
@@ -114,20 +237,38 @@ impl Library {
             .iter()
             .find(|element| element.state == state && element.field == field)
     }
+
+    /// How many storage elements the machine holds for one global.
+    pub fn element_count(&self, state: &str) -> usize {
+        self.elements
+            .iter()
+            .filter(|element| element.state == state)
+            .count()
+    }
 }
 
 impl Element {
+    /// The field within the global, where that global is a collection: `n`.
+    pub fn member(&self) -> Option<String> {
+        self.field.map(str::to_snake_case)
+    }
+
     /// The path to it from the machine, such as `pstate` then `n`.
     pub fn path(&self) -> Vec<String> {
-        // Snake case drops the leading underscore a global name may carry.
-        let mut path = vec![self.state.to_snake_case()];
-        path.extend(self.field.map(str::to_snake_case));
+        let mut path = vec![global_name(self.state)];
+        path.extend(self.member());
         path
     }
 }
 
+/// The machine's field holding one global: `pstate`.
+pub fn global_name(state: &str) -> String {
+    // Snake case drops the leading underscore a global name may carry.
+    state.to_snake_case()
+}
+
 /// The bitvector carrier at a width: `Bits::<W>`.
-fn bits_path(width: u32) -> Path {
+pub fn bits_path(width: u32) -> Path {
     Path::generic("Bits", [u64::from(width)])
 }
 
@@ -149,6 +290,16 @@ pub fn bits_concat(high: u32, low: u32) -> Path {
     ))
 }
 
+/// A run of bits taken from a bitvector: `slice::<OFF, W>`.
+pub fn bits_slice(offset: u64, width: u64) -> PathSegment {
+    PathSegment::generic("slice", [offset, width])
+}
+
+/// The same operation taking an integer rather than a bitvector: `add_int`.
+pub fn bits_int_method(method: &str) -> String {
+    format!("{method}_int")
+}
+
 /// One label of an enumeration: `ShiftType::Lsl`.
 pub fn label_path(ty: &str, label: &str) -> Path {
     Path::plain(type_name(ty)).push(PathSegment::plain(label_name(ty, label)))
@@ -160,12 +311,9 @@ pub fn label_path(ty: &str, label: &str) -> Path {
 /// argument's type already carries, so `UInt{5}(Rd)` at `Rd: Bits<5>` writes
 /// none where `X{64}(n)` at `n: nat` writes its own. Matching is by value, and
 /// each width an argument carries is consumed once.
-pub fn width_const_generic_args(params: &[BigInt], args: &[Ty], target: &Target) -> Vec<u64> {
-    let mut carried: Vec<u64> = args.iter().filter_map(Ty::width).map(u64::from).collect();
-    if let Target::Associated { class, .. } = target {
-        let held = class.segments.iter().flat_map(|segment| &segment.generics);
-        carried.extend(held.copied());
-    }
+pub fn width_const_generic_args(params: &[BigInt], passed: &[Ty], target: &Target) -> Vec<u64> {
+    let mut carried: Vec<u64> = passed.iter().filter_map(Ty::width).map(u64::from).collect();
+    carried.extend(target.written_const_generic_args());
     let mut kept = Vec::new();
     for param in params {
         let param = u64::try_from(param).expect("a width parameter fits a machine word");
@@ -178,25 +326,6 @@ pub fn width_const_generic_args(params: &[BigInt], args: &[Ty], target: &Target)
     kept
 }
 
-/// How the library spells a call, or nothing where it defines none.
-pub fn target(callee: &str, args: &[Ty], result: &Ty) -> Option<Target> {
-    let name = subprogram_name(callee);
-    if ACCESSORS.contains(&callee) {
-        return Some(Target::Machine(name));
-    }
-    if !defines(Primitive::from_str(callee).ok()?) {
-        return None;
-    }
-    Some(match (args.first(), result) {
-        (Some(Ty::Bits(_)), _) => Target::Method(name),
-        (_, Ty::Bits(width)) => Target::Associated {
-            class: bits_path(*width),
-            name,
-        },
-        _ => Target::Free(name),
-    })
-}
-
 /// The Verus spelling of a subprogram, an accessor or a named operator.
 pub fn subprogram_name(asl: &str) -> String {
     match asl {
@@ -207,11 +336,6 @@ pub fn subprogram_name(asl: &str) -> String {
         "MOD" => "modulo".to_string(),
         name => name.to_snake_case(),
     }
-}
-
-/// The Verus spelling of a write through an accessor.
-pub fn setter_name(asl: &str) -> String {
-    format!("set_{}", subprogram_name(asl))
 }
 
 /// The Verus spelling of a type name.
@@ -250,7 +374,7 @@ impl Integer {
 }
 
 /// Reports whether the library defines a primitive.
-fn defines(op: Primitive) -> bool {
+fn defines_primitive(op: Primitive) -> bool {
     match op {
         Primitive::UInt
         | Primitive::SInt
@@ -284,9 +408,7 @@ fn defines(op: Primitive) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        Integer, Target, bits_path, label_name, setter_name, subprogram_name, target, type_name,
-    };
+    use super::{Integer, Target, bits_path, label_name, subprogram_name, type_name};
     use crate::ir::{ConstraintKind, Ty};
 
     #[test]
@@ -297,9 +419,17 @@ mod tests {
         assert_eq!(subprogram_name("MOD"), "modulo");
         assert_eq!(subprogram_name("IsZeroBit"), "is_zero_bit");
         assert_eq!(subprogram_name("DIVRM"), "divrm");
-        assert_eq!(setter_name("X"), "set_x");
         assert_eq!(type_name("PSTATE"), "Pstate");
         assert_eq!(label_name("ShiftType", "ShiftType_LSL"), "Lsl");
+    }
+
+    #[test]
+    fn test_setters() {
+        assert_eq!(
+            Target::setter("X"),
+            Some(Target::Machine("set_x".to_string()))
+        );
+        assert_eq!(Target::setter("Mem"), None);
     }
 
     #[test]
@@ -344,7 +474,7 @@ mod tests {
             ("AddWithCarry", vec![Ty::Bits(32)], Ty::Bits(32), None),
         ];
         for (callee, args, result, expected) in calls {
-            assert_eq!(target(callee, &args, &result), expected, "{callee}");
+            assert_eq!(Target::call(callee, &args, &result), expected, "{callee}");
         }
     }
 

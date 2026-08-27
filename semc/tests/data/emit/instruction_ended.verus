@@ -1,0 +1,19 @@
+/*
+// ENC from instr_enc
+func ENC()
+begin
+    EndOfInstruction();
+end;
+*/
+
+use crate::prelude::*;
+use vstd::prelude::*;
+
+verus! {
+
+/// `ENC`, specialized from `instr_enc`.
+pub open spec fn ENC(state: Machine) -> Execution {
+    Execution { state, outcome: Outcome::Retired }
+}
+
+} // verus!

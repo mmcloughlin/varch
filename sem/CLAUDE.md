@@ -9,3 +9,4 @@ The definitions an encoding's derived semantics are built from.
 - `src/machine.rs` - the state an instruction acts on, and the accessors that
   reach it.
 - `src/execution.rs` - the result of executing an instruction.
+- `src/prelude.rs` - the standard vocabulary for derived specifications.

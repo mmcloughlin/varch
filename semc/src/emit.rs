@@ -5,18 +5,25 @@
 
 pub mod library;
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use anyhow::Context as _;
+use asl::ast;
+use asl::program::Program;
 use num_bigint::BigInt;
 use strum::IntoStaticStr;
 
+use crate::analysis;
 use crate::ir;
-use crate::verus::{BinOp, Expr, Path, UnOp};
+use crate::verus::{
+    BinOp, Block, Else, Expr, ExprStruct, FieldValue, File, FnArg, Item, ItemEnum, ItemFn, Local,
+    Pat, Path, PathSegment, Type, UnOp,
+};
 use library::{Element, Integer, Library, NATIVE_WIDTH, Target};
 
 /// The variable name the machine state is threaded under.
-const STATE_NAME: &str = "state";
+const STATE_NAME: &str = library::MACHINE_FIELD;
 
 /// A construct the emitter does not support.
 #[derive(Debug, Clone, PartialEq, Eq, IntoStaticStr)]
@@ -34,6 +41,10 @@ pub enum Unsupported {
     RecordField(ir::Name),
     /// A string, which only ever names a diagnostic or a machine's choice.
     Str,
+    /// Several names bound from one value.
+    TupleBinding,
+    /// A condition the architecture asserts.
+    Assertion,
 }
 
 impl Unsupported {
@@ -52,7 +63,7 @@ impl fmt::Display for Unsupported {
             | Unsupported::RecordField(name) => write!(f, ": {name}"),
             Unsupported::Width(width) => write!(f, ": {width}"),
             Unsupported::Operator(op) => write!(f, ": {op}"),
-            Unsupported::Str => Ok(()),
+            Unsupported::Str | Unsupported::TupleBinding | Unsupported::Assertion => Ok(()),
         }
     }
 }
@@ -93,6 +104,110 @@ macro_rules! fail {
     };
 }
 
+/// The value a block takes once its statements are done.
+#[derive(Debug)]
+enum Tail {
+    /// The machine and how execution ended, which is the specification's
+    /// result.
+    Execution,
+    /// One value per name a conditional binds, the machine first where an arm
+    /// writes it.
+    Bound(Vec<Expr>),
+    /// Nothing, since the block halts before its end.
+    Halts,
+}
+
+impl Tail {
+    fn value(&self) -> Result<Expr> {
+        match self {
+            Tail::Execution => Ok(execution(library::Outcome::Retired)),
+            Tail::Bound(values) => match values.as_slice() {
+                [] => fail!("a conditional binds nothing for its arms to yield"),
+                [value] => Ok(value.clone()),
+                values => Ok(Expr::Tuple(values.to_vec())),
+            },
+            Tail::Halts => fail!("a block that halts reached its end"),
+        }
+    }
+}
+
+/// What a statement emits as.
+#[derive(Debug)]
+enum Emitted {
+    /// A binding, after which the block goes on.
+    Binding(Local),
+    /// The block's value, after which nothing follows.
+    Value(Expr),
+}
+
+/// Whether a conditional's arms yield the machine as well as what it binds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Joins {
+    Machine,
+    NamesOnly,
+}
+
+/// The result of emitting a set of encodings.
+#[derive(Debug)]
+pub struct Specifications {
+    encodings: BTreeMap<ir::Name, File>,
+    unsupported: BTreeMap<ir::Name, Unsupported>,
+    declarations: File,
+}
+
+impl Specifications {
+    /// The specification each encoding emitted as.
+    pub fn encodings(&self) -> &BTreeMap<ir::Name, File> {
+        &self.encodings
+    }
+
+    /// The construct that stopped each encoding that emitted none.
+    pub fn unsupported(&self) -> &BTreeMap<ir::Name, Unsupported> {
+        &self.unsupported
+    }
+
+    /// The declarations referenced by the encoding specifications.
+    pub fn declarations(&self) -> &File {
+        &self.declarations
+    }
+}
+
+/// Declarations for the types the semantics depend on.
+fn declarations<'a>(
+    program: &Program,
+    semantics: impl IntoIterator<Item = &'a ir::Semantics>,
+) -> Result<File> {
+    let mut named = BTreeSet::new();
+    for one in semantics {
+        named.extend(analysis::types_named(one));
+    }
+    let mut items = Vec::new();
+    for name in named {
+        // Every name here is an enumeration: a label belongs to one by
+        // construction, and an encoding's fields are bitvectors.
+        let Some(ast::Ty::Enum(labels)) = program.named_type(name) else {
+            fail!("the semantics name {name}, which declares no enumeration");
+        };
+        items.push(Item::Enum(ItemEnum {
+            doc: vec![format!("The architecture's `{name}`.")],
+            ident: library::type_name(name),
+            variants: labels
+                .iter()
+                .map(|label| library::label_name(name, label))
+                .collect(),
+        }));
+    }
+    let uses = library::DECLARATION_IMPORTS
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    Ok(File {
+        doc: Vec::new(),
+        uses,
+        items,
+    })
+}
+
 /// Lowers an encoding's semantics to a Verus specification.
 #[derive(Debug)]
 pub struct Emitter<'a> {
@@ -102,6 +217,260 @@ pub struct Emitter<'a> {
 impl<'a> Emitter<'a> {
     pub fn new(library: &'a Library) -> Emitter<'a> {
         Emitter { library }
+    }
+
+    /// Emit encoding semantics as Verus specification files.
+    ///
+    /// An encoding the emitter does not support is not included, and is
+    /// recorded under `unsupported` instead.
+    pub fn architecture<'s>(
+        &self,
+        program: &Program,
+        semantics: impl IntoIterator<Item = &'s ir::Semantics>,
+    ) -> Result<Specifications> {
+        let mut encodings = BTreeMap::new();
+        let mut unsupported = BTreeMap::new();
+        let mut emitted = Vec::new();
+        for one in semantics {
+            let name = &one.encoding;
+            if encodings.contains_key(name) || unsupported.contains_key(name) {
+                fail!("{name} appears twice among the semantics");
+            }
+            match self.file(one) {
+                Ok(file) => {
+                    emitted.push(one);
+                    encodings.insert(name.clone(), file);
+                }
+                Err(Error::Unsupported(construct)) => {
+                    unsupported.insert(name.clone(), construct);
+                }
+                Err(failed @ Error::Failed(_)) => return Err(failed),
+            }
+        }
+        Ok(Specifications {
+            declarations: declarations(program, emitted)?,
+            encodings,
+            unsupported,
+        })
+    }
+
+    /// Emit an encoding's semantics as a file of Verus source.
+    pub fn file(&self, semantics: &ir::Semantics) -> Result<File> {
+        Ok(File {
+            doc: Vec::new(),
+            uses: library::SPECIFICATION_IMPORTS
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
+            items: vec![Item::Fn(self.specification(semantics)?)],
+        })
+    }
+
+    /// An encoding's semantics as a specification function, taking the machine
+    /// state and the encoding's free fields.
+    fn specification(&self, semantics: &ir::Semantics) -> Result<ItemFn> {
+        // Confirm nothing the encoding binds is the machine's own name.
+        //
+        // The name is the emitter's choice, so a collision is a defect in that
+        // choice rather than a construct the library could define.
+        if analysis::names_bound(semantics).contains(STATE_NAME) {
+            fail!("the encoding binds {STATE_NAME}, which the machine is threaded under");
+        }
+
+        // Take the machine, then the encoding's free fields.
+        let mut inputs = vec![FnArg {
+            ident: STATE_NAME.to_string(),
+            ty: Type::Path(library::machine_path()),
+        }];
+        for param in &semantics.params {
+            inputs.push(FnArg {
+                ident: param.name.clone(),
+                ty: type_of(&param.ty)?,
+            });
+        }
+
+        // Assemble the function around the folded body.
+        Ok(ItemFn {
+            doc: vec![format!(
+                "`{}`, specialized from `{}`.",
+                semantics.encoding, semantics.function
+            )],
+            ident: semantics.encoding.clone(),
+            inputs,
+            output: Type::Path(library::execution_path()),
+            body: self.block(&semantics.body.stmts, &Tail::Execution)?,
+        })
+    }
+
+    /// Fold a statement list into a block ending at the value the tail names.
+    fn block(&self, stmts: &[ir::Stmt], tail: &Tail) -> Result<Block> {
+        let mut locals = Vec::new();
+        let mut stmts = stmts;
+        while let Some((first, rest)) = stmts.split_first() {
+            match self.statement(first, rest, tail)? {
+                Emitted::Binding(local) => locals.push(local),
+                Emitted::Value(value) => return Ok(Block::new(locals, value)),
+            }
+            stmts = rest;
+        }
+        Ok(Block::new(locals, tail.value()?))
+    }
+
+    /// One statement, and what it emits as given the rest of its block.
+    fn statement(&self, stmt: &ir::Stmt, rest: &[ir::Stmt], tail: &Tail) -> Result<Emitted> {
+        Ok(match stmt {
+            ir::Stmt::Let(node) => {
+                Emitted::Binding(Local::bind(node.name.clone(), self.expr(&node.value)?))
+            }
+            ir::Stmt::Assign(node) => Emitted::Binding(self.assign(node)?),
+            ir::Stmt::Write(node) => Emitted::Binding(self.write(node)?),
+            ir::Stmt::If(node) => self.conditional(node, rest, tail)?,
+            ir::Stmt::Call(node) => ends_block(retired(node)?, rest)?,
+            ir::Stmt::Unreachable => {
+                let unreachable = Expr::call(Path::plain(library::UNREACHABLE), Vec::new());
+                ends_block(unreachable, rest)?
+            }
+            ir::Stmt::Undefined => ends_block(execution(library::Outcome::Undefined), rest)?,
+            ir::Stmt::LetTuple(_) => unsupported!(Unsupported::TupleBinding),
+            ir::Stmt::Assert(_) => unsupported!(Unsupported::Assertion),
+        })
+    }
+
+    /// A conditional, which either binds what its arms yield or is the value
+    /// of the block it is in.
+    fn conditional(&self, node: &ir::If, rest: &[ir::Stmt], tail: &Tail) -> Result<Emitted> {
+        let cond = self.expr(&node.cond)?;
+
+        // An arm that ends the specification makes the conditional the block's
+        // value, and what follows moves into the arm that goes on.
+        if ends_specification(&node.then) || ends_specification(&node.otherwise) {
+            let then = self.continued_arm(&node.then, node, rest, tail)?;
+            let otherwise = self.continued_arm(&node.otherwise, node, rest, tail)?;
+            let value = Expr::conditional(cond, then, Else::Block(otherwise));
+            return Ok(Emitted::Value(value));
+        }
+
+        // Otherwise both arms yield, and the machine is one of the values
+        // where an arm writes it or where nothing else is bound.
+        let writes = analysis::writes_state(&node.then) || analysis::writes_state(&node.otherwise);
+        let joins = if node.binds.is_empty() || writes {
+            Joins::Machine
+        } else {
+            Joins::NamesOnly
+        };
+        Ok(Emitted::Binding(Local {
+            pat: bound_pattern(node, joins),
+            value: Expr::conditional(
+                cond,
+                self.binding_arm(&node.then, joins)?,
+                Else::Block(self.binding_arm(&node.otherwise, joins)?),
+            ),
+        }))
+    }
+
+    /// One arm of a conditional that is the block's value.
+    ///
+    /// Where the arm goes on rather than halting, what followed the
+    /// conditional moves inside it.
+    fn continued_arm(
+        &self,
+        arm: &ir::Block,
+        node: &ir::If,
+        rest: &[ir::Stmt],
+        tail: &Tail,
+    ) -> Result<Block> {
+        // An arm yields no values where it halts, and nothing follows it.
+        let Some(values) = arm.values() else {
+            return self.block(&arm.stmts, &Tail::Halts);
+        };
+        // What the arm yields binds the conditional's names, and what followed
+        // the conditional runs after them.
+        let mut continued = arm.stmts.clone();
+        for (bind, value) in node.binds.iter().zip(values) {
+            continued.push(ir::Stmt::Let(ir::Let {
+                name: bind.name.clone(),
+                ty: bind.ty.clone(),
+                value: value.clone(),
+            }));
+        }
+        continued.extend(rest.iter().cloned());
+        self.block(&continued, tail)
+    }
+
+    /// One arm of a conditional that binds, yielding one value for each name.
+    fn binding_arm(&self, block: &ir::Block, joins: Joins) -> Result<Block> {
+        let tail = match block.values() {
+            Some(values) => {
+                let mut yielded = match joins {
+                    Joins::Machine => vec![Expr::path(STATE_NAME)],
+                    Joins::NamesOnly => Vec::new(),
+                };
+                yielded.extend(self.exprs(values)?);
+                Tail::Bound(yielded)
+            }
+            None => Tail::Halts,
+        };
+        self.block(&block.stmts, &tail)
+    }
+
+    /// A write through an accessor.
+    fn assign(&self, assign: &ir::Assign) -> Result<Local> {
+        let name = assign.callee.name();
+        let Some(target) = Target::setter(name) else {
+            unsupported!(Unsupported::Callee(name.clone()));
+        };
+        let passed: Vec<ir::Ty> = assign.accessor_args().map(|arg| arg.ty.clone()).collect();
+        let widths = library::width_const_generic_args(&assign.params, &passed, &target);
+        let args = assign
+            .accessor_args()
+            .map(|arg| self.expr(arg))
+            .collect::<Result<Vec<Expr>>>()?;
+        Ok(Local::bind(
+            STATE_NAME,
+            Expr::method(Expr::path(STATE_NAME), target.name(), widths, args),
+        ))
+    }
+
+    /// A write of machine state.
+    fn write(&self, write: &ir::Write) -> Result<Local> {
+        let value = self.expr(&write.value)?;
+        let elements = self.elements(&write.state, &write.fields)?;
+        let written = match elements.as_slice() {
+            // The global is one element, which takes the value whole.
+            [element] if element.member().is_none() => value,
+            // A collection, whose fields each take their own run of it.
+            _ => self.collection(&write.state, &elements, &value)?,
+        };
+        let held = FieldValue::new(library::global_name(&write.state), written);
+        Ok(Local::bind(STATE_NAME, machine_updating(held)))
+    }
+
+    /// What a collection global holds after a write, each field taking its own
+    /// run of the value.
+    fn collection(&self, state: &str, elements: &[&Element], value: &Expr) -> Result<Expr> {
+        let mut offset: u32 = elements.iter().map(|element| element.width).sum();
+        let mut fields = Vec::new();
+        for element in elements {
+            offset -= element.width;
+            let member = element.member().context("a collection's field is named")?;
+            let taken = library::bits_slice(u64::from(offset), u64::from(element.width));
+            fields.push(FieldValue::new(
+                member,
+                Expr::method(value.clone(), taken.ident, taken.generics, Vec::new()),
+            ));
+        }
+        // A field the write leaves out keeps what it held.
+        let rest = if fields.len() < self.library.element_count(state) {
+            let global = library::global_name(state);
+            Some(Box::new(Expr::field(Expr::path(STATE_NAME), global)))
+        } else {
+            None
+        };
+        Ok(Expr::Struct(ExprStruct {
+            path: Path::plain(library::type_name(state)),
+            fields,
+            rest,
+        }))
     }
 
     /// Emit one expression of the semantics.
@@ -155,21 +524,21 @@ impl<'a> Emitter<'a> {
             ir::Unop::Bnot => Expr::unary(UnOp::Not, operand),
             ir::Unop::Neg => Expr::unary(UnOp::Neg, operand),
             // Rust's `!` is boolean here, so bitwise inversion is a method.
-            ir::Unop::Not => Expr::method(operand, "not", [], Vec::new()),
+            ir::Unop::Not => Expr::method(operand, library::BITS_NOT, [], Vec::new()),
         })
     }
 
     fn binop(&self, node: &ir::Binary, ty: &ir::Ty) -> Result<Expr> {
         match node.op {
-            ir::Binop::Add => self.additive(node, BinOp::Add, "add"),
-            ir::Binop::Sub => self.additive(node, BinOp::Sub, "sub"),
+            ir::Binop::Add => self.additive(node, BinOp::Add, library::BITS_ADD),
+            ir::Binop::Sub => self.additive(node, BinOp::Sub, library::BITS_SUB),
             ir::Binop::Mul => self.binary_operator(node, BinOp::Mul),
-            ir::Binop::And => self.bitwise(node, "and"),
-            ir::Binop::Or => self.bitwise(node, "or"),
-            ir::Binop::Xor => self.bitwise(node, "xor"),
-            ir::Binop::Divrm => self.integer_call("divrm", node, Integer::Int, ty),
-            ir::Binop::Mod => self.integer_call("modulo", node, Integer::Int, ty),
-            ir::Binop::Shl => self.integer_call("shl", node, Integer::Nat, ty),
+            ir::Binop::And => self.bitwise(node, library::BITS_AND),
+            ir::Binop::Or => self.bitwise(node, library::BITS_OR),
+            ir::Binop::Xor => self.bitwise(node, library::BITS_XOR),
+            ir::Binop::Divrm => self.integer_call(library::INT_DIVRM, node, Integer::Int, ty),
+            ir::Binop::Mod => self.integer_call(library::INT_MODULO, node, Integer::Int, ty),
+            ir::Binop::Shl => self.integer_call(library::INT_SHL, node, Integer::Nat, ty),
             ir::Binop::Eq => self.binary_operator(node, BinOp::Eq),
             ir::Binop::Ne => self.binary_operator(node, BinOp::Ne),
             ir::Binop::Lt => self.binary_operator(node, BinOp::Lt),
@@ -206,7 +575,12 @@ impl<'a> Emitter<'a> {
             (ir::Ty::Bits(_), _) => {
                 let left = self.expr(&node.left)?;
                 let right = self.integer_expr(&node.right, Integer::Int)?;
-                Ok(Expr::method(left, format!("{name}_int"), [], vec![right]))
+                Ok(Expr::method(
+                    left,
+                    library::bits_int_method(name),
+                    [],
+                    vec![right],
+                ))
             }
             _ => self.binary_operator(node, op),
         }
@@ -269,7 +643,7 @@ impl<'a> Emitter<'a> {
     fn call(&self, call: &ir::Call, ty: &ir::Ty) -> Result<Expr> {
         let name = call.callee.name();
         let args: Vec<ir::Ty> = call.args.iter().map(|arg| arg.ty.clone()).collect();
-        let Some(target) = library::target(name, &args, ty) else {
+        let Some(target) = Target::call(name, &args, ty) else {
             unsupported!(Unsupported::Callee(name.clone()));
         };
         let widths = library::width_const_generic_args(&call.params, &args, &target);
@@ -287,7 +661,7 @@ impl<'a> Emitter<'a> {
                 Expr::method(self.expr(receiver)?, method, widths, self.exprs(rest)?)
             }
             Target::Associated { class, name } => {
-                let path = class.push(crate::verus::PathSegment::generic(name, widths));
+                let path = class.push(PathSegment::generic(name, widths));
                 Expr::call(path, self.exprs(&call.args)?)
             }
             Target::Free(name) => Expr::call(Path::generic(name, widths), self.exprs(&call.args)?),
@@ -302,7 +676,8 @@ impl<'a> Emitter<'a> {
         match &slice.value.ty {
             ir::Ty::Bits(_) => {
                 let value = self.expr(&slice.value)?;
-                Ok(Expr::method(value, "slice", [offset, taken], Vec::new()))
+                let run = library::bits_slice(offset, taken);
+                Ok(Expr::method(value, run.ident, run.generics, Vec::new()))
             }
             ir::Ty::Int(_) => {
                 let value = self.integer_expr(&slice.value, Integer::Int)?;
@@ -337,27 +712,37 @@ impl<'a> Emitter<'a> {
 
     /// A read of machine state, joining the elements its field list names.
     fn read(&self, read: &ir::Read) -> Result<Expr> {
-        // An empty field list reads the whole global; otherwise one element
-        // per field, concatenated most significant first.
-        let named: Vec<Option<&str>> = match read.fields.as_slice() {
+        let segments = self
+            .elements(&read.state, &read.fields)?
+            .into_iter()
+            .map(|element| Segment {
+                value: element_projection(element),
+                width: element.width,
+            })
+            .collect();
+        concatenated(segments)
+    }
+
+    /// The storage elements a state access names, most significant first.
+    fn elements(&self, state: &str, fields: &[ir::Name]) -> Result<Vec<&Element>> {
+        // An empty field list reaches the whole global; otherwise one element
+        // per field.
+        let named: Vec<Option<&str>> = match fields {
             [] => vec![None],
             fields => fields.iter().map(|field| Some(field.as_str())).collect(),
         };
-        let mut segments = Vec::new();
+        let mut elements = Vec::new();
         for field in named {
-            let Some(held) = self.library.element(&read.state, field) else {
+            let Some(held) = self.library.element(state, field) else {
                 let access = match field {
-                    Some(field) => format!("{}.[{field}]", read.state),
-                    None => read.state.clone(),
+                    Some(field) => format!("{state}.[{field}]"),
+                    None => state.to_string(),
                 };
                 unsupported!(Unsupported::State(access));
             };
-            segments.push(Segment {
-                value: projection(held),
-                width: held.width,
-            });
+            elements.push(held);
         }
-        concatenated(segments)
+        Ok(elements)
     }
 
     /// Every expression of a list.
@@ -391,8 +776,86 @@ fn concatenated(segments: Vec<Segment>) -> Result<Expr> {
     Ok(low.value)
 }
 
+/// The Verus type a value of an ASL type takes.
+fn type_of(ty: &ir::Ty) -> Result<Type> {
+    Ok(match ty {
+        ir::Ty::Bits(width) => Type::Path(library::bits_path(*width)),
+        ir::Ty::Bool => Type::Bool,
+        ir::Ty::Int(_) => Integer::of(ty)
+            .context("an integer takes one of Verus's two integer types")?
+            .ty(),
+        ir::Ty::Named(name) => Type::named(library::type_name(name)),
+        ir::Ty::Str | ir::Ty::Tuple(_) => fail!("an encoding's field is at {ty}"),
+    })
+}
+
+/// A statement that is the block's value, which nothing may follow.
+fn ends_block(value: Expr, rest: &[ir::Stmt]) -> Result<Emitted> {
+    if !rest.is_empty() {
+        fail!("{} statements follow one that halts", rest.len());
+    }
+    Ok(Emitted::Value(value))
+}
+
+/// A call made for its effect, which the machine models only where it ends the
+/// instruction.
+fn retired(call: &ir::Call) -> Result<Expr> {
+    let name = call.callee.name();
+    if !library::ends_instruction(name) {
+        unsupported!(Unsupported::Callee(name.clone()));
+    }
+    if call.effect != ir::Effect::NoReturn {
+        fail!("{name} ends the instruction without halting");
+    }
+    Ok(execution(library::Outcome::Retired))
+}
+
+/// The specification's result: the machine, and how execution ended.
+fn execution(outcome: library::Outcome) -> Expr {
+    Expr::Struct(ExprStruct {
+        path: library::execution_path(),
+        fields: vec![
+            FieldValue::shorthand(STATE_NAME),
+            FieldValue::new(library::OUTCOME_FIELD, Expr::Path(outcome.path())),
+        ],
+        rest: None,
+    })
+}
+
+/// The machine with one of its fields replaced.
+fn machine_updating(field: FieldValue) -> Expr {
+    Expr::Struct(ExprStruct {
+        path: library::machine_path(),
+        fields: vec![field],
+        rest: Some(Box::new(Expr::path(STATE_NAME))),
+    })
+}
+
+/// What a conditional binds, as the pattern its value is bound to.
+fn bound_pattern(node: &ir::If, joins: Joins) -> Pat {
+    let mut names = match joins {
+        Joins::Machine => vec![Pat::Ident(STATE_NAME.to_string())],
+        Joins::NamesOnly => Vec::new(),
+    };
+    names.extend(node.binds.iter().map(|bind| Pat::Ident(bind.name.clone())));
+    match names.len() {
+        1 => names.pop().expect("one name bound"),
+        _ => Pat::Tuple(names),
+    }
+}
+
+/// Reports whether a block ends the specification rather than going on.
+fn ends_specification(block: &ir::Block) -> bool {
+    match block.halted_by() {
+        // An unreachable path has no value of its own, so it stands where one
+        // is wanted rather than ending the specification.
+        None | Some(ir::Stmt::Unreachable) => false,
+        Some(_) => true,
+    }
+}
+
 /// Where one storage element is reached on the machine: `state.pstate.n`.
-fn projection(element: &Element) -> Expr {
+fn element_projection(element: &Element) -> Expr {
     element
         .path()
         .iter()
