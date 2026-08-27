@@ -113,11 +113,12 @@ pub struct ExprMatch {
 }
 
 impl ExprMatch {
-    /// Reports whether every arm can fail, leaving the match with none to
-    /// take.
+    /// Reports whether every arm can fail.
     ///
-    /// One arm is read at a time, so arms that only together cover every
-    /// value - an enum's variants in full - count as failing.
+    /// Conservative: each arm is judged on its own, so arms that only
+    /// together cover every value - an enum's variants in full - all count
+    /// as failing. The error is one-sided, costing a catch-all nothing
+    /// reaches rather than a match rustc rejects as non-exhaustive.
     pub fn refutable(&self) -> bool {
         self.cases
             .iter()
