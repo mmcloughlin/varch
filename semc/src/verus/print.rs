@@ -7,7 +7,7 @@ use std::fmt::{self, Display};
 
 use crate::verus::{
     Block, Else, Expr, ExprAsserted, ExprIf, ExprMethodCall, ExprStruct, File, FnArg, Item,
-    ItemEnum, ItemFn, Lit, LitInt, Pat, Path, Type,
+    ItemEnum, ItemFn, Lit, Pat, Path, Type,
 };
 
 const INDENT: &str = "    ";
@@ -316,17 +316,9 @@ impl<W: fmt::Write> Printer<W> {
 
     fn lit(&mut self, lit: &Lit) -> fmt::Result {
         match lit {
-            Lit::Int(node) => self.lit_int(node),
+            Lit::Int(node) => write!(self.out, "{}", node.value),
             Lit::Bool(true) => self.out.write_str("true"),
             Lit::Bool(false) => self.out.write_str("false"),
-        }
-    }
-
-    fn lit_int(&mut self, node: &LitInt) -> fmt::Result {
-        write!(self.out, "{}", node.value)?;
-        match node.suffix {
-            Some(suffix) => self.out.write_str(suffix.token()),
-            None => Ok(()),
         }
     }
 }

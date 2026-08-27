@@ -135,6 +135,19 @@ impl ConstraintKind {
     pub fn range(low: impl Into<BigInt>, high: impl Into<BigInt>) -> Self {
         ConstraintKind::WellConstrained(vec![IntConstraint::Range(Interval::new(low, high))])
     }
+
+    /// Reports whether every value this allows is non-negative.
+    pub fn is_nonnegative(&self) -> bool {
+        match self {
+            ConstraintKind::UnConstrained => false,
+            ConstraintKind::WellConstrained(constraints) => {
+                !constraints.is_empty()
+                    && constraints
+                        .iter()
+                        .all(|one| **one.allowed().start() >= BigInt::ZERO)
+            }
+        }
+    }
 }
 
 /// A type.
@@ -165,6 +178,16 @@ impl Ty {
         Ty::Int(ConstraintKind::UnConstrained)
     }
 
+    /// An integer known exactly.
+    pub fn int_exact(value: impl Into<BigInt>) -> Ty {
+        Ty::Int(ConstraintKind::exact(value))
+    }
+
+    /// An integer known to lie in a range.
+    pub fn int_range(low: impl Into<BigInt>, high: impl Into<BigInt>) -> Ty {
+        Ty::Int(ConstraintKind::range(low, high))
+    }
+
     /// Whether this and another type are of one kind, which disregards an
     /// integer's constraint.
     ///
@@ -182,6 +205,14 @@ impl Ty {
     pub fn width(&self) -> Option<u32> {
         match self {
             Ty::Bits(width) => Some(*width),
+            _ => None,
+        }
+    }
+
+    /// The name of a named type.
+    pub fn named(&self) -> Option<&Name> {
+        match self {
+            Ty::Named(name) => Some(name),
             _ => None,
         }
     }

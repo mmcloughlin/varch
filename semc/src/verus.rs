@@ -109,25 +109,17 @@ pub enum Expr {
     Arbitrary,
 }
 
-/// A literal: `1`, `1int`, `true`.
+/// A literal: `1`, `true`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lit {
     Int(LitInt),
     Bool(bool),
 }
 
-/// An integer literal: `1`, `1int`, `1nat`.
+/// An integer literal: `1`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LitInt {
     pub value: BigInt,
-    pub suffix: Option<Suffix>,
-}
-
-/// The suffix pinning an integer literal's type: `int`, `nat`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Suffix {
-    Int,
-    Nat,
 }
 
 /// A function call expression: `invoke(a, b)`.
@@ -256,6 +248,13 @@ impl Path {
             segments: vec![PathSegment::generic(ident, generics)],
         }
     }
+
+    /// This path with one more segment: `Bits::<32>::new`.
+    #[must_use]
+    pub fn push(mut self, segment: PathSegment) -> Path {
+        self.segments.push(segment);
+        self
+    }
 }
 
 impl PathSegment {
@@ -329,14 +328,6 @@ impl Expr {
     pub fn int(value: impl Into<BigInt>) -> Expr {
         Expr::Lit(Lit::Int(LitInt {
             value: value.into(),
-            suffix: None,
-        }))
-    }
-
-    pub fn suffixed(value: impl Into<BigInt>, suffix: Suffix) -> Expr {
-        Expr::Lit(Lit::Int(LitInt {
-            value: value.into(),
-            suffix: Some(suffix),
         }))
     }
 
@@ -393,6 +384,16 @@ impl Expr {
         })
     }
 
+    /// Boolean and: `a && b`.
+    pub fn and(left: Expr, right: Expr) -> Expr {
+        Expr::binary(BinOp::And, left, right)
+    }
+
+    /// Boolean or: `a || b`.
+    pub fn or(left: Expr, right: Expr) -> Expr {
+        Expr::binary(BinOp::Or, left, right)
+    }
+
     pub fn cast(expr: Expr, ty: Type) -> Expr {
         Expr::Cast(ExprCast {
             expr: Box::new(expr),
@@ -443,16 +444,6 @@ impl BinOp {
             BinOp::Or => "||",
             BinOp::Imply => "==>",
             BinOp::Equiv => "<==>",
-        }
-    }
-}
-
-impl Suffix {
-    /// The suffix as Verus writes it.
-    pub fn token(self) -> &'static str {
-        match self {
-            Suffix::Int => "int",
-            Suffix::Nat => "nat",
         }
     }
 }

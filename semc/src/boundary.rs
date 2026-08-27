@@ -15,7 +15,7 @@ use std::collections::HashMap;
 
 use anyhow::{Result, bail};
 use asl::program::Program;
-use strum::VariantArray as _;
+use strum::{EnumString, IntoStaticStr, VariantArray};
 
 /// The hand-written subsystems, as the general instructions reach them.
 const BOUNDARY_NAMES: &[&str] = &[
@@ -113,7 +113,7 @@ pub(crate) const UNDEFINED_NAME: &str = "Undefined";
 /// operations on bitvectors, whose bodies split a value at a position taken
 /// from an argument; where that argument is known only at runtime, inlining
 /// produces a width that is not a literal.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::IntoStaticStr, strum::VariantArray)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumString, IntoStaticStr, VariantArray)]
 pub enum Primitive {
     UInt,
     SInt,

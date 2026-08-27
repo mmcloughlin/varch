@@ -30,6 +30,8 @@ specifications to support verified machine-code generation.
 - `src/print.rs` - print semantics as ASL programs.
 - `src/verus.rs` - syntax tree for generating Verus source.
 - `src/verus/print.rs` - print the syntax tree as Verus.
+- `src/emit.rs` - lowering an encoding's semantics to a Verus specification.
+- `src/emit/library.rs` - emitter's description of the `sem` library API.
 - `src/support.rs` - taxonomy of what specialization does not support.
 - `tests/bind.rs` - checks binding against the real MRA data.
 - `tests/boundary.rs` - checks the boundary table against the real export.
@@ -42,6 +44,7 @@ specifications to support verified machine-code generation.
   against the reference.
 - `tests/verus.rs` - checks the syntax tree's printed form against the
   Verus compiler.
+- `tests/emit.rs` - checks the emitter against its expected Verus output.
 - `tests/common/` - shared helpers for accessing test dependencies.
 
 ## Rules

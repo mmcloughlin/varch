@@ -5,6 +5,7 @@ pub mod architecture;
 pub mod bind;
 pub mod boundary;
 pub mod differential;
+pub mod emit;
 pub mod eval;
 pub mod ir;
 mod print;

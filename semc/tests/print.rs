@@ -88,7 +88,7 @@ fn parse(name: &str, source: &str) -> Result<(), String> {
 
 /// A register number, at the type ASL infers for it.
 fn index() -> Ty {
-    Ty::Int(ConstraintKind::range(0, 31))
+    Ty::int_range(0, 31)
 }
 
 fn word() -> Ty {
@@ -520,8 +520,8 @@ fn vocabulary() -> Case {
             // A value at a type narrower than the one it is read at.
             let_(
                 "narrowed",
-                Ty::Int(ConstraintKind::range(0, 4)),
-                Expr::atc(Ty::Int(ConstraintKind::range(0, 4)), n()),
+                Ty::int_range(0, 4),
+                Expr::atc(Ty::int_range(0, 4), n()),
             ),
             // A field of a record, an unconstrained value, and a string.
             let_(
