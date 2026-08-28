@@ -6,8 +6,10 @@ begin
 end;
 */
 
-use crate::prelude::*;
 use vstd::prelude::*;
+
+#[cfg(verus_keep_ghost)]
+use crate::prelude::*;
 
 verus! {
 

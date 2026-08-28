@@ -1,24 +1,47 @@
 //! Tests the emitter against its expected Verus output.
 
+use std::collections::BTreeMap;
 use std::path::{Path as FilePath, PathBuf};
 
 use asl::program::Program;
 
+use semc::architecture::Specialization;
 use semc::emit::library::Library;
 use semc::emit::{Emitter, Error, Unsupported};
 use semc::ir::{
     Assign, Binop, BitRange, Block, Call, Effect, Expr, ExprKind, Field, GetField, If, Let, Read,
     Semantics, Slice, Stmt, Ty, Unop, Write,
 };
+use semc::specialize::Specializer;
 use semc::validate;
 use semc::verus;
 
 mod common;
 
-use common::{asl_export_path, on_a_deep_stack, verusfmt};
+use common::{Architecture, asl_export_path, on_a_deep_stack, verusfmt};
 
 /// Directory holding the file each encoding case emits.
 const EXPECTED_PATH: &str = "tests/data/emit";
+
+/// How many of the encodings the architecture defines emit a specification.
+const EXPECTED_EMITTED: usize = 123;
+
+/// The unsupported encoding counts, grouped by reason.
+const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
+    ("callee: ConstrainUnpredictable", 57),
+    ("state: PSTATE.[EL]", 54),
+    ("callee: ExtendReg", 25),
+    ("tuple-binding", 14),
+    ("callee: CreateAccDescAcqRel", 8),
+    ("state: Branchtypetaken", 7),
+    ("callee: Reverse", 5),
+    ("callee: HighestSetBit", 4),
+    ("callee: Unimplemented", 4),
+    ("state: BTypeNext", 2),
+    ("state: EventRegister", 2),
+    ("state: InGuardedPage", 1),
+    ("callee: Hint_WFI", 1),
+];
 
 /// One expression and the Verus it emits as.
 struct ExprCase {
@@ -168,6 +191,37 @@ fn test_reports_unsupported_encodings() {
                 ),
             }
         }
+    });
+}
+
+#[test]
+fn test_emits_architecture() {
+    on_a_deep_stack(|| {
+        let architecture = Architecture::open();
+        let specializer =
+            Specializer::new(&architecture.program).unwrap_or_else(|err| panic!("{err:#}"));
+        let specialization = Specialization::build(&architecture.spec, &specializer)
+            .unwrap_or_else(|err| panic!("{err:#}"));
+        let library = library(&architecture.program);
+        let specifications = Emitter::new(&library)
+            .architecture(&architecture.program, specialization.defined())
+            .unwrap_or_else(|err| panic!("{err:#}"));
+
+        assert_eq!(specifications.encodings().len(), EXPECTED_EMITTED);
+
+        let mut unsupported: BTreeMap<String, usize> = BTreeMap::new();
+        for construct in specifications.unsupported().values() {
+            *unsupported.entry(construct.to_string()).or_default() += 1;
+        }
+        let expected: BTreeMap<String, usize> = EXPECTED_UNSUPPORTED
+            .iter()
+            .map(|(construct, count)| ((*construct).to_string(), *count))
+            .collect();
+        assert_eq!(unsupported, expected);
+
+        // Confirm the two account for every encoding the architecture defines.
+        let total: usize = EXPECTED_EMITTED + expected.values().sum::<usize>();
+        assert_eq!(total, specialization.defined().count());
     });
 }
 

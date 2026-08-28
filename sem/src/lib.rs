@@ -1,4 +1,4 @@
-//! The definitions an encoding's derived semantics are built from.
+//! AArch64 instruction semantics, derived from Arm's pseudocode.
 #![no_std]
 #![forbid(unsafe_code)]
 #![expect(
@@ -8,9 +8,12 @@
 
 pub mod bits;
 pub mod execution;
+mod generated;
 pub mod integer;
 pub mod machine;
 pub mod prelude;
+
+pub use generated::{declarations, encodings};
 
 use vstd::prelude::*;
 

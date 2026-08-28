@@ -18,7 +18,7 @@ use strum::IntoStaticStr;
 
 use crate::boundary::Primitive;
 use crate::ir::Ty;
-use crate::verus::{Path, PathSegment, Type};
+use crate::verus::{Path, PathSegment, Type, Use};
 
 /// The width the library defines its bitwise operations at, by casting to a
 /// machine word.
@@ -67,11 +67,9 @@ const ELEMENTS: &[Element] = &[
 ];
 
 /// What an emitted specification imports.
-pub const SPECIFICATION_IMPORTS: &[&str] = &["vstd::prelude::*", "crate::prelude::*"];
-
-/// What the emitted file of declarations imports, which is only what declaring
-/// a ghost type needs.
-pub const DECLARATION_IMPORTS: &[&str] = &["vstd::prelude::*"];
+pub fn specification_imports() -> Vec<Use> {
+    vec![Use::ghost("crate::prelude::*")]
+}
 
 /// The field of an execution holding the machine.
 pub const MACHINE_FIELD: &str = "state";

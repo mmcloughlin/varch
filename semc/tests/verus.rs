@@ -60,7 +60,8 @@ fn test_print_parses_as_verus() {
 
 #[test]
 fn test_compile_check_catches_errors() {
-    let mangled = "verus! {\npub open spec fn e() -> int { 1 +  }\n} // verus!\n";
+    let mangled =
+        "use vstd::prelude::*;\nverus! {\npub open spec fn e() -> int { 1 +  }\n} // verus!\n";
     assert!(
         compile("not_verus", mangled).is_err(),
         "an incomplete expression should not compile"
@@ -312,7 +313,8 @@ fn sdiv() -> Case {
         shape: "a signed division",
         file: File {
             doc: vec!["Specifications derived from Arm's pseudocode.".to_string()],
-            uses: vec!["vstd::prelude::*".to_string()],
+            mods: Vec::new(),
+            uses: Vec::new(),
             items: vec![Item::Fn(ItemFn {
                 doc: vec!["Signed divide.".to_string()],
                 ident: "SDIV_32_dp_2src".to_string(),
@@ -359,7 +361,8 @@ fn shift_type() -> Case {
         shape: "a shift type",
         file: File {
             doc: Vec::new(),
-            uses: vec!["vstd::prelude::*".to_string()],
+            mods: Vec::new(),
+            uses: Vec::new(),
             items: vec![Item::Enum(ItemEnum {
                 doc: vec![
                     "How a register operand is shifted.".to_string(),
@@ -438,6 +441,7 @@ fn vocabulary() -> Case {
         shape: "the rest of the vocabulary",
         file: File {
             doc: Vec::new(),
+            mods: Vec::new(),
             uses: Vec::new(),
             items: vec![Item::Fn(ItemFn {
                 doc: Vec::new(),

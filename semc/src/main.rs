@@ -1,5 +1,6 @@
 //! Command line interface to the semantics derived from Arm's pseudocode.
 
+use std::fs;
 use std::io::{self, BufWriter, Write};
 use std::path::PathBuf;
 use std::thread;
@@ -12,6 +13,8 @@ use asl::program::Program;
 use mra::spec::Spec;
 use mra::xml;
 use semc::architecture::{Coverage, Entry, Specialization};
+use semc::emit::library::Library;
+use semc::emit::{Emitter, Specifications};
 use semc::specialize::{Outcome, Specializer};
 
 #[derive(ClapParser, Debug)]
@@ -31,6 +34,8 @@ enum Command {
     /// Report what specialization makes of every encoding.
     #[command(subcommand)]
     Coverage(CoverageCommand),
+    /// Write the Verus specification of every encoding that emits one.
+    Emit(EmitOptions),
 }
 
 #[derive(Subcommand, Debug)]
@@ -53,13 +58,17 @@ struct Inputs {
 }
 
 impl Inputs {
+    /// The typed tree exported from the ASL bundle.
+    fn program(&self) -> Result<Program> {
+        Program::open(&self.asl_export_path)
+            .with_context(|| format!("reading {}", self.asl_export_path.display()))
+    }
+
     /// Read the architecture and specialize every encoding it declares.
-    fn specialization(&self) -> Result<Specialization> {
-        let program = Program::open(&self.asl_export_path)
-            .with_context(|| format!("reading {}", self.asl_export_path.display()))?;
+    fn specialization(&self, program: &Program) -> Result<Specialization> {
         let spec = Spec::from_xml(&xml::Spec::new(self.mra_path.clone()))
             .context("reading the architecture")?;
-        let specializer = Specializer::new(&program)?;
+        let specializer = Specializer::new(program)?;
         Specialization::build(&spec, &specializer)
     }
 }
@@ -77,6 +86,41 @@ impl ShowOptions {
         specialization
             .entry(&self.encoding)
             .with_context(|| format!("the architecture declares no encoding {}", self.encoding))
+    }
+}
+
+#[derive(Args, Debug)]
+struct EmitOptions {
+    #[command(flatten)]
+    inputs: Inputs,
+    /// Directory the generated tree is written to.
+    #[arg(long = "output-dir")]
+    output_dir: PathBuf,
+    /// Remove the output directory before writing it.
+    #[arg(long)]
+    clobber: bool,
+}
+
+impl EmitOptions {
+    /// Write each file of the tree, under the directory it is rooted at.
+    fn write(&self, specifications: &Specifications) -> Result<()> {
+        if self.clobber && self.output_dir.exists() {
+            fs::remove_dir_all(&self.output_dir)
+                .with_context(|| format!("removing {}", self.output_dir.display()))?;
+        }
+        if self.output_dir.exists() {
+            bail!("{} already exists", self.output_dir.display());
+        }
+        for source in specifications.sources() {
+            let path = self.output_dir.join(&source.path);
+            if let Some(directory) = path.parent() {
+                fs::create_dir_all(directory)
+                    .with_context(|| format!("creating {}", directory.display()))?;
+            }
+            fs::write(&path, &source.text)
+                .with_context(|| format!("writing {}", path.display()))?;
+        }
+        Ok(())
     }
 }
 
@@ -150,11 +194,13 @@ fn run(options: &Options) -> Result<()> {
     match &options.command {
         Command::Show(options) => show(options),
         Command::Coverage(command) => coverage(command),
+        Command::Emit(options) => emit(options),
     }
 }
 
 fn show(options: &ShowOptions) -> Result<()> {
-    let specialization = options.inputs.specialization()?;
+    let program = options.inputs.program()?;
+    let specialization = options.inputs.specialization(&program)?;
     let entry = options.entry(&specialization)?;
     match &entry.outcome {
         Outcome::Semantics(semantics) => print!("{semantics}"),
@@ -173,7 +219,8 @@ fn coverage(command: &CoverageCommand) -> Result<()> {
 }
 
 fn dump(options: &ReportOptions) -> Result<()> {
-    let specialization = options.inputs.specialization()?;
+    let program = options.inputs.program()?;
+    let specialization = options.inputs.specialization(&program)?;
     let mut out = BufWriter::new(io::stdout().lock());
     for entry in options.select(&specialization)? {
         serde_json::to_writer(&mut out, &Row::new(entry)).context("writing a row")?;
@@ -183,7 +230,8 @@ fn dump(options: &ReportOptions) -> Result<()> {
 }
 
 fn summary(options: &ReportOptions) -> Result<()> {
-    let specialization = options.inputs.specialization()?;
+    let program = options.inputs.program()?;
+    let specialization = options.inputs.specialization(&program)?;
     let coverage: Coverage = options.select(&specialization)?.into_iter().collect();
     let mut out = BufWriter::new(io::stdout().lock());
     for (bucket, count) in coverage.buckets() {
@@ -191,4 +239,12 @@ fn summary(options: &ReportOptions) -> Result<()> {
     }
     writeln!(out, "total\t{}", coverage.total()).context("writing the summary")?;
     out.flush().context("writing the summary")
+}
+
+fn emit(options: &EmitOptions) -> Result<()> {
+    let program = options.inputs.program()?;
+    let specialization = options.inputs.specialization(&program)?;
+    let library = Library::checked(&program)?;
+    let specifications = Emitter::new(&library).architecture(&program, specialization.defined())?;
+    options.write(&specifications)
 }

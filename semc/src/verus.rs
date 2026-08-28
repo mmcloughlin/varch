@@ -9,9 +9,19 @@ use num_bigint::BigInt;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct File {
     pub doc: Vec<String>,
+    /// Modules declared ahead of the `verus!` block.
+    pub mods: Vec<String>,
     /// Paths imported ahead of the `verus!` block.
-    pub uses: Vec<String>,
+    pub uses: Vec<Use>,
     pub items: Vec<Item>,
+}
+
+/// A path a file imports.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Use {
+    pub path: String,
+    /// Whether the import is only required by ghost code.
+    pub ghost: bool,
 }
 
 /// An item inside a `verus!` block.
@@ -232,6 +242,24 @@ pub enum BinOp {
     Or,
     Imply,
     Equiv,
+}
+
+impl Use {
+    /// A path imported in every build.
+    pub fn plain(path: impl Into<String>) -> Use {
+        Use {
+            path: path.into(),
+            ghost: false,
+        }
+    }
+
+    /// A path only used by ghost code.
+    pub fn ghost(path: impl Into<String>) -> Use {
+        Use {
+            path: path.into(),
+            ghost: true,
+        }
+    }
 }
 
 impl Path {

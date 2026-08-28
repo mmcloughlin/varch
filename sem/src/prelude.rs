@@ -2,6 +2,7 @@
 //! specifications (`use crate::prelude::*;`).
 pub use crate::bits::Bits;
 pub use crate::execution::{Execution, Outcome};
+pub use crate::generated::declarations::*;
 pub use crate::machine::{Machine, Pstate};
 
 #[cfg(verus_keep_ghost)]
