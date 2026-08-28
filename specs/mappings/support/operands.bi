@@ -1,6 +1,3 @@
-import types;
-import builtins;
-
 mapping encdec_gpr (reg: Gpr) <-> (r: bits(5)) {
     Gpr { index: r } <-> r,
 }

@@ -14,6 +14,8 @@ pub fn program(file: &bi::File) -> Result<uni::Program, Error> {
         match &decl.x {
             bi::DeclKind::Struct(s) => decls.push(uni::Decl::Struct(s.clone())),
             bi::DeclKind::Enum(e) => decls.push(uni::Decl::Enum(e.clone())),
+            // An external mapping projects to nothing.
+            bi::DeclKind::Mapping(m) if m.is_extern() => {}
             bi::DeclKind::Mapping(m) => {
                 let fns = directions(m)?;
                 decls.push(uni::Decl::Func(fns.forward));
@@ -42,7 +44,7 @@ fn function(mapping: &bi::DeclMapping, dir: Dir) -> Result<uni::DeclFunc, Error>
     let input = mapping.params.on(dir.input());
     let output = mapping.params.on(dir.output());
     let cases = mapping
-        .body
+        .clauses()
         .iter()
         .map(|clause| case(clause, dir))
         .collect::<Result<Vec<_>, Error>>()?;

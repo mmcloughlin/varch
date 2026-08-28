@@ -2,7 +2,7 @@
 //! [`isaspec::Module`].
 
 use anyhow::{Result, bail};
-use bidsl::bi::{Decl, DeclKind, File, Ident, Import, ImportTarget, Pos};
+use bidsl::bi::{Decl, DeclKind, File, Ident};
 use bidsl::types::{Bound, Bounded, DeclEnum, DeclStruct, Field, Type, Uint};
 use heck::ToSnakeCase;
 
@@ -17,14 +17,7 @@ pub fn synthesize_types(module: &isaspec::Module) -> Result<File> {
         decls.push(decl_struct(struct_from_isaspec(&entry.ir)?));
         decls.push(decl_struct(encoding_struct(entry)));
     }
-    Ok(File {
-        // The refined field types live in the builtins runtime.
-        imports: vec![Import {
-            pos: Pos::Synthetic,
-            target: ImportTarget::Builtins,
-        }],
-        decls,
-    })
+    Ok(File { decls })
 }
 
 fn decl_from_type(ty: &isaspec::Type) -> Result<Decl> {

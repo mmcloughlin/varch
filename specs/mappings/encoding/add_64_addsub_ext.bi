@@ -1,7 +1,3 @@
-import types;
-import operands;
-import builtins;
-
 mapping encdec_add_64_addsub_ext (asm: Add64AddsubExt) <-> (enc: EncAdd64AddsubExt) {
     Add64AddsubExt { xd, xn, m, extend, amount }
       <-> EncAdd64AddsubExt {

@@ -1,0 +1,59 @@
+{
+  "decls": [
+    {
+      "kind": "mapping",
+      "name": "encdec_u8max",
+      "left": {
+        "name": "x",
+        "ty": {
+          "kind": "bounded",
+          "value": {
+            "backing": "u8",
+            "max": {
+              "kind": "var",
+              "value": "LEFT"
+            }
+          }
+        }
+      },
+      "right": {
+        "name": "y",
+        "ty": {
+          "kind": "bounded",
+          "value": {
+            "backing": "u8",
+            "max": {
+              "kind": "var",
+              "value": "RIGHT"
+            }
+          }
+        }
+      },
+      "definition": {
+        "kind": "extern"
+      }
+    },
+    {
+      "kind": "mapping",
+      "name": "empty",
+      "left": {
+        "name": "a",
+        "ty": {
+          "kind": "bits",
+          "value": 8
+        }
+      },
+      "right": {
+        "name": "b",
+        "ty": {
+          "kind": "bits",
+          "value": 8
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": []
+      }
+    }
+  ]
+}

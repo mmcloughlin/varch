@@ -76,12 +76,6 @@ impl<W: Write> Printer<W> {
     // Bidirectional AST
 
     pub fn print_bi_file(&mut self, file: &bi::File) -> fmt::Result {
-        for import in &file.imports {
-            writeln!(self.writer, "import {};", import.target)?;
-        }
-        if !file.imports.is_empty() && !file.decls.is_empty() {
-            writeln!(self.writer)?;
-        }
         for (i, decl) in file.decls.iter().enumerate() {
             if i > 0 {
                 writeln!(self.writer)?;
@@ -101,16 +95,24 @@ impl<W: Write> Printer<W> {
     }
 
     fn print_bi_mapping(&mut self, m: &bi::DeclMapping) -> fmt::Result {
+        if m.is_extern() {
+            write!(self.writer, "extern ")?;
+        }
         write!(self.writer, "mapping {} (", m.name)?;
         write!(self.writer, "{}: ", m.params.left.name)?;
         self.print_type(&m.params.left.ty)?;
         write!(self.writer, ") <-> (")?;
         write!(self.writer, "{}: ", m.params.right.name)?;
         self.print_type(&m.params.right.ty)?;
+
+        let clauses = match &m.definition {
+            bi::Definition::Clauses(clauses) => clauses,
+            bi::Definition::Extern => return write!(self.writer, ");"),
+        };
         writeln!(self.writer, ") {{")?;
 
         self.indented(|p| {
-            for clause in &m.body {
+            for clause in clauses {
                 p.write_indent()?;
                 p.print_bi_clause(clause)?;
                 writeln!(p.writer, ",")?;

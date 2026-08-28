@@ -61,24 +61,27 @@
           }
         }
       },
-      "body": [
-        {
-          "left": {
-            "value": {
-              "kind": "var",
-              "value": "x"
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "value": {
+                "kind": "var",
+                "value": "x"
+              },
+              "guard": null
             },
-            "guard": null
-          },
-          "right": {
-            "value": {
-              "kind": "var",
-              "value": "y"
-            },
-            "guard": null
+            "right": {
+              "value": {
+                "kind": "var",
+                "value": "y"
+              },
+              "guard": null
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   ]
 }

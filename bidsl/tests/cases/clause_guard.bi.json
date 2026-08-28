@@ -17,70 +17,73 @@
           "value": 3
         }
       },
-      "body": [
-        {
-          "left": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b001"
-            },
-            "guard": {
-              "kind": "binary",
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
               "value": {
-                "op": {
-                  "kind": "ne"
-                },
-                "left": {
-                  "kind": "var",
-                  "value": "a"
-                },
-                "right": {
-                  "kind": "bits_lit",
-                  "value": "0b111"
+                "kind": "bits_lit",
+                "value": "0b001"
+              },
+              "guard": {
+                "kind": "binary",
+                "value": {
+                  "op": {
+                    "kind": "ne"
+                  },
+                  "left": {
+                    "kind": "var",
+                    "value": "a"
+                  },
+                  "right": {
+                    "kind": "bits_lit",
+                    "value": "0b111"
+                  }
+                }
+              }
+            },
+            "right": {
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b010"
+              },
+              "guard": {
+                "kind": "binary",
+                "value": {
+                  "op": {
+                    "kind": "eq"
+                  },
+                  "left": {
+                    "kind": "var",
+                    "value": "b"
+                  },
+                  "right": {
+                    "kind": "bits_lit",
+                    "value": "0b010"
+                  }
                 }
               }
             }
           },
-          "right": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b010"
-            },
-            "guard": {
-              "kind": "binary",
+          {
+            "left": {
               "value": {
-                "op": {
-                  "kind": "eq"
-                },
-                "left": {
-                  "kind": "var",
-                  "value": "b"
-                },
-                "right": {
-                  "kind": "bits_lit",
-                  "value": "0b010"
-                }
-              }
+                "kind": "bits_lit",
+                "value": "0b001"
+              },
+              "guard": null
+            },
+            "right": {
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b011"
+              },
+              "guard": null
             }
           }
-        },
-        {
-          "left": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b001"
-            },
-            "guard": null
-          },
-          "right": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b011"
-            },
-            "guard": null
-          }
-        }
-      ]
+        ]
+      }
     }
   ]
 }

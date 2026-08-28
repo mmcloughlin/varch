@@ -35,42 +35,45 @@
           ]
         }
       },
-      "body": [
-        {
-          "left": {
-            "value": {
-              "kind": "tuple",
-              "value": [
-                {
-                  "kind": "var",
-                  "value": "hi"
-                },
-                {
-                  "kind": "var",
-                  "value": "lo"
-                }
-              ]
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "value": {
+                "kind": "tuple",
+                "value": [
+                  {
+                    "kind": "var",
+                    "value": "hi"
+                  },
+                  {
+                    "kind": "var",
+                    "value": "lo"
+                  }
+                ]
+              },
+              "guard": null
             },
-            "guard": null
-          },
-          "right": {
-            "value": {
-              "kind": "tuple",
-              "value": [
-                {
-                  "kind": "var",
-                  "value": "lo"
-                },
-                {
-                  "kind": "var",
-                  "value": "hi"
-                }
-              ]
-            },
-            "guard": null
+            "right": {
+              "value": {
+                "kind": "tuple",
+                "value": [
+                  {
+                    "kind": "var",
+                    "value": "lo"
+                  },
+                  {
+                    "kind": "var",
+                    "value": "hi"
+                  }
+                ]
+              },
+              "guard": null
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   ]
 }

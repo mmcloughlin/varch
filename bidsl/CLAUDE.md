@@ -17,6 +17,7 @@ Rust code targeting Verus.
 - `src/print.rs` - pretty-printer for `bi`, `uni`, and shared types.
 - `src/program.rs` - the files a program is built from, by module name.
 - `src/project.rs` - lowers `bi::File` to `uni::Program`.
+- `src/refs.rs` - the modules a module refers to, for its `use` lines.
 - `src/source.rs` - source files and positions, and the nodes that carry them.
 - `src/types.rs` - shared type representations used by `bi` and `uni`.
 - `src/uni.rs` - unidirectional function AST.
@@ -57,11 +58,12 @@ verifies the regenerated `.rs` files with verus.
                              +- print (.bi), json (.json)
 ```
 
-- **program::Program**: The files a program is built from, each under the module
-  name `import` refers to it by. A `FileId` is a file's position in insertion
-  order.
-- **bi::File**: Bidirectional AST for a single source file. Carries
-  imports and decls.
+- **program::Program**: The files a program is built from, and an index of every
+  name they declare. A `FileId` is a file's position in insertion order; the
+  builtins prelude is module zero.
+- **bi::File**: Bidirectional AST for a single source file.
+- **References**: Emission looks up the names a module reaches and writes a
+  `use` line per module declaring one, so imports are never written by hand.
 - **uni::Program**: Unidirectional AST (forward/backward function pairs).
 - **Projection**: Each `mapping` becomes two functions, one per direction. A direction reads
   one end and builds the other, so each clause becomes a match arm: the read end as the
@@ -71,7 +73,7 @@ verifies the regenerated `.rs` files with verus.
 - **Code generation**: Produces spec functions, exec functions, and round-trip proof lemma stubs.
 - **Crate**: A generated crate (`generate::Crate`): a program plus where each
   module is written. Adding a module places it, so `Crate::write` renders every
-  module it holds and emits `builtins.rs` once when any imports the builtins.
+  module it places and emits `builtins.rs` once when any reaches the builtins.
 
 ## Design Patterns
 

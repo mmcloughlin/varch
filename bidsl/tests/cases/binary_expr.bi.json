@@ -17,79 +17,82 @@
           "value": 3
         }
       },
-      "body": [
-        {
-          "left": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b001"
-            },
-            "guard": null
-          },
-          "right": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b010"
-            },
-            "guard": {
-              "kind": "binary",
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
               "value": {
-                "op": {
-                  "kind": "or"
-                },
-                "left": {
-                  "kind": "binary",
-                  "value": {
-                    "op": {
-                      "kind": "eq"
-                    },
-                    "left": {
-                      "kind": "var",
-                      "value": "b"
-                    },
-                    "right": {
-                      "kind": "bits_lit",
-                      "value": "0b010"
+                "kind": "bits_lit",
+                "value": "0b001"
+              },
+              "guard": null
+            },
+            "right": {
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b010"
+              },
+              "guard": {
+                "kind": "binary",
+                "value": {
+                  "op": {
+                    "kind": "or"
+                  },
+                  "left": {
+                    "kind": "binary",
+                    "value": {
+                      "op": {
+                        "kind": "eq"
+                      },
+                      "left": {
+                        "kind": "var",
+                        "value": "b"
+                      },
+                      "right": {
+                        "kind": "bits_lit",
+                        "value": "0b010"
+                      }
                     }
-                  }
-                },
-                "right": {
-                  "kind": "binary",
-                  "value": {
-                    "op": {
-                      "kind": "eq"
-                    },
-                    "left": {
-                      "kind": "var",
-                      "value": "b"
-                    },
-                    "right": {
-                      "kind": "bits_lit",
-                      "value": "0b011"
+                  },
+                  "right": {
+                    "kind": "binary",
+                    "value": {
+                      "op": {
+                        "kind": "eq"
+                      },
+                      "left": {
+                        "kind": "var",
+                        "value": "b"
+                      },
+                      "right": {
+                        "kind": "bits_lit",
+                        "value": "0b011"
+                      }
                     }
                   }
                 }
               }
             }
-          }
-        },
-        {
-          "left": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b001"
-            },
-            "guard": null
           },
-          "right": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b011"
+          {
+            "left": {
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b001"
+              },
+              "guard": null
             },
-            "guard": null
+            "right": {
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b011"
+              },
+              "guard": null
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   ]
 }
