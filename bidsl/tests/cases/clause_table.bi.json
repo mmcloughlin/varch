@@ -26,65 +26,68 @@
           "value": 2
         }
       },
-      "body": [
-        {
-          "left": {
-            "value": {
-              "kind": "variant",
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
               "value": {
-                "enum_name": "ShiftType",
-                "variant": "Lsl"
-              }
+                "kind": "variant",
+                "value": {
+                  "enum_name": "ShiftType",
+                  "variant": "Lsl"
+                }
+              },
+              "guard": null
             },
-            "guard": null
-          },
-          "right": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b00"
-            },
-            "guard": null
-          }
-        },
-        {
-          "left": {
-            "value": {
-              "kind": "variant",
+            "right": {
               "value": {
-                "enum_name": "ShiftType",
-                "variant": "Lsr"
-              }
-            },
-            "guard": null
+                "kind": "bits_lit",
+                "value": "0b00"
+              },
+              "guard": null
+            }
           },
-          "right": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b01"
-            },
-            "guard": null
-          }
-        },
-        {
-          "left": {
-            "value": {
-              "kind": "variant",
+          {
+            "left": {
               "value": {
-                "enum_name": "ShiftType",
-                "variant": "Asr"
-              }
+                "kind": "variant",
+                "value": {
+                  "enum_name": "ShiftType",
+                  "variant": "Lsr"
+                }
+              },
+              "guard": null
             },
-            "guard": null
+            "right": {
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b01"
+              },
+              "guard": null
+            }
           },
-          "right": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b10"
+          {
+            "left": {
+              "value": {
+                "kind": "variant",
+                "value": {
+                  "enum_name": "ShiftType",
+                  "variant": "Asr"
+                }
+              },
+              "guard": null
             },
-            "guard": null
+            "right": {
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b10"
+              },
+              "guard": null
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   ]
 }

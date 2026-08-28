@@ -9,8 +9,9 @@ use pest_derive::Parser;
 
 use crate::bi::{
     self, Arm, Bound, Bounded, Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct,
-    Ends, Expr, ExprBinary, ExprKind, Field, File, FileId, Ident, Import, ImportTarget, LineCol,
-    Loc, MappingParam, Pos, Positioned, Value, ValueField, ValueKind, ValueStruct, Variant,
+    Definition, Ends, Expr, ExprBinary, ExprKind, Field, File, FileId, Ident, Import, ImportTarget,
+    LineCol, Loc, MappingParam, Pos, Positioned, Value, ValueField, ValueKind, ValueStruct,
+    Variant,
 };
 use crate::types::{Type, Uint};
 
@@ -178,14 +179,32 @@ impl Parser {
     }
 
     fn parse_decl_mapping(&self, pair: Pair<'_, Rule>) -> DeclMapping {
+        let form = pair.into_inner().next().unwrap();
+        let is_extern = form.as_rule() == Rule::mapping_extern;
+        let mut inner = form.into_inner();
+
+        let sig = inner.next().unwrap();
+        let (name, params) = self.parse_mapping_sig(sig);
+        let definition = if is_extern {
+            Definition::Extern
+        } else {
+            Definition::Clauses(self.parse_body(inner.next().unwrap()))
+        };
+        DeclMapping {
+            name,
+            params,
+            definition,
+        }
+    }
+
+    fn parse_mapping_sig(&self, pair: Pair<'_, Rule>) -> (Ident, Ends<MappingParam>) {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
         let params = Ends {
             left: self.parse_mapping_param(inner.next().unwrap()),
             right: self.parse_mapping_param(inner.next().unwrap()),
         };
-        let body = self.parse_body(inner.next().unwrap());
-        DeclMapping { name, params, body }
+        (name, params)
     }
 
     fn parse_body(&self, pair: Pair<'_, Rule>) -> Vec<Clause> {

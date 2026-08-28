@@ -121,35 +121,38 @@
           "value": 5
         }
       },
-      "body": [
-        {
-          "left": {
-            "value": {
-              "kind": "struct",
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
               "value": {
-                "name": "Gpr",
-                "fields": [
-                  {
-                    "name": "index",
-                    "value": {
-                      "kind": "var",
-                      "value": "r"
+                "kind": "struct",
+                "value": {
+                  "name": "Gpr",
+                  "fields": [
+                    {
+                      "name": "index",
+                      "value": {
+                        "kind": "var",
+                        "value": "r"
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              },
+              "guard": null
             },
-            "guard": null
-          },
-          "right": {
-            "value": {
-              "kind": "var",
-              "value": "r"
-            },
-            "guard": null
+            "right": {
+              "value": {
+                "kind": "var",
+                "value": "r"
+              },
+              "guard": null
+            }
           }
-        }
-      ]
+        ]
+      }
     },
     {
       "kind": "mapping",
@@ -168,65 +171,68 @@
           "value": 2
         }
       },
-      "body": [
-        {
-          "left": {
-            "value": {
-              "kind": "variant",
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
               "value": {
-                "enum_name": "AddAddsubShiftOp",
-                "variant": "Lsl"
-              }
+                "kind": "variant",
+                "value": {
+                  "enum_name": "AddAddsubShiftOp",
+                  "variant": "Lsl"
+                }
+              },
+              "guard": null
             },
-            "guard": null
-          },
-          "right": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b00"
-            },
-            "guard": null
-          }
-        },
-        {
-          "left": {
-            "value": {
-              "kind": "variant",
+            "right": {
               "value": {
-                "enum_name": "AddAddsubShiftOp",
-                "variant": "Lsr"
-              }
-            },
-            "guard": null
+                "kind": "bits_lit",
+                "value": "0b00"
+              },
+              "guard": null
+            }
           },
-          "right": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b01"
-            },
-            "guard": null
-          }
-        },
-        {
-          "left": {
-            "value": {
-              "kind": "variant",
+          {
+            "left": {
               "value": {
-                "enum_name": "AddAddsubShiftOp",
-                "variant": "Asr"
-              }
+                "kind": "variant",
+                "value": {
+                  "enum_name": "AddAddsubShiftOp",
+                  "variant": "Lsr"
+                }
+              },
+              "guard": null
             },
-            "guard": null
+            "right": {
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b01"
+              },
+              "guard": null
+            }
           },
-          "right": {
-            "value": {
-              "kind": "bits_lit",
-              "value": "0b10"
+          {
+            "left": {
+              "value": {
+                "kind": "variant",
+                "value": {
+                  "enum_name": "AddAddsubShiftOp",
+                  "variant": "Asr"
+                }
+              },
+              "guard": null
             },
-            "guard": null
+            "right": {
+              "value": {
+                "kind": "bits_lit",
+                "value": "0b10"
+              },
+              "guard": null
+            }
           }
-        }
-      ]
+        ]
+      }
     },
     {
       "kind": "mapping",
@@ -245,111 +251,114 @@
           "value": "EncAdd64AddsubShift"
         }
       },
-      "body": [
-        {
-          "left": {
-            "value": {
-              "kind": "struct",
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
               "value": {
-                "name": "Add64AddsubShift",
-                "fields": [
-                  {
-                    "name": "xd",
-                    "value": null
-                  },
-                  {
-                    "name": "xn",
-                    "value": null
-                  },
-                  {
-                    "name": "xm",
-                    "value": null
-                  },
-                  {
-                    "name": "shift",
-                    "value": null
-                  },
-                  {
-                    "name": "amount",
-                    "value": null
-                  }
-                ]
-              }
+                "kind": "struct",
+                "value": {
+                  "name": "Add64AddsubShift",
+                  "fields": [
+                    {
+                      "name": "xd",
+                      "value": null
+                    },
+                    {
+                      "name": "xn",
+                      "value": null
+                    },
+                    {
+                      "name": "xm",
+                      "value": null
+                    },
+                    {
+                      "name": "shift",
+                      "value": null
+                    },
+                    {
+                      "name": "amount",
+                      "value": null
+                    }
+                  ]
+                }
+              },
+              "guard": null
             },
-            "guard": null
-          },
-          "right": {
-            "value": {
-              "kind": "struct",
+            "right": {
               "value": {
-                "name": "EncAdd64AddsubShift",
-                "fields": [
-                  {
-                    "name": "shift",
-                    "value": {
-                      "kind": "call",
+                "kind": "struct",
+                "value": {
+                  "name": "EncAdd64AddsubShift",
+                  "fields": [
+                    {
+                      "name": "shift",
                       "value": {
-                        "mapping": "encdec_add_addsub_shift_op",
-                        "arg": {
-                          "kind": "var",
-                          "value": "shift"
+                        "kind": "call",
+                        "value": {
+                          "mapping": "encdec_add_addsub_shift_op",
+                          "arg": {
+                            "kind": "var",
+                            "value": "shift"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "name": "rm",
+                      "value": {
+                        "kind": "call",
+                        "value": {
+                          "mapping": "encdec_gpr",
+                          "arg": {
+                            "kind": "var",
+                            "value": "xm"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "name": "imm6",
+                      "value": {
+                        "kind": "var",
+                        "value": "amount"
+                      }
+                    },
+                    {
+                      "name": "rn",
+                      "value": {
+                        "kind": "call",
+                        "value": {
+                          "mapping": "encdec_gpr",
+                          "arg": {
+                            "kind": "var",
+                            "value": "xn"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "name": "rd",
+                      "value": {
+                        "kind": "call",
+                        "value": {
+                          "mapping": "encdec_gpr",
+                          "arg": {
+                            "kind": "var",
+                            "value": "xd"
+                          }
                         }
                       }
                     }
-                  },
-                  {
-                    "name": "rm",
-                    "value": {
-                      "kind": "call",
-                      "value": {
-                        "mapping": "encdec_gpr",
-                        "arg": {
-                          "kind": "var",
-                          "value": "xm"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "imm6",
-                    "value": {
-                      "kind": "var",
-                      "value": "amount"
-                    }
-                  },
-                  {
-                    "name": "rn",
-                    "value": {
-                      "kind": "call",
-                      "value": {
-                        "mapping": "encdec_gpr",
-                        "arg": {
-                          "kind": "var",
-                          "value": "xn"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "rd",
-                    "value": {
-                      "kind": "call",
-                      "value": {
-                        "mapping": "encdec_gpr",
-                        "arg": {
-                          "kind": "var",
-                          "value": "xd"
-                        }
-                      }
-                    }
-                  }
-                ]
-              }
-            },
-            "guard": null
+                  ]
+                }
+              },
+              "guard": null
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   ]
 }

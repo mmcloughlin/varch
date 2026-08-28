@@ -153,7 +153,7 @@ mod tests {
 
     /// The steps of the one clause in `mapping`, one per line.
     fn steps_of(mapping: &DeclMapping, dir: Dir) -> Result<String, Error> {
-        Ok(steps(&mapping.body[0], dir)?
+        Ok(steps(&mapping.clauses()[0], dir)?
             .iter()
             .map(render)
             .collect::<Vec<_>>()

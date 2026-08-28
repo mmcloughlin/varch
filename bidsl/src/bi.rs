@@ -18,6 +18,16 @@ pub enum DeclKind {
     Mapping(DeclMapping),
 }
 
+impl DeclKind {
+    /// Reports whether the declaration is defined externally.
+    pub fn is_extern(&self) -> bool {
+        match self {
+            Self::Struct(_) | Self::Enum(_) => false,
+            Self::Mapping(m) => m.is_extern(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MappingParam {
     pub name: Ident,
@@ -29,8 +39,34 @@ pub struct DeclMapping {
     pub name: Ident,
     #[serde(flatten)]
     pub params: Ends<MappingParam>,
+    pub definition: Definition,
+}
+
+/// A mapping's definition: a body of clauses, or `extern`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+pub enum Definition {
     /// The clauses of the mapping, tried in order.
-    pub body: Vec<Clause>,
+    Clauses(Vec<Clause>),
+    /// Defined externally, so nothing is emitted for it.
+    Extern,
+}
+
+impl DeclMapping {
+    /// The clauses of the mapping, none for an external one.
+    pub fn clauses(&self) -> &[Clause] {
+        match &self.definition {
+            Definition::Clauses(clauses) => clauses,
+            Definition::Extern => &[],
+        }
+    }
+
+    pub fn is_extern(&self) -> bool {
+        match self.definition {
+            Definition::Clauses(_) => false,
+            Definition::Extern => true,
+        }
+    }
 }
 
 /// One clause of a mapping: `Gpr { index: r } <-> r`.
@@ -282,8 +318,8 @@ pub enum ImportTarget {
     Builtins,
 }
 
-/// The reserved import name selecting the builtins runtime.
-pub const BUILTINS_IMPORT: &str = "builtins";
+/// The module name the builtins runtime is held and written under.
+pub const BUILTINS_MODULE: &str = "builtins";
 
 impl ImportTarget {
     /// Reports whether this import brings in the builtins runtime.
@@ -296,7 +332,7 @@ impl fmt::Display for ImportTarget {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Module(name) => f.write_str(name),
-            Self::Builtins => f.write_str(BUILTINS_IMPORT),
+            Self::Builtins => f.write_str(BUILTINS_MODULE),
         }
     }
 }
@@ -305,7 +341,7 @@ impl fmt::Display for ImportTarget {
 // `from`/`into` take these owned conversions.
 impl From<String> for ImportTarget {
     fn from(name: String) -> Self {
-        if name == BUILTINS_IMPORT {
+        if name == BUILTINS_MODULE {
             Self::Builtins
         } else {
             Self::Module(name)

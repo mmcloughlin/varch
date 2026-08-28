@@ -101,16 +101,24 @@ impl<W: Write> Printer<W> {
     }
 
     fn print_bi_mapping(&mut self, m: &bi::DeclMapping) -> fmt::Result {
+        if m.is_extern() {
+            write!(self.writer, "extern ")?;
+        }
         write!(self.writer, "mapping {} (", m.name)?;
         write!(self.writer, "{}: ", m.params.left.name)?;
         self.print_type(&m.params.left.ty)?;
         write!(self.writer, ") <-> (")?;
         write!(self.writer, "{}: ", m.params.right.name)?;
         self.print_type(&m.params.right.ty)?;
+
+        let clauses = match &m.definition {
+            bi::Definition::Clauses(clauses) => clauses,
+            bi::Definition::Extern => return write!(self.writer, ");"),
+        };
         writeln!(self.writer, ") {{")?;
 
         self.indented(|p| {
-            for clause in &m.body {
+            for clause in clauses {
                 p.write_indent()?;
                 p.print_bi_clause(clause)?;
                 writeln!(p.writer, ",")?;

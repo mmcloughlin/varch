@@ -45,42 +45,45 @@
           "value": 5
         }
       },
-      "body": [
-        {
-          "left": {
-            "value": {
-              "kind": "struct",
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
               "value": {
-                "name": "Foo",
-                "fields": [
-                  {
-                    "name": "tag",
-                    "value": {
-                      "kind": "variant",
+                "kind": "struct",
+                "value": {
+                  "name": "Foo",
+                  "fields": [
+                    {
+                      "name": "tag",
                       "value": {
-                        "enum_name": "Tag",
-                        "variant": "A"
+                        "kind": "variant",
+                        "value": {
+                          "enum_name": "Tag",
+                          "variant": "A"
+                        }
                       }
+                    },
+                    {
+                      "name": "val",
+                      "value": null
                     }
-                  },
-                  {
-                    "name": "val",
-                    "value": null
-                  }
-                ]
-              }
+                  ]
+                }
+              },
+              "guard": null
             },
-            "guard": null
-          },
-          "right": {
-            "value": {
-              "kind": "var",
-              "value": "val"
-            },
-            "guard": null
+            "right": {
+              "value": {
+                "kind": "var",
+                "value": "val"
+              },
+              "guard": null
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   ]
 }

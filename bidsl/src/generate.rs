@@ -247,6 +247,11 @@ impl<W: Write> Generator<W> {
         writeln!(self.writer, "verus! {{")?;
 
         for decl in &file.decls {
+            // An external declaration emits nothing, not even the blank line
+            // separating declarations.
+            if decl.x.is_extern() {
+                continue;
+            }
             writeln!(self.writer)?;
             match &decl.x {
                 bi::DeclKind::Struct(s) => self.gen_struct(s)?,

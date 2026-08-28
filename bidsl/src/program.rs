@@ -29,17 +29,39 @@ pub enum Origin {
     Synthetic,
 }
 
+/// The bidsl declarations of the builtins runtime, vendored from the
+/// `bidsl-builtins` crate.
+///
+/// Every program holds these, so a call to a builtin resolves to a declaration
+/// with ends and types rather than to a name the emitter recognises.
+const PRELUDE_SRC: &str = include_str!("../builtins/prelude.bi");
+
 /// The modules compiled together.
-#[derive(Debug, Clone, Default)]
+///
+/// The builtins prelude module is added automatically.
+#[derive(Debug, Clone)]
 pub struct Program {
     // A file's id is its index here, so files are only ever appended.
     files: IndexMap<String, Module>,
 }
 
+impl Default for Program {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Program {
-    /// A program with no files.
+    /// A program holding the builtins prelude alone.
     pub fn new() -> Self {
-        Self::default()
+        let mut program = Self {
+            files: IndexMap::new(),
+        };
+        let id = program
+            .add_text(bi::BUILTINS_MODULE, PRELUDE_SRC)
+            .expect("the vendored prelude parses");
+        assert_eq!(id, FileId::new(0), "the prelude is the first module");
+        program
     }
 
     /// Read and parse `path`, and add it as the module `name`.
@@ -71,11 +93,8 @@ impl Program {
         Ok(id)
     }
 
-    /// The id the next file takes, unless `name` is reserved or already taken.
+    /// The id the next file takes, unless `name` is already taken.
     fn next_id(&self, name: &str) -> Result<FileId> {
-        if name == bi::BUILTINS_IMPORT {
-            bail!("module name {name} is reserved for the builtins runtime");
-        }
         if self.files.contains_key(name) {
             bail!("module {name} is declared by more than one file");
         }

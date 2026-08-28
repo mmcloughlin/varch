@@ -27,9 +27,10 @@ ty_named   = @{ ident }
 
 // Mapping declarations
 
-decl_mapping = {
-    "mapping" ~ ident ~ "(" ~ mapping_param ~ ")" ~ "<->" ~ "(" ~ mapping_param ~ ")" ~ body
-}
+decl_mapping    = { mapping_extern | mapping_defined }
+mapping_defined = { mapping_sig ~ body }
+mapping_extern  = { "extern" ~ mapping_sig ~ ";" }
+mapping_sig     = { "mapping" ~ ident ~ "(" ~ mapping_param ~ ")" ~ "<->" ~ "(" ~ mapping_param ~ ")" }
 
 mapping_param = { ident ~ ":" ~ ty }
 

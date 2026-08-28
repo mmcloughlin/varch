@@ -22,24 +22,27 @@
           "value": 8
         }
       },
-      "body": [
-        {
-          "left": {
-            "value": {
-              "kind": "var",
-              "value": "a"
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "value": {
+                "kind": "var",
+                "value": "a"
+              },
+              "guard": null
             },
-            "guard": null
-          },
-          "right": {
-            "value": {
-              "kind": "var",
-              "value": "b"
-            },
-            "guard": null
+            "right": {
+              "value": {
+                "kind": "var",
+                "value": "b"
+              },
+              "guard": null
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   ]
 }
