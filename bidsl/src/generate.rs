@@ -8,7 +8,7 @@ use indexmap::IndexMap;
 use crate::diag::{Error, Reported};
 use crate::program::Program;
 use crate::source::FileId;
-use crate::{bi, project, types, uni};
+use crate::{bi, project, refs, types, uni};
 
 /// Code generation options.
 #[derive(Clone, Copy, Debug)]
@@ -17,6 +17,17 @@ pub struct CodegenOptions {
     pub proofs: bool,
     /// Render bit-width types as refined `bN` rather than raw `uN`.
     pub refined_bits: bool,
+}
+
+impl CodegenOptions {
+    /// How these options render a bit width.
+    fn widths(self) -> refs::Widths {
+        if self.refined_bits {
+            refs::Widths::Refined
+        } else {
+            refs::Widths::Raw
+        }
+    }
 }
 
 impl Default for CodegenOptions {
@@ -121,12 +132,25 @@ impl Crate {
             }
             write_file(&path, &self.program, *id, options)?;
         }
-        if self.program.imports_builtins() {
+        if self.writes_builtins(options)? {
             let path = out_dir.join(BUILTINS_DEST);
             fs::write(&path, render_builtins())
                 .with_context(|| format!("writing {}", path.display()))?;
         }
         Ok(())
+    }
+
+    /// Reports whether any module the crate writes refers to the builtins
+    /// runtime.
+    fn writes_builtins(&self, options: CodegenOptions) -> Result<bool> {
+        for id in self.dests.values() {
+            let reached = refs::referenced_modules(&self.program, *id, options.widths())
+                .reported(&self.program)?;
+            if reached.contains(bi::BUILTINS_MODULE) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 }
 
@@ -241,8 +265,8 @@ impl<W: Write> Generator<W> {
         )?;
         writeln!(self.writer)?;
         writeln!(self.writer, "use vstd::prelude::*;")?;
-        for import in &file.imports {
-            writeln!(self.writer, "use crate::{}::*;", import.target)?;
+        for module in refs::referenced_modules(program, id, self.options.widths())? {
+            writeln!(self.writer, "use crate::{module}::*;")?;
         }
         writeln!(self.writer)?;
         writeln!(self.writer, "verus! {{")?;

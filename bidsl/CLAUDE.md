@@ -17,6 +17,7 @@ Rust code targeting Verus.
 - `src/print.rs` - pretty-printer for `bi`, `uni`, and shared types.
 - `src/program.rs` - the files a program is built from, by module name.
 - `src/project.rs` - lowers `bi::File` to `uni::Program`.
+- `src/refs.rs` - the modules a module refers to, for its `use` lines.
 - `src/source.rs` - source files and positions, and the nodes that carry them.
 - `src/types.rs` - shared type representations used by `bi` and `uni`.
 - `src/uni.rs` - unidirectional function AST.

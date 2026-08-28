@@ -161,7 +161,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_indexes_the_prelude() {
+    fn test_indexes_prelude() {
         let program = Program::new();
 
         assert_eq!(
@@ -172,7 +172,7 @@ mod tests {
     }
 
     #[test]
-    fn test_indexes_every_declaration_kind() {
+    fn test_indexes_declaration_kinds() {
         let mut program = Program::new();
         program
             .add_text(
@@ -189,7 +189,7 @@ mod tests {
     }
 
     #[test]
-    fn test_reports_a_name_two_modules_declare() {
+    fn test_reports_clash_across_modules() {
         let mut program = Program::new();
         program
             .add_text("a", "struct Gpr { index: bits(5) }")
@@ -203,7 +203,7 @@ mod tests {
     }
 
     #[test]
-    fn test_reports_a_name_one_module_declares_twice() {
+    fn test_reports_clash_within_module() {
         let mut program = Program::new();
 
         let err = program
