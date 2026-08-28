@@ -27,16 +27,31 @@ impl Display for Expr {
 struct Printer<W> {
     out: W,
     depth: usize,
+    /// Whether a section of the file has been written.
+    section_written: bool,
 }
 
 impl<W: fmt::Write> Printer<W> {
     fn new(out: W) -> Self {
-        Printer { out, depth: 0 }
+        Printer {
+            out,
+            depth: 0,
+            section_written: false,
+        }
     }
 
     /// A blank line between sections.
     fn blank_line(&mut self) -> fmt::Result {
         self.out.write_char('\n')
+    }
+
+    /// Open the next section of a file, separating it from the one before.
+    fn begin_section(&mut self) -> fmt::Result {
+        if self.section_written {
+            self.blank_line()?;
+        }
+        self.section_written = true;
+        Ok(())
     }
 
     /// Break the line and indent to the current depth.
@@ -93,16 +108,27 @@ impl<W: fmt::Write> Printer<W> {
     }
 
     fn file(&mut self, file: &File) -> fmt::Result {
-        self.doc(&file.doc, Doc::Inner)?;
         if !file.doc.is_empty() {
-            self.blank_line()?;
+            self.begin_section()?;
+            self.doc(&file.doc, Doc::Inner)?;
         }
-        for path in &file.uses {
-            writeln!(self.out, "use {path};")?;
+        if !file.mods.is_empty() {
+            self.begin_section()?;
+            for name in &file.mods {
+                writeln!(self.out, "pub mod {name};")?;
+            }
         }
         if !file.uses.is_empty() {
-            self.blank_line()?;
+            self.begin_section()?;
+            for path in &file.uses {
+                writeln!(self.out, "use {path};")?;
+            }
         }
+        // A file with no items opens no block.
+        if file.items.is_empty() {
+            return Ok(());
+        }
+        self.begin_section()?;
         self.out.write_str("verus! {\n")?;
         for (index, item) in file.items.iter().enumerate() {
             if index > 0 {

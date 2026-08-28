@@ -9,6 +9,8 @@ use num_bigint::BigInt;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct File {
     pub doc: Vec<String>,
+    /// Modules declared ahead of the `verus!` block.
+    pub mods: Vec<String>,
     /// Paths imported ahead of the `verus!` block.
     pub uses: Vec<String>,
     pub items: Vec<Item>,

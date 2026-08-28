@@ -312,6 +312,7 @@ fn sdiv() -> Case {
         shape: "a signed division",
         file: File {
             doc: vec!["Specifications derived from Arm's pseudocode.".to_string()],
+            mods: Vec::new(),
             uses: vec!["vstd::prelude::*".to_string()],
             items: vec![Item::Fn(ItemFn {
                 doc: vec!["Signed divide.".to_string()],
@@ -359,6 +360,7 @@ fn shift_type() -> Case {
         shape: "a shift type",
         file: File {
             doc: Vec::new(),
+            mods: Vec::new(),
             uses: vec!["vstd::prelude::*".to_string()],
             items: vec![Item::Enum(ItemEnum {
                 doc: vec![
@@ -438,6 +440,7 @@ fn vocabulary() -> Case {
         shape: "the rest of the vocabulary",
         file: File {
             doc: Vec::new(),
+            mods: Vec::new(),
             uses: Vec::new(),
             items: vec![Item::Fn(ItemFn {
                 doc: Vec::new(),
