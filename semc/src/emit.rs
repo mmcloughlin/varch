@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::PathBuf;
 
-use anyhow::Context as _;
+use anyhow::{Context as _, bail};
 use asl::ast;
 use asl::program::Program;
 use heck::ToSnakeCase as _;
@@ -253,7 +253,7 @@ impl Source {
 fn declarations<'a>(
     program: &Program,
     semantics: impl IntoIterator<Item = &'a ir::Semantics>,
-) -> Result<File> {
+) -> anyhow::Result<File> {
     let mut named = BTreeSet::new();
     for one in semantics {
         named.extend(analysis::types_named(one));
@@ -263,7 +263,7 @@ fn declarations<'a>(
         // Every name here is an enumeration: a label belongs to one by
         // construction, and an encoding's fields are bitvectors.
         let Some(ast::Ty::Enum(labels)) = program.named_type(name) else {
-            fail!("the semantics name {name}, which declares no enumeration");
+            bail!("the semantics name {name}, which declares no enumeration");
         };
         items.push(Item::Enum(ItemEnum {
             doc: vec![format!("The architecture's `{name}`.")],
@@ -300,19 +300,20 @@ impl<'a> Emitter<'a> {
     /// Emit encoding semantics as Verus specification files.
     ///
     /// An encoding the emitter does not support is not included, and is
-    /// recorded under `unsupported` instead.
+    /// recorded under `unsupported` instead, so an unsupported construct is
+    /// never what this fails on.
     pub fn architecture<'s>(
         &self,
         program: &Program,
         semantics: impl IntoIterator<Item = &'s ir::Semantics>,
-    ) -> Result<Specifications> {
+    ) -> anyhow::Result<Specifications> {
         let mut encodings = BTreeMap::new();
         let mut unsupported = BTreeMap::new();
         let mut emitted = Vec::new();
         for one in semantics {
             let name = &one.encoding;
             if encodings.contains_key(name) || unsupported.contains_key(name) {
-                fail!("{name} appears twice among the semantics");
+                bail!("{name} appears twice among the semantics");
             }
             match self.file(one) {
                 Ok(file) => {
@@ -322,7 +323,7 @@ impl<'a> Emitter<'a> {
                 Err(Error::Unsupported(construct)) => {
                     unsupported.insert(name.clone(), construct);
                 }
-                Err(failed @ Error::Failed(_)) => return Err(failed),
+                Err(Error::Failed(err)) => return Err(err),
             }
         }
         Ok(Specifications::new(
