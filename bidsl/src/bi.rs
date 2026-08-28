@@ -19,6 +19,15 @@ pub enum DeclKind {
 }
 
 impl DeclKind {
+    /// The name this declaration binds.
+    pub fn name(&self) -> &Ident {
+        match self {
+            Self::Struct(DeclStruct { name, .. })
+            | Self::Enum(DeclEnum { name, .. })
+            | Self::Mapping(DeclMapping { name, .. }) => name,
+        }
+    }
+
     /// Reports whether the declaration is defined externally.
     pub fn is_extern(&self) -> bool {
         match self {

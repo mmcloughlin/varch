@@ -84,7 +84,7 @@ fn to_rust(program: &Program, id: FileId, options: CodegenOptions) -> Result<Str
     let mut src = String::new();
     Generator::new(&mut src)
         .with_options(options)
-        .generate_file(&program.module(id).ast)
+        .generate_module(program, id)
         .reported(program)?;
     Ok(src)
 }

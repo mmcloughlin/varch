@@ -107,6 +107,11 @@ impl Ident {
     pub fn pos(&self) -> Pos {
         self.pos
     }
+
+    /// The name alone.
+    pub fn as_str(&self) -> &str {
+        &self.name
+    }
 }
 
 impl fmt::Display for Ident {
