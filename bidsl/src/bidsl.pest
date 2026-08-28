@@ -3,9 +3,7 @@
 WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
 COMMENT    = _{ "//" ~ (!"\n" ~ ANY)* }
 
-program = { SOI ~ import* ~ decl* ~ EOI }
-
-import = { "import" ~ ident ~ ";" }
+program = { SOI ~ decl* ~ EOI }
 
 decl = { decl_enum | decl_struct | decl_mapping }
 

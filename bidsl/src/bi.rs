@@ -302,81 +302,11 @@ impl ValueField {
     }
 }
 
-/// An `import <name>;` directive at the head of a [`File`].
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct Import {
-    #[serde(skip)]
-    pub pos: Pos,
-    pub target: ImportTarget,
-}
-
-impl PartialEq for Import {
-    fn eq(&self, other: &Self) -> bool {
-        self.target == other.target
-    }
-}
-
-/// What an import brings into scope: a crate-local module or the builtins runtime.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(from = "String", into = "String")]
-pub enum ImportTarget {
-    /// A crate-local module named in the source, e.g. `import operands;`.
-    Module(String),
-    /// The builtins runtime, reserved as `import builtins;`.
-    Builtins,
-}
-
 /// The module name the builtins runtime is held and written under.
 pub const BUILTINS_MODULE: &str = "builtins";
 
-impl ImportTarget {
-    /// Reports whether this import brings in the builtins runtime.
-    pub fn is_builtins(&self) -> bool {
-        matches!(self, Self::Builtins)
-    }
-}
-
-impl fmt::Display for ImportTarget {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Module(name) => f.write_str(name),
-            Self::Builtins => f.write_str(BUILTINS_MODULE),
-        }
-    }
-}
-
-// An import (de)serializes as its bare name; `builtins` is reserved. serde's
-// `from`/`into` take these owned conversions.
-impl From<String> for ImportTarget {
-    fn from(name: String) -> Self {
-        if name == BUILTINS_MODULE {
-            Self::Builtins
-        } else {
-            Self::Module(name)
-        }
-    }
-}
-
-impl From<ImportTarget> for String {
-    fn from(target: ImportTarget) -> Self {
-        target.to_string()
-    }
-}
-
-/// A single source file's imports and declarations.
+/// A single source file's declarations.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct File {
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub imports: Vec<Import>,
     pub decls: Vec<Decl>,
-}
-
-impl File {
-    /// Reports whether any import brings in the builtins runtime.
-    pub fn imports_builtins(&self) -> bool {
-        self.imports
-            .iter()
-            .any(|import| import.target.is_builtins())
-    }
 }

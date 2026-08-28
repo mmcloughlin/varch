@@ -147,13 +147,6 @@ impl Program {
             .expect("a file id indexes the program that issued it")
             .0
     }
-
-    /// Reports whether any module imports the builtins runtime.
-    pub fn imports_builtins(&self) -> bool {
-        self.files
-            .values()
-            .any(|module| module.ast.imports_builtins())
-    }
 }
 
 #[cfg(test)]

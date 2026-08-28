@@ -1,6 +1,3 @@
-import types;
-import operands;
-
 mapping encdec_add_64_addsub_imm (asm: Add64AddsubImm) <-> (enc: EncAdd64AddsubImm) {
     Add64AddsubImm { xd, xn, imm, shift }
       <-> EncAdd64AddsubImm {

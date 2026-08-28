@@ -1,6 +1,3 @@
-import types;
-import operands;
-
 mapping encdec_csel_64_condsel (asm: Csel64Condsel) <-> (enc: EncCsel64Condsel) {
     Csel64Condsel { xd, xn, xm, cond }
       <-> EncCsel64Condsel {
