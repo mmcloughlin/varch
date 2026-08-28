@@ -53,7 +53,7 @@ fn write_file(path: &Path, program: &Program, id: FileId, options: CodegenOption
 
 /// The builtins runtime source, vendored from the `bidsl-builtins` crate.
 ///
-/// bidsl emits this into any program that imports the builtins, so the runtime
+/// bidsl emits this into any program that reaches the builtins, so the runtime
 /// a mapping is written against ships alongside the mapping.
 const BUILTINS_SRC: &str = include_str!("../builtins/src/builtins.rs");
 
@@ -122,7 +122,7 @@ impl Crate {
     /// Render every module under `out_dir`.
     ///
     /// Creates parent directories as needed, and writes `builtins.rs` once when
-    /// any module imports the builtins runtime.
+    /// any module it writes reaches the builtins runtime.
     pub fn write(&self, out_dir: &Path, options: CodegenOptions) -> Result<()> {
         for (dest, id) in &self.dests {
             let path = out_dir.join(dest);
