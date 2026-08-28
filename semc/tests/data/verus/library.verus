@@ -1,8 +1,6 @@
 // Stand-ins for the definitions the printed cases name, so that the printed
 // form can be checked against the Verus compiler.
 
-use vstd::prelude::*;
-
 verus! {
 
 pub ghost struct Bits<const N: u64> {

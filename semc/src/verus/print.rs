@@ -7,10 +7,13 @@ use std::fmt::{self, Display};
 
 use crate::verus::{
     Block, Else, Expr, ExprAsserted, ExprIf, ExprMethodCall, ExprStruct, File, FnArg, Item,
-    ItemEnum, ItemFn, Lit, Pat, Path, Type,
+    ItemEnum, ItemFn, Lit, Pat, Path, Type, Use,
 };
 
 const INDENT: &str = "    ";
+
+/// Verus prelude import, which provides the `verus!` macro.
+const VSTD_PRELUDE: &str = "vstd::prelude::*";
 
 impl Display for File {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -118,10 +121,15 @@ impl<W: fmt::Write> Printer<W> {
                 writeln!(self.out, "pub mod {name};")?;
             }
         }
+        if !file.items.is_empty() {
+            // The `verus!` block below requires the Verus prelude.
+            self.begin_section()?;
+            writeln!(self.out, "use {VSTD_PRELUDE};")?;
+        }
         if !file.uses.is_empty() {
             self.begin_section()?;
-            for path in &file.uses {
-                writeln!(self.out, "use {path};")?;
+            for import in &file.uses {
+                self.import(import)?;
             }
         }
         // A file with no items opens no block.
@@ -137,6 +145,13 @@ impl<W: fmt::Write> Printer<W> {
             self.item(item)?;
         }
         self.out.write_str("} // verus!\n")
+    }
+
+    fn import(&mut self, import: &Use) -> fmt::Result {
+        if import.ghost {
+            writeln!(self.out, "#[cfg(verus_keep_ghost)]")?;
+        }
+        writeln!(self.out, "use {};", import.path)
     }
 
     fn item(&mut self, item: &Item) -> fmt::Result {

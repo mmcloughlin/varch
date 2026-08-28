@@ -172,7 +172,7 @@ impl Specifications {
         declarations: File,
     ) -> Specifications {
         let index = File {
-            doc: vec!["The specification of each AArch64 encoding.".to_string()],
+            doc: vec!["Specifications of AArch64 encodings.".to_string()],
             mods: encodings
                 .keys()
                 .map(|encoding| Self::module_name(encoding))
@@ -274,14 +274,10 @@ fn declarations<'a>(
                 .collect(),
         }));
     }
-    let uses = library::DECLARATION_IMPORTS
-        .iter()
-        .map(ToString::to_string)
-        .collect();
     Ok(File {
         doc: Vec::new(),
         mods: Vec::new(),
-        uses,
+        uses: Vec::new(),
         items,
     })
 }
@@ -338,10 +334,7 @@ impl<'a> Emitter<'a> {
         Ok(File {
             doc: Vec::new(),
             mods: Vec::new(),
-            uses: library::SPECIFICATION_IMPORTS
-                .iter()
-                .map(ToString::to_string)
-                .collect(),
+            uses: library::specification_imports(),
             items: vec![Item::Fn(self.specification(semantics)?)],
         })
     }

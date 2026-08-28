@@ -1,3 +1,5 @@
+use vstd::prelude::*;
+
 verus! {
 
 pub open spec fn vocabulary(state: Machine, sf: bool, w: int, k: nat, imm: Bits<12>) -> Execution {
