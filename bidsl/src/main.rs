@@ -1,60 +1,108 @@
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use bidsl::bi::{File, FileId};
 use bidsl::diag::Reported;
-use bidsl::generate::{CodegenOptions, Generator};
+use bidsl::generate::{CodegenOptions, Crate};
 use bidsl::print::Printer;
 use bidsl::program::Program;
 use bidsl::project;
-use clap::Parser;
+use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
 struct Args {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Dump a single module's intermediate representation (source, AST, or unidirectional functions).
+    Dump(DumpArgs),
+    /// Write a set of modules as a Rust crate.
+    Generate(GenerateArgs),
+}
+
+#[derive(clap::Args)]
+struct DumpArgs {
     /// Input file (.bi or .bi.json)
-    #[arg(long)]
     input: PathBuf,
-    /// Output file (.bi, .uni, or .rs)
+    /// Output file (.bi, .json, or .uni)
     #[arg(long)]
     output: PathBuf,
+}
+
+#[derive(clap::Args)]
+struct GenerateArgs {
+    /// Input files (.bi), one per module
+    #[arg(required = true)]
+    input: Vec<PathBuf>,
+    /// Directory the modules are written to
+    #[arg(long)]
+    out_dir: PathBuf,
+    /// File declaring the modules, written beside that directory
+    #[arg(long)]
+    module_list: PathBuf,
     /// Suppress the per-mapping round-trip proof lemmas (emitted by default).
     #[arg(long = "no-proofs", action = clap::ArgAction::SetFalse)]
     proofs: bool,
 }
 
 fn main() -> Result<()> {
-    let args = Args::parse();
+    match Args::parse().command {
+        Command::Dump(args) => dump(&args),
+        Command::Generate(args) => generate(&args),
+    }
+}
 
-    let Some(name) = args.input.file_prefix().and_then(|p| p.to_str()) else {
-        bail!("input path has no name: {}", args.input.display());
-    };
+fn module_name(path: &Path) -> Result<&str> {
+    path.file_prefix()
+        .and_then(|p| p.to_str())
+        .with_context(|| format!("input path has no name: {}", path.display()))
+}
 
+fn dump(args: &DumpArgs) -> Result<()> {
+    // Read input, either source or serialized AST.
+    let name = module_name(&args.input)?.to_string();
     let mut program = Program::new();
-    let id = match args.input.extension() {
-        Some(ext) if ext == "json" => {
-            let text = std::fs::read_to_string(&args.input).context("failed to read input file")?;
-            let ast = serde_json::from_str(&text).context("failed to parse JSON")?;
-            program.add_ast(name, ast)?
-        }
-        _ => program.add_file(name, args.input.clone())?,
+    let id = if args.input.extension().is_some_and(|ext| ext == "json") {
+        let text = fs::read_to_string(&args.input)
+            .with_context(|| format!("reading {}", args.input.display()))?;
+        let ast = serde_json::from_str(&text)
+            .with_context(|| format!("parsing {}", args.input.display()))?;
+        program.add_ast(&name, ast)?
+    } else {
+        program.add_file(&name, args.input.clone())?
     };
     let file = &program.module(id).ast;
 
-    let options = CodegenOptions {
-        proofs: args.proofs,
-        refined_bits: false,
-    };
+    // Write to the selected format based on the output file extension.
     let output = match args.output.extension() {
         Some(ext) if ext == "bi" => to_bi(file),
         Some(ext) if ext == "uni" => to_uni(&program, id)?,
         Some(ext) if ext == "json" => to_json(file)?,
-        Some(ext) if ext == "rs" => to_rust(&program, id, options)?,
         _ => bail!("unknown output extension: {}", args.output.display()),
     };
 
-    std::fs::write(&args.output, output).context("failed to write output file")?;
+    fs::write(&args.output, output).with_context(|| format!("writing {}", args.output.display()))
+}
 
-    Ok(())
+fn generate(args: &GenerateArgs) -> Result<()> {
+    let options = CodegenOptions {
+        proofs: args.proofs,
+        refined_bits: false,
+    };
+
+    let mut generated = Crate::new();
+    for input in &args.input {
+        let name = module_name(input)?.to_string();
+        let dest = PathBuf::from(format!("{name}.rs"));
+        generated.add_file(&name, input.clone(), dest)?;
+    }
+
+    generated.write(&args.out_dir, options)?;
+    generated.write_module_list(&args.module_list, options)
 }
 
 /// The AST printed back as bidsl source.
@@ -76,15 +124,5 @@ fn to_uni(program: &Program, id: FileId) -> Result<String> {
 fn to_json(file: &File) -> Result<String> {
     let mut src = serde_json::to_string_pretty(file).context("failed to serialize JSON")?;
     src.push('\n');
-    Ok(src)
-}
-
-/// The AST rendered as Verus Rust.
-fn to_rust(program: &Program, id: FileId, options: CodegenOptions) -> Result<String> {
-    let mut src = String::new();
-    Generator::new(&mut src)
-        .with_options(options)
-        .generate_module(program, id)
-        .reported(program)?;
     Ok(src)
 }

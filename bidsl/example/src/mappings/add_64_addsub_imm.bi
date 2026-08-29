@@ -1,9 +1,5 @@
 // A64 ADD (immediate), 64-bit.
 
-struct Gpr {
-    index: bits(5),
-}
-
 struct Imm12 {
     value: bits(12),
 }
@@ -25,10 +21,6 @@ struct EncAdd64AddsubImm {
     imm12: bits(12),
     rn: bits(5),
     rd: bits(5),
-}
-
-mapping encdec_gpr (reg: Gpr) <-> (r: bits(5)) {
-    Gpr { index: r } <-> r,
 }
 
 mapping encdec_add_addsub_imm_shift_op (op: AddAddsubImmShiftOp) <-> (sh: bits(1)) {

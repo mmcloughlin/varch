@@ -6,12 +6,23 @@ set -euo pipefail
 shopt -s inherit_errexit
 shopt -s nullglob
 
-for source in bidsl/example/*.bi; do
+src=bidsl/example/src
+sources=("${src}/mappings"/*.bi)
+
+# Produce intermediate outputs for inspection.
+for source in "${sources[@]}"; do
     base="${source%.bi}"
-    for ext in json uni rs; do
-        cargo run --quiet --bin bidsl -- \
-            --input "${source}" \
-            --output "${base}.${ext}"
+    for ext in json uni; do
+        cargo run --quiet --bin bidsl -- dump "${source}" --output "${base}.${ext}"
     done
-    verusfmt "${base}.rs"
 done
+
+# Generate Rust code as a crate.
+cargo run --quiet --bin bidsl -- generate \
+    --out-dir "${src}/mappings" \
+    --module-list "${src}/mappings.rs" \
+    "${sources[@]}"
+
+# Format generated code.
+verusfmt "${src}"/mappings/*.rs
+cargo fmt -p bidsl-example

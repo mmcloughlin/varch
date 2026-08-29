@@ -1,0 +1,17 @@
+struct Gpr {
+    index: bits(5),
+}
+
+fn encdec_gpr_fwd(reg: Gpr) -> bits(5) {
+    let r = match reg {
+        Gpr { index: r } => r,
+    };
+    return r;
+}
+
+fn encdec_gpr_back(r: bits(5)) -> Gpr {
+    let reg = match r {
+        r => Gpr { index: r },
+    };
+    return reg;
+}
