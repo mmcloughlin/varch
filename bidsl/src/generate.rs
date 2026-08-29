@@ -176,6 +176,9 @@ pub struct Generator<W: Write> {
     writer: W,
     indent: usize,
     options: CodegenOptions,
+    /// Whether the module being written brings the builtins runtime into
+    /// scope, which decides whether a proof may cite it.
+    builtins_in_scope: bool,
 }
 
 impl<W: Write> Generator<W> {
@@ -184,6 +187,7 @@ impl<W: Write> Generator<W> {
             writer,
             indent: 0,
             options: CodegenOptions::default(),
+            builtins_in_scope: false,
         }
     }
 
@@ -258,7 +262,9 @@ impl<W: Write> Generator<W> {
         writeln!(self.writer, "{GENERATED_HEADER}")?;
         writeln!(self.writer)?;
         writeln!(self.writer, "use vstd::prelude::*;")?;
-        for module in refs::referenced_modules(program, id)? {
+        let modules = refs::referenced_modules(program, id)?;
+        self.builtins_in_scope = modules.contains(bi::BUILTINS_MODULE);
+        for module in modules {
             writeln!(self.writer, "use crate::{module}::*;")?;
         }
         writeln!(self.writer)?;
@@ -504,11 +510,13 @@ impl<W: Write> Generator<W> {
         self.dedent();
         writeln!(self.writer, "{{")?;
         // Lemmas required to relate refined bit values to their raw representations.
-        writeln!(
-            self.writer,
-            "    broadcast use crate::{}::group_umax_lemmas;",
-            bi::BUILTINS_MODULE,
-        )?;
+        if self.builtins_in_scope {
+            writeln!(
+                self.writer,
+                "    broadcast use crate::{}::group_umax_lemmas;",
+                bi::BUILTINS_MODULE,
+            )?;
+        }
         writeln!(self.writer, "}}")
     }
 
@@ -699,5 +707,40 @@ impl<W: Write> Generator<W> {
                 write!(self.writer, ")")
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The Rust `src` generates as a module of its own.
+    fn generated(src: &str) -> String {
+        let mut program = Program::new();
+        let id = program.add_text("under_test", src).unwrap();
+        let mut out = String::new();
+        Generator::new(&mut out)
+            .generate_module(&program, id)
+            .unwrap();
+        out
+    }
+
+    #[test]
+    fn test_cites_runtime_for_width() {
+        let out = generated("mapping m (a: bits(2)) <-> (b: bits(2)) { a <-> 0b01, }");
+
+        assert!(out.contains("broadcast use crate::builtins::"), "{out}");
+    }
+
+    #[test]
+    fn test_omits_citation_without_width() {
+        // A module reaching no width leaves the runtime unwritten, so a proof
+        // citing it would name a module the crate does not hold.
+        let out = generated(
+            "enum Left { A } enum Right { B } \
+             mapping m (l: Left) <-> (r: Right) { Left::A <-> Right::B, }",
+        );
+
+        assert!(!out.contains("builtins"), "{out}");
     }
 }
