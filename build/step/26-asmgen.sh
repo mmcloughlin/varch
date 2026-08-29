@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
-# Regenerate the asm crate's generated subtree from the AArch64
-# spec and the committed bidsl mappings.
+# Regenerate the asm crate's generated subtree.
 
 set -euo pipefail
 shopt -s inherit_errexit

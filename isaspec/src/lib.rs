@@ -67,6 +67,35 @@ impl Sources {
             .with_context(|| format!("reading {}", self.spec_path.display()))?;
         serde_json::from_str(&text).with_context(|| format!("parsing {}", self.spec_path.display()))
     }
+
+    /// Path to the semantics manifest.
+    pub fn semantics_path(&self) -> PathBuf {
+        self.spec_path.with_file_name("semantics.json")
+    }
+
+    /// Load and parse the [`Semantics`] manifest from disk.
+    pub fn semantics(&self) -> Result<Semantics> {
+        let path = self.semantics_path();
+        let text =
+            fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))
+    }
+
+    /// Write the [`Semantics`] manifest to disk.
+    pub fn write_semantics(&self, semantics: &Semantics) -> Result<()> {
+        let path = self.semantics_path();
+        let mut text = serde_json::to_string_pretty(semantics)
+            .context("serializing the semantics manifest")?;
+        text.push('\n');
+        fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
+    }
+}
+
+/// Manifest of the encodings semantics have been derived for.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Semantics {
+    pub derived_encodings: Vec<String>,
 }
 
 /// The kind of mappings a `.bi` file carries.

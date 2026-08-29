@@ -14,6 +14,8 @@ semantics.
 - `src/machine.rs` - the state an instruction acts on, and the accessors that
   reach it.
 - `src/execution.rs` - the result of executing an instruction.
+- `src/semantics.rs` - the trait for types that describe an instruction's
+  behavior.
 - `src/prelude.rs` - the standard vocabulary for derived specifications.
 - `src/generated.rs` - `semc`-generated encoding semantics, and the
   declarations they depend on.

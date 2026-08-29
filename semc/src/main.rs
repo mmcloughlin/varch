@@ -96,14 +96,26 @@ struct EmitOptions {
     /// Directory the generated tree is written to.
     #[arg(long = "output-dir")]
     output_dir: PathBuf,
+    /// The specification bundle to record the derived encodings in.
+    #[arg(long = "spec-path", env = "BIASM_AARCH64_SPEC_PATH")]
+    spec_path: PathBuf,
     /// Remove the output directory before writing it.
     #[arg(long)]
     clobber: bool,
 }
 
 impl EmitOptions {
+    /// Write the manifest of derived encodings into the bundle.
+    fn write_manifest(&self, specifications: &Specifications) -> Result<()> {
+        let semantics = isaspec::Semantics {
+            derived_encodings: specifications.encodings().keys().cloned().collect(),
+        };
+        let sources = isaspec::Sources::new(self.spec_path.clone());
+        sources.write_semantics(&semantics)
+    }
+
     /// Write each file of the tree, under the directory it is rooted at.
-    fn write(&self, specifications: &Specifications) -> Result<()> {
+    fn write_tree(&self, specifications: &Specifications) -> Result<()> {
         if self.clobber && self.output_dir.exists() {
             fs::remove_dir_all(&self.output_dir)
                 .with_context(|| format!("removing {}", self.output_dir.display()))?;
@@ -246,5 +258,6 @@ fn emit(options: &EmitOptions) -> Result<()> {
     let specialization = options.inputs.specialization(&program)?;
     let library = Library::checked(&program)?;
     let specifications = Emitter::new(&library).architecture(&program, specialization.defined())?;
-    options.write(&specifications)
+    options.write_tree(&specifications)?;
+    options.write_manifest(&specifications)
 }

@@ -117,6 +117,7 @@ dependencies = [
  "bidir",
  "extasm",
  "paste",
+ "sem",
  "vstd",
 ]
 
@@ -794,6 +795,7 @@ dependencies = [
  "aslgen",
  "clap",
  "heck",
+ "isaspec",
  "mra",
  "num-bigint 0.5.1",
  "num-integer",

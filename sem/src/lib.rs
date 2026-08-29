@@ -12,6 +12,7 @@ mod generated;
 pub mod integer;
 pub mod machine;
 pub mod prelude;
+pub mod semantics;
 
 pub use generated::{declarations, encodings};
 

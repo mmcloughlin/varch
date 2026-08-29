@@ -4,6 +4,8 @@
 
 mod generated;
 mod imm;
+#[cfg(verus_keep_ghost)]
+mod semantics_tests;
 
 pub use bidir::{
     Canonical, ConditionalBijection, DecodeRoundTrip, EncodeCanonical, EncodeRoundTrip,
@@ -11,6 +13,7 @@ pub use bidir::{
 };
 pub use builtins::{U8Max, U16Max};
 pub use generated::{builtins, encodings, operands, types};
+pub use sem::semantics::Semantics;
 
 use crate::builtins::*;
 
