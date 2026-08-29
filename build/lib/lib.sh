@@ -94,6 +94,18 @@ function fetch_file() {
     echo "${path}"
 }
 
+# Place a verified file at a stable path.
+function stage_file() {
+    local url="${1}"
+    local sha256="${2}"
+    local cache_dir="${3}"
+    local path="${4}"
+
+    local cached
+    cached="$(fetch_file "${url}" "${sha256}" "${cache_dir}" ".${path##*.}")"
+    cp "${cached}" "${path}"
+}
+
 # Replace a directory with the contents of an archive.
 function extract_archive() {
     local archive="${1}"

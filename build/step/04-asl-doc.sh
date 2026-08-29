@@ -21,9 +21,7 @@ function download_document() {
 
     local url="https://documentation-service.arm.com/static/${resource_id}"
 
-    local document
-    document="$(fetch_file "${url}" "${sha256}" "${BIASM_CACHE_DIR}" ".pdf")"
-    cp "${document}" "${path}"
+    stage_file "${url}" "${sha256}" "${BIASM_CACHE_DIR}" "${path}"
 }
 
 # The ASL Reference, which defines the language.
