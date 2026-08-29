@@ -6,7 +6,7 @@ set -euo pipefail
 shopt -s inherit_errexit
 shopt -s nullglob
 
-src=bidsl/example/src
+src="bidsl/example/src"
 sources=("${src}/mappings"/*.bi)
 
 # Produce intermediate outputs for inspection.
