@@ -1,0 +1,67 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Gpr",
+      "fields": [
+        {
+          "name": "index",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_gpr",
+      "left": {
+        "name": "reg",
+        "ty": {
+          "kind": "named",
+          "value": "Gpr"
+        }
+      },
+      "right": {
+        "name": "r",
+        "ty": {
+          "kind": "bits",
+          "value": 5
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "value": {
+                "kind": "struct",
+                "value": {
+                  "name": "Gpr",
+                  "fields": [
+                    {
+                      "name": "index",
+                      "value": {
+                        "kind": "var",
+                        "value": "r"
+                      }
+                    }
+                  ]
+                }
+              },
+              "guard": null
+            },
+            "right": {
+              "value": {
+                "kind": "var",
+                "value": "r"
+              },
+              "guard": null
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

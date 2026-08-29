@@ -31,10 +31,7 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     }
 
     // We supply proof lemmas, so we skip bidsl's defaults.
-    let options = generate::CodegenOptions {
-        proofs: false,
-        refined_bits: true,
-    };
+    let options = generate::CodegenOptions { proofs: false };
 
     // The bidsl-generated modules: the synthesized types and the parsed
     // mappings.

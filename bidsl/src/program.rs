@@ -140,6 +140,11 @@ impl Program {
         &self.files[id.index()]
     }
 
+    /// The module added under `name`, absent where nothing was.
+    pub fn id(&self, name: &str) -> Option<FileId> {
+        self.files.get_index_of(name).map(FileId::new)
+    }
+
     /// The name `id` is imported by.
     pub fn name(&self, id: FileId) -> &str {
         self.files

@@ -9,6 +9,7 @@ members = [
     "bidir",
     "bidsl",
     "bidsl/builtins",
+    "bidsl/example",
     "extasm",
     "isaspec",
     "mra",

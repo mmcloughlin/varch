@@ -1,9 +1,5 @@
 // A64 ADD (shifted register), 64-bit.
 
-struct Gpr {
-    index: bits(5),
-}
-
 enum AddAddsubShiftOp {
     Lsl,
     Lsr,
@@ -24,10 +20,6 @@ struct EncAdd64AddsubShift {
     imm6: bits(6),
     rn: bits(5),
     rd: bits(5),
-}
-
-mapping encdec_gpr (reg: Gpr) <-> (r: bits(5)) {
-    Gpr { index: r } <-> r,
 }
 
 mapping encdec_add_addsub_shift_op (op: AddAddsubShiftOp) <-> (shift: bits(2)) {

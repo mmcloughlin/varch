@@ -1,7 +1,3 @@
-struct Gpr {
-    index: bits(5),
-}
-
 enum AddAddsubShiftOp {
     Lsl,
     Lsr,
@@ -22,20 +18,6 @@ struct EncAdd64AddsubShift {
     imm6: bits(6),
     rn: bits(5),
     rd: bits(5),
-}
-
-fn encdec_gpr_fwd(reg: Gpr) -> bits(5) {
-    let r = match reg {
-        Gpr { index: r } => r,
-    };
-    return r;
-}
-
-fn encdec_gpr_back(r: bits(5)) -> Gpr {
-    let reg = match r {
-        r => Gpr { index: r },
-    };
-    return reg;
 }
 
 fn encdec_add_addsub_shift_op_fwd(op: AddAddsubShiftOp) -> bits(2) {

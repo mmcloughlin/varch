@@ -7,7 +7,8 @@ Rust code targeting Verus.
 ## Layout
 
 - `builtins/` - the `bidsl-builtins` runtime, vendored into generated crates.
-- `example/` - example .bi inputs with companion .json, .uni, and .rs outputs.
+- `example/` - the `bidsl-example` crate: .bi examples with their generated Rust
+  and intermediate representations beside them
 - `src/bi.rs` - bidirectional mapping AST.
 - `src/bidsl.pest` - PEG grammar for the bidirectional DSL.
 - `src/derive.rs` - derivations over one clause: the calls a direction runs.
@@ -32,19 +33,24 @@ cargo clippy --tests
 # Run all tests
 cargo test
 
-# Generate Verus code
-cargo run -- --input <file>.bi --output <file>.rs
+# Read one module at another stage
+cargo run -- dump <file>.bi --output <file>.uni
+
+# Generate Verus code, as a crate
+cargo run -- generate --out-dir <dir> --module-list <dir>.rs <file>.bi...
 
 # Format generated Verus code
-verusfmt <file>.rs
+verusfmt <dir>/*.rs
+cargo fmt -p <crate>
 
 # Verify
-verus <file>.rs --crate-type lib
+cargo verus focus -p <crate> -- --no-cheating
 ```
 
 The main build pipeline automates this cycle: it regenerates and formats
-every committed `example/*` output, enforces drift detection on them, and
-verifies the regenerated `.rs` files with verus.
+every committed `example/*` output and enforces drift detection on them. The
+examples verify with the rest of the workspace, since the crate is a member of
+it.
 
 ## Pipeline
 
@@ -109,8 +115,12 @@ Parsing:
 ## CLI
 
 ```bash
-cargo run -- --input <path> --output <path>
+cargo run -- dump <path> --output <path>
+cargo run -- generate --out-dir <dir> --module-list <path> <path>...
 ```
 
-Formats inferred from extension: `.bi` (DSL source), `.json` (AST), `.uni` (unidirectional
-functions), `.rs` (Verus code).
+Inputs are positional and outputs are named. `dump` writes one module at
+another stage, inferred from the output extension:
+`.bi` (DSL source), `.json` (AST) or `.uni` (unidirectional functions).
+`generate` writes a set of modules as a Rust crate, which is what Verus code
+needs, since a module names its siblings and the vendored runtime.
