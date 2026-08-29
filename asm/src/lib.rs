@@ -11,6 +11,7 @@ pub use bidir::{
 };
 pub use builtins::{U8Max, U16Max};
 pub use generated::{builtins, encodings, operands, types};
+pub use sem::semantics::Semantics;
 
 use crate::builtins::*;
 

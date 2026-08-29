@@ -17,6 +17,7 @@ llvm = ["extasm/llvm"]
 [dependencies]
 bidir = { workspace = true }
 paste = { workspace = true }
+sem = { workspace = true }
 vstd = { workspace = true }
 
 [dev-dependencies]

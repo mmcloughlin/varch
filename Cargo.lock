@@ -117,6 +117,7 @@ dependencies = [
  "bidir",
  "extasm",
  "paste",
+ "sem",
  "vstd",
 ]
 
