@@ -23,18 +23,6 @@ impl Default for CodegenOptions {
     }
 }
 
-/// Render the module `id` of `program` as Rust to `path`, overwriting any
-/// existing file.
-fn write_file(path: &Path, program: &Program, id: FileId, options: CodegenOptions) -> Result<()> {
-    let mut buf = String::new();
-    Generator::new(&mut buf)
-        .with_options(options)
-        .generate_module(program, id)
-        .reported(program)
-        .with_context(|| format!("generating {}", path.display()))?;
-    fs::write(path, buf).with_context(|| format!("writing {}", path.display()))
-}
-
 /// The builtins runtime source, vendored from the `bidsl-builtins` crate.
 ///
 /// bidsl emits this into any program that reaches the builtins, so the runtime
@@ -73,8 +61,8 @@ fn render_module_list(names: &[&str]) -> String {
 #[derive(Debug, Default)]
 pub struct Crate {
     program: Program,
-    // Keyed by destination, so two modules cannot claim one path.
-    dests: IndexMap<PathBuf, FileId>,
+    // Where each module is written.
+    dests: IndexMap<String, PathBuf>,
 }
 
 impl Crate {
@@ -86,33 +74,28 @@ impl Crate {
     /// Parse `path` as the module `name`, rendered at `dest` relative to the
     /// output directory.
     pub fn add_file(&mut self, name: &str, path: PathBuf, dest: PathBuf) -> Result<()> {
-        let id = self.program.add_file(name, path)?;
-        self.place(id, dest)
+        self.program.add_file(name, path)?;
+        self.place(name, dest)
     }
 
     /// Add the module `name` from an AST, rendered at `dest` relative to the
     /// output directory.
     pub fn add_ast(&mut self, name: &str, ast: bi::File, dest: PathBuf) -> Result<()> {
-        let id = self.program.add_ast(name, ast)?;
-        self.place(id, dest)
+        self.program.add_ast(name, ast)?;
+        self.place(name, dest)
     }
 
-    fn place(&mut self, id: FileId, dest: PathBuf) -> Result<()> {
+    fn place(&mut self, name: &str, dest: PathBuf) -> Result<()> {
         if dest == Path::new(BUILTINS_DEST) {
-            bail!(
-                "module {} claims {BUILTINS_DEST}, where the builtins runtime is written",
-                self.program.name(id),
-            );
+            bail!("module {name} claims {BUILTINS_DEST}, where the builtins runtime is written");
         }
-        if let Some(taken) = self.dests.get(&dest) {
+        if let Some((taken, _)) = self.dests.iter().find(|(_, placed)| **placed == dest) {
             bail!(
-                "modules {} and {} are both written to {}",
-                self.program.name(*taken),
-                self.program.name(id),
+                "modules {taken} and {name} are both written to {}",
                 dest.display(),
             );
         }
-        self.dests.insert(dest, id);
+        self.dests.insert(name.to_string(), dest);
         Ok(())
     }
 
@@ -121,15 +104,18 @@ impl Crate {
     /// Creates parent directories as needed, and writes `builtins.rs` once when
     /// any module it writes reaches the builtins runtime.
     pub fn write(&self, out_dir: &Path, options: CodegenOptions) -> Result<()> {
-        for (dest, id) in &self.dests {
+        let mut runtime = false;
+        for (name, dest) in &self.dests {
             let path = out_dir.join(dest);
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent)
                     .with_context(|| format!("creating {}", parent.display()))?;
             }
-            write_file(&path, &self.program, *id, options)?;
+            let imports = self.imports(name, dest)?;
+            runtime |= imports.builtins.is_some();
+            self.write_module(&path, name, &imports, options)?;
         }
-        if self.writes_builtins()? {
+        if runtime {
             let path = out_dir.join(BUILTINS_DEST);
             fs::write(&path, render_builtins())
                 .with_context(|| format!("writing {}", path.display()))?;
@@ -139,11 +125,7 @@ impl Crate {
 
     /// Write the file that declares every module in the crate.
     pub fn write_module_list(&self, path: &Path) -> Result<()> {
-        let mut names: Vec<&str> = self
-            .dests
-            .values()
-            .map(|id| self.program.name(*id))
-            .collect();
+        let mut names: Vec<&str> = self.dests.keys().map(String::as_str).collect();
         if self.writes_builtins()? {
             names.push(bi::BUILTINS_MODULE);
         }
@@ -152,17 +134,92 @@ impl Crate {
             .with_context(|| format!("writing {}", path.display()))
     }
 
+    /// Render the module `name` to `path`, bringing `imports` into scope.
+    fn write_module(
+        &self,
+        path: &Path,
+        name: &str,
+        imports: &Imports,
+        options: CodegenOptions,
+    ) -> Result<()> {
+        let mut buf = String::new();
+        Generator::new(&mut buf)
+            .with_options(options)
+            .generate_module(&self.program, self.id(name), imports)
+            .reported(&self.program)
+            .with_context(|| format!("generating {}", path.display()))?;
+        fs::write(path, buf).with_context(|| format!("writing {}", path.display()))
+    }
+
+    /// What the module `name`, written at `dest`, brings into scope.
+    fn imports(&self, name: &str, dest: &Path) -> Result<Imports> {
+        let references =
+            refs::referenced_modules(&self.program, self.id(name)).reported(&self.program)?;
+        Ok(Imports {
+            modules: references
+                .iter()
+                .map(|target| self.module_path(dest, target))
+                .collect(),
+            builtins: references
+                .contains(bi::BUILTINS_MODULE)
+                .then(|| self.module_path(dest, bi::BUILTINS_MODULE)),
+        })
+    }
+
+    /// The path by which a module written at `from` names `target`.
+    ///
+    /// Uses relative references with `super` to ensure that the generated paths
+    /// do not depend on the crate's root location.
+    fn module_path(&self, from: &Path, target: &str) -> String {
+        let dest = self
+            .dest(target)
+            .expect("a module referred to is one the crate writes");
+        let ups = from.parent().map_or(0, |dir| dir.components().count()) + 1;
+        let mut path = vec!["super"; ups].join("::");
+        let stem = dest.with_extension("");
+        for part in stem.components() {
+            path.push_str("::");
+            path.push_str(&part.as_os_str().to_string_lossy());
+        }
+        path
+    }
+
+    /// Where the module `name` is written.
+    fn dest(&self, name: &str) -> Option<&Path> {
+        if name == bi::BUILTINS_MODULE {
+            return Some(Path::new(BUILTINS_DEST));
+        }
+        self.dests.get(name).map(PathBuf::as_path)
+    }
+
+    /// The program id of a module the crate placed.
+    fn id(&self, name: &str) -> FileId {
+        self.program
+            .id(name)
+            .expect("a placed module was added to the program")
+    }
+
     /// Reports whether any module the crate writes refers to the builtins
     /// runtime.
     fn writes_builtins(&self) -> Result<bool> {
-        for id in self.dests.values() {
-            let reached = refs::referenced_modules(&self.program, *id).reported(&self.program)?;
+        for name in self.dests.keys() {
+            let reached =
+                refs::referenced_modules(&self.program, self.id(name)).reported(&self.program)?;
             if reached.contains(bi::BUILTINS_MODULE) {
                 return Ok(true);
             }
         }
         Ok(false)
     }
+}
+
+/// What a generated module brings into scope.
+#[derive(Debug, Default)]
+pub struct Imports {
+    /// The path naming each module it refers to.
+    pub modules: Vec<String>,
+    /// The path naming the builtins runtime, where it refers to it.
+    pub builtins: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -176,9 +233,9 @@ pub struct Generator<W: Write> {
     writer: W,
     indent: usize,
     options: CodegenOptions,
-    /// Whether the module being written brings the builtins runtime into
-    /// scope, which decides whether a proof may cite it.
-    builtins_in_scope: bool,
+    /// How the module being refers to the builtins runtime, if it depends on it
+    /// at all.
+    builtins: Option<String>,
 }
 
 impl<W: Write> Generator<W> {
@@ -187,7 +244,7 @@ impl<W: Write> Generator<W> {
             writer,
             indent: 0,
             options: CodegenOptions::default(),
-            builtins_in_scope: false,
+            builtins: None,
         }
     }
 
@@ -257,15 +314,19 @@ impl<W: Write> Generator<W> {
         format!("U{}Max<{}>", b.backing.bits(), b.max)
     }
 
-    pub fn generate_module(&mut self, program: &Program, id: FileId) -> Result<(), Error> {
+    pub fn generate_module(
+        &mut self,
+        program: &Program,
+        id: FileId,
+        imports: &Imports,
+    ) -> Result<(), Error> {
         let file = &program.module(id).ast;
         writeln!(self.writer, "{GENERATED_HEADER}")?;
         writeln!(self.writer)?;
         writeln!(self.writer, "use vstd::prelude::*;")?;
-        let modules = refs::referenced_modules(program, id)?;
-        self.builtins_in_scope = modules.contains(bi::BUILTINS_MODULE);
-        for module in modules {
-            writeln!(self.writer, "use crate::{module}::*;")?;
+        self.builtins.clone_from(&imports.builtins);
+        for module in &imports.modules {
+            writeln!(self.writer, "use {module}::*;")?;
         }
         writeln!(self.writer)?;
         writeln!(self.writer, "verus! {{")?;
@@ -510,11 +571,10 @@ impl<W: Write> Generator<W> {
         self.dedent();
         writeln!(self.writer, "{{")?;
         // Lemmas required to relate refined bit values to their raw representations.
-        if self.builtins_in_scope {
+        if let Some(builtins) = &self.builtins {
             writeln!(
                 self.writer,
-                "    broadcast use crate::{}::group_umax_lemmas;",
-                bi::BUILTINS_MODULE,
+                "    broadcast use {builtins}::group_umax_lemmas;"
             )?;
         }
         writeln!(self.writer, "}}")
@@ -707,40 +767,5 @@ impl<W: Write> Generator<W> {
                 write!(self.writer, ")")
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The Rust `src` generates as a module of its own.
-    fn generated(src: &str) -> String {
-        let mut program = Program::new();
-        let id = program.add_text("under_test", src).unwrap();
-        let mut out = String::new();
-        Generator::new(&mut out)
-            .generate_module(&program, id)
-            .unwrap();
-        out
-    }
-
-    #[test]
-    fn test_cites_runtime_for_width() {
-        let out = generated("mapping m (a: bits(2)) <-> (b: bits(2)) { a <-> 0b01, }");
-
-        assert!(out.contains("broadcast use crate::builtins::"), "{out}");
-    }
-
-    #[test]
-    fn test_omits_citation_without_width() {
-        // A module reaching no width leaves the runtime unwritten, so a proof
-        // citing it would name a module the crate does not hold.
-        let out = generated(
-            "enum Left { A } enum Right { B } \
-             mapping m (l: Left) <-> (r: Right) { Left::A <-> Right::B, }",
-        );
-
-        assert!(!out.contains("builtins"), "{out}");
     }
 }

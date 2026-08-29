@@ -9,6 +9,4 @@
     reason = "generated code rather than hand-written"
 )]
 
-mod mappings;
-
-pub use mappings::*;
+pub mod mappings;
