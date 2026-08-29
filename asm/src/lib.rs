@@ -4,6 +4,8 @@
 
 mod generated;
 mod imm;
+#[cfg(verus_keep_ghost)]
+mod semantics_tests;
 
 pub use bidir::{
     Canonical, ConditionalBijection, DecodeRoundTrip, EncodeCanonical, EncodeRoundTrip,
