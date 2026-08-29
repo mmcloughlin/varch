@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
-# Regenerate the asm crate's generated subtree from the AArch64
-# spec and the committed bidsl mappings.
+# Regenerate the asm crate's generated subtree.
 
 set -euo pipefail
 shopt -s inherit_errexit
@@ -11,6 +10,7 @@ source build/lib/config.sh
 
 cargo run --quiet --bin asmgen -- \
     --input-spec "${BIASM_AARCH64_SPEC_PATH}" \
+    --input-semantics sem/src/generated/manifest.json \
     --output-dir asm/src/generated \
     --clobber
 

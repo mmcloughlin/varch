@@ -73,6 +73,14 @@ fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
     })
 }
 
+/// The snake-case name a named variable segment takes as a struct field.
+pub(crate) fn field_name(seg: &isaspec::Segment) -> String {
+    seg.name
+        .as_deref()
+        .expect("variable_named_segments yields named segments")
+        .to_snake_case()
+}
+
 /// The raw unsigned integer that backs a field of the given bit width.
 pub(crate) fn backing_uint(width: u8) -> Result<Uint> {
     match width {
@@ -85,15 +93,10 @@ pub(crate) fn backing_uint(width: u8) -> Result<Uint> {
 fn encoding_struct(entry: &isaspec::Entry) -> DeclStruct {
     let fields = entry
         .encoding
-        .segments
-        .iter()
-        .filter(|segment| segment.is_variable())
-        .filter_map(|segment| {
-            let name = segment.name.as_ref()?;
-            Some(Field {
-                name: Ident::synthetic(name.to_snake_case()),
-                ty: Type::Bits(segment.value.width()),
-            })
+        .variable_named_segments()
+        .map(|segment| Field {
+            name: Ident::synthetic(field_name(segment)),
+            ty: Type::Bits(segment.value.width()),
         })
         .collect();
     DeclStruct {
