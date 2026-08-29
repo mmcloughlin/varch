@@ -2,6 +2,8 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod mapping;
+
 use vstd::prelude::*;
 
 verus! {
