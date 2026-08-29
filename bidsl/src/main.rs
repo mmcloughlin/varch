@@ -26,7 +26,7 @@ enum Command {
 
 #[derive(clap::Args)]
 struct DumpArgs {
-    /// Input file (.bi or .bi.json)
+    /// Input file (.bi source or .json AST)
     input: PathBuf,
     /// Output file (.bi, .json, or .uni)
     #[arg(long)]
