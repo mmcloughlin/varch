@@ -19,8 +19,7 @@ fi
 archive="$(fetch_file \
     "https://github.com/herd/herdtools7/archive/${BIASM_HERDTOOLS7_SHA}.tar.gz" \
     "${BIASM_HERDTOOLS7_SHA256}" \
-    "${BIASM_CACHE_DIR}" \
-    ".tar.gz")"
+    "${BIASM_CACHE_DIR}")"
 extract_archive "${archive}" "${BIASM_HERDTOOLS7_SRC}" 1
 
 # Setup dedicated opam root.

@@ -9,7 +9,7 @@ source build/lib/config.sh
 source build/lib/lib.sh
 
 # Clean workspace.
-rm -rf "${BIASM_DATA_DIR}"
+rm -rf "${BIASM_AARCH64_DATA_DIR}"
 
 # Download a data archive from the Arm CDN and stage its contents.
 function download_data() {
@@ -21,8 +21,8 @@ function download_data() {
     local url="https://developer.arm.com/-/cdn-downloads/permalink/${dir}/${base}.tar.gz"
 
     local archive
-    archive="$(fetch_file "${url}" "${sha256}" "${BIASM_CACHE_DIR}" ".tar.gz")"
-    extract_archive "${archive}" "${BIASM_DATA_DIR}/${name}"
+    archive="$(fetch_file "${url}" "${sha256}" "${BIASM_CACHE_DIR}")"
+    extract_archive "${archive}" "${BIASM_AARCH64_DATA_DIR}/${name}"
 }
 
 # ISA XML specification.
