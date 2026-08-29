@@ -7,36 +7,21 @@ use crate::program::Program;
 use crate::source::{FileId, Ident};
 use crate::{bi, types};
 
-/// How a bit width renders, which decides whether it names a runtime type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Widths {
-    /// The runtime's `bN` and `UNMax`, which the builtins module holds.
-    Refined,
-    /// A raw unsigned integer, which needs nothing brought into scope.
-    Raw,
-}
-
 /// The modules the module `id` of `program` refers to, itself excluded.
-pub fn referenced_modules(
-    program: &Program,
-    id: FileId,
-    widths: Widths,
-) -> Result<BTreeSet<&str>, Error> {
-    ReferenceWalk::new(program, widths).run(id)
+pub fn referenced_modules(program: &Program, id: FileId) -> Result<BTreeSet<&str>, Error> {
+    ReferenceWalk::new(program).run(id)
 }
 
 /// A walk over one module's declarations, collecting the modules it refers to.
 struct ReferenceWalk<'a> {
     program: &'a Program,
-    widths: Widths,
     modules: BTreeSet<&'a str>,
 }
 
 impl<'a> ReferenceWalk<'a> {
-    fn new(program: &'a Program, widths: Widths) -> Self {
+    fn new(program: &'a Program) -> Self {
         Self {
             program,
-            widths,
             modules: BTreeSet::new(),
         }
     }
@@ -64,9 +49,7 @@ impl<'a> ReferenceWalk<'a> {
 
     /// Record the builtins runtime, which a refined spelling names.
     fn refined(&mut self) {
-        if self.widths == Widths::Refined {
-            self.modules.insert(bi::BUILTINS_MODULE);
-        }
+        self.modules.insert(bi::BUILTINS_MODULE);
     }
 
     fn decl(&mut self, decl: &bi::DeclKind) -> Result<(), Error> {
@@ -160,7 +143,7 @@ mod tests {
             .unwrap();
         let id = program.add_text("under_test", src).unwrap();
 
-        Ok(referenced_modules(&program, id, Widths::Refined)?
+        Ok(referenced_modules(&program, id)?
             .into_iter()
             .map(str::to_string)
             .collect())
@@ -184,7 +167,7 @@ mod tests {
     }
 
     #[test]
-    fn test_refined_spelling_reaches_builtins() {
+    fn test_width_reaches_builtins() {
         // Reached through a declared width, and through a literal the emitter
         // wraps.
         assert_eq!(refs_of("struct S { f: bits(2) }").unwrap(), ["builtins"]);
@@ -192,16 +175,6 @@ mod tests {
             refs_of("mapping m (a: bits(2)) <-> (b: bits(2)) { a <-> 0b01, }").unwrap(),
             ["builtins"],
         );
-    }
-
-    #[test]
-    fn test_raw_spelling_reaches_nothing() {
-        let mut program = Program::new();
-        let id = program.add_text("raw", "struct S { f: bits(2) }").unwrap();
-
-        let refs = referenced_modules(&program, id, Widths::Raw).unwrap();
-
-        assert!(refs.is_empty(), "{refs:?}");
     }
 
     #[test]

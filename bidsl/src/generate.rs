@@ -15,27 +15,11 @@ use crate::{bi, project, refs, types, uni};
 pub struct CodegenOptions {
     /// Emit the standalone round-trip proof lemma for each mapping.
     pub proofs: bool,
-    /// Render bit-width types as refined `bN` rather than raw `uN`.
-    pub refined_bits: bool,
-}
-
-impl CodegenOptions {
-    /// How these options render a bit width.
-    fn widths(self) -> refs::Widths {
-        if self.refined_bits {
-            refs::Widths::Refined
-        } else {
-            refs::Widths::Raw
-        }
-    }
 }
 
 impl Default for CodegenOptions {
     fn default() -> Self {
-        Self {
-            proofs: true,
-            refined_bits: false,
-        }
+        Self { proofs: true }
     }
 }
 
@@ -145,7 +129,7 @@ impl Crate {
             }
             write_file(&path, &self.program, *id, options)?;
         }
-        if self.writes_builtins(options)? {
+        if self.writes_builtins()? {
             let path = out_dir.join(BUILTINS_DEST);
             fs::write(&path, render_builtins())
                 .with_context(|| format!("writing {}", path.display()))?;
@@ -154,13 +138,13 @@ impl Crate {
     }
 
     /// Write the file that declares every module in the crate.
-    pub fn write_module_list(&self, path: &Path, options: CodegenOptions) -> Result<()> {
+    pub fn write_module_list(&self, path: &Path) -> Result<()> {
         let mut names: Vec<&str> = self
             .dests
             .values()
             .map(|id| self.program.name(*id))
             .collect();
-        if self.writes_builtins(options)? {
+        if self.writes_builtins()? {
             names.push(bi::BUILTINS_MODULE);
         }
         names.sort_unstable();
@@ -170,10 +154,9 @@ impl Crate {
 
     /// Reports whether any module the crate writes refers to the builtins
     /// runtime.
-    fn writes_builtins(&self, options: CodegenOptions) -> Result<bool> {
+    fn writes_builtins(&self) -> Result<bool> {
         for id in self.dests.values() {
-            let reached = refs::referenced_modules(&self.program, *id, options.widths())
-                .reported(&self.program)?;
+            let reached = refs::referenced_modules(&self.program, *id).reported(&self.program)?;
             if reached.contains(bi::BUILTINS_MODULE) {
                 return Ok(true);
             }
@@ -243,8 +226,8 @@ impl<W: Write> Generator<W> {
 
     fn gen_type(&mut self, ty: &types::Type) -> fmt::Result {
         match ty {
-            types::Type::Bits(n) => write!(self.writer, "{}", self.bits_type(*n)),
-            types::Type::Bounded(b) => write!(self.writer, "{}", self.bounded_type(b)),
+            types::Type::Bits(n) => write!(self.writer, "{}", Self::bits_type(*n)),
+            types::Type::Bounded(b) => write!(self.writer, "{}", Self::bounded_type(b)),
             types::Type::Named(name) => write!(self.writer, "{name}"),
             types::Type::Tuple(elems) => {
                 write!(self.writer, "(")?;
@@ -259,29 +242,15 @@ impl<W: Write> Generator<W> {
         }
     }
 
-    /// The Rust type for `bits(n)`: a refined `bN` under `refined_bits`, else
-    /// the smallest unsigned integer that holds it.
-    fn bits_type(&self, n: u8) -> String {
-        if self.options.refined_bits {
-            return format!("b{n}");
-        }
-        let raw = match n {
-            1..=8 => "u8",
-            9..=16 => "u16",
-            17..=32 => "u32",
-            _ => "u64",
-        };
-        raw.to_string()
+    /// The Rust type for `bits(n)`, the runtime's refined width.
+    fn bits_type(n: u8) -> String {
+        format!("b{n}")
     }
 
-    /// The Rust type for a bounded integer: a refined `U8Max<M>` under
-    /// `refined_bits`, else the unsigned integer backing it.
-    fn bounded_type(&self, b: &types::Bounded) -> String {
-        if self.options.refined_bits {
-            format!("U{}Max<{}>", b.backing.bits(), b.max)
-        } else {
-            b.backing.to_string()
-        }
+    /// The Rust type for a bounded integer, the runtime's refined bound over
+    /// the unsigned integer backing it.
+    fn bounded_type(b: &types::Bounded) -> String {
+        format!("U{}Max<{}>", b.backing.bits(), b.max)
     }
 
     pub fn generate_module(&mut self, program: &Program, id: FileId) -> Result<(), Error> {
@@ -289,7 +258,7 @@ impl<W: Write> Generator<W> {
         writeln!(self.writer, "{GENERATED_HEADER}")?;
         writeln!(self.writer)?;
         writeln!(self.writer, "use vstd::prelude::*;")?;
-        for module in refs::referenced_modules(program, id, self.options.widths())? {
+        for module in refs::referenced_modules(program, id)? {
             writeln!(self.writer, "use crate::{module}::*;")?;
         }
         writeln!(self.writer)?;
@@ -534,6 +503,12 @@ impl<W: Write> Generator<W> {
         self.dedent();
         self.dedent();
         writeln!(self.writer, "{{")?;
+        // Lemmas required to relate refined bit values to their raw representations.
+        writeln!(
+            self.writer,
+            "    broadcast use crate::{}::group_umax_lemmas;",
+            bi::BUILTINS_MODULE,
+        )?;
         writeln!(self.writer, "}}")
     }
 
@@ -587,7 +562,7 @@ impl<W: Write> Generator<W> {
             .cases
             .iter()
             .any(|c| matches!(c.pattern, uni::Pattern::BitsLit(_)));
-        if self.options.refined_bits && scrutinee_is_bits {
+        if scrutinee_is_bits {
             write!(self.writer, "{}", Self::value_read(mode))?;
         }
         Ok(())
@@ -647,7 +622,7 @@ impl<W: Write> Generator<W> {
     fn gen_expr(&mut self, expr: &uni::Expr, mode: Mode) -> fmt::Result {
         match expr {
             uni::Expr::Var(name) => write!(self.writer, "{name}"),
-            uni::Expr::BitsLit(b) if self.options.refined_bits => {
+            uni::Expr::BitsLit(b) => {
                 write!(
                     self.writer,
                     "b{}::{}({b})",
@@ -655,7 +630,6 @@ impl<W: Write> Generator<W> {
                     Self::from_bits_ctor(mode),
                 )
             }
-            uni::Expr::BitsLit(b) => write!(self.writer, "{b}"),
             uni::Expr::Variant(v) => {
                 write!(self.writer, "{}::{}", v.enum_name, v.variant)
             }

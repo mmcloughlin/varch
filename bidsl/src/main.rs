@@ -91,7 +91,6 @@ fn dump(args: &DumpArgs) -> Result<()> {
 fn generate(args: &GenerateArgs) -> Result<()> {
     let options = CodegenOptions {
         proofs: args.proofs,
-        refined_bits: false,
     };
 
     let mut generated = Crate::new();
@@ -102,7 +101,7 @@ fn generate(args: &GenerateArgs) -> Result<()> {
     }
 
     generated.write(&args.out_dir, options)?;
-    generated.write_module_list(&args.module_list, options)
+    generated.write_module_list(&args.module_list)
 }
 
 /// The AST printed back as bidsl source.
