@@ -74,28 +74,29 @@ impl Crate {
     /// Parse `path` as the module `name`, rendered at `dest` relative to the
     /// output directory.
     pub fn add_file(&mut self, name: &str, path: PathBuf, dest: PathBuf) -> Result<()> {
+        self.check_dest(name, &dest)?;
         self.program.add_file(name, path)?;
-        self.place(name, dest)
+        self.dests.insert(name.to_string(), dest);
+        Ok(())
     }
 
     /// Add the module `name` from an AST, rendered at `dest` relative to the
     /// output directory.
     pub fn add_ast(&mut self, name: &str, ast: bi::File, dest: PathBuf) -> Result<()> {
+        self.check_dest(name, &dest)?;
         self.program.add_ast(name, ast)?;
-        self.place(name, dest)
+        self.dests.insert(name.to_string(), dest);
+        Ok(())
     }
 
-    fn place(&mut self, name: &str, dest: PathBuf) -> Result<()> {
-        if dest == Path::new(BUILTINS_DEST) {
-            bail!("module {name} claims {BUILTINS_DEST}, where the builtins runtime is written");
-        }
-        if let Some((taken, _)) = self.dests.iter().find(|(_, placed)| **placed == dest) {
+    /// Check that `dest` is not already claimed by another module.
+    fn check_dest(&self, name: &str, dest: &Path) -> Result<()> {
+        if let Some(taken) = self.module_at(dest) {
             bail!(
                 "modules {taken} and {name} are both written to {}",
                 dest.display(),
             );
         }
-        self.dests.insert(name.to_string(), dest);
         Ok(())
     }
 
@@ -192,6 +193,17 @@ impl Crate {
         self.dests.get(name).map(PathBuf::as_path)
     }
 
+    /// Which module is written at `dest`.
+    fn module_at(&self, dest: &Path) -> Option<&str> {
+        if dest == Path::new(BUILTINS_DEST) {
+            return Some(bi::BUILTINS_MODULE);
+        }
+        self.dests
+            .iter()
+            .find(|(_, placed)| placed.as_path() == dest)
+            .map(|(name, _)| name.as_str())
+    }
+
     /// The program id of a module the crate placed.
     fn id(&self, name: &str) -> FileId {
         self.program
@@ -233,8 +245,8 @@ pub struct Generator<W: Write> {
     writer: W,
     indent: usize,
     options: CodegenOptions,
-    /// How the module being refers to the builtins runtime, if it depends on it
-    /// at all.
+    /// How the module being written refers to the builtins runtime, if it
+    /// depends on it at all.
     builtins: Option<String>,
 }
 
