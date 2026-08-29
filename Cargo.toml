@@ -10,6 +10,7 @@ members = [
     "bidsl",
     "bidsl/builtins",
     "bidsl/example",
+    "bpfiana",
     "extasm",
     "isaspec",
     "mra",
@@ -57,6 +58,7 @@ asm = { path = "asm" }
 asmgen = { path = "asmgen" }
 bidir = { path = "bidir" }
 bidsl = { path = "bidsl" }
+bpfiana = { path = "bpfiana" }
 extasm = { path = "extasm" }
 isaspec = { path = "isaspec" }
 mra = { path = "mra" }
