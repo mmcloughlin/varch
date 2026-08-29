@@ -10,7 +10,6 @@ source build/lib/config.sh
 
 cargo run --quiet --bin asmgen -- \
     --input-spec "${BIASM_AARCH64_SPEC_PATH}" \
-    --input-semantics sem/src/generated/manifest.json \
     --output-dir asm/src/generated \
     --clobber
 

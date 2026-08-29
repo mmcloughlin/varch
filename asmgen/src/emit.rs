@@ -23,14 +23,10 @@ const CODE_GENERATION_WARNING: &str = concat!(
 
 /// Write the asm crate's source tree to `output_dir`. The
 /// directory must not already exist.
-///
-/// `specifications` provides the encodings that have derived semantics.
-pub fn emit_crate(
-    sources: &Sources,
-    specifications: &BTreeSet<String>,
-    output_dir: &Path,
-) -> Result<()> {
+pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     let module = sources.module()?;
+    let specifications: BTreeSet<String> =
+        sources.semantics()?.derived_encodings.into_iter().collect();
 
     if output_dir.exists() {
         bail!("{} already exists", output_dir.display());
@@ -71,7 +67,7 @@ pub fn emit_crate(
     write(&output_dir.join("decode_tree.rs"), &decode_tree(&module)?)?;
     write(
         &output_dir.join("semantics.rs"),
-        &semantics(&module, specifications)?,
+        &semantics(&module, &specifications)?,
     )?;
 
     Ok(())

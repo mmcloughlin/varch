@@ -130,7 +130,6 @@ dependencies = [
  "clap",
  "heck",
  "isaspec",
- "serde_json",
 ]
 
 [[package]]
@@ -796,6 +795,7 @@ dependencies = [
  "aslgen",
  "clap",
  "heck",
+ "isaspec",
  "mra",
  "num-bigint 0.5.1",
  "num-integer",

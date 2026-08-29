@@ -1,6 +1,5 @@
-use std::collections::BTreeSet;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use clap::Parser;
@@ -10,9 +9,6 @@ struct Args {
     /// Input isaspec JSON.
     #[arg(long)]
     input_spec: PathBuf,
-    /// Manifest of the encodings a semantics specification was derived for.
-    #[arg(long)]
-    input_semantics: PathBuf,
     /// Output directory for the asm crate's `src/` tree.
     #[arg(long)]
     output_dir: PathBuf,
@@ -28,12 +24,5 @@ fn main() -> Result<()> {
             .with_context(|| format!("removing {}", args.output_dir.display()))?;
     }
     let sources = isaspec::Sources::new(args.input_spec);
-    let specifications = specifications(&args.input_semantics)?;
-    asmgen::emit_crate(&sources, &specifications, &args.output_dir)
-}
-
-/// The encodings named by the manifest beside the emitted specifications.
-fn specifications(path: &Path) -> Result<BTreeSet<String>> {
-    let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))
+    asmgen::emit_crate(&sources, &args.output_dir)
 }
