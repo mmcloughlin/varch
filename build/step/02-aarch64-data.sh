@@ -21,7 +21,7 @@ function download_data() {
     local url="https://developer.arm.com/-/cdn-downloads/permalink/${dir}/${base}.tar.gz"
 
     local archive
-    archive="$(fetch_file "${url}" "${sha256}" "${BIASM_CACHE_DIR}" ".tar.gz")"
+    archive="$(fetch_file "${url}" "${sha256}" "${BIASM_CACHE_DIR}")"
     extract_archive "${archive}" "${BIASM_AARCH64_DATA_DIR}/${name}"
 }
 
