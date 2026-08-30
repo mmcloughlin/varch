@@ -51,12 +51,12 @@ pub open spec fn canon_right<M: SpecMapping>(r: M::Right) -> bool {
 /// An executable bidirectional mapping, proved to agree with its
 /// specification.
 pub trait Mapping: SpecMapping {
-    fn forward(l: Self::Left) -> (r: Option<Self::Right>)
+    fn forward(l: Self::Left) -> Option<Self::Right>
         returns
             Self::spec_forward(l),
     ;
 
-    fn back(r: Self::Right) -> (l: Option<Self::Left>)
+    fn back(r: Self::Right) -> Option<Self::Left>
         returns
             Self::spec_back(r),
     ;
