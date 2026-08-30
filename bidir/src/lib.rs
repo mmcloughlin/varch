@@ -108,3 +108,52 @@ impl<
 }
 
 } // verus!
+/// Implement `WellFormed` for a tuple, given its field indices and its
+/// component type names in step.
+macro_rules! declare_tuple_wf {
+    ([$($n:tt)*], [$($A:ident)*]) => {
+        verus! {
+
+        /// A tuple is well-formed where every component is.
+        impl<$($A: WellFormed),*> WellFormed for ($($A,)*) {
+            open spec fn wf(self) -> bool {
+                $(self.$n.wf())&&*
+            }
+        }
+
+        } // verus!
+    };
+}
+
+// Provide `WellFormed` implementations for tuples up to arity 12 (matching Rust
+// and Verus standard library limits).
+declare_tuple_wf!([0], [A0]);
+declare_tuple_wf!([0 1], [A0 A1]);
+declare_tuple_wf!([0 1 2], [A0 A1 A2]);
+declare_tuple_wf!([0 1 2 3], [A0 A1 A2 A3]);
+declare_tuple_wf!([0 1 2 3 4], [A0 A1 A2 A3 A4]);
+declare_tuple_wf!([0 1 2 3 4 5], [A0 A1 A2 A3 A4 A5]);
+declare_tuple_wf!([0 1 2 3 4 5 6], [A0 A1 A2 A3 A4 A5 A6]);
+declare_tuple_wf!([0 1 2 3 4 5 6 7], [A0 A1 A2 A3 A4 A5 A6 A7]);
+declare_tuple_wf!([0 1 2 3 4 5 6 7 8], [A0 A1 A2 A3 A4 A5 A6 A7 A8]);
+declare_tuple_wf!([0 1 2 3 4 5 6 7 8 9], [A0 A1 A2 A3 A4 A5 A6 A7 A8 A9]);
+declare_tuple_wf!([0 1 2 3 4 5 6 7 8 9 10], [A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 A10]);
+declare_tuple_wf!([0 1 2 3 4 5 6 7 8 9 10 11], [A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11]);
+
+verus! {
+
+#[cfg(verus_keep_ghost)]
+mod spec_tests {
+    use super::WellFormed;
+    use vstd::prelude::*;
+
+    /// A tuple is well-formed exactly where every component is.
+    proof fn test_tuple_wf<T: WellFormed>(a: T, b: T, c: T) {
+        assert((a,).wf() == a.wf());
+        assert((a, b).wf() == (a.wf() && b.wf()));
+        assert((a, b, c).wf() == (a.wf() && b.wf() && c.wf()));
+    }
+
+}
+
+} // verus!
