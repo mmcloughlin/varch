@@ -21,6 +21,8 @@ Arm's Machine Readable Architecture (MRA).
   Verus.
 - `bpfiana/` - typed access to the IANA BPF Instructions
   registry XML.
+- `bpfrfc/` - typed access to RFC 9669, the BPF instruction set
+  specification.
 - `build/` - shell-driven build pipeline.
 - `extasm/` - interface to third-party assembler and disassembler
   implementations.
@@ -37,5 +39,5 @@ Arm's Machine Readable Architecture (MRA).
   extraction logic, produces isaspec entries.
 - `specs/` - generated ISA specifications.
 - `sysreg/` - typed access to the Arm system register XML.
-- `xmlschema/` - infers Rust schema types for the mra, sysreg
-  and bpfiana crates from sample XML.
+- `xmlschema/` - infers Rust schema types for the mra, sysreg,
+  bpfiana and bpfrfc crates from sample XML.
