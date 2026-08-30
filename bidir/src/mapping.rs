@@ -2,24 +2,19 @@
 //!
 //! A mapping relates a left type to a right type, in both directions, and is
 //! itself a type with the two ends as associated types. Each end names its
-//! preferred values, and the round-trip laws hold over those, so directions
-//! that are not inverse on the whole types are still a bijection on the
-//! preferred ones.
+//! preferred values. The round-trip laws hold over the canonical values - those
+//! both well-formed and preferred - so a mapping whose directions are not
+//! inverse on the whole types is still a bijection on the canonical ones.
 use vstd::prelude::*;
 
 use crate::WellFormed;
 
 verus! {
 
-/// A specification-level bidirectional mapping between a left type and a
-/// right type.
+/// A specification-level bidirectional mapping between two types.
 ///
-/// `Left` and `Right` name positions rather than a source and a target, and
-/// neither direction is the primary one.
-///
-/// Each end carries a notion of preferred values: the representatives the
-/// mapping chooses among those that share a partner across it. Preference is
-/// trivial unless one direction fixes information the other cannot recover.
+/// Each end may describe its preferred values: the representative amongst a
+/// subset of values that all map to the same value on the opposite side.
 pub trait SpecMapping: Sized {
     type Left: WellFormed;
 
@@ -44,7 +39,7 @@ pub trait SpecMapping: Sized {
 /// several mappings can be canonical under one and not another.
 pub open spec fn canon_left<M: SpecMapping>(l: M::Left) -> bool {
     // A free generic function unfolds where the mapping is known only through a
-    // type parameter. A provided trait body does not, and stays opaque there.
+    // type parameter; a provided trait body stays opaque there.
     l.wf() && M::preferred_left(l)
 }
 
@@ -143,7 +138,7 @@ pub trait TotalBackward: SpecMapping {
 ///
 /// The four laws together: each direction recovers what the other produced, and
 /// each lands inside the set the other reads from. A mapping claiming all four
-/// gets this by the blanket below rather than by implementing it.
+/// has this without implementing it.
 pub trait CanonicalBijection: RoundTripLeft + RoundTripRight + LandsLeft + LandsRight {
 
 }
