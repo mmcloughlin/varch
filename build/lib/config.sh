@@ -61,6 +61,11 @@ BIASM_BPF_REGISTRY_URL="https://www.iana.org/assignments/bpf-instructions/bpf-in
 BIASM_BPF_REGISTRY_SHA256="7c1ade2ac0d174bc9ff01efc5ca95c0de4d14a991407ca92971565ea7d9e3449"
 BIASM_BPF_REGISTRY_PATH="${BIASM_BPF_DATA_DIR}/bpf-instructions.xml"
 
+# RFC 9669, the BPF instruction set specification, as published XML.
+BIASM_BPF_RFC_URL="https://www.rfc-editor.org/rfc/rfc9669.xml"
+BIASM_BPF_RFC_SHA256="cfb0f343f92064b80c256ee938ffe695f0d0182b42a874658a2e8d9b35674138"
+BIASM_BPF_RFC_PATH="${BIASM_BPF_DATA_DIR}/rfc9669.xml"
+
 # Tools dependencies.
 #
 # The opam root is keyed by version, since an upgrade can change the root
@@ -108,6 +113,7 @@ export BIASM_ISA_DATA_PATH
 export BIASM_AARCHMRS_DATA_PATH
 export BIASM_SYSREG_DATA_PATH
 export BIASM_BPF_REGISTRY_PATH
+export BIASM_BPF_RFC_PATH
 export BIASM_ASL_DIR
 export BIASM_ASL_EXPORT_PATH
 export BIASM_ASL_PROFILE_PATH
