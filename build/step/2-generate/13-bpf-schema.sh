@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+# Generate the BPF instruction registry schema from the registry XML.
+
+set -euo pipefail
+shopt -s inherit_errexit
+
+source build/lib/config.sh
+
+# Generate the registry schema from the pinned registry XML.
+cargo run --quiet --bin xmlschema -- \
+    --rename type=ty \
+    "${BIASM_BPF_REGISTRY_PATH}" \
+    >bpfiana/src/schema.rs
+
+# Format generated code.
+cargo fmt -- bpfiana/src/schema.rs
