@@ -8,7 +8,7 @@ Shell-driven build pipeline.
 - `ci.sh` - CI entry point invoking the pipeline.
 - `lib/` - library functions for build steps.
 - `lint/` - standalone repo linters invoked from step scripts.
-- `step/` - numbered pipeline steps run in lexical order.
+- `step/` - pipeline steps, grouped into phase directories.
 
 ## Rules
 
@@ -17,17 +17,20 @@ Shell-driven build pipeline.
   Reference files via repo-root-relative paths.
   Don't compute a script directory.
 - **Each step does one thing.**
-  The filename describes the operation: `20-mra-schema.sh`, `28-fmt.sh`.
+  The name describes the operation: `mra-schema`, `fmt`.
   New operations get new files, not extra logic in existing steps.
-- **Step numbering encodes order.**
-  `build.sh` runs `build/step/*.sh` in lexical order.
-  Cluster phases use leading-digit groups: `0X` external data and
-  tools, `1X` build and test, `2X` code generation and formatting,
-  `3X` lint and clean check.
-  A step that runs a binary from this workspace belongs in `1X` or later.
-  Leave gaps so steps can be inserted between existing ones.
+- **Steps are ordered by phase and by number.**
+  Phase and step numbers establish order: `step/N-phase/NN-name.sh`.
+  `build.sh` runs `build/step/*/*.sh` in lexical order.
+  - `0-setup`: bootstrap third-party tool and data dependencies
+  - `1-build`: compile this workspace, derive artifacts, test and verify
+  - `2-generate`: code generation and formatting
+  - `3-check`: drift check, linters and quality checks on the tree
+- **A step's number groups it with its role.**
+  Number by what the step is rather than where it fits: consecutive
+  within a role, a fresh ten for a new one, `99` to run last.
 - **Steps are independently runnable from repo root.**
-  `./build/step/NN-name.sh` works standalone for development.
+  `./build/step/N-phase/NN-name.sh` works standalone for development.
   Steps don't share shell state.
 - **Library files live in `build/lib/`.**
   `config.sh` declares and exports configuration variables;
@@ -46,10 +49,10 @@ Shell-driven build pipeline.
 - **Tools built from source live under `${BIASM_SHARED_DIR}/tools`.**
   One directory per pinned tool, holding its source and install trees.
 - **The build mutates the tree, then asserts it stays clean.**
-  Code generation (`2X`) regenerates committed files and formats
-  source in place. `30-check-clean.sh` then fails on any uncommitted
-  change, covering both generated-file drift and formatting.
-- **`00-env.sh` verifies and reports tool versions.**
+  `generate` phase regenerates committed files and formats source in place.
+  `check-clean` step then fails on any uncommitted change, covering both
+  generated-file drift and formatting.
+- **The `env` step verifies and reports tool versions.**
   Each required tool is invoked with `--version` (or equivalent).
   A new tool dependency adds a line here; the build doesn't install tools.
 - **Auxiliary build tools pinned in `.mise.toml`.**

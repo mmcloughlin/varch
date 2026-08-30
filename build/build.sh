@@ -10,8 +10,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 source build/lib/lib.sh
 
-for step in build/step/*.sh; do
-    name=$(basename "${step}")
+for step in build/step/*/*.sh; do
+    name="${step#build/step/}"
     begin_group "${name}"
     "${step}"
     end_group
