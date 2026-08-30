@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use anyhow::{Context, Result, bail};
 
 use crate::schema;
@@ -35,15 +37,31 @@ impl Document {
     pub fn tables(&self) -> &[Table] {
         &self.tables
     }
+
+    /// Every converted row of the captioned table.
+    fn rows<T>(&self, caption: &str) -> Result<Vec<T>>
+    where
+        T: for<'a> TryFrom<Row<'a>, Error = anyhow::Error>,
+    {
+        self.table(caption)?
+            .rows()
+            .enumerate()
+            .map(|(index, row)| {
+                T::try_from(row).with_context(|| format!("table {caption:?} row {index}"))
+            })
+            .collect()
+    }
 }
 
-/// One table, its columns named by its header row.
+/// One table of the document.
+///
+/// The header row names its columns.
 #[derive(Debug, Clone)]
 pub struct Table {
     number: u32,
     caption: String,
     columns: Vec<String>,
-    /// Body cells row by row, each row filling every column.
+    /// Body cells in row-major order.
     cells: Vec<String>,
 }
 
@@ -58,12 +76,12 @@ impl Table {
         &self.caption
     }
 
-    /// Column headings, in order.
+    /// Column headings as the header row gives them.
     pub fn columns(&self) -> &[String] {
         &self.columns
     }
 
-    /// Body rows, in order.
+    /// Body rows in document order.
     pub fn rows(&self) -> impl Iterator<Item = Row<'_>> {
         self.cells
             .chunks_exact(self.columns.len())
@@ -140,6 +158,77 @@ impl Row<'_> {
             .with_context(|| format!("no column {column:?} in {:?}", self.columns))?;
         Ok(&self.cells[index])
     }
+
+    /// An owned copy of the cell under the named column.
+    pub fn text(&self, column: &str) -> Result<String> {
+        Ok(self.cell(column)?.to_string())
+    }
+
+    /// The hexadecimal byte under the named column.
+    pub fn hex_byte(&self, column: &str) -> Result<u8> {
+        let cell = self.cell(column)?;
+        let digits = cell
+            .strip_prefix("0x")
+            .with_context(|| format!("{column}: not hexadecimal: {cell}"))?;
+        u8::from_str_radix(digits, 16).with_context(|| format!("{column}: not a byte: {cell}"))
+    }
+
+    /// The parsed value under the named column.
+    pub fn parse<T>(&self, column: &str) -> Result<T>
+    where
+        T: FromStr,
+        T::Err: Into<anyhow::Error>,
+    {
+        let cell = self.cell(column)?;
+        cell.parse::<T>()
+            .map_err(Into::into)
+            .with_context(|| format!("{column}: unrecognized value: {cell}"))
+    }
+
+    /// The slash-separated values under the named column.
+    pub fn slash_list(&self, column: &str) -> Result<Vec<u32>> {
+        let cell = self.cell(column)?;
+        cell.split('/')
+            .map(|value| {
+                value
+                    .parse()
+                    .with_context(|| format!("{column}: not a number: {value}"))
+            })
+            .collect()
+    }
+
+    /// The comma-separated names under the named column.
+    pub fn comma_list(&self, column: &str) -> Result<Vec<String>> {
+        Ok(self
+            .cell(column)?
+            .split(',')
+            .map(|name| name.trim().to_string())
+            .collect())
+    }
+}
+
+/// Constraint a table row places on an instruction field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Constraint {
+    /// The row constrains no value.
+    Any,
+    /// The row pins the field to this value.
+    Fixed(u32),
+}
+
+impl FromStr for Constraint {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        if s == "any" {
+            return Ok(Self::Any);
+        }
+        let (digits, radix) = match s.strip_prefix("0x") {
+            Some(digits) => (digits, 16),
+            None => (s, 10),
+        };
+        Ok(Self::Fixed(u32::from_str_radix(digits, radix)?))
+    }
 }
 
 /// Tables in a section and everything nested in it.
@@ -189,15 +278,13 @@ fn tables_in_definitions(dl: &schema::Dl) -> Result<Vec<Table>> {
     Ok(tables)
 }
 
-/// Text of a cell, cross-references rendered as the section they name.
-///
-/// The published XML indents the markup inside a cell, so runs of whitespace
-/// collapse to a single space and the result is trimmed.
+/// Text of a cell.
 fn cell_text(td: &schema::Td) -> Result<String> {
     let Some(t) = &td.t else {
         return Ok(String::new());
     };
     let parts: Vec<&str> = t.content.iter().map(content_text).collect::<Result<_>>()?;
+    // Collapse redundant whitespace present in the published XML.
     Ok(parts
         .concat()
         .split_whitespace()
@@ -206,12 +293,11 @@ fn cell_text(td: &schema::Td) -> Result<String> {
 }
 
 /// Text of one inline piece of a cell's content.
-///
-/// A cross-reference carries its rendered text in an attribute and has no
-/// element content, so reading element text alone would drop it.
 fn content_text(content: &schema::TContent) -> Result<&str> {
     Ok(match content {
         schema::TContent::CharData(text) => text.as_str(),
+        // A cross-reference has no element content. Its `derivedContent`
+        // attribute holds the readable form, such as `Section 5`.
         schema::TContent::Xref(xref) => &xref.derived_content,
         schema::TContent::Tt(tt) => &tt.char_data,
         schema::TContent::Em(em) => &em.char_data,
@@ -222,4 +308,141 @@ fn content_text(content: &schema::TContent) -> Result<&str> {
         schema::TContent::Eref(eref) => bail!("cell links to {}", eref.target),
         schema::TContent::Contact(contact) => bail!("cell names {}", contact.fullname),
     })
+}
+
+/// Declare the document's tables.
+///
+/// Each declaration maps one table of the RFC onto a Rust type. Captions and
+/// column headings are quoted as the document writes them.
+macro_rules! tables {
+    (
+        $(
+            $caption:literal {
+                $(#[$row_doc:meta])*
+                struct $row:ident {
+                    $(
+                        $(#[$column_doc:meta])*
+                        $field:ident: $ty:ty = $reader:ident($column:literal)
+                    ),* $(,)?
+                }
+
+                $(#[$accessor_doc:meta])*
+                fn $accessor:ident;
+            }
+        )*
+    ) => {
+        $(
+            $(#[$row_doc])*
+            #[derive(Debug, Clone)]
+            pub struct $row {
+                $(
+                    $(#[$column_doc])*
+                    pub $field: $ty,
+                )*
+            }
+
+            impl TryFrom<Row<'_>> for $row {
+                type Error = anyhow::Error;
+
+                fn try_from(row: Row<'_>) -> Result<Self> {
+                    Ok(Self {
+                        $($field: row.$reader($column)?,)*
+                    })
+                }
+            }
+        )*
+
+        impl Document {
+            $(
+                $(#[$accessor_doc])*
+                pub fn $accessor(&self) -> Result<Vec<$row>> {
+                    self.rows($caption)
+                }
+            )*
+        }
+    };
+}
+
+tables! {
+    "Instruction Class" {
+        /// One row of the instruction class table.
+        struct Class {
+            name: String = text("class"),
+            value: u8 = hex_byte("Value"),
+            description: String = text("Description"),
+        }
+
+        /// The classes the opcode's low three bits select.
+        fn classes;
+    }
+
+    "Source Operand Location" {
+        /// One row of the source operand location table.
+        struct Source {
+            name: String = text("source"),
+            /// Value of the opcode's source bit.
+            ///
+            /// This table writes it in decimal where the class table writes
+            /// hexadecimal.
+            value: u8 = parse("Value"),
+            description: String = text("Description"),
+        }
+
+        /// The operand locations the opcode's source bit selects.
+        fn sources;
+    }
+
+    "Arithmetic Instructions" {
+        /// One row of the arithmetic instruction table.
+        struct ArithmeticOp {
+            name: String = text("Name"),
+            code: u8 = hex_byte("code"),
+            /// Offsets selecting this operation.
+            ///
+            /// The table lists several where one code covers a family of
+            /// widths.
+            offsets: Vec<u32> = slash_list("offset"),
+            description: String = text("Description"),
+        }
+
+        /// The arithmetic operations of the ALU and ALU64 classes.
+        fn arithmetic;
+    }
+
+    "Jump Instructions" {
+        /// One row of the jump instruction table.
+        ///
+        /// The table heads its mnemonic column `code` and its numeric column
+        /// `Value`. The fields below take them the other way round.
+        struct JumpOp {
+            name: String = text("code"),
+            code: u8 = hex_byte("Value"),
+            src_reg: Constraint = parse("src_reg"),
+            description: String = text("Description"),
+            notes: String = text("Notes"),
+        }
+
+        /// The jump operations of the JMP and JMP32 classes.
+        fn jumps;
+    }
+
+    "Initial BPF Instruction Set Values" {
+        /// One row of the appendix table of initial instruction set values.
+        ///
+        /// The IANA registry was seeded from this table and is the live list;
+        /// this is the set as the RFC published it.
+        struct InitialInstruction {
+            opcode: u8 = hex_byte("opcode"),
+            src_reg: Constraint = parse("src_reg"),
+            /// The header breaks this column's name across a hyphen.
+            offset: Constraint = parse("off-set"),
+            imm: Constraint = parse("imm"),
+            description: String = text("Description"),
+            groups: Vec<String> = comma_list("Groups"),
+            reference: String = text("Ref"),
+        }
+
+        /// The instruction set as the RFC published it.
+        fn initial_instructions;
+    }
 }
