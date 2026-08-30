@@ -9,6 +9,19 @@ fn document() -> Document {
     Document::from_xml(&rfc).expect("collect tables")
 }
 
+fn registry() -> Vec<bpfiana::spec::Instruction> {
+    let path = std::env::var("BIASM_BPF_REGISTRY_PATH").expect("BIASM_BPF_REGISTRY_PATH");
+    let registry = bpfiana::xml::read(path).expect("read registry");
+    bpfiana::spec::instructions(&registry).expect("lift instructions")
+}
+
+fn constraint_from_registry(constraint: bpfiana::spec::Constraint) -> Constraint {
+    match constraint {
+        bpfiana::spec::Constraint::Any => Constraint::Any,
+        bpfiana::spec::Constraint::Fixed(value) => Constraint::Fixed(value),
+    }
+}
+
 #[test]
 fn test_read_all_tables() {
     let document = document();
@@ -72,4 +85,34 @@ fn test_read_jump() {
     assert_eq!(jeq.src_reg, Constraint::Any);
     assert_eq!(jeq.description, "PC += offset if dst == src");
     assert_eq!(jeq.notes, "");
+}
+
+#[test]
+fn test_appendix_matches_registry() {
+    let published = document().initial_instructions().expect("appendix");
+    let registered = registry();
+    assert_eq!(published.len(), registered.len());
+
+    // The citation column is left out: the registry names the section it
+    // points at where the RFC only numbers it.
+    for (index, (published, registered)) in published.iter().zip(&registered).enumerate() {
+        assert_eq!(published.opcode, registered.opcode, "row {index}");
+        assert_eq!(
+            published.src_reg,
+            constraint_from_registry(registered.src_reg),
+            "row {index}"
+        );
+        assert_eq!(
+            published.offset,
+            constraint_from_registry(registered.offset),
+            "row {index}"
+        );
+        assert_eq!(
+            published.imm,
+            constraint_from_registry(registered.imm),
+            "row {index}"
+        );
+        assert_eq!(published.description, registered.description, "row {index}");
+        assert_eq!(published.groups, registered.groups, "row {index}");
+    }
 }

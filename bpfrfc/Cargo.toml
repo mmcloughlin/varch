@@ -12,3 +12,6 @@ workspace = true
 anyhow = { workspace = true }
 quick-xml = { workspace = true }
 serde = { workspace = true }
+
+[dev-dependencies]
+bpfiana = { workspace = true }

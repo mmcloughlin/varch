@@ -214,6 +214,7 @@ name = "bpfrfc"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bpfiana",
  "quick-xml",
  "serde",
 ]
