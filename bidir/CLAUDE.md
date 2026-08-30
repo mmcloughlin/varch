@@ -1,0 +1,16 @@
+# bidir
+
+Trait vocabulary for verified bidirectional mappings and their properties.
+
+## Layout
+
+- `src/mapping.rs` - a mapping as a type with two ends, and the properties it
+  may satisfy.
+
+## Rules
+
+- **Properties are minimal and composable.** Each is its own trait, so a
+  mapping claims exactly what it can prove and a caller asks for exactly what
+  it needs.
+- **Properties come in mirror pairs.** Each states one direction; its twin is
+  the same claim with the ends swapped, so adding one means adding both.
