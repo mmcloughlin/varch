@@ -19,6 +19,8 @@ Arm's Machine Readable Architecture (MRA).
 - `bidsl/` - compiler for a bidirectional DSL that describes
   encode/decode mappings. Generates verified Rust code targeting
   Verus.
+- `bpfiana/` - typed access to the IANA BPF Instructions
+  registry XML.
 - `build/` - shell-driven build pipeline.
 - `extasm/` - interface to third-party assembler and disassembler
   implementations.
@@ -35,5 +37,5 @@ Arm's Machine Readable Architecture (MRA).
   extraction logic, produces isaspec entries.
 - `specs/` - generated ISA specifications.
 - `sysreg/` - typed access to the Arm system register XML.
-- `xmlschema/` - infers Rust schema types for the mra and sysreg
-  crates from sample XML.
+- `xmlschema/` - infers Rust schema types for the mra, sysreg
+  and bpfiana crates from sample XML.
