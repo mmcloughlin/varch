@@ -41,13 +41,19 @@ pub open spec fn unreachable<T>() -> T {
     arbitrary()
 }
 
-proof fn test_asserted() {
-    assert(asserted(true, 3int) == 3);
-    assert(asserted(false, 3int) == arbitrary::<int>());
-}
+#[cfg(verus_keep_ghost)]
+mod spec_tests {
+    use super::*;
 
-proof fn test_unreachable() {
-    assert(unreachable::<int>() == arbitrary::<int>());
+    proof fn test_asserted() {
+        assert(asserted(true, 3int) == 3);
+        assert(asserted(false, 3int) == arbitrary::<int>());
+    }
+
+    proof fn test_unreachable() {
+        assert(unreachable::<int>() == arbitrary::<int>());
+    }
+
 }
 
 } // verus!

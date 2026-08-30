@@ -144,8 +144,7 @@ verus! {
 
 #[cfg(verus_keep_ghost)]
 mod spec_tests {
-    use super::WellFormed;
-    use vstd::prelude::*;
+    use super::*;
 
     /// A tuple is well-formed exactly where every component is.
     proof fn test_tuple_wf<T: WellFormed>(a: T, b: T, c: T) {
