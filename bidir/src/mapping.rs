@@ -1,10 +1,4 @@
-//! Symmetric bidirectional mappings and the laws they may claim.
-//!
-//! A mapping relates a left type to a right type, in both directions, and is
-//! itself a type with the two ends as associated types. Each end names its
-//! preferred values. The round-trip laws hold over the canonical values - those
-//! both well-formed and preferred - so a mapping whose directions are not
-//! inverse on the whole types is still a bijection on the canonical ones.
+//! Trait definitions for verified bidirectional mappings.
 use vstd::prelude::*;
 
 use crate::WellFormed;
@@ -13,8 +7,11 @@ verus! {
 
 /// A specification-level bidirectional mapping between two types.
 ///
-/// Each end may describe its preferred values: the representative amongst a
-/// subset of values that all map to the same value on the opposite side.
+/// The ends of the mapping are associated `Left` and `Right` types with
+/// functions forward and backward between them.  Mapping functions may be
+/// partial, returning `Option` types.  Mappings also do not have to be perfect
+/// bijections, but they can define preferred subsets on which round-trip
+/// properties can hold.
 pub trait SpecMapping: Sized {
     type Left: WellFormed;
 
@@ -33,23 +30,20 @@ pub trait SpecMapping: Sized {
     }
 }
 
-/// A canonical left value: well-formed and preferred by the mapping.
-///
-/// Canonicity is relative to the mapping, since a type that is an end of
-/// several mappings can be canonical under one and not another.
+/// Reports whether a left value is canonical (well-formed and preferred).
 pub open spec fn canon_left<M: SpecMapping>(l: M::Left) -> bool {
     // A free generic function unfolds where the mapping is known only through a
     // type parameter; a provided trait body stays opaque there.
     l.wf() && M::preferred_left(l)
 }
 
-/// A canonical right value: well-formed and preferred by the mapping.
+/// Reports whether a right value is canonical (well-formed and preferred).
 pub open spec fn canon_right<M: SpecMapping>(r: M::Right) -> bool {
     r.wf() && M::preferred_right(r)
 }
 
-/// An executable bidirectional mapping, proved to agree with its
-/// specification.
+/// Executable implementation of a bidirectional mapping, proved equivalent to
+/// the specification-level mapping.
 pub trait Mapping: SpecMapping {
     fn forward(l: Self::Left) -> Option<Self::Right>
         returns
@@ -62,7 +56,7 @@ pub trait Mapping: SpecMapping {
     ;
 }
 
-/// Left round-trip law: forward then back recovers a canonical left value.
+/// A canonical left value round-trips forward and back to itself.
 pub trait RoundTripLeft: SpecMapping {
     proof fn round_trip_left(l: Self::Left)
         requires
@@ -72,7 +66,7 @@ pub trait RoundTripLeft: SpecMapping {
     ;
 }
 
-/// Right round-trip law: back then forward recovers a canonical right value.
+/// A canonical right value round-trips back and forward to itself.
 pub trait RoundTripRight: SpecMapping {
     proof fn round_trip_right(r: Self::Right)
         requires
@@ -82,10 +76,7 @@ pub trait RoundTripRight: SpecMapping {
     ;
 }
 
-/// Forward maps a well-formed left to a canonical right.
-///
-/// One obligation covers both well-formedness preservation and landing on a
-/// preferred value.
+/// A well-formed left value lands on a canonical right value.
 pub trait LandsRight: SpecMapping {
     proof fn lands_right(l: Self::Left)
         requires
@@ -95,9 +86,7 @@ pub trait LandsRight: SpecMapping {
     ;
 }
 
-/// Back maps a well-formed right to a canonical left.
-///
-/// The mirror of `LandsRight`.
+/// A well-formed right value lands on a canonical left value.
 pub trait LandsLeft: SpecMapping {
     proof fn lands_left(r: Self::Right)
         requires
@@ -107,10 +96,7 @@ pub trait LandsLeft: SpecMapping {
     ;
 }
 
-/// Forward is total on well-formed inputs.
-///
-/// Not every mapping succeeds in the forward direction; this marks the ones
-/// that always do.
+/// Forward is total on well-formed left values.
 pub trait TotalForward: SpecMapping {
     proof fn total_forward(l: Self::Left)
         requires
@@ -120,11 +106,7 @@ pub trait TotalForward: SpecMapping {
     ;
 }
 
-/// Back is total on well-formed inputs.
-///
-/// The mirror of `TotalForward`, and a separate claim: totality is directional
-/// rather than a relation on both ends, so a mapping may hold either without
-/// the other.
+/// Back is total on well-formed right values.
 pub trait TotalBackward: SpecMapping {
     proof fn total_backward(r: Self::Right)
         requires
@@ -134,11 +116,9 @@ pub trait TotalBackward: SpecMapping {
     ;
 }
 
-/// A partial bijection between the canonical values of the two ends.
+/// A mapping that is a bijection on its canonical values.
 ///
-/// The four laws together: each direction recovers what the other produced, and
-/// each lands inside the set the other reads from. A mapping claiming all four
-/// has this without implementing it.
+/// A blanket implementation covers any mapping with all four properties.
 pub trait CanonicalBijection: RoundTripLeft + RoundTripRight + LandsLeft + LandsRight {
 
 }
