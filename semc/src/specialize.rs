@@ -1306,6 +1306,15 @@ impl<'p> Specialization<'p> {
     ) -> Result<Value> {
         let (then_value, then_stmts) = self.emitted(|this| this.expr(then))?;
         let (otherwise_value, otherwise_stmts) = self.emitted(|this| this.expr(otherwise))?;
+
+        // If both sides emit no statements and produce the same value, the
+        // conditional collapses into that value.
+        if then_stmts.is_empty()
+            && otherwise_stmts.is_empty()
+            && then_value.agrees(&otherwise_value) == Some(true)
+        {
+            return Ok(then_value);
+        }
         let ty = typing::join(&then_value.ty(), &otherwise_value.ty())?;
         let then = Block::yielding(then_stmts, vec![then_value.to_expr_at(&ty)?]);
         let otherwise = Block::yielding(otherwise_stmts, vec![otherwise_value.to_expr_at(&ty)?]);
