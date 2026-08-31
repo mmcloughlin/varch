@@ -179,17 +179,6 @@ impl<W: Write> Printer<W> {
             bi::ExprKind::Var(name) => write!(self.writer, "{name}"),
             bi::ExprKind::BitsLit(lit) => write!(self.writer, "{lit}"),
             bi::ExprKind::Variant(v) => write!(self.writer, "{}::{}", v.enum_name, v.variant),
-            bi::ExprKind::Binary(b) => {
-                self.print_bi_expr(&b.left)?;
-                let op = match b.op {
-                    bi::BinOp::Eq => " == ",
-                    bi::BinOp::Ne => " != ",
-                    bi::BinOp::Or => " || ",
-                    bi::BinOp::And => " && ",
-                };
-                write!(self.writer, "{op}")?;
-                self.print_bi_expr(&b.right)
-            }
         }
     }
 
@@ -311,19 +300,6 @@ impl<W: Write> Printer<W> {
             uni::Expr::Field(fa) => {
                 self.print_uni_expr(&fa.expr)?;
                 write!(self.writer, ".{}", fa.name)
-            }
-            uni::Expr::Binary(b) => {
-                write!(self.writer, "(")?;
-                self.print_uni_expr(&b.left)?;
-                let op = match b.op {
-                    uni::BinOp::Eq => " == ",
-                    uni::BinOp::Ne => " != ",
-                    uni::BinOp::Or => " || ",
-                    uni::BinOp::And => " && ",
-                };
-                write!(self.writer, "{op}")?;
-                self.print_uni_expr(&b.right)?;
-                write!(self.writer, ")")
             }
             uni::Expr::Match(m) => {
                 write!(self.writer, "match ")?;

@@ -99,10 +99,7 @@ it.
 ### Parsing
 
 - **Pest**: uses Pest parser-generator with a PEG grammar in `src/bidsl.pest`. Key rule
-  modifiers: `@{}` atomic, `_{}` silent. Infix operators are silent rules so PrattParser
-  handles them.
-- **PrattParser**: Expression precedence handled by pest's `PrattParser` stored in the
-  `Parser` struct (not rebuilt per expression).
+  modifiers: `@{}` atomic, `_{}` silent.
 
 ## Tests
 

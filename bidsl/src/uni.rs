@@ -95,7 +95,6 @@ pub enum Expr {
     Call(ExprCall),
     Struct(ExprStruct),
     Field(Box<ExprField>),
-    Binary(Box<ExprBinary>),
     Match(Box<ExprMatch>),
     Tuple(Vec<Expr>),
 }
@@ -128,22 +127,6 @@ impl ExprMatch {
 pub struct MatchCase {
     pub pattern: Pattern,
     pub body: Block,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum BinOp {
-    Eq,
-    Ne,
-    Or,
-    And,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ExprBinary {
-    pub op: BinOp,
-    pub left: Expr,
-    pub right: Expr,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

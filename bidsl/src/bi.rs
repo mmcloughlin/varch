@@ -221,23 +221,6 @@ pub enum ExprKind {
     Var(Ident),
     BitsLit(BitsLit),
     Variant(Variant),
-    Binary(Box<ExprBinary>),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum BinOp {
-    Eq,
-    Ne,
-    Or,
-    And,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct ExprBinary {
-    pub op: BinOp,
-    pub left: Expr,
-    pub right: Expr,
 }
 
 pub type Value = Positioned<ValueKind>;

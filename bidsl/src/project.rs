@@ -193,16 +193,6 @@ fn expr(e: &bi::Expr) -> uni::Expr {
         bi::ExprKind::Var(name) => uni::Expr::Var(name.clone()),
         bi::ExprKind::BitsLit(lit) => uni::Expr::BitsLit(lit.clone()),
         bi::ExprKind::Variant(v) => uni::Expr::Variant(variant(v)),
-        bi::ExprKind::Binary(b) => uni::Expr::Binary(Box::new(uni::ExprBinary {
-            op: match b.op {
-                bi::BinOp::Eq => uni::BinOp::Eq,
-                bi::BinOp::Ne => uni::BinOp::Ne,
-                bi::BinOp::Or => uni::BinOp::Or,
-                bi::BinOp::And => uni::BinOp::And,
-            },
-            left: expr(&b.left),
-            right: expr(&b.right),
-        })),
     }
 }
 

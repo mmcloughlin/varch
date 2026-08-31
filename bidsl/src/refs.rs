@@ -113,10 +113,6 @@ impl<'a> ReferenceWalk<'a> {
                 Ok(())
             }
             bi::ExprKind::Variant(v) => self.name(&v.enum_name),
-            bi::ExprKind::Binary(b) => {
-                self.expr(&b.left)?;
-                self.expr(&b.right)
-            }
         }
     }
 }

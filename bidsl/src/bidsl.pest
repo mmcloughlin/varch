@@ -52,15 +52,9 @@ value_call    =  { ident ~ "(" ~ value ~ ")" }
 value_field_list = { value_field ~ ("," ~ value_field)* ~ ","? }
 value_field      = { ident ~ (":" ~ value)? }
 
-// Expressions (precedence handled by PrattParser in Rust)
+// Expressions
 
-expr    =  { primary ~ (infix ~ primary)* }
-infix   = _{ op_or | op_and | op_eq | op_ne }
-op_or   =  { "||" }
-op_and  =  { "&&" }
-op_eq   =  { "==" }
-op_ne   =  { "!=" }
-primary = _{ expr_variant | expr_lit | expr_var }
+expr = { expr_variant | expr_lit | expr_var }
 
 expr_var     = @{ ident }
 expr_lit     = @{ bits_lit }

@@ -750,19 +750,6 @@ impl<W: Write> Generator<W> {
                 self.gen_expr(&fa.expr, mode)?;
                 write!(self.writer, ".{}", fa.name)
             }
-            uni::Expr::Binary(b) => {
-                write!(self.writer, "(")?;
-                self.gen_expr(&b.left, mode)?;
-                let op = match b.op {
-                    uni::BinOp::Eq => " == ",
-                    uni::BinOp::Ne => " != ",
-                    uni::BinOp::Or => " || ",
-                    uni::BinOp::And => " && ",
-                };
-                write!(self.writer, "{op}")?;
-                self.gen_expr(&b.right, mode)?;
-                write!(self.writer, ")")
-            }
             uni::Expr::Match(m) => self.gen_match(m, mode),
             uni::Expr::Tuple(elems) => {
                 write!(self.writer, "(")?;
