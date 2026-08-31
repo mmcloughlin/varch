@@ -111,40 +111,28 @@
         "value": [
           {
             "left": {
+              "kind": "variant",
               "value": {
-                "kind": "variant",
-                "value": {
-                  "enum_name": "AddAddsubImmShiftOp",
-                  "variant": "Lsl0"
-                }
-              },
-              "guard": null
+                "enum_name": "AddAddsubImmShiftOp",
+                "variant": "Lsl0"
+              }
             },
             "right": {
-              "value": {
-                "kind": "bits_lit",
-                "value": "0b0"
-              },
-              "guard": null
+              "kind": "bits_lit",
+              "value": "0b0"
             }
           },
           {
             "left": {
+              "kind": "variant",
               "value": {
-                "kind": "variant",
-                "value": {
-                  "enum_name": "AddAddsubImmShiftOp",
-                  "variant": "Lsl12"
-                }
-              },
-              "guard": null
+                "enum_name": "AddAddsubImmShiftOp",
+                "variant": "Lsl12"
+              }
             },
             "right": {
-              "value": {
-                "kind": "bits_lit",
-                "value": "0b1"
-              },
-              "guard": null
+              "kind": "bits_lit",
+              "value": "0b1"
             }
           }
         ]
@@ -172,99 +160,93 @@
         "value": [
           {
             "left": {
+              "kind": "struct",
               "value": {
-                "kind": "struct",
-                "value": {
-                  "name": "Add64AddsubImm",
-                  "fields": [
-                    {
-                      "name": "xd",
-                      "value": null
-                    },
-                    {
-                      "name": "xn",
-                      "value": null
-                    },
-                    {
-                      "name": "imm",
+                "name": "Add64AddsubImm",
+                "fields": [
+                  {
+                    "name": "xd",
+                    "value": null
+                  },
+                  {
+                    "name": "xn",
+                    "value": null
+                  },
+                  {
+                    "name": "imm",
+                    "value": {
+                      "kind": "struct",
                       "value": {
-                        "kind": "struct",
-                        "value": {
-                          "name": "Imm12",
-                          "fields": [
-                            {
-                              "name": "value",
-                              "value": {
-                                "kind": "var",
-                                "value": "imm12"
-                              }
+                        "name": "Imm12",
+                        "fields": [
+                          {
+                            "name": "value",
+                            "value": {
+                              "kind": "var",
+                              "value": "imm12"
                             }
-                          ]
-                        }
+                          }
+                        ]
                       }
-                    },
-                    {
-                      "name": "shift",
-                      "value": null
                     }
-                  ]
-                }
-              },
-              "guard": null
+                  },
+                  {
+                    "name": "shift",
+                    "value": null
+                  }
+                ]
+              }
             },
             "right": {
+              "kind": "struct",
               "value": {
-                "kind": "struct",
-                "value": {
-                  "name": "EncAdd64AddsubImm",
-                  "fields": [
-                    {
-                      "name": "sh",
+                "name": "EncAdd64AddsubImm",
+                "fields": [
+                  {
+                    "name": "sh",
+                    "value": {
+                      "kind": "call",
                       "value": {
-                        "kind": "call",
-                        "value": {
-                          "mapping": "encdec_add_addsub_imm_shift_op",
-                          "arg": {
-                            "kind": "var",
-                            "value": "shift"
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "name": "imm12",
-                      "value": null
-                    },
-                    {
-                      "name": "rn",
-                      "value": {
-                        "kind": "call",
-                        "value": {
-                          "mapping": "encdec_gpr",
-                          "arg": {
-                            "kind": "var",
-                            "value": "xn"
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "name": "rd",
-                      "value": {
-                        "kind": "call",
-                        "value": {
-                          "mapping": "encdec_gpr",
-                          "arg": {
-                            "kind": "var",
-                            "value": "xd"
-                          }
+                        "mapping": "encdec_add_addsub_imm_shift_op",
+                        "arg": {
+                          "kind": "var",
+                          "value": "shift"
                         }
                       }
                     }
-                  ]
-                }
-              },
-              "guard": null
+                  },
+                  {
+                    "name": "imm12",
+                    "value": null
+                  },
+                  {
+                    "name": "rn",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "encdec_gpr",
+                        "arg": {
+                          "kind": "var",
+                          "value": "xn"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "rd",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "encdec_gpr",
+                        "arg": {
+                          "kind": "var",
+                          "value": "xd"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
             }
           }
         ]

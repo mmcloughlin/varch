@@ -95,7 +95,6 @@ pub enum Expr {
     Call(ExprCall),
     Struct(ExprStruct),
     Field(Box<ExprField>),
-    Binary(Box<ExprBinary>),
     Match(Box<ExprMatch>),
     Tuple(Vec<Expr>),
 }
@@ -120,33 +119,14 @@ impl ExprMatch {
     /// as failing. The error is one-sided, costing a catch-all nothing
     /// reaches rather than a match rustc rejects as non-exhaustive.
     pub fn refutable(&self) -> bool {
-        self.cases
-            .iter()
-            .all(|case| case.guard.is_some() || case.pattern.refutable())
+        self.cases.iter().all(|case| case.pattern.refutable())
     }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MatchCase {
     pub pattern: Pattern,
-    pub guard: Option<Expr>,
     pub body: Block,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum BinOp {
-    Eq,
-    Ne,
-    Or,
-    And,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ExprBinary {
-    pub op: BinOp,
-    pub left: Expr,
-    pub right: Expr,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

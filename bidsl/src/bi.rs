@@ -79,14 +79,7 @@ impl DeclMapping {
 }
 
 /// One clause of a mapping: `Gpr { index: r } <-> r`.
-pub type Clause = Positioned<Ends<Arm>>;
-
-/// One end of a clause: `0b011 if rn == 0b11111`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Arm {
-    pub value: Value,
-    pub guard: Option<Expr>,
-}
+pub type Clause = Positioned<Ends<Value>>;
 
 /// A `T` at each end of a mapping.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -228,23 +221,6 @@ pub enum ExprKind {
     Var(Ident),
     BitsLit(BitsLit),
     Variant(Variant),
-    Binary(Box<ExprBinary>),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum BinOp {
-    Eq,
-    Ne,
-    Or,
-    And,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct ExprBinary {
-    pub op: BinOp,
-    pub left: Expr,
-    pub right: Expr,
 }
 
 pub type Value = Positioned<ValueKind>;

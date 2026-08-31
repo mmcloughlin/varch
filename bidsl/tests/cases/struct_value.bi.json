@@ -50,36 +50,30 @@
         "value": [
           {
             "left": {
+              "kind": "struct",
               "value": {
-                "kind": "struct",
-                "value": {
-                  "name": "Foo",
-                  "fields": [
-                    {
-                      "name": "tag",
+                "name": "Foo",
+                "fields": [
+                  {
+                    "name": "tag",
+                    "value": {
+                      "kind": "variant",
                       "value": {
-                        "kind": "variant",
-                        "value": {
-                          "enum_name": "Tag",
-                          "variant": "A"
-                        }
+                        "enum_name": "Tag",
+                        "variant": "A"
                       }
-                    },
-                    {
-                      "name": "val",
-                      "value": null
                     }
-                  ]
-                }
-              },
-              "guard": null
+                  },
+                  {
+                    "name": "val",
+                    "value": null
+                  }
+                ]
+              }
             },
             "right": {
-              "value": {
-                "kind": "var",
-                "value": "val"
-              },
-              "guard": null
+              "kind": "var",
+              "value": "val"
             }
           }
         ]

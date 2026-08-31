@@ -66,18 +66,12 @@
         "value": [
           {
             "left": {
-              "value": {
-                "kind": "var",
-                "value": "x"
-              },
-              "guard": null
+              "kind": "var",
+              "value": "x"
             },
             "right": {
-              "value": {
-                "kind": "var",
-                "value": "y"
-              },
-              "guard": null
+              "kind": "var",
+              "value": "y"
             }
           }
         ]

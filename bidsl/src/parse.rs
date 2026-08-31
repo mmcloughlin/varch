@@ -1,16 +1,13 @@
 //! Parser for the bidirectional DSL.
 
-use std::fmt;
-
 use pest::Parser as _;
-use pest::iterators::{Pair, Pairs};
-use pest::pratt_parser::{Assoc, Op, PrattParser};
+use pest::iterators::Pair;
 use pest_derive::Parser;
 
 use crate::bi::{
-    self, Arm, Bound, Bounded, Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct,
-    Definition, Ends, Expr, ExprBinary, ExprKind, Field, File, FileId, Ident, LineCol, Loc,
-    MappingParam, Pos, Positioned, Value, ValueField, ValueKind, ValueStruct, Variant,
+    Bound, Bounded, Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Definition,
+    Ends, Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, MappingParam, Pos, Positioned,
+    Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::types::{Type, Uint};
 
@@ -40,27 +37,15 @@ impl ParseError {
 struct BidslParser;
 
 /// Bidirectional DSL parser for one file.
+#[derive(Debug)]
 pub struct Parser {
-    pratt: PrattParser<Rule>,
     file: FileId,
-}
-
-// Written out because pest's `PrattParser` has no `Debug`. The table it holds
-// is the operator precedence built once in `new`, the same for every parser.
-impl fmt::Debug for Parser {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Parser").finish_non_exhaustive()
-    }
 }
 
 impl Parser {
     /// A parser for the file `file`, whose positions it stamps.
     pub fn new(file: FileId) -> Self {
-        let pratt = PrattParser::new()
-            .op(Op::infix(Rule::op_or, Assoc::Left))
-            .op(Op::infix(Rule::op_and, Assoc::Left))
-            .op(Op::infix(Rule::op_eq, Assoc::Left) | Op::infix(Rule::op_ne, Assoc::Left));
-        Self { pratt, file }
+        Self { file }
     }
 
     /// Parse a bidirectional DSL source string into a `bi::File`.
@@ -201,8 +186,8 @@ impl Parser {
         let pos = self.pos(&pair);
         let mut inner = pair.into_inner();
         let ends = Ends {
-            left: self.parse_arm(inner.next().unwrap()),
-            right: self.parse_arm(inner.next().unwrap()),
+            left: self.parse_value(inner.next().unwrap()),
+            right: self.parse_value(inner.next().unwrap()),
         };
         Positioned::new(pos, ends)
     }
@@ -212,15 +197,6 @@ impl Parser {
         let name = self.ident(&inner.next().unwrap());
         let ty = self.parse_ty(inner.next().unwrap());
         MappingParam { name, ty }
-    }
-
-    fn parse_arm(&self, pair: Pair<'_, Rule>) -> Arm {
-        let mut inner = pair.into_inner();
-        let value = self.parse_value(inner.next().unwrap());
-        let guard = inner
-            .next()
-            .map(|p| self.parse_expr(p.into_inner().next().unwrap().into_inner()));
-        Arm { value, guard }
     }
 
     fn parse_value(&self, pair: Pair<'_, Rule>) -> Value {
@@ -240,7 +216,7 @@ impl Parser {
                 ValueKind::Tuple(inner.into_inner().map(|p| self.parse_value(p)).collect())
             }
             Rule::value_default => {
-                ValueKind::Default(self.parse_expr(inner.into_inner().next().unwrap().into_inner()))
+                ValueKind::Default(self.parse_expr(inner.into_inner().next().unwrap()))
             }
             Rule::value_call => {
                 let mut parts = inner.into_inner();
@@ -279,37 +255,20 @@ impl Parser {
         }
     }
 
-    fn parse_expr(&self, pairs: Pairs<'_, Rule>) -> Expr {
-        self.pratt
-            .map_primary(|primary| {
-                let pos = self.pos(&primary);
-                let kind = match primary.as_rule() {
-                    Rule::expr_var => ExprKind::Var(self.ident(&primary)),
-                    Rule::expr_lit => ExprKind::BitsLit(
-                        primary
-                            .as_str()
-                            .parse()
-                            .expect("bits_lit grammar guarantees a valid binary literal"),
-                    ),
-                    Rule::expr_variant => ExprKind::Variant(self.parse_variant(primary)),
-                    _ => unreachable!(),
-                };
-                Positioned::new(pos, kind)
-            })
-            .map_infix(|left, op, right| {
-                let pos = left.pos;
-                let op = match op.as_rule() {
-                    Rule::op_eq => bi::BinOp::Eq,
-                    Rule::op_ne => bi::BinOp::Ne,
-                    Rule::op_or => bi::BinOp::Or,
-                    Rule::op_and => bi::BinOp::And,
-                    _ => unreachable!(),
-                };
-                Positioned::new(
-                    pos,
-                    ExprKind::Binary(Box::new(ExprBinary { op, left, right })),
-                )
-            })
-            .parse(pairs)
+    fn parse_expr(&self, pair: Pair<'_, Rule>) -> Expr {
+        let inner = pair.into_inner().next().unwrap();
+        let pos = self.pos(&inner);
+        let kind = match inner.as_rule() {
+            Rule::expr_var => ExprKind::Var(self.ident(&inner)),
+            Rule::expr_lit => ExprKind::BitsLit(
+                inner
+                    .as_str()
+                    .parse()
+                    .expect("bits_lit grammar guarantees a valid binary literal"),
+            ),
+            Rule::expr_variant => ExprKind::Variant(self.parse_variant(inner)),
+            _ => unreachable!(),
+        };
+        Positioned::new(pos, kind)
     }
 }

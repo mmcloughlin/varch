@@ -31,59 +31,41 @@
         "value": [
           {
             "left": {
+              "kind": "variant",
               "value": {
-                "kind": "variant",
-                "value": {
-                  "enum_name": "ShiftType",
-                  "variant": "Lsl"
-                }
-              },
-              "guard": null
+                "enum_name": "ShiftType",
+                "variant": "Lsl"
+              }
             },
             "right": {
-              "value": {
-                "kind": "bits_lit",
-                "value": "0b00"
-              },
-              "guard": null
+              "kind": "bits_lit",
+              "value": "0b00"
             }
           },
           {
             "left": {
+              "kind": "variant",
               "value": {
-                "kind": "variant",
-                "value": {
-                  "enum_name": "ShiftType",
-                  "variant": "Lsr"
-                }
-              },
-              "guard": null
+                "enum_name": "ShiftType",
+                "variant": "Lsr"
+              }
             },
             "right": {
-              "value": {
-                "kind": "bits_lit",
-                "value": "0b01"
-              },
-              "guard": null
+              "kind": "bits_lit",
+              "value": "0b01"
             }
           },
           {
             "left": {
+              "kind": "variant",
               "value": {
-                "kind": "variant",
-                "value": {
-                  "enum_name": "ShiftType",
-                  "variant": "Asr"
-                }
-              },
-              "guard": null
+                "enum_name": "ShiftType",
+                "variant": "Asr"
+              }
             },
             "right": {
-              "value": {
-                "kind": "bits_lit",
-                "value": "0b10"
-              },
-              "guard": null
+              "kind": "bits_lit",
+              "value": "0b10"
             }
           }
         ]

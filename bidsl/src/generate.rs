@@ -678,10 +678,6 @@ impl<W: Write> Generator<W> {
     fn gen_match_case(&mut self, case: &uni::MatchCase, mode: Mode) -> fmt::Result {
         self.write_indent()?;
         self.gen_pattern(&case.pattern)?;
-        if let Some(guard) = &case.guard {
-            write!(self.writer, " if ")?;
-            self.gen_expr(guard, mode)?;
-        }
         write!(self.writer, " => ")?;
 
         // An arm binding nothing is its value, so it stays on the one line.
@@ -753,19 +749,6 @@ impl<W: Write> Generator<W> {
             uni::Expr::Field(fa) => {
                 self.gen_expr(&fa.expr, mode)?;
                 write!(self.writer, ".{}", fa.name)
-            }
-            uni::Expr::Binary(b) => {
-                write!(self.writer, "(")?;
-                self.gen_expr(&b.left, mode)?;
-                let op = match b.op {
-                    uni::BinOp::Eq => " == ",
-                    uni::BinOp::Ne => " != ",
-                    uni::BinOp::Or => " || ",
-                    uni::BinOp::And => " && ",
-                };
-                write!(self.writer, "{op}")?;
-                self.gen_expr(&b.right, mode)?;
-                write!(self.writer, ")")
             }
             uni::Expr::Match(m) => self.gen_match(m, mode),
             uni::Expr::Tuple(elems) => {
