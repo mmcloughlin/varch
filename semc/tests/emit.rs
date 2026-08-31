@@ -33,7 +33,7 @@ const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
     ("callee: ExtendReg", 25),
     ("tuple-binding", 14),
     ("callee: CreateAccDescAcqRel", 8),
-    ("state: Branchtypetaken", 7),
+    ("state: PSTATE.[nRW]", 7),
     ("callee: Reverse", 5),
     ("callee: HighestSetBit", 4),
     ("callee: Unimplemented", 4),

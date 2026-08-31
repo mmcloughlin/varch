@@ -8,6 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use asl::differential::Machine;
 use asl::program::Program;
 use mra::spec::Spec;
 use mra::xml;
@@ -57,9 +58,24 @@ pub(crate) fn test_seed() -> u64 {
     seed
 }
 
-/// The target machine profile, patched over the bundle.
-pub(crate) fn asl_profile_path() -> PathBuf {
-    file_from_env("BIASM_ASL_PROFILE_PATH")
+/// The target machine, as the reference implementation runs it.
+pub(crate) fn target_machine() -> Machine {
+    let mut sources = asl_bundle_paths();
+    sources.push(asl_profile_state_path());
+    Machine {
+        sources,
+        patches: vec![asl_profile_processor_path()],
+    }
+}
+
+/// What the target processor implements, patched over the bundle.
+pub(crate) fn asl_profile_processor_path() -> PathBuf {
+    file_from_env("BIASM_ASL_PROFILE_PROCESSOR_PATH")
+}
+
+/// The state the target machine runs in, type checked with the bundle.
+pub(crate) fn asl_profile_state_path() -> PathBuf {
+    file_from_env("BIASM_ASL_PROFILE_STATE_PATH")
 }
 
 /// The MRA the architecture is read from.

@@ -15,7 +15,7 @@ exporter_dir="asl/aslexport"
 #
 # A count, not a digest: the bundler orders its output
 # non-deterministically and the export inherits that.
-expected_decls=27918
+expected_decls=27920
 
 # Scratch space for the exporter's build tree and its output.
 mkdir -p "${BIASM_TMP_DIR}"
@@ -48,9 +48,10 @@ fi
 # since the generator producing part of it can move while every pin stays put.
 stamp="${BIASM_ASL_DIR}/.exported"
 exporter_sha256="$(sha256sum "${exporter}" | cut -d ' ' -f 1)"
-profile_sha256="$(sha256sum "${BIASM_ASL_PROFILE_PATH}" | cut -d ' ' -f 1)"
+processor_sha256="$(sha256sum "${BIASM_ASL_PROFILE_PROCESSOR_PATH}" | cut -d ' ' -f 1)"
+state_sha256="$(sha256sum "${BIASM_ASL_PROFILE_STATE_PATH}" | cut -d ' ' -f 1)"
 bundle_sha256="$(canonical_sha256 "${bundle[@]}")"
-stamp_content="release=${BIASM_SPEC_RELEASE} aslexport=${exporter_sha256} profile=${profile_sha256} bundle=${bundle_sha256}"
+stamp_content="release=${BIASM_SPEC_RELEASE} aslexport=${exporter_sha256} processor=${processor_sha256} state=${state_sha256} bundle=${bundle_sha256}"
 
 # Skip if the export came from the current pins and bundle.
 if [[ -s "${BIASM_ASL_EXPORT_PATH}" && -f "${stamp}" ]] &&
@@ -65,11 +66,13 @@ fi
 # failure.  OCaml garbage collector settings are tuned to mitigate the large
 # memory usage of the exporter.
 #
-# The profile comes last: a patch replaces declarations in the tree built from
-# the files named before it.
+# The profile's state joins the bundle as a source, and its processor comes
+# last: a patch replaces declarations in the tree built from the files named
+# before it.
 export_path="${scratch}/export.jsonl"
 OCAMLRUNPARAM="o=20,s=8M" "${exporter}" --output "${export_path}" \
-    "${bundle[@]}" --patch "${BIASM_ASL_PROFILE_PATH}"
+    "${bundle[@]}" "${BIASM_ASL_PROFILE_STATE_PATH}" \
+    --patch "${BIASM_ASL_PROFILE_PROCESSOR_PATH}"
 
 # Check the number of declarations exported.
 #
