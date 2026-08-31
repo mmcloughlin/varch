@@ -40,36 +40,30 @@
         "value": [
           {
             "left": {
-              "value": {
-                "kind": "tuple",
-                "value": [
-                  {
-                    "kind": "var",
-                    "value": "hi"
-                  },
-                  {
-                    "kind": "var",
-                    "value": "lo"
-                  }
-                ]
-              },
-              "guard": null
+              "kind": "tuple",
+              "value": [
+                {
+                  "kind": "var",
+                  "value": "hi"
+                },
+                {
+                  "kind": "var",
+                  "value": "lo"
+                }
+              ]
             },
             "right": {
-              "value": {
-                "kind": "tuple",
-                "value": [
-                  {
-                    "kind": "var",
-                    "value": "lo"
-                  },
-                  {
-                    "kind": "var",
-                    "value": "hi"
-                  }
-                ]
-              },
-              "guard": null
+              "kind": "tuple",
+              "value": [
+                {
+                  "kind": "var",
+                  "value": "lo"
+                },
+                {
+                  "kind": "var",
+                  "value": "hi"
+                }
+              ]
             }
           }
         ]

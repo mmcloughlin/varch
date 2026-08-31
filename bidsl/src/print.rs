@@ -123,18 +123,9 @@ impl<W: Write> Printer<W> {
     }
 
     fn print_bi_clause(&mut self, clause: &bi::Clause) -> fmt::Result {
-        self.print_bi_arm(&clause.x.left)?;
+        self.print_bi_value(&clause.x.left)?;
         write!(self.writer, " <-> ")?;
-        self.print_bi_arm(&clause.x.right)
-    }
-
-    fn print_bi_arm(&mut self, arm: &bi::Arm) -> fmt::Result {
-        self.print_bi_value(&arm.value)?;
-        if let Some(guard) = &arm.guard {
-            write!(self.writer, " if ")?;
-            self.print_bi_expr(guard)?;
-        }
-        Ok(())
+        self.print_bi_value(&clause.x.right)
     }
 
     fn print_bi_value(&mut self, value: &bi::Value) -> fmt::Result {
@@ -342,10 +333,6 @@ impl<W: Write> Printer<W> {
                     for case in &m.cases {
                         p.write_indent()?;
                         p.print_uni_pattern(&case.pattern)?;
-                        if let Some(guard) = &case.guard {
-                            write!(p.writer, " if ")?;
-                            p.print_uni_expr(guard)?;
-                        }
                         write!(p.writer, " => ")?;
                         if case.body.lets.is_empty() {
                             p.print_uni_expr(&case.body.value)?;

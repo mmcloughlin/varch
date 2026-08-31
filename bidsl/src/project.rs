@@ -74,8 +74,6 @@ fn function(mapping: &bi::DeclMapping, dir: Dir) -> Result<uni::DeclFunc, Error>
 
 /// One clause as one arm: what the direction reads, and what it then does.
 fn case(clause: &bi::Clause, dir: Dir) -> Result<uni::MatchCase, Error> {
-    let read = clause.x.on(dir.input());
-
     // Derive before lowering, so a call the derivation refuses is reported
     // rather than reaching a value the lowering cannot render.
     let lets = derive::steps(clause, dir)?
@@ -84,11 +82,10 @@ fn case(clause: &bi::Clause, dir: Dir) -> Result<uni::MatchCase, Error> {
         .collect();
 
     Ok(uni::MatchCase {
-        pattern: value_pattern(&read.value),
-        guard: read.guard.as_ref().map(expr),
+        pattern: value_pattern(clause.x.on(dir.input())),
         body: uni::Block {
             lets,
-            value: value_expr(&clause.x.on(dir.output()).value),
+            value: value_expr(clause.x.on(dir.output())),
         },
     })
 }

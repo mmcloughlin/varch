@@ -8,7 +8,7 @@ use pest::pratt_parser::{Assoc, Op, PrattParser};
 use pest_derive::Parser;
 
 use crate::bi::{
-    self, Arm, Bound, Bounded, Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct,
+    self, Bound, Bounded, Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct,
     Definition, Ends, Expr, ExprBinary, ExprKind, Field, File, FileId, Ident, LineCol, Loc,
     MappingParam, Pos, Positioned, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
@@ -201,8 +201,8 @@ impl Parser {
         let pos = self.pos(&pair);
         let mut inner = pair.into_inner();
         let ends = Ends {
-            left: self.parse_arm(inner.next().unwrap()),
-            right: self.parse_arm(inner.next().unwrap()),
+            left: self.parse_value(inner.next().unwrap()),
+            right: self.parse_value(inner.next().unwrap()),
         };
         Positioned::new(pos, ends)
     }
@@ -212,15 +212,6 @@ impl Parser {
         let name = self.ident(&inner.next().unwrap());
         let ty = self.parse_ty(inner.next().unwrap());
         MappingParam { name, ty }
-    }
-
-    fn parse_arm(&self, pair: Pair<'_, Rule>) -> Arm {
-        let mut inner = pair.into_inner();
-        let value = self.parse_value(inner.next().unwrap());
-        let guard = inner
-            .next()
-            .map(|p| self.parse_expr(p.into_inner().next().unwrap().into_inner()));
-        Arm { value, guard }
     }
 
     fn parse_value(&self, pair: Pair<'_, Rule>) -> Value {

@@ -35,29 +35,23 @@
         "value": [
           {
             "left": {
+              "kind": "struct",
               "value": {
-                "kind": "struct",
-                "value": {
-                  "name": "Gpr",
-                  "fields": [
-                    {
-                      "name": "index",
-                      "value": {
-                        "kind": "var",
-                        "value": "r"
-                      }
+                "name": "Gpr",
+                "fields": [
+                  {
+                    "name": "index",
+                    "value": {
+                      "kind": "var",
+                      "value": "r"
                     }
-                  ]
-                }
-              },
-              "guard": null
+                  }
+                ]
+              }
             },
             "right": {
-              "value": {
-                "kind": "var",
-                "value": "r"
-              },
-              "guard": null
+              "kind": "var",
+              "value": "r"
             }
           }
         ]

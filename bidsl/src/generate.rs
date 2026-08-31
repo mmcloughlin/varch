@@ -678,10 +678,6 @@ impl<W: Write> Generator<W> {
     fn gen_match_case(&mut self, case: &uni::MatchCase, mode: Mode) -> fmt::Result {
         self.write_indent()?;
         self.gen_pattern(&case.pattern)?;
-        if let Some(guard) = &case.guard {
-            write!(self.writer, " if ")?;
-            self.gen_expr(guard, mode)?;
-        }
         write!(self.writer, " => ")?;
 
         // An arm binding nothing is its value, so it stays on the one line.

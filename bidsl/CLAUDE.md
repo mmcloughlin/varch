@@ -73,7 +73,7 @@ it.
 - **uni::Program**: Unidirectional AST (forward/backward function pairs).
 - **Projection**: Each `mapping` becomes two functions, one per direction. A direction reads
   one end and builds the other, so each clause becomes a match arm: the read end as the
-  pattern, its guard, the calls the clause runs, and the built end as the value.
+  pattern, the calls the clause runs, and the built end as the value.
 - **Derivations**: The calls one clause runs in one direction, and the order they run in.
   Read end first, since the built end depends on them.
 - **Code generation**: Produces spec functions, exec functions, and round-trip proof lemma stubs.

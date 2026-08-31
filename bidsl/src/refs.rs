@@ -64,12 +64,8 @@ impl<'a> ReferenceWalk<'a> {
         self.ty(&m.params.left.ty)?;
         self.ty(&m.params.right.ty)?;
         for clause in m.clauses() {
-            for arm in [&clause.x.left, &clause.x.right] {
-                self.value(&arm.value)?;
-                if let Some(guard) = &arm.guard {
-                    self.expr(guard)?;
-                }
-            }
+            self.value(&clause.x.left)?;
+            self.value(&clause.x.right)?;
         }
         Ok(())
     }

@@ -22,39 +22,33 @@
         "value": [
           {
             "left": {
-              "value": {
-                "kind": "var",
-                "value": "a"
-              },
-              "guard": null
+              "kind": "var",
+              "value": "a"
             },
             "right": {
+              "kind": "struct",
               "value": {
-                "kind": "struct",
-                "value": {
-                  "name": "Foo",
-                  "fields": [
-                    {
-                      "name": "x",
-                      "value": {
-                        "kind": "default",
-                        "value": {
-                          "kind": "var",
-                          "value": "b"
-                        }
-                      }
-                    },
-                    {
-                      "name": "y",
+                "name": "Foo",
+                "fields": [
+                  {
+                    "name": "x",
+                    "value": {
+                      "kind": "default",
                       "value": {
                         "kind": "var",
                         "value": "b"
                       }
                     }
-                  ]
-                }
-              },
-              "guard": null
+                  },
+                  {
+                    "name": "y",
+                    "value": {
+                      "kind": "var",
+                      "value": "b"
+                    }
+                  }
+                ]
+              }
             }
           }
         ]

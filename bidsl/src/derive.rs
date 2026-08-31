@@ -49,7 +49,7 @@ impl Step<'_> {
 pub fn steps(clause: &Clause, dir: Dir) -> Result<Vec<Step<'_>>, Error> {
     let mut steps = Vec::new();
     for side in [dir.input(), dir.output()] {
-        steps.extend(StepWalk::new(side).run(&clause.x.on(side).value)?);
+        steps.extend(StepWalk::new(side).run(clause.x.on(side))?);
     }
     Ok(steps)
 }

@@ -120,16 +120,13 @@ impl ExprMatch {
     /// as failing. The error is one-sided, costing a catch-all nothing
     /// reaches rather than a match rustc rejects as non-exhaustive.
     pub fn refutable(&self) -> bool {
-        self.cases
-            .iter()
-            .all(|case| case.guard.is_some() || case.pattern.refutable())
+        self.cases.iter().all(|case| case.pattern.refutable())
     }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MatchCase {
     pub pattern: Pattern,
-    pub guard: Option<Expr>,
     pub body: Block,
 }
 
