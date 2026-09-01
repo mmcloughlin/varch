@@ -26,9 +26,9 @@ verus! {
 
 /// `{ADD, X, ALU64}`, 64-bit addition with a register source.
 ///
-/// RFC 9669 Section 4.1 gives `{ADD, X, ALU64}` as "dst = dst + src", with
-/// "Underflow and overflow are allowed during arithmetic operations, meaning
-/// the 64-bit or 32-bit value will wrap".
+/// RFC 9669 Section 4.1: "dst = dst + src", with "Underflow and overflow are
+/// allowed during arithmetic operations, meaning the 64-bit or 32-bit value
+/// will wrap".
 pub open spec fn ADD_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>) -> Execution {
     let dst = state.r::<64>(dst_reg.uint());
     let src = state.r::<64>(src_reg.uint());
@@ -62,10 +62,9 @@ mod spec_tests {
 
     /// Prove that an instruction takes `dst` and `src` to `want`.
     ///
-    /// A case reads as RFC 9669's description column does, `op(dst, src)`
-    /// against the value the destination register ends up holding. The two
-    /// operands sit in different registers and take different values, so a
-    /// transposed pair fails rather than agreeing with itself.
+    /// A case reads `op(dst, src) == want`. The operands sit in different
+    /// registers and take different values, so a transposed pair fails rather
+    /// than agreeing with itself.
     macro_rules! alu64_case {
         ( $name:ident : $op:ident ( $dst:expr, $src:expr ) == $want:expr ) => {
             verus! {
