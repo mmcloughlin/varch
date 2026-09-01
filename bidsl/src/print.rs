@@ -1,15 +1,13 @@
-//! Formatted output, one module per rendering.
+//! Printing structured text output.
 
 use std::fmt::{self, Write};
 
 pub mod bi;
 pub mod uni;
 
-/// Formatted text output, shared by every rendering.
-///
-/// A line is indented at the depth in force when it opens.
+/// Printer for structured text output.
 #[derive(Debug)]
-pub struct Printer<W: Write> {
+pub(crate) struct Printer<W: Write> {
     writer: W,
     indent: usize,
     // Whether the next character written opens a line.
@@ -34,7 +32,7 @@ impl<W: Write> Write for Printer<W> {
 }
 
 impl<W: Write> Printer<W> {
-    pub fn new(writer: W) -> Self {
+    pub(crate) fn new(writer: W) -> Self {
         Self {
             writer,
             indent: 0,

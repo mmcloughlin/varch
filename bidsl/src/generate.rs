@@ -1,4 +1,4 @@
-//! A generated Rust crate: the modules it holds, and where each is written.
+//! Generating a Rust crate from bidsl modules.
 
 use std::fmt::Write;
 use std::fs;
@@ -60,9 +60,6 @@ fn render_module_list(names: &[&str]) -> String {
 }
 
 /// A generated crate: the modules it is built from, and where each is written.
-///
-/// A module is placed as it is added, so every module the crate holds is
-/// written.
 #[derive(Debug, Default)]
 pub struct Crate {
     program: Program,
@@ -107,10 +104,8 @@ impl Crate {
 
     /// Render every module under `out_dir`.
     ///
-    /// Nothing reaches the filesystem until all of them have rendered, so a
-    /// program one module fails to compile leaves no half-generated tree
-    /// behind. Creates parent directories as needed, and writes `builtins.rs`
-    /// once when any module reaches the builtins runtime.
+    /// Creates parent directories as needed, and writes `builtins.rs` once when
+    /// any module reaches the builtins runtime.
     pub fn write(&self, out_dir: &Path, options: CodegenOptions) -> Result<()> {
         let mut rendered: Vec<(PathBuf, String)> = Vec::new();
         let mut runtime = false;

@@ -1,27 +1,21 @@
-//! The bidirectional AST, as bidsl source.
-//!
-//! The one rendering that has to round-trip: `tests/parse.rs` parses what it
-//! writes and compares the trees.
+//! Printing the bidirectional AST as bidsl source.
 
 use std::fmt::{self, Write};
 
 use crate::bi;
 use crate::print::Printer;
-use crate::types;
 
 /// Writes bidsl source.
-///
-/// A struct and an enum declaration are written here rather than beside the
-/// types they render, because they are bidsl's syntax for them and the
-/// unidirectional dump borrows it.
 #[derive(Debug)]
-pub struct Writer<'a, W: Write> {
-    out: &'a mut Printer<W>,
+pub struct Writer<W: Write> {
+    out: Printer<W>,
 }
 
-impl<'a, W: Write> Writer<'a, W> {
-    pub fn new(out: &'a mut Printer<W>) -> Self {
-        Self { out }
+impl<W: Write> Writer<W> {
+    pub fn new(writer: W) -> Self {
+        Self {
+            out: Printer::new(writer),
+        }
     }
 
     /// Every declaration, separated by a blank line.
@@ -38,30 +32,10 @@ impl<'a, W: Write> Writer<'a, W> {
 
     fn decl(&mut self, d: &bi::Decl) -> fmt::Result {
         match &d.x {
-            bi::DeclKind::Struct(s) => self.struct_decl(s),
-            bi::DeclKind::Enum(e) => self.enum_decl(e),
+            bi::DeclKind::Struct(s) => write!(self.out, "{s}"),
+            bi::DeclKind::Enum(e) => write!(self.out, "{e}"),
             bi::DeclKind::Mapping(m) => self.mapping(m),
         }
-    }
-
-    pub(crate) fn struct_decl(&mut self, s: &types::DeclStruct) -> fmt::Result {
-        writeln!(self.out, "struct {} {{", s.name)?;
-        self.out.indent();
-        for field in &s.fields {
-            writeln!(self.out, "{}: {},", field.name, field.ty)?;
-        }
-        self.out.dedent();
-        write!(self.out, "}}")
-    }
-
-    pub(crate) fn enum_decl(&mut self, e: &types::DeclEnum) -> fmt::Result {
-        writeln!(self.out, "enum {} {{", e.name)?;
-        self.out.indent();
-        for variant in &e.variants {
-            writeln!(self.out, "{variant},")?;
-        }
-        self.out.dedent();
-        write!(self.out, "}}")
     }
 
     fn mapping(&mut self, m: &bi::DeclMapping) -> fmt::Result {

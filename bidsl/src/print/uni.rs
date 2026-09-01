@@ -1,23 +1,23 @@
-//! The unidirectional AST, as a dump.
+//! Dumping the unidirectional AST.
 
 use std::fmt::{self, Write};
 
-use crate::print::{Printer, bi};
+use crate::print::Printer;
 use crate::uni;
 
-/// Writes the unidirectional dump: bidsl's declarations, and a function
-/// syntax of its own.
+/// Writes the unidirectional AST for inspection.
 #[derive(Debug)]
-pub struct Writer<'a, W: Write> {
-    out: &'a mut Printer<W>,
+pub struct Writer<W: Write> {
+    out: Printer<W>,
 }
 
-impl<'a, W: Write> Writer<'a, W> {
-    pub fn new(out: &'a mut Printer<W>) -> Self {
-        Self { out }
+impl<W: Write> Writer<W> {
+    pub fn new(writer: W) -> Self {
+        Self {
+            out: Printer::new(writer),
+        }
     }
 
-    /// Every declaration, separated by a blank line.
     pub fn program(&mut self, program: &uni::Program) -> fmt::Result {
         for (i, d) in program.decls.iter().enumerate() {
             if i > 0 {
@@ -31,8 +31,8 @@ impl<'a, W: Write> Writer<'a, W> {
 
     fn decl(&mut self, d: &uni::Decl) -> fmt::Result {
         match d {
-            uni::Decl::Struct(s) => bi::Writer::new(self.out).struct_decl(s),
-            uni::Decl::Enum(e) => bi::Writer::new(self.out).enum_decl(e),
+            uni::Decl::Struct(s) => write!(self.out, "{s}"),
+            uni::Decl::Enum(e) => write!(self.out, "{e}"),
             uni::Decl::Func(f) => self.func(f),
         }
     }

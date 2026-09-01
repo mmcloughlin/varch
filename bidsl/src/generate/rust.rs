@@ -1,7 +1,4 @@
-//! A bidsl module, as Verus-checked Rust.
-//!
-//! One writer for the whole rendering, reading outside-in from the module
-//! down to the leaves.
+//! Writing a single bidsl module as Verus-checked Rust.
 
 use std::fmt::{self, Write};
 
@@ -37,9 +34,6 @@ impl<'a, W: Write> Writer<'a, W> {
     }
 
     /// Write one bidsl module as a complete Rust module.
-    ///
-    /// A generated module states its own imports, which the bidsl source
-    /// does not carry.
     pub(crate) fn module(&mut self, program: &Program, id: FileId) -> Result<(), Error> {
         let file = &program.module(id).ast;
         writeln!(self.out, "{GENERATED_HEADER}")?;
@@ -460,10 +454,7 @@ impl<'a, W: Write> Writer<'a, W> {
     }
 }
 
-/// How a bidsl type is spelled in Rust.
-///
-/// The counterpart of `Display for Type`, which spells the same types as bidsl
-/// source. A type has two renderings, so neither can be the type's own.
+/// A bidsl type as its Rust representation.
 fn ty(t: &types::Type) -> String {
     match t {
         types::Type::Bits(n) => format!("b{n}"),

@@ -97,9 +97,29 @@ pub struct DeclStruct {
     pub fields: Vec<Field>,
 }
 
+impl fmt::Display for DeclStruct {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(f, "struct {} {{", self.name)?;
+        for field in &self.fields {
+            writeln!(f, "    {}: {},", field.name, field.ty)?;
+        }
+        write!(f, "}}")
+    }
+}
+
 /// Enum type declaration.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeclEnum {
     pub name: Ident,
     pub variants: Vec<Ident>,
+}
+
+impl fmt::Display for DeclEnum {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(f, "enum {} {{", self.name)?;
+        for variant in &self.variants {
+            writeln!(f, "    {variant},")?;
+        }
+        write!(f, "}}")
+    }
 }

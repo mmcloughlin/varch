@@ -101,11 +101,16 @@ pub enum Expr {
 
 impl Expr {
     /// Reports whether evaluating the expression can fail.
-    ///
-    /// A call and a match are the two: a mapping's direction is partial, and
-    /// a match may reach no arm.
     pub fn is_fallible(&self) -> bool {
-        matches!(self, Self::Call(_) | Self::Match(_))
+        match self {
+            Expr::Call(_) | Expr::Match(_) => true,
+            Expr::Var(_)
+            | Expr::BitsLit(_)
+            | Expr::Variant(_)
+            | Expr::Struct(_)
+            | Expr::Field(_)
+            | Expr::Tuple(_) => false,
+        }
     }
 }
 
