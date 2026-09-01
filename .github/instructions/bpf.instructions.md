@@ -1,5 +1,5 @@
 ---
-applyTo: bpfiana/**,bpfrfc/**
+applyTo: bpfiana/**,bpfrfc/**,jitdemo/**
 ---
 
 # BPF

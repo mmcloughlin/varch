@@ -2,6 +2,7 @@
 paths:
   - "bpfiana/**"
   - "bpfrfc/**"
+  - "jitdemo/**"
 ---
 
 # BPF

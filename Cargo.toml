@@ -14,6 +14,7 @@ members = [
     "bpfrfc",
     "extasm",
     "isaspec",
+    "jitdemo",
     "mra",
     "mrsschema",
     "sem",
@@ -63,6 +64,7 @@ bpfiana = { path = "bpfiana" }
 bpfrfc = { path = "bpfrfc" }
 extasm = { path = "extasm" }
 isaspec = { path = "isaspec" }
+jitdemo = { path = "jitdemo" }
 mra = { path = "mra" }
 mrsschema = { path = "mrsschema" }
 sem = { path = "sem" }
