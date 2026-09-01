@@ -99,6 +99,21 @@ pub enum Expr {
     Tuple(Vec<Expr>),
 }
 
+impl Expr {
+    /// Reports whether evaluating the expression can fail.
+    pub fn is_fallible(&self) -> bool {
+        match self {
+            Expr::Call(_) | Expr::Match(_) => true,
+            Expr::Var(_)
+            | Expr::BitsLit(_)
+            | Expr::Variant(_)
+            | Expr::Struct(_)
+            | Expr::Field(_)
+            | Expr::Tuple(_) => false,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExprField {
     pub expr: Expr,

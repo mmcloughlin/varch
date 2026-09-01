@@ -13,9 +13,11 @@ Rust code targeting Verus.
 - `src/bidsl.pest` - PEG grammar for the bidirectional DSL.
 - `src/derive.rs` - derivations over one clause: the calls a direction runs.
 - `src/diag.rs` - compiler diagnostics: located errors, and how they report.
-- `src/generate.rs` - code generation from the `uni` AST to Verus Rust output.
+- `src/generate.rs` - the generated crate; `generate/rust.rs` renders a
+  module as Verus Rust.
 - `src/parse.rs` - pest-driven parser producing `bi::File`.
-- `src/print.rs` - pretty-printer for `bi`, `uni`, and shared types.
+- `src/print.rs` - `Printer`, and a writer per format: `print/bi.rs` bidsl
+  source, `print/uni.rs` the unidirectional dump.
 - `src/program.rs` - the files a program is built from, by module name.
 - `src/project.rs` - lowers `bi::File` to `uni::Program`.
 - `src/refs.rs` - the modules a module refers to, for its `use` lines.

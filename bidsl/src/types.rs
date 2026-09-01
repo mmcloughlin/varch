@@ -14,6 +14,26 @@ pub enum Type {
     Tuple(Vec<Type>),
 }
 
+impl fmt::Display for Type {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Bits(n) => write!(f, "bits({n})"),
+            Self::Bounded(b) => write!(f, "{}({})", b.backing, b.max),
+            Self::Named(name) => write!(f, "{name}"),
+            Self::Tuple(elems) => {
+                write!(f, "(")?;
+                for (i, elem) in elems.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    write!(f, "{elem}")?;
+                }
+                write!(f, ")")
+            }
+        }
+    }
+}
+
 /// An unsigned integer refined by an inclusive maximum.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Bounded {
@@ -77,9 +97,29 @@ pub struct DeclStruct {
     pub fields: Vec<Field>,
 }
 
+impl fmt::Display for DeclStruct {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(f, "struct {} {{", self.name)?;
+        for field in &self.fields {
+            writeln!(f, "    {}: {},", field.name, field.ty)?;
+        }
+        write!(f, "}}")
+    }
+}
+
 /// Enum type declaration.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeclEnum {
     pub name: Ident,
     pub variants: Vec<Ident>,
+}
+
+impl fmt::Display for DeclEnum {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(f, "enum {} {{", self.name)?;
+        for variant in &self.variants {
+            writeln!(f, "    {variant},")?;
+        }
+        write!(f, "}}")
+    }
 }
