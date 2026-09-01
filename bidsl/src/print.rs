@@ -47,7 +47,10 @@ impl<W: Write> Printer<W> {
 
     /// Close a level of indentation.
     pub(crate) fn dedent(&mut self) {
-        self.indent -= 1;
+        self.indent = self
+            .indent
+            .checked_sub(1)
+            .expect("every dedent closes a level some indent opened");
     }
 
     /// Write the indentation a line begins with, where nothing has been
