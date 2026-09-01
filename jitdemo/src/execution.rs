@@ -8,7 +8,7 @@ verus! {
 /// How an instruction execution ended.
 ///
 /// Every covered instruction retires. The cases RFC 9669 leaves undefined are
-/// are in decoding, not execution.
+/// in decoding, not execution.
 pub ghost enum Outcome {
     /// Ran to completion.
     Retired,
