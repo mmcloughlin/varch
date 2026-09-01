@@ -19,4 +19,3 @@ pub mod operands;
 mod semantics;
 pub(super) mod table;
 pub mod types;
-mod wf;

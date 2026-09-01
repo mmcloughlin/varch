@@ -282,12 +282,6 @@ macro_rules! codec_impl {
                     }
                 }
 
-                impl WellFormed for crate::types::$enc {
-                    open spec fn wf(self) -> bool {
-                        $( &&& (self.$field@ as u32) <= $fmask )+
-                    }
-                }
-
                 impl SpecMapping<Word> for crate::types::$enc {
                     open spec fn spec_encode(self) -> Option<Word> {
                         if self.wf() {
