@@ -28,6 +28,14 @@ impl DeclKind {
         }
     }
 
+    /// Reports whether the declaration binds a type.
+    pub fn is_type(&self) -> bool {
+        match self {
+            Self::Struct(_) | Self::Enum(_) => true,
+            Self::Mapping(_) => false,
+        }
+    }
+
     /// Reports whether the declaration is defined externally.
     pub fn is_extern(&self) -> bool {
         match self {

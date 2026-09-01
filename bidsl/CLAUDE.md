@@ -76,7 +76,8 @@ it.
   pattern, the calls the clause runs, and the built end as the value.
 - **Derivations**: The calls one clause runs in one direction, and the order they run in.
   Read end first, since the built end depends on them.
-- **Code generation**: Produces spec functions, exec functions, and round-trip proof lemma stubs.
+- **Code generation**: Produces spec functions, exec functions, round-trip proof lemma stubs,
+  and a well-formedness impl for each declared type.
 - **Crate**: A generated crate (`generate::Crate`): a program plus where each
   module is written. Adding a module places it, so `Crate::write` renders every
   module it places and emits `builtins.rs` once when any reaches the builtins.

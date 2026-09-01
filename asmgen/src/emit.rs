@@ -9,8 +9,7 @@ use anyhow::{Context, Result, bail};
 use bidsl::generate;
 use heck::ToSnakeCase;
 use isaspec::{
-    Child, Discriminator, Edge, Entry, MappingRole, Module, Node, Segment, Sources, StructType,
-    Type, WordWidth,
+    Child, Discriminator, Edge, Entry, MappingRole, Module, Node, Segment, Sources, WordWidth,
 };
 
 use crate::synthesize::{backing_uint, field_name, synthesize_types};
@@ -74,7 +73,6 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     write(&output_dir.join("encodings.rs"), &encodings(&module)?)?;
     write(&output_dir.join("codec.rs"), &codec(&module)?)?;
     write(&output_dir.join("canonical.rs"), &canonical(&module)?)?;
-    write(&output_dir.join("wf.rs"), &wf(&module)?)?;
     write(&output_dir.join("decode_tree.rs"), &decode_tree(&module)?)?;
     write(
         &output_dir.join("semantics.rs"),
@@ -257,59 +255,6 @@ fn canonical_clauses(entry: &Entry) -> Result<Vec<String>> {
         }
     }
     Ok(clauses)
-}
-
-/// Emit a `WellFormed` implementation for each named and IR type.
-///
-/// A struct is well-formed when every field is; enums carry the
-/// default. Encoding structs are not covered here: the codec
-/// implements them, bounding each field by its bit width.
-pub fn wf(module: &Module) -> Result<String> {
-    let mut out = String::new();
-    writeln!(out, "{CODE_GENERATION_WARNING}")?;
-    writeln!(out)?;
-    writeln!(out, "use vstd::prelude::*;")?;
-    writeln!(out)?;
-    writeln!(out, "use bidir::WellFormed;")?;
-    writeln!(out)?;
-    writeln!(out, "use crate::types::*;")?;
-    writeln!(out)?;
-    writeln!(out, "verus! {{")?;
-    for ty in &module.types {
-        writeln!(out)?;
-        match ty {
-            Type::Struct(s) => wf_struct(&mut out, s)?,
-            Type::Enum(e) => writeln!(out, "impl WellFormed for {} {{}}", e.name)?,
-        }
-    }
-    for entry in &module.entries {
-        writeln!(out)?;
-        wf_struct(&mut out, &entry.ir)?;
-    }
-    writeln!(out)?;
-    writeln!(out, "}} // verus!")?;
-    Ok(out)
-}
-
-/// Write one struct's `WellFormed` impl: the conjunction of its
-/// fields' `wf`, or the always-true default when it has no fields.
-fn wf_struct(out: &mut String, s: &StructType) -> Result<()> {
-    if s.fields.is_empty() {
-        writeln!(out, "impl WellFormed for {} {{}}", s.name)?;
-        return Ok(());
-    }
-    writeln!(out, "impl WellFormed for {} {{", s.name)?;
-    writeln!(out, "    open spec fn wf(self) -> bool {{")?;
-    if let [field] = s.fields.as_slice() {
-        writeln!(out, "        self.{}.wf()", field.name)?;
-    } else {
-        for field in &s.fields {
-            writeln!(out, "        &&& self.{}.wf()", field.name)?;
-        }
-    }
-    writeln!(out, "    }}")?;
-    writeln!(out, "}}")?;
-    Ok(())
 }
 
 /// Emit a `Semantics` implementation for each encoding a specification was
