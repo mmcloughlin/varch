@@ -7,7 +7,7 @@ use indexmap::IndexMap;
 
 use crate::diag::{Error, Reported};
 use crate::program::Program;
-use crate::source::FileId;
+use crate::source::{FileId, Ident};
 use crate::{bi, project, refs, types, uni};
 
 /// Code generation options.
@@ -336,6 +336,11 @@ impl<W: Write> Generator<W> {
         writeln!(self.writer, "{GENERATED_HEADER}")?;
         writeln!(self.writer)?;
         writeln!(self.writer, "use vstd::prelude::*;")?;
+        // The trait a declared type's well-formedness is written against, so a
+        // module of mappings alone does not import it.
+        if file.decls.iter().any(|decl| decl.x.is_type()) {
+            writeln!(self.writer, "use bidir::WellFormed;")?;
+        }
         self.builtins.clone_from(&imports.builtins);
         for module in &imports.modules {
             writeln!(self.writer, "use {module}::*;")?;
@@ -370,6 +375,27 @@ impl<W: Write> Generator<W> {
             self.gen_type(&field.ty)?;
             writeln!(self.writer, ",")?;
         }
+        writeln!(self.writer, "}}")?;
+        writeln!(self.writer)?;
+        self.gen_wf(&s.name, &s.fields)
+    }
+
+    /// Write the type's well-formedness: the conjunction of its fields', or the
+    /// trait's default where it has no fields.
+    fn gen_wf(&mut self, name: &Ident, fields: &[types::Field]) -> fmt::Result {
+        if fields.is_empty() {
+            return writeln!(self.writer, "impl WellFormed for {name} {{}}");
+        }
+        writeln!(self.writer, "impl WellFormed for {name} {{")?;
+        writeln!(self.writer, "    open spec fn wf(self) -> bool {{")?;
+        if let [field] = fields {
+            writeln!(self.writer, "        self.{}.wf()", field.name)?;
+        } else {
+            for field in fields {
+                writeln!(self.writer, "        &&& self.{}.wf()", field.name)?;
+            }
+        }
+        writeln!(self.writer, "    }}")?;
         writeln!(self.writer, "}}")
     }
 
@@ -381,7 +407,9 @@ impl<W: Write> Generator<W> {
         }
         writeln!(self.writer, "}}")?;
         writeln!(self.writer)?;
-        self.gen_enum_all(e)
+        self.gen_enum_all(e)?;
+        writeln!(self.writer)?;
+        self.gen_wf(&e.name, &[])
     }
 
     /// Write the `ALL` constant, every variant in declaration order.
