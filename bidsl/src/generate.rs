@@ -107,24 +107,29 @@ impl Crate {
 
     /// Render every module under `out_dir`.
     ///
-    /// Creates parent directories as needed, and writes `builtins.rs` once when
-    /// any module it writes reaches the builtins runtime.
+    /// Nothing reaches the filesystem until all of them have rendered, so a
+    /// program one module fails to compile leaves no half-generated tree
+    /// behind. Creates parent directories as needed, and writes `builtins.rs`
+    /// once when any module reaches the builtins runtime.
     pub fn write(&self, out_dir: &Path, options: CodegenOptions) -> Result<()> {
+        let mut rendered: Vec<(PathBuf, String)> = Vec::new();
         let mut runtime = false;
         for (name, dest) in &self.dests {
-            let path = out_dir.join(dest);
+            let imports = self.imports(name, dest)?;
+            runtime |= imports.builtins.is_some();
+            let text = self.render_module(name, &imports, options)?;
+            rendered.push((out_dir.join(dest), text));
+        }
+        if runtime {
+            rendered.push((out_dir.join(BUILTINS_DEST), render_builtins()));
+        }
+
+        for (path, text) in rendered {
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent)
                     .with_context(|| format!("creating {}", parent.display()))?;
             }
-            let imports = self.imports(name, dest)?;
-            runtime |= imports.builtins.is_some();
-            self.write_module(&path, name, &imports, options)?;
-        }
-        if runtime {
-            let path = out_dir.join(BUILTINS_DEST);
-            fs::write(&path, render_builtins())
-                .with_context(|| format!("writing {}", path.display()))?;
+            fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
         }
         Ok(())
     }
@@ -140,20 +145,19 @@ impl Crate {
             .with_context(|| format!("writing {}", path.display()))
     }
 
-    /// Render the module `name` to `path`, bringing `imports` into scope.
-    fn write_module(
+    /// The module `name` as Rust, with `imports` in scope.
+    fn render_module(
         &self,
-        path: &Path,
         name: &str,
         imports: &Imports,
         options: CodegenOptions,
-    ) -> Result<()> {
+    ) -> Result<String> {
         let mut buf = String::new();
         rust::Writer::new(&mut buf, imports, options)
             .module(&self.program, self.id(name))
             .reported(&self.program)
-            .with_context(|| format!("generating {}", path.display()))?;
-        fs::write(path, buf).with_context(|| format!("writing {}", path.display()))
+            .with_context(|| format!("generating module {name}"))?;
+        Ok(buf)
     }
 
     /// What the module `name`, written at `dest`, brings into scope.
