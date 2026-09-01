@@ -12,8 +12,8 @@ Bidirectional assembler/disassembler for AArch64.
   and carries the lint relaxations they need.
 - `src/generated/` - asmgen-emitted source tree; do not edit by
   hand.
-- `src/semantics_tests.rs` - tests of the specification attached to
-  an encoding.
+- `src/spec_tests.rs` - specification tests of the assembler's
+  behavior.
 - `tests/encode_decode.rs` - test cases for encode and decode.
 - `tests/diff.rs` - differential tests against external
   assemblers via the extasm crate. Feature-gated.

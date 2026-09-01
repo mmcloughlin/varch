@@ -1,5 +1,5 @@
 ---
-applyTo: asm/**/*.rs,bidir/**/*.rs,sem/**/*.rs
+applyTo: asm/**/*.rs,bidir/**/*.rs,bidsl/builtins/**/*.rs,jitdemo/**/*.rs,sem/**/*.rs
 ---
 
 # Verus
@@ -33,9 +33,17 @@ applyTo: asm/**/*.rs,bidir/**/*.rs,sem/**/*.rs
 - **Import a specification item under `#[cfg(verus_keep_ghost)]`.**
   Naming one in a `use` fails to resolve in a build without Verus, as vstd's
   own imports show; prefer this to a glob with an `unused_imports` allow.
-- **Test a specification with a `proof fn test_*`.**
-  Private and beside what it checks, asserting in the body over a concrete
-  value or a quantifier. Not a `#[cfg(test)]` module, which verify misses.
+- **Test specifications with a `proof fn test_*`.**
+  Check properties with `assert` in the body.
+  Take variables as parameters instead of quantifying over them.
+- **Spec tests in a `spec_tests` module in the file they check.**
+  The spec equivalent of a unit test module, private and beside the code.
+  Not a `#[cfg(test)]` module, which is ignored by Verus.
+  Gate the module with `#[cfg(verus_keep_ghost)]`.
+  Reach the code with `use super::*`; import what only the tests need.
+- **A crate-level `spec_tests` where there is no file to sit beside.**
+  Verus does not verify `tests/`, so that tier lives in `src/`.
+  One submodule per subject, named for what it checks.
 - **A spec-only type is declared `ghost struct`.**
   Any use of it in compiled code is then rejected, so "this never runs" is
   checked rather than intended.

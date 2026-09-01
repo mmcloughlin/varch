@@ -18,7 +18,7 @@ use vstd::{
         mul::{lemma_mul_inequality, lemma_mul_is_distributive_add_other_way},
         power2::{lemma2_to64, lemma_pow2_adds, lemma_pow2_pos, lemma_pow2_strictly_increases, pow2},
     },
-    bits::{lemma_low_bits_mask_values, lemma_u64_low_bits_mask_is_mod, low_bits_mask},
+    bits::{lemma_u64_low_bits_mask_is_mod, low_bits_mask},
 };
 
 /// A bitvector of `N` bits.
@@ -540,206 +540,217 @@ proof fn lemma_mask_is_identity(x: nat, n: u64)
     lemma_small_mod(x, pow2(n as nat));
 }
 
-/// The all-zero value reads back as zero.
-proof fn test_zeros() {
-    assert(Bits::<4>::zeros().uint() == 0);
-}
+#[cfg(verus_keep_ghost)]
+mod spec_tests {
+    use vstd::bits::lemma_low_bits_mask_values;
+    use super::*;
 
-/// The all-ones value reads back with every bit set.
-proof fn test_ones() {
-    lemma_low_bits_mask_values();
-    assert(Bits::<4>::ones().uint() == 0b1111);
-}
-
-/// A slice of an integer reads the bits at the offset, negative or not.
-proof fn test_int_slice() {
-    lemma2_to64();
-    assert(Bits::<4>::int_slice::<8>(0x0ab0).uint() == 0xa);
-    assert(Bits::<4>::int_slice::<0>(-1).uint() == 0b1111);
-    assert(Bits::<4>::int_slice::<4>(-3).uint() == 0b1111);
-}
-
-/// Truncation keeps the low bits.
-proof fn test_trunc() {
-    lemma2_to64();
-    assert(Bits::<4>::trunc(0x1c).uint() == 0xc);
-    assert(Bits::<4>::trunc(-2).uint() == 0b1110);
-}
-
-/// Concatenation puts the first operand above the second.
-proof fn test_concat() {
-    lemma2_to64();
-    assert(Bits::<8>::concat(Bits::<4>::new(0b1010), Bits::<4>::new(0b0011)).uint() == 0b1010_0011);
-}
-
-/// A signed reading takes the top bit as the sign.
-proof fn test_sint() {
-    lemma2_to64();
-    assert(Bits::<4>::new(0b0011).sint() == 3);
-    assert(Bits::<4>::new(0b1100).sint() == -4);
-    assert(Bits::<0>::new(0).sint() == 0);
-}
-
-/// Only the all-zero value is zero.
-proof fn test_is_zero() {
-    assert(Bits::<4>::new(0b0000).is_zero());
-    assert(!Bits::<4>::new(0b0001).is_zero());
-}
-
-/// Only the all-ones value is ones.
-proof fn test_is_ones() {
-    lemma_low_bits_mask_values();
-    assert(Bits::<4>::new(0b1111).is_ones());
-    assert(!Bits::<4>::new(0b1110).is_ones());
-}
-
-/// A zero test reads back as one bit either way.
-proof fn test_is_zero_bit() {
-    lemma_low_bits_mask_values();
-    assert(Bits::<4>::new(0b0000).is_zero_bit().uint() == 1);
-    assert(Bits::<4>::new(0b0001).is_zero_bit().uint() == 0);
-}
-
-/// Inversion turns every bit over.
-proof fn test_not() {
-    lemma_low_bits_mask_values();
-    assert(Bits::<4>::new(0b1100).not().uint() == 0b0011);
-}
-
-/// Bitwise and keeps the bits both operands have.
-proof fn test_and() {
-    assert((0b1100u64 & 0b1010u64) == 0b1000u64) by (compute_only);
-    assert(Bits::<4>::new(0b1100).and(Bits::<4>::new(0b1010)).uint() == 0b1000);
-}
-
-/// Bitwise or keeps the bits either operand has.
-proof fn test_or() {
-    assert((0b1100u64 | 0b1010u64) == 0b1110u64) by (compute_only);
-    assert(Bits::<4>::new(0b1100).or(Bits::<4>::new(0b1010)).uint() == 0b1110);
-}
-
-/// Bitwise exclusive or keeps the bits exactly one operand has.
-proof fn test_xor() {
-    assert((0b1100u64 ^ 0b1010u64) == 0b0110u64) by (compute_only);
-    assert(Bits::<4>::new(0b1100).xor(Bits::<4>::new(0b1010)).uint() == 0b0110);
-}
-
-/// Bitwise and keeps the bits both operands have at 64 bits.
-proof fn test_and_at_64() {
-    assert((0x0f0f_0f0f_0f0f_0f0fu64 & 0x00ff_00ff_00ff_00ffu64) == 0x000f_000f_000f_000fu64)
-        by (compute_only);
-    assert(Bits::<64>::new(0x0f0f_0f0f_0f0f_0f0f).and(Bits::<64>::new(0x00ff_00ff_00ff_00ff)).uint()
-        == 0x000f_000f_000f_000f);
-}
-
-/// Bitwise and is idempotent.
-proof fn test_and_idempotent() {
-    lemma2_to64();
-    assert forall|a: Bits<64>| a.wf() implies #[trigger] a.and(a) == a by {
-        assert(((a.x as u64) & (a.x as u64)) == (a.x as u64)) by (bit_vector);
+    /// The all-zero value reads back as zero.
+    proof fn test_zeros() {
+        assert(Bits::<4>::zeros().uint() == 0);
     }
-}
 
-/// A slice reads the bits at the offset.
-proof fn test_slice() {
-    lemma2_to64();
-    assert(Bits::<8>::new(0xab).slice::<4, 4>().uint() == 0xa);
-    assert(Bits::<8>::new(0xab).slice::<0, 4>().uint() == 0xb);
-}
+    /// The all-ones value reads back with every bit set.
+    proof fn test_ones() {
+        lemma_low_bits_mask_values();
+        assert(Bits::<4>::ones().uint() == 0b1111);
+    }
 
-/// A bit reads the one bit at the index.
-proof fn test_bit() {
-    lemma2_to64();
-    assert(Bits::<4>::new(0b1010).bit(0).uint() == 0);
-    assert(Bits::<4>::new(0b1010).bit(3).uint() == 1);
-}
+    /// A slice of an integer reads the bits at the offset, negative or not.
+    proof fn test_int_slice() {
+        lemma2_to64();
+        assert(Bits::<4>::int_slice::<8>(0x0ab0).uint() == 0xa);
+        assert(Bits::<4>::int_slice::<0>(-1).uint() == 0b1111);
+        assert(Bits::<4>::int_slice::<4>(-3).uint() == 0b1111);
+    }
 
-/// Addition wraps past the top of the width.
-proof fn test_add() {
-    lemma2_to64();
-    assert(Bits::<4>::new(3).add(Bits::<4>::new(4)).uint() == 7);
-    assert(Bits::<4>::new(0b1111).add(Bits::<4>::new(1)).uint() == 0);
-}
+    /// Truncation keeps the low bits.
+    proof fn test_trunc() {
+        lemma2_to64();
+        assert(Bits::<4>::trunc(0x1c).uint() == 0xc);
+        assert(Bits::<4>::trunc(-2).uint() == 0b1110);
+    }
 
-/// Subtraction wraps below zero.
-proof fn test_sub() {
-    lemma2_to64();
-    assert(Bits::<4>::new(7).sub(Bits::<4>::new(4)).uint() == 3);
-    assert(Bits::<4>::new(0).sub(Bits::<4>::new(1)).uint() == 0b1111);
-}
+    /// Concatenation puts the first operand above the second.
+    proof fn test_concat() {
+        lemma2_to64();
+        assert(Bits::<8>::concat(Bits::<4>::new(0b1010), Bits::<4>::new(0b0011)).uint()
+            == 0b1010_0011);
+    }
 
-/// Adding an integer wraps, a negative one included.
-proof fn test_add_int() {
-    lemma2_to64();
-    assert(Bits::<4>::new(0b1110).add_int(3).uint() == 1);
-    assert(Bits::<4>::new(1).add_int(-3).uint() == 0b1110);
-}
+    /// A signed reading takes the top bit as the sign.
+    proof fn test_sint() {
+        lemma2_to64();
+        assert(Bits::<4>::new(0b0011).sint() == 3);
+        assert(Bits::<4>::new(0b1100).sint() == -4);
+        assert(Bits::<0>::new(0).sint() == 0);
+    }
 
-/// Subtracting an integer wraps, a negative one included.
-proof fn test_sub_int() {
-    lemma2_to64();
-    assert(Bits::<4>::new(1).sub_int(3).uint() == 0b1110);
-    assert(Bits::<4>::new(0b1110).sub_int(-3).uint() == 1);
-}
+    /// Only the all-zero value is zero.
+    proof fn test_is_zero() {
+        assert(Bits::<4>::new(0b0000).is_zero());
+        assert(!Bits::<4>::new(0b0001).is_zero());
+    }
 
-/// A left shift moves the bits up, emptying past the width.
-proof fn test_lsl() {
-    lemma2_to64();
-    assert(Bits::<8>::new(0b1001_0110).lsl(2).uint() == 0b0101_1000);
-    assert(Bits::<8>::new(0b1001_0110).lsl(0).uint() == 0b1001_0110);
-    assert(Bits::<8>::new(0b1001_0110).lsl(8).uint() == 0);
-    assert(Bits::<8>::new(0b1001_0110).lsl(9).uint() == 0);
-}
+    /// Only the all-ones value is ones.
+    proof fn test_is_ones() {
+        lemma_low_bits_mask_values();
+        assert(Bits::<4>::new(0b1111).is_ones());
+        assert(!Bits::<4>::new(0b1110).is_ones());
+    }
 
-/// A right shift moves the bits down, emptying past the width.
-proof fn test_lsr() {
-    lemma2_to64();
-    assert(Bits::<8>::new(0b1001_0110).lsr(2).uint() == 0b0010_0101);
-    assert(Bits::<8>::new(0b1001_0110).lsr(0).uint() == 0b1001_0110);
-    assert(Bits::<8>::new(0b1001_0110).lsr(8).uint() == 0);
-    assert(Bits::<8>::new(0b1001_0110).lsr(9).uint() == 0);
-}
+    /// A zero test reads back as one bit either way.
+    proof fn test_is_zero_bit() {
+        lemma_low_bits_mask_values();
+        assert(Bits::<4>::new(0b0000).is_zero_bit().uint() == 1);
+        assert(Bits::<4>::new(0b0001).is_zero_bit().uint() == 0);
+    }
 
-/// An arithmetic right shift moves the bits down, repeating the sign bit.
-proof fn test_asr() {
-    broadcast use vstd::arithmetic::div_mod::group_div_basics;
+    /// Inversion turns every bit over.
+    proof fn test_not() {
+        lemma_low_bits_mask_values();
+        assert(Bits::<4>::new(0b1100).not().uint() == 0b0011);
+    }
 
-    lemma2_to64();
-    assert(Bits::<8>::new(0b1001_0110).asr(2).uint() == 0b1110_0101);
-    assert(Bits::<8>::new(0b0001_0110).asr(2).uint() == 0b0000_0101);
-    assert(Bits::<8>::new(0b1001_0110).asr(0).uint() == 0b1001_0110);
-    assert(Bits::<8>::new(0b1001_0110).asr(8).uint() == 0b1111_1111);
-    assert(Bits::<8>::new(0b1001_0110).asr(9).uint() == 0b1111_1111);
-}
+    /// Bitwise and keeps the bits both operands have.
+    proof fn test_and() {
+        assert((0b1100u64 & 0b1010u64) == 0b1000u64) by (compute_only);
+        assert(Bits::<4>::new(0b1100).and(Bits::<4>::new(0b1010)).uint() == 0b1000);
+    }
 
-/// A rotate wraps the bits leaving the bottom around to the top.
-proof fn test_ror() {
-    lemma2_to64();
-    // Helper assertions required by the test assertions below.
-    assert(2nat % 8nat == 2 && 0nat % 8nat == 0) by (compute_only);
-    assert((8 - 2nat) as nat == 6nat && (8 - 0nat) as nat == 8nat) by (compute_only);
-    assert(Bits::<8>::new(0b1001_0110).ror(2).uint() == 0b1010_0101);
-    assert(Bits::<8>::new(0b1001_0110).ror(0).uint() == 0b1001_0110);
-    assert(Bits::<8>::new(0b1001_0110).ror(8).uint() == 0b1001_0110);
-    assert(Bits::<8>::new(0b1001_0110).ror(10).uint() == 0b1010_0101);
-}
+    /// Bitwise or keeps the bits either operand has.
+    proof fn test_or() {
+        assert((0b1100u64 | 0b1010u64) == 0b1110u64) by (compute_only);
+        assert(Bits::<4>::new(0b1100).or(Bits::<4>::new(0b1010)).uint() == 0b1110);
+    }
 
-/// A zero extension leaves the width above empty.
-proof fn test_zero_extend() {
-    lemma2_to64();
-    assert(Bits::<8>::new(0b1001_0110).zero_extend::<16>().uint() == 0b1001_0110);
-    assert(Bits::<9>::new(0b1_1111_0110).zero_extend::<64>().uint() == 0x1f6);
-}
+    /// Bitwise exclusive or keeps the bits exactly one operand has.
+    proof fn test_xor() {
+        assert((0b1100u64 ^ 0b1010u64) == 0b0110u64) by (compute_only);
+        assert(Bits::<4>::new(0b1100).xor(Bits::<4>::new(0b1010)).uint() == 0b0110);
+    }
 
-/// A sign extension repeats the sign bit into the width above.
-proof fn test_sign_extend() {
-    broadcast use vstd::arithmetic::div_mod::group_div_basics;
+    /// Bitwise and keeps the bits both operands have at 64 bits.
+    proof fn test_and_at_64() {
+        assert((0x0f0f_0f0f_0f0f_0f0fu64 & 0x00ff_00ff_00ff_00ffu64) == 0x000f_000f_000f_000fu64)
+            by (compute_only);
+        assert(Bits::<64>::new(0x0f0f_0f0f_0f0f_0f0f).and(
+            Bits::<64>::new(0x00ff_00ff_00ff_00ff),
+        ).uint() == 0x000f_000f_000f_000f);
+    }
 
-    lemma2_to64();
-    assert(Bits::<8>::new(0b1001_0110).sign_extend::<16>().uint() == 0b1111_1111_1001_0110);
-    assert(Bits::<8>::new(0b0001_0110).sign_extend::<16>().uint() == 0b0000_0000_0001_0110);
-    assert(Bits::<9>::new(0b1_1111_0110).sign_extend::<64>().uint() == 0xffff_ffff_ffff_fff6);
-    assert(Bits::<9>::new(0b0_1111_0110).sign_extend::<64>().uint() == 0xf6);
+    /// Bitwise and is idempotent.
+    proof fn test_and_idempotent(a: Bits<64>)
+        requires
+            a.wf(),
+    {
+        lemma2_to64();
+        assert(((a.x as u64) & (a.x as u64)) == (a.x as u64)) by (bit_vector);
+        assert(a.and(a) == a);
+    }
+
+    /// A slice reads the bits at the offset.
+    proof fn test_slice() {
+        lemma2_to64();
+        assert(Bits::<8>::new(0xab).slice::<4, 4>().uint() == 0xa);
+        assert(Bits::<8>::new(0xab).slice::<0, 4>().uint() == 0xb);
+    }
+
+    /// A bit reads the one bit at the index.
+    proof fn test_bit() {
+        lemma2_to64();
+        assert(Bits::<4>::new(0b1010).bit(0).uint() == 0);
+        assert(Bits::<4>::new(0b1010).bit(3).uint() == 1);
+    }
+
+    /// Addition wraps past the top of the width.
+    proof fn test_add() {
+        lemma2_to64();
+        assert(Bits::<4>::new(3).add(Bits::<4>::new(4)).uint() == 7);
+        assert(Bits::<4>::new(0b1111).add(Bits::<4>::new(1)).uint() == 0);
+    }
+
+    /// Subtraction wraps below zero.
+    proof fn test_sub() {
+        lemma2_to64();
+        assert(Bits::<4>::new(7).sub(Bits::<4>::new(4)).uint() == 3);
+        assert(Bits::<4>::new(0).sub(Bits::<4>::new(1)).uint() == 0b1111);
+    }
+
+    /// Adding an integer wraps, a negative one included.
+    proof fn test_add_int() {
+        lemma2_to64();
+        assert(Bits::<4>::new(0b1110).add_int(3).uint() == 1);
+        assert(Bits::<4>::new(1).add_int(-3).uint() == 0b1110);
+    }
+
+    /// Subtracting an integer wraps, a negative one included.
+    proof fn test_sub_int() {
+        lemma2_to64();
+        assert(Bits::<4>::new(1).sub_int(3).uint() == 0b1110);
+        assert(Bits::<4>::new(0b1110).sub_int(-3).uint() == 1);
+    }
+
+    /// A left shift moves the bits up, emptying past the width.
+    proof fn test_lsl() {
+        lemma2_to64();
+        assert(Bits::<8>::new(0b1001_0110).lsl(2).uint() == 0b0101_1000);
+        assert(Bits::<8>::new(0b1001_0110).lsl(0).uint() == 0b1001_0110);
+        assert(Bits::<8>::new(0b1001_0110).lsl(8).uint() == 0);
+        assert(Bits::<8>::new(0b1001_0110).lsl(9).uint() == 0);
+    }
+
+    /// A right shift moves the bits down, emptying past the width.
+    proof fn test_lsr() {
+        lemma2_to64();
+        assert(Bits::<8>::new(0b1001_0110).lsr(2).uint() == 0b0010_0101);
+        assert(Bits::<8>::new(0b1001_0110).lsr(0).uint() == 0b1001_0110);
+        assert(Bits::<8>::new(0b1001_0110).lsr(8).uint() == 0);
+        assert(Bits::<8>::new(0b1001_0110).lsr(9).uint() == 0);
+    }
+
+    /// An arithmetic right shift moves the bits down, repeating the sign bit.
+    proof fn test_asr() {
+        broadcast use vstd::arithmetic::div_mod::group_div_basics;
+
+        lemma2_to64();
+        assert(Bits::<8>::new(0b1001_0110).asr(2).uint() == 0b1110_0101);
+        assert(Bits::<8>::new(0b0001_0110).asr(2).uint() == 0b0000_0101);
+        assert(Bits::<8>::new(0b1001_0110).asr(0).uint() == 0b1001_0110);
+        assert(Bits::<8>::new(0b1001_0110).asr(8).uint() == 0b1111_1111);
+        assert(Bits::<8>::new(0b1001_0110).asr(9).uint() == 0b1111_1111);
+    }
+
+    /// A rotate wraps the bits leaving the bottom around to the top.
+    proof fn test_ror() {
+        lemma2_to64();
+        // Helper assertions required by the test assertions below.
+        assert(2nat % 8nat == 2 && 0nat % 8nat == 0) by (compute_only);
+        assert((8 - 2nat) as nat == 6nat && (8 - 0nat) as nat == 8nat) by (compute_only);
+        assert(Bits::<8>::new(0b1001_0110).ror(2).uint() == 0b1010_0101);
+        assert(Bits::<8>::new(0b1001_0110).ror(0).uint() == 0b1001_0110);
+        assert(Bits::<8>::new(0b1001_0110).ror(8).uint() == 0b1001_0110);
+        assert(Bits::<8>::new(0b1001_0110).ror(10).uint() == 0b1010_0101);
+    }
+
+    /// A zero extension leaves the width above empty.
+    proof fn test_zero_extend() {
+        lemma2_to64();
+        assert(Bits::<8>::new(0b1001_0110).zero_extend::<16>().uint() == 0b1001_0110);
+        assert(Bits::<9>::new(0b1_1111_0110).zero_extend::<64>().uint() == 0x1f6);
+    }
+
+    /// A sign extension repeats the sign bit into the width above.
+    proof fn test_sign_extend() {
+        broadcast use vstd::arithmetic::div_mod::group_div_basics;
+
+        lemma2_to64();
+        assert(Bits::<8>::new(0b1001_0110).sign_extend::<16>().uint() == 0b1111_1111_1001_0110);
+        assert(Bits::<8>::new(0b0001_0110).sign_extend::<16>().uint() == 0b0000_0000_0001_0110);
+        assert(Bits::<9>::new(0b1_1111_0110).sign_extend::<64>().uint() == 0xffff_ffff_ffff_fff6);
+        assert(Bits::<9>::new(0b0_1111_0110).sign_extend::<64>().uint() == 0xf6);
+    }
+
 }
 
 } // verus!
