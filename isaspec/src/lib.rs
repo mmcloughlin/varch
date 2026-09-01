@@ -140,21 +140,15 @@ fn collect_bi(dir: &Path, role: MappingRole) -> Result<Vec<MappingFile>> {
     Ok(files)
 }
 
-/// Bits in one instruction word: the fixed-size unit an encoding
-/// occupies one or more of.
+/// Bits in an instruction word.
 ///
-/// A multiple of 8, from 8 to 64. The range is checked when a module is
-/// parsed, so a mask taken from one is always well defined.
+/// A multiple of 8, from 8 to 64.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "u8", into = "u8")]
 pub struct WordWidth(u8);
 
 impl WordWidth {
-    /// A width of `bits`, or `None` unless it is a multiple of 8 from
-    /// 8 to 64.
-    ///
-    /// A `const` call site is evaluated where the literal is written,
-    /// so an inadmissible one fails to compile.
+    /// A width of `bits`, if admissible.
     pub const fn new(bits: u8) -> Option<Self> {
         if bits != 0 && bits <= 64 && bits.is_multiple_of(8) {
             Some(Self(bits))
