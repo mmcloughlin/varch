@@ -664,7 +664,14 @@ fn low_bits_mask(width: u8) -> Result<u64> {
 fn check_partition(entry: &Entry, fixed_mask: u64, variables: &[&Segment]) -> Result<()> {
     let mut covered = fixed_mask;
     for seg in variables {
-        let placed = low_bits_mask(seg.value.width())? << seg.lsb;
+        let placed = low_bits_mask(seg.value.width())?
+            .checked_shl(seg.lsb.into())
+            .with_context(|| {
+                format!(
+                    "encoding {}: field {:?} at lsb {} runs past a 64-bit word",
+                    entry.name, seg.name, seg.lsb,
+                )
+            })?;
         if covered & placed != 0 {
             bail!(
                 "encoding {}: field {:?} at lsb {} overlaps the fixed bits or another field",
