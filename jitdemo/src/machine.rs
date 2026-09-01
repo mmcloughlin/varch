@@ -21,7 +21,7 @@ pub open spec fn num_regs() -> nat {
 /// Reports whether `w` is a width an arithmetic instruction operates at.
 ///
 /// A register is read and written at these widths and at no other. RFC 9669
-/// section 4.1: "ALU uses 32-bit wide operands while ALU64 uses 64-bit wide
+/// Section 4.1: "ALU uses 32-bit wide operands while ALU64 uses 64-bit wide
 /// operands for otherwise identical operations."
 #[verifier::inline]
 pub open spec fn is_alu_width(w: u64) -> bool {
@@ -31,13 +31,13 @@ pub open spec fn is_alu_width(w: u64) -> bool {
 /// The state an instruction acts on.
 ///
 /// The registers are all of it. RFC 9669 has no calling convention, no frame
-/// pointer and no stack, and writes its program counter only in jumps, section
-/// 4.3 describing one as "PC += offset if dst == src".
+/// pointer and no stack, and writes its program counter only in jumps, RFC
+/// 9669 Section 4.3 giving the unconditional one as "PC += offset".
 pub ghost struct Machine {
     /// The registers.
     ///
     /// One file of 64-bit registers, which a 32-bit operation reads and writes
-    /// narrowly rather than a file of its own. RFC 9669 section 4.1 speaks of
+    /// narrowly rather than a file of its own. RFC 9669 Section 4.1 speaks of
     /// "the upper 32 bits of the destination register", which a 32-bit
     /// register would not have.
     pub regs: Seq<Bits<64>>,
@@ -78,8 +78,8 @@ impl Machine {
 
     /// Write `W` bits to register `n` (`R(n) = v`).
     ///
-    /// A 32-bit write zeros the upper half. RFC 9669 section 4.1 gives
-    /// `{ADD, X, ALU}` as `dst = (u32) ((u32) dst + (u32) src)`, "where
+    /// A 32-bit write zeros the upper half. RFC 9669 Section 4.1 gives
+    /// `{ADD, X, ALU}` as "dst = (u32) ((u32) dst + (u32) src)", "where
     /// '(u32)' indicates that the upper 32 bits are zeroed", so the write
     /// reaches the whole register.
     pub open spec fn set_r<const W: u64>(self, n: nat, v: Bits<W>) -> Machine

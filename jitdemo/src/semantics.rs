@@ -1,6 +1,6 @@
 //! What each instruction does to the machine, one function per encoding.
 //!
-//! An encoding is named as RFC 9669 names it, a triple the document introduces
+//! An encoding is named as RFC 9669 names it, a triple Section 4.1 introduces
 //! at "{ADD, X, ALU}, where 'code' = ADD, 'source' = X, and 'class' = ALU".
 //! Arguments follow the encoding's fields rather than the mnemonic's operands.
 // Lint relaxations for ghost code only the Verus build sees.
@@ -26,7 +26,7 @@ verus! {
 
 /// `{ADD, X, ALU64}`, 64-bit addition with a register source.
 ///
-/// RFC 9669 section 4.1: "{ADD, X, ALU64} means: dst = dst + src", with
+/// RFC 9669 Section 4.1 gives `{ADD, X, ALU64}` as "dst = dst + src", with
 /// "Underflow and overflow are allowed during arithmetic operations, meaning
 /// the 64-bit or 32-bit value will wrap".
 pub open spec fn ADD_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>) -> Execution {
@@ -38,7 +38,7 @@ pub open spec fn ADD_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>)
 
 /// `{MUL, X, ALU64}`, 64-bit multiplication with a register source.
 ///
-/// RFC 9669 section 4.1 gives no worked example, so the operation is its
+/// RFC 9669 Section 4.1 gives no worked example, so the operation is its
 /// arithmetic table's "dst *= src" and the prose's "Underflow and overflow are
 /// allowed during arithmetic operations, meaning the 64-bit or 32-bit value
 /// will wrap".
