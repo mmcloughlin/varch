@@ -9,8 +9,8 @@ use semc::architecture::Specialization;
 use semc::emit::library::Library;
 use semc::emit::{Emitter, Error, Unsupported};
 use semc::ir::{
-    Assign, Binop, BitRange, Block, Call, Effect, Expr, ExprKind, Field, GetField, If, Let, Read,
-    Semantics, Slice, Stmt, Ty, Unop, Write,
+    Access, Assign, Binop, BitRange, Block, Call, Effect, Expr, ExprKind, Field, GetField, If, Let,
+    Read, Semantics, Slice, Stmt, Ty, Unop, Write,
 };
 use semc::specialize::Specializer;
 use semc::validate;
@@ -268,14 +268,18 @@ fn binop(op: Binop, left: Expr, right: Expr, ty: Ty) -> Expr {
     Expr::binop(ty, op, left, right)
 }
 
-fn read(state: &str, fields: &[&str], ty: Ty) -> Expr {
+fn read(state: &str, access: Access, ty: Ty) -> Expr {
     Expr::new(
         ty,
         ExprKind::Read(Read {
             state: state.to_string(),
-            fields: fields.iter().map(|field| (*field).to_string()).collect(),
+            access,
         }),
     )
+}
+
+fn fields(names: &[&str]) -> Access {
+    Access::Fields(names.iter().map(|name| (*name).to_string()).collect())
 }
 
 fn slice(value: Expr, offset: u32, width: u32, ty: Ty) -> Expr {
@@ -341,19 +345,19 @@ fn state_cases() -> Vec<ExprCase> {
     vec![
         ExprCase {
             shape: "one field of the process state",
-            expr: read("PSTATE", &["C"], Ty::Bits(1)),
+            expr: read("PSTATE", fields(&["C"]), Ty::Bits(1)),
             printed: "state.pstate.c",
         },
         ExprCase {
             shape: "the four condition flags",
-            expr: read("PSTATE", &["N", "Z", "C", "V"], Ty::Bits(4)),
+            expr: read("PSTATE", fields(&["N", "Z", "C", "V"]), Ty::Bits(4)),
             printed: "Bits::<4>::concat::<1, 3>(state.pstate.n, \
                       Bits::<3>::concat::<1, 2>(state.pstate.z, \
                       Bits::<2>::concat::<1, 1>(state.pstate.c, state.pstate.v)))",
         },
         ExprCase {
             shape: "the program counter",
-            expr: read("_PC", &[], Ty::Bits(64)),
+            expr: read("_PC", Access::Whole, Ty::Bits(64)),
             printed: "state.pc",
         },
     ]
@@ -544,7 +548,7 @@ fn expr_unsupported() -> Vec<ExprUnsupported> {
         },
         ExprUnsupported {
             shape: "process state the machine does not model",
-            expr: read("PSTATE", &["EL"], Ty::Bits(2)),
+            expr: read("PSTATE", fields(&["EL"]), Ty::Bits(2)),
             construct: Unsupported::State("PSTATE.[EL]".to_string()),
         },
         ExprUnsupported {
@@ -705,11 +709,11 @@ fn encoding_cases() -> Vec<EncodingCase> {
                 let_(
                     "nzcv",
                     Ty::Bits(4),
-                    read("PSTATE", &["N", "Z", "C", "V"], Ty::Bits(4)),
+                    read("PSTATE", fields(&["N", "Z", "C", "V"]), Ty::Bits(4)),
                 ),
                 Stmt::Write(Write {
                     state: "PSTATE".to_string(),
-                    fields: ["N", "Z", "C", "V"].map(str::to_string).to_vec(),
+                    access: fields(&["N", "Z", "C", "V"]),
                     value: var("nzcv", Ty::Bits(4)),
                 }),
             ])),

@@ -4,9 +4,9 @@ use std::path::Path;
 use std::process::Command;
 
 use semc::ir::{
-    Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind, Field,
-    FuncName, GetField, If, IntConstraint, Let, LetTuple, Read, Semantics, Slice, Stmt, Ty, Unary,
-    Unop, Write,
+    Access, Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind,
+    Field, FuncName, GetField, If, IntConstraint, Let, LetTuple, Read, Semantics, Slice, Stmt, Ty,
+    Unary, Unop, Write,
 };
 
 mod common;
@@ -160,7 +160,7 @@ fn adcs() -> Case {
         Ty::Bits(1),
         ExprKind::Read(Read {
             state: "PSTATE".to_string(),
-            fields: vec!["C".to_string()],
+            access: Access::Fields(vec!["C".to_string()]),
         }),
     );
     let args = vec![read_register("n"), read_register("m"), carry];
@@ -192,7 +192,7 @@ fn adcs() -> Case {
             )),
             Stmt::Write(Write {
                 state: "PSTATE".to_string(),
-                fields: ["N", "Z", "C", "V"].map(str::to_string).to_vec(),
+                access: Access::Fields(["N", "Z", "C", "V"].map(str::to_string).to_vec()),
                 value: Expr::var("nzcv", Ty::Bits(4)),
             }),
         ]),

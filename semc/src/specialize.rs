@@ -22,9 +22,9 @@ use crate::bind::Binding;
 use crate::boundary::{Policy, PolicyTable, Primitive};
 use crate::eval;
 use crate::ir::{
-    Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind, Field,
-    FuncName, GetField, If, IntConstraint, Interval, LetTuple, Name, Read, Semantics, Slice, Stmt,
-    Ty, Unop, Write,
+    Access, Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind,
+    Field, FuncName, GetField, If, IntConstraint, Interval, LetTuple, Name, Read, Semantics, Slice,
+    Stmt, Ty, Unop, Write,
 };
 use crate::support::{Construct, Unsupported};
 use crate::typing;
@@ -871,7 +871,7 @@ impl<'p> Specialization<'p> {
                 Ok(Flow::Next)
             }
             ast::LexprDesc::SetCollectionFields(state, fields, _) => {
-                self.write_state(state, fields, assigned)
+                self.write_state(state, Access::Fields(fields.clone()), assigned)
             }
             ast::LexprDesc::Slice(base, slices) => self.assign_slice(base, slices, &assigned),
             ast::LexprDesc::SetArray(_, _) => {
@@ -895,7 +895,7 @@ impl<'p> Specialization<'p> {
             self.bind(name, value)?;
             return Ok(Flow::Next);
         }
-        self.write_state(name, &[], value)
+        self.write_state(name, Access::Whole, value)
     }
 
     /// Writes a value into part of a local.
@@ -1254,7 +1254,7 @@ impl<'p> Specialization<'p> {
             ast::ExprDesc::GetField(base, field) => self.get_field(base, field, expr),
             ast::ExprDesc::GetFields(base, fields) => self.get_fields(base, fields, expr),
             ast::ExprDesc::GetCollectionFields(state, fields) => {
-                self.read_state(state, fields, expr)
+                self.read_state(state, Access::Fields(fields.clone()), expr)
             }
             ast::ExprDesc::GetItem(base, index) => self.get_item(base, *index),
             ast::ExprDesc::Tuple(parts) => Ok(Value::Tuple(
@@ -1389,7 +1389,7 @@ impl<'p> Specialization<'p> {
         if let Some(literal) = constant {
             return self.literal(&literal, node);
         }
-        self.read_state(name, &[], node)
+        self.read_state(name, Access::Whole, node)
     }
 
     /// The storage a name refers to, with locals shadowing the program's
@@ -1415,26 +1415,22 @@ impl<'p> Specialization<'p> {
     }
 
     /// Specializes a read of machine state.
-    ///
-    /// If `fields` is empty, it represents a read of the whole state.
-    fn read_state(&mut self, state: &str, fields: &[Name], node: &ast::Expr) -> Result<Value> {
+    fn read_state(&mut self, state: &str, access: Access, node: &ast::Expr) -> Result<Value> {
         let ty = self.ty_of(node)?;
         Ok(Value::from_expr(Expr::new(
             ty,
             ExprKind::Read(Read {
                 state: state.to_string(),
-                fields: fields.to_vec(),
+                access,
             }),
         ))?)
     }
 
     /// Specializes a write of machine state.
-    ///
-    /// If `fields` is empty, it represents a write of the whole state.
-    fn write_state(&mut self, state: &str, fields: &[Name], value: Value) -> Result<Flow> {
+    fn write_state(&mut self, state: &str, access: Access, value: Value) -> Result<Flow> {
         self.builder.emit(Stmt::Write(Write {
             state: state.to_string(),
-            fields: fields.to_vec(),
+            access,
             value: value.into_expr()?,
         }));
         Ok(Flow::Next)
@@ -1647,7 +1643,7 @@ impl<'p> Specialization<'p> {
         if let ast::ExprDesc::Var(state) = &base.desc {
             let reads_state = matches!(self.storage(state)?, Storage::Global);
             if reads_state {
-                return self.read_state(state, fields, node);
+                return self.read_state(state, Access::Fields(fields.to_vec()), node);
             }
         }
         unsupported!(
