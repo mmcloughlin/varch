@@ -871,12 +871,7 @@ impl<'p> Specialization<'p> {
                 Ok(Flow::Next)
             }
             ast::LexprDesc::SetCollectionFields(state, fields, _) => {
-                self.builder.emit(Stmt::Write(Write {
-                    state: state.clone(),
-                    fields: fields.clone(),
-                    value: assigned.into_expr()?,
-                }));
-                Ok(Flow::Next)
+                self.write_state(state, fields, assigned)
             }
             ast::LexprDesc::Slice(base, slices) => self.assign_slice(base, slices, &assigned),
             ast::LexprDesc::SetArray(_, _) => {
@@ -900,12 +895,7 @@ impl<'p> Specialization<'p> {
             self.bind(name, value)?;
             return Ok(Flow::Next);
         }
-        self.builder.emit(Stmt::Write(Write {
-            state: name.to_string(),
-            fields: Vec::new(),
-            value: value.into_expr()?,
-        }));
-        Ok(Flow::Next)
+        self.write_state(name, &[], value)
     }
 
     /// Writes a value into part of a local.
@@ -1264,14 +1254,7 @@ impl<'p> Specialization<'p> {
             ast::ExprDesc::GetField(base, field) => self.get_field(base, field, expr),
             ast::ExprDesc::GetFields(base, fields) => self.get_fields(base, fields, expr),
             ast::ExprDesc::GetCollectionFields(state, fields) => {
-                let ty = self.ty_of(expr)?;
-                Ok(Value::from_expr(Expr::new(
-                    ty,
-                    ExprKind::Read(Read {
-                        state: state.clone(),
-                        fields: fields.clone(),
-                    }),
-                ))?)
+                self.read_state(state, fields, expr)
             }
             ast::ExprDesc::GetItem(base, index) => self.get_item(base, *index),
             ast::ExprDesc::Tuple(parts) => Ok(Value::Tuple(
@@ -1406,14 +1389,7 @@ impl<'p> Specialization<'p> {
         if let Some(literal) = constant {
             return self.literal(&literal, node);
         }
-        let ty = self.ty_of(node)?;
-        Ok(Value::from_expr(Expr::new(
-            ty,
-            ExprKind::Read(Read {
-                state: name.to_string(),
-                fields: Vec::new(),
-            }),
-        ))?)
+        self.read_state(name, &[], node)
     }
 
     /// The storage a name refers to, with locals shadowing the program's
@@ -1436,6 +1412,32 @@ impl<'p> Specialization<'p> {
             }
             None => fail!("{name} names nothing the program declares"),
         }
+    }
+
+    /// Specializes a read of machine state.
+    ///
+    /// If `fields` is empty, it represents a read of the whole state.
+    fn read_state(&mut self, state: &str, fields: &[Name], node: &ast::Expr) -> Result<Value> {
+        let ty = self.ty_of(node)?;
+        Ok(Value::from_expr(Expr::new(
+            ty,
+            ExprKind::Read(Read {
+                state: state.to_string(),
+                fields: fields.to_vec(),
+            }),
+        ))?)
+    }
+
+    /// Specializes a write of machine state.
+    ///
+    /// If `fields` is empty, it represents a write of the whole state.
+    fn write_state(&mut self, state: &str, fields: &[Name], value: Value) -> Result<Flow> {
+        self.builder.emit(Stmt::Write(Write {
+            state: state.to_string(),
+            fields: fields.to_vec(),
+            value: value.into_expr()?,
+        }));
+        Ok(Flow::Next)
     }
 
     fn binary(
@@ -1645,14 +1647,7 @@ impl<'p> Specialization<'p> {
         if let ast::ExprDesc::Var(state) = &base.desc {
             let reads_state = matches!(self.storage(state)?, Storage::Global);
             if reads_state {
-                let ty = self.ty_of(node)?;
-                return Ok(Value::from_expr(Expr::new(
-                    ty,
-                    ExprKind::Read(Read {
-                        state: state.clone(),
-                        fields: fields.to_vec(),
-                    }),
-                ))?);
+                return self.read_state(state, fields, node);
             }
         }
         unsupported!(
