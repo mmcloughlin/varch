@@ -9,5 +9,5 @@ Generates an assembler/disassembler from an ISA specification.
 
 ## Rules
 
-- **Take the instruction word width from the specification.**
-  Do not assume 32 bits.
+- **The supported instruction word width is checked, not assumed.**
+  Widening the emitted literals means moving the gate, not deleting it.

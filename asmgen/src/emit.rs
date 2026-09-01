@@ -21,10 +21,21 @@ const CODE_GENERATION_WARNING: &str = concat!(
     "`. DO NOT EDIT.",
 );
 
+/// The instruction word the emitter supports: its codec and route
+/// tables are written with 32-bit literals.
+const WORD_WIDTH: WordWidth = WordWidth::new(32).expect("32 is a valid word width");
+
 /// Write the asm crate's source tree to `output_dir`. The
 /// directory must not already exist.
 pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     let module = sources.module()?;
+    if module.word_width != WORD_WIDTH {
+        bail!(
+            "word width {} is not supported: the emitter writes {}-bit literals",
+            module.word_width.bits(),
+            WORD_WIDTH.bits(),
+        );
+    }
     let specifications: BTreeSet<String> =
         sources.semantics()?.derived_encodings.into_iter().collect();
 
@@ -117,7 +128,7 @@ pub fn codec(module: &Module) -> Result<String> {
     writeln!(out, "    ($mac:ident) => {{")?;
     writeln!(out, "        $mac! {{")?;
     for entry in &module.entries {
-        codec_row(&mut out, entry, module.word_width)?;
+        codec_row(&mut out, entry)?;
     }
     writeln!(out, "        }}")?;
     writeln!(out, "    }};")?;
@@ -134,7 +145,7 @@ pub fn codec(module: &Module) -> Result<String> {
 /// Generation fails unless the encoding has at least one field, every
 /// field has a supported width, and the fixed and field masks partition
 /// the whole instruction word with no overlap or gap.
-fn codec_row(out: &mut String, entry: &Entry, word_width: WordWidth) -> Result<()> {
+fn codec_row(out: &mut String, entry: &Entry) -> Result<()> {
     let ir = &entry.ir.name;
     let fixed = entry.encoding.fixed()?;
     let variables: Vec<&Segment> = entry.encoding.variable_named_segments().collect();
@@ -156,7 +167,7 @@ fn codec_row(out: &mut String, entry: &Entry, word_width: WordWidth) -> Result<(
             );
         }
     }
-    check_partition(entry, fixed.mask, &variables, word_width)?;
+    check_partition(entry, fixed.mask, &variables)?;
 
     writeln!(
         out,
@@ -705,12 +716,7 @@ fn low_bits_mask(width: u8) -> Result<u64> {
 /// the whole instruction word with no overlap and no gap. The proof
 /// that unpacking a word and packing it back yields the original relies
 /// on this.
-fn check_partition(
-    entry: &Entry,
-    fixed_mask: u64,
-    variables: &[&Segment],
-    word_width: WordWidth,
-) -> Result<()> {
+fn check_partition(entry: &Entry, fixed_mask: u64, variables: &[&Segment]) -> Result<()> {
     let mut covered = fixed_mask;
     for seg in variables {
         let placed = low_bits_mask(seg.value.width())? << seg.lsb;
@@ -724,11 +730,19 @@ fn check_partition(
         }
         covered |= placed;
     }
-    if covered != word_width.mask() {
+    if covered & !WORD_WIDTH.mask() != 0 {
+        bail!(
+            "encoding {}: bits {:#010x} lie outside the {}-bit word",
+            entry.name,
+            covered & !WORD_WIDTH.mask(),
+            WORD_WIDTH.bits(),
+        );
+    }
+    if covered != WORD_WIDTH.mask() {
         bail!(
             "encoding {}: bits {:#010x} are neither fixed nor a field (partition gap)",
             entry.name,
-            !covered & word_width.mask()
+            !covered & WORD_WIDTH.mask()
         );
     }
     Ok(())

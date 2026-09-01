@@ -143,22 +143,35 @@ fn collect_bi(dir: &Path, role: MappingRole) -> Result<Vec<MappingFile>> {
 /// Bits in one instruction word: the fixed-size unit an encoding
 /// occupies one or more of.
 ///
-/// A whole number of bytes, from 8 to 64. The range is checked when a
-/// module is parsed, so a mask taken from one is always well defined.
+/// A multiple of 8, from 8 to 64. The range is checked when a module is
+/// parsed, so a mask taken from one is always well defined.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "u8", into = "u8")]
 pub struct WordWidth(u8);
 
 impl WordWidth {
+    /// A width of `bits`, or `None` unless it is a multiple of 8 from
+    /// 8 to 64.
+    ///
+    /// A `const` call site is evaluated where the literal is written,
+    /// so an inadmissible one fails to compile.
+    pub const fn new(bits: u8) -> Option<Self> {
+        if bits != 0 && bits <= 64 && bits.is_multiple_of(8) {
+            Some(Self(bits))
+        } else {
+            None
+        }
+    }
+
     /// The width in bits.
-    pub fn bits(self) -> u8 {
+    pub const fn bits(self) -> u8 {
         self.0
     }
 
     /// Mask covering the whole word.
-    pub fn mask(self) -> u64 {
+    pub const fn mask(self) -> u64 {
         // A right shift, since a left shift by 64 overflows.
-        u64::MAX >> (64 - u32::from(self.0))
+        u64::MAX >> (64 - self.0 as u32)
     }
 }
 
@@ -166,10 +179,8 @@ impl TryFrom<u8> for WordWidth {
     type Error = anyhow::Error;
 
     fn try_from(bits: u8) -> Result<Self> {
-        if bits == 0 || bits > 64 || !bits.is_multiple_of(8) {
-            bail!("word width {bits} is not a whole number of bytes from 8 to 64");
-        }
-        Ok(Self(bits))
+        Self::new(bits)
+            .with_context(|| format!("word width is not a multiple of 8 bits from 8 to 64: {bits}"))
     }
 }
 
