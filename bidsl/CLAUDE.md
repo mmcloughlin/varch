@@ -15,7 +15,10 @@ Rust code targeting Verus.
 - `src/diag.rs` - compiler diagnostics: located errors, and how they report.
 - `src/generate.rs` - code generation from the `uni` AST to Verus Rust output.
 - `src/parse.rs` - pest-driven parser producing `bi::File`.
-- `src/print.rs` - pretty-printer for `bi`, `uni`, and shared types.
+- `src/print.rs` - `Printer`, the formatted output every rendering
+  writes through, and one module per rendering: `print/bi.rs` for
+  bidsl source and `print/uni.rs` for the unidirectional dump. A type
+  renders itself, through `Display` in `src/types.rs`.
 - `src/program.rs` - the files a program is built from, by module name.
 - `src/project.rs` - lowers `bi::File` to `uni::Program`.
 - `src/refs.rs` - the modules a module refers to, for its `use` lines.

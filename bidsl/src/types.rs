@@ -14,6 +14,26 @@ pub enum Type {
     Tuple(Vec<Type>),
 }
 
+impl fmt::Display for Type {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Bits(n) => write!(f, "bits({n})"),
+            Self::Bounded(b) => write!(f, "{}({})", b.backing, b.max),
+            Self::Named(name) => write!(f, "{name}"),
+            Self::Tuple(elems) => {
+                write!(f, "(")?;
+                for (i, elem) in elems.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    write!(f, "{elem}")?;
+                }
+                write!(f, ")")
+            }
+        }
+    }
+}
+
 /// An unsigned integer refined by an inclusive maximum.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Bounded {

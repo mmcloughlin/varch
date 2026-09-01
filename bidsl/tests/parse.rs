@@ -3,7 +3,7 @@ use std::{fs, io};
 
 use bidsl::bi::{File, FileId};
 use bidsl::parse::Parser;
-use bidsl::print::Printer;
+use bidsl::print::{self, Printer};
 
 /// Parse a .bi source string into a File.
 fn parse(src: &str) -> File {
@@ -13,7 +13,9 @@ fn parse(src: &str) -> File {
 /// Print a File back to .bi source.
 fn print(file: &File) -> String {
     let mut out = String::new();
-    Printer::new(&mut out).print_bi_file(file).unwrap();
+    print::bi::Writer::new(&mut Printer::new(&mut out))
+        .file(file)
+        .unwrap();
     out
 }
 

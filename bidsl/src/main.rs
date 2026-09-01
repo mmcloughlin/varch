@@ -5,7 +5,7 @@ use anyhow::{Context, Result, bail};
 use bidsl::bi::{File, FileId};
 use bidsl::diag::Reported;
 use bidsl::generate::{CodegenOptions, Crate};
-use bidsl::print::Printer;
+use bidsl::print::{self, Printer};
 use bidsl::program::Program;
 use bidsl::project;
 use clap::{Parser, Subcommand};
@@ -107,7 +107,9 @@ fn generate(args: &GenerateArgs) -> Result<()> {
 /// The AST printed back as bidsl source.
 fn to_bi(file: &File) -> String {
     let mut src = String::new();
-    Printer::new(&mut src).print_bi_file(file).unwrap();
+    print::bi::Writer::new(&mut Printer::new(&mut src))
+        .file(file)
+        .unwrap();
     src
 }
 
@@ -115,7 +117,9 @@ fn to_bi(file: &File) -> String {
 fn to_uni(program: &Program, id: FileId) -> Result<String> {
     let uni = project::program(&program.module(id).ast).reported(program)?;
     let mut src = String::new();
-    Printer::new(&mut src).print_uni_program(&uni).unwrap();
+    print::uni::Writer::new(&mut Printer::new(&mut src))
+        .program(&uni)
+        .unwrap();
     Ok(src)
 }
 
