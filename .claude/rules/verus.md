@@ -2,6 +2,8 @@
 paths:
   - "asm/**/*.rs"
   - "bidir/**/*.rs"
+  - "bidsl/builtins/**/*.rs"
+  - "jitdemo/**/*.rs"
   - "sem/**/*.rs"
 ---
 

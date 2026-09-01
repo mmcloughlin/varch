@@ -101,9 +101,7 @@ impl Machine {
 #[cfg(verus_keep_ghost)]
 mod spec_tests {
     use vstd::arithmetic::power2::lemma2_to64;
-    use vstd::prelude::*;
-    use sem::bits::Bits;
-    use super::{Machine, num_regs};
+    use super::*;
 
     /// A register reads back what was written, and the others are left alone.
     proof fn test_r(s: Machine, v: Bits<64>, d: nat, n: nat)

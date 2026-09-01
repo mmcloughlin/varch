@@ -49,12 +49,9 @@ pub open spec fn MUL_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>)
 #[cfg(verus_keep_ghost)]
 mod spec_tests {
     use vstd::arithmetic::power2::lemma2_to64;
-    use vstd::prelude::*;
 
-    use sem::bits::Bits;
-
-    use super::{ADD_X_ALU64, MUL_X_ALU64};
-    use crate::machine::{Machine, num_regs};
+    use super::*;
+    use crate::machine::num_regs;
 
     /// Test that an instruction takes values `dst` and `src` to `want`.
     macro_rules! alu64_case {

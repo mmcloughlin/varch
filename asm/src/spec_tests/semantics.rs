@@ -23,13 +23,11 @@ spec fn expected_madd_64a_dp_3src(asm: Madd64aDp3src, state: Machine) -> Executi
 
 /// Test that the generated semantics for the `MADD_64A_dp_3src` instruction
 /// matches our expectation.
-proof fn test_madd_64a_dp_3src(asm: Madd64aDp3src, state: Machine)
-    ensures
-        asm.spec_encode() matches Some(enc) ==> enc.execute(state) == expected_madd_64a_dp_3src(
-            asm,
-            state,
-        ),
-{
+proof fn test_madd_64a_dp_3src(asm: Madd64aDp3src, state: Machine) {
+    assert(asm.spec_encode() matches Some(enc) ==> enc.execute(state) == expected_madd_64a_dp_3src(
+        asm,
+        state,
+    ));
 }
 
 } // verus!
