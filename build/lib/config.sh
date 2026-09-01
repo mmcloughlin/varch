@@ -62,9 +62,14 @@ BIASM_BPF_REGISTRY_SHA256="7c1ade2ac0d174bc9ff01efc5ca95c0de4d14a991407ca9297156
 BIASM_BPF_REGISTRY_PATH="${BIASM_BPF_DATA_DIR}/bpf-instructions.xml"
 
 # RFC 9669, the BPF instruction set specification, as published XML.
-BIASM_BPF_RFC_URL="https://www.rfc-editor.org/rfc/rfc9669.xml"
-BIASM_BPF_RFC_SHA256="cfb0f343f92064b80c256ee938ffe695f0d0182b42a874658a2e8d9b35674138"
-BIASM_BPF_RFC_PATH="${BIASM_BPF_DATA_DIR}/rfc9669.xml"
+BIASM_BPF_RFC_XML_URL="https://www.rfc-editor.org/rfc/rfc9669.xml"
+BIASM_BPF_RFC_XML_SHA256="cfb0f343f92064b80c256ee938ffe695f0d0182b42a874658a2e8d9b35674138"
+BIASM_BPF_RFC_XML_PATH="${BIASM_BPF_DATA_DIR}/rfc9669.xml"
+
+# The same document in the text form the RFC Editor renders for reference.
+BIASM_BPF_RFC_TEXT_URL="https://www.rfc-editor.org/rfc/rfc9669.txt"
+BIASM_BPF_RFC_TEXT_SHA256="54f2d19798d73937befd63ebf7fa65f1a2f1d4a5be29404fb641ca73bb8a1469"
+BIASM_BPF_RFC_TEXT_PATH="${BIASM_BPF_DATA_DIR}/rfc9669.txt"
 
 # Tools dependencies.
 #
@@ -114,7 +119,8 @@ export BIASM_AARCHMRS_DATA_PATH
 export BIASM_SYSREG_DATA_PATH
 export BIASM_BPF_DATA_DIR
 export BIASM_BPF_REGISTRY_PATH
-export BIASM_BPF_RFC_PATH
+export BIASM_BPF_RFC_XML_PATH
+export BIASM_BPF_RFC_TEXT_PATH
 export BIASM_ASL_DIR
 export BIASM_ASL_EXPORT_PATH
 export BIASM_ASL_PROFILE_PATH

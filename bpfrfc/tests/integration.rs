@@ -4,7 +4,7 @@ use bpfrfc::{
 };
 
 fn document() -> Document {
-    let path = std::env::var("BIASM_BPF_RFC_PATH").expect("BIASM_BPF_RFC_PATH");
+    let path = std::env::var("BIASM_BPF_RFC_XML_PATH").expect("BIASM_BPF_RFC_XML_PATH");
     let rfc = xml::read(path).expect("read rfc");
     Document::from_xml(&rfc).expect("collect tables")
 }

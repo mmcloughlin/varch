@@ -17,5 +17,9 @@ stage_file "${BIASM_BPF_REGISTRY_URL}" "${BIASM_BPF_REGISTRY_SHA256}" "${BIASM_C
 [[ -f "${BIASM_BPF_REGISTRY_PATH}" ]]
 
 # RFC 9669, defining the instruction set the registry lists.
-stage_file "${BIASM_BPF_RFC_URL}" "${BIASM_BPF_RFC_SHA256}" "${BIASM_CACHE_DIR}" "${BIASM_BPF_RFC_PATH}"
-[[ -f "${BIASM_BPF_RFC_PATH}" ]]
+stage_file "${BIASM_BPF_RFC_XML_URL}" "${BIASM_BPF_RFC_XML_SHA256}" "${BIASM_CACHE_DIR}" "${BIASM_BPF_RFC_XML_PATH}"
+[[ -f "${BIASM_BPF_RFC_XML_PATH}" ]]
+
+# RFC 9669 in text form, for reference rather than parsing.
+stage_file "${BIASM_BPF_RFC_TEXT_URL}" "${BIASM_BPF_RFC_TEXT_SHA256}" "${BIASM_CACHE_DIR}" "${BIASM_BPF_RFC_TEXT_PATH}"
+[[ -f "${BIASM_BPF_RFC_TEXT_PATH}" ]]
