@@ -28,6 +28,7 @@ Arm's Machine Readable Architecture (MRA).
   implementations.
 - `isaspec/` - Rust serde types defining the target-agnostic
   intermediate format. The canonical definition of the format.
+- `jitdemo/` - a verified demo compiler from a BPF subset to AArch64.
 - `mra/` - typed access to the Arm MRA XML.
 - `mrsschema/` - generates Rust types and documentation from the
   aarchmrs schema.
