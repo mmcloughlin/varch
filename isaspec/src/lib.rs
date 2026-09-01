@@ -140,11 +140,52 @@ fn collect_bi(dir: &Path, role: MappingRole) -> Result<Vec<MappingFile>> {
     Ok(files)
 }
 
-/// An ISA defined by its named types, per-encoding entries, and the
-/// decode tree that dispatches a word to an entry.
+/// Bits in one instruction word: the fixed-size unit an encoding
+/// occupies one or more of.
+///
+/// A whole number of bytes, from 8 to 64. The range is checked when a
+/// module is parsed, so a mask taken from one is always well defined.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "u8", into = "u8")]
+pub struct WordWidth(u8);
+
+impl WordWidth {
+    /// The width in bits.
+    pub fn bits(self) -> u8 {
+        self.0
+    }
+
+    /// Mask covering the whole word.
+    pub fn mask(self) -> u64 {
+        // A right shift, since a left shift by 64 overflows.
+        u64::MAX >> (64 - u32::from(self.0))
+    }
+}
+
+impl TryFrom<u8> for WordWidth {
+    type Error = anyhow::Error;
+
+    fn try_from(bits: u8) -> Result<Self> {
+        if bits == 0 || bits > 64 || !bits.is_multiple_of(8) {
+            bail!("word width {bits} is not a whole number of bytes from 8 to 64");
+        }
+        Ok(Self(bits))
+    }
+}
+
+impl From<WordWidth> for u8 {
+    fn from(width: WordWidth) -> Self {
+        width.0
+    }
+}
+
+/// An ISA defined by its instruction word width, named types,
+/// per-encoding entries, and the decode tree that dispatches a word to
+/// an entry.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Module {
+    pub word_width: WordWidth,
     pub types: Vec<Type>,
     pub entries: Vec<Entry>,
     pub decode_tree: DecodeTree,
@@ -212,10 +253,10 @@ impl Encoding {
                 let shift = usize::from(seg.lsb) + i;
                 let pos = u32::try_from(shift)
                     .ok()
-                    .and_then(|s| 1u32.checked_shl(s))
+                    .and_then(|s| 1u64.checked_shl(s))
                     .with_context(|| {
                         format!(
-                            "segment lsb={} width={} overflows u32 encoding",
+                            "segment lsb={} width={} runs past a 64-bit word",
                             seg.lsb,
                             seg.value.width(),
                         )
@@ -248,9 +289,9 @@ impl Encoding {
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Fixed {
     /// Bits pinned to a concrete value.
-    pub mask: u32,
+    pub mask: u64,
     /// Concrete value of those bits.
-    pub value: u32,
+    pub value: u64,
 }
 
 /// A single bit of a [`BitPattern`].
@@ -303,7 +344,7 @@ impl TryFrom<char> for Bit {
     }
 }
 
-/// An MSB-first bit pattern, at most 32 bits wide.
+/// An MSB-first bit pattern, at most 64 bits wide.
 ///
 /// One character per bit: `0`/`1` pin a bit, `x` leaves it unconstrained,
 /// and `z`/`u` mark a should-be-zero/should-be-one bit (recommended value,
@@ -317,11 +358,11 @@ pub struct BitPattern {
 impl BitPattern {
     /// Build a pattern from its bits, most-significant first.
     ///
-    /// Errors if wider than 32 bits, the width of an instruction
-    /// word.
+    /// Errors if wider than 64 bits, the widest instruction word the
+    /// format admits.
     pub fn from_bits(bits: Vec<Bit>) -> Result<Self> {
-        if bits.len() > 32 {
-            bail!("bit pattern wider than 32 bits: {}", bits.len());
+        if bits.len() > 64 {
+            bail!("bit pattern wider than 64 bits: {}", bits.len());
         }
         Ok(Self { bits })
     }
@@ -338,7 +379,7 @@ impl BitPattern {
 
     /// Number of bits.
     pub fn width(&self) -> u8 {
-        u8::try_from(self.bits.len()).expect("from_bits caps width at 32 bits")
+        u8::try_from(self.bits.len()).expect("from_bits caps width at 64 bits")
     }
 
     /// True iff any bit is not fixed: unconstrained or should-be.
@@ -348,17 +389,17 @@ impl BitPattern {
 
     /// Mask of fixed bits, LSB-aligned: `1` where `0`/`1`, `0` where
     /// `x` or a should-be bit.
-    pub fn mask(&self) -> u32 {
+    pub fn mask(&self) -> u64 {
         self.bits
             .iter()
-            .fold(0, |mask, b| (mask << 1) | u32::from(b.is_fixed()))
+            .fold(0, |mask, b| (mask << 1) | u64::from(b.is_fixed()))
     }
 
     /// Pinned values, LSB-aligned: the `1` bits only.
-    pub fn value(&self) -> u32 {
+    pub fn value(&self) -> u64 {
         self.bits
             .iter()
-            .fold(0, |value, b| (value << 1) | u32::from(*b == Bit::One))
+            .fold(0, |value, b| (value << 1) | u64::from(*b == Bit::One))
     }
 
     /// The should-be footprint, LSB-aligned: `mask` marks the should-be

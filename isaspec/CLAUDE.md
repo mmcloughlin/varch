@@ -15,3 +15,5 @@ describing instruction encodings and their IR shapes.
   Every serde-derived type carries `#[serde(deny_unknown_fields)]`.
   Drift in producer or consumer surfaces immediately rather than
   silently dropping data.
+- **The instruction word width is stated once, on the module.**
+  Entries, segments and consumers do not restate or assume it.

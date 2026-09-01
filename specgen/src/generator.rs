@@ -12,6 +12,9 @@ use crate::operand::{
     SplitImmediate, classify_operand,
 };
 
+/// AArch64 instructions are uniformly 32 bits.
+const WORD_WIDTH: u8 = 32;
+
 /// Builds an [`isaspec::Module`] by composing entries from MRA data.
 #[derive(Debug)]
 pub struct Generator<'a> {
@@ -71,6 +74,7 @@ impl<'a> Generator<'a> {
         let encoding_names: Vec<&str> = self.entries.iter().map(|e| e.name.as_str()).collect();
         let decode_tree = build_decode_tree(self.spec, &encoding_names)?;
         Ok(Module {
+            word_width: WORD_WIDTH.try_into()?,
             types: self.types,
             entries: self.entries,
             decode_tree,
