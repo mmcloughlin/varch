@@ -48,7 +48,6 @@ impl<'a, W: Write> Writer<'a, W> {
         writeln!(self.out, "struct {} {{", s.name)?;
         self.out.indent();
         for field in &s.fields {
-            self.out.write_indent()?;
             writeln!(self.out, "{}: {},", field.name, field.ty)?;
         }
         self.out.dedent();
@@ -59,7 +58,6 @@ impl<'a, W: Write> Writer<'a, W> {
         writeln!(self.out, "enum {} {{", e.name)?;
         self.out.indent();
         for variant in &e.variants {
-            self.out.write_indent()?;
             writeln!(self.out, "{variant},")?;
         }
         self.out.dedent();
@@ -83,7 +81,6 @@ impl<'a, W: Write> Writer<'a, W> {
 
         self.out.indent();
         for c in clauses {
-            self.out.write_indent()?;
             self.clause(c)?;
             writeln!(self.out, ",")?;
         }

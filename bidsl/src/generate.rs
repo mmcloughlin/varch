@@ -471,19 +471,16 @@ impl<W: Write> Generator<W> {
 
         for binding in &block.lets {
             if Self::is_fallible(&binding.value) {
-                self.out.write_indent()?;
                 write!(self.out, "match ")?;
                 self.gen_expr(&binding.value, Mode::Spec)?;
                 writeln!(self.out, " {{")?;
                 self.out.indent();
-                self.out.write_indent()?;
                 write!(self.out, "Some(")?;
                 self.gen_pattern(&binding.pattern)?;
                 writeln!(self.out, ") => {{")?;
                 self.out.indent();
                 open_matches += 1;
             } else {
-                self.out.write_indent()?;
                 write!(self.out, "let ")?;
                 self.gen_pattern(&binding.pattern)?;
                 write!(self.out, " = ")?;
@@ -492,19 +489,15 @@ impl<W: Write> Generator<W> {
             }
         }
 
-        self.out.write_indent()?;
         write!(self.out, "Some(")?;
         self.gen_expr(&block.value, Mode::Spec)?;
         writeln!(self.out, ")")?;
 
         for _ in 0..open_matches {
             self.out.dedent();
-            self.out.write_indent()?;
             writeln!(self.out, "}}")?;
-            self.out.write_indent()?;
             writeln!(self.out, "_ => None,")?;
             self.out.dedent();
-            self.out.write_indent()?;
             writeln!(self.out, "}}")?;
         }
         Ok(())
@@ -512,14 +505,12 @@ impl<W: Write> Generator<W> {
 
     fn gen_exec_body(&mut self, block: &uni::Block) -> fmt::Result {
         for binding in &block.lets {
-            self.out.write_indent()?;
             write!(self.out, "let ")?;
             self.gen_pattern(&binding.pattern)?;
             write!(self.out, " = ")?;
             self.gen_expr(&binding.value, Mode::Exec)?;
             writeln!(self.out, ";")?;
         }
-        self.out.write_indent()?;
         write!(self.out, "Some(")?;
         self.gen_expr(&block.value, Mode::Exec)?;
         writeln!(self.out, ")")
@@ -532,7 +523,6 @@ impl<W: Write> Generator<W> {
         self.gen_type(&func.ret)?;
         writeln!(self.out, ">")?;
         self.out.indent();
-        self.out.write_indent()?;
         write!(self.out, "returns spec_{}(", func.name)?;
         for (i, param) in func.params.iter().enumerate() {
             if i > 0 {
@@ -563,10 +553,8 @@ impl<W: Write> Generator<W> {
         self.gen_params(&back_func.params)?;
         writeln!(self.out, ")")?;
         self.out.indent();
-        self.out.write_indent()?;
         writeln!(self.out, "ensures")?;
         self.out.indent();
-        self.out.write_indent()?;
         write!(self.out, "spec_{}_back(", mapping.name)?;
         for (i, param) in back_func.params.iter().enumerate() {
             if i > 0 {
@@ -576,7 +564,6 @@ impl<W: Write> Generator<W> {
         }
         writeln!(self.out, ") matches Some({}) ==>", mapping.params.left.name)?;
         self.out.indent();
-        self.out.write_indent()?;
         write!(
             self.out,
             "spec_{}_fwd({}",
@@ -666,12 +653,10 @@ impl<W: Write> Generator<W> {
 
         // A catch-all no value can reach is one rustc warns on.
         if m.refutable() {
-            self.out.write_indent()?;
             writeln!(self.out, "_ => None,")?;
         }
 
         self.out.dedent();
-        self.out.write_indent()?;
         write!(self.out, "}}")?;
         if mode == Mode::Exec {
             write!(self.out, "?")?;
@@ -681,7 +666,6 @@ impl<W: Write> Generator<W> {
 
     /// Write one arm: what it matches, then the block it runs.
     fn gen_match_case(&mut self, case: &uni::MatchCase, mode: Mode) -> fmt::Result {
-        self.out.write_indent()?;
         self.gen_pattern(&case.pattern)?;
         write!(self.out, " => ")?;
 
@@ -696,7 +680,6 @@ impl<W: Write> Generator<W> {
         self.out.indent();
         self.gen_body(&case.body, mode)?;
         self.out.dedent();
-        self.out.write_indent()?;
         writeln!(self.out, "}},")
     }
 

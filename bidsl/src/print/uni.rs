@@ -48,7 +48,6 @@ impl<'a, W: Write> Writer<'a, W> {
         writeln!(self.out, ") -> {} {{", f.ret)?;
         self.out.indent();
         self.lets(&f.body)?;
-        self.out.write_indent()?;
         write!(self.out, "return ")?;
         self.expr(&f.body.value)?;
         writeln!(self.out, ";")?;
@@ -58,7 +57,6 @@ impl<'a, W: Write> Writer<'a, W> {
 
     fn lets(&mut self, block: &uni::Block) -> fmt::Result {
         for binding in &block.lets {
-            self.out.write_indent()?;
             write!(self.out, "let ")?;
             self.pattern(&binding.pattern)?;
             write!(self.out, " = ")?;
@@ -148,13 +146,11 @@ impl<'a, W: Write> Writer<'a, W> {
         writeln!(self.out, " {{")?;
         self.out.indent();
         for case in &m.cases {
-            self.out.write_indent()?;
             self.pattern(&case.pattern)?;
             write!(self.out, " => ")?;
             self.case_body(&case.body)?;
         }
         self.out.dedent();
-        self.out.write_indent()?;
         write!(self.out, "}}")
     }
 
@@ -167,11 +163,9 @@ impl<'a, W: Write> Writer<'a, W> {
         writeln!(self.out, "{{")?;
         self.out.indent();
         self.lets(body)?;
-        self.out.write_indent()?;
         self.expr(&body.value)?;
         writeln!(self.out)?;
         self.out.dedent();
-        self.out.write_indent()?;
         writeln!(self.out, "}},")
     }
 }
