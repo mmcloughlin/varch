@@ -1,7 +1,4 @@
-//! A verified compiler from a small subset of BPF to AArch64.
-//!
-//! Small in scope and exact within it: what is covered means what RFC 9669
-//! says it means, and what is not covered is absent rather than approximated.
+//! A verified demo compiler from a small subset of BPF to AArch64.
 #![no_std]
 #![forbid(unsafe_code)]
 #![expect(

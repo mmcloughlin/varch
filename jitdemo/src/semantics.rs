@@ -1,8 +1,4 @@
-//! What each instruction does to the machine, one function per encoding.
-//!
-//! An encoding is named as RFC 9669 names it, a triple Section 4.1 introduces
-//! at "{ADD, X, ALU}, where 'code' = ADD, 'source' = X, and 'class' = ALU".
-//! Arguments follow the encoding's fields rather than the mnemonic's operands.
+//! BPF instruction semantics: how each encoding acts on virtual machine state.
 // Lint relaxations for ghost code only the Verus build sees.
 #![cfg_attr(
     verus_keep_ghost,
@@ -60,30 +56,29 @@ mod spec_tests {
     use super::{ADD_X_ALU64, MUL_X_ALU64};
     use crate::machine::{Machine, num_regs};
 
-    /// Prove that an instruction takes `dst` and `src` to `want`.
-    ///
-    /// A case reads `op(dst, src) == want`. The operands sit in different
-    /// registers and take different values, so a transposed pair fails rather
-    /// than agreeing with itself.
+    /// Test that an instruction takes values `dst` and `src` to `want`.
     macro_rules! alu64_case {
         ( $name:ident : $op:ident ( $dst:expr, $src:expr ) == $want:expr ) => {
             verus! {
-                proof fn $name(s: Machine, src_reg: nat, dst_reg: nat)
+                proof fn $name(state: Machine, src_reg: nat, dst_reg: nat)
                     requires
-                        s.wf(),
+                        state.wf(),
                         src_reg < num_regs(),
                         dst_reg < num_regs(),
                         src_reg != dst_reg,
                 {
                     lemma2_to64();
-                    let t = s.set_r::<64>(dst_reg, Bits::<64>::new($dst));
-                    let t = t.set_r::<64>(src_reg, Bits::<64>::new($src));
-                    // Name the operands before the result, so a product is
-                    // folded from two literals rather than searched for.
-                    assert(t.r::<64>(dst_reg).uint() == $dst);
-                    assert(t.r::<64>(src_reg).uint() == $src);
-                    let e = $op(t, Bits::<4>::new(src_reg), Bits::<4>::new(dst_reg));
-                    assert(e.state.r::<64>(dst_reg).uint() == $want);
+                    let state = state.set_r::<64>(dst_reg, Bits::<64>::new($dst));
+                    let state = state.set_r::<64>(src_reg, Bits::<64>::new($src));
+                    // The registers the semantics reads are the ones written above.
+                    assert(Bits::<4>::new(dst_reg).uint() == dst_reg);
+                    assert(Bits::<4>::new(src_reg).uint() == src_reg);
+                    // What those registers hold.
+                    assert(state.r::<64>(dst_reg).uint() == $dst);
+                    assert(state.r::<64>(src_reg).uint() == $src);
+                    // The instruction, and what it leaves in the destination.
+                    let exec = $op(state, Bits::<4>::new(src_reg), Bits::<4>::new(dst_reg));
+                    assert(exec.state.r::<64>(dst_reg).uint() == $want);
                 }
             }
         };

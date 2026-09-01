@@ -1,6 +1,6 @@
 # jitdemo
 
-A verified demo compiler from a small subset of BPF to AArch64.
+A demonstration of a verified compiler from a small subset of BPF to AArch64.
 
 ## Layout
 
