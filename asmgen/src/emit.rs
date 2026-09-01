@@ -8,7 +8,9 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use bidsl::generate;
 use heck::ToSnakeCase;
-use isaspec::{Child, Discriminator, Edge, Entry, MappingRole, Module, Node, Segment, Sources};
+use isaspec::{
+    Child, Discriminator, Edge, Entry, MappingRole, Module, Node, Segment, Sources, WordWidth,
+};
 
 use crate::synthesize::{backing_uint, field_name, synthesize_types};
 
@@ -18,10 +20,21 @@ const CODE_GENERATION_WARNING: &str = concat!(
     "`. DO NOT EDIT.",
 );
 
+/// The instruction word the emitter supports: its codec and route
+/// tables are written with 32-bit literals.
+const WORD_WIDTH: WordWidth = WordWidth::new(32).expect("32 is a valid word width");
+
 /// Write the asm crate's source tree to `output_dir`. The
 /// directory must not already exist.
 pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     let module = sources.module()?;
+    if module.word_width != WORD_WIDTH {
+        bail!(
+            "word width {} is not supported: the emitter writes {}-bit literals",
+            module.word_width.bits(),
+            WORD_WIDTH.bits(),
+        );
+    }
     let specifications: BTreeSet<String> =
         sources.semantics()?.derived_encodings.into_iter().collect();
 
@@ -129,7 +142,7 @@ pub fn codec(module: &Module) -> Result<String> {
 /// where `ty` is the refined `bN` and `backing` its raw unsigned integer.
 /// Generation fails unless the encoding has at least one field, every
 /// field has a supported width, and the fixed and field masks partition
-/// all 32 bits with no overlap or gap.
+/// the whole instruction word with no overlap or gap.
 fn codec_row(out: &mut String, entry: &Entry) -> Result<()> {
     let ir = &entry.ir.name;
     let fixed = entry.encoding.fixed()?;
@@ -337,8 +350,8 @@ struct TreeEmitter<'a> {
 #[derive(Clone)]
 struct Term {
     disc: Discriminator,
-    mask: u32,
-    value: u32,
+    mask: u64,
+    value: u64,
 }
 
 impl Display for Term {
@@ -378,8 +391,8 @@ impl Display for TermList {
 /// the per-field terms testing them.
 #[derive(Clone)]
 struct EdgeGuard {
-    mask: u32,
-    value: u32,
+    mask: u64,
+    value: u64,
     terms: TermList,
 }
 
@@ -396,8 +409,8 @@ struct BranchStep {
 struct LeafProof {
     ir: String,
     lemma: String,
-    mask: u32,
-    value: u32,
+    mask: u64,
+    value: u64,
     steps: Vec<BranchStep>,
 }
 
@@ -560,8 +573,8 @@ impl EdgeGuard {
                 node.fields.len(),
             );
         }
-        let mut mask = 0u32;
-        let mut value = 0u32;
+        let mut mask = 0u64;
+        let mut value = 0u64;
         let mut terms = Vec::new();
         for (disc, pat) in node.fields.iter().zip(&edge.patterns) {
             if pat.width() != disc.width {
@@ -637,20 +650,28 @@ fn check_node_partition(node: &Node, guards: &[EdgeGuard]) -> Result<()> {
 }
 
 /// The mask of the low `width` bits.
-fn low_bits_mask(width: u8) -> Result<u32> {
+fn low_bits_mask(width: u8) -> Result<u64> {
     Ok(match width {
-        0..=31 => (1u32 << width) - 1,
+        0..=31 => (1u64 << width) - 1,
         _ => bail!("field width {width} is not under 32 bits"),
     })
 }
 
 /// Fail generation unless the fixed mask and the field masks partition
-/// all 32 bits with no overlap and no gap. The proof that unpacking a
-/// word and packing it back yields the original relies on this.
-fn check_partition(entry: &Entry, fixed_mask: u32, variables: &[&Segment]) -> Result<()> {
+/// the whole instruction word with no overlap and no gap. The proof
+/// that unpacking a word and packing it back yields the original relies
+/// on this.
+fn check_partition(entry: &Entry, fixed_mask: u64, variables: &[&Segment]) -> Result<()> {
     let mut covered = fixed_mask;
     for seg in variables {
-        let placed = low_bits_mask(seg.value.width())? << seg.lsb;
+        let placed = low_bits_mask(seg.value.width())?
+            .checked_shl(seg.lsb.into())
+            .with_context(|| {
+                format!(
+                    "encoding {}: field {:?} at lsb {} runs past a 64-bit word",
+                    entry.name, seg.name, seg.lsb,
+                )
+            })?;
         if covered & placed != 0 {
             bail!(
                 "encoding {}: field {:?} at lsb {} overlaps the fixed bits or another field",
@@ -661,11 +682,19 @@ fn check_partition(entry: &Entry, fixed_mask: u32, variables: &[&Segment]) -> Re
         }
         covered |= placed;
     }
-    if covered != u32::MAX {
+    if covered & !WORD_WIDTH.mask() != 0 {
+        bail!(
+            "encoding {}: bits {:#010x} lie outside the {}-bit word",
+            entry.name,
+            covered & !WORD_WIDTH.mask(),
+            WORD_WIDTH.bits(),
+        );
+    }
+    if covered != WORD_WIDTH.mask() {
         bail!(
             "encoding {}: bits {:#010x} are neither fixed nor a field (partition gap)",
             entry.name,
-            !covered
+            !covered & WORD_WIDTH.mask()
         );
     }
     Ok(())

@@ -2,7 +2,7 @@
 
 use anyhow::{Context, Result, bail};
 use heck::ToUpperCamelCase;
-use isaspec::{Entry, EnumType, Field, FieldType, Module, StructType, Type};
+use isaspec::{Entry, EnumType, Field, FieldType, Module, StructType, Type, WordWidth};
 use mra::spec::{Class, Explanation, FieldSettings, InstFormSect, Notation, Placeholder, Spec};
 
 use crate::convert::encoding;
@@ -11,6 +11,9 @@ use crate::operand::{
     BoundedImmediate, EnumOperand, ImmediateOperand, Operand, RegisterClass, RegisterOperand,
     SplitImmediate, classify_operand,
 };
+
+/// AArch64 instructions are uniformly 32 bits.
+const WORD_WIDTH: WordWidth = WordWidth::new(32).expect("32 is a valid word width");
 
 /// Builds an [`isaspec::Module`] by composing entries from MRA data.
 #[derive(Debug)]
@@ -71,6 +74,7 @@ impl<'a> Generator<'a> {
         let encoding_names: Vec<&str> = self.entries.iter().map(|e| e.name.as_str()).collect();
         let decode_tree = build_decode_tree(self.spec, &encoding_names)?;
         Ok(Module {
+            word_width: WORD_WIDTH,
             types: self.types,
             entries: self.entries,
             decode_tree,
