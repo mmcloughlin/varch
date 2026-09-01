@@ -2,10 +2,17 @@ use std::fmt::{self, Write};
 
 use crate::{bi, types, uni};
 
+/// Formatted text output, shared by every rendering.
 #[derive(Debug)]
 pub struct Printer<W: Write> {
     writer: W,
     indent: usize,
+}
+
+impl<W: Write> Write for Printer<W> {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
+        self.writer.write_str(s)
+    }
 }
 
 impl<W: Write> Printer<W> {
@@ -13,17 +20,31 @@ impl<W: Write> Printer<W> {
         Self { writer, indent: 0 }
     }
 
-    fn write_indent(&mut self) -> fmt::Result {
+    /// Write the indentation a line at the current depth begins with.
+    pub(crate) fn write_indent(&mut self) -> fmt::Result {
         for _ in 0..self.indent {
             write!(self.writer, "    ")?;
         }
         Ok(())
     }
 
-    fn indented(&mut self, f: impl FnOnce(&mut Self) -> fmt::Result) -> fmt::Result {
+    /// Open a level of indentation.
+    ///
+    /// For a body whose depth is decided as it is walked. Where the depth
+    /// brackets one stretch of writing, `indented` closes it for you.
+    pub(crate) fn indent(&mut self) {
         self.indent += 1;
-        let result = f(self);
+    }
+
+    /// Close a level of indentation.
+    pub(crate) fn dedent(&mut self) {
         self.indent -= 1;
+    }
+
+    fn indented(&mut self, f: impl FnOnce(&mut Self) -> fmt::Result) -> fmt::Result {
+        self.indent();
+        let result = f(self);
+        self.dedent();
         result
     }
 

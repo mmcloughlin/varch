@@ -6,6 +6,7 @@ use anyhow::{Context, Result, bail};
 use indexmap::IndexMap;
 
 use crate::diag::{Error, Reported};
+use crate::print::Printer;
 use crate::program::Program;
 use crate::source::{FileId, Ident};
 use crate::{bi, project, refs, types, uni};
@@ -242,8 +243,7 @@ enum Mode {
 
 #[derive(Debug)]
 pub struct Generator<W: Write> {
-    writer: W,
-    indent: usize,
+    out: Printer<W>,
     options: CodegenOptions,
     /// How the module being written refers to the builtins runtime, if it
     /// depends on it at all.
@@ -253,8 +253,7 @@ pub struct Generator<W: Write> {
 impl<W: Write> Generator<W> {
     pub fn new(writer: W) -> Self {
         Self {
-            writer,
-            indent: 0,
+            out: Printer::new(writer),
             options: CodegenOptions::default(),
             builtins: None,
         }
@@ -264,21 +263,6 @@ impl<W: Write> Generator<W> {
     pub fn with_options(mut self, options: CodegenOptions) -> Self {
         self.options = options;
         self
-    }
-
-    fn write_indent(&mut self) -> fmt::Result {
-        for _ in 0..self.indent {
-            write!(self.writer, "    ")?;
-        }
-        Ok(())
-    }
-
-    fn indent(&mut self) {
-        self.indent += 1;
-    }
-
-    fn dedent(&mut self) {
-        self.indent -= 1;
     }
 
     /// The constructor that wraps a raw bit-literal into its `bN` slot.
@@ -299,18 +283,18 @@ impl<W: Write> Generator<W> {
 
     fn gen_type(&mut self, ty: &types::Type) -> fmt::Result {
         match ty {
-            types::Type::Bits(n) => write!(self.writer, "{}", Self::bits_type(*n)),
-            types::Type::Bounded(b) => write!(self.writer, "{}", Self::bounded_type(b)),
-            types::Type::Named(name) => write!(self.writer, "{name}"),
+            types::Type::Bits(n) => write!(self.out, "{}", Self::bits_type(*n)),
+            types::Type::Bounded(b) => write!(self.out, "{}", Self::bounded_type(b)),
+            types::Type::Named(name) => write!(self.out, "{name}"),
             types::Type::Tuple(elems) => {
-                write!(self.writer, "(")?;
+                write!(self.out, "(")?;
                 for (i, elem) in elems.iter().enumerate() {
                     if i > 0 {
-                        write!(self.writer, ", ")?;
+                        write!(self.out, ", ")?;
                     }
                     self.gen_type(elem)?;
                 }
-                write!(self.writer, ")")
+                write!(self.out, ")")
             }
         }
     }
@@ -333,20 +317,20 @@ impl<W: Write> Generator<W> {
         imports: &Imports,
     ) -> Result<(), Error> {
         let file = &program.module(id).ast;
-        writeln!(self.writer, "{GENERATED_HEADER}")?;
-        writeln!(self.writer)?;
-        writeln!(self.writer, "use vstd::prelude::*;")?;
+        writeln!(self.out, "{GENERATED_HEADER}")?;
+        writeln!(self.out)?;
+        writeln!(self.out, "use vstd::prelude::*;")?;
         // The trait a declared type's well-formedness is written against, so a
         // module of mappings alone does not import it.
         if file.decls.iter().any(|decl| decl.x.is_type()) {
-            writeln!(self.writer, "use bidir::WellFormed;")?;
+            writeln!(self.out, "use bidir::WellFormed;")?;
         }
         self.builtins.clone_from(&imports.builtins);
         for module in &imports.modules {
-            writeln!(self.writer, "use {module}::*;")?;
+            writeln!(self.out, "use {module}::*;")?;
         }
-        writeln!(self.writer)?;
-        writeln!(self.writer, "verus! {{")?;
+        writeln!(self.out)?;
+        writeln!(self.out, "verus! {{")?;
 
         for decl in &file.decls {
             // An external declaration emits nothing, not even the blank line
@@ -354,7 +338,7 @@ impl<W: Write> Generator<W> {
             if decl.x.is_extern() {
                 continue;
             }
-            writeln!(self.writer)?;
+            writeln!(self.out)?;
             match &decl.x {
                 bi::DeclKind::Struct(s) => self.gen_struct(s)?,
                 bi::DeclKind::Enum(e) => self.gen_enum(e)?,
@@ -362,21 +346,21 @@ impl<W: Write> Generator<W> {
             }
         }
 
-        writeln!(self.writer)?;
-        writeln!(self.writer, "}} // verus!")?;
+        writeln!(self.out)?;
+        writeln!(self.out, "}} // verus!")?;
         Ok(())
     }
 
     fn gen_struct(&mut self, s: &types::DeclStruct) -> fmt::Result {
-        writeln!(self.writer, "#[derive(Clone, Debug, PartialEq, Eq)]")?;
-        writeln!(self.writer, "pub struct {} {{", s.name)?;
+        writeln!(self.out, "#[derive(Clone, Debug, PartialEq, Eq)]")?;
+        writeln!(self.out, "pub struct {} {{", s.name)?;
         for field in &s.fields {
-            write!(self.writer, "    pub {}: ", field.name)?;
+            write!(self.out, "    pub {}: ", field.name)?;
             self.gen_type(&field.ty)?;
-            writeln!(self.writer, ",")?;
+            writeln!(self.out, ",")?;
         }
-        writeln!(self.writer, "}}")?;
-        writeln!(self.writer)?;
+        writeln!(self.out, "}}")?;
+        writeln!(self.out)?;
         self.gen_wf(&s.name, &s.fields)
     }
 
@@ -384,61 +368,61 @@ impl<W: Write> Generator<W> {
     /// trait's default where it has no fields.
     fn gen_wf(&mut self, name: &Ident, fields: &[types::Field]) -> fmt::Result {
         if fields.is_empty() {
-            return writeln!(self.writer, "impl WellFormed for {name} {{}}");
+            return writeln!(self.out, "impl WellFormed for {name} {{}}");
         }
-        writeln!(self.writer, "impl WellFormed for {name} {{")?;
-        writeln!(self.writer, "    open spec fn wf(self) -> bool {{")?;
+        writeln!(self.out, "impl WellFormed for {name} {{")?;
+        writeln!(self.out, "    open spec fn wf(self) -> bool {{")?;
         if let [field] = fields {
-            writeln!(self.writer, "        self.{}.wf()", field.name)?;
+            writeln!(self.out, "        self.{}.wf()", field.name)?;
         } else {
             for field in fields {
-                writeln!(self.writer, "        &&& self.{}.wf()", field.name)?;
+                writeln!(self.out, "        &&& self.{}.wf()", field.name)?;
             }
         }
-        writeln!(self.writer, "    }}")?;
-        writeln!(self.writer, "}}")
+        writeln!(self.out, "    }}")?;
+        writeln!(self.out, "}}")
     }
 
     fn gen_enum(&mut self, e: &types::DeclEnum) -> fmt::Result {
-        writeln!(self.writer, "#[derive(Clone, Debug, PartialEq, Eq)]")?;
-        writeln!(self.writer, "pub enum {} {{", e.name)?;
+        writeln!(self.out, "#[derive(Clone, Debug, PartialEq, Eq)]")?;
+        writeln!(self.out, "pub enum {} {{", e.name)?;
         for variant in &e.variants {
-            writeln!(self.writer, "    {variant},")?;
+            writeln!(self.out, "    {variant},")?;
         }
-        writeln!(self.writer, "}}")?;
-        writeln!(self.writer)?;
+        writeln!(self.out, "}}")?;
+        writeln!(self.out)?;
         self.gen_enum_all(e)?;
-        writeln!(self.writer)?;
+        writeln!(self.out)?;
         self.gen_wf(&e.name, &[])
     }
 
     /// Write the `ALL` constant, every variant in declaration order.
     fn gen_enum_all(&mut self, e: &types::DeclEnum) -> fmt::Result {
-        writeln!(self.writer, "impl {} {{", e.name)?;
+        writeln!(self.out, "impl {} {{", e.name)?;
         writeln!(
-            self.writer,
+            self.out,
             "    pub const ALL: [Self; {}] = [",
             e.variants.len(),
         )?;
         for variant in &e.variants {
-            writeln!(self.writer, "        Self::{variant},")?;
+            writeln!(self.out, "        Self::{variant},")?;
         }
-        writeln!(self.writer, "    ];")?;
-        writeln!(self.writer, "}}")
+        writeln!(self.out, "    ];")?;
+        writeln!(self.out, "}}")
     }
 
     fn gen_mapping(&mut self, mapping: &bi::DeclMapping) -> Result<(), Error> {
         let fns = project::directions(mapping)?;
 
         self.gen_spec_func(&fns.forward)?;
-        writeln!(self.writer)?;
+        writeln!(self.out)?;
         self.gen_exec_func(&fns.forward)?;
-        writeln!(self.writer)?;
+        writeln!(self.out)?;
         self.gen_spec_func(&fns.backward)?;
-        writeln!(self.writer)?;
+        writeln!(self.out)?;
         self.gen_exec_func(&fns.backward)?;
         if self.options.proofs {
-            writeln!(self.writer)?;
+            writeln!(self.out)?;
             self.gen_proof_lemma(mapping, &fns.backward, &fns.forward)?;
         }
         Ok(())
@@ -447,9 +431,9 @@ impl<W: Write> Generator<W> {
     fn gen_params(&mut self, params: &[uni::FuncParam]) -> fmt::Result {
         for (i, param) in params.iter().enumerate() {
             if i > 0 {
-                write!(self.writer, ", ")?;
+                write!(self.out, ", ")?;
             }
-            write!(self.writer, "{}: ", param.name)?;
+            write!(self.out, "{}: ", param.name)?;
             self.gen_type(&param.ty)?;
         }
         Ok(())
@@ -461,15 +445,15 @@ impl<W: Write> Generator<W> {
 
     /// Spec function: each fallible `?` binding becomes a nested match on Option.
     fn gen_spec_func(&mut self, func: &uni::DeclFunc) -> fmt::Result {
-        write!(self.writer, "pub open spec fn spec_{}(", func.name)?;
+        write!(self.out, "pub open spec fn spec_{}(", func.name)?;
         self.gen_params(&func.params)?;
-        write!(self.writer, ") -> Option<")?;
+        write!(self.out, ") -> Option<")?;
         self.gen_type(&func.ret)?;
-        writeln!(self.writer, "> {{")?;
-        self.indent();
+        writeln!(self.out, "> {{")?;
+        self.out.indent();
         self.gen_body(&func.body, Mode::Spec)?;
-        self.dedent();
-        writeln!(self.writer, "}}")
+        self.out.dedent();
+        writeln!(self.out, "}}")
     }
 
     /// Write a block: its bindings, then the value it builds.
@@ -487,82 +471,82 @@ impl<W: Write> Generator<W> {
 
         for binding in &block.lets {
             if Self::is_fallible(&binding.value) {
-                self.write_indent()?;
-                write!(self.writer, "match ")?;
+                self.out.write_indent()?;
+                write!(self.out, "match ")?;
                 self.gen_expr(&binding.value, Mode::Spec)?;
-                writeln!(self.writer, " {{")?;
-                self.indent();
-                self.write_indent()?;
-                write!(self.writer, "Some(")?;
+                writeln!(self.out, " {{")?;
+                self.out.indent();
+                self.out.write_indent()?;
+                write!(self.out, "Some(")?;
                 self.gen_pattern(&binding.pattern)?;
-                writeln!(self.writer, ") => {{")?;
-                self.indent();
+                writeln!(self.out, ") => {{")?;
+                self.out.indent();
                 open_matches += 1;
             } else {
-                self.write_indent()?;
-                write!(self.writer, "let ")?;
+                self.out.write_indent()?;
+                write!(self.out, "let ")?;
                 self.gen_pattern(&binding.pattern)?;
-                write!(self.writer, " = ")?;
+                write!(self.out, " = ")?;
                 self.gen_expr(&binding.value, Mode::Spec)?;
-                writeln!(self.writer, ";")?;
+                writeln!(self.out, ";")?;
             }
         }
 
-        self.write_indent()?;
-        write!(self.writer, "Some(")?;
+        self.out.write_indent()?;
+        write!(self.out, "Some(")?;
         self.gen_expr(&block.value, Mode::Spec)?;
-        writeln!(self.writer, ")")?;
+        writeln!(self.out, ")")?;
 
         for _ in 0..open_matches {
-            self.dedent();
-            self.write_indent()?;
-            writeln!(self.writer, "}}")?;
-            self.write_indent()?;
-            writeln!(self.writer, "_ => None,")?;
-            self.dedent();
-            self.write_indent()?;
-            writeln!(self.writer, "}}")?;
+            self.out.dedent();
+            self.out.write_indent()?;
+            writeln!(self.out, "}}")?;
+            self.out.write_indent()?;
+            writeln!(self.out, "_ => None,")?;
+            self.out.dedent();
+            self.out.write_indent()?;
+            writeln!(self.out, "}}")?;
         }
         Ok(())
     }
 
     fn gen_exec_body(&mut self, block: &uni::Block) -> fmt::Result {
         for binding in &block.lets {
-            self.write_indent()?;
-            write!(self.writer, "let ")?;
+            self.out.write_indent()?;
+            write!(self.out, "let ")?;
             self.gen_pattern(&binding.pattern)?;
-            write!(self.writer, " = ")?;
+            write!(self.out, " = ")?;
             self.gen_expr(&binding.value, Mode::Exec)?;
-            writeln!(self.writer, ";")?;
+            writeln!(self.out, ";")?;
         }
-        self.write_indent()?;
-        write!(self.writer, "Some(")?;
+        self.out.write_indent()?;
+        write!(self.out, "Some(")?;
         self.gen_expr(&block.value, Mode::Exec)?;
-        writeln!(self.writer, ")")
+        writeln!(self.out, ")")
     }
 
     fn gen_exec_func(&mut self, func: &uni::DeclFunc) -> fmt::Result {
-        write!(self.writer, "pub exec fn {}(", func.name)?;
+        write!(self.out, "pub exec fn {}(", func.name)?;
         self.gen_params(&func.params)?;
-        write!(self.writer, ") -> Option<")?;
+        write!(self.out, ") -> Option<")?;
         self.gen_type(&func.ret)?;
-        writeln!(self.writer, ">")?;
-        self.indent();
-        self.write_indent()?;
-        write!(self.writer, "returns spec_{}(", func.name)?;
+        writeln!(self.out, ">")?;
+        self.out.indent();
+        self.out.write_indent()?;
+        write!(self.out, "returns spec_{}(", func.name)?;
         for (i, param) in func.params.iter().enumerate() {
             if i > 0 {
-                write!(self.writer, ", ")?;
+                write!(self.out, ", ")?;
             }
-            write!(self.writer, "{}", param.name)?;
+            write!(self.out, "{}", param.name)?;
         }
-        writeln!(self.writer, "),")?;
-        self.dedent();
-        writeln!(self.writer, "{{")?;
-        self.indent();
+        writeln!(self.out, "),")?;
+        self.out.dedent();
+        writeln!(self.out, "{{")?;
+        self.out.indent();
         self.gen_body(&func.body, Mode::Exec)?;
-        self.dedent();
-        writeln!(self.writer, "}}")
+        self.out.dedent();
+        writeln!(self.out, "}}")
     }
 
     fn gen_proof_lemma(
@@ -572,91 +556,84 @@ impl<W: Write> Generator<W> {
         fwd_func: &uni::DeclFunc,
     ) -> fmt::Result {
         write!(
-            self.writer,
+            self.out,
             "proof fn lemma_{}_decode_encode_round_trip(",
             mapping.name
         )?;
         self.gen_params(&back_func.params)?;
-        writeln!(self.writer, ")")?;
-        self.indent();
-        self.write_indent()?;
-        writeln!(self.writer, "ensures")?;
-        self.indent();
-        self.write_indent()?;
-        write!(self.writer, "spec_{}_back(", mapping.name)?;
+        writeln!(self.out, ")")?;
+        self.out.indent();
+        self.out.write_indent()?;
+        writeln!(self.out, "ensures")?;
+        self.out.indent();
+        self.out.write_indent()?;
+        write!(self.out, "spec_{}_back(", mapping.name)?;
         for (i, param) in back_func.params.iter().enumerate() {
             if i > 0 {
-                write!(self.writer, ", ")?;
+                write!(self.out, ", ")?;
             }
-            write!(self.writer, "{}", param.name)?;
+            write!(self.out, "{}", param.name)?;
         }
-        writeln!(
-            self.writer,
-            ") matches Some({}) ==>",
-            mapping.params.left.name
-        )?;
-        self.indent();
-        self.write_indent()?;
+        writeln!(self.out, ") matches Some({}) ==>", mapping.params.left.name)?;
+        self.out.indent();
+        self.out.write_indent()?;
         write!(
-            self.writer,
+            self.out,
             "spec_{}_fwd({}",
             mapping.name, mapping.params.left.name
         )?;
         for param in fwd_func.params.iter().skip(1) {
-            write!(self.writer, ", {}", param.name)?;
+            write!(self.out, ", {}", param.name)?;
         }
-        writeln!(self.writer, ") == Some({}),", back_func.params[0].name)?;
-        self.dedent();
-        self.dedent();
-        self.dedent();
-        writeln!(self.writer, "{{")?;
+        writeln!(self.out, ") == Some({}),", back_func.params[0].name)?;
+        self.out.dedent();
+        self.out.dedent();
+        self.out.dedent();
+        writeln!(self.out, "{{")?;
         // Lemmas required to relate refined bit values to their raw representations.
         if let Some(builtins) = &self.builtins {
-            writeln!(
-                self.writer,
-                "    broadcast use {builtins}::group_umax_lemmas;"
-            )?;
+            writeln!(self.out, "    broadcast use {builtins}::group_umax_lemmas;")?;
         }
-        writeln!(self.writer, "}}")
+        writeln!(self.out, "}}")
     }
 
     fn gen_pattern(&mut self, pat: &uni::Pattern) -> fmt::Result {
         match pat {
-            uni::Pattern::Wildcard => write!(self.writer, "_"),
-            uni::Pattern::Var(name) => write!(self.writer, "{name}"),
-            uni::Pattern::BitsLit(lit) => write!(self.writer, "{lit}"),
+            uni::Pattern::Wildcard => write!(self.out, "_"),
+            uni::Pattern::Var(name) => write!(self.out, "{name}"),
+            uni::Pattern::BitsLit(lit) => write!(self.out, "{lit}"),
             uni::Pattern::Variant(v) => {
-                write!(self.writer, "{}::{}", v.enum_name, v.variant)
+                write!(self.out, "{}::{}", v.enum_name, v.variant)
             }
             uni::Pattern::Struct(s) => {
-                write!(self.writer, "{} {{ ", s.name)?;
+                write!(self.out, "{} {{ ", s.name)?;
                 for (i, field) in s.fields.iter().enumerate() {
                     if i > 0 {
-                        write!(self.writer, ", ")?;
+                        write!(self.out, ", ")?;
                     }
                     // Field shorthand when the pattern binds the
                     // field's own name.
                     match &field.pattern {
                         uni::Pattern::Var(name) if *name == field.name => {
-                            write!(self.writer, "{name}")?;
+                            write!(self.out, "{name}")?;
                         }
                         pattern => {
-                            write!(self.writer, "{}: ", field.name)?;
+                            write!(self.out, "{}: ", field.name)?;
                             self.gen_pattern(pattern)?;
                         }
                     }
                 }
-                write!(self.writer, " }}")
+                write!(self.out, " }}")
             }
             uni::Pattern::Tuple(elems) => {
-                write!(self.writer, "(")?;
+                write!(self.out, "(")?;
                 for (i, elem) in elems.iter().enumerate() {
                     if i > 0 {
-                        write!(self.writer, ", ")?;
+                        write!(self.out, ", ")?;
                     }
                     self.gen_pattern(elem)?;
                 }
-                write!(self.writer, ")")
+                write!(self.out, ")")
             }
         }
     }
@@ -671,7 +648,7 @@ impl<W: Write> Generator<W> {
             .iter()
             .any(|c| matches!(c.pattern, uni::Pattern::BitsLit(_)));
         if scrutinee_is_bits {
-            write!(self.writer, "{}", Self::value_read(mode))?;
+            write!(self.out, "{}", Self::value_read(mode))?;
         }
         Ok(())
     }
@@ -679,115 +656,115 @@ impl<W: Write> Generator<W> {
     /// Write a match: its arms, and a catch-all where every one of them can
     /// fail.
     fn gen_match(&mut self, m: &uni::ExprMatch, mode: Mode) -> fmt::Result {
-        write!(self.writer, "match ")?;
+        write!(self.out, "match ")?;
         self.gen_match_scrutinee(m, mode)?;
-        writeln!(self.writer, " {{")?;
-        self.indent();
+        writeln!(self.out, " {{")?;
+        self.out.indent();
         for case in &m.cases {
             self.gen_match_case(case, mode)?;
         }
 
         // A catch-all no value can reach is one rustc warns on.
         if m.refutable() {
-            self.write_indent()?;
-            writeln!(self.writer, "_ => None,")?;
+            self.out.write_indent()?;
+            writeln!(self.out, "_ => None,")?;
         }
 
-        self.dedent();
-        self.write_indent()?;
-        write!(self.writer, "}}")?;
+        self.out.dedent();
+        self.out.write_indent()?;
+        write!(self.out, "}}")?;
         if mode == Mode::Exec {
-            write!(self.writer, "?")?;
+            write!(self.out, "?")?;
         }
         Ok(())
     }
 
     /// Write one arm: what it matches, then the block it runs.
     fn gen_match_case(&mut self, case: &uni::MatchCase, mode: Mode) -> fmt::Result {
-        self.write_indent()?;
+        self.out.write_indent()?;
         self.gen_pattern(&case.pattern)?;
-        write!(self.writer, " => ")?;
+        write!(self.out, " => ")?;
 
         // An arm binding nothing is its value, so it stays on the one line.
         if case.body.lets.is_empty() {
-            write!(self.writer, "Some(")?;
+            write!(self.out, "Some(")?;
             self.gen_expr(&case.body.value, mode)?;
-            return writeln!(self.writer, "),");
+            return writeln!(self.out, "),");
         }
 
-        writeln!(self.writer, "{{")?;
-        self.indent();
+        writeln!(self.out, "{{")?;
+        self.out.indent();
         self.gen_body(&case.body, mode)?;
-        self.dedent();
-        self.write_indent()?;
-        writeln!(self.writer, "}},")
+        self.out.dedent();
+        self.out.write_indent()?;
+        writeln!(self.out, "}},")
     }
 
     fn gen_expr(&mut self, expr: &uni::Expr, mode: Mode) -> fmt::Result {
         match expr {
-            uni::Expr::Var(name) => write!(self.writer, "{name}"),
+            uni::Expr::Var(name) => write!(self.out, "{name}"),
             uni::Expr::BitsLit(b) => {
                 write!(
-                    self.writer,
+                    self.out,
                     "b{}::{}({b})",
                     b.width(),
                     Self::from_bits_ctor(mode),
                 )
             }
             uni::Expr::Variant(v) => {
-                write!(self.writer, "{}::{}", v.enum_name, v.variant)
+                write!(self.out, "{}::{}", v.enum_name, v.variant)
             }
             uni::Expr::Call(c) => {
                 if mode == Mode::Spec {
-                    write!(self.writer, "spec_")?;
+                    write!(self.out, "spec_")?;
                 }
-                write!(self.writer, "{}(", c.func)?;
+                write!(self.out, "{}(", c.func)?;
                 for (i, arg) in c.args.iter().enumerate() {
                     if i > 0 {
-                        write!(self.writer, ", ")?;
+                        write!(self.out, ", ")?;
                     }
                     self.gen_expr(arg, mode)?;
                 }
-                write!(self.writer, ")")?;
+                write!(self.out, ")")?;
                 if mode == Mode::Exec {
-                    write!(self.writer, "?")?;
+                    write!(self.out, "?")?;
                 }
                 Ok(())
             }
             uni::Expr::Struct(s) => {
-                write!(self.writer, "{} {{ ", s.name)?;
+                write!(self.out, "{} {{ ", s.name)?;
                 for (i, field) in s.fields.iter().enumerate() {
                     if i > 0 {
-                        write!(self.writer, ", ")?;
+                        write!(self.out, ", ")?;
                     }
                     // Field shorthand when the value is the field's
                     // own name.
                     match &field.value {
                         uni::Expr::Var(name) if *name == field.name => {
-                            write!(self.writer, "{name}")?;
+                            write!(self.out, "{name}")?;
                         }
                         value => {
-                            write!(self.writer, "{}: ", field.name)?;
+                            write!(self.out, "{}: ", field.name)?;
                             self.gen_expr(value, mode)?;
                         }
                     }
                 }
-                write!(self.writer, " }}")
+                write!(self.out, " }}")
             }
             uni::Expr::Field(fa) => {
                 self.gen_expr(&fa.expr, mode)?;
-                write!(self.writer, ".{}", fa.name)
+                write!(self.out, ".{}", fa.name)
             }
             uni::Expr::Match(m) => self.gen_match(m, mode),
             uni::Expr::Tuple(elems) => {
-                write!(self.writer, "(")?;
+                write!(self.out, "(")?;
                 for (i, elem) in elems.iter().enumerate() {
                     if i > 0 {
-                        write!(self.writer, ", ")?;
+                        write!(self.out, ", ")?;
                     }
                     self.gen_expr(elem, mode)?;
                 }
-                write!(self.writer, ")")
+                write!(self.out, ")")
             }
         }
     }
