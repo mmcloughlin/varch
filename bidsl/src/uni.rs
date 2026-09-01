@@ -99,6 +99,16 @@ pub enum Expr {
     Tuple(Vec<Expr>),
 }
 
+impl Expr {
+    /// Reports whether evaluating the expression can fail.
+    ///
+    /// A call and a match are the two: a mapping's direction is partial, and
+    /// a match may reach no arm.
+    pub fn is_fallible(&self) -> bool {
+        matches!(self, Self::Call(_) | Self::Match(_))
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExprField {
     pub expr: Expr,

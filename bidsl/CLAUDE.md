@@ -13,7 +13,9 @@ Rust code targeting Verus.
 - `src/bidsl.pest` - PEG grammar for the bidirectional DSL.
 - `src/derive.rs` - derivations over one clause: the calls a direction runs.
 - `src/diag.rs` - compiler diagnostics: located errors, and how they report.
-- `src/generate.rs` - code generation from the `uni` AST to Verus Rust output.
+- `src/generate.rs` - the generated crate: which modules it holds, where each
+  is written, and what it brings into scope. `generate/rust.rs` is the
+  rendering itself, from the `uni` AST to Verus Rust.
 - `src/parse.rs` - pest-driven parser producing `bi::File`.
 - `src/print.rs` - `Printer`, the formatted output every rendering
   writes through, and one module per rendering: `print/bi.rs` for
@@ -104,6 +106,21 @@ it.
 
 - **Pest**: uses Pest parser-generator with a PEG grammar in `src/bidsl.pest`. Key rule
   modifiers: `@{}` atomic, `_{}` silent.
+
+### Renderings
+
+- **One format, one writer.** `print/bi.rs` writes bidsl source, `print/uni.rs`
+  the unidirectional dump, `generate/rust.rs` the Verus Rust. A node category
+  is not a format, so a rendering stays in one file however long it grows.
+- **Outside-in.** A writer reads in the order its output descends, from the
+  whole file down to the leaves, with a `// Section.` comment where a group of
+  methods covers one stage.
+- **Free functions for what needs no output.** A fragment computed rather than
+  written - how a bidsl type is spelled in Rust, say - sits below the writer as
+  a plain function.
+- **The printer indents.** `Printer` opens a line at the depth in force when
+  its first character arrives, so a writer calls `indent` and `dedent` and
+  never writes the whitespace itself.
 
 ## Tests
 
