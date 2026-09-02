@@ -5,7 +5,7 @@ use anyhow::{Context, Result, bail};
 use bidsl::bi::{File, FileId};
 use bidsl::derive;
 use bidsl::diag::{Error, Reported};
-use bidsl::generate::{CodegenOptions, Crate};
+use bidsl::generate::Crate;
 use bidsl::print;
 use bidsl::program::Program;
 use bidsl::project;
@@ -45,9 +45,6 @@ struct GenerateArgs {
     /// File declaring the modules, written beside that directory
     #[arg(long)]
     module_list: PathBuf,
-    /// Suppress the per-mapping round-trip proof lemmas (emitted by default).
-    #[arg(long = "no-proofs", action = clap::ArgAction::SetFalse)]
-    proofs: bool,
 }
 
 fn main() -> Result<()> {
@@ -91,10 +88,6 @@ fn dump(args: &DumpArgs) -> Result<()> {
 }
 
 fn generate(args: &GenerateArgs) -> Result<()> {
-    let options = CodegenOptions {
-        proofs: args.proofs,
-    };
-
     let mut generated = Crate::new();
     for input in &args.input {
         let name = module_name(input)?.to_string();
@@ -102,7 +95,7 @@ fn generate(args: &GenerateArgs) -> Result<()> {
         generated.add_file(&name, input.clone(), dest)?;
     }
 
-    generated.write(&args.out_dir, options)?;
+    generated.write(&args.out_dir)?;
     generated.write_module_list(&args.module_list)
 }
 

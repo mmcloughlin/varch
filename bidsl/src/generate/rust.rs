@@ -3,13 +3,12 @@
 use std::fmt::{self, Write};
 
 use heck::ToUpperCamelCase;
-
-use crate::bi::Dir;
 use strum::VariantArray;
 
+use crate::bi::{Dir, Side};
 use crate::derive::{self, Cite, Law, RefinedFact};
 use crate::diag::Error;
-use crate::generate::{CodegenOptions, GENERATED_HEADER, Imports};
+use crate::generate::{GENERATED_HEADER, Imports};
 use crate::print::Printer;
 use crate::program::Program;
 use crate::source::{FileId, Ident};
@@ -39,15 +38,13 @@ enum Spelling {
 pub(crate) struct Writer<'a, W: Write> {
     out: Printer<W>,
     imports: &'a Imports,
-    options: CodegenOptions,
 }
 
 impl<'a, W: Write> Writer<'a, W> {
-    pub(crate) fn new(writer: W, imports: &'a Imports, options: CodegenOptions) -> Self {
+    pub(crate) fn new(writer: W, imports: &'a Imports) -> Self {
         Self {
             out: Printer::new(writer),
             imports,
-            options,
         }
     }
 
@@ -155,9 +152,10 @@ impl<'a, W: Write> Writer<'a, W> {
     // Mappings.
 
     /// A mapping as its two directions, the type standing for it, and the
-    /// lemma over them.
+    /// laws it satisfies.
     fn mapping(&mut self, program: &Program, mapping: &bi::DeclMapping) -> Result<(), Error> {
         let fns = project::directions(program, mapping)?;
+        let analysis = derive::analyze(mapping)?;
 
         self.spec_func(&fns.forward)?;
         writeln!(self.out)?;
@@ -167,13 +165,9 @@ impl<'a, W: Write> Writer<'a, W> {
         writeln!(self.out)?;
         self.exec_func(&fns.backward)?;
         writeln!(self.out)?;
-        self.mapping_type(mapping, &fns)?;
+        self.mapping_type(mapping, &analysis, &fns)?;
         writeln!(self.out)?;
-        self.laws(program, mapping)?;
-        if self.options.proofs {
-            writeln!(self.out)?;
-            self.round_trip_lemma(mapping, &fns.backward, &fns.forward)?;
-        }
+        self.laws(program, mapping, &analysis)?;
         Ok(())
     }
 
@@ -181,6 +175,7 @@ impl<'a, W: Write> Writer<'a, W> {
     fn mapping_type(
         &mut self,
         mapping: &bi::DeclMapping,
+        analysis: &derive::Analysis,
         fns: &bi::Directions<uni::DeclFunc>,
     ) -> fmt::Result {
         let name = mapping_type_name(&mapping.name);
@@ -197,6 +192,9 @@ impl<'a, W: Write> Writer<'a, W> {
         self.trait_func(&fns.forward, Dir::Forward, Mode::Spec)?;
         writeln!(self.out)?;
         self.trait_func(&fns.backward, Dir::Backward, Mode::Spec)?;
+        for side in Side::both() {
+            self.preferred(mapping, analysis, side)?;
+        }
         self.out.dedent();
         writeln!(self.out, "}}")?;
         writeln!(self.out)?;
@@ -208,6 +206,57 @@ impl<'a, W: Write> Writer<'a, W> {
         self.trait_func(&fns.backward, Dir::Backward, Mode::Exec)?;
         self.out.dedent();
         writeln!(self.out, "}}")
+    }
+
+    /// What the values an end prefers satisfy, where its clauses fix
+    /// anything about them.
+    ///
+    /// An end fixing nothing leaves the trait's predicate, which every
+    /// well-formed value there satisfies.
+    fn preferred(
+        &mut self,
+        mapping: &bi::DeclMapping,
+        analysis: &derive::Analysis,
+        side: Side,
+    ) -> fmt::Result {
+        let conds = analysis.preferred(side);
+        if conds.is_empty() {
+            return Ok(());
+        }
+        let param = mapping.params.on(side);
+        writeln!(self.out)?;
+        writeln!(
+            self.out,
+            "open spec fn preferred_{side}({}: {}) -> bool {{",
+            param.name,
+            ty(&param.ty),
+        )?;
+        self.out.indent();
+        for cond in conds {
+            if conds.len() > 1 {
+                write!(self.out, "&&& ")?;
+            }
+            self.cond(&param.name, cond)?;
+        }
+        self.out.dedent();
+        writeln!(self.out, "}}")
+    }
+
+    /// One condition, as the equality it states.
+    fn cond(&mut self, subject: &Ident, cond: &derive::Cond) -> fmt::Result {
+        let derive::Cond::Equals(defaulted) = cond;
+        match &defaulted.value.x {
+            // A refined position is fixed by the bits it holds.
+            bi::ExprKind::BitsLit(lit) => {
+                writeln!(self.out, "{subject}{}@ == {lit}", defaulted.at)
+            }
+            bi::ExprKind::Var(name) => writeln!(self.out, "{subject}{} == {name}", defaulted.at),
+            bi::ExprKind::Variant(v) => writeln!(
+                self.out,
+                "{subject}{} == {}::{}",
+                defaulted.at, v.enum_name, v.variant,
+            ),
+        }
     }
 
     /// One direction as the trait method it implements.
@@ -272,58 +321,20 @@ impl<'a, W: Write> Writer<'a, W> {
         writeln!(self.out, "}}")
     }
 
-    /// The standalone round trip: decoding a value and encoding the result
-    /// returns it.
-    fn round_trip_lemma(
-        &mut self,
-        mapping: &bi::DeclMapping,
-        back: &uni::DeclFunc,
-        fwd: &uni::DeclFunc,
-    ) -> fmt::Result {
-        let decoded = &mapping.params.left.name;
-        writeln!(
-            self.out,
-            "proof fn lemma_{}_decode_encode_round_trip({})",
-            mapping.name,
-            params(&back.params),
-        )?;
-        self.out.indent();
-        writeln!(self.out, "ensures")?;
-        self.out.indent();
-        writeln!(
-            self.out,
-            "spec_{}_back({}) matches Some({decoded}) ==>",
-            mapping.name,
-            args(&back.params),
-        )?;
-        self.out.indent();
-        write!(self.out, "spec_{}_fwd({decoded}", mapping.name)?;
-        for param in fwd.params.iter().skip(1) {
-            write!(self.out, ", {}", param.name)?;
-        }
-        writeln!(self.out, ") == Some({}),", back.params[0].name)?;
-        self.out.dedent();
-        self.out.dedent();
-        self.out.dedent();
-        writeln!(self.out, "{{")?;
-        // Lemmas required to relate refined bit values to their raw
-        // representations.
-        if let Some(builtins) = &self.imports.builtins {
-            writeln!(self.out, "    broadcast use {builtins}::group_umax_lemmas;")?;
-        }
-        writeln!(self.out, "}}")
-    }
-
     // Laws.
 
     /// The laws the mapping's type satisfies.
-    fn laws(&mut self, program: &Program, mapping: &bi::DeclMapping) -> Result<(), Error> {
-        let analysis = derive::analyze(mapping)?;
+    fn laws(
+        &mut self,
+        program: &Program,
+        mapping: &bi::DeclMapping,
+        analysis: &derive::Analysis,
+    ) -> fmt::Result {
         for (index, law) in Law::VARIANTS.iter().enumerate() {
             if index > 0 {
                 writeln!(self.out)?;
             }
-            self.law(program, mapping, &analysis, *law)?;
+            self.law(program, mapping, analysis, *law)?;
         }
         Ok(())
     }
@@ -399,6 +410,9 @@ impl<'a, W: Write> Writer<'a, W> {
                 literal.lit.width(),
                 literal.lit,
             ),
+            Cite::Refined(RefinedFact::LiteralOfView(at)) => {
+                writeln!(self.out, "{subject}{at}.lemma_from_bits_of_view();")
+            }
         }
     }
 

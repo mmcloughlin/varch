@@ -55,7 +55,16 @@ impl<W: Write> Writer<W> {
                     )?;
                 }
                 Cite::Refined(RefinedFact::ViewOfLiteral(literal)) => {
-                    writeln!(self.out, "literal right{} {}", literal.at, literal.lit)?;
+                    writeln!(
+                        self.out,
+                        "literal {}{} {}",
+                        law.builds(),
+                        literal.at,
+                        literal.lit,
+                    )?;
+                }
+                Cite::Refined(RefinedFact::LiteralOfView(at)) => {
+                    writeln!(self.out, "refined {}{at}", law.subject())?;
                 }
             }
         }

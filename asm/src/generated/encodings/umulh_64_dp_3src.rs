@@ -2,7 +2,7 @@
 use super::super::builtins::*;
 use super::super::operands::*;
 use super::super::types::*;
-use bidir::mapping::{LandsLeft, LandsRight, Mapping, RoundTripLeft, SpecMapping};
+use bidir::mapping::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
 use vstd::prelude::*;
 
 verus! {
@@ -158,6 +158,10 @@ impl SpecMapping for EncdecUmulh64Dp3src {
             _ => None,
         }
     }
+
+    open spec fn preferred_right(enc: EncUmulh64Dp3src) -> bool {
+        enc.ra@ == 0b11111
+    }
 }
 
 impl Mapping for EncdecUmulh64Dp3src {
@@ -192,6 +196,15 @@ impl RoundTripLeft for EncdecUmulh64Dp3src {
         EncdecGpr::round_trip_left(asm.xn);
         EncdecGpr::round_trip_left(asm.xd);
         b5::lemma_view_of_from_bits(0b11111);
+    }
+}
+
+impl RoundTripRight for EncdecUmulh64Dp3src {
+    proof fn round_trip_right(enc: EncUmulh64Dp3src) {
+        EncdecGpr::round_trip_right(enc.rm);
+        EncdecGpr::round_trip_right(enc.rn);
+        EncdecGpr::round_trip_right(enc.rd);
+        enc.ra.lemma_from_bits_of_view();
     }
 }
 

@@ -6,8 +6,8 @@ use indexmap::IndexMap;
 use strum::{Display, VariantArray};
 
 use crate::bi::{
-    BitsLit, Call, Clause, DeclMapping, Dir, Ends, ExprKind, File, Ident, Side, Value, ValueField,
-    ValueKind,
+    BitsLit, Call, Clause, DeclMapping, Dir, Ends, Expr, ExprKind, File, Ident, Side, Value,
+    ValueField, ValueKind,
 };
 use crate::diag::Error;
 
@@ -72,6 +72,13 @@ pub struct Literal {
     pub lit: BitsLit,
 }
 
+/// A defaulted position, and what the clause writes there.
+#[derive(Debug, Clone)]
+pub struct Defaulted {
+    pub at: Path,
+    pub value: Expr,
+}
+
 /// A property a mapping is claimed to have.
 ///
 /// The variant names the property, and its snake case names the method that
@@ -80,6 +87,7 @@ pub struct Literal {
 #[strum(serialize_all = "snake_case")]
 pub enum Law {
     RoundTripLeft,
+    RoundTripRight,
     LandsRight,
     LandsLeft,
 }
@@ -89,7 +97,7 @@ impl Law {
     pub fn subject(self) -> Side {
         match self {
             Self::RoundTripLeft | Self::LandsRight => Side::Left,
-            Self::LandsLeft => Side::Right,
+            Self::RoundTripRight | Self::LandsLeft => Side::Right,
         }
     }
 
@@ -97,7 +105,15 @@ impl Law {
     pub fn builds(self) -> Side {
         match self {
             Self::RoundTripLeft | Self::LandsRight => Side::Right,
-            Self::LandsLeft => Side::Left,
+            Self::RoundTripRight | Self::LandsLeft => Side::Left,
+        }
+    }
+
+    /// Reports whether the law returns to the value it was given.
+    pub fn round_trips(self) -> bool {
+        match self {
+            Self::RoundTripLeft | Self::RoundTripRight => true,
+            Self::LandsRight | Self::LandsLeft => false,
         }
     }
 }
@@ -119,6 +135,18 @@ pub enum RefinedFact {
     /// The literal carries its own width, so the bound it is wrapped at needs
     /// nothing looked up.
     ViewOfLiteral(Literal),
+    /// Wrapping what a refined position holds, viewed, recovers it.
+    ///
+    /// The inverse of the above, and what a law returning to its own end owes
+    /// wherever the other direction writes a literal into that position.
+    LiteralOfView(Path),
+}
+
+/// A condition the values an end prefers satisfy.
+#[derive(Debug, Clone)]
+pub enum Cond {
+    /// The position holds what a clause writes there by default.
+    Equals(Defaulted),
 }
 
 /// What must hold of one mapping.
@@ -126,6 +154,7 @@ pub enum RefinedFact {
 pub struct Analysis {
     mapping: Ident,
     cites: IndexMap<Law, Vec<Cite>>,
+    preferred: Ends<Vec<Cond>>,
 }
 
 impl Analysis {
@@ -138,6 +167,14 @@ impl Analysis {
     pub fn cites(&self, law: Law) -> &[Cite] {
         self.cites.get(&law).map_or(&[], Vec::as_slice)
     }
+
+    /// What the values the `side` end prefers satisfy.
+    ///
+    /// A law over an end that prefers nothing holds of every well-formed
+    /// value there, which is what an empty list says.
+    pub fn preferred(&self, side: Side) -> &[Cond] {
+        self.preferred.on(side)
+    }
 }
 
 /// What each mapping the file defines owes.
@@ -147,40 +184,91 @@ pub fn analyze_module(file: &File) -> Result<Vec<Analysis>, Error> {
 
 /// What each of `mapping`'s laws leans on.
 pub fn analyze(mapping: &DeclMapping) -> Result<Analysis, Error> {
-    let clauses = mapping
-        .clauses()
-        .iter()
-        .map(sites)
-        .collect::<Result<Vec<_>, Error>>()?;
+    let walked = MappingSites::of(mapping)?;
     let mut cites = IndexMap::new();
     for law in Law::VARIANTS {
-        cites.insert(*law, law_cites(&clauses, *law)?);
+        cites.insert(*law, walked.law_cites(*law)?);
     }
     Ok(Analysis {
         mapping: mapping.name.clone(),
         cites,
+        preferred: Ends {
+            left: walked.preferred(Side::Left),
+            right: walked.preferred(Side::Right),
+        },
     })
 }
 
-/// What one law's body leans on, over the clauses it holds for.
-fn law_cites(clauses: &[Sites<'_>], law: Law) -> Result<Vec<Cite>, Error> {
-    let mut cites = Vec::new();
-    for sites in clauses {
-        for call in sites.calls() {
-            cites.push(Cite::CalleeLaw {
-                mapping: call.mapping.clone(),
-                at: Ends {
-                    left: sites.call_path(call, Side::Left)?,
-                    right: sites.call_path(call, Side::Right)?,
-                },
-            });
-        }
-        // The law owes a fact for each literal written into the end it builds.
-        for literal in sites.literals(law.builds()) {
-            cites.push(Cite::Refined(RefinedFact::ViewOfLiteral(literal.clone())));
-        }
+/// Every clause of one mapping, walked.
+#[derive(Debug)]
+struct MappingSites<'a> {
+    clauses: Vec<Sites<'a>>,
+}
+
+impl<'a> MappingSites<'a> {
+    fn of(mapping: &'a DeclMapping) -> Result<Self, Error> {
+        Ok(Self {
+            clauses: mapping
+                .clauses()
+                .iter()
+                .map(sites)
+                .collect::<Result<_, Error>>()?,
+        })
     }
-    Ok(cites)
+
+    /// What the values the `side` end prefers satisfy.
+    fn preferred(&self, side: Side) -> Vec<Cond> {
+        self.clauses
+            .iter()
+            .flat_map(|sites| sites.defaults(side))
+            .cloned()
+            .map(Cond::Equals)
+            .collect()
+    }
+
+    /// What one law's body leans on, over every clause it holds for.
+    fn law_cites(&self, law: Law) -> Result<Vec<Cite>, Error> {
+        let mut cites = Vec::new();
+        for sites in &self.clauses {
+            for call in sites.calls() {
+                cites.push(Cite::CalleeLaw {
+                    mapping: call.mapping.clone(),
+                    at: Ends {
+                        left: sites.call_path(call, Side::Left)?,
+                        right: sites.call_path(call, Side::Right)?,
+                    },
+                });
+            }
+            // The law owes a fact for each literal written into the end it
+            // builds.
+            for literal in sites.literals(law.builds()) {
+                cites.push(Cite::Refined(RefinedFact::ViewOfLiteral(literal.clone())));
+            }
+        }
+        // A law returning to its own end rebuilds each refined position there
+        // from the value it was handed, which takes the inverse fact. The fact
+        // is about the position, so a table writing a literal into one from
+        // every arm still owes it once.
+        if law.round_trips() {
+            for at in self.literal_positions(law.subject()) {
+                cites.push(Cite::Refined(RefinedFact::LiteralOfView(at)));
+            }
+        }
+        Ok(cites)
+    }
+
+    /// The distinct positions of the `side` end a clause writes a literal into.
+    fn literal_positions(&self, side: Side) -> Vec<Path> {
+        let mut positions: Vec<Path> = Vec::new();
+        for sites in &self.clauses {
+            for literal in sites.literals(side) {
+                if !positions.contains(&literal.at) {
+                    positions.push(literal.at.clone());
+                }
+            }
+        }
+        positions
+    }
 }
 
 /// Where each part of a clause sits, on both of its ends.
@@ -224,6 +312,11 @@ impl<'a> Sites<'a> {
         &self.ends.on(side).literals
     }
 
+    /// The defaulted positions of the `side` end.
+    pub fn defaults(&self, side: Side) -> &[Defaulted] {
+        &self.ends.on(side).defaults
+    }
+
     /// Where `var` sits in the `side` end.
     pub fn var_path(&self, var: &Ident, side: Side) -> Result<&Path, Error> {
         self.ends.on(side).vars.get(var).ok_or_else(|| {
@@ -255,6 +348,7 @@ struct EndSites<'a> {
     calls: Vec<Step<'a>>,
     vars: IndexMap<Ident, Path>,
     literals: Vec<Literal>,
+    defaults: Vec<Defaulted>,
 }
 
 /// A walk over one end of a clause, at the position it has reached.
@@ -298,15 +392,19 @@ impl<'a> EndWalk<'a> {
                 self.literal(lit);
                 Ok(())
             }
-            // A defaulted position writes an expression, and a literal there
-            // is refined exactly as one written directly is.
-            ValueKind::Default(e) => match &e.x {
-                ExprKind::BitsLit(lit) => {
-                    self.literal(lit);
-                    Ok(())
+            // A defaulted position fixes what one direction writes there, and
+            // a literal there is refined exactly as one written directly is.
+            ValueKind::Default(e) => {
+                self.sites.defaults.push(Defaulted {
+                    at: self.at.clone(),
+                    value: e.clone(),
+                });
+                match &e.x {
+                    ExprKind::BitsLit(lit) => self.literal(lit),
+                    ExprKind::Var(_) | ExprKind::Variant(_) => {}
                 }
-                ExprKind::Var(_) | ExprKind::Variant(_) => Ok(()),
-            },
+                Ok(())
+            }
             ValueKind::Variant(_) => Ok(()),
         }
     }

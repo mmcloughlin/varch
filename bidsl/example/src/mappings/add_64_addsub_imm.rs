@@ -2,7 +2,7 @@
 use super::builtins::*;
 use super::operands::*;
 use bidir::WellFormed;
-use bidir::mapping::{LandsLeft, LandsRight, Mapping, RoundTripLeft, SpecMapping};
+use bidir::mapping::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
 use vstd::prelude::*;
 
 verus! {
@@ -170,6 +170,12 @@ impl RoundTripLeft for EncdecAddAddsubImmShiftOp {
     }
 }
 
+impl RoundTripRight for EncdecAddAddsubImmShiftOp {
+    proof fn round_trip_right(sh: b1) {
+        sh.lemma_from_bits_of_view();
+    }
+}
+
 impl LandsRight for EncdecAddAddsubImmShiftOp {
     proof fn lands_right(op: AddAddsubImmShiftOp) {
         b1::lemma_view_of_from_bits(0b0);
@@ -180,15 +186,6 @@ impl LandsRight for EncdecAddAddsubImmShiftOp {
 impl LandsLeft for EncdecAddAddsubImmShiftOp {
     proof fn lands_left(sh: b1) {
     }
-}
-
-proof fn lemma_encdec_add_addsub_imm_shift_op_decode_encode_round_trip(sh: b1)
-    ensures
-        spec_encdec_add_addsub_imm_shift_op_back(sh) matches Some(op)
-            ==> spec_encdec_add_addsub_imm_shift_op_fwd(op) == Some(sh),
-{
-    broadcast use super::builtins::group_umax_lemmas;
-
 }
 
 pub open spec fn spec_encdec_add_64_addsub_imm_fwd(asm: Add64AddsubImm) -> Option<
@@ -382,6 +379,14 @@ impl RoundTripLeft for EncdecAdd64AddsubImm {
     }
 }
 
+impl RoundTripRight for EncdecAdd64AddsubImm {
+    proof fn round_trip_right(enc: EncAdd64AddsubImm) {
+        EncdecAddAddsubImmShiftOp::round_trip_right(enc.sh);
+        EncdecGpr::round_trip_right(enc.rn);
+        EncdecGpr::round_trip_right(enc.rd);
+    }
+}
+
 impl LandsRight for EncdecAdd64AddsubImm {
     proof fn lands_right(asm: Add64AddsubImm) {
         EncdecAddAddsubImmShiftOp::lands_right(asm.shift);
@@ -396,15 +401,6 @@ impl LandsLeft for EncdecAdd64AddsubImm {
         EncdecGpr::lands_left(enc.rn);
         EncdecGpr::lands_left(enc.rd);
     }
-}
-
-proof fn lemma_encdec_add_64_addsub_imm_decode_encode_round_trip(enc: EncAdd64AddsubImm)
-    ensures
-        spec_encdec_add_64_addsub_imm_back(enc) matches Some(asm)
-            ==> spec_encdec_add_64_addsub_imm_fwd(asm) == Some(enc),
-{
-    broadcast use super::builtins::group_umax_lemmas;
-
 }
 
 } // verus!
