@@ -800,9 +800,7 @@ impl<'a> Emitter<'a> {
     fn elements(&self, state: &str, access: &ir::Access) -> Result<Vec<&Element>> {
         let named: Vec<Option<&str>> = match access {
             ir::Access::Whole => vec![None],
-            ir::Access::Fields(fields) => {
-                fields.iter().map(|field| Some(field.as_str())).collect()
-            }
+            ir::Access::Fields(fields) => fields.iter().map(|field| Some(field.as_str())).collect(),
         };
         let mut elements = Vec::new();
         for field in named {
