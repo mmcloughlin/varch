@@ -122,7 +122,8 @@ impl fmt::Display for Side {
 }
 
 /// Direction of mapping execution.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Dir {
     Forward,
     Backward,
@@ -145,12 +146,13 @@ impl Dir {
         }
     }
 
-    /// This direction's name, abbreviated.
-    pub fn abbrev(self) -> &'static str {
-        match self {
+    /// The name `mapping` takes as a function running in this direction.
+    pub fn function_name(self, mapping: &Ident) -> Ident {
+        let dir = match self {
             Self::Forward => "fwd",
             Self::Backward => "back",
-        }
+        };
+        Ident::new(format!("{mapping}_{dir}"), mapping.pos())
     }
 }
 
@@ -293,4 +295,14 @@ pub const BUILTINS_MODULE: &str = "builtins";
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct File {
     pub decls: Vec<Decl>,
+}
+
+impl File {
+    /// The declaration binding `name`, absent where nothing does.
+    pub fn decl(&self, name: &str) -> Option<&DeclKind> {
+        self.decls
+            .iter()
+            .map(|decl| &decl.x)
+            .find(|decl| decl.name().as_str() == name)
+    }
 }

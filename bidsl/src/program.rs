@@ -135,6 +135,11 @@ impl Program {
         self.decls.get(name).map(|id| self.name(*id))
     }
 
+    /// The declaration binding `name`, absent where nothing does.
+    pub fn decl(&self, name: &str) -> Option<&bi::DeclKind> {
+        self.module(*self.decls.get(name)?).ast.decl(name)
+    }
+
     /// The module `id` names.
     pub fn module(&self, id: FileId) -> &Module {
         &self.files[id.index()]
@@ -184,6 +189,16 @@ mod tests {
         for name in ["Gpr", "Shift", "encdec_gpr"] {
             assert_eq!(program.declaring_module(name), Some("operands"), "{name}");
         }
+    }
+
+    #[test]
+    fn test_finds_declaration() {
+        let program = Program::new();
+
+        let decl = program.decl("encdec_u8max").unwrap();
+
+        assert!(decl.is_extern());
+        assert!(program.decl("Gpr").is_none());
     }
 
     #[test]

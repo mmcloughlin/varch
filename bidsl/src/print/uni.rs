@@ -102,7 +102,7 @@ impl<W: Write> Writer<W> {
             uni::Expr::BitsLit(b) => write!(self.out, "{b}"),
             uni::Expr::Variant(v) => write!(self.out, "{}::{}", v.enum_name, v.variant),
             uni::Expr::Call(c) => {
-                write!(self.out, "{}(", c.func)?;
+                write!(self.out, "{}(", c.dir.function_name(&c.mapping))?;
                 for (i, arg) in c.args.iter().enumerate() {
                     if i > 0 {
                         write!(self.out, ", ")?;

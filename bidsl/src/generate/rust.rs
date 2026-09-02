@@ -2,6 +2,9 @@
 
 use std::fmt::{self, Write};
 
+use heck::ToUpperCamelCase;
+
+use crate::bi::Dir;
 use crate::diag::Error;
 use crate::generate::{CodegenOptions, GENERATED_HEADER, Imports};
 use crate::print::Printer;
@@ -14,6 +17,18 @@ use crate::{bi, project, types, uni};
 enum Mode {
     Spec,
     Exec,
+}
+
+/// How a body names the mappings it calls.
+///
+/// A law cites a trait method on the callee's type, so a body a law is proved
+/// about has to reach its callees the same way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Spelling {
+    /// By the free function pair.
+    Free,
+    /// By a trait method on the callee's type, where bidsl writes one for it.
+    Trait,
 }
 
 /// Writes one module of a generated crate.
@@ -44,6 +59,11 @@ impl<'a, W: Write> Writer<'a, W> {
         if file.decls.iter().any(|decl| decl.x.is_type()) {
             writeln!(self.out, "use bidir::WellFormed;")?;
         }
+        // The traits a mapping's marker type carries, so a module of
+        // declarations alone does not import them.
+        if file.decls.iter().any(has_mapping_type) {
+            writeln!(self.out, "use bidir::mapping::{{Mapping, SpecMapping}};")?;
+        }
         for module in &self.imports.modules {
             writeln!(self.out, "use {module}::*;")?;
         }
@@ -60,7 +80,7 @@ impl<'a, W: Write> Writer<'a, W> {
             match &decl.x {
                 bi::DeclKind::Struct(s) => self.struct_def(s)?,
                 bi::DeclKind::Enum(e) => self.enum_def(e)?,
-                bi::DeclKind::Mapping(m) => self.mapping(m)?,
+                bi::DeclKind::Mapping(m) => self.mapping(program, m)?,
             }
         }
 
@@ -131,9 +151,10 @@ impl<'a, W: Write> Writer<'a, W> {
 
     // Mappings.
 
-    /// A mapping as its two directions, and the lemma over them.
-    fn mapping(&mut self, mapping: &bi::DeclMapping) -> Result<(), Error> {
-        let fns = project::directions(mapping)?;
+    /// A mapping as its two directions, the type standing for it, and the
+    /// lemma over them.
+    fn mapping(&mut self, program: &Program, mapping: &bi::DeclMapping) -> Result<(), Error> {
+        let fns = project::directions(program, mapping)?;
 
         self.spec_func(&fns.forward)?;
         writeln!(self.out)?;
@@ -142,11 +163,68 @@ impl<'a, W: Write> Writer<'a, W> {
         self.spec_func(&fns.backward)?;
         writeln!(self.out)?;
         self.exec_func(&fns.backward)?;
+        writeln!(self.out)?;
+        self.mapping_type(mapping, &fns)?;
         if self.options.proofs {
             writeln!(self.out)?;
             self.round_trip_lemma(mapping, &fns.backward, &fns.forward)?;
         }
         Ok(())
+    }
+
+    /// The mapping as a type, and the two traits its directions satisfy.
+    fn mapping_type(
+        &mut self,
+        mapping: &bi::DeclMapping,
+        fns: &bi::Directions<uni::DeclFunc>,
+    ) -> fmt::Result {
+        let name = mapping_type_name(&mapping.name);
+        writeln!(self.out, "#[derive(Debug)]")?;
+        writeln!(self.out, "pub struct {name};")?;
+        writeln!(self.out)?;
+
+        writeln!(self.out, "impl SpecMapping for {name} {{")?;
+        self.out.indent();
+        writeln!(self.out, "type Left = {};", ty(&mapping.params.left.ty))?;
+        writeln!(self.out)?;
+        writeln!(self.out, "type Right = {};", ty(&mapping.params.right.ty))?;
+        writeln!(self.out)?;
+        self.trait_func(&fns.forward, Dir::Forward, Mode::Spec)?;
+        writeln!(self.out)?;
+        self.trait_func(&fns.backward, Dir::Backward, Mode::Spec)?;
+        self.out.dedent();
+        writeln!(self.out, "}}")?;
+        writeln!(self.out)?;
+
+        writeln!(self.out, "impl Mapping for {name} {{")?;
+        self.out.indent();
+        self.trait_func(&fns.forward, Dir::Forward, Mode::Exec)?;
+        writeln!(self.out)?;
+        self.trait_func(&fns.backward, Dir::Backward, Mode::Exec)?;
+        self.out.dedent();
+        writeln!(self.out, "}}")
+    }
+
+    /// One direction as the trait method it implements.
+    ///
+    /// The trait's `returns` clause relates the two, so neither carries one of
+    /// its own.
+    fn trait_func(&mut self, func: &uni::DeclFunc, dir: Dir, mode: Mode) -> fmt::Result {
+        writeln!(
+            self.out,
+            "{} {}({}) -> Option<{}> {{",
+            match mode {
+                Mode::Spec => "closed spec fn",
+                Mode::Exec => "fn",
+            },
+            trait_method(dir, mode),
+            params(&func.params),
+            ty(&func.ret),
+        )?;
+        self.out.indent();
+        self.body(&func.body, mode, Spelling::Trait)?;
+        self.out.dedent();
+        writeln!(self.out, "}}")
     }
 
     /// Specification function: each fallible binding becomes a nested match on
@@ -160,7 +238,7 @@ impl<'a, W: Write> Writer<'a, W> {
             ty(&func.ret),
         )?;
         self.out.indent();
-        self.body(&func.body, Mode::Spec)?;
+        self.body(&func.body, Mode::Spec, Spelling::Free)?;
         self.out.dedent();
         writeln!(self.out, "}}")
     }
@@ -184,7 +262,7 @@ impl<'a, W: Write> Writer<'a, W> {
         self.out.dedent();
         writeln!(self.out, "{{")?;
         self.out.indent();
-        self.body(&func.body, Mode::Exec)?;
+        self.body(&func.body, Mode::Exec, Spelling::Free)?;
         self.out.dedent();
         writeln!(self.out, "}}")
     }
@@ -234,22 +312,22 @@ impl<'a, W: Write> Writer<'a, W> {
     // Function bodies.
 
     /// A block: its bindings, then the value it builds.
-    fn body(&mut self, block: &uni::Block, mode: Mode) -> fmt::Result {
+    fn body(&mut self, block: &uni::Block, mode: Mode, spelling: Spelling) -> fmt::Result {
         match mode {
-            Mode::Spec => self.spec_body(block),
-            Mode::Exec => self.exec_body(block),
+            Mode::Spec => self.spec_body(block, spelling),
+            Mode::Exec => self.exec_body(block, spelling),
         }
     }
 
     /// Spec mode: a fallible binding becomes a match on `Option` nested around
     /// everything after it, so the whole block is one expression.
-    fn spec_body(&mut self, block: &uni::Block) -> fmt::Result {
+    fn spec_body(&mut self, block: &uni::Block, spelling: Spelling) -> fmt::Result {
         let mut open_matches: u32 = 0;
 
         for binding in &block.lets {
             if binding.value.is_fallible() {
                 write!(self.out, "match ")?;
-                self.expr(&binding.value, Mode::Spec)?;
+                self.expr(&binding.value, Mode::Spec, spelling)?;
                 writeln!(self.out, " {{")?;
                 self.out.indent();
                 write!(self.out, "Some(")?;
@@ -261,13 +339,13 @@ impl<'a, W: Write> Writer<'a, W> {
                 write!(self.out, "let ")?;
                 self.pattern(&binding.pattern)?;
                 write!(self.out, " = ")?;
-                self.expr(&binding.value, Mode::Spec)?;
+                self.expr(&binding.value, Mode::Spec, spelling)?;
                 writeln!(self.out, ";")?;
             }
         }
 
         write!(self.out, "Some(")?;
-        self.expr(&block.value, Mode::Spec)?;
+        self.expr(&block.value, Mode::Spec, spelling)?;
         writeln!(self.out, ")")?;
 
         // The depth here is decided by the walk rather than bracketing one
@@ -282,22 +360,22 @@ impl<'a, W: Write> Writer<'a, W> {
         Ok(())
     }
 
-    fn exec_body(&mut self, block: &uni::Block) -> fmt::Result {
+    fn exec_body(&mut self, block: &uni::Block, spelling: Spelling) -> fmt::Result {
         for binding in &block.lets {
             write!(self.out, "let ")?;
             self.pattern(&binding.pattern)?;
             write!(self.out, " = ")?;
-            self.expr(&binding.value, Mode::Exec)?;
+            self.expr(&binding.value, Mode::Exec, spelling)?;
             writeln!(self.out, ";")?;
         }
         write!(self.out, "Some(")?;
-        self.expr(&block.value, Mode::Exec)?;
+        self.expr(&block.value, Mode::Exec, spelling)?;
         writeln!(self.out, ")")
     }
 
     // Expressions and patterns.
 
-    fn expr(&mut self, expr: &uni::Expr, mode: Mode) -> fmt::Result {
+    fn expr(&mut self, expr: &uni::Expr, mode: Mode, spelling: Spelling) -> fmt::Result {
         match expr {
             uni::Expr::Var(name) => write!(self.out, "{name}"),
             uni::Expr::BitsLit(b) => {
@@ -305,15 +383,12 @@ impl<'a, W: Write> Writer<'a, W> {
             }
             uni::Expr::Variant(v) => write!(self.out, "{}::{}", v.enum_name, v.variant),
             uni::Expr::Call(c) => {
-                if mode == Mode::Spec {
-                    write!(self.out, "spec_")?;
-                }
-                write!(self.out, "{}(", c.func)?;
+                write!(self.out, "{}(", called(c, mode, spelling))?;
                 for (i, arg) in c.args.iter().enumerate() {
                     if i > 0 {
                         write!(self.out, ", ")?;
                     }
-                    self.expr(arg, mode)?;
+                    self.expr(arg, mode, spelling)?;
                 }
                 write!(self.out, ")")?;
                 if mode == Mode::Exec {
@@ -334,24 +409,24 @@ impl<'a, W: Write> Writer<'a, W> {
                         }
                         value => {
                             write!(self.out, "{}: ", field.name)?;
-                            self.expr(value, mode)?;
+                            self.expr(value, mode, spelling)?;
                         }
                     }
                 }
                 write!(self.out, " }}")
             }
             uni::Expr::Field(fa) => {
-                self.expr(&fa.expr, mode)?;
+                self.expr(&fa.expr, mode, spelling)?;
                 write!(self.out, ".{}", fa.name)
             }
-            uni::Expr::Match(m) => self.match_expr(m, mode),
+            uni::Expr::Match(m) => self.match_expr(m, mode, spelling),
             uni::Expr::Tuple(elems) => {
                 write!(self.out, "(")?;
                 for (i, elem) in elems.iter().enumerate() {
                     if i > 0 {
                         write!(self.out, ", ")?;
                     }
-                    self.expr(elem, mode)?;
+                    self.expr(elem, mode, spelling)?;
                 }
                 write!(self.out, ")")
             }
@@ -359,13 +434,13 @@ impl<'a, W: Write> Writer<'a, W> {
     }
 
     /// A match: its arms, and a catch-all where every one of them can fail.
-    fn match_expr(&mut self, m: &uni::ExprMatch, mode: Mode) -> fmt::Result {
+    fn match_expr(&mut self, m: &uni::ExprMatch, mode: Mode, spelling: Spelling) -> fmt::Result {
         write!(self.out, "match ")?;
-        self.match_scrutinee(m, mode)?;
+        self.match_scrutinee(m, mode, spelling)?;
         writeln!(self.out, " {{")?;
         self.out.indent();
         for case in &m.cases {
-            self.match_case(case, mode)?;
+            self.match_case(case, mode, spelling)?;
         }
 
         // A catch-all no value can reach is one rustc warns on.
@@ -383,8 +458,13 @@ impl<'a, W: Write> Writer<'a, W> {
 
     /// A match scrutinee, read to its raw value where the arms test bit
     /// literals.
-    fn match_scrutinee(&mut self, m: &uni::ExprMatch, mode: Mode) -> fmt::Result {
-        self.expr(&m.scrutinee, mode)?;
+    fn match_scrutinee(
+        &mut self,
+        m: &uni::ExprMatch,
+        mode: Mode,
+        spelling: Spelling,
+    ) -> fmt::Result {
+        self.expr(&m.scrutinee, mode, spelling)?;
         let scrutinee_is_bits = m
             .cases
             .iter()
@@ -396,20 +476,20 @@ impl<'a, W: Write> Writer<'a, W> {
     }
 
     /// One arm: what it matches, then the block it runs.
-    fn match_case(&mut self, case: &uni::MatchCase, mode: Mode) -> fmt::Result {
+    fn match_case(&mut self, case: &uni::MatchCase, mode: Mode, spelling: Spelling) -> fmt::Result {
         self.pattern(&case.pattern)?;
         write!(self.out, " => ")?;
 
         // An arm binding nothing is its value, so it stays on the one line.
         if case.body.lets.is_empty() {
             write!(self.out, "Some(")?;
-            self.expr(&case.body.value, mode)?;
+            self.expr(&case.body.value, mode, spelling)?;
             return writeln!(self.out, "),");
         }
 
         writeln!(self.out, "{{")?;
         self.out.indent();
-        self.body(&case.body, mode)?;
+        self.body(&case.body, mode, spelling)?;
         self.out.dedent();
         writeln!(self.out, "}},")
     }
@@ -452,6 +532,42 @@ impl<'a, W: Write> Writer<'a, W> {
             }
         }
     }
+}
+
+/// Reports whether the declaration is a mapping bidsl writes a type for.
+fn has_mapping_type(decl: &bi::Decl) -> bool {
+    matches!(&decl.x, bi::DeclKind::Mapping(m) if !m.is_extern())
+}
+
+/// The type standing for the mapping `name`.
+fn mapping_type_name(name: &Ident) -> String {
+    name.as_str().to_upper_camel_case()
+}
+
+/// The trait method a direction runs.
+fn trait_method(dir: Dir, mode: Mode) -> &'static str {
+    match (mode, dir) {
+        (Mode::Spec, Dir::Forward) => "spec_forward",
+        (Mode::Spec, Dir::Backward) => "spec_back",
+        (Mode::Exec, Dir::Forward) => "forward",
+        (Mode::Exec, Dir::Backward) => "back",
+    }
+}
+
+/// What a call names, in the spelling the body it sits in is written under.
+///
+/// A mapping defined outside bidsl has no type standing for it, so a call to
+/// one keeps its function name under either spelling.
+fn called(c: &uni::ExprCall, mode: Mode, spelling: Spelling) -> String {
+    if spelling == Spelling::Trait && c.callee == uni::Callee::Defined {
+        return format!(
+            "{}::{}",
+            mapping_type_name(&c.mapping),
+            trait_method(c.dir, mode),
+        );
+    }
+    let prefix = if mode == Mode::Spec { "spec_" } else { "" };
+    format!("{prefix}{}", c.dir.function_name(&c.mapping))
 }
 
 /// A bidsl type as its Rust representation.

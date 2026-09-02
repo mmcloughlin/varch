@@ -161,6 +161,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "heck",
  "indexmap",
  "pest",
  "pest_derive",

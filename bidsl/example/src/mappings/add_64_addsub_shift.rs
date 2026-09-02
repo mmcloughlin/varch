@@ -2,6 +2,7 @@
 use super::builtins::*;
 use super::operands::*;
 use bidir::WellFormed;
+use bidir::mapping::{Mapping, SpecMapping};
 use vstd::prelude::*;
 
 verus! {
@@ -107,6 +108,61 @@ pub exec fn encdec_add_addsub_shift_op_back(shift: b2) -> Option<AddAddsubShiftO
         _ => None,
     }?;
     Some(op)
+}
+
+#[derive(Debug)]
+pub struct EncdecAddAddsubShiftOp;
+
+impl SpecMapping for EncdecAddAddsubShiftOp {
+    type Left = AddAddsubShiftOp;
+
+    type Right = b2;
+
+    closed spec fn spec_forward(op: AddAddsubShiftOp) -> Option<b2> {
+        match match op {
+            AddAddsubShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
+            AddAddsubShiftOp::Lsr => Some(b2::spec_from_bits(0b01)),
+            AddAddsubShiftOp::Asr => Some(b2::spec_from_bits(0b10)),
+            _ => None,
+        } {
+            Some(shift) => { Some(shift) },
+            _ => None,
+        }
+    }
+
+    closed spec fn spec_back(shift: b2) -> Option<AddAddsubShiftOp> {
+        match match shift@ {
+            0b00 => Some(AddAddsubShiftOp::Lsl),
+            0b01 => Some(AddAddsubShiftOp::Lsr),
+            0b10 => Some(AddAddsubShiftOp::Asr),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecAddAddsubShiftOp {
+    fn forward(op: AddAddsubShiftOp) -> Option<b2> {
+        let shift = match op {
+            AddAddsubShiftOp::Lsl => Some(b2::from_bits(0b00)),
+            AddAddsubShiftOp::Lsr => Some(b2::from_bits(0b01)),
+            AddAddsubShiftOp::Asr => Some(b2::from_bits(0b10)),
+            _ => None,
+        }?;
+        Some(shift)
+    }
+
+    fn back(shift: b2) -> Option<AddAddsubShiftOp> {
+        let op = match shift.value() {
+            0b00 => Some(AddAddsubShiftOp::Lsl),
+            0b01 => Some(AddAddsubShiftOp::Lsr),
+            0b10 => Some(AddAddsubShiftOp::Asr),
+            _ => None,
+        }?;
+        Some(op)
+    }
 }
 
 proof fn lemma_encdec_add_addsub_shift_op_decode_encode_round_trip(shift: b2)
@@ -222,6 +278,113 @@ pub exec fn encdec_add_64_addsub_shift_back(enc: EncAdd64AddsubShift) -> Option<
         },
     }?;
     Some(asm)
+}
+
+#[derive(Debug)]
+pub struct EncdecAdd64AddsubShift;
+
+impl SpecMapping for EncdecAdd64AddsubShift {
+    type Left = Add64AddsubShift;
+
+    type Right = EncAdd64AddsubShift;
+
+    closed spec fn spec_forward(asm: Add64AddsubShift) -> Option<EncAdd64AddsubShift> {
+        match match asm {
+            Add64AddsubShift { xd, xn, xm, shift, amount } => {
+                match EncdecAddAddsubShiftOp::spec_forward(shift) {
+                    Some(shift) => {
+                        match EncdecGpr::spec_forward(xm) {
+                            Some(rm) => {
+                                match EncdecGpr::spec_forward(xn) {
+                                    Some(rn) => {
+                                        match EncdecGpr::spec_forward(xd) {
+                                            Some(rd) => {
+                                                Some(
+                                                    EncAdd64AddsubShift {
+                                                        shift,
+                                                        rm,
+                                                        imm6: amount,
+                                                        rn,
+                                                        rd,
+                                                    },
+                                                )
+                                            },
+                                            _ => None,
+                                        }
+                                    },
+                                    _ => None,
+                                }
+                            },
+                            _ => None,
+                        }
+                    },
+                    _ => None,
+                }
+            },
+        } {
+            Some(enc) => { Some(enc) },
+            _ => None,
+        }
+    }
+
+    closed spec fn spec_back(enc: EncAdd64AddsubShift) -> Option<Add64AddsubShift> {
+        match match enc {
+            EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd } => {
+                match EncdecAddAddsubShiftOp::spec_back(shift) {
+                    Some(shift) => {
+                        match EncdecGpr::spec_back(rm) {
+                            Some(xm) => {
+                                match EncdecGpr::spec_back(rn) {
+                                    Some(xn) => {
+                                        match EncdecGpr::spec_back(rd) {
+                                            Some(xd) => {
+                                                Some(Add64AddsubShift { xd, xn, xm, shift, amount })
+                                            },
+                                            _ => None,
+                                        }
+                                    },
+                                    _ => None,
+                                }
+                            },
+                            _ => None,
+                        }
+                    },
+                    _ => None,
+                }
+            },
+        } {
+            Some(asm) => { Some(asm) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecAdd64AddsubShift {
+    fn forward(asm: Add64AddsubShift) -> Option<EncAdd64AddsubShift> {
+        let enc = match asm {
+            Add64AddsubShift { xd, xn, xm, shift, amount } => {
+                let shift = EncdecAddAddsubShiftOp::forward(shift)?;
+                let rm = EncdecGpr::forward(xm)?;
+                let rn = EncdecGpr::forward(xn)?;
+                let rd = EncdecGpr::forward(xd)?;
+                Some(EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd })
+            },
+        }?;
+        Some(enc)
+    }
+
+    fn back(enc: EncAdd64AddsubShift) -> Option<Add64AddsubShift> {
+        let asm = match enc {
+            EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd } => {
+                let shift = EncdecAddAddsubShiftOp::back(shift)?;
+                let xm = EncdecGpr::back(rm)?;
+                let xn = EncdecGpr::back(rn)?;
+                let xd = EncdecGpr::back(rd)?;
+                Some(Add64AddsubShift { xd, xn, xm, shift, amount })
+            },
+        }?;
+        Some(asm)
+    }
 }
 
 proof fn lemma_encdec_add_64_addsub_shift_decode_encode_round_trip(enc: EncAdd64AddsubShift)

@@ -2,6 +2,7 @@
 use super::super::builtins::*;
 use super::super::operands::*;
 use super::super::types::*;
+use bidir::mapping::{Mapping, SpecMapping};
 use vstd::prelude::*;
 
 verus! {
@@ -91,6 +92,98 @@ pub exec fn encdec_umulh_64_dp_3src_back(enc: EncUmulh64Dp3src) -> Option<Umulh6
         },
     }?;
     Some(asm)
+}
+
+#[derive(Debug)]
+pub struct EncdecUmulh64Dp3src;
+
+impl SpecMapping for EncdecUmulh64Dp3src {
+    type Left = Umulh64Dp3src;
+
+    type Right = EncUmulh64Dp3src;
+
+    closed spec fn spec_forward(asm: Umulh64Dp3src) -> Option<EncUmulh64Dp3src> {
+        match match asm {
+            Umulh64Dp3src { xd, xn, xm } => {
+                match EncdecGpr::spec_forward(xm) {
+                    Some(rm) => {
+                        match EncdecGpr::spec_forward(xn) {
+                            Some(rn) => {
+                                match EncdecGpr::spec_forward(xd) {
+                                    Some(rd) => {
+                                        Some(
+                                            EncUmulh64Dp3src {
+                                                rm,
+                                                ra: b5::spec_from_bits(0b11111),
+                                                rn,
+                                                rd,
+                                            },
+                                        )
+                                    },
+                                    _ => None,
+                                }
+                            },
+                            _ => None,
+                        }
+                    },
+                    _ => None,
+                }
+            },
+        } {
+            Some(enc) => { Some(enc) },
+            _ => None,
+        }
+    }
+
+    closed spec fn spec_back(enc: EncUmulh64Dp3src) -> Option<Umulh64Dp3src> {
+        match match enc {
+            EncUmulh64Dp3src { rm, ra: _, rn, rd } => {
+                match EncdecGpr::spec_back(rm) {
+                    Some(xm) => {
+                        match EncdecGpr::spec_back(rn) {
+                            Some(xn) => {
+                                match EncdecGpr::spec_back(rd) {
+                                    Some(xd) => { Some(Umulh64Dp3src { xd, xn, xm }) },
+                                    _ => None,
+                                }
+                            },
+                            _ => None,
+                        }
+                    },
+                    _ => None,
+                }
+            },
+        } {
+            Some(asm) => { Some(asm) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecUmulh64Dp3src {
+    fn forward(asm: Umulh64Dp3src) -> Option<EncUmulh64Dp3src> {
+        let enc = match asm {
+            Umulh64Dp3src { xd, xn, xm } => {
+                let rm = EncdecGpr::forward(xm)?;
+                let rn = EncdecGpr::forward(xn)?;
+                let rd = EncdecGpr::forward(xd)?;
+                Some(EncUmulh64Dp3src { rm, ra: b5::from_bits(0b11111), rn, rd })
+            },
+        }?;
+        Some(enc)
+    }
+
+    fn back(enc: EncUmulh64Dp3src) -> Option<Umulh64Dp3src> {
+        let asm = match enc {
+            EncUmulh64Dp3src { rm, ra: _, rn, rd } => {
+                let xm = EncdecGpr::back(rm)?;
+                let xn = EncdecGpr::back(rn)?;
+                let xd = EncdecGpr::back(rd)?;
+                Some(Umulh64Dp3src { xd, xn, xm })
+            },
+        }?;
+        Some(asm)
+    }
 }
 
 } // verus!
