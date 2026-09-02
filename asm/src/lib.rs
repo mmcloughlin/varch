@@ -151,7 +151,16 @@ macro_rules! impl_fields {
                     }
                 }
 
-                pub(crate) fn pack(&self) -> u32 {
+                pub open spec fn spec_pack(&self) -> u32 {
+                    match self {
+                        $( Self::$ir(e) => e.spec_pack(), )+
+                    }
+                }
+
+                pub(crate) fn pack(&self) -> u32
+                    returns
+                        (*self).spec_pack(),
+                {
                     match self {
                         $( Self::$ir(e) => e.pack(), )+
                     }
@@ -179,8 +188,26 @@ macro_rules! impl_inst {
             }
 
             impl Inst {
+                pub open spec fn spec_encode(self) -> Option<u32> {
+                    match self {
+                        $(
+                            Self::$name(x) => {
+                                let enc =
+                                    <types::$name as SpecMapping<types::$enc>>::spec_encode(x);
+                                match enc {
+                                    Some(e) => Some(Fields::$name(e).spec_pack()),
+                                    None => None,
+                                }
+                            },
+                        )+
+                    }
+                }
+
                 /// Encode this instruction to its 32-bit word.
-                pub fn encode(self) -> Option<u32> {
+                pub fn encode(self) -> Option<u32>
+                    returns
+                        self.spec_encode(),
+                {
                     match self {
                         $(
                             Self::$name(x) => Some(
