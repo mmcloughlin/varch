@@ -2,7 +2,7 @@
 use super::builtins::*;
 use super::operands::*;
 use bidir::WellFormed;
-use bidir::mapping::{Mapping, SpecMapping};
+use bidir::mapping::{Mapping, RoundTripLeft, SpecMapping};
 use vstd::prelude::*;
 
 verus! {
@@ -162,6 +162,14 @@ impl Mapping for EncdecAddAddsubShiftOp {
             _ => None,
         }?;
         Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecAddAddsubShiftOp {
+    proof fn round_trip_left(op: AddAddsubShiftOp) {
+        b2::lemma_view_of_from_bits(0b00);
+        b2::lemma_view_of_from_bits(0b01);
+        b2::lemma_view_of_from_bits(0b10);
     }
 }
 
@@ -384,6 +392,15 @@ impl Mapping for EncdecAdd64AddsubShift {
             },
         }?;
         Some(asm)
+    }
+}
+
+impl RoundTripLeft for EncdecAdd64AddsubShift {
+    proof fn round_trip_left(asm: Add64AddsubShift) {
+        EncdecAddAddsubShiftOp::round_trip_left(asm.shift);
+        EncdecGpr::round_trip_left(asm.xm);
+        EncdecGpr::round_trip_left(asm.xn);
+        EncdecGpr::round_trip_left(asm.xd);
     }
 }
 

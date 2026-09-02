@@ -43,6 +43,14 @@ impl DeclKind {
             Self::Mapping(m) => m.is_extern(),
         }
     }
+
+    /// The mapping this declares by clauses, absent for anything else.
+    pub fn defined_mapping(&self) -> Option<&DeclMapping> {
+        match self {
+            Self::Mapping(m) if !m.is_extern() => Some(m),
+            Self::Struct(_) | Self::Enum(_) | Self::Mapping(_) => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -110,6 +118,13 @@ impl<T> Ends<T> {
 pub enum Side {
     Left,
     Right,
+}
+
+impl Side {
+    /// Both ends, left first.
+    pub fn both() -> [Self; 2] {
+        [Self::Left, Self::Right]
+    }
 }
 
 impl fmt::Display for Side {
@@ -304,5 +319,12 @@ impl File {
             .iter()
             .map(|decl| &decl.x)
             .find(|decl| decl.name().as_str() == name)
+    }
+
+    /// The mappings the file defines, which are those with clauses.
+    pub fn defined_mappings(&self) -> impl Iterator<Item = &DeclMapping> {
+        self.decls
+            .iter()
+            .filter_map(|decl| decl.x.defined_mapping())
     }
 }

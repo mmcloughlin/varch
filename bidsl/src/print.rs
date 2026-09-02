@@ -2,6 +2,7 @@
 
 use std::fmt::{self, Write};
 
+pub mod analysis;
 pub mod bi;
 pub mod uni;
 

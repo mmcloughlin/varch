@@ -3,7 +3,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use bidsl::bi::{File, FileId};
-use bidsl::diag::Reported;
+use bidsl::derive;
+use bidsl::diag::{Error, Reported};
 use bidsl::generate::{CodegenOptions, Crate};
 use bidsl::print;
 use bidsl::program::Program;
@@ -82,6 +83,7 @@ fn dump(args: &DumpArgs) -> Result<()> {
         Some(ext) if ext == "bi" => to_bi(file),
         Some(ext) if ext == "uni" => to_uni(&program, id)?,
         Some(ext) if ext == "json" => to_json(file)?,
+        Some(ext) if ext == "analysis" => to_analysis(file).reported(&program)?,
         _ => bail!("unknown output extension: {}", args.output.display()),
     };
 
@@ -109,6 +111,16 @@ fn to_bi(file: &File) -> String {
     let mut src = String::new();
     print::bi::Writer::new(&mut src).file(file).unwrap();
     src
+}
+
+/// What must hold of each mapping the AST defines.
+fn to_analysis(file: &File) -> Result<String, Error> {
+    let analyses = derive::analyze_module(file)?;
+    let mut src = String::new();
+    print::analysis::Writer::new(&mut src)
+        .analyses(&analyses)
+        .unwrap();
+    Ok(src)
 }
 
 /// The AST lowered and printed as unidirectional functions.

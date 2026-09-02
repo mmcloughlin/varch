@@ -96,9 +96,10 @@ fn case(program: &Program, clause: &bi::Clause, dir: Dir) -> Result<uni::MatchCa
 
 /// Where the mapping `name` is defined.
 fn callee(program: &Program, name: &Ident) -> uni::Callee {
-    match program.decl(name.as_str()) {
-        Some(decl) if decl.is_extern() => uni::Callee::Extern,
-        _ => uni::Callee::Defined,
+    if program.is_extern(name.as_str()) {
+        uni::Callee::Extern
+    } else {
+        uni::Callee::Defined
     }
 }
 

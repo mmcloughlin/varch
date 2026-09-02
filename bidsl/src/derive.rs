@@ -3,13 +3,17 @@
 use std::fmt;
 
 use indexmap::IndexMap;
+use strum::Display;
 
-use crate::bi::{Call, Clause, Dir, Ends, Ident, Side, Value, ValueField, ValueKind};
+use crate::bi::{
+    BitsLit, Call, Clause, DeclMapping, Dir, Ends, ExprKind, File, Ident, Side, Value, ValueField,
+    ValueKind,
+};
 use crate::diag::Error;
 
 /// One member of a value: a named struct field, or a tuple position.
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum Member {
+pub enum Member {
     Named(Ident),
     Unnamed(usize),
 }
@@ -19,6 +23,13 @@ enum Member {
 /// The whole end is the empty path.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Path(Vec<Member>);
+
+impl Path {
+    /// The steps from the whole end down to the value.
+    pub fn members(&self) -> &[Member] {
+        &self.0
+    }
+}
 
 impl fmt::Display for Path {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -54,6 +65,94 @@ pub struct Step<'a> {
     pub arg: &'a Value,
 }
 
+/// A bit literal, and where it sits.
+#[derive(Debug, Clone)]
+pub struct Literal {
+    pub at: Path,
+    pub lit: BitsLit,
+}
+
+/// A property a mapping is claimed to have.
+///
+/// The variant names the trait carrying the property, and its snake case
+/// names the method that proves it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
+#[strum(serialize_all = "snake_case")]
+pub enum Law {
+    RoundTripLeft,
+}
+
+/// What a law body leans on.
+#[derive(Debug, Clone)]
+pub enum Cite {
+    /// The callee's same law, at the value the call takes on each end.
+    CalleeLaw { mapping: Ident, at: Ends<Path> },
+    /// A fact the refinement establishes and nothing else does.
+    Refined(RefinedFact),
+}
+
+/// A fact about a refined value that nothing but the refinement establishes.
+#[derive(Debug, Clone)]
+pub enum RefinedFact {
+    /// Viewing the value a literal is wrapped into recovers the literal.
+    ///
+    /// The literal carries its own width, so the bound it is wrapped at needs
+    /// nothing looked up.
+    ViewOfLiteral(Literal),
+}
+
+/// What must hold of one mapping.
+#[derive(Debug)]
+pub struct Analysis {
+    mapping: Ident,
+    round_trip_left: Vec<Cite>,
+}
+
+impl Analysis {
+    /// The mapping the laws are about.
+    pub fn mapping(&self) -> &Ident {
+        &self.mapping
+    }
+
+    /// What `law`'s body leans on.
+    pub fn cites(&self, law: Law) -> &[Cite] {
+        match law {
+            Law::RoundTripLeft => &self.round_trip_left,
+        }
+    }
+}
+
+/// What each mapping the file defines owes.
+pub fn analyze_module(file: &File) -> Result<Vec<Analysis>, Error> {
+    file.defined_mappings().map(analyze).collect()
+}
+
+/// What each of `mapping`'s laws leans on.
+pub fn analyze(mapping: &DeclMapping) -> Result<Analysis, Error> {
+    let mut round_trip_left = Vec::new();
+    for clause in mapping.clauses() {
+        let sites = sites(clause)?;
+        for call in sites.calls() {
+            round_trip_left.push(Cite::CalleeLaw {
+                mapping: call.mapping.clone(),
+                at: Ends {
+                    left: sites.call_path(call, Side::Left)?,
+                    right: sites.call_path(call, Side::Right)?,
+                },
+            });
+        }
+        // Running left to right builds the right end, so the law owes a fact
+        // for each literal written there.
+        for literal in sites.literals(Side::Right) {
+            round_trip_left.push(Cite::Refined(RefinedFact::ViewOfLiteral(literal.clone())));
+        }
+    }
+    Ok(Analysis {
+        mapping: mapping.name.clone(),
+        round_trip_left,
+    })
+}
+
 /// Where each part of a clause sits, on both of its ends.
 #[derive(Debug)]
 pub struct Sites<'a> {
@@ -76,19 +175,47 @@ impl<'a> Sites<'a> {
     /// Calls on the end being read come first, since the end being built
     /// depends on them.
     pub fn steps(&self, dir: Dir) -> impl Iterator<Item = &Step<'a>> {
-        let read = self.ends.on(dir.input()).calls.iter();
-        let built = self.ends.on(dir.output()).calls.iter();
-        read.chain(built)
+        self.calls_on([dir.input(), dir.output()])
+    }
+
+    /// The calls, left end first.
+    pub fn calls(&self) -> impl Iterator<Item = &Step<'a>> {
+        self.calls_on(Side::both())
+    }
+
+    fn calls_on(&self, sides: [Side; 2]) -> impl Iterator<Item = &Step<'a>> {
+        sides
+            .into_iter()
+            .flat_map(move |side| self.ends.on(side).calls.iter())
+    }
+
+    /// The bit literals the `side` end writes.
+    pub fn literals(&self, side: Side) -> &[Literal] {
+        &self.ends.on(side).literals
     }
 
     /// Where `var` sits in the `side` end.
-    pub fn path(&self, var: &Ident, side: Side) -> Result<&Path, Error> {
+    pub fn var_path(&self, var: &Ident, side: Side) -> Result<&Path, Error> {
         self.ends.on(side).vars.get(var).ok_or_else(|| {
             Error::new(
                 var.pos(),
                 format!("{var} is at no position of the {side} end"),
             )
         })
+    }
+
+    /// Where the value `call` takes sits in the `side` end.
+    pub fn call_path(&self, call: &Step<'_>, side: Side) -> Result<Path, Error> {
+        if call.side == side {
+            return Ok(call.at.clone());
+        }
+        let ValueKind::Var(name) = &call.arg.x else {
+            return Err(Error::new(
+                call.arg.pos,
+                "a call's argument must be a name the other end binds",
+            ));
+        };
+        self.var_path(name, side).cloned()
     }
 }
 
@@ -97,6 +224,7 @@ impl<'a> Sites<'a> {
 struct EndSites<'a> {
     calls: Vec<Step<'a>>,
     vars: IndexMap<Ident, Path>,
+    literals: Vec<Literal>,
 }
 
 /// A walk over one end of a clause, at the position it has reached.
@@ -136,7 +264,20 @@ impl<'a> EndWalk<'a> {
                 value.pos,
                 "a call may only appear as a struct field's value",
             )),
-            ValueKind::BitsLit(_) | ValueKind::Variant(_) | ValueKind::Default(_) => Ok(()),
+            ValueKind::BitsLit(lit) => {
+                self.literal(lit);
+                Ok(())
+            }
+            // A defaulted position writes an expression, and a literal there
+            // is refined exactly as one written directly is.
+            ValueKind::Default(e) => match &e.x {
+                ExprKind::BitsLit(lit) => {
+                    self.literal(lit);
+                    Ok(())
+                }
+                ExprKind::Var(_) | ExprKind::Variant(_) => Ok(()),
+            },
+            ValueKind::Variant(_) => Ok(()),
         }
     }
 
@@ -173,6 +314,14 @@ impl<'a> EndWalk<'a> {
             arg: &call.arg,
         });
         Ok(())
+    }
+
+    /// Record a bit literal at the current position.
+    fn literal(&mut self, lit: &BitsLit) {
+        self.sites.literals.push(Literal {
+            at: self.at.clone(),
+            lit: lit.clone(),
+        });
     }
 
     /// Record a variable at the current position, keeping the first of a
@@ -254,7 +403,7 @@ mod tests {
     /// Where `var` sits in the `side` end of the one clause in `mapping`.
     fn path_of(mapping: &DeclMapping, var: &str, side: Side) -> Result<String, Error> {
         Ok(sites(&mapping.clauses()[0])?
-            .path(&Ident::synthetic(var), side)?
+            .var_path(&Ident::synthetic(var), side)?
             .to_string())
     }
 
@@ -347,6 +496,20 @@ mod tests {
         assert_eq!(
             steps_of(&m, Dir::Forward).unwrap_err().message,
             "a call may not appear in another call's argument",
+        );
+    }
+
+    #[test]
+    fn test_rejects_struct_call_argument() {
+        let m = mapping(
+            "mapping m (a: A) <-> (b: B) {
+                a <-> B { p: f(C { u, v }) },
+            }",
+        );
+
+        assert_eq!(
+            analyze(&m).unwrap_err().message,
+            "a call's argument must be a name the other end binds",
         );
     }
 

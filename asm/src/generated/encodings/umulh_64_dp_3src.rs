@@ -2,7 +2,7 @@
 use super::super::builtins::*;
 use super::super::operands::*;
 use super::super::types::*;
-use bidir::mapping::{Mapping, SpecMapping};
+use bidir::mapping::{Mapping, RoundTripLeft, SpecMapping};
 use vstd::prelude::*;
 
 verus! {
@@ -183,6 +183,15 @@ impl Mapping for EncdecUmulh64Dp3src {
             },
         }?;
         Some(asm)
+    }
+}
+
+impl RoundTripLeft for EncdecUmulh64Dp3src {
+    proof fn round_trip_left(asm: Umulh64Dp3src) {
+        EncdecGpr::round_trip_left(asm.xm);
+        EncdecGpr::round_trip_left(asm.xn);
+        EncdecGpr::round_trip_left(asm.xd);
+        b5::lemma_view_of_from_bits(0b11111);
     }
 }
 

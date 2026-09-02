@@ -2,7 +2,7 @@
 use super::super::builtins::*;
 use super::super::operands::*;
 use super::super::types::*;
-use bidir::mapping::{Mapping, SpecMapping};
+use bidir::mapping::{Mapping, RoundTripLeft, SpecMapping};
 use vstd::prelude::*;
 
 verus! {
@@ -247,6 +247,17 @@ impl Mapping for EncdecAnd32LogShift {
             },
         }?;
         Some(asm)
+    }
+}
+
+impl RoundTripLeft for EncdecAnd32LogShift {
+    proof fn round_trip_left(asm: And32LogShift) {
+        broadcast use super::super::builtins::group_umax_lemmas;
+
+        EncdecAndLogShiftOp::round_trip_left(asm.shift);
+        EncdecGpr::round_trip_left(asm.wm);
+        EncdecGpr::round_trip_left(asm.wn);
+        EncdecGpr::round_trip_left(asm.wd);
     }
 }
 

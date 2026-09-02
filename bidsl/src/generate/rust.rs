@@ -5,6 +5,7 @@ use std::fmt::{self, Write};
 use heck::ToUpperCamelCase;
 
 use crate::bi::Dir;
+use crate::derive::{self, Cite, Law, RefinedFact};
 use crate::diag::Error;
 use crate::generate::{CodegenOptions, GENERATED_HEADER, Imports};
 use crate::print::Printer;
@@ -59,10 +60,13 @@ impl<'a, W: Write> Writer<'a, W> {
         if file.decls.iter().any(|decl| decl.x.is_type()) {
             writeln!(self.out, "use bidir::WellFormed;")?;
         }
-        // The traits a mapping's marker type carries, so a module of
+        // The traits the type standing for a mapping carries, so a module of
         // declarations alone does not import them.
         if file.decls.iter().any(has_mapping_type) {
-            writeln!(self.out, "use bidir::mapping::{{Mapping, SpecMapping}};")?;
+            writeln!(
+                self.out,
+                "use bidir::mapping::{{Mapping, RoundTripLeft, SpecMapping}};",
+            )?;
         }
         for module in &self.imports.modules {
             writeln!(self.out, "use {module}::*;")?;
@@ -165,6 +169,8 @@ impl<'a, W: Write> Writer<'a, W> {
         self.exec_func(&fns.backward)?;
         writeln!(self.out)?;
         self.mapping_type(mapping, &fns)?;
+        writeln!(self.out)?;
+        self.laws(program, mapping)?;
         if self.options.proofs {
             writeln!(self.out)?;
             self.round_trip_lemma(mapping, &fns.backward, &fns.forward)?;
@@ -307,6 +313,78 @@ impl<'a, W: Write> Writer<'a, W> {
             writeln!(self.out, "    broadcast use {builtins}::group_umax_lemmas;")?;
         }
         writeln!(self.out, "}}")
+    }
+
+    // Laws.
+
+    /// The laws the mapping's type satisfies.
+    fn laws(&mut self, program: &Program, mapping: &bi::DeclMapping) -> Result<(), Error> {
+        let analysis = derive::analyze(mapping)?;
+        let subject = &mapping.params.left;
+
+        writeln!(
+            self.out,
+            "impl RoundTripLeft for {} {{",
+            mapping_type_name(&mapping.name),
+        )?;
+        self.out.indent();
+        writeln!(
+            self.out,
+            "proof fn round_trip_left({}: {}) {{",
+            subject.name,
+            ty(&subject.ty),
+        )?;
+        self.out.indent();
+        let cites = analysis.cites(Law::RoundTripLeft);
+        if cites.iter().any(|cite| is_opaque(program, cite)) {
+            self.runtime_facts()?;
+        }
+        for cite in cites.iter().filter(|cite| !is_opaque(program, cite)) {
+            self.cite(mapping, cite)?;
+        }
+        self.out.dedent();
+        writeln!(self.out, "}}")?;
+        self.out.dedent();
+        writeln!(self.out, "}}")?;
+        Ok(())
+    }
+
+    /// The refinement's facts, for a body holding one bidsl cannot cite.
+    ///
+    /// A mapping bidsl defines seals its obligation behind a law this body
+    /// cites by name. One defined elsewhere states no law at all, so what it
+    /// owes its caller is not derivable here and the body takes the
+    /// refinement's facts whole rather than the ones the callee needs.
+    fn runtime_facts(&mut self) -> fmt::Result {
+        let Some(builtins) = &self.imports.builtins else {
+            return Ok(());
+        };
+        writeln!(self.out, "broadcast use {builtins}::group_umax_lemmas;")
+    }
+
+    /// One fact a law body leans on, as the call that establishes it.
+    ///
+    /// The law is about the mapping's left end, so a citation names that
+    /// parameter and reaches into it at the position the derivation gives.
+    fn cite(&mut self, mapping: &bi::DeclMapping, cite: &Cite) -> fmt::Result {
+        let subject = &mapping.params.left.name;
+        match cite {
+            Cite::CalleeLaw {
+                mapping: callee,
+                at,
+            } => writeln!(
+                self.out,
+                "{}::round_trip_left({subject}{});",
+                mapping_type_name(callee),
+                at.left,
+            ),
+            Cite::Refined(RefinedFact::ViewOfLiteral(literal)) => writeln!(
+                self.out,
+                "b{}::lemma_view_of_from_bits({});",
+                literal.lit.width(),
+                literal.lit,
+            ),
+        }
     }
 
     // Function bodies.
@@ -536,7 +614,18 @@ impl<'a, W: Write> Writer<'a, W> {
 
 /// Reports whether the declaration is a mapping bidsl writes a type for.
 fn has_mapping_type(decl: &bi::Decl) -> bool {
-    matches!(&decl.x, bi::DeclKind::Mapping(m) if !m.is_extern())
+    decl.x.defined_mapping().is_some()
+}
+
+/// Reports whether bidsl can say what establishes the fact.
+///
+/// It cannot for a call to a mapping defined elsewhere, which states no law to
+/// name.
+fn is_opaque(program: &Program, cite: &Cite) -> bool {
+    match cite {
+        Cite::CalleeLaw { mapping, .. } => program.is_extern(mapping.as_str()),
+        Cite::Refined(_) => false,
+    }
 }
 
 /// The type standing for the mapping `name`.

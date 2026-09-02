@@ -140,6 +140,11 @@ impl Program {
         self.module(*self.decls.get(name)?).ast.decl(name)
     }
 
+    /// Reports whether the mapping `name` is defined outside bidsl.
+    pub fn is_extern(&self, name: &str) -> bool {
+        self.decl(name).is_some_and(bi::DeclKind::is_extern)
+    }
+
     /// The module `id` names.
     pub fn module(&self, id: FileId) -> &Module {
         &self.files[id.index()]
