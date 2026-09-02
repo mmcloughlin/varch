@@ -87,14 +87,14 @@ macro_rules! define_umax {
             }
 
             /// Rebuilding a value from its view recovers the value.
-            pub(crate) broadcast proof fn lemma_from_bits_of_view(self)
+            pub broadcast proof fn lemma_from_bits_of_view(self)
                 ensures
                     Self::spec_from_bits(#[trigger] self@) == self,
             {
             }
 
             /// Viewing a value built from bits recovers those bits.
-            pub(crate) broadcast proof fn lemma_view_of_from_bits(v: $B)
+            pub broadcast proof fn lemma_view_of_from_bits(v: $B)
                 ensures
                     #[trigger] Self::spec_from_bits(v)@ == v,
             {
@@ -110,7 +110,7 @@ define_umax!(U16Max, u16);
 
 verus! {
 
-pub(crate) broadcast group group_umax_lemmas {
+pub broadcast group group_umax_lemmas {
     U8Max::lemma_from_bits_of_view,
     U8Max::lemma_view_of_from_bits,
     U16Max::lemma_from_bits_of_view,
