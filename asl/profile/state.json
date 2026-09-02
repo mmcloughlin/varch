@@ -26,6 +26,15 @@
       ]
     },
     {
+      "state": "_EDSCR",
+      "field": "STATUS",
+      "value": "'000010'",
+      "reason": [
+        "External Debug Status and Control Register. Debug status flags: 000010=\"PE is in Non-debug state\"",
+        "This register is used by debuggers. We configure the target machine so that it is running rather than halted for a debugger, which makes debug-specific instructions such as `DCPS1` UNDEFINED."
+      ]
+    },
+    {
       "state": "_TCR_EL1",
       "field": "TBI0",
       "value": "'0'",

@@ -17,6 +17,14 @@ begin
     // unguarded page.
     InGuardedPage = FALSE;
 
+    // External Debug Status and Control Register. Debug status flags:
+    // 000010="PE is in Non-debug state"
+    //
+    // This register is used by debuggers. We configure the target machine so
+    // that it is running rather than halted for a debugger, which makes
+    // debug-specific instructions such as `DCPS1` UNDEFINED.
+    _EDSCR.STATUS = '000010';
+
     // The top byte of an address is used for address match for the TTBR0_EL1
     // region rather than ignored and used for tagged addresses.
     _TCR_EL1.TBI0 = '0';
