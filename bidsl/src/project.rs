@@ -76,8 +76,8 @@ fn function(mapping: &bi::DeclMapping, dir: Dir) -> Result<uni::DeclFunc, Error>
 fn case(clause: &bi::Clause, dir: Dir) -> Result<uni::MatchCase, Error> {
     // Derive before lowering, so a call the derivation refuses is reported
     // rather than reaching a value the lowering cannot render.
-    let lets = derive::steps(clause, dir)?
-        .iter()
+    let lets = derive::sites(clause)?
+        .steps(dir)
         .map(|step| call(step, dir))
         .collect();
 
@@ -92,11 +92,21 @@ fn case(clause: &bi::Clause, dir: Dir) -> Result<uni::MatchCase, Error> {
 
 /// One call, as the binding it becomes.
 fn call(step: &Step<'_>, dir: Dir) -> uni::Let {
+    // Reading the end the call is written on, the direction already has the
+    // field it fills and runs the call to produce the argument. Building that
+    // end, it runs the call the other way round.
+    let binding = step.binding.clone();
+    let (bound, applied) = if step.side == dir.input() {
+        (value_pattern(step.arg), uni::Expr::Var(binding))
+    } else {
+        (uni::Pattern::Var(binding), value_expr(step.arg))
+    };
+
     uni::Let {
-        pattern: value_pattern(step.output(dir)),
+        pattern: bound,
         value: uni::Expr::Call(uni::ExprCall {
             func: directional(step.mapping, dir),
-            args: vec![value_expr(step.input(dir))],
+            args: vec![applied],
         }),
     }
 }
@@ -129,7 +139,7 @@ impl PatternWalk {
             // here.
             ValueKind::Default(_) => uni::Pattern::Wildcard,
             ValueKind::Call(_) => {
-                unreachable!("a call outside a struct field is refused in `steps`")
+                unreachable!("a call outside a struct field is refused in `sites`")
             }
         }
     }
@@ -171,7 +181,7 @@ fn value_expr(value: &bi::Value) -> uni::Expr {
         ValueKind::Tuple(elems) => uni::Expr::Tuple(elems.iter().map(value_expr).collect()),
         ValueKind::Default(e) => expr(e),
         // The call ran before this, binding the field it fills.
-        ValueKind::Call(_) => unreachable!("a call outside a struct field is refused in `steps`"),
+        ValueKind::Call(_) => unreachable!("a call outside a struct field is refused in `sites`"),
     }
 }
 

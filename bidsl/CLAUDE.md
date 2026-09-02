@@ -11,7 +11,7 @@ Rust code targeting Verus.
   and intermediate representations beside them
 - `src/bi.rs` - bidirectional mapping AST.
 - `src/bidsl.pest` - PEG grammar for the bidirectional DSL.
-- `src/derive.rs` - derivations over one clause: the calls a direction runs.
+- `src/derive.rs` - derivations over one clause.
 - `src/diag.rs` - compiler diagnostics: located errors, and how they report.
 - `src/generate.rs` - the generated crate; `generate/rust.rs` renders a
   module as Verus Rust.
