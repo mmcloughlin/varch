@@ -170,35 +170,38 @@ macro_rules! impl_fields {
 
 macro_rules! impl_inst {
     ( @build $( $name:ident $enc:ident $stem:ident ; )+ ) => {
-        /// An assembled AArch64 instruction in its IR form.
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Inst {
-            $( $name(types::$name), )+
-        }
-
-        impl Inst {
-            /// Encode this instruction to its 32-bit word.
-            pub fn encode(self) -> Option<u32> {
-                match self {
-                    $(
-                        Self::$name(x) => Some(
-                            Fields::$name(
-                                <types::$name as Mapping<types::$enc>>::encode(x)?,
-                            )
-                            .pack(),
-                        ),
-                    )+
-                }
+        verus! {
+            /// An assembled AArch64 instruction in its IR form.
+            #[verifier::allow(autoderive_clone_without_spec)]
+            #[derive(Debug, Clone, PartialEq, Eq)]
+            pub enum Inst {
+                $( $name(types::$name), )+
             }
 
-            /// Decode a 32-bit word into an instruction.
-            pub fn decode(bits: u32) -> Option<Self> {
-                match Fields::unpack(bits)? {
-                    $(
-                        Fields::$name(e) => Some(Self::$name(
-                            <types::$name as Mapping<types::$enc>>::decode(e)?,
-                        )),
-                    )+
+            impl Inst {
+                /// Encode this instruction to its 32-bit word.
+                pub fn encode(self) -> Option<u32> {
+                    match self {
+                        $(
+                            Self::$name(x) => Some(
+                                Fields::$name(
+                                    <types::$name as Mapping<types::$enc>>::encode(x)?,
+                                )
+                                .pack(),
+                            ),
+                        )+
+                    }
+                }
+
+                /// Decode a 32-bit word into an instruction.
+                pub fn decode(bits: u32) -> Option<Self> {
+                    match Fields::unpack(bits)? {
+                        $(
+                            Fields::$name(e) => Some(Self::$name(
+                                <types::$name as Mapping<types::$enc>>::decode(e)?,
+                            )),
+                        )+
+                    }
                 }
             }
         }
