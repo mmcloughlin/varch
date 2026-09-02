@@ -91,6 +91,7 @@ name = "asl"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "clap",
  "indexmap",
  "num-bigint 0.5.1",
  "num-rational",

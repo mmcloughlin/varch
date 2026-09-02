@@ -3,7 +3,8 @@
 // These ASL functions are patched over the ASL pseudocode bundle from the MRA,
 // expressing the machine's feature set and configuration. While this fixes
 // static configuration of the machine, `EnterTargetState` in `state.asl` sets
-// the runtime machine state.
+// the runtime machine state, and `implementation.asl` determines
+// implementation-defined behaviors.
 //
 // Our target is Armv8.0-A implementing AArch64 at EL0 and EL1.
 

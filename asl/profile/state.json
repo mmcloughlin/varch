@@ -1,0 +1,39 @@
+{
+  "settings": [
+    {
+      "state": "PSTATE",
+      "field": "nRW",
+      "value": "'0'",
+      "reason": "Execution state: 0=AArch64"
+    },
+    {
+      "state": "PSTATE",
+      "field": "EL",
+      "value": "EL0",
+      "reason": "Exception level: 0 (Application)"
+    },
+    {
+      "state": "PSTATE",
+      "field": "SP",
+      "value": "'0'",
+      "reason": "Stack pointer select: 0=SP0"
+    },
+    {
+      "state": "InGuardedPage",
+      "value": "FALSE",
+      "reason": "Without FEAT_BTI every instruction fetch is treated as coming from an unguarded page."
+    },
+    {
+      "state": "_TCR_EL1",
+      "field": "TBI0",
+      "value": "'0'",
+      "reason": "The top byte of an address is used for address match for the TTBR0_EL1 region rather than ignored and used for tagged addresses."
+    },
+    {
+      "state": "_TCR_EL1",
+      "field": "TBI1",
+      "value": "'0'",
+      "reason": "The top byte of an address is used for address match for the TTBR1_EL1 region rather than ignored and used for tagged addresses."
+    }
+  ]
+}
