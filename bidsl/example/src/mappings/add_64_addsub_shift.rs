@@ -2,7 +2,7 @@
 use super::builtins::*;
 use super::operands::*;
 use bidir::WellFormed;
-use bidir::mapping::{Mapping, RoundTripLeft, SpecMapping};
+use bidir::mapping::{LandsLeft, LandsRight, Mapping, RoundTripLeft, SpecMapping};
 use vstd::prelude::*;
 
 verus! {
@@ -170,6 +170,19 @@ impl RoundTripLeft for EncdecAddAddsubShiftOp {
         b2::lemma_view_of_from_bits(0b00);
         b2::lemma_view_of_from_bits(0b01);
         b2::lemma_view_of_from_bits(0b10);
+    }
+}
+
+impl LandsRight for EncdecAddAddsubShiftOp {
+    proof fn lands_right(op: AddAddsubShiftOp) {
+        b2::lemma_view_of_from_bits(0b00);
+        b2::lemma_view_of_from_bits(0b01);
+        b2::lemma_view_of_from_bits(0b10);
+    }
+}
+
+impl LandsLeft for EncdecAddAddsubShiftOp {
+    proof fn lands_left(shift: b2) {
     }
 }
 
@@ -401,6 +414,24 @@ impl RoundTripLeft for EncdecAdd64AddsubShift {
         EncdecGpr::round_trip_left(asm.xm);
         EncdecGpr::round_trip_left(asm.xn);
         EncdecGpr::round_trip_left(asm.xd);
+    }
+}
+
+impl LandsRight for EncdecAdd64AddsubShift {
+    proof fn lands_right(asm: Add64AddsubShift) {
+        EncdecAddAddsubShiftOp::lands_right(asm.shift);
+        EncdecGpr::lands_right(asm.xm);
+        EncdecGpr::lands_right(asm.xn);
+        EncdecGpr::lands_right(asm.xd);
+    }
+}
+
+impl LandsLeft for EncdecAdd64AddsubShift {
+    proof fn lands_left(enc: EncAdd64AddsubShift) {
+        EncdecAddAddsubShiftOp::lands_left(enc.shift);
+        EncdecGpr::lands_left(enc.rm);
+        EncdecGpr::lands_left(enc.rn);
+        EncdecGpr::lands_left(enc.rd);
     }
 }
 

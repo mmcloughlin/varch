@@ -3,7 +3,7 @@
 use std::fmt;
 
 use indexmap::IndexMap;
-use strum::Display;
+use strum::{Display, VariantArray};
 
 use crate::bi::{
     BitsLit, Call, Clause, DeclMapping, Dir, Ends, ExprKind, File, Ident, Side, Value, ValueField,
@@ -74,12 +74,32 @@ pub struct Literal {
 
 /// A property a mapping is claimed to have.
 ///
-/// The variant names the trait carrying the property, and its snake case
-/// names the method that proves it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
+/// The variant names the property, and its snake case names the method that
+/// proves it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Display, VariantArray)]
 #[strum(serialize_all = "snake_case")]
 pub enum Law {
     RoundTripLeft,
+    LandsRight,
+    LandsLeft,
+}
+
+impl Law {
+    /// The end the law's value is taken from.
+    pub fn subject(self) -> Side {
+        match self {
+            Self::RoundTripLeft | Self::LandsRight => Side::Left,
+            Self::LandsLeft => Side::Right,
+        }
+    }
+
+    /// The end the law's body builds.
+    pub fn builds(self) -> Side {
+        match self {
+            Self::RoundTripLeft | Self::LandsRight => Side::Right,
+            Self::LandsLeft => Side::Left,
+        }
+    }
 }
 
 /// What a law body leans on.
@@ -105,7 +125,7 @@ pub enum RefinedFact {
 #[derive(Debug)]
 pub struct Analysis {
     mapping: Ident,
-    round_trip_left: Vec<Cite>,
+    cites: IndexMap<Law, Vec<Cite>>,
 }
 
 impl Analysis {
@@ -116,9 +136,7 @@ impl Analysis {
 
     /// What `law`'s body leans on.
     pub fn cites(&self, law: Law) -> &[Cite] {
-        match law {
-            Law::RoundTripLeft => &self.round_trip_left,
-        }
+        self.cites.get(&law).map_or(&[], Vec::as_slice)
     }
 }
 
@@ -129,11 +147,27 @@ pub fn analyze_module(file: &File) -> Result<Vec<Analysis>, Error> {
 
 /// What each of `mapping`'s laws leans on.
 pub fn analyze(mapping: &DeclMapping) -> Result<Analysis, Error> {
-    let mut round_trip_left = Vec::new();
-    for clause in mapping.clauses() {
-        let sites = sites(clause)?;
+    let clauses = mapping
+        .clauses()
+        .iter()
+        .map(sites)
+        .collect::<Result<Vec<_>, Error>>()?;
+    let mut cites = IndexMap::new();
+    for law in Law::VARIANTS {
+        cites.insert(*law, law_cites(&clauses, *law)?);
+    }
+    Ok(Analysis {
+        mapping: mapping.name.clone(),
+        cites,
+    })
+}
+
+/// What one law's body leans on, over the clauses it holds for.
+fn law_cites(clauses: &[Sites<'_>], law: Law) -> Result<Vec<Cite>, Error> {
+    let mut cites = Vec::new();
+    for sites in clauses {
         for call in sites.calls() {
-            round_trip_left.push(Cite::CalleeLaw {
+            cites.push(Cite::CalleeLaw {
                 mapping: call.mapping.clone(),
                 at: Ends {
                     left: sites.call_path(call, Side::Left)?,
@@ -141,16 +175,12 @@ pub fn analyze(mapping: &DeclMapping) -> Result<Analysis, Error> {
                 },
             });
         }
-        // Running left to right builds the right end, so the law owes a fact
-        // for each literal written there.
-        for literal in sites.literals(Side::Right) {
-            round_trip_left.push(Cite::Refined(RefinedFact::ViewOfLiteral(literal.clone())));
+        // The law owes a fact for each literal written into the end it builds.
+        for literal in sites.literals(law.builds()) {
+            cites.push(Cite::Refined(RefinedFact::ViewOfLiteral(literal.clone())));
         }
     }
-    Ok(Analysis {
-        mapping: mapping.name.clone(),
-        round_trip_left,
-    })
+    Ok(cites)
 }
 
 /// Where each part of a clause sits, on both of its ends.

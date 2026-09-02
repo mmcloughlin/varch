@@ -2,6 +2,8 @@
 
 use std::fmt::{self, Write};
 
+use strum::VariantArray;
+
 use crate::derive::{Analysis, Cite, Law, RefinedFact};
 use crate::print::Printer;
 
@@ -32,7 +34,9 @@ impl<W: Write> Writer<W> {
     fn analysis(&mut self, analysis: &Analysis) -> fmt::Result {
         writeln!(self.out, "{}", analysis.mapping())?;
         self.out.indent();
-        self.law(analysis, Law::RoundTripLeft)?;
+        for law in Law::VARIANTS {
+            self.law(analysis, *law)?;
+        }
         self.out.dedent();
         Ok(())
     }

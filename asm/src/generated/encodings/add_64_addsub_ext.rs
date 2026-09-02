@@ -2,7 +2,7 @@
 use super::super::builtins::*;
 use super::super::operands::*;
 use super::super::types::*;
-use bidir::mapping::{Mapping, RoundTripLeft, SpecMapping};
+use bidir::mapping::{LandsLeft, LandsRight, Mapping, RoundTripLeft, SpecMapping};
 use vstd::prelude::*;
 
 verus! {
@@ -268,6 +268,28 @@ impl RoundTripLeft for EncdecAdd64AddsubExt {
         EncdecAddAddsubExtOp::round_trip_left(asm.extend);
         EncdecGprSp::round_trip_left(asm.xn);
         EncdecGprSp::round_trip_left(asm.xd);
+    }
+}
+
+impl LandsRight for EncdecAdd64AddsubExt {
+    proof fn lands_right(asm: Add64AddsubExt) {
+        broadcast use super::super::builtins::group_umax_lemmas;
+
+        EncdecGpr::lands_right(asm.m);
+        EncdecAddAddsubExtOp::lands_right(asm.extend);
+        EncdecGprSp::lands_right(asm.xn);
+        EncdecGprSp::lands_right(asm.xd);
+    }
+}
+
+impl LandsLeft for EncdecAdd64AddsubExt {
+    proof fn lands_left(enc: EncAdd64AddsubExt) {
+        broadcast use super::super::builtins::group_umax_lemmas;
+
+        EncdecGpr::lands_left(enc.rm);
+        EncdecAddAddsubExtOp::lands_left(enc.option);
+        EncdecGprSp::lands_left(enc.rn);
+        EncdecGprSp::lands_left(enc.rd);
     }
 }
 

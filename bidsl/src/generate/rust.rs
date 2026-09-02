@@ -5,6 +5,8 @@ use std::fmt::{self, Write};
 use heck::ToUpperCamelCase;
 
 use crate::bi::Dir;
+use strum::VariantArray;
+
 use crate::derive::{self, Cite, Law, RefinedFact};
 use crate::diag::Error;
 use crate::generate::{CodegenOptions, GENERATED_HEADER, Imports};
@@ -63,10 +65,7 @@ impl<'a, W: Write> Writer<'a, W> {
         // The traits the type standing for a mapping carries, so a module of
         // declarations alone does not import them.
         if file.decls.iter().any(has_mapping_type) {
-            writeln!(
-                self.out,
-                "use bidir::mapping::{{Mapping, RoundTripLeft, SpecMapping}};",
-            )?;
+            writeln!(self.out, "use bidir::mapping::{{{}}};", mapping_traits())?;
         }
         for module in &self.imports.modules {
             writeln!(self.out, "use {module}::*;")?;
@@ -320,33 +319,49 @@ impl<'a, W: Write> Writer<'a, W> {
     /// The laws the mapping's type satisfies.
     fn laws(&mut self, program: &Program, mapping: &bi::DeclMapping) -> Result<(), Error> {
         let analysis = derive::analyze(mapping)?;
-        let subject = &mapping.params.left;
+        for (index, law) in Law::VARIANTS.iter().enumerate() {
+            if index > 0 {
+                writeln!(self.out)?;
+            }
+            self.law(program, mapping, &analysis, *law)?;
+        }
+        Ok(())
+    }
 
+    /// One law, and the facts its body leans on.
+    fn law(
+        &mut self,
+        program: &Program,
+        mapping: &bi::DeclMapping,
+        analysis: &derive::Analysis,
+        law: Law,
+    ) -> fmt::Result {
+        let subject = mapping.params.on(law.subject());
         writeln!(
             self.out,
-            "impl RoundTripLeft for {} {{",
+            "impl {} for {} {{",
+            law_trait(law),
             mapping_type_name(&mapping.name),
         )?;
         self.out.indent();
         writeln!(
             self.out,
-            "proof fn round_trip_left({}: {}) {{",
+            "proof fn {law}({}: {}) {{",
             subject.name,
             ty(&subject.ty),
         )?;
         self.out.indent();
-        let cites = analysis.cites(Law::RoundTripLeft);
+        let cites = analysis.cites(law);
         if cites.iter().any(|cite| is_opaque(program, cite)) {
             self.runtime_facts()?;
         }
         for cite in cites.iter().filter(|cite| !is_opaque(program, cite)) {
-            self.cite(mapping, cite)?;
+            self.cite(mapping, law, cite)?;
         }
         self.out.dedent();
         writeln!(self.out, "}}")?;
         self.out.dedent();
-        writeln!(self.out, "}}")?;
-        Ok(())
+        writeln!(self.out, "}}")
     }
 
     /// The refinement's facts, for a body holding one bidsl cannot cite.
@@ -364,19 +379,19 @@ impl<'a, W: Write> Writer<'a, W> {
 
     /// One fact a law body leans on, as the call that establishes it.
     ///
-    /// The law is about the mapping's left end, so a citation names that
-    /// parameter and reaches into it at the position the derivation gives.
-    fn cite(&mut self, mapping: &bi::DeclMapping, cite: &Cite) -> fmt::Result {
-        let subject = &mapping.params.left.name;
+    /// A citation names the parameter the law takes and reaches into it at the
+    /// position the derivation gives on that same end.
+    fn cite(&mut self, mapping: &bi::DeclMapping, law: Law, cite: &Cite) -> fmt::Result {
+        let subject = &mapping.params.on(law.subject()).name;
         match cite {
             Cite::CalleeLaw {
                 mapping: callee,
                 at,
             } => writeln!(
                 self.out,
-                "{}::round_trip_left({subject}{});",
+                "{}::{law}({subject}{});",
                 mapping_type_name(callee),
-                at.left,
+                at.on(law.subject()),
             ),
             Cite::Refined(RefinedFact::ViewOfLiteral(literal)) => writeln!(
                 self.out,
@@ -615,6 +630,23 @@ impl<'a, W: Write> Writer<'a, W> {
 /// Reports whether the declaration is a mapping bidsl writes a type for.
 fn has_mapping_type(decl: &bi::Decl) -> bool {
     decl.x.defined_mapping().is_some()
+}
+
+/// The trait carrying `law`.
+///
+/// `bidir` names each of them for the property in camel case, so the two stay
+/// in step without a table to keep.
+fn law_trait(law: Law) -> String {
+    law.to_string().to_upper_camel_case()
+}
+
+/// The `bidir` traits a mapping's type is written against, in import order.
+fn mapping_traits() -> String {
+    let mut traits: Vec<String> = Law::VARIANTS.iter().copied().map(law_trait).collect();
+    traits.push("Mapping".to_string());
+    traits.push("SpecMapping".to_string());
+    traits.sort();
+    traits.join(", ")
 }
 
 /// Reports whether bidsl can say what establishes the fact.
