@@ -65,8 +65,8 @@ pub struct Setting {
     pub field: Option<Identifier>,
     /// What it is fixed to, as the ASL naming the value.
     pub value: String,
-    /// Why the target machine is in this state.
-    pub reason: String,
+    /// Why the target machine is in this state, one paragraph at a time.
+    pub reason: Vec<String>,
 }
 
 impl Setting {
@@ -98,10 +98,24 @@ const HEADER_COMMENT: &str = "\
 /// this name.
 const PROCEDURE_NAME: &str = "EnterTargetState";
 
-/// A comment, wrapped to the width the file is written at.
-fn comment(text: &str) -> String {
+/// What opens a comment line, and the indent the body is written at.
+const PREFIX: &str = "    // ";
+
+/// A comment, its paragraphs separated by a blank comment line.
+fn comment(paragraphs: &[String]) -> String {
+    let mut out = String::new();
+    for (index, paragraph) in paragraphs.iter().enumerate() {
+        if index > 0 {
+            writeln!(out, "{}", PREFIX.trim_end()).expect("writing to a string");
+        }
+        out.push_str(&wrapped(paragraph));
+    }
+    out
+}
+
+/// One paragraph, wrapped to the width the file is written at.
+fn wrapped(text: &str) -> String {
     const WIDTH: usize = 80;
-    const PREFIX: &str = "    // ";
 
     let mut out = String::new();
     let mut line = String::new();
