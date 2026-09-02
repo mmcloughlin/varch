@@ -13,7 +13,7 @@ use std::path::Path;
 use anyhow::{Context as _, Result, bail};
 use indexmap::IndexMap;
 
-use crate::ast::{Decl, Func, GlobalDeclKeyword, Identifier, Literal, Ty};
+use crate::ast::{Decl, Func, GlobalDecl, Identifier, Literal, Ty};
 use crate::reader::{Environment, Reader};
 
 /// Read buffer for the export, which is read once from end to end.
@@ -55,7 +55,7 @@ pub struct Program {
     environment: Environment,
     funcs: HashMap<Identifier, Func>,
     types: HashMap<Identifier, Ty>,
-    globals: HashMap<Identifier, GlobalDeclKeyword>,
+    globals: HashMap<Identifier, GlobalDecl>,
     resolutions: HashMap<Identifier, Resolution>,
 }
 
@@ -96,11 +96,7 @@ impl Program {
                 }
                 Decl::GlobalStorage(global) => {
                     let name = global.name.clone();
-                    if program
-                        .globals
-                        .insert(name.clone(), global.keyword)
-                        .is_some()
-                    {
+                    if program.globals.insert(name.clone(), global).is_some() {
                         bail!("the export declares the global {name} twice");
                     }
                 }
@@ -185,9 +181,9 @@ impl Program {
         self.types.get(name)
     }
 
-    /// The keyword a global was declared with.
-    pub fn global_keyword(&self, name: &str) -> Option<GlobalDeclKeyword> {
-        self.globals.get(name).copied()
+    /// The global storage a name declares.
+    pub fn global(&self, name: &str) -> Option<&GlobalDecl> {
+        self.globals.get(name)
     }
 
     /// What the declared name of a subprogram was written as.
@@ -230,7 +226,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{Overload, Program, Resolution};
-    use crate::ast::{GlobalDeclKeyword, Literal};
+    use crate::ast::{GlobalDeclKeyword, Literal, Ty};
 
     /// An environment naming a subprogram declared once and a pair of overloads.
     fn environment() -> Value {
@@ -305,11 +301,10 @@ mod tests {
     #[test]
     fn test_indexes_globals() {
         let program = program();
-        assert_eq!(
-            program.global_keyword("PSTATE"),
-            Some(GlobalDeclKeyword::Var)
-        );
-        assert!(program.global_keyword("AddWithCarry").is_none());
+        let global = program.global("PSTATE").expect("PSTATE is a global");
+        assert_eq!(global.keyword, GlobalDeclKeyword::Var);
+        assert_eq!(global.ty, Some(Ty::Named("ProcState".to_string())));
+        assert!(program.global("AddWithCarry").is_none());
         assert!(program.func("PSTATE").is_none());
         assert!(program.named_type("PSTATE").is_none());
     }

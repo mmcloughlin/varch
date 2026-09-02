@@ -8,6 +8,7 @@
 #![deny(clippy::wildcard_enum_match_arm)]
 
 mod builder;
+mod globals;
 mod locals;
 
 use std::collections::BTreeSet;
@@ -16,6 +17,7 @@ use anyhow::{Context as _, anyhow, bail};
 use num_bigint::{BigInt, BigUint};
 
 use asl::ast::{self, GlobalDeclKeyword, SubprogramType};
+use asl::profile::TargetState;
 use asl::program::{Program, Resolution};
 
 use crate::bind::Binding;
@@ -23,14 +25,16 @@ use crate::boundary::{Policy, PolicyTable, Primitive};
 use crate::eval;
 use crate::ir::{
     Access, Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind,
-    Field, FuncName, GetField, If, IntConstraint, Interval, LetTuple, Name, Read, Semantics, Slice,
-    Stmt, Ty, Unop, Write,
+    Field, FuncName, GetField, If, IntConstraint, Interval, LetTuple, Name, Semantics, Slice, Stmt,
+    Ty, Unop, Write,
 };
+use crate::print::Fields;
 use crate::support::{Construct, Unsupported};
 use crate::typing;
 use crate::value::{BitValue, Fill, Label, Value};
 
 use builder::Builder;
+use globals::FixedGlobals;
 use locals::{Frame, Locals};
 
 // Counted loops in the MRA architecture are short, so unrolling a long one
@@ -71,14 +75,16 @@ impl Outcome {
 pub struct Specializer<'a> {
     program: &'a Program,
     policies: PolicyTable,
+    fixed_globals: FixedGlobals,
 }
 
 impl<'a> Specializer<'a> {
-    /// Construct a specializer for one program.
-    pub fn new(program: &'a Program) -> anyhow::Result<Specializer<'a>> {
+    /// Construct a specializer for one program, targeting one machine state.
+    pub fn new(program: &'a Program, target: &TargetState) -> anyhow::Result<Specializer<'a>> {
         Ok(Specializer {
             program,
             policies: PolicyTable::checked(program)?,
+            fixed_globals: FixedGlobals::new(program, target)?,
         })
     }
 
@@ -1354,7 +1360,7 @@ impl<'p> Specialization<'p> {
             ast::Literal::Int(number) => Value::Int(number.clone()),
             ast::Literal::Bool(flag) => Value::Bool(*flag),
             ast::Literal::BitVector(bits) => {
-                let width = u32::try_from(bits.width()).expect("a literal fits a word count");
+                let width = u32::try_from(bits.width()).expect("a literal's width fits a u32");
                 Value::Bits(BitValue::literal(bits.value(), width)?)
             }
             ast::Literal::String(text) => {
@@ -1401,7 +1407,12 @@ impl<'p> Specialization<'p> {
         if let Some(literal) = self.specializer.program.constant(name) {
             return Ok(Storage::Constant(literal));
         }
-        match self.specializer.program.global_keyword(name) {
+        match self
+            .specializer
+            .program
+            .global(name)
+            .map(|global| global.keyword)
+        {
             Some(GlobalDeclKeyword::Var | GlobalDeclKeyword::Config | GlobalDeclKeyword::Let) => {
                 Ok(Storage::Global)
             }
@@ -1415,19 +1426,28 @@ impl<'p> Specialization<'p> {
     }
 
     /// Specializes a read of machine state.
+    ///
+    /// State the profile fixes reads as the value it fixes it to.
     fn read_state(&mut self, state: &str, access: Access, node: &ast::Expr) -> Result<Value> {
         let ty = self.ty_of(node)?;
-        Ok(Value::from_expr(Expr::new(
-            ty,
-            ExprKind::Read(Read {
-                state: state.to_string(),
-                access,
-            }),
-        ))?)
+        if let Some(value) = self.specializer.fixed_globals.read(state, &access) {
+            return Ok(value);
+        }
+        Ok(Value::from_expr(Expr::read(state, access, ty))?)
     }
 
     /// Specializes a write of machine state.
+    ///
+    /// Writing state the profile fixes leaves the state every specification is
+    /// written against, so it is a defect rather than something to translate.
     fn write_state(&mut self, state: &str, access: Access, value: Value) -> Result<Flow> {
+        if self.specializer.fixed_globals.holds_any(state, &access) {
+            fail!(
+                "{} is fixed by the profile, so either the machine should model it \
+                 or the profile is wrong",
+                Fields::new(state, &access)
+            );
+        }
         self.builder.emit(Stmt::Write(Write {
             state: state.to_string(),
             access,
@@ -1727,7 +1747,7 @@ impl<'p> Specialization<'p> {
         };
 
         // Type checking should ensure a mask of the correct width.
-        let width = u32::try_from(mask.width()).expect("a mask fits a word count");
+        let width = u32::try_from(mask.width()).expect("a mask's width fits a u32");
         if width != bits.width() {
             fail!("a mask of {width} bits against {} bits", bits.width());
         }

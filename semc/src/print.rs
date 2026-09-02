@@ -262,12 +262,16 @@ fn invocation<W: fmt::Write>(
 }
 
 /// A machine state name with the fields an access names.
-struct Fields<'a> {
+pub(crate) struct Fields<'a> {
     state: &'a str,
     access: &'a Access,
 }
 
 impl<'a> Fields<'a> {
+    pub(crate) fn new(state: &'a str, access: &'a Access) -> Fields<'a> {
+        Fields { state, access }
+    }
+
     fn of(access: impl Into<Fields<'a>>) -> Fields<'a> {
         access.into()
     }

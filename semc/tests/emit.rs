@@ -12,7 +12,6 @@ use semc::ir::{
     Access, Assign, Binop, BitRange, Block, Call, Effect, Expr, ExprKind, Field, GetField, If, Let,
     Read, Semantics, Slice, Stmt, Ty, Unop, Write,
 };
-use semc::specialize::Specializer;
 use semc::validate;
 use semc::verus;
 
@@ -29,17 +28,17 @@ const EXPECTED_EMITTED: usize = 123;
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
     ("callee: ConstrainUnpredictable", 57),
-    ("state: PSTATE.[EL]", 54),
+    ("callee: CreateAccDescGPR", 46),
     ("callee: ExtendReg", 25),
     ("tuple-binding", 14),
     ("callee: CreateAccDescAcqRel", 8),
-    ("state: PSTATE.[nRW]", 7),
+    ("callee: CreateAccDescExLDST", 8),
+    ("callee: AArch64_BranchAddr", 7),
     ("callee: Reverse", 5),
     ("callee: HighestSetBit", 4),
     ("callee: Unimplemented", 4),
-    ("state: BTypeNext", 2),
+    ("state: BTypeNext", 3),
     ("state: EventRegister", 2),
-    ("state: InGuardedPage", 1),
     ("callee: Hint_WFI", 1),
 ];
 
@@ -198,8 +197,7 @@ fn test_reports_unsupported_encodings() {
 fn test_emits_architecture() {
     on_a_deep_stack(|| {
         let architecture = Architecture::open();
-        let specializer =
-            Specializer::new(&architecture.program).unwrap_or_else(|err| panic!("{err:#}"));
+        let specializer = architecture.specializer();
         let specialization = Specialization::build(&architecture.spec, &specializer)
             .unwrap_or_else(|err| panic!("{err:#}"));
         let library = library(&architecture.program);

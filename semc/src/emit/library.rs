@@ -219,7 +219,7 @@ impl Library {
     /// The library this crate carries, checked against a program.
     pub fn checked(program: &Program) -> Result<Library> {
         for element in ELEMENTS {
-            if program.global_keyword(element.state).is_none() {
+            if program.global(element.state).is_none() {
                 bail!(
                     "the machine holds {}, which declares no global",
                     element.state

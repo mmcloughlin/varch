@@ -1,54 +1,55 @@
 {
-  "settings": [
-    {
-      "state": "PSTATE",
-      "field": "nRW",
-      "value": "'0'",
-      "reason": ["Execution state: 0=AArch64"]
+  "states": {
+    "PSTATE": {
+      "fields": {
+        "nRW": {
+          "value": { "bits": "'0'" },
+          "reason": ["Execution state: 0=AArch64"]
+        },
+        "EL": {
+          "value": { "constant": "EL0" },
+          "reason": ["Exception level: 0 (Application)"]
+        },
+        "SP": {
+          "value": { "bits": "'0'" },
+          "reason": ["Stack pointer select: 0=SP0"]
+        }
+      }
     },
-    {
-      "state": "PSTATE",
-      "field": "EL",
-      "value": "EL0",
-      "reason": ["Exception level: 0 (Application)"]
+    "InGuardedPage": {
+      "whole": {
+        "value": { "bool": false },
+        "reason": [
+          "Without FEAT_BTI every instruction fetch is treated as coming from an unguarded page."
+        ]
+      }
     },
-    {
-      "state": "PSTATE",
-      "field": "SP",
-      "value": "'0'",
-      "reason": ["Stack pointer select: 0=SP0"]
+    "_EDSCR": {
+      "fields": {
+        "STATUS": {
+          "value": { "bits": "'000010'" },
+          "reason": [
+            "External Debug Status and Control Register. Debug status flags: 000010=\"PE is in Non-debug state\"",
+            "This register is used by debuggers. We configure the target machine so that it is running rather than halted for a debugger, which makes debug-specific instructions such as `DCPS1` UNDEFINED."
+          ]
+        }
+      }
     },
-    {
-      "state": "InGuardedPage",
-      "value": "FALSE",
-      "reason": [
-        "Without FEAT_BTI every instruction fetch is treated as coming from an unguarded page."
-      ]
-    },
-    {
-      "state": "_EDSCR",
-      "field": "STATUS",
-      "value": "'000010'",
-      "reason": [
-        "External Debug Status and Control Register. Debug status flags: 000010=\"PE is in Non-debug state\"",
-        "This register is used by debuggers. We configure the target machine so that it is running rather than halted for a debugger, which makes debug-specific instructions such as `DCPS1` UNDEFINED."
-      ]
-    },
-    {
-      "state": "_TCR_EL1",
-      "field": "TBI0",
-      "value": "'0'",
-      "reason": [
-        "The top byte of an address is used for address match for the TTBR0_EL1 region rather than ignored and used for tagged addresses."
-      ]
-    },
-    {
-      "state": "_TCR_EL1",
-      "field": "TBI1",
-      "value": "'0'",
-      "reason": [
-        "The top byte of an address is used for address match for the TTBR1_EL1 region rather than ignored and used for tagged addresses."
-      ]
+    "_TCR_EL1": {
+      "fields": {
+        "TBI0": {
+          "value": { "bits": "'0'" },
+          "reason": [
+            "The top byte of an address is used for address match for the TTBR0_EL1 region rather than ignored and used for tagged addresses."
+          ]
+        },
+        "TBI1": {
+          "value": { "bits": "'0'" },
+          "reason": [
+            "The top byte of an address is used for address match for the TTBR1_EL1 region rather than ignored and used for tagged addresses."
+          ]
+        }
+      }
     }
-  ]
+  }
 }

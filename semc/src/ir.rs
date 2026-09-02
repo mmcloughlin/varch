@@ -507,6 +507,15 @@ impl Expr {
         Expr::new(ty, ExprKind::Var(name.into()))
     }
 
+    /// A read of machine state, at the type ASL infers for it.
+    pub fn read(state: impl Into<Name>, access: Access, ty: Ty) -> Self {
+        let read = Read {
+            state: state.into(),
+            access,
+        };
+        Expr::new(ty, ExprKind::Read(read))
+    }
+
     /// A call in expression position, at the type the callee returns.
     pub fn call(ty: Ty, call: Call) -> Self {
         Expr::new(ty, ExprKind::Call(call))

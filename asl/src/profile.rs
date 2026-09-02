@@ -11,16 +11,18 @@ use std::io::BufReader;
 use std::path::Path;
 
 use anyhow::{Context, Result};
+use indexmap::IndexMap;
 use serde::Deserialize;
 
-use crate::ast::Identifier;
+use crate::ast::{BitVector, Identifier, Literal};
+use crate::program::Program;
 
 /// What we say the target machine's state is.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TargetState {
-    /// Each piece of state the profile fixes, in the order it is described.
-    pub settings: Vec<Setting>,
+    /// Each piece of state the profile sets, in the order it is described.
+    pub states: IndexMap<Identifier, Settings>,
 }
 
 impl TargetState {
@@ -35,49 +37,96 @@ impl TargetState {
     pub fn asl(&self) -> String {
         let mut out =
             format!("{GENERATED_HEADER}\n\n{HEADER_COMMENT}func {PROCEDURE_NAME}()\nbegin\n");
-        for (index, group) in self
-            .settings
-            .chunk_by(|a, b| a.state == b.state)
-            .enumerate()
-        {
+        for (index, (state, settings)) in self.states.iter().enumerate() {
             if index > 0 {
                 out.push('\n');
             }
-            for setting in group {
-                out.push_str(&comment(&setting.reason));
-                writeln!(out, "    {} = {};", setting.place(), setting.value)
-                    .expect("writing to a string");
-            }
+            out.push_str(&settings.asl(state));
         }
         out.push_str("end;\n");
         out
     }
 }
 
-/// One piece of state the profile fixes.
+/// What the profile sets of one piece of state.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Settings {
+    /// The whole of it.
+    Whole(Setting),
+    /// Named fields of it.
+    Fields(IndexMap<Identifier, Setting>),
+}
+
+impl Settings {
+    /// ASL setting the named state, each line under the reason for it.
+    ///
+    /// One field is written on its own, since the bracketed form takes two or
+    /// more and `x.[f]` does not parse.
+    fn asl(&self, state: &str) -> String {
+        match self {
+            Settings::Whole(setting) => setting.asl(state),
+            Settings::Fields(fields) => fields
+                .iter()
+                .map(|(field, setting)| setting.asl(&format!("{state}.{field}")))
+                .collect(),
+        }
+    }
+}
+
+/// What a piece of state is set to, and why.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Setting {
-    /// The state, under the pseudocode's own name for it.
-    pub state: Identifier,
-    /// The field fixed, absent for the whole of it.
-    #[serde(default)]
-    pub field: Option<Identifier>,
-    /// What it is fixed to, as the ASL naming the value.
-    pub value: String,
+    /// What it is set to.
+    pub value: Value,
     /// Why the target machine is in this state, one paragraph at a time.
     pub reason: Vec<String>,
 }
 
 impl Setting {
-    /// The ASL naming the state this fixes.
-    ///
-    /// One field is written on its own, since the bracketed form takes two or
-    /// more and `x.[f]` does not parse.
-    fn place(&self) -> String {
-        match &self.field {
-            None => self.state.clone(),
-            Some(field) => format!("{}.{field}", self.state),
+    /// ASL setting a place, under the reason for it.
+    fn asl(&self, place: &str) -> String {
+        format!(
+            "{}    {place} = {};\n",
+            comment(&self.reason),
+            self.value.asl()
+        )
+    }
+}
+
+/// What a setting sets its state to.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Value {
+    /// A bitvector literal, in the ASL naming it.
+    Bits(BitVector),
+    /// A boolean.
+    Bool(bool),
+    /// A constant the export folded, as `EL0` names `'00'`.
+    Constant(Identifier),
+}
+
+impl Value {
+    /// The value this names, as the export's own literal.
+    pub fn literal(&self, program: &Program) -> Result<Literal> {
+        match self {
+            Value::Bits(bits) => Ok(Literal::BitVector(bits.clone())),
+            Value::Bool(flag) => Ok(Literal::Bool(*flag)),
+            Value::Constant(name) => program
+                .constant(name)
+                .cloned()
+                .with_context(|| format!("the export gives no value for {name}")),
+        }
+    }
+
+    /// The ASL naming this value.
+    fn asl(&self) -> String {
+        match self {
+            Value::Bits(bits) => bits.to_string(),
+            Value::Bool(true) => "TRUE".to_string(),
+            Value::Bool(false) => "FALSE".to_string(),
+            Value::Constant(name) => name.clone(),
         }
     }
 }
@@ -98,15 +147,15 @@ const HEADER_COMMENT: &str = "\
 /// this name.
 const PROCEDURE_NAME: &str = "EnterTargetState";
 
-/// What opens a comment line, and the indent the body is written at.
-const PREFIX: &str = "    // ";
+/// What opens a comment line in the function body.
+const COMMENT_PREFIX: &str = "    //";
 
 /// A comment, its paragraphs separated by a blank comment line.
 fn comment(paragraphs: &[String]) -> String {
     let mut out = String::new();
     for (index, paragraph) in paragraphs.iter().enumerate() {
         if index > 0 {
-            writeln!(out, "{}", PREFIX.trim_end()).expect("writing to a string");
+            writeln!(out, "{COMMENT_PREFIX}").expect("writing to a string");
         }
         out.push_str(&wrapped(paragraph));
     }
@@ -120,8 +169,8 @@ fn wrapped(text: &str) -> String {
     let mut out = String::new();
     let mut line = String::new();
     for word in text.split_whitespace() {
-        if !line.is_empty() && PREFIX.len() + line.len() + 1 + word.len() > WIDTH {
-            writeln!(out, "{PREFIX}{line}").expect("writing to a string");
+        if !line.is_empty() && COMMENT_PREFIX.len() + 1 + line.len() + 1 + word.len() > WIDTH {
+            writeln!(out, "{COMMENT_PREFIX} {line}").expect("writing to a string");
             line.clear();
         }
         if !line.is_empty() {
@@ -129,6 +178,6 @@ fn wrapped(text: &str) -> String {
         }
         line.push_str(word);
     }
-    writeln!(out, "{PREFIX}{line}").expect("writing to a string");
+    writeln!(out, "{COMMENT_PREFIX} {line}").expect("writing to a string");
     out
 }
