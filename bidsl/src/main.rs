@@ -29,7 +29,7 @@ enum Command {
 struct DumpArgs {
     /// Input file (.bi source or .json AST)
     input: PathBuf,
-    /// Output file (.bi, .json, or .uni)
+    /// Output file (.bi, .json, .uni, or .props)
     #[arg(long)]
     output: PathBuf,
 }
@@ -80,7 +80,7 @@ fn dump(args: &DumpArgs) -> Result<()> {
         Some(ext) if ext == "bi" => to_bi(file),
         Some(ext) if ext == "uni" => to_uni(&program, id)?,
         Some(ext) if ext == "json" => to_json(file)?,
-        Some(ext) if ext == "analysis" => to_analysis(file).reported(&program)?,
+        Some(ext) if ext == "props" => to_properties(file).reported(&program)?,
         _ => bail!("unknown output extension: {}", args.output.display()),
     };
 
@@ -106,12 +106,12 @@ fn to_bi(file: &File) -> String {
     src
 }
 
-/// What must hold of each mapping the AST defines.
-fn to_analysis(file: &File) -> Result<String, Error> {
-    let analyses = derive::analyze_module(file)?;
+/// The properties each mapping the AST defines is claimed to have.
+fn to_properties(file: &File) -> Result<String, Error> {
+    let mappings = derive::module_properties(file)?;
     let mut src = String::new();
-    print::analysis::Writer::new(&mut src)
-        .analyses(&analyses)
+    print::properties::Writer::new(&mut src)
+        .mappings(&mappings)
         .unwrap();
     Ok(src)
 }

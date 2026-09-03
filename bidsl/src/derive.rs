@@ -149,16 +149,16 @@ pub enum Cond {
     Equals(Defaulted),
 }
 
-/// What must hold of one mapping.
+/// The properties a mapping is claimed to have, and what each one rests on.
 #[derive(Debug)]
-pub struct Analysis {
+pub struct Properties {
     mapping: Ident,
     cites: IndexMap<Law, Vec<Cite>>,
     preferred: Ends<Vec<Cond>>,
 }
 
-impl Analysis {
-    /// The mapping the laws are about.
+impl Properties {
+    /// The mapping the properties are of.
     pub fn mapping(&self) -> &Ident {
         &self.mapping
     }
@@ -177,19 +177,19 @@ impl Analysis {
     }
 }
 
-/// What each mapping the file defines owes.
-pub fn analyze_module(file: &File) -> Result<Vec<Analysis>, Error> {
-    file.defined_mappings().map(analyze).collect()
+/// The properties of each mapping the file defines.
+pub fn module_properties(file: &File) -> Result<Vec<Properties>, Error> {
+    file.defined_mappings().map(properties).collect()
 }
 
-/// What each of `mapping`'s laws leans on.
-pub fn analyze(mapping: &DeclMapping) -> Result<Analysis, Error> {
+/// The properties `mapping` is claimed to have.
+pub fn properties(mapping: &DeclMapping) -> Result<Properties, Error> {
     let walked = MappingSites::of(mapping)?;
     let mut cites = IndexMap::new();
     for law in Law::VARIANTS {
         cites.insert(*law, walked.law_cites(*law)?);
     }
-    Ok(Analysis {
+    Ok(Properties {
         mapping: mapping.name.clone(),
         cites,
         preferred: Ends {
@@ -636,7 +636,7 @@ mod tests {
         );
 
         assert_eq!(
-            analyze(&m).unwrap_err().message,
+            properties(&m).unwrap_err().message,
             "a call's argument must be a name the other end binds",
         );
     }

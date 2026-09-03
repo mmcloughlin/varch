@@ -155,7 +155,7 @@ impl<'a, W: Write> Writer<'a, W> {
     /// laws it satisfies.
     fn mapping(&mut self, program: &Program, mapping: &bi::DeclMapping) -> Result<(), Error> {
         let fns = project::directions(program, mapping)?;
-        let analysis = derive::analyze(mapping)?;
+        let properties = derive::properties(mapping)?;
 
         self.spec_func(&fns.forward)?;
         writeln!(self.out)?;
@@ -165,9 +165,9 @@ impl<'a, W: Write> Writer<'a, W> {
         writeln!(self.out)?;
         self.exec_func(&fns.backward)?;
         writeln!(self.out)?;
-        self.mapping_type(mapping, &analysis, &fns)?;
+        self.mapping_type(mapping, &properties, &fns)?;
         writeln!(self.out)?;
-        self.laws(program, mapping, &analysis)?;
+        self.laws(program, mapping, &properties)?;
         Ok(())
     }
 
@@ -175,7 +175,7 @@ impl<'a, W: Write> Writer<'a, W> {
     fn mapping_type(
         &mut self,
         mapping: &bi::DeclMapping,
-        analysis: &derive::Analysis,
+        properties: &derive::Properties,
         fns: &bi::Directions<uni::DeclFunc>,
     ) -> fmt::Result {
         let name = mapping_type_name(&mapping.name);
@@ -193,7 +193,7 @@ impl<'a, W: Write> Writer<'a, W> {
         writeln!(self.out)?;
         self.trait_func(&fns.backward, Dir::Backward, Mode::Spec)?;
         for side in Side::both() {
-            self.preferred(mapping, analysis, side)?;
+            self.preferred(mapping, properties, side)?;
         }
         self.out.dedent();
         writeln!(self.out, "}}")?;
@@ -216,10 +216,10 @@ impl<'a, W: Write> Writer<'a, W> {
     fn preferred(
         &mut self,
         mapping: &bi::DeclMapping,
-        analysis: &derive::Analysis,
+        properties: &derive::Properties,
         side: Side,
     ) -> fmt::Result {
-        let conds = analysis.preferred(side);
+        let conds = properties.preferred(side);
         if conds.is_empty() {
             return Ok(());
         }
@@ -328,13 +328,13 @@ impl<'a, W: Write> Writer<'a, W> {
         &mut self,
         program: &Program,
         mapping: &bi::DeclMapping,
-        analysis: &derive::Analysis,
+        properties: &derive::Properties,
     ) -> fmt::Result {
         for (index, law) in Law::VARIANTS.iter().enumerate() {
             if index > 0 {
                 writeln!(self.out)?;
             }
-            self.law(program, mapping, analysis, *law)?;
+            self.law(program, mapping, properties, *law)?;
         }
         Ok(())
     }
@@ -344,7 +344,7 @@ impl<'a, W: Write> Writer<'a, W> {
         &mut self,
         program: &Program,
         mapping: &bi::DeclMapping,
-        analysis: &derive::Analysis,
+        properties: &derive::Properties,
         law: Law,
     ) -> fmt::Result {
         let subject = mapping.params.on(law.subject());
@@ -362,7 +362,7 @@ impl<'a, W: Write> Writer<'a, W> {
             ty(&subject.ty),
         )?;
         self.out.indent();
-        let cites = analysis.cites(law);
+        let cites = properties.cites(law);
         if cites.iter().any(|cite| is_opaque(program, cite)) {
             self.runtime_facts()?;
         }

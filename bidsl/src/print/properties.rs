@@ -1,13 +1,13 @@
-//! Dumping what must hold of each mapping.
+//! Dumping the properties each mapping is claimed to have.
 
 use std::fmt::{self, Write};
 
 use strum::VariantArray;
 
-use crate::derive::{Analysis, Cite, Law, RefinedFact};
+use crate::derive::{Cite, Law, Properties, RefinedFact};
 use crate::print::Printer;
 
-/// Writes the derivations a module's mappings owe, for inspection.
+/// Writes what a module's mappings claim, for inspection.
 #[derive(Debug)]
 pub struct Writer<W: Write> {
     out: Printer<W>,
@@ -20,32 +20,32 @@ impl<W: Write> Writer<W> {
         }
     }
 
-    /// Write each mapping's derivations, separated by a blank line.
-    pub fn analyses(&mut self, analyses: &[Analysis]) -> fmt::Result {
-        for (index, analysis) in analyses.iter().enumerate() {
+    /// Write each mapping's properties, separated by a blank line.
+    pub fn mappings(&mut self, mappings: &[Properties]) -> fmt::Result {
+        for (index, properties) in mappings.iter().enumerate() {
             if index > 0 {
                 writeln!(self.out)?;
             }
-            self.analysis(analysis)?;
+            self.mapping(properties)?;
         }
         Ok(())
     }
 
-    fn analysis(&mut self, analysis: &Analysis) -> fmt::Result {
-        writeln!(self.out, "{}", analysis.mapping())?;
+    fn mapping(&mut self, properties: &Properties) -> fmt::Result {
+        writeln!(self.out, "{}", properties.mapping())?;
         self.out.indent();
         for law in Law::VARIANTS {
-            self.law(analysis, *law)?;
+            self.law(properties, *law)?;
         }
         self.out.dedent();
         Ok(())
     }
 
     /// One law, and a line per fact its body leans on.
-    fn law(&mut self, analysis: &Analysis, law: Law) -> fmt::Result {
+    fn law(&mut self, properties: &Properties, law: Law) -> fmt::Result {
         writeln!(self.out, "{law}")?;
         self.out.indent();
-        for cite in analysis.cites(law) {
+        for cite in properties.cites(law) {
             match cite {
                 Cite::CalleeLaw { mapping, at } => {
                     writeln!(
