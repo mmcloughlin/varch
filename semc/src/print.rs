@@ -297,14 +297,18 @@ impl<'a> From<&'a Write> for Fields<'a> {
 
 impl Display for Fields<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.state)?;
-        let fields = match self.access {
-            Access::Whole => return Ok(()),
-            Access::Fields(fields) => fields,
-        };
-        f.write_str(".[")?;
-        separated(f, fields, ", ", |out, field| out.write_str(field))?;
-        f.write_char(']')
+        match self.access {
+            Access::Whole => f.write_str(self.state),
+            // The bracketed form takes two fields or more when assigned to.
+            Access::Fields(fields) if fields.len() == 1 => {
+                write!(f, "{}.{}", self.state, fields[0])
+            }
+            Access::Fields(fields) => {
+                write!(f, "{}.[", self.state)?;
+                separated(f, fields, ", ", |out, field| out.write_str(field))?;
+                f.write_char(']')
+            }
+        }
     }
 }
 

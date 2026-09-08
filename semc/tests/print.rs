@@ -208,7 +208,7 @@ begin
     let d : integer{0..31} = UInt{5}(Rd);
     let n : integer{0..31} = UInt{5}(Rn);
     let m : integer{0..31} = UInt{5}(Rm);
-    let (result, nzcv) = AddWithCarry{32}(X{32}(n), X{32}(m), PSTATE.[C]);
+    let (result, nzcv) = AddWithCarry{32}(X{32}(n), X{32}(m), PSTATE.C);
     X{32}(d) = result;
     PSTATE.[N, Z, C, V] = nzcv;
 end;
