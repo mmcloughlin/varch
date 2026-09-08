@@ -1,4 +1,4 @@
-//! Writing a single bidsl module as Verus-checked Rust.
+//! Emitting a single bidsl module as Verus-checked Rust.
 
 use std::fmt::{self, Write};
 
@@ -33,14 +33,14 @@ enum Spelling {
     Trait,
 }
 
-/// Writes one module of a generated crate.
+/// Emits one module of a generated crate.
 #[derive(Debug)]
-pub(crate) struct Writer<'a, W: Write> {
+pub(crate) struct Emitter<'a, W: Write> {
     out: Printer<W>,
     imports: &'a Imports,
 }
 
-impl<'a, W: Write> Writer<'a, W> {
+impl<'a, W: Write> Emitter<'a, W> {
     pub(crate) fn new(writer: W, imports: &'a Imports) -> Self {
         Self {
             out: Printer::new(writer),
@@ -48,7 +48,7 @@ impl<'a, W: Write> Writer<'a, W> {
         }
     }
 
-    /// Write one bidsl module as a complete Rust module.
+    /// Emit one bidsl module as a complete Rust module.
     pub(crate) fn module(&mut self, program: &Program, id: FileId) -> Result<(), Error> {
         let file = &program.module(id).ast;
         writeln!(self.out, "{GENERATED_HEADER}")?;
