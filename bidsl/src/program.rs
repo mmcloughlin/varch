@@ -130,12 +130,12 @@ impl Program {
         Ok(())
     }
 
-    /// The module declaring `name`, absent where nothing does.
+    /// The module declaring `name`.
     pub fn declaring_module(&self, name: &str) -> Option<&str> {
         self.decls.get(name).map(|id| self.name(*id))
     }
 
-    /// The declaration binding `name`, absent where nothing does.
+    /// The declaration binding `name`.
     pub fn decl(&self, name: &str) -> Option<&bi::DeclKind> {
         self.module(*self.decls.get(name)?).ast.decl(name)
     }
@@ -150,7 +150,7 @@ impl Program {
         &self.files[id.index()]
     }
 
-    /// The module added under `name`, absent where nothing was.
+    /// The id of the module added under `name`.
     pub fn id(&self, name: &str) -> Option<FileId> {
         self.files.get_index_of(name).map(FileId::new)
     }

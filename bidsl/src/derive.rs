@@ -15,7 +15,7 @@ use crate::diag::Error;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Member {
     Named(Ident),
-    Unnamed(usize),
+    Index(usize),
 }
 
 /// Where a value sits in one end of a clause.
@@ -36,7 +36,7 @@ impl fmt::Display for Path {
         for member in &self.0 {
             match member {
                 Member::Named(name) => write!(f, ".{name}")?,
-                Member::Unnamed(index) => write!(f, ".{index}")?,
+                Member::Index(index) => write!(f, ".{index}")?,
             }
         }
         Ok(())
@@ -80,9 +80,6 @@ pub struct Defaulted {
 }
 
 /// A property a mapping is claimed to have.
-///
-/// The variant names the property, and its snake case names the method that
-/// proves it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Display, VariantArray)]
 #[strum(serialize_all = "snake_case")]
 pub enum Law {
@@ -118,28 +115,30 @@ impl Law {
     }
 }
 
-/// What a law body leans on.
+/// What a law body proof references.
 #[derive(Debug, Clone)]
 pub enum Cite {
-    /// The callee's same law, at the value the call takes on each end.
-    CalleeLaw { mapping: Ident, at: Ends<Path> },
+    /// The callee's same law, run on the value the call takes.
+    CalleeLaw(CalleeLaw),
     /// A fact the refinement establishes and nothing else does.
     Refined(RefinedFact),
 }
 
-/// A fact about a refined value that nothing but the refinement establishes.
+/// A law of a mapping a clause calls.
+#[derive(Debug, Clone)]
+pub struct CalleeLaw {
+    pub mapping: Ident,
+    /// Where the value the call takes sits, on each end.
+    pub at: Ends<Path>,
+}
+
+/// A fact about a refinement type value.
 #[derive(Debug, Clone)]
 pub enum RefinedFact {
-    /// Viewing the value a literal is wrapped into recovers the literal.
-    ///
-    /// The literal carries its own width, so the bound it is wrapped at needs
-    /// nothing looked up.
+    /// Viewing a refined value built from a literal recovers the literal.
     ViewOfLiteral(Literal),
-    /// Wrapping what a refined position holds, viewed, recovers it.
-    ///
-    /// The inverse of the above, and what a law returning to its own end owes
-    /// wherever the other direction writes a literal into that position.
-    LiteralOfView(Path),
+    /// Building a refined value from its own view recovers the value.
+    ValueOfView(Path),
 }
 
 /// A condition the values an end prefers satisfy.
@@ -163,15 +162,12 @@ impl Properties {
         &self.mapping
     }
 
-    /// What `law`'s body leans on.
+    /// What `law`'s body proof references.
     pub fn cites(&self, law: Law) -> &[Cite] {
         self.cites.get(&law).map_or(&[], Vec::as_slice)
     }
 
     /// What the values the `side` end prefers satisfy.
-    ///
-    /// A law over an end that prefers nothing holds of every well-formed
-    /// value there, which is what an empty list says.
     pub fn preferred(&self, side: Side) -> &[Cond] {
         self.preferred.on(side)
     }
@@ -199,7 +195,7 @@ pub fn properties(mapping: &DeclMapping) -> Result<Properties, Error> {
     })
 }
 
-/// Every clause of one mapping, walked.
+/// Where each part of a mapping's clauses sits.
 #[derive(Debug)]
 struct MappingSites<'a> {
     clauses: Vec<Sites<'a>>,
@@ -226,32 +222,30 @@ impl<'a> MappingSites<'a> {
             .collect()
     }
 
-    /// What one law's body leans on, over every clause it holds for.
+    /// What one law's body refers to, over every clause it holds for.
     fn law_cites(&self, law: Law) -> Result<Vec<Cite>, Error> {
         let mut cites = Vec::new();
         for sites in &self.clauses {
             for call in sites.calls() {
-                cites.push(Cite::CalleeLaw {
+                cites.push(Cite::CalleeLaw(CalleeLaw {
                     mapping: call.mapping.clone(),
                     at: Ends {
                         left: sites.call_path(call, Side::Left)?,
                         right: sites.call_path(call, Side::Right)?,
                     },
-                });
+                }));
             }
-            // The law owes a fact for each literal written into the end it
-            // builds.
+            // Law depends upon relating any literals to their refined type
+            // wrappers.
             for literal in sites.literals(law.builds()) {
                 cites.push(Cite::Refined(RefinedFact::ViewOfLiteral(literal.clone())));
             }
         }
-        // A law returning to its own end rebuilds each refined position there
-        // from the value it was handed, which takes the inverse fact. The fact
-        // is about the position, so a table writing a literal into one from
-        // every arm still owes it once.
+        // A law that round-trips must establish the inverse relationship
+        // between literals and their refined views.
         if law.round_trips() {
             for at in self.literal_positions(law.subject()) {
-                cites.push(Cite::Refined(RefinedFact::LiteralOfView(at)));
+                cites.push(Cite::Refined(RefinedFact::ValueOfView(at)));
             }
         }
         Ok(cites)
@@ -381,9 +375,10 @@ impl<'a> EndWalk<'a> {
                 Ok(())
             }
             ValueKind::Struct(s) => s.fields.iter().try_for_each(|f| self.field(f)),
-            ValueKind::Tuple(elems) => elems.iter().enumerate().try_for_each(|(index, e)| {
-                self.within(Member::Unnamed(index), |walk| walk.value(e))
-            }),
+            ValueKind::Tuple(elems) => elems
+                .iter()
+                .enumerate()
+                .try_for_each(|(index, e)| self.within(Member::Index(index), |walk| walk.value(e))),
             ValueKind::Call(_) => Err(Error::new(
                 value.pos,
                 "a call may only appear as a struct field's value",
@@ -682,7 +677,7 @@ mod tests {
     }
 
     #[test]
-    fn test_rejects_name_at_no_position() {
+    fn test_rejects_unplaced_name() {
         let m = mapping(WIRING);
 
         // The call at `rn` occupies that position, not its argument.

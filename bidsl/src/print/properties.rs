@@ -66,11 +66,11 @@ impl<W: Write> Writer<W> {
         self.out.indent();
         for cite in properties.cites(law) {
             match cite {
-                Cite::CalleeLaw { mapping, at } => {
+                Cite::CalleeLaw(callee) => {
                     writeln!(
                         self.out,
-                        "callee {mapping} left{} right{}",
-                        at.left, at.right
+                        "callee {} left{} right{}",
+                        callee.mapping, callee.at.left, callee.at.right,
                     )?;
                 }
                 Cite::Refined(RefinedFact::ViewOfLiteral(literal)) => {
@@ -82,7 +82,7 @@ impl<W: Write> Writer<W> {
                         literal.lit,
                     )?;
                 }
-                Cite::Refined(RefinedFact::LiteralOfView(at)) => {
+                Cite::Refined(RefinedFact::ValueOfView(at)) => {
                     writeln!(self.out, "refined {}{at}", law.subject())?;
                 }
             }

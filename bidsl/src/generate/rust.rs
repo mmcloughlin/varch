@@ -375,11 +375,6 @@ impl<'a, W: Write> Emitter<'a, W> {
     }
 
     /// The refinement's facts, for a body holding one bidsl cannot cite.
-    ///
-    /// A mapping bidsl defines seals its obligation behind a law this body
-    /// cites by name. One defined elsewhere states no law at all, so what it
-    /// owes its caller is not derivable here and the body takes the
-    /// refinement's facts whole rather than the ones the callee needs.
     fn runtime_facts(&mut self) -> fmt::Result {
         let Some(builtins) = &self.imports.builtins else {
             return Ok(());
@@ -387,21 +382,15 @@ impl<'a, W: Write> Emitter<'a, W> {
         writeln!(self.out, "broadcast use {builtins}::group_umax_lemmas;")
     }
 
-    /// One fact a law body leans on, as the call that establishes it.
-    ///
-    /// A citation names the parameter the law takes and reaches into it at the
-    /// position the derivation gives on that same end.
+    /// Emit a lemma call for a fact the law refers to.
     fn cite(&mut self, mapping: &bi::DeclMapping, law: Law, cite: &Cite) -> fmt::Result {
         let subject = &mapping.params.on(law.subject()).name;
         match cite {
-            Cite::CalleeLaw {
-                mapping: callee,
-                at,
-            } => writeln!(
+            Cite::CalleeLaw(callee) => writeln!(
                 self.out,
                 "{}::{law}({subject}{});",
-                mapping_type_name(callee),
-                at.on(law.subject()),
+                mapping_type_name(&callee.mapping),
+                callee.at.on(law.subject()),
             ),
             Cite::Refined(RefinedFact::ViewOfLiteral(literal)) => writeln!(
                 self.out,
@@ -409,7 +398,7 @@ impl<'a, W: Write> Emitter<'a, W> {
                 literal.lit.width(),
                 literal.lit,
             ),
-            Cite::Refined(RefinedFact::LiteralOfView(at)) => {
+            Cite::Refined(RefinedFact::ValueOfView(at)) => {
                 writeln!(self.out, "{subject}{at}.lemma_from_bits_of_view();")
             }
         }
@@ -668,7 +657,7 @@ fn mapping_traits() -> String {
 /// name.
 fn is_opaque(program: &Program, cite: &Cite) -> bool {
     match cite {
-        Cite::CalleeLaw { mapping, .. } => program.is_extern(mapping.as_str()),
+        Cite::CalleeLaw(callee) => program.is_extern(callee.mapping.as_str()),
         Cite::Refined(_) => false,
     }
 }

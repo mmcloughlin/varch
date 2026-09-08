@@ -105,9 +105,10 @@ fn callee(program: &Program, name: &Ident) -> uni::Callee {
 
 /// One call, as the binding it becomes.
 fn call(program: &Program, step: &Step<'_>, dir: Dir) -> uni::Let {
-    // Reading the end the call is written on, the direction already has the
-    // field it fills and runs the call to produce the argument. Building that
-    // end, it runs the call the other way round.
+    // Determine the call's argument and return binding.
+    //
+    // In `Struct {..., x: func(y), ...}` when building, the argument is `y`
+    // binding `x`, and when reading, the argument is `x` binding `y`.
     let binding = step.binding.clone();
     let (bound, applied) = if step.side == dir.input() {
         (value_pattern(step.arg), uni::Expr::Var(binding))

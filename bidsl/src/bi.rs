@@ -44,7 +44,9 @@ impl DeclKind {
         }
     }
 
-    /// The mapping this declares by clauses, absent for anything else.
+    /// The mapping this explicitly defines.
+    ///
+    /// Returns `None` for external mappings, or any other kind of declaration.
     pub fn defined_mapping(&self) -> Option<&DeclMapping> {
         match self {
             Self::Mapping(m) if !m.is_extern() => Some(m),
@@ -163,11 +165,18 @@ impl Dir {
 
     /// The name `mapping` takes as a function running in this direction.
     pub fn function_name(self, mapping: &Ident) -> Ident {
-        let dir = match self {
+        Ident::new(
+            format!("{mapping}_{dir}", dir = self.abbrev()),
+            mapping.pos(),
+        )
+    }
+
+    /// Short name for the direction.
+    pub fn abbrev(&self) -> &'static str {
+        match self {
             Self::Forward => "fwd",
             Self::Backward => "back",
-        };
-        Ident::new(format!("{mapping}_{dir}"), mapping.pos())
+        }
     }
 }
 
@@ -329,7 +338,7 @@ pub struct File {
 }
 
 impl File {
-    /// The declaration binding `name`, absent where nothing does.
+    /// The declaration binding `name`.
     pub fn decl(&self, name: &str) -> Option<&DeclKind> {
         self.decls
             .iter()
@@ -337,7 +346,9 @@ impl File {
             .find(|decl| decl.name().as_str() == name)
     }
 
-    /// The mappings the file defines, which are those with clauses.
+    /// The mappings the file explictly defines.
+    ///
+    /// Excludes external mappings.
     pub fn defined_mappings(&self) -> impl Iterator<Item = &DeclMapping> {
         self.decls
             .iter()
