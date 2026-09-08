@@ -3,6 +3,7 @@
 use std::fmt::{self, Write};
 
 pub mod bi;
+pub mod properties;
 pub mod uni;
 
 /// Printer for structured text output.

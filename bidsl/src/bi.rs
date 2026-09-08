@@ -43,6 +43,16 @@ impl DeclKind {
             Self::Mapping(m) => m.is_extern(),
         }
     }
+
+    /// The mapping this explicitly defines.
+    ///
+    /// Returns `None` for external mappings, or any other kind of declaration.
+    pub fn defined_mapping(&self) -> Option<&DeclMapping> {
+        match self {
+            Self::Mapping(m) if !m.is_extern() => Some(m),
+            Self::Struct(_) | Self::Enum(_) | Self::Mapping(_) => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -112,6 +122,13 @@ pub enum Side {
     Right,
 }
 
+impl Side {
+    /// Both ends, left first.
+    pub fn both() -> [Self; 2] {
+        [Self::Left, Self::Right]
+    }
+}
+
 impl fmt::Display for Side {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
@@ -122,7 +139,8 @@ impl fmt::Display for Side {
 }
 
 /// Direction of mapping execution.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Dir {
     Forward,
     Backward,
@@ -145,8 +163,16 @@ impl Dir {
         }
     }
 
-    /// This direction's name, abbreviated.
-    pub fn abbrev(self) -> &'static str {
+    /// The name `mapping` takes as a function running in this direction.
+    pub fn function_name(self, mapping: &Ident) -> Ident {
+        Ident::new(
+            format!("{mapping}_{dir}", dir = self.abbrev()),
+            mapping.pos(),
+        )
+    }
+
+    /// Short name for the direction.
+    pub fn abbrev(&self) -> &'static str {
         match self {
             Self::Forward => "fwd",
             Self::Backward => "back",
@@ -166,6 +192,12 @@ pub struct Directions<T> {
 pub struct Variant {
     pub enum_name: Ident,
     pub variant: Ident,
+}
+
+impl fmt::Display for Variant {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}::{}", self.enum_name, self.variant)
+    }
 }
 
 /// A bit-pattern literal, e.g. `0b00101`: a value of a fixed bit width.
@@ -231,6 +263,16 @@ pub enum ExprKind {
     Variant(Variant),
 }
 
+impl fmt::Display for ExprKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Var(name) => write!(f, "{name}"),
+            Self::BitsLit(lit) => write!(f, "{lit}"),
+            Self::Variant(v) => write!(f, "{v}"),
+        }
+    }
+}
+
 pub type Value = Positioned<ValueKind>;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -293,4 +335,23 @@ pub const BUILTINS_MODULE: &str = "builtins";
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct File {
     pub decls: Vec<Decl>,
+}
+
+impl File {
+    /// The declaration binding `name`.
+    pub fn decl(&self, name: &str) -> Option<&DeclKind> {
+        self.decls
+            .iter()
+            .map(|decl| &decl.x)
+            .find(|decl| decl.name().as_str() == name)
+    }
+
+    /// The mappings the file explicitly defines.
+    ///
+    /// Excludes external mappings.
+    pub fn defined_mappings(&self) -> impl Iterator<Item = &DeclMapping> {
+        self.decls
+            .iter()
+            .filter_map(|decl| decl.x.defined_mapping())
+    }
 }

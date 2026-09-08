@@ -2,6 +2,7 @@
 use super::super::builtins::*;
 use super::super::operands::*;
 use super::super::types::*;
+use bidir::mapping::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
 use vstd::prelude::*;
 
 verus! {
@@ -91,6 +92,137 @@ pub exec fn encdec_umulh_64_dp_3src_back(enc: EncUmulh64Dp3src) -> Option<Umulh6
         },
     }?;
     Some(asm)
+}
+
+#[derive(Debug)]
+pub struct EncdecUmulh64Dp3src;
+
+impl SpecMapping for EncdecUmulh64Dp3src {
+    type Left = Umulh64Dp3src;
+
+    type Right = EncUmulh64Dp3src;
+
+    closed spec fn spec_forward(asm: Umulh64Dp3src) -> Option<EncUmulh64Dp3src> {
+        match match asm {
+            Umulh64Dp3src { xd, xn, xm } => {
+                match EncdecGpr::spec_forward(xm) {
+                    Some(rm) => {
+                        match EncdecGpr::spec_forward(xn) {
+                            Some(rn) => {
+                                match EncdecGpr::spec_forward(xd) {
+                                    Some(rd) => {
+                                        Some(
+                                            EncUmulh64Dp3src {
+                                                rm,
+                                                ra: b5::spec_from_bits(0b11111),
+                                                rn,
+                                                rd,
+                                            },
+                                        )
+                                    },
+                                    _ => None,
+                                }
+                            },
+                            _ => None,
+                        }
+                    },
+                    _ => None,
+                }
+            },
+        } {
+            Some(enc) => { Some(enc) },
+            _ => None,
+        }
+    }
+
+    closed spec fn spec_back(enc: EncUmulh64Dp3src) -> Option<Umulh64Dp3src> {
+        match match enc {
+            EncUmulh64Dp3src { rm, ra: _, rn, rd } => {
+                match EncdecGpr::spec_back(rm) {
+                    Some(xm) => {
+                        match EncdecGpr::spec_back(rn) {
+                            Some(xn) => {
+                                match EncdecGpr::spec_back(rd) {
+                                    Some(xd) => { Some(Umulh64Dp3src { xd, xn, xm }) },
+                                    _ => None,
+                                }
+                            },
+                            _ => None,
+                        }
+                    },
+                    _ => None,
+                }
+            },
+        } {
+            Some(asm) => { Some(asm) },
+            _ => None,
+        }
+    }
+
+    open spec fn preferred_right(enc: EncUmulh64Dp3src) -> bool {
+        enc.ra@ == 0b11111
+    }
+}
+
+impl Mapping for EncdecUmulh64Dp3src {
+    fn forward(asm: Umulh64Dp3src) -> Option<EncUmulh64Dp3src> {
+        let enc = match asm {
+            Umulh64Dp3src { xd, xn, xm } => {
+                let rm = EncdecGpr::forward(xm)?;
+                let rn = EncdecGpr::forward(xn)?;
+                let rd = EncdecGpr::forward(xd)?;
+                Some(EncUmulh64Dp3src { rm, ra: b5::from_bits(0b11111), rn, rd })
+            },
+        }?;
+        Some(enc)
+    }
+
+    fn back(enc: EncUmulh64Dp3src) -> Option<Umulh64Dp3src> {
+        let asm = match enc {
+            EncUmulh64Dp3src { rm, ra: _, rn, rd } => {
+                let xm = EncdecGpr::back(rm)?;
+                let xn = EncdecGpr::back(rn)?;
+                let xd = EncdecGpr::back(rd)?;
+                Some(Umulh64Dp3src { xd, xn, xm })
+            },
+        }?;
+        Some(asm)
+    }
+}
+
+impl RoundTripLeft for EncdecUmulh64Dp3src {
+    proof fn round_trip_left(asm: Umulh64Dp3src) {
+        EncdecGpr::round_trip_left(asm.xm);
+        EncdecGpr::round_trip_left(asm.xn);
+        EncdecGpr::round_trip_left(asm.xd);
+        b5::lemma_view_of_from_bits(0b11111);
+    }
+}
+
+impl RoundTripRight for EncdecUmulh64Dp3src {
+    proof fn round_trip_right(enc: EncUmulh64Dp3src) {
+        EncdecGpr::round_trip_right(enc.rm);
+        EncdecGpr::round_trip_right(enc.rn);
+        EncdecGpr::round_trip_right(enc.rd);
+        enc.ra.lemma_from_bits_of_view();
+    }
+}
+
+impl LandsRight for EncdecUmulh64Dp3src {
+    proof fn lands_right(asm: Umulh64Dp3src) {
+        EncdecGpr::lands_right(asm.xm);
+        EncdecGpr::lands_right(asm.xn);
+        EncdecGpr::lands_right(asm.xd);
+        b5::lemma_view_of_from_bits(0b11111);
+    }
+}
+
+impl LandsLeft for EncdecUmulh64Dp3src {
+    proof fn lands_left(enc: EncUmulh64Dp3src) {
+        EncdecGpr::lands_left(enc.rm);
+        EncdecGpr::lands_left(enc.rn);
+        EncdecGpr::lands_left(enc.rd);
+    }
 }
 
 } // verus!

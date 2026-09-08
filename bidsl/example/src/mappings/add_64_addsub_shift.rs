@@ -2,6 +2,7 @@
 use super::builtins::*;
 use super::operands::*;
 use bidir::WellFormed;
+use bidir::mapping::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
 use vstd::prelude::*;
 
 verus! {
@@ -109,13 +110,86 @@ pub exec fn encdec_add_addsub_shift_op_back(shift: b2) -> Option<AddAddsubShiftO
     Some(op)
 }
 
-proof fn lemma_encdec_add_addsub_shift_op_decode_encode_round_trip(shift: b2)
-    ensures
-        spec_encdec_add_addsub_shift_op_back(shift) matches Some(op)
-            ==> spec_encdec_add_addsub_shift_op_fwd(op) == Some(shift),
-{
-    broadcast use super::builtins::group_umax_lemmas;
+#[derive(Debug)]
+pub struct EncdecAddAddsubShiftOp;
 
+impl SpecMapping for EncdecAddAddsubShiftOp {
+    type Left = AddAddsubShiftOp;
+
+    type Right = b2;
+
+    closed spec fn spec_forward(op: AddAddsubShiftOp) -> Option<b2> {
+        match match op {
+            AddAddsubShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
+            AddAddsubShiftOp::Lsr => Some(b2::spec_from_bits(0b01)),
+            AddAddsubShiftOp::Asr => Some(b2::spec_from_bits(0b10)),
+            _ => None,
+        } {
+            Some(shift) => { Some(shift) },
+            _ => None,
+        }
+    }
+
+    closed spec fn spec_back(shift: b2) -> Option<AddAddsubShiftOp> {
+        match match shift@ {
+            0b00 => Some(AddAddsubShiftOp::Lsl),
+            0b01 => Some(AddAddsubShiftOp::Lsr),
+            0b10 => Some(AddAddsubShiftOp::Asr),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecAddAddsubShiftOp {
+    fn forward(op: AddAddsubShiftOp) -> Option<b2> {
+        let shift = match op {
+            AddAddsubShiftOp::Lsl => Some(b2::from_bits(0b00)),
+            AddAddsubShiftOp::Lsr => Some(b2::from_bits(0b01)),
+            AddAddsubShiftOp::Asr => Some(b2::from_bits(0b10)),
+            _ => None,
+        }?;
+        Some(shift)
+    }
+
+    fn back(shift: b2) -> Option<AddAddsubShiftOp> {
+        let op = match shift.value() {
+            0b00 => Some(AddAddsubShiftOp::Lsl),
+            0b01 => Some(AddAddsubShiftOp::Lsr),
+            0b10 => Some(AddAddsubShiftOp::Asr),
+            _ => None,
+        }?;
+        Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecAddAddsubShiftOp {
+    proof fn round_trip_left(op: AddAddsubShiftOp) {
+        b2::lemma_view_of_from_bits(0b00);
+        b2::lemma_view_of_from_bits(0b01);
+        b2::lemma_view_of_from_bits(0b10);
+    }
+}
+
+impl RoundTripRight for EncdecAddAddsubShiftOp {
+    proof fn round_trip_right(shift: b2) {
+        shift.lemma_from_bits_of_view();
+    }
+}
+
+impl LandsRight for EncdecAddAddsubShiftOp {
+    proof fn lands_right(op: AddAddsubShiftOp) {
+        b2::lemma_view_of_from_bits(0b00);
+        b2::lemma_view_of_from_bits(0b01);
+        b2::lemma_view_of_from_bits(0b10);
+    }
+}
+
+impl LandsLeft for EncdecAddAddsubShiftOp {
+    proof fn lands_left(shift: b2) {
+    }
 }
 
 pub open spec fn spec_encdec_add_64_addsub_shift_fwd(asm: Add64AddsubShift) -> Option<
@@ -224,13 +298,147 @@ pub exec fn encdec_add_64_addsub_shift_back(enc: EncAdd64AddsubShift) -> Option<
     Some(asm)
 }
 
-proof fn lemma_encdec_add_64_addsub_shift_decode_encode_round_trip(enc: EncAdd64AddsubShift)
-    ensures
-        spec_encdec_add_64_addsub_shift_back(enc) matches Some(asm)
-            ==> spec_encdec_add_64_addsub_shift_fwd(asm) == Some(enc),
-{
-    broadcast use super::builtins::group_umax_lemmas;
+#[derive(Debug)]
+pub struct EncdecAdd64AddsubShift;
 
+impl SpecMapping for EncdecAdd64AddsubShift {
+    type Left = Add64AddsubShift;
+
+    type Right = EncAdd64AddsubShift;
+
+    closed spec fn spec_forward(asm: Add64AddsubShift) -> Option<EncAdd64AddsubShift> {
+        match match asm {
+            Add64AddsubShift { xd, xn, xm, shift, amount } => {
+                match EncdecAddAddsubShiftOp::spec_forward(shift) {
+                    Some(shift) => {
+                        match EncdecGpr::spec_forward(xm) {
+                            Some(rm) => {
+                                match EncdecGpr::spec_forward(xn) {
+                                    Some(rn) => {
+                                        match EncdecGpr::spec_forward(xd) {
+                                            Some(rd) => {
+                                                Some(
+                                                    EncAdd64AddsubShift {
+                                                        shift,
+                                                        rm,
+                                                        imm6: amount,
+                                                        rn,
+                                                        rd,
+                                                    },
+                                                )
+                                            },
+                                            _ => None,
+                                        }
+                                    },
+                                    _ => None,
+                                }
+                            },
+                            _ => None,
+                        }
+                    },
+                    _ => None,
+                }
+            },
+        } {
+            Some(enc) => { Some(enc) },
+            _ => None,
+        }
+    }
+
+    closed spec fn spec_back(enc: EncAdd64AddsubShift) -> Option<Add64AddsubShift> {
+        match match enc {
+            EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd } => {
+                match EncdecAddAddsubShiftOp::spec_back(shift) {
+                    Some(shift) => {
+                        match EncdecGpr::spec_back(rm) {
+                            Some(xm) => {
+                                match EncdecGpr::spec_back(rn) {
+                                    Some(xn) => {
+                                        match EncdecGpr::spec_back(rd) {
+                                            Some(xd) => {
+                                                Some(Add64AddsubShift { xd, xn, xm, shift, amount })
+                                            },
+                                            _ => None,
+                                        }
+                                    },
+                                    _ => None,
+                                }
+                            },
+                            _ => None,
+                        }
+                    },
+                    _ => None,
+                }
+            },
+        } {
+            Some(asm) => { Some(asm) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecAdd64AddsubShift {
+    fn forward(asm: Add64AddsubShift) -> Option<EncAdd64AddsubShift> {
+        let enc = match asm {
+            Add64AddsubShift { xd, xn, xm, shift, amount } => {
+                let shift = EncdecAddAddsubShiftOp::forward(shift)?;
+                let rm = EncdecGpr::forward(xm)?;
+                let rn = EncdecGpr::forward(xn)?;
+                let rd = EncdecGpr::forward(xd)?;
+                Some(EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd })
+            },
+        }?;
+        Some(enc)
+    }
+
+    fn back(enc: EncAdd64AddsubShift) -> Option<Add64AddsubShift> {
+        let asm = match enc {
+            EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd } => {
+                let shift = EncdecAddAddsubShiftOp::back(shift)?;
+                let xm = EncdecGpr::back(rm)?;
+                let xn = EncdecGpr::back(rn)?;
+                let xd = EncdecGpr::back(rd)?;
+                Some(Add64AddsubShift { xd, xn, xm, shift, amount })
+            },
+        }?;
+        Some(asm)
+    }
+}
+
+impl RoundTripLeft for EncdecAdd64AddsubShift {
+    proof fn round_trip_left(asm: Add64AddsubShift) {
+        EncdecAddAddsubShiftOp::round_trip_left(asm.shift);
+        EncdecGpr::round_trip_left(asm.xm);
+        EncdecGpr::round_trip_left(asm.xn);
+        EncdecGpr::round_trip_left(asm.xd);
+    }
+}
+
+impl RoundTripRight for EncdecAdd64AddsubShift {
+    proof fn round_trip_right(enc: EncAdd64AddsubShift) {
+        EncdecAddAddsubShiftOp::round_trip_right(enc.shift);
+        EncdecGpr::round_trip_right(enc.rm);
+        EncdecGpr::round_trip_right(enc.rn);
+        EncdecGpr::round_trip_right(enc.rd);
+    }
+}
+
+impl LandsRight for EncdecAdd64AddsubShift {
+    proof fn lands_right(asm: Add64AddsubShift) {
+        EncdecAddAddsubShiftOp::lands_right(asm.shift);
+        EncdecGpr::lands_right(asm.xm);
+        EncdecGpr::lands_right(asm.xn);
+        EncdecGpr::lands_right(asm.xd);
+    }
+}
+
+impl LandsLeft for EncdecAdd64AddsubShift {
+    proof fn lands_left(enc: EncAdd64AddsubShift) {
+        EncdecAddAddsubShiftOp::lands_left(enc.shift);
+        EncdecGpr::lands_left(enc.rm);
+        EncdecGpr::lands_left(enc.rn);
+        EncdecGpr::lands_left(enc.rd);
+    }
 }
 
 } // verus!

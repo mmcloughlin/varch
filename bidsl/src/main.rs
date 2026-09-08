@@ -3,8 +3,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use bidsl::bi::{File, FileId};
-use bidsl::diag::Reported;
-use bidsl::generate::{CodegenOptions, Crate};
+use bidsl::derive;
+use bidsl::diag::{Error, Reported};
+use bidsl::generate::Crate;
 use bidsl::print;
 use bidsl::program::Program;
 use bidsl::project;
@@ -28,7 +29,7 @@ enum Command {
 struct DumpArgs {
     /// Input file (.bi source or .json AST)
     input: PathBuf,
-    /// Output file (.bi, .json, or .uni)
+    /// Output file (.bi, .json, .uni, or .props)
     #[arg(long)]
     output: PathBuf,
 }
@@ -44,9 +45,6 @@ struct GenerateArgs {
     /// File declaring the modules, written beside that directory
     #[arg(long)]
     module_list: PathBuf,
-    /// Suppress the per-mapping round-trip proof lemmas (emitted by default).
-    #[arg(long = "no-proofs", action = clap::ArgAction::SetFalse)]
-    proofs: bool,
 }
 
 fn main() -> Result<()> {
@@ -82,6 +80,7 @@ fn dump(args: &DumpArgs) -> Result<()> {
         Some(ext) if ext == "bi" => to_bi(file),
         Some(ext) if ext == "uni" => to_uni(&program, id)?,
         Some(ext) if ext == "json" => to_json(file)?,
+        Some(ext) if ext == "props" => to_properties(file).reported(&program)?,
         _ => bail!("unknown output extension: {}", args.output.display()),
     };
 
@@ -89,10 +88,6 @@ fn dump(args: &DumpArgs) -> Result<()> {
 }
 
 fn generate(args: &GenerateArgs) -> Result<()> {
-    let options = CodegenOptions {
-        proofs: args.proofs,
-    };
-
     let mut generated = Crate::new();
     for input in &args.input {
         let name = module_name(input)?.to_string();
@@ -100,7 +95,7 @@ fn generate(args: &GenerateArgs) -> Result<()> {
         generated.add_file(&name, input.clone(), dest)?;
     }
 
-    generated.write(&args.out_dir, options)?;
+    generated.write(&args.out_dir)?;
     generated.write_module_list(&args.module_list)
 }
 
@@ -111,9 +106,19 @@ fn to_bi(file: &File) -> String {
     src
 }
 
+/// The properties each mapping the AST defines is claimed to have.
+fn to_properties(file: &File) -> Result<String, Error> {
+    let mappings = derive::module_properties(file)?;
+    let mut src = String::new();
+    print::properties::Writer::new(&mut src)
+        .mappings(&mappings)
+        .unwrap();
+    Ok(src)
+}
+
 /// The AST lowered and printed as unidirectional functions.
 fn to_uni(program: &Program, id: FileId) -> Result<String> {
-    let uni = project::program(&program.module(id).ast).reported(program)?;
+    let uni = project::module(program, id).reported(program)?;
     let mut src = String::new();
     print::uni::Writer::new(&mut src).program(&uni).unwrap();
     Ok(src)

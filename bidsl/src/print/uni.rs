@@ -71,7 +71,7 @@ impl<W: Write> Writer<W> {
             uni::Pattern::Wildcard => write!(self.out, "_"),
             uni::Pattern::Var(name) => write!(self.out, "{name}"),
             uni::Pattern::BitsLit(lit) => write!(self.out, "{lit}"),
-            uni::Pattern::Variant(v) => write!(self.out, "{}::{}", v.enum_name, v.variant),
+            uni::Pattern::Variant(v) => write!(self.out, "{v}"),
             uni::Pattern::Struct(s) => {
                 write!(self.out, "{} {{ ", s.name)?;
                 for (i, field) in s.fields.iter().enumerate() {
@@ -100,9 +100,9 @@ impl<W: Write> Writer<W> {
         match e {
             uni::Expr::Var(name) => write!(self.out, "{name}"),
             uni::Expr::BitsLit(b) => write!(self.out, "{b}"),
-            uni::Expr::Variant(v) => write!(self.out, "{}::{}", v.enum_name, v.variant),
+            uni::Expr::Variant(v) => write!(self.out, "{v}"),
             uni::Expr::Call(c) => {
-                write!(self.out, "{}(", c.func)?;
+                write!(self.out, "{}(", c.dir.function_name(&c.mapping))?;
                 for (i, arg) in c.args.iter().enumerate() {
                     if i > 0 {
                         write!(self.out, ", ")?;

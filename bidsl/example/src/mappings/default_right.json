@@ -1,0 +1,167 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Umulh64Dp3src",
+      "fields": [
+        {
+          "name": "xd",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "xn",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "xm",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EncUmulh64Dp3src",
+      "fields": [
+        {
+          "name": "rm",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        },
+        {
+          "name": "ra",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        },
+        {
+          "name": "rn",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        },
+        {
+          "name": "rd",
+          "ty": {
+            "kind": "bits",
+            "value": 5
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_umulh_64_dp_3src",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "Umulh64Dp3src"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncUmulh64Dp3src"
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "Umulh64Dp3src",
+                "fields": [
+                  {
+                    "name": "xd",
+                    "value": null
+                  },
+                  {
+                    "name": "xn",
+                    "value": null
+                  },
+                  {
+                    "name": "xm",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "right": {
+              "kind": "struct",
+              "value": {
+                "name": "EncUmulh64Dp3src",
+                "fields": [
+                  {
+                    "name": "rm",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "encdec_gpr",
+                        "arg": {
+                          "kind": "var",
+                          "value": "xm"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "ra",
+                    "value": {
+                      "kind": "default",
+                      "value": {
+                        "kind": "bits_lit",
+                        "value": "0b11111"
+                      }
+                    }
+                  },
+                  {
+                    "name": "rn",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "encdec_gpr",
+                        "arg": {
+                          "kind": "var",
+                          "value": "xn"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "rd",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "encdec_gpr",
+                        "arg": {
+                          "kind": "var",
+                          "value": "xd"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

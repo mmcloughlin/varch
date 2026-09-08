@@ -5,19 +5,21 @@ use std::collections::HashSet;
 use crate::bi::{self, Dir, Directions, Ident, ValueKind};
 use crate::derive::{self, Step};
 use crate::diag::Error;
+use crate::program::Program;
+use crate::source::FileId;
 use crate::uni;
 
-/// Lower every declaration of `file`.
-pub fn program(file: &bi::File) -> Result<uni::Program, Error> {
+/// Lower every declaration of the module `id`.
+pub fn module(program: &Program, id: FileId) -> Result<uni::Program, Error> {
     let mut decls = Vec::new();
-    for decl in &file.decls {
+    for decl in &program.module(id).ast.decls {
         match &decl.x {
             bi::DeclKind::Struct(s) => decls.push(uni::Decl::Struct(s.clone())),
             bi::DeclKind::Enum(e) => decls.push(uni::Decl::Enum(e.clone())),
             // An external mapping projects to nothing.
             bi::DeclKind::Mapping(m) if m.is_extern() => {}
             bi::DeclKind::Mapping(m) => {
-                let fns = directions(m)?;
+                let fns = directions(program, m)?;
                 decls.push(uni::Decl::Func(fns.forward));
                 decls.push(uni::Decl::Func(fns.backward));
             }
@@ -27,26 +29,28 @@ pub fn program(file: &bi::File) -> Result<uni::Program, Error> {
 }
 
 /// Both directions of `mapping`.
-pub fn directions(mapping: &bi::DeclMapping) -> Result<Directions<uni::DeclFunc>, Error> {
+pub fn directions(
+    program: &Program,
+    mapping: &bi::DeclMapping,
+) -> Result<Directions<uni::DeclFunc>, Error> {
     Ok(Directions {
-        forward: function(mapping, Dir::Forward)?,
-        backward: function(mapping, Dir::Backward)?,
+        forward: function(program, mapping, Dir::Forward)?,
+        backward: function(program, mapping, Dir::Backward)?,
     })
 }
 
-/// The name of `mapping`'s function in one direction, at the mapping's position.
-pub fn directional(mapping: &Ident, dir: Dir) -> Ident {
-    Ident::new(format!("{mapping}_{}", dir.abbrev()), mapping.pos())
-}
-
 /// `mapping` run in one direction.
-fn function(mapping: &bi::DeclMapping, dir: Dir) -> Result<uni::DeclFunc, Error> {
+fn function(
+    program: &Program,
+    mapping: &bi::DeclMapping,
+    dir: Dir,
+) -> Result<uni::DeclFunc, Error> {
     let input = mapping.params.on(dir.input());
     let output = mapping.params.on(dir.output());
     let cases = mapping
         .clauses()
         .iter()
-        .map(|clause| case(clause, dir))
+        .map(|clause| case(program, clause, dir))
         .collect::<Result<Vec<_>, Error>>()?;
 
     let matched = uni::Expr::Match(Box::new(uni::ExprMatch {
@@ -62,7 +66,7 @@ fn function(mapping: &bi::DeclMapping, dir: Dir) -> Result<uni::DeclFunc, Error>
     };
 
     Ok(uni::DeclFunc {
-        name: directional(&mapping.name, dir),
+        name: dir.function_name(&mapping.name),
         params: vec![uni::FuncParam {
             name: input.name.clone(),
             ty: input.ty.clone(),
@@ -73,12 +77,12 @@ fn function(mapping: &bi::DeclMapping, dir: Dir) -> Result<uni::DeclFunc, Error>
 }
 
 /// One clause as one arm: what the direction reads, and what it then does.
-fn case(clause: &bi::Clause, dir: Dir) -> Result<uni::MatchCase, Error> {
+fn case(program: &Program, clause: &bi::Clause, dir: Dir) -> Result<uni::MatchCase, Error> {
     // Derive before lowering, so a call the derivation refuses is reported
     // rather than reaching a value the lowering cannot render.
-    let lets = derive::steps(clause, dir)?
-        .iter()
-        .map(|step| call(step, dir))
+    let lets = derive::sites(clause)?
+        .steps(dir)
+        .map(|step| call(program, step, dir))
         .collect();
 
     Ok(uni::MatchCase {
@@ -90,13 +94,35 @@ fn case(clause: &bi::Clause, dir: Dir) -> Result<uni::MatchCase, Error> {
     })
 }
 
+/// Where the mapping `name` is defined.
+fn callee(program: &Program, name: &Ident) -> uni::Callee {
+    if program.is_extern(name.as_str()) {
+        uni::Callee::Extern
+    } else {
+        uni::Callee::Defined
+    }
+}
+
 /// One call, as the binding it becomes.
-fn call(step: &Step<'_>, dir: Dir) -> uni::Let {
+fn call(program: &Program, step: &Step<'_>, dir: Dir) -> uni::Let {
+    // Determine the call's argument and return binding.
+    //
+    // In `Struct {..., x: func(y), ...}` when building, the argument is `y`
+    // binding `x`, and when reading, the argument is `x` binding `y`.
+    let binding = step.binding.clone();
+    let (bound, applied) = if step.side == dir.input() {
+        (value_pattern(step.arg), uni::Expr::Var(binding))
+    } else {
+        (uni::Pattern::Var(binding), value_expr(step.arg))
+    };
+
     uni::Let {
-        pattern: value_pattern(step.output(dir)),
+        pattern: bound,
         value: uni::Expr::Call(uni::ExprCall {
-            func: directional(step.mapping, dir),
-            args: vec![value_expr(step.input(dir))],
+            mapping: step.mapping.clone(),
+            dir,
+            callee: callee(program, step.mapping),
+            args: vec![applied],
         }),
     }
 }
@@ -129,7 +155,7 @@ impl PatternWalk {
             // here.
             ValueKind::Default(_) => uni::Pattern::Wildcard,
             ValueKind::Call(_) => {
-                unreachable!("a call outside a struct field is refused in `steps`")
+                unreachable!("a call outside a struct field is refused in `sites`")
             }
         }
     }
@@ -171,7 +197,7 @@ fn value_expr(value: &bi::Value) -> uni::Expr {
         ValueKind::Tuple(elems) => uni::Expr::Tuple(elems.iter().map(value_expr).collect()),
         ValueKind::Default(e) => expr(e),
         // The call ran before this, binding the field it fills.
-        ValueKind::Call(_) => unreachable!("a call outside a struct field is refused in `steps`"),
+        ValueKind::Call(_) => unreachable!("a call outside a struct field is refused in `sites`"),
     }
 }
 

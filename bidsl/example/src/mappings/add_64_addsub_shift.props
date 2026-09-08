@@ -1,0 +1,34 @@
+encdec_add_addsub_shift_op
+    round_trip_left
+        literal right 0b00
+        literal right 0b01
+        literal right 0b10
+    round_trip_right
+        refined right
+    lands_right
+        literal right 0b00
+        literal right 0b01
+        literal right 0b10
+    lands_left
+
+encdec_add_64_addsub_shift
+    round_trip_left
+        callee encdec_add_addsub_shift_op left.shift right.shift
+        callee encdec_gpr left.xm right.rm
+        callee encdec_gpr left.xn right.rn
+        callee encdec_gpr left.xd right.rd
+    round_trip_right
+        callee encdec_add_addsub_shift_op left.shift right.shift
+        callee encdec_gpr left.xm right.rm
+        callee encdec_gpr left.xn right.rn
+        callee encdec_gpr left.xd right.rd
+    lands_right
+        callee encdec_add_addsub_shift_op left.shift right.shift
+        callee encdec_gpr left.xm right.rm
+        callee encdec_gpr left.xn right.rn
+        callee encdec_gpr left.xd right.rd
+    lands_left
+        callee encdec_add_addsub_shift_op left.shift right.shift
+        callee encdec_gpr left.xm right.rm
+        callee encdec_gpr left.xn right.rn
+        callee encdec_gpr left.xd right.rd

@@ -15,19 +15,6 @@ use crate::source::FileId;
 
 pub(crate) mod rust;
 
-/// Code generation options.
-#[derive(Clone, Copy, Debug)]
-pub struct CodegenOptions {
-    /// Emit the standalone round-trip proof lemma for each mapping.
-    pub proofs: bool,
-}
-
-impl Default for CodegenOptions {
-    fn default() -> Self {
-        Self { proofs: true }
-    }
-}
-
 /// The builtins runtime source, vendored from the `bidsl-builtins` crate.
 ///
 /// bidsl emits this into any program that reaches the builtins, so the runtime
@@ -106,13 +93,13 @@ impl Crate {
     ///
     /// Creates parent directories as needed, and writes `builtins.rs` once when
     /// any module reaches the builtins runtime.
-    pub fn write(&self, out_dir: &Path, options: CodegenOptions) -> Result<()> {
+    pub fn write(&self, out_dir: &Path) -> Result<()> {
         let mut rendered: Vec<(PathBuf, String)> = Vec::new();
         let mut runtime = false;
         for (name, dest) in &self.dests {
             let imports = self.imports(name, dest)?;
             runtime |= imports.builtins.is_some();
-            let text = self.render_module(name, &imports, options)?;
+            let text = self.render_module(name, &imports)?;
             rendered.push((out_dir.join(dest), text));
         }
         if runtime {
@@ -141,14 +128,9 @@ impl Crate {
     }
 
     /// The module `name` as Rust, with `imports` in scope.
-    fn render_module(
-        &self,
-        name: &str,
-        imports: &Imports,
-        options: CodegenOptions,
-    ) -> Result<String> {
+    fn render_module(&self, name: &str, imports: &Imports) -> Result<String> {
         let mut buf = String::new();
-        rust::Writer::new(&mut buf, imports, options)
+        rust::Emitter::new(&mut buf, imports)
             .module(&self.program, self.id(name))
             .reported(&self.program)
             .with_context(|| format!("generating module {name}"))?;

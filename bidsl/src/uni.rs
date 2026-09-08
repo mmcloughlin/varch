@@ -1,8 +1,10 @@
 //! Unidirectional function AST.
 
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
 
-pub use crate::bi::BitsLit;
+pub use crate::bi::{BitsLit, Dir};
 pub use crate::source::Ident;
 pub use crate::types::{Bound, Bounded, DeclEnum, DeclStruct, Field, Type, Uint};
 
@@ -49,6 +51,12 @@ pub struct Let {
 pub struct Variant {
     pub enum_name: Ident,
     pub variant: Ident,
+}
+
+impl fmt::Display for Variant {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}::{}", self.enum_name, self.variant)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -144,9 +152,22 @@ pub struct MatchCase {
     pub body: Block,
 }
 
+/// Where the mapping a call names is defined.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Callee {
+    /// By clauses, so bidsl writes a type standing for the mapping.
+    Defined,
+    /// Outside bidsl, so the call reaches it by its function name.
+    Extern,
+}
+
+/// A mapping run in one direction.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExprCall {
-    pub func: Ident,
+    pub mapping: Ident,
+    pub dir: Dir,
+    pub callee: Callee,
     pub args: Vec<Expr>,
 }
 

@@ -130,9 +130,19 @@ impl Program {
         Ok(())
     }
 
-    /// The module declaring `name`, absent where nothing does.
+    /// The module declaring `name`.
     pub fn declaring_module(&self, name: &str) -> Option<&str> {
         self.decls.get(name).map(|id| self.name(*id))
+    }
+
+    /// The declaration binding `name`.
+    pub fn decl(&self, name: &str) -> Option<&bi::DeclKind> {
+        self.module(*self.decls.get(name)?).ast.decl(name)
+    }
+
+    /// Reports whether the mapping `name` is defined outside bidsl.
+    pub fn is_extern(&self, name: &str) -> bool {
+        self.decl(name).is_some_and(bi::DeclKind::is_extern)
     }
 
     /// The module `id` names.
@@ -140,7 +150,7 @@ impl Program {
         &self.files[id.index()]
     }
 
-    /// The module added under `name`, absent where nothing was.
+    /// The id of the module added under `name`.
     pub fn id(&self, name: &str) -> Option<FileId> {
         self.files.get_index_of(name).map(FileId::new)
     }
@@ -184,6 +194,16 @@ mod tests {
         for name in ["Gpr", "Shift", "encdec_gpr"] {
             assert_eq!(program.declaring_module(name), Some("operands"), "{name}");
         }
+    }
+
+    #[test]
+    fn test_finds_declaration() {
+        let program = Program::new();
+
+        let decl = program.decl("encdec_u8max").unwrap();
+
+        assert!(decl.is_extern());
+        assert!(program.decl("Gpr").is_none());
     }
 
     #[test]
