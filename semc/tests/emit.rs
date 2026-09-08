@@ -23,7 +23,7 @@ use common::{Architecture, asl_export_path, on_a_deep_stack, verusfmt};
 const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// How many of the encodings the architecture defines emit a specification.
-const EXPECTED_EMITTED: usize = 123;
+const EXPECTED_EMITTED: usize = 133;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
@@ -33,11 +33,9 @@ const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
     ("tuple-binding", 14),
     ("callee: CreateAccDescAcqRel", 8),
     ("callee: CreateAccDescExLDST", 8),
-    ("callee: AArch64_BranchAddr", 7),
     ("callee: Reverse", 5),
     ("callee: HighestSetBit", 4),
     ("callee: Unimplemented", 4),
-    ("state: BTypeNext", 3),
     ("state: EventRegister", 2),
     ("callee: Hint_WFI", 1),
 ];

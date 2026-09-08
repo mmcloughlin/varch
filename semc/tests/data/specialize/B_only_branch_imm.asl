@@ -2,6 +2,6 @@
 func B_only_branch_imm(imm26: bits(26))
 begin
     let offset : bits(64) = SignExtend{64, 28}((imm26 :: '00'));
-    let target_vaddress : bits(64) = AArch64_BranchAddr((_PC + offset), '00');
+    let target_vaddress : bits(64) = (_PC + offset);
     _PC = target_vaddress;
 end;

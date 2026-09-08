@@ -44,6 +44,7 @@ const ELEMENTS: &[Element] = &[
     Element::field("PSTATE", "C", 1),
     Element::field("PSTATE", "V", 1),
     Element::whole("_PC", 64),
+    Element::whole("BTypeNext", 2),
 ];
 
 /// What an emitted specification imports.

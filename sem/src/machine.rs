@@ -55,6 +55,15 @@ pub ghost struct Machine {
     /// The program counter (`_PC`).
     pub pc: Bits<64>,
     pub pstate: Pstate,
+    /// The next value of `PSTATE.BTYPE` at the end of the cycle (`BTypeNext`).
+    ///
+    /// An indirect branch instruction records its type here. Between
+    /// instructions, the `PSTATE.BTYPE` field is updated from `BTypeNext`.
+    /// After the decode of the following instruction, the branch type is
+    /// consulted to determine whether that instruction is a valid target for
+    /// the branch. Only a machine implementing branch target identification
+    /// (`FEAT_BTI`) makes that check.
+    pub b_type_next: Bits<2>,
 }
 
 impl Machine {
@@ -65,6 +74,7 @@ impl Machine {
         &&& self.sp.wf()
         &&& self.pc.wf()
         &&& self.pstate.wf()
+        &&& self.b_type_next.wf()
     }
 
     /// The low `W` bits of general-purpose register `n` (`X{W}(n)`).
