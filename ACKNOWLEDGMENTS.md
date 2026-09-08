@@ -9,6 +9,26 @@ tools](https://github.com/herd/herdtools7/tree/7370df2860d7eb4e755361aecc6de1b70
 alongside our own extraction of the per-instruction ASL, which follows
 the conventions its bundling script established.
 
+## MRA Tools
+
+Alastair Reid's [`mra_tools`](https://github.com/alastairreid/mra_tools)
+(BSD-3-Clause) extracts Arm's pseudocode from the machine-readable architecture
+and provides supporting ASL code required to execute the specification. We
+consult the supplemental ASL for details such as the fetch-decode loop
+([`fetchdecode.asl`](https://github.com/alastairreid/mra_tools/blob/81789536d7d2b036e588ec4f3d65bd635ff3e4c4/support/fetchdecode.asl))
+and the simplified definitions that make user-mode execution work
+([`usermode.asl`](https://github.com/alastairreid/mra_tools/blob/81789536d7d2b036e588ec4f3d65bd635ff3e4c4/support/usermode.asl)).
+
+## Sail Arm ISA Specification
+
+[`sail-arm`](https://github.com/rems-project/sail-arm) (BSD-3-Clause-Clear), by
+Arm and the REMS project, is a Sail translation of Arm's ASL. Like `mra_tools`
+it also contains supplemental logic to enable generation of an executable
+simulator, which we consult for details missing in the MRA. For example the
+[fetch](https://github.com/rems-project/sail-arm/blob/1bf2e5574ba9d704639a28401b6a387dcb113cae/arm-v9.4-a/src/fetch.sail)
+and [implementation-defined
+behavior](https://github.com/rems-project/sail-arm/blob/1bf2e5574ba9d704639a28401b6a387dcb113cae/arm-v9.4-a/src/impdefs.sail).
+
 ## AArch64 logical immediate algorithm
 
 The AArch64 logical (bitmask) immediate encode and decode algorithm
