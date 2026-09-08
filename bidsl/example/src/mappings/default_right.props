@@ -1,0 +1,22 @@
+encdec_umulh_64_dp_3src
+    prefers
+        right.ra == 0b11111
+    round_trip_left
+        callee encdec_gpr left.xm right.rm
+        callee encdec_gpr left.xn right.rn
+        callee encdec_gpr left.xd right.rd
+        literal right.ra 0b11111
+    round_trip_right
+        callee encdec_gpr left.xm right.rm
+        callee encdec_gpr left.xn right.rn
+        callee encdec_gpr left.xd right.rd
+        refined right.ra
+    lands_right
+        callee encdec_gpr left.xm right.rm
+        callee encdec_gpr left.xn right.rn
+        callee encdec_gpr left.xd right.rd
+        literal right.ra 0b11111
+    lands_left
+        callee encdec_gpr left.xm right.rm
+        callee encdec_gpr left.xn right.rn
+        callee encdec_gpr left.xd right.rd

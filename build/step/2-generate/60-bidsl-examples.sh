@@ -12,7 +12,7 @@ sources=("${src}/mappings"/*.bi)
 # Produce intermediate outputs for inspection.
 for source in "${sources[@]}"; do
     base="${source%.bi}"
-    for ext in json uni; do
+    for ext in json uni props; do
         cargo run --quiet --bin bidsl -- dump "${source}" --output "${base}.${ext}"
     done
 done
