@@ -22,9 +22,6 @@ enum Mode {
 }
 
 /// How a body names the mappings it calls.
-///
-/// A law cites a trait method on the callee's type, so a body a law is proved
-/// about has to reach its callees the same way.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Spelling {
     /// By the free function pair.
