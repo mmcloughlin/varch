@@ -111,10 +111,6 @@ impl<W: Write> Writer<W> {
     }
 
     fn expr(&mut self, e: &bi::Expr) -> fmt::Result {
-        match &e.x {
-            bi::ExprKind::Var(name) => write!(self.out, "{name}"),
-            bi::ExprKind::BitsLit(lit) => write!(self.out, "{lit}"),
-            bi::ExprKind::Variant(v) => write!(self.out, "{}::{}", v.enum_name, v.variant),
-        }
+        write!(self.out, "{}", e.x)
     }
 }

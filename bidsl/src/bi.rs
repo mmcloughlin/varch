@@ -185,6 +185,12 @@ pub struct Variant {
     pub variant: Ident,
 }
 
+impl fmt::Display for Variant {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}::{}", self.enum_name, self.variant)
+    }
+}
+
 /// A bit-pattern literal, e.g. `0b00101`: a value of a fixed bit width.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BitsLit {
@@ -246,6 +252,16 @@ pub enum ExprKind {
     Var(Ident),
     BitsLit(BitsLit),
     Variant(Variant),
+}
+
+impl fmt::Display for ExprKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Var(name) => write!(f, "{name}"),
+            Self::BitsLit(lit) => write!(f, "{lit}"),
+            Self::Variant(v) => write!(f, "{v}"),
+        }
+    }
 }
 
 pub type Value = Positioned<ValueKind>;

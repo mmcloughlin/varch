@@ -1,5 +1,7 @@
 //! Unidirectional function AST.
 
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
 
 pub use crate::bi::{BitsLit, Dir};
@@ -49,6 +51,12 @@ pub struct Let {
 pub struct Variant {
     pub enum_name: Ident,
     pub variant: Ident,
+}
+
+impl fmt::Display for Variant {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}::{}", self.enum_name, self.variant)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

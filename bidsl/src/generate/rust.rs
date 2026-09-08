@@ -245,18 +245,17 @@ impl<'a, W: Write> Writer<'a, W> {
     /// One condition, as the equality it states.
     fn cond(&mut self, subject: &Ident, cond: &derive::Cond) -> fmt::Result {
         let derive::Cond::Equals(defaulted) = cond;
-        match &defaulted.value.x {
-            // A refined position is fixed by the bits it holds.
-            bi::ExprKind::BitsLit(lit) => {
-                writeln!(self.out, "{subject}{}@ == {lit}", defaulted.at)
-            }
-            bi::ExprKind::Var(name) => writeln!(self.out, "{subject}{} == {name}", defaulted.at),
-            bi::ExprKind::Variant(v) => writeln!(
-                self.out,
-                "{subject}{} == {}::{}",
-                defaulted.at, v.enum_name, v.variant,
-            ),
-        }
+        // A refined position is fixed by the bits it holds rather than by the
+        // value holding them.
+        let read = match &defaulted.value.x {
+            bi::ExprKind::BitsLit(_) => "@",
+            bi::ExprKind::Var(_) | bi::ExprKind::Variant(_) => "",
+        };
+        writeln!(
+            self.out,
+            "{subject}{}{read} == {}",
+            defaulted.at, defaulted.value.x,
+        )
     }
 
     /// One direction as the trait method it implements.
@@ -488,7 +487,7 @@ impl<'a, W: Write> Writer<'a, W> {
             uni::Expr::BitsLit(b) => {
                 write!(self.out, "b{}::{}({b})", b.width(), from_bits_ctor(mode))
             }
-            uni::Expr::Variant(v) => write!(self.out, "{}::{}", v.enum_name, v.variant),
+            uni::Expr::Variant(v) => write!(self.out, "{v}"),
             uni::Expr::Call(c) => {
                 write!(self.out, "{}(", called(c, mode, spelling))?;
                 for (i, arg) in c.args.iter().enumerate() {
@@ -606,7 +605,7 @@ impl<'a, W: Write> Writer<'a, W> {
             uni::Pattern::Wildcard => write!(self.out, "_"),
             uni::Pattern::Var(name) => write!(self.out, "{name}"),
             uni::Pattern::BitsLit(lit) => write!(self.out, "{lit}"),
-            uni::Pattern::Variant(v) => write!(self.out, "{}::{}", v.enum_name, v.variant),
+            uni::Pattern::Variant(v) => write!(self.out, "{v}"),
             uni::Pattern::Struct(s) => {
                 write!(self.out, "{} {{ ", s.name)?;
                 for (i, field) in s.fields.iter().enumerate() {
