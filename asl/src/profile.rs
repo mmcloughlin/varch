@@ -1,9 +1,9 @@
-//! The target machine's state, as the profile describes it.
+//! State fixed by the target machine profile.
 //!
 //! The rest of the profile is written in ASL. The state is a table instead, so
 //! that one description serves two readers. A specializer reads the values from
 //! the table directly. The ASL that sets the same state is generated from it,
-//! for the reference implementation to run - see [`crate::differential`].
+//! for the reference implementation to run (see [`crate::differential`]).
 
 use std::fmt::Write as _;
 use std::fs::File;
@@ -17,7 +17,7 @@ use serde::Deserialize;
 use crate::ast::{BitVector, Identifier, Literal};
 use crate::program::Program;
 
-/// What we say the target machine's state is.
+/// Configuration of state fixed by the target machine.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TargetState {
@@ -48,7 +48,7 @@ impl TargetState {
     }
 }
 
-/// What the profile sets of one piece of state.
+/// How the profile sets one piece of state.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Settings {
@@ -59,13 +59,12 @@ pub enum Settings {
 }
 
 impl Settings {
-    /// ASL setting the named state, each line under the reason for it.
-    ///
-    /// One field is written on its own, since the bracketed form takes two or
-    /// more and `x.[f]` does not parse.
+    /// ASL setting the named state.
     fn asl(&self, state: &str) -> String {
         match self {
             Settings::Whole(setting) => setting.asl(state),
+            // One field is written on its own, since the bracketed form takes
+            // two or more and `x.[f]` does not parse.
             Settings::Fields(fields) => fields
                 .iter()
                 .map(|(field, setting)| setting.asl(&format!("{state}.{field}")))
@@ -80,16 +79,20 @@ impl Settings {
 pub struct Setting {
     /// What it is set to.
     pub value: Value,
-    /// Why the target machine is in this state, one paragraph at a time.
+    /// Why the target machine is in this state.
+    ///
+    /// Each entry is a paragraph.
     pub reason: Vec<String>,
 }
 
 impl Setting {
-    /// ASL setting a place, under the reason for it.
+    /// ASL setting a place.
+    ///
+    /// Reasoning is included as a comment above.
     fn asl(&self, place: &str) -> String {
         format!(
             "{}    {place} = {};\n",
-            comment(&self.reason),
+            comment_paragraphs(&self.reason),
             self.value.asl()
         )
     }
@@ -103,12 +106,12 @@ pub enum Value {
     Bits(BitVector),
     /// A boolean.
     Bool(bool),
-    /// A constant the export folded, as `EL0` names `'00'`.
+    /// A named constant, as `EL0` names `'00'`.
     Constant(Identifier),
 }
 
 impl Value {
-    /// The value this names, as the export's own literal.
+    /// The literal this value denotes.
     pub fn literal(&self, program: &Program) -> Result<Literal> {
         match self {
             Value::Bits(bits) => Ok(Literal::BitVector(bits.clone())),
@@ -116,7 +119,7 @@ impl Value {
             Value::Constant(name) => program
                 .constant(name)
                 .cloned()
-                .with_context(|| format!("the export gives no value for {name}")),
+                .with_context(|| format!("the program declares no constant {name}")),
         }
     }
 
@@ -150,20 +153,20 @@ const PROCEDURE_NAME: &str = "EnterTargetState";
 /// What opens a comment line in the function body.
 const COMMENT_PREFIX: &str = "    //";
 
-/// A comment, its paragraphs separated by a blank comment line.
-fn comment(paragraphs: &[String]) -> String {
+/// Render multiple paragraphs of text as a wrapped ASL comment.
+fn comment_paragraphs(paragraphs: &[String]) -> String {
     let mut out = String::new();
     for (index, paragraph) in paragraphs.iter().enumerate() {
         if index > 0 {
             writeln!(out, "{COMMENT_PREFIX}").expect("writing to a string");
         }
-        out.push_str(&wrapped(paragraph));
+        out.push_str(&wrap_comment_paragraph(paragraph));
     }
     out
 }
 
-/// One paragraph, wrapped to the width the file is written at.
-fn wrapped(text: &str) -> String {
+/// Render a paragraph of text as a wrapped ASL comment.
+fn wrap_comment_paragraph(text: &str) -> String {
     const WIDTH: usize = 80;
 
     let mut out = String::new();

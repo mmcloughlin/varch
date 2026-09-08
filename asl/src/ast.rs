@@ -282,7 +282,7 @@ pub enum SubprogramType {
 pub type Expr = Typed<ExprDesc>;
 
 impl Expr {
-    /// The number this writes, if it writes one literally.
+    /// The integer value of this expression, if it is an integer literal.
     pub fn as_int(&self) -> Option<&BigInt> {
         match &self.desc {
             ExprDesc::Literal(Literal::Int(number)) => Some(number),

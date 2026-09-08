@@ -1,9 +1,9 @@
-//! The global state the target profile fixes, as specialization reads it.
+//! The global state the target profile fixes.
 //!
-//! Every specification means "starting from the state the profile fixes, this
-//! encoding does X". Reading that state therefore folds to the value the
-//! profile gives it, and writing it is a defect rather than a construct we
-//! cannot translate.
+//! Every specification is interpreted as "starting from the state the profile
+//! fixes, this encoding does X". Reading that state therefore produces the
+//! constant value the profile gives it. Writing to fixed state is an error,
+//! since every specification assumes it still holds.
 
 use std::collections::HashMap;
 
@@ -16,17 +16,15 @@ use asl::program::Program;
 use crate::ir::{Access, BitRange, Expr, Ty};
 use crate::value::{BitValue, Value};
 
-/// The machine state the profile fixes, resolved against the program that
-/// declares it.
+/// The machine state the profile fixes.
 ///
-/// Built before any encoding is specialized and never written after, so a
-/// conditional arm has nothing to roll back.
+/// Checked against the program that declares it.
 #[derive(Debug)]
 pub(super) struct FixedGlobals {
     known: HashMap<Identifier, Known>,
 }
 
-/// What is known of one piece of state, following how it is declared.
+/// What is known of one piece of state.
 #[derive(Debug)]
 enum Known {
     /// A value, whose unknown bits are symbolic segments.

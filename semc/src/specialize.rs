@@ -1427,7 +1427,8 @@ impl<'p> Specialization<'p> {
 
     /// Specializes a read of machine state.
     ///
-    /// State the profile fixes reads as the value it fixes it to.
+    /// Reading state fixed by the target machine profile returns the fixed
+    /// constant value.
     fn read_state(&mut self, state: &str, access: Access, node: &ast::Expr) -> Result<Value> {
         let ty = self.ty_of(node)?;
         if let Some(value) = self.specializer.fixed_globals.read(state, &access) {
@@ -1438,13 +1439,12 @@ impl<'p> Specialization<'p> {
 
     /// Specializes a write of machine state.
     ///
-    /// Writing state the profile fixes leaves the state every specification is
-    /// written against, so it is a defect rather than something to translate.
+    /// Writes to state fixed by the target machine profile are considered an
+    /// error.
     fn write_state(&mut self, state: &str, access: Access, value: Value) -> Result<Flow> {
         if self.specializer.fixed_globals.holds_any(state, &access) {
             fail!(
-                "{} is fixed by the profile, so either the machine should model it \
-                 or the profile is wrong",
+                "write to state {} fixed by the profile",
                 Fields::new(state, &access)
             );
         }
