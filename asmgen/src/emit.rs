@@ -42,8 +42,6 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
         bail!("{} already exists", output_dir.display());
     }
 
-    // We supply proof lemmas, so we skip bidsl's defaults.
-
     // The bidsl-generated modules: the synthesized types and the parsed
     // mappings.
     let mut generated = generate::Crate::new();

@@ -346,7 +346,7 @@ impl File {
             .find(|decl| decl.name().as_str() == name)
     }
 
-    /// The mappings the file explictly defines.
+    /// The mappings the file explicitly defines.
     ///
     /// Excludes external mappings.
     pub fn defined_mappings(&self) -> impl Iterator<Item = &DeclMapping> {
