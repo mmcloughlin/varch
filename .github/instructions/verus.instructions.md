@@ -12,8 +12,11 @@ applyTo: asm/**/*.rs,bidir/**/*.rs,bidsl/builtins/**/*.rs,jitdemo/**/*.rs,sem/**
 - **Use `x@`, not `x.view()`.**
   The `@` operator is the view in specs.
 - **`closed` spec by default; `open` only when callers must unfold it.**
-  A closed body keeps proofs from depending on internals; open it only
-  where a consumer, such as a generated codec spec, needs the definition.
+  A closed body keeps proofs from depending on internals.
+- **Keep an open body small.**
+  Verus exports it to every module that can reach it, so a short
+  predicate is free and a large match bloats the whole crate. Export a
+  lemma for the caller instead.
 - **`returns <expr>` when the postcondition is just `result == <expr>`.**
   It reads as the function's value; reserve `ensures` for anything more.
 - **Name the return only when a clause references it.**
