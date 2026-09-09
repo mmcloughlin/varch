@@ -11,10 +11,10 @@
 
 pub mod builtins;
 mod canonical;
-pub(crate) mod codec;
 pub(crate) mod decode_tree;
 pub mod encodings;
 pub mod operands;
+pub(crate) mod packing;
 #[cfg(verus_keep_ghost)]
 mod semantics;
 pub(super) mod table;

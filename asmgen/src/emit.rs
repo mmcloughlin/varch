@@ -20,7 +20,7 @@ const CODE_GENERATION_WARNING: &str = concat!(
     "`. DO NOT EDIT.",
 );
 
-/// The instruction word the emitter supports: its codec and route
+/// The instruction word the emitter supports: its packing and route
 /// tables are written with 32-bit literals.
 const WORD_WIDTH: WordWidth = WordWidth::new(32).expect("32 is a valid word width");
 
@@ -65,10 +65,10 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     }
     generated.write(output_dir)?;
 
-    // The codec and dispatch tables.
+    // The packing and dispatch tables.
     write(&output_dir.join("table.rs"), &table(&module)?)?;
     write(&output_dir.join("encodings.rs"), &encodings(&module)?)?;
-    write(&output_dir.join("codec.rs"), &codec(&module)?)?;
+    write(&output_dir.join("packing.rs"), &packing(&module)?)?;
     write(&output_dir.join("canonical.rs"), &canonical(&module)?)?;
     write(&output_dir.join("decode_tree.rs"), &decode_tree(&module)?)?;
     write(
@@ -84,7 +84,7 @@ fn write(path: &Path, contents: &str) -> Result<()> {
 }
 
 /// Define the per-entry table, carrying the IR type and its snake-case
-/// identifier. The codec and instruction macros derive the rest.
+/// identifier. The packing and instruction macros derive the rest.
 pub fn table(module: &Module) -> Result<String> {
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
@@ -113,48 +113,49 @@ pub fn encodings(module: &Module) -> Result<String> {
     Ok(out)
 }
 
-/// Emit the per-encoding codec data table that the asm core stamps into
-/// the verified codec. See `codec_row` for the row format.
-pub fn codec(module: &Module) -> Result<String> {
+/// Emit the per-encoding packing data table that the asm core stamps
+/// into the verified packing mapping. See `packing_row` for the row
+/// format.
+pub fn packing(module: &Module) -> Result<String> {
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
-    writeln!(out, "macro_rules! for_each_codec {{")?;
+    writeln!(out, "macro_rules! for_each_packing {{")?;
     writeln!(out, "    ($mac:ident) => {{")?;
     writeln!(out, "        $mac! {{")?;
     for entry in &module.entries {
-        codec_row(&mut out, entry)?;
+        packing_row(&mut out, entry)?;
     }
     writeln!(out, "        }}")?;
     writeln!(out, "    }};")?;
     writeln!(out, "}}")?;
-    writeln!(out, "pub(crate) use for_each_codec;")?;
+    writeln!(out, "pub(crate) use for_each_packing;")?;
     Ok(out)
 }
 
-/// Emit one codec table row.
+/// Emit one packing table row.
 ///
-/// The row is the encoding type, its fixed `(mask, value)`, and a braced
-/// list with a `(field, lsb, ty, backing, mask)` tuple per variable field,
+/// The row is the IR type, its fixed `(mask, value)`, and a braced list
+/// with a `(field, lsb, ty, backing, mask)` tuple per variable field,
 /// where `ty` is the refined `bN` and `backing` its raw unsigned integer.
 /// Generation fails unless the encoding has at least one field, every
 /// field has a supported width, and the fixed and field masks partition
 /// the whole instruction word with no overlap or gap.
-fn codec_row(out: &mut String, entry: &Entry) -> Result<()> {
+fn packing_row(out: &mut String, entry: &Entry) -> Result<()> {
     let ir = &entry.ir.name;
     let fixed = entry.encoding.fixed()?;
     let variables: Vec<&Segment> = entry.encoding.variable_named_segments().collect();
 
     if variables.is_empty() {
         bail!(
-            "encoding {}: the codec requires at least one variable field",
+            "encoding {}: packing requires at least one variable field",
             entry.name
         );
     }
     for seg in &variables {
         if seg.value.width() >= 32 {
             bail!(
-                "encoding {}: field {:?} is {} bits wide; the codec requires \
+                "encoding {}: field {:?} is {} bits wide; packing requires \
                  every variable field to be under 32 bits",
                 entry.name,
                 seg.name,
@@ -166,7 +167,7 @@ fn codec_row(out: &mut String, entry: &Entry) -> Result<()> {
 
     writeln!(
         out,
-        "            Enc{ir} (0x{:08x}u32, 0x{:08x}u32) {{",
+        "            {ir} (0x{:08x}u32, 0x{:08x}u32) {{",
         fixed.mask, fixed.value
     )?;
     for seg in &variables {

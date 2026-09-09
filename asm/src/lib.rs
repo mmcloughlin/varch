@@ -8,9 +8,12 @@ mod regs;
 #[cfg(verus_keep_ghost)]
 mod spec_tests;
 
+pub use bidir::mapping::{
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping,
+};
 pub use bidir::{
     Canonical, ConditionalBijection, DecodeRoundTrip, EncodeCanonical, EncodeRoundTrip,
-    EncodeWellFormed, Mapping, SpecMapping, WellFormed,
+    EncodeWellFormed, WellFormed,
 };
 pub use builtins::{U8Max, U16Max};
 pub use generated::{builtins, encodings, operands, types};
@@ -18,8 +21,8 @@ pub use sem::semantics::Semantics;
 
 use crate::builtins::*;
 
-use generated::codec::for_each_codec;
 use generated::decode_tree::{for_each_route_leaf, for_each_route_node};
+use generated::packing::for_each_packing;
 use generated::table::for_each_inst;
 use paste::paste;
 use vstd::prelude::*;
@@ -29,10 +32,6 @@ verus! {
 /// An instruction word.
 #[derive(Debug)]
 pub struct Word(pub u32);
-
-impl Canonical for Word {
-
-}
 
 impl WellFormed for Word {
 
@@ -45,7 +44,7 @@ macro_rules! impl_codec {
     ( @build $( $ir:ident $enc:ident $stem:ident ; )+ ) => {
         verus! {
             $(
-                impl SpecMapping<types::$enc> for types::$ir {
+                impl bidir::SpecMapping<types::$enc> for types::$ir {
                     open spec fn spec_encode(self) -> Option<types::$enc> {
                         paste!(crate::encodings::$stem::[< spec_encdec_ $stem _fwd >])(self)
                     }
@@ -55,7 +54,7 @@ macro_rules! impl_codec {
                     }
                 }
 
-                impl Mapping<types::$enc> for types::$ir {
+                impl bidir::Mapping<types::$enc> for types::$ir {
                     fn encode(self) -> Option<types::$enc> {
                         paste!(crate::encodings::$stem::[< encdec_ $stem _fwd >])(self)
                     }
@@ -100,22 +99,22 @@ macro_rules! impl_codec {
     };
 }
 
-/// Build the `Fields` sum over the encodings and dispatch `pack`/`unpack`
-/// to the matching encoding struct.
+/// Build the `Fields` sum over the encodings and dispatch `unpack` to the
+/// matching encoding's packing mapping.
 ///
 /// `unpack` routes through the verified decode tree: `route` selects a
-/// variant, then that encoding's verified `unpack` reads its fields. The
+/// variant, then that encoding's packing mapping reads its fields. The
 /// dispatch is proved well-defined -- whenever an encoding accepts a
 /// word, it is the variant returned -- by the per-leaf `route` lemmas, so
 /// the routing never disagrees with a per-encoding match.
 macro_rules! impl_fields {
-    ( @build $( $ir:ident $enc:ident $stem:ident ; )+ ) => {
+    ( @build $( $ir:ident $enc:ident $packing:ident $stem:ident ; )+ ) => {
         verus! {
             /// The bit fields of any supported instruction, tagged by encoding.
             ///
             /// A decoding stage between the raw word and the IR: `unpack`
-            /// reads a word into the matching variant and `pack` reassembles
-            /// the word; the `Inst` layer lifts a variant to and from its IR.
+            /// reads a word into the matching variant, and the `Inst` layer
+            /// lifts a variant to and from its IR.
             #[derive(Debug)]
             pub enum Fields {
                 $( $ir(types::$enc), )+
@@ -127,12 +126,12 @@ macro_rules! impl_fields {
                         match r {
                             $(
                                 Some(Self::$ir(e)) =>
-                                    types::$enc::spec_unpack(bits) == Some(e),
+                                    $packing::spec_back(Word(bits)) == Some(e),
                             )+
                             None => true,
                         },
                         $(
-                            types::$enc::spec_unpack(bits).is_some()
+                            $packing::spec_back(Word(bits)).is_some()
                                 ==> r matches Some(Self::$ir(_)),
                         )+
                 {
@@ -143,7 +142,7 @@ macro_rules! impl_fields {
                     }
                     match route(bits) {
                         $(
-                            Some(EncodingId::$ir) => match types::$enc::unpack(bits) {
+                            Some(EncodingId::$ir) => match $packing::back(Word(bits)) {
                                 Some(e) => Some(Self::$ir(e)),
                                 None => None,
                             },
@@ -151,35 +150,20 @@ macro_rules! impl_fields {
                         None => None,
                     }
                 }
-
-                pub open spec fn spec_pack(&self) -> u32 {
-                    match self {
-                        $( Self::$ir(e) => e.spec_pack(), )+
-                    }
-                }
-
-                pub(crate) fn pack(&self) -> u32
-                    returns
-                        (*self).spec_pack(),
-                {
-                    match self {
-                        $( Self::$ir(e) => e.pack(), )+
-                    }
-                }
             }
         }
     };
     ( $( $ir:ident $stem:ident ; )+ ) => {
-        // Paste the encoding type name so the core of the macro can refer to it
-        // as a plain identifier.
+        // Paste the encoding and mapping type names so the core of the macro
+        // can refer to them as plain identifiers.
         paste! {
-            impl_fields!( @build $( $ir [< Enc $ir >] $stem ; )+ );
+            impl_fields!( @build $( $ir [< Enc $ir >] [< Packing $ir >] $stem ; )+ );
         }
     };
 }
 
 macro_rules! impl_inst {
-    ( @build $( $name:ident $enc:ident $stem:ident ; )+ ) => {
+    ( @build $( $name:ident $enc:ident $packing:ident $stem:ident ; )+ ) => {
         verus! {
             /// An assembled AArch64 instruction in its IR form.
             #[verifier::allow(autoderive_clone_without_spec)]
@@ -194,9 +178,14 @@ macro_rules! impl_inst {
                         $(
                             Self::$name(x) => {
                                 let enc =
-                                    <types::$name as SpecMapping<types::$enc>>::spec_encode(x);
+                                    <types::$name as bidir::SpecMapping<types::$enc>>::spec_encode(
+                                        x,
+                                    );
                                 match enc {
-                                    Some(e) => Some(Fields::$name(e).spec_pack()),
+                                    Some(e) => match $packing::spec_forward(e) {
+                                        Some(w) => Some(w.0),
+                                        None => None,
+                                    },
                                     None => None,
                                 }
                             },
@@ -211,12 +200,11 @@ macro_rules! impl_inst {
                 {
                     match self {
                         $(
-                            Self::$name(x) => Some(
-                                Fields::$name(
-                                    <types::$name as Mapping<types::$enc>>::encode(x)?,
-                                )
-                                .pack(),
-                            ),
+                            Self::$name(x) => {
+                                let e =
+                                    <types::$name as bidir::Mapping<types::$enc>>::encode(x)?;
+                                Some($packing::forward(e)?.0)
+                            },
                         )+
                     }
                 }
@@ -226,7 +214,7 @@ macro_rules! impl_inst {
                     match Fields::unpack(bits)? {
                         $(
                             Fields::$name(e) => Some(Self::$name(
-                                <types::$name as Mapping<types::$enc>>::decode(e)?,
+                                <types::$name as bidir::Mapping<types::$enc>>::decode(e)?,
                             )),
                         )+
                     }
@@ -235,72 +223,99 @@ macro_rules! impl_inst {
         }
     };
     ( $( $name:ident $stem:ident ; )+ ) => {
-        // Paste the encoding type name so the core of the macro can refer to it
-        // as a plain identifier.
+        // Paste the encoding and mapping type names so the core of the macro
+        // can refer to them as plain identifiers.
         paste! {
-            impl_inst!( @build $( $name [< Enc $name >] $stem ; )+ );
+            impl_inst!( @build $( $name [< Enc $name >] [< Packing $name >] $stem ; )+ );
         }
     };
 }
 
-/// Implement the verified `u32` <-> encoding-struct bit codec for each row
-/// of the codec table.
+/// Implement the packing mapping between an encoding's field struct and
+/// the instruction word, for each row of the packing table.
 ///
-/// A row is an encoding type, its fixed `(mask, value)`, and a `(field,
-/// lsb, ty, backing, mask)` tuple per variable field, where `ty` is the
-/// refined `bN` and `backing` its raw unsigned integer. The exec
-/// `pack`/`unpack` are proved to agree with their specs and to round-trip.
-macro_rules! codec_impl {
+/// A row is an encoding's IR name, its fixed `(mask, value)`, and a
+/// `(field, lsb, ty, backing, mask)` tuple per variable field, where `ty`
+/// is the refined `bN` and `backing` its raw unsigned integer. Each row
+/// stamps a marker type carrying the mapping, its executable halves, and
+/// the four laws that make it a bijection on canonical values.
+///
+/// Packing is total: every field is bounded to fit its slot, so the word
+/// is always well defined. Unpacking rejects a word whose fixed bits do
+/// not match.
+macro_rules! packing_impl {
     (
+        @build
         $(
-            $enc:ident ( $mask:literal, $value:literal ) {
+            $enc:ident $packing:ident ( $mask:literal, $value:literal ) {
                 $( ( $field:ident, $lsb:literal, $ty:ty, $backing:ty, $fmask:literal ), )+
             }
         )+
     ) => {
         verus! {
             $(
-                impl crate::types::$enc {
-                    pub open spec fn spec_pack(self) -> u32 {
-                        $value $( | ((self.$field@ as u32) << $lsb) )+
+                /// The packing mapping between one encoding and the word.
+                #[derive(Debug)]
+                pub struct $packing;
+
+                impl SpecMapping for $packing {
+                    type Left = types::$enc;
+
+                    type Right = Word;
+
+                    open spec fn spec_forward(enc: types::$enc) -> Option<Word> {
+                        Some(Word($value $( | ((enc.$field@ as u32) << $lsb) )+))
                     }
 
-                    pub open spec fn spec_unpack(bits: u32) -> Option<Self> {
-                        if (bits & $mask) != $value {
+                    open spec fn spec_back(w: Word) -> Option<types::$enc> {
+                        if (w.0 & $mask) != $value {
                             None
                         } else {
-                            Some(Self {
-                                $( $field: <$ty>::spec_from_bits(((bits >> $lsb) & $fmask) as $backing), )+
+                            Some(types::$enc {
+                                $( $field: <$ty>::spec_from_bits(((w.0 >> $lsb) & $fmask) as $backing), )+
                             })
                         }
                     }
+                }
 
-                    pub(crate) fn unpack(bits: u32) -> Option<Self>
-                        returns
-                            Self::spec_unpack(bits),
-                    {
+                impl Mapping for $packing {
+                    fn forward(enc: types::$enc) -> Option<Word> {
+                        Some(Word($value $( | (u32::from(enc.$field.value()) << $lsb) )+))
+                    }
+
+                    fn back(w: Word) -> Option<types::$enc> {
+                        let bits = w.0;
                         if (bits & $mask) != $value {
                             None
                         } else {
                             $( assert(((bits >> $lsb) & $fmask) <= $fmask) by (bit_vector); )+
-                            Some(Self {
+                            Some(types::$enc {
                                 $( $field: <$ty>::from_bits(((bits >> $lsb) & $fmask) as $backing), )+
                             })
                         }
                     }
+                }
 
-                    pub(crate) fn pack(&self) -> u32
-                        returns
-                            (*self).spec_pack(),
-                    {
-                        $value $( | (u32::from(self.$field.value()) << $lsb) )+
-                    }
-
-                    proof fn lemma_enc_side(bits: u32)
-                        ensures
-                            Self::spec_unpack(bits) matches Some(f) ==> f.spec_pack() == bits,
-                    {
+                impl RoundTripLeft for $packing {
+                    proof fn round_trip_left(enc: types::$enc) {
                         broadcast use crate::builtins::group_umax_lemmas;
+                        $( let $field = enc.$field@; )+
+                        let w = $value $( | (($field as u32) << $lsb) )+;
+                        assert({
+                            &&& (w & $mask) == $value
+                            $( &&& ((w >> $lsb) & $fmask) == $field as u32 )+
+                        }) by (bit_vector)
+                            requires
+                                w == $value $( | (($field as u32) << $lsb) )+,
+                                $( ($field as u32) <= $fmask, )+
+                        ;
+                    }
+                }
+
+                impl RoundTripRight for $packing {
+                    proof fn round_trip_right(w: Word) {
+                        broadcast use crate::builtins::group_umax_lemmas;
+                        let bits = w.0;
                         if (bits & $mask) == $value {
                             assert(
                                 $value $( | (((((bits >> $lsb) & $fmask) as $backing) as u32) << $lsb) )+
@@ -313,61 +328,41 @@ macro_rules! codec_impl {
                     }
                 }
 
-                impl SpecMapping<Word> for crate::types::$enc {
-                    open spec fn spec_encode(self) -> Option<Word> {
-                        if self.wf() {
-                            Some(Word(self.spec_pack()))
-                        } else {
-                            None
-                        }
-                    }
-
-                    open spec fn spec_decode(enc: Word) -> Option<Self> {
-                        Self::spec_unpack(enc.0)
+                impl LandsRight for $packing {
+                    proof fn lands_right(enc: types::$enc) {
                     }
                 }
 
-                impl EncodeRoundTrip<Word> for crate::types::$enc {
-                    proof fn round_trip(self) {
+                impl LandsLeft for $packing {
+                    proof fn lands_left(w: Word) {
                         broadcast use crate::builtins::group_umax_lemmas;
-                        if self.wf() {
-                            $( let $field = self.$field@; )+
-                            let w = self.spec_pack();
+                        let bits = w.0;
+                        if (bits & $mask) == $value {
                             assert({
-                                &&& (w & $mask) == $value
-                                $( &&& ((w >> $lsb) & $fmask) == $field as u32 )+
-                            }) by (bit_vector)
-                                requires
-                                    w == $value $( | (($field as u32) << $lsb) )+,
-                                    $( ($field as u32) <= $fmask, )+
-                            ;
-                        }
-                    }
-                }
-
-                impl EncodeCanonical<Word> for crate::types::$enc {
-                    proof fn encode_canonical(self) {
-                    }
-                }
-
-                impl EncodeWellFormed<Word> for crate::types::$enc {
-                    proof fn encode_wf(self) {
-                    }
-                }
-
-                impl DecodeRoundTrip<Word> for crate::types::$enc {
-                    proof fn canonical_round_trip(enc: Word) {
-                        broadcast use crate::builtins::group_umax_lemmas;
-                        let w = enc.0;
-                        Self::lemma_enc_side(w);
-                        if (w & $mask) == $value {
-                            assert({
-                                $( &&& (((w >> $lsb) & $fmask) as $backing as u32) <= $fmask )+
+                                $( &&& (((bits >> $lsb) & $fmask) as $backing as u32) <= $fmask )+
                             }) by (bit_vector);
                         }
                     }
                 }
             )+
+        }
+    };
+    (
+        $(
+            $ir:ident ( $mask:literal, $value:literal ) {
+                $( $fields:tt )+
+            }
+        )+
+    ) => {
+        // Paste the encoding and mapping type names so the core of the macro
+        // can refer to them as plain identifiers.
+        paste! {
+            packing_impl!(
+                @build
+                $(
+                    [< Enc $ir >] [< Packing $ir >] ( $mask, $value ) { $( $fields )+ }
+                )+
+            );
         }
     };
 }
@@ -504,6 +499,6 @@ macro_rules! route_node_impl {
 for_each_inst!(impl_fields);
 for_each_inst!(impl_codec);
 for_each_inst!(impl_inst);
-for_each_codec!(codec_impl);
+for_each_packing!(packing_impl);
 for_each_route_node!(route_node_impl);
 for_each_route_leaf!(route_lemma_impl);
