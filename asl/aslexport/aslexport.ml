@@ -39,6 +39,7 @@ let args =
 
 module ErrorConfig = struct
   let output_format = args.Runner.output_format
+  let err_buffer = Option.map snd args.Runner.capture_output
 end
 
 module ErrorPrinter = Error.ErrorPrinter (ErrorConfig)
@@ -117,6 +118,7 @@ let elaborate ast =
 
 module TypingConfig = struct
   let output_format = ErrorConfig.output_format
+  let err_buffer = ErrorConfig.err_buffer
   let check = args.Runner.strictness
   let print_typed = args.Runner.print_typed
   let use_field_getter_extension = args.Runner.use_field_getter_extension
