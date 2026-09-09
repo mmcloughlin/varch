@@ -19,4 +19,4 @@ semantics.
 - `src/prelude.rs` - the standard vocabulary for derived specifications.
 - `src/generated.rs` - `semc`-generated encoding semantics, and the
   declarations they depend on.
-- `src/spec_tests/` - checks expected beahviors of derived specifications.
+- `src/spec_tests/` - checks expected behaviors of derived specifications.
