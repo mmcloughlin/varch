@@ -48,14 +48,12 @@ begin
     AArch64_ResetSpecialRegisters();
     ResetSVERegisters();
 
-    // Configure PSTATE.
+    // Enter the state the target machine runs in.
     //
-    // Nothing above touches PSTATE, so the execution state is chosen here
-    // rather than left where the interpreter happened to start it. AArch64 at
-    // EL0, which selects SP_EL0.
-    PSTATE.nRW = '0';
-    PSTATE.EL = EL0;
-    PSTATE.SP = '0';
+    // The `EnterTargetState` function is defined by our target profile. It is
+    // called here and in semantics specialization to ensure that both agree on
+    // fixed state fields.
+    EnterTargetState();
 end;
 
 // Reports whether the two state snapshots differ in a slot.

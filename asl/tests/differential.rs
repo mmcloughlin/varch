@@ -5,11 +5,11 @@
 
 use std::path::PathBuf;
 
-use asl::differential::{Comparison, Machine, Runner, Suite, Termination};
+use asl::differential::{Comparison, Runner, Suite, Termination};
 
 mod common;
 
-use common::{asl_bundle_paths, asl_profile_path, aslref_path};
+use common::{aslref_path, target_machine};
 
 /// Functions the comparisons call.
 const DECLARATIONS: &str = "
@@ -56,13 +56,9 @@ fn comparison(label: &str, a: &str, b: &str) -> Comparison {
 }
 
 fn runner(work_dir: &str) -> Runner {
-    let machine = Machine {
-        sources: asl_bundle_paths(),
-        patches: vec![asl_profile_path()],
-    };
     Runner::new(
         aslref_path(),
-        machine,
+        target_machine(),
         PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(work_dir),
         1,
     )

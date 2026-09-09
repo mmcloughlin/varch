@@ -419,14 +419,22 @@ pub struct GetField {
     pub field: Name,
 }
 
+/// The part of machine state accessed by a read or write.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Access {
+    /// The whole of it.
+    Whole,
+    /// Named fields of a collection, ordered most significant first.
+    Fields(Vec<Name>),
+}
+
 /// A read of named machine state, or of some of its fields.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Read {
     pub state: Name,
-    /// The fields read, concatenated most significant first. Empty reads the
-    /// whole of it.
-    pub fields: Vec<Name>,
+    pub access: Access,
 }
 
 /// An expression, and the type ASL infers for it.
@@ -497,6 +505,15 @@ impl Expr {
 
     pub fn var(name: impl Into<Name>, ty: Ty) -> Self {
         Expr::new(ty, ExprKind::Var(name.into()))
+    }
+
+    /// A read of machine state, at the type ASL infers for it.
+    pub fn read(state: impl Into<Name>, access: Access, ty: Ty) -> Self {
+        let read = Read {
+            state: state.into(),
+            access,
+        };
+        Expr::new(ty, ExprKind::Read(read))
     }
 
     /// A call in expression position, at the type the callee returns.
@@ -657,9 +674,7 @@ impl Assign {
 #[serde(deny_unknown_fields)]
 pub struct Write {
     pub state: Name,
-    /// The fields written, taken from the value most significant first. Empty
-    /// writes the whole of it.
-    pub fields: Vec<Name>,
+    pub access: Access,
     pub value: Expr,
 }
 

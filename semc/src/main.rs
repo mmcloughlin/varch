@@ -9,6 +9,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Args, Parser as ClapParser, Subcommand};
 use serde::Serialize;
 
+use asl::profile::TargetState;
 use asl::program::Program;
 use mra::spec::Spec;
 use mra::xml;
@@ -51,24 +52,28 @@ enum CoverageCommand {
 struct Inputs {
     /// Root directory of the unpacked Arm MRA XML corpus.
     #[arg(long = "mra-path", env = "BIASM_ISA_DATA_PATH")]
-    mra_path: PathBuf,
+    mra: PathBuf,
     /// The typed tree exported from the ASL bundle.
     #[arg(long = "asl-export-path", env = "BIASM_ASL_EXPORT_PATH")]
-    asl_export_path: PathBuf,
+    asl_export: PathBuf,
+    /// The table describing the state the target machine runs in.
+    #[arg(long = "target-state-path", env = "BIASM_ASL_PROFILE_STATE_TABLE_PATH")]
+    target_state: PathBuf,
 }
 
 impl Inputs {
     /// The typed tree exported from the ASL bundle.
     fn program(&self) -> Result<Program> {
-        Program::open(&self.asl_export_path)
-            .with_context(|| format!("reading {}", self.asl_export_path.display()))
+        Program::open(&self.asl_export)
+            .with_context(|| format!("reading {}", self.asl_export.display()))
     }
 
     /// Read the architecture and specialize every encoding it declares.
     fn specialization(&self, program: &Program) -> Result<Specialization> {
-        let spec = Spec::from_xml(&xml::Spec::new(self.mra_path.clone()))
+        let spec = Spec::from_xml(&xml::Spec::new(self.mra.clone()))
             .context("reading the architecture")?;
-        let specializer = Specializer::new(program)?;
+        let target = TargetState::open(&self.target_state)?;
+        let specializer = Specializer::new(program, &target)?;
         Specialization::build(&spec, &specializer)
     }
 }

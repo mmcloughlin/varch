@@ -8,6 +8,7 @@
 #![deny(clippy::wildcard_enum_match_arm)]
 
 mod builder;
+mod globals;
 mod locals;
 
 use std::collections::BTreeSet;
@@ -16,21 +17,24 @@ use anyhow::{Context as _, anyhow, bail};
 use num_bigint::{BigInt, BigUint};
 
 use asl::ast::{self, GlobalDeclKeyword, SubprogramType};
+use asl::profile::TargetState;
 use asl::program::{Program, Resolution};
 
 use crate::bind::Binding;
 use crate::boundary::{Policy, PolicyTable, Primitive};
 use crate::eval;
 use crate::ir::{
-    Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind, Field,
-    FuncName, GetField, If, IntConstraint, Interval, LetTuple, Name, Read, Semantics, Slice, Stmt,
+    Access, Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind,
+    Field, FuncName, GetField, If, IntConstraint, Interval, LetTuple, Name, Semantics, Slice, Stmt,
     Ty, Unop, Write,
 };
+use crate::print::Fields;
 use crate::support::{Construct, Unsupported};
 use crate::typing;
 use crate::value::{BitValue, Fill, Label, Value};
 
 use builder::Builder;
+use globals::FixedGlobals;
 use locals::{Frame, Locals};
 
 // Counted loops in the MRA architecture are short, so unrolling a long one
@@ -71,14 +75,16 @@ impl Outcome {
 pub struct Specializer<'a> {
     program: &'a Program,
     policies: PolicyTable,
+    fixed_globals: FixedGlobals,
 }
 
 impl<'a> Specializer<'a> {
-    /// Construct a specializer for one program.
-    pub fn new(program: &'a Program) -> anyhow::Result<Specializer<'a>> {
+    /// Construct a specializer for one program, targeting one machine state.
+    pub fn new(program: &'a Program, target: &TargetState) -> anyhow::Result<Specializer<'a>> {
         Ok(Specializer {
             program,
             policies: PolicyTable::checked(program)?,
+            fixed_globals: FixedGlobals::new(program, target)?,
         })
     }
 
@@ -871,12 +877,7 @@ impl<'p> Specialization<'p> {
                 Ok(Flow::Next)
             }
             ast::LexprDesc::SetCollectionFields(state, fields, _) => {
-                self.builder.emit(Stmt::Write(Write {
-                    state: state.clone(),
-                    fields: fields.clone(),
-                    value: assigned.into_expr()?,
-                }));
-                Ok(Flow::Next)
+                self.write_state(state, Access::Fields(fields.clone()), assigned)
             }
             ast::LexprDesc::Slice(base, slices) => self.assign_slice(base, slices, &assigned),
             ast::LexprDesc::SetArray(_, _) => {
@@ -900,12 +901,7 @@ impl<'p> Specialization<'p> {
             self.bind(name, value)?;
             return Ok(Flow::Next);
         }
-        self.builder.emit(Stmt::Write(Write {
-            state: name.to_string(),
-            fields: Vec::new(),
-            value: value.into_expr()?,
-        }));
-        Ok(Flow::Next)
+        self.write_state(name, Access::Whole, value)
     }
 
     /// Writes a value into part of a local.
@@ -1264,14 +1260,7 @@ impl<'p> Specialization<'p> {
             ast::ExprDesc::GetField(base, field) => self.get_field(base, field, expr),
             ast::ExprDesc::GetFields(base, fields) => self.get_fields(base, fields, expr),
             ast::ExprDesc::GetCollectionFields(state, fields) => {
-                let ty = self.ty_of(expr)?;
-                Ok(Value::from_expr(Expr::new(
-                    ty,
-                    ExprKind::Read(Read {
-                        state: state.clone(),
-                        fields: fields.clone(),
-                    }),
-                ))?)
+                self.read_state(state, Access::Fields(fields.clone()), expr)
             }
             ast::ExprDesc::GetItem(base, index) => self.get_item(base, *index),
             ast::ExprDesc::Tuple(parts) => Ok(Value::Tuple(
@@ -1306,6 +1295,15 @@ impl<'p> Specialization<'p> {
     ) -> Result<Value> {
         let (then_value, then_stmts) = self.emitted(|this| this.expr(then))?;
         let (otherwise_value, otherwise_stmts) = self.emitted(|this| this.expr(otherwise))?;
+
+        // If both sides emit no statements and produce the same value, the
+        // conditional collapses into that value.
+        if then_stmts.is_empty()
+            && otherwise_stmts.is_empty()
+            && then_value.agrees(&otherwise_value) == Some(true)
+        {
+            return Ok(then_value);
+        }
         let ty = typing::join(&then_value.ty(), &otherwise_value.ty())?;
         let then = Block::yielding(then_stmts, vec![then_value.to_expr_at(&ty)?]);
         let otherwise = Block::yielding(otherwise_stmts, vec![otherwise_value.to_expr_at(&ty)?]);
@@ -1362,7 +1360,7 @@ impl<'p> Specialization<'p> {
             ast::Literal::Int(number) => Value::Int(number.clone()),
             ast::Literal::Bool(flag) => Value::Bool(*flag),
             ast::Literal::BitVector(bits) => {
-                let width = u32::try_from(bits.width()).expect("a literal fits a word count");
+                let width = u32::try_from(bits.width()).expect("a literal's width fits a u32");
                 Value::Bits(BitValue::literal(bits.value(), width)?)
             }
             ast::Literal::String(text) => {
@@ -1397,14 +1395,7 @@ impl<'p> Specialization<'p> {
         if let Some(literal) = constant {
             return self.literal(&literal, node);
         }
-        let ty = self.ty_of(node)?;
-        Ok(Value::from_expr(Expr::new(
-            ty,
-            ExprKind::Read(Read {
-                state: name.to_string(),
-                fields: Vec::new(),
-            }),
-        ))?)
+        self.read_state(name, Access::Whole, node)
     }
 
     /// The storage a name refers to, with locals shadowing the program's
@@ -1416,7 +1407,12 @@ impl<'p> Specialization<'p> {
         if let Some(literal) = self.specializer.program.constant(name) {
             return Ok(Storage::Constant(literal));
         }
-        match self.specializer.program.global_keyword(name) {
+        match self
+            .specializer
+            .program
+            .global(name)
+            .map(|global| global.keyword)
+        {
             Some(GlobalDeclKeyword::Var | GlobalDeclKeyword::Config | GlobalDeclKeyword::Let) => {
                 Ok(Storage::Global)
             }
@@ -1427,6 +1423,37 @@ impl<'p> Specialization<'p> {
             }
             None => fail!("{name} names nothing the program declares"),
         }
+    }
+
+    /// Specializes a read of machine state.
+    ///
+    /// Reading state fixed by the target machine profile returns the fixed
+    /// constant value.
+    fn read_state(&mut self, state: &str, access: Access, node: &ast::Expr) -> Result<Value> {
+        let ty = self.ty_of(node)?;
+        if let Some(value) = self.specializer.fixed_globals.read(state, &access) {
+            return Ok(value);
+        }
+        Ok(Value::from_expr(Expr::read(state, access, ty))?)
+    }
+
+    /// Specializes a write of machine state.
+    ///
+    /// Writes to state fixed by the target machine profile are considered an
+    /// error.
+    fn write_state(&mut self, state: &str, access: Access, value: Value) -> Result<Flow> {
+        if self.specializer.fixed_globals.holds_any(state, &access) {
+            fail!(
+                "write to state {} fixed by the profile",
+                Fields::new(state, &access)
+            );
+        }
+        self.builder.emit(Stmt::Write(Write {
+            state: state.to_string(),
+            access,
+            value: value.into_expr()?,
+        }));
+        Ok(Flow::Next)
     }
 
     fn binary(
@@ -1636,14 +1663,7 @@ impl<'p> Specialization<'p> {
         if let ast::ExprDesc::Var(state) = &base.desc {
             let reads_state = matches!(self.storage(state)?, Storage::Global);
             if reads_state {
-                let ty = self.ty_of(node)?;
-                return Ok(Value::from_expr(Expr::new(
-                    ty,
-                    ExprKind::Read(Read {
-                        state: state.clone(),
-                        fields: fields.to_vec(),
-                    }),
-                ))?);
+                return self.read_state(state, Access::Fields(fields.to_vec()), node);
             }
         }
         unsupported!(
@@ -1727,7 +1747,7 @@ impl<'p> Specialization<'p> {
         };
 
         // Type checking should ensure a mask of the correct width.
-        let width = u32::try_from(mask.width()).expect("a mask fits a word count");
+        let width = u32::try_from(mask.width()).expect("a mask's width fits a u32");
         if width != bits.width() {
             fail!("a mask of {width} bits against {} bits", bits.width());
         }

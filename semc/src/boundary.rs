@@ -54,13 +54,11 @@ const BOUNDARY_NAMES: &[&str] = &[
     // Waiting for an interrupt, which enters exception levels beyond the target
     // profile.
     "Hint_WFI",
-    // Computing an address. The width a branch target is extended from depends
-    // on the translation control register rather than on anything the
-    // architecture settles, which is what makes computing one a definition
-    // rather than a translation.
+    // Address arithmetic, which checks the pointer against the exception level
+    // an access descriptor names, so translating one leads into the structure
+    // the descriptors below stand in for.
     "AddressAdd",
     "AddressIncrement",
-    "AArch64_BranchAddr",
     // The access descriptor, which is memory's own structure. Translating one
     // leads through the memory partitioning machinery, which is well beyond
     // what a specification is meant to carry.

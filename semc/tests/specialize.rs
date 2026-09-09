@@ -7,7 +7,6 @@ use std::process::Command;
 
 use semc::architecture::{Bucket, Specialization};
 use semc::ir::Semantics;
-use semc::specialize::Specializer;
 use semc::support::Construct;
 use semc::validate;
 
@@ -21,19 +20,18 @@ const EXPECTED_SEMANTICS_PATH: &str = "tests/data/specialize";
 /// What the architecture specializes to, by outcome.
 const EXPECTED_OUTCOME_COUNTS: &[(Bucket, usize)] = &[
     (Bucket::Semantics, 307),
-    (Bucket::Undefined, 4010),
-    (Bucket::Declined(Construct::MixedReturn), 9),
+    (Bucket::Undefined, 4013),
+    (Bucket::Declined(Construct::MixedReturn), 7),
     (Bucket::Declined(Construct::DynamicWidth), 2),
     (Bucket::Declined(Construct::RecordValue), 1),
-    (Bucket::Declined(Construct::UnhandledStatement), 3),
+    (Bucket::Declined(Construct::UnhandledStatement), 2),
 ];
 
 #[test]
 fn test_specializes_architecture() {
     on_a_deep_stack(|| {
         let architecture = Architecture::open();
-        let specializer =
-            Specializer::new(&architecture.program).unwrap_or_else(|err| panic!("{err:#}"));
+        let specializer = architecture.specializer();
 
         let specialization = Specialization::build(&architecture.spec, &specializer)
             .unwrap_or_else(|err| panic!("{err:#}"));

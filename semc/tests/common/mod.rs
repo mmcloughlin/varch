@@ -8,14 +8,18 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use asl::differential::Machine;
+use asl::profile::TargetState;
 use asl::program::Program;
 use mra::spec::Spec;
 use mra::xml;
+use semc::specialize::Specializer;
 
 /// The architecture, as a test reads it.
 pub(crate) struct Architecture {
     pub(crate) program: Program,
     pub(crate) spec: Spec,
+    pub(crate) target: TargetState,
 }
 
 impl Architecture {
@@ -25,7 +29,14 @@ impl Architecture {
             program: Program::open(&asl_export_path()).unwrap_or_else(|err| panic!("{err:#}")),
             spec: Spec::from_xml(&xml::Spec::new(isa_data_path()))
                 .expect("reading the architecture"),
+            target: TargetState::open(&asl_profile_state_table_path())
+                .unwrap_or_else(|err| panic!("{err:#}")),
         }
+    }
+
+    /// A specializer for this architecture, targeting the profile's machine.
+    pub(crate) fn specializer(&self) -> Specializer<'_> {
+        Specializer::new(&self.program, &self.target).unwrap_or_else(|err| panic!("{err:#}"))
     }
 }
 
@@ -57,9 +68,35 @@ pub(crate) fn test_seed() -> u64 {
     seed
 }
 
-/// The target machine profile, patched over the bundle.
-pub(crate) fn asl_profile_path() -> PathBuf {
-    file_from_env("BIASM_ASL_PROFILE_PATH")
+/// The target machine, as the reference implementation runs it.
+pub(crate) fn target_machine() -> Machine {
+    let mut sources = asl_bundle_paths();
+    sources.push(asl_profile_state_path());
+    sources.push(asl_profile_implementation_path());
+    Machine {
+        sources,
+        patches: vec![asl_profile_processor_path()],
+    }
+}
+
+/// What the target processor implements, patched over the bundle.
+pub(crate) fn asl_profile_processor_path() -> PathBuf {
+    file_from_env("BIASM_ASL_PROFILE_PROCESSOR_PATH")
+}
+
+/// Implementation-defined behavior determined by the profile.
+pub(crate) fn asl_profile_implementation_path() -> PathBuf {
+    file_from_env("BIASM_ASL_PROFILE_IMPLEMENTATION_PATH")
+}
+
+/// The state the target machine runs in, type checked with the bundle.
+pub(crate) fn asl_profile_state_path() -> PathBuf {
+    file_from_env("BIASM_ASL_PROFILE_STATE_PATH")
+}
+
+/// The table describing the state the target machine runs in.
+pub(crate) fn asl_profile_state_table_path() -> PathBuf {
+    file_from_env("BIASM_ASL_PROFILE_STATE_TABLE_PATH")
 }
 
 /// The MRA the architecture is read from.

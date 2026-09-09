@@ -28,42 +28,23 @@ pub const NATIVE_WIDTH: u32 = 64;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Element {
     /// The ASL global naming it.
-    pub state: &'static str,
+    state: &'static str,
     /// The field, where that global is a collection.
-    pub field: Option<&'static str>,
-    pub width: u32,
+    field: Option<&'static str>,
+    width: u32,
 }
 
 /// The storage elements the machine holds.
 ///
-/// This list declares the subset of the process state's fields that the machine
-/// models.
+/// This list declares the subset of the architecture's global state that the
+/// machine models.
 const ELEMENTS: &[Element] = &[
-    Element {
-        state: "PSTATE",
-        field: Some("N"),
-        width: 1,
-    },
-    Element {
-        state: "PSTATE",
-        field: Some("Z"),
-        width: 1,
-    },
-    Element {
-        state: "PSTATE",
-        field: Some("C"),
-        width: 1,
-    },
-    Element {
-        state: "PSTATE",
-        field: Some("V"),
-        width: 1,
-    },
-    Element {
-        state: "_PC",
-        field: None,
-        width: 64,
-    },
+    Element::field("PSTATE", "N", 1),
+    Element::field("PSTATE", "Z", 1),
+    Element::field("PSTATE", "C", 1),
+    Element::field("PSTATE", "V", 1),
+    Element::whole("_PC", 64),
+    Element::whole("BTypeNext", 2),
 ];
 
 /// What an emitted specification imports.
@@ -219,7 +200,7 @@ impl Library {
     /// The library this crate carries, checked against a program.
     pub fn checked(program: &Program) -> Result<Library> {
         for element in ELEMENTS {
-            if program.global_keyword(element.state).is_none() {
+            if program.global(element.state).is_none() {
                 bail!(
                     "the machine holds {}, which declares no global",
                     element.state
@@ -229,11 +210,18 @@ impl Library {
         Ok(Library { elements: ELEMENTS })
     }
 
-    /// Where a storage element lives, or nothing where the machine holds none.
-    pub fn element(&self, state: &str, field: Option<&str>) -> Option<&Element> {
-        self.elements
-            .iter()
-            .find(|element| element.state == state && element.field == field)
+    /// A named state element, where the whole global is modeled.
+    ///
+    /// Use [`Self::element_field`] for individual fields.
+    pub fn element_whole(&self, state: &str) -> Option<&Element> {
+        self.find(state, None)
+    }
+
+    /// The element corresponding to a single field of a state collection.
+    ///
+    /// Use [`Self::element_whole`] for a whole state element.
+    pub fn element_field(&self, state: &str, field: &str) -> Option<&Element> {
+        self.find(state, Some(field))
     }
 
     /// How many storage elements the machine holds for one global.
@@ -243,9 +231,39 @@ impl Library {
             .filter(|element| element.state == state)
             .count()
     }
+
+    /// The element the table holds a global under, at a field or whole.
+    fn find(&self, state: &str, field: Option<&str>) -> Option<&Element> {
+        self.elements
+            .iter()
+            .find(|element| element.state == state && element.field == field)
+    }
 }
 
 impl Element {
+    /// A global the machine holds whole.
+    const fn whole(state: &'static str, width: u32) -> Element {
+        Element {
+            state,
+            field: None,
+            width,
+        }
+    }
+
+    /// One field of a collection the machine holds.
+    const fn field(state: &'static str, field: &'static str, width: u32) -> Element {
+        Element {
+            state,
+            field: Some(field),
+            width,
+        }
+    }
+
+    /// The bits it holds.
+    pub fn width(&self) -> u32 {
+        self.width
+    }
+
     /// The field within the global, where that global is a collection: `n`.
     pub fn member(&self) -> Option<String> {
         self.field.map(str::to_snake_case)

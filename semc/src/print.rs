@@ -6,8 +6,8 @@ use num_bigint::BigInt;
 
 use crate::boundary::UNDEFINED_NAME;
 use crate::ir::{
-    Assign, Binder, Binop, Block, Call, ConstraintKind, Expr, ExprKind, Field, FuncName, If,
-    IntConstraint, Read, Semantics, Stmt, Ty, Unop, Write,
+    Access, Assign, Binder, Binop, Block, Call, ConstraintKind, Expr, ExprKind, Field, FuncName,
+    If, IntConstraint, Read, Semantics, Stmt, Ty, Unop, Write,
 };
 
 /// One nesting level of indentation.
@@ -262,12 +262,16 @@ fn invocation<W: fmt::Write>(
 }
 
 /// A machine state name with the fields an access names.
-struct Fields<'a> {
+pub(crate) struct Fields<'a> {
     state: &'a str,
-    fields: &'a [String],
+    access: &'a Access,
 }
 
 impl<'a> Fields<'a> {
+    pub(crate) fn new(state: &'a str, access: &'a Access) -> Fields<'a> {
+        Fields { state, access }
+    }
+
     fn of(access: impl Into<Fields<'a>>) -> Fields<'a> {
         access.into()
     }
@@ -277,7 +281,7 @@ impl<'a> From<&'a Read> for Fields<'a> {
     fn from(read: &'a Read) -> Self {
         Fields {
             state: &read.state,
-            fields: &read.fields,
+            access: &read.access,
         }
     }
 }
@@ -286,20 +290,25 @@ impl<'a> From<&'a Write> for Fields<'a> {
     fn from(write: &'a Write) -> Self {
         Fields {
             state: &write.state,
-            fields: &write.fields,
+            access: &write.access,
         }
     }
 }
 
 impl Display for Fields<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.state)?;
-        if self.fields.is_empty() {
-            return Ok(());
+        match self.access {
+            Access::Whole => f.write_str(self.state),
+            // The bracketed form takes two fields or more when assigned to.
+            Access::Fields(fields) if fields.len() == 1 => {
+                write!(f, "{}.{}", self.state, fields[0])
+            }
+            Access::Fields(fields) => {
+                write!(f, "{}.[", self.state)?;
+                separated(f, fields, ", ", |out, field| out.write_str(field))?;
+                f.write_char(']')
+            }
         }
-        f.write_str(".[")?;
-        separated(f, self.fields, ", ", |out, field| out.write_str(field))?;
-        f.write_char(']')
     }
 }
 

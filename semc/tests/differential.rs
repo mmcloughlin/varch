@@ -6,19 +6,16 @@
 
 use std::path::PathBuf;
 
-use asl::differential::{Machine, Runner, Termination};
+use asl::differential::{Runner, Termination};
 use semc::architecture::Specialization;
 use semc::differential::{Case, Cases, Sampler};
-use semc::specialize::Specializer;
 
 mod common;
 
-use common::{
-    Architecture, asl_bundle_paths, asl_profile_path, aslref_path, on_a_deep_stack, test_seed,
-};
+use common::{Architecture, aslref_path, on_a_deep_stack, target_machine, test_seed};
 
 /// Number of encodings that specialize.
-const EXPECTED_CASES: usize = 4317;
+const EXPECTED_CASES: usize = 4320;
 
 /// Number of instances sampled per encoding.
 const INSTANCES_PER_ENCODING: usize = 32;
@@ -29,8 +26,7 @@ fn test_agrees_with_pseudocode() {
         // One seed decides the field values and the machine states alike.
         let seed = test_seed();
         let architecture = Architecture::open();
-        let specializer =
-            Specializer::new(&architecture.program).unwrap_or_else(|err| panic!("{err:#}"));
+        let specializer = architecture.specializer();
         let specialization = Specialization::build(&architecture.spec, &specializer)
             .unwrap_or_else(|err| panic!("{err:#}"));
 
@@ -49,13 +45,9 @@ fn test_agrees_with_pseudocode() {
         assert_eq!(comparable.len(), EXPECTED_CASES, "comparable encodings");
         let cases = Cases::new(comparable);
 
-        let machine = Machine {
-            sources: asl_bundle_paths(),
-            patches: vec![asl_profile_path()],
-        };
         let runner = Runner::new(
             aslref_path(),
-            machine,
+            target_machine(),
             PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("differential"),
             seed,
         );

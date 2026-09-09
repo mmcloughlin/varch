@@ -17,8 +17,8 @@ pub type Real = Ratio<BigInt>;
 /// A name in the source.
 pub type Identifier = String;
 
-// Primitive types such as arbitrary-precision integers and rationals are
-// serialized and deserialized using their textual representation.
+// Arbitrary-precision integers and rationals are serialized and deserialized
+// using their textual representation.
 
 /// Deserialize a primitive type from its textual representation.
 fn parse_text<'de, D, T>(deserializer: D) -> Result<T, D::Error>
@@ -65,7 +65,8 @@ fn unquote(text: &str, allowed: &str) -> Result<String> {
 }
 
 /// A bitvector literal.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct BitVector {
     bits: String,
 }
@@ -93,7 +94,8 @@ impl BitVector {
 /// A mask, as written in a pattern.
 ///
 /// Like a bitvector but with `x` for a bit that may take either value.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct Mask {
     pattern: String,
 }
@@ -173,6 +175,34 @@ impl FromStr for Mask {
     }
 }
 
+impl TryFrom<String> for BitVector {
+    type Error = anyhow::Error;
+
+    fn try_from(text: String) -> Result<Self> {
+        text.parse()
+    }
+}
+
+impl TryFrom<String> for Mask {
+    type Error = anyhow::Error;
+
+    fn try_from(text: String) -> Result<Self> {
+        text.parse()
+    }
+}
+
+impl From<BitVector> for String {
+    fn from(value: BitVector) -> String {
+        value.to_string()
+    }
+}
+
+impl From<Mask> for String {
+    fn from(value: Mask) -> String {
+        value.to_string()
+    }
+}
+
 /// A unary operator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -228,7 +258,7 @@ pub enum Literal {
     Bool(bool),
     /// A real, held exactly: `1.5` is `3/2`.
     Real(#[serde(deserialize_with = "parse_text", serialize_with = "write_text")] Real),
-    BitVector(#[serde(deserialize_with = "parse_text", serialize_with = "write_text")] BitVector),
+    BitVector(BitVector),
     String(String),
     /// An enumeration label. Written in source as a plain variable.
     Label(Identifier),
@@ -250,6 +280,16 @@ pub enum SubprogramType {
 
 /// An expression, with its inferred type when type checking supplied one.
 pub type Expr = Typed<ExprDesc>;
+
+impl Expr {
+    /// The integer value of this expression, if it is an integer literal.
+    pub fn as_int(&self) -> Option<&BigInt> {
+        match &self.desc {
+            ExprDesc::Literal(Literal::Int(number)) => Some(number),
+            _ => None,
+        }
+    }
+}
 
 /// An expression.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize, Serialize)]
@@ -327,7 +367,7 @@ pub enum Pattern {
     All,
     Geq(Box<Expr>),
     Leq(Box<Expr>),
-    Mask(#[serde(deserialize_with = "parse_text", serialize_with = "write_text")] Mask),
+    Mask(Mask),
     /// An inclusive range, lower then upper.
     Range(Box<Expr>, Box<Expr>),
     Single(Box<Expr>),
@@ -408,6 +448,26 @@ pub enum Bitfield {
     Simple(Identifier, Vec<Slice>),
     Nested(Identifier, Vec<Slice>, Vec<Bitfield>),
     Typed(Identifier, Vec<Slice>, Box<Ty>),
+}
+
+impl Bitfield {
+    /// The name this field is declared with.
+    pub fn name(&self) -> &Identifier {
+        match self {
+            Bitfield::Simple(name, _)
+            | Bitfield::Nested(name, _, _)
+            | Bitfield::Typed(name, _, _) => name,
+        }
+    }
+
+    /// The bits of the enclosing type this field covers.
+    pub fn slices(&self) -> &[Slice] {
+        match self {
+            Bitfield::Simple(_, slices)
+            | Bitfield::Nested(_, slices, _)
+            | Bitfield::Typed(_, slices, _) => slices,
+        }
+    }
 }
 
 /// A name declared with its type.

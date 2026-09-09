@@ -507,12 +507,12 @@ impl<'a> Emitter<'a> {
     /// A write of machine state.
     fn write(&self, write: &ir::Write) -> Result<Local> {
         let value = self.expr(&write.value)?;
-        let elements = self.elements(&write.state, &write.fields)?;
-        let written = match elements.as_slice() {
+        let elements = self.elements(&write.state, &write.access)?;
+        let written = match &write.access {
             // The global is one element, which takes the value whole.
-            [element] if element.member().is_none() => value,
+            ir::Access::Whole => value,
             // A collection, whose fields each take their own run of it.
-            _ => self.collection(&write.state, &elements, &value)?,
+            ir::Access::Fields(_) => self.collection(&write.state, &elements, &value)?,
         };
         let held = FieldValue::new(library::global_name(&write.state), written);
         Ok(Local::bind(STATE_NAME, machine_updating(held)))
@@ -521,12 +521,12 @@ impl<'a> Emitter<'a> {
     /// What a collection global holds after a write, each field taking its own
     /// run of the value.
     fn collection(&self, state: &str, elements: &[&Element], value: &Expr) -> Result<Expr> {
-        let mut offset: u32 = elements.iter().map(|element| element.width).sum();
+        let mut offset: u32 = elements.iter().map(|element| element.width()).sum();
         let mut fields = Vec::new();
         for element in elements {
-            offset -= element.width;
+            offset -= element.width();
             let member = element.member().context("a collection's field is named")?;
-            let taken = library::bits_slice(u64::from(offset), u64::from(element.width));
+            let taken = library::bits_slice(u64::from(offset), u64::from(element.width()));
             fields.push(FieldValue::new(
                 member,
                 Expr::method(value.clone(), taken.ident, taken.generics, Vec::new()),
@@ -786,32 +786,31 @@ impl<'a> Emitter<'a> {
     /// A read of machine state, joining the elements its field list names.
     fn read(&self, read: &ir::Read) -> Result<Expr> {
         let segments = self
-            .elements(&read.state, &read.fields)?
+            .elements(&read.state, &read.access)?
             .into_iter()
             .map(|element| Segment {
                 value: element_projection(element),
-                width: element.width,
+                width: element.width(),
             })
             .collect();
         concatenated(segments)
     }
 
     /// The storage elements a state access names, most significant first.
-    fn elements(&self, state: &str, fields: &[ir::Name]) -> Result<Vec<&Element>> {
-        // An empty field list reaches the whole global; otherwise one element
-        // per field.
-        let named: Vec<Option<&str>> = match fields {
-            [] => vec![None],
-            fields => fields.iter().map(|field| Some(field.as_str())).collect(),
+    fn elements(&self, state: &str, access: &ir::Access) -> Result<Vec<&Element>> {
+        let fields = match access {
+            ir::Access::Whole => {
+                let Some(held) = self.library.element_whole(state) else {
+                    unsupported!(Unsupported::State(state.to_string()));
+                };
+                return Ok(vec![held]);
+            }
+            ir::Access::Fields(fields) => fields,
         };
         let mut elements = Vec::new();
-        for field in named {
-            let Some(held) = self.library.element(state, field) else {
-                let access = match field {
-                    Some(field) => format!("{state}.[{field}]"),
-                    None => state.to_string(),
-                };
-                unsupported!(Unsupported::State(access));
+        for field in fields {
+            let Some(held) = self.library.element_field(state, field) else {
+                unsupported!(Unsupported::State(format!("{state}.{field}")));
             };
             elements.push(held);
         }

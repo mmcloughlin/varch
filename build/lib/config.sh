@@ -106,8 +106,11 @@ BIASM_ASL_READERS_GUIDE_PATH="${BIASM_DOC_DIR}/asl-readers-guide.pdf"
 # The typed tree exported from the ASL bundle.
 BIASM_ASL_EXPORT_PATH="${BIASM_ASL_DIR}/export.jsonl"
 
-# The target machine's implementation profile, patched over the ASL bundle.
-BIASM_ASL_PROFILE_PATH="${BIASM_REPO_ROOT}/asl/profile/base.asl"
+# The target machine profile.
+BIASM_ASL_PROFILE_PROCESSOR_PATH="${BIASM_REPO_ROOT}/asl/profile/processor.asl"
+BIASM_ASL_PROFILE_IMPLEMENTATION_PATH="${BIASM_REPO_ROOT}/asl/profile/implementation.asl"
+BIASM_ASL_PROFILE_STATE_PATH="${BIASM_REPO_ROOT}/asl/profile/state.asl"
+BIASM_ASL_PROFILE_STATE_TABLE_PATH="${BIASM_REPO_ROOT}/asl/profile/state.json"
 
 # Generated ISA specifications.
 BIASM_AARCH64_SPEC_PATH="${BIASM_REPO_ROOT}/specs/aarch64.json"
@@ -123,7 +126,10 @@ export BIASM_BPF_RFC_XML_PATH
 export BIASM_BPF_RFC_TEXT_PATH
 export BIASM_ASL_DIR
 export BIASM_ASL_EXPORT_PATH
-export BIASM_ASL_PROFILE_PATH
+export BIASM_ASL_PROFILE_PROCESSOR_PATH
+export BIASM_ASL_PROFILE_IMPLEMENTATION_PATH
+export BIASM_ASL_PROFILE_STATE_PATH
+export BIASM_ASL_PROFILE_STATE_TABLE_PATH
 export BIASM_ASL_REFERENCE_PATH
 export BIASM_ASL_READERS_GUIDE_PATH
 export BIASM_AARCH64_SPEC_PATH

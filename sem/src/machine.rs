@@ -55,6 +55,12 @@ pub ghost struct Machine {
     /// The program counter (`_PC`).
     pub pc: Bits<64>,
     pub pstate: Pstate,
+    /// The next value of `PSTATE.BTYPE` at the end of the cycle (`BTypeNext`).
+    ///
+    /// An indirect branch records its type here. Between instructions,
+    /// `PSTATE.BTYPE` takes the value of `BTypeNext`. Branch target
+    /// identification then checks the instruction branched to against it.
+    pub b_type_next: Bits<2>,
 }
 
 impl Machine {
@@ -65,6 +71,7 @@ impl Machine {
         &&& self.sp.wf()
         &&& self.pc.wf()
         &&& self.pstate.wf()
+        &&& self.b_type_next.wf()
     }
 
     /// The low `W` bits of general-purpose register `n` (`X{W}(n)`).
