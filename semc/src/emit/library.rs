@@ -36,8 +36,8 @@ pub struct Element {
 
 /// The storage elements the machine holds.
 ///
-/// This list declares the subset of the process state's fields that the machine
-/// models.
+/// This list declares the subset of the architecture's global state that the
+/// machine models.
 const ELEMENTS: &[Element] = &[
     Element::field("PSTATE", "N", 1),
     Element::field("PSTATE", "Z", 1),
