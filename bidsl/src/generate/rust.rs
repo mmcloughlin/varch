@@ -21,15 +21,6 @@ enum Mode {
     Exec,
 }
 
-/// How a body names the mappings it calls.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Spelling {
-    /// By the free function pair.
-    Free,
-    /// By a trait method on the callee's type, where bidsl writes one for it.
-    Trait,
-}
-
 /// Emits one module of a generated crate.
 #[derive(Debug)]
 pub(crate) struct Emitter<'a, W: Write> {
@@ -154,14 +145,6 @@ impl<'a, W: Write> Emitter<'a, W> {
         let fns = project::directions(program, mapping)?;
         let properties = derive::properties(mapping)?;
 
-        self.spec_func(&fns.forward)?;
-        writeln!(self.out)?;
-        self.exec_func(&fns.forward)?;
-        writeln!(self.out)?;
-        self.spec_func(&fns.backward)?;
-        writeln!(self.out)?;
-        self.exec_func(&fns.backward)?;
-        writeln!(self.out)?;
         self.mapping_type(mapping, &properties, &fns)?;
         writeln!(self.out)?;
         self.laws(program, mapping, &properties)?;
@@ -264,7 +247,7 @@ impl<'a, W: Write> Emitter<'a, W> {
             self.out,
             "{} {}({}) -> Option<{}> {{",
             match mode {
-                Mode::Spec => "closed spec fn",
+                Mode::Spec => "open spec fn",
                 Mode::Exec => "fn",
             },
             trait_method(dir, mode),
@@ -272,47 +255,7 @@ impl<'a, W: Write> Emitter<'a, W> {
             ty(&func.ret),
         )?;
         self.out.indent();
-        self.body(&func.body, mode, Spelling::Trait)?;
-        self.out.dedent();
-        writeln!(self.out, "}}")
-    }
-
-    /// Specification function: each fallible binding becomes a nested match on
-    /// `Option`.
-    fn spec_func(&mut self, func: &uni::DeclFunc) -> fmt::Result {
-        writeln!(
-            self.out,
-            "pub open spec fn spec_{}({}) -> Option<{}> {{",
-            func.name,
-            params(&func.params),
-            ty(&func.ret),
-        )?;
-        self.out.indent();
-        self.body(&func.body, Mode::Spec, Spelling::Free)?;
-        self.out.dedent();
-        writeln!(self.out, "}}")
-    }
-
-    /// Executable function, checked against its specification by `returns`.
-    fn exec_func(&mut self, func: &uni::DeclFunc) -> fmt::Result {
-        writeln!(
-            self.out,
-            "pub exec fn {}({}) -> Option<{}>",
-            func.name,
-            params(&func.params),
-            ty(&func.ret),
-        )?;
-        self.out.indent();
-        writeln!(
-            self.out,
-            "returns spec_{}({}),",
-            func.name,
-            args(&func.params),
-        )?;
-        self.out.dedent();
-        writeln!(self.out, "{{")?;
-        self.out.indent();
-        self.body(&func.body, Mode::Exec, Spelling::Free)?;
+        self.body(&func.body, mode)?;
         self.out.dedent();
         writeln!(self.out, "}}")
     }
@@ -404,22 +347,22 @@ impl<'a, W: Write> Emitter<'a, W> {
     // Function bodies.
 
     /// A block: its bindings, then the value it builds.
-    fn body(&mut self, block: &uni::Block, mode: Mode, spelling: Spelling) -> fmt::Result {
+    fn body(&mut self, block: &uni::Block, mode: Mode) -> fmt::Result {
         match mode {
-            Mode::Spec => self.spec_body(block, spelling),
-            Mode::Exec => self.exec_body(block, spelling),
+            Mode::Spec => self.spec_body(block),
+            Mode::Exec => self.exec_body(block),
         }
     }
 
     /// Spec mode: a fallible binding becomes a match on `Option` nested around
     /// everything after it, so the whole block is one expression.
-    fn spec_body(&mut self, block: &uni::Block, spelling: Spelling) -> fmt::Result {
+    fn spec_body(&mut self, block: &uni::Block) -> fmt::Result {
         let mut open_matches: u32 = 0;
 
         for binding in &block.lets {
             if binding.value.is_fallible() {
                 write!(self.out, "match ")?;
-                self.expr(&binding.value, Mode::Spec, spelling)?;
+                self.expr(&binding.value, Mode::Spec)?;
                 writeln!(self.out, " {{")?;
                 self.out.indent();
                 write!(self.out, "Some(")?;
@@ -431,13 +374,13 @@ impl<'a, W: Write> Emitter<'a, W> {
                 write!(self.out, "let ")?;
                 self.pattern(&binding.pattern)?;
                 write!(self.out, " = ")?;
-                self.expr(&binding.value, Mode::Spec, spelling)?;
+                self.expr(&binding.value, Mode::Spec)?;
                 writeln!(self.out, ";")?;
             }
         }
 
         write!(self.out, "Some(")?;
-        self.expr(&block.value, Mode::Spec, spelling)?;
+        self.expr(&block.value, Mode::Spec)?;
         writeln!(self.out, ")")?;
 
         // The depth here is decided by the walk rather than bracketing one
@@ -452,22 +395,22 @@ impl<'a, W: Write> Emitter<'a, W> {
         Ok(())
     }
 
-    fn exec_body(&mut self, block: &uni::Block, spelling: Spelling) -> fmt::Result {
+    fn exec_body(&mut self, block: &uni::Block) -> fmt::Result {
         for binding in &block.lets {
             write!(self.out, "let ")?;
             self.pattern(&binding.pattern)?;
             write!(self.out, " = ")?;
-            self.expr(&binding.value, Mode::Exec, spelling)?;
+            self.expr(&binding.value, Mode::Exec)?;
             writeln!(self.out, ";")?;
         }
         write!(self.out, "Some(")?;
-        self.expr(&block.value, Mode::Exec, spelling)?;
+        self.expr(&block.value, Mode::Exec)?;
         writeln!(self.out, ")")
     }
 
     // Expressions and patterns.
 
-    fn expr(&mut self, expr: &uni::Expr, mode: Mode, spelling: Spelling) -> fmt::Result {
+    fn expr(&mut self, expr: &uni::Expr, mode: Mode) -> fmt::Result {
         match expr {
             uni::Expr::Var(name) => write!(self.out, "{name}"),
             uni::Expr::BitsLit(b) => {
@@ -475,12 +418,12 @@ impl<'a, W: Write> Emitter<'a, W> {
             }
             uni::Expr::Variant(v) => write!(self.out, "{v}"),
             uni::Expr::Call(c) => {
-                write!(self.out, "{}(", called(c, mode, spelling))?;
+                write!(self.out, "{}(", called(c, mode))?;
                 for (i, arg) in c.args.iter().enumerate() {
                     if i > 0 {
                         write!(self.out, ", ")?;
                     }
-                    self.expr(arg, mode, spelling)?;
+                    self.expr(arg, mode)?;
                 }
                 write!(self.out, ")")?;
                 if mode == Mode::Exec {
@@ -501,24 +444,24 @@ impl<'a, W: Write> Emitter<'a, W> {
                         }
                         value => {
                             write!(self.out, "{}: ", field.name)?;
-                            self.expr(value, mode, spelling)?;
+                            self.expr(value, mode)?;
                         }
                     }
                 }
                 write!(self.out, " }}")
             }
             uni::Expr::Field(fa) => {
-                self.expr(&fa.expr, mode, spelling)?;
+                self.expr(&fa.expr, mode)?;
                 write!(self.out, ".{}", fa.name)
             }
-            uni::Expr::Match(m) => self.match_expr(m, mode, spelling),
+            uni::Expr::Match(m) => self.match_expr(m, mode),
             uni::Expr::Tuple(elems) => {
                 write!(self.out, "(")?;
                 for (i, elem) in elems.iter().enumerate() {
                     if i > 0 {
                         write!(self.out, ", ")?;
                     }
-                    self.expr(elem, mode, spelling)?;
+                    self.expr(elem, mode)?;
                 }
                 write!(self.out, ")")
             }
@@ -526,13 +469,13 @@ impl<'a, W: Write> Emitter<'a, W> {
     }
 
     /// A match: its arms, and a catch-all where every one of them can fail.
-    fn match_expr(&mut self, m: &uni::ExprMatch, mode: Mode, spelling: Spelling) -> fmt::Result {
+    fn match_expr(&mut self, m: &uni::ExprMatch, mode: Mode) -> fmt::Result {
         write!(self.out, "match ")?;
-        self.match_scrutinee(m, mode, spelling)?;
+        self.match_scrutinee(m, mode)?;
         writeln!(self.out, " {{")?;
         self.out.indent();
         for case in &m.cases {
-            self.match_case(case, mode, spelling)?;
+            self.match_case(case, mode)?;
         }
 
         // A catch-all no value can reach is one rustc warns on.
@@ -550,13 +493,8 @@ impl<'a, W: Write> Emitter<'a, W> {
 
     /// A match scrutinee, read to its raw value where the arms test bit
     /// literals.
-    fn match_scrutinee(
-        &mut self,
-        m: &uni::ExprMatch,
-        mode: Mode,
-        spelling: Spelling,
-    ) -> fmt::Result {
-        self.expr(&m.scrutinee, mode, spelling)?;
+    fn match_scrutinee(&mut self, m: &uni::ExprMatch, mode: Mode) -> fmt::Result {
+        self.expr(&m.scrutinee, mode)?;
         let scrutinee_is_bits = m
             .cases
             .iter()
@@ -568,20 +506,20 @@ impl<'a, W: Write> Emitter<'a, W> {
     }
 
     /// One arm: what it matches, then the block it runs.
-    fn match_case(&mut self, case: &uni::MatchCase, mode: Mode, spelling: Spelling) -> fmt::Result {
+    fn match_case(&mut self, case: &uni::MatchCase, mode: Mode) -> fmt::Result {
         self.pattern(&case.pattern)?;
         write!(self.out, " => ")?;
 
         // An arm binding nothing is its value, so it stays on the one line.
         if case.body.lets.is_empty() {
             write!(self.out, "Some(")?;
-            self.expr(&case.body.value, mode, spelling)?;
+            self.expr(&case.body.value, mode)?;
             return writeln!(self.out, "),");
         }
 
         writeln!(self.out, "{{")?;
         self.out.indent();
-        self.body(&case.body, mode, spelling)?;
+        self.body(&case.body, mode)?;
         self.out.dedent();
         writeln!(self.out, "}},")
     }
@@ -674,12 +612,13 @@ fn trait_method(dir: Dir, mode: Mode) -> &'static str {
     }
 }
 
-/// What a call names, in the spelling the body it sits in is written under.
+/// What a call names: the callee's mapping type and the method for the
+/// direction.
 ///
 /// A mapping defined outside bidsl has no type standing for it, so a call to
-/// one keeps its function name under either spelling.
-fn called(c: &uni::ExprCall, mode: Mode, spelling: Spelling) -> String {
-    if spelling == Spelling::Trait && c.callee == uni::Callee::Defined {
+/// one names the runtime function instead.
+fn called(c: &uni::ExprCall, mode: Mode) -> String {
+    if c.callee == uni::Callee::Defined {
         return format!(
             "{}::{}",
             mapping_type_name(&c.mapping),
@@ -708,15 +647,6 @@ fn params(params: &[uni::FuncParam]) -> String {
     params
         .iter()
         .map(|p| format!("{}: {}", p.name, ty(&p.ty)))
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
-/// The names a parameter list binds, as a call passes them.
-fn args(params: &[uni::FuncParam]) -> String {
-    params
-        .iter()
-        .map(|p| p.name.to_string())
         .collect::<Vec<_>>()
         .join(", ")
 }

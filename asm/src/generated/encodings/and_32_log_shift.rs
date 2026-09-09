@@ -7,122 +7,6 @@ use vstd::prelude::*;
 
 verus! {
 
-pub open spec fn spec_encdec_and_32_log_shift_fwd(asm: And32LogShift) -> Option<EncAnd32LogShift> {
-    match match asm {
-        And32LogShift { wd, wn, wm, shift, amount } => {
-            match spec_encdec_and_log_shift_op_fwd(shift) {
-                Some(shift) => {
-                    match spec_encdec_gpr_fwd(wm) {
-                        Some(rm) => {
-                            match spec_encdec_u8max_fwd(amount) {
-                                Some(imm6) => {
-                                    match spec_encdec_gpr_fwd(wn) {
-                                        Some(rn) => {
-                                            match spec_encdec_gpr_fwd(wd) {
-                                                Some(rd) => {
-                                                    Some(
-                                                        EncAnd32LogShift {
-                                                            shift,
-                                                            rm,
-                                                            imm6,
-                                                            rn,
-                                                            rd,
-                                                        },
-                                                    )
-                                                },
-                                                _ => None,
-                                            }
-                                        },
-                                        _ => None,
-                                    }
-                                },
-                                _ => None,
-                            }
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(enc) => { Some(enc) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_and_32_log_shift_fwd(asm: And32LogShift) -> Option<EncAnd32LogShift>
-    returns
-        spec_encdec_and_32_log_shift_fwd(asm),
-{
-    let enc = match asm {
-        And32LogShift { wd, wn, wm, shift, amount } => {
-            let shift = encdec_and_log_shift_op_fwd(shift)?;
-            let rm = encdec_gpr_fwd(wm)?;
-            let imm6 = encdec_u8max_fwd(amount)?;
-            let rn = encdec_gpr_fwd(wn)?;
-            let rd = encdec_gpr_fwd(wd)?;
-            Some(EncAnd32LogShift { shift, rm, imm6, rn, rd })
-        },
-    }?;
-    Some(enc)
-}
-
-pub open spec fn spec_encdec_and_32_log_shift_back(enc: EncAnd32LogShift) -> Option<And32LogShift> {
-    match match enc {
-        EncAnd32LogShift { shift, rm, imm6, rn, rd } => {
-            match spec_encdec_and_log_shift_op_back(shift) {
-                Some(shift) => {
-                    match spec_encdec_gpr_back(rm) {
-                        Some(wm) => {
-                            match spec_encdec_u8max_back(imm6) {
-                                Some(amount) => {
-                                    match spec_encdec_gpr_back(rn) {
-                                        Some(wn) => {
-                                            match spec_encdec_gpr_back(rd) {
-                                                Some(wd) => {
-                                                    Some(
-                                                        And32LogShift { wd, wn, wm, shift, amount },
-                                                    )
-                                                },
-                                                _ => None,
-                                            }
-                                        },
-                                        _ => None,
-                                    }
-                                },
-                                _ => None,
-                            }
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(asm) => { Some(asm) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_and_32_log_shift_back(enc: EncAnd32LogShift) -> Option<And32LogShift>
-    returns
-        spec_encdec_and_32_log_shift_back(enc),
-{
-    let asm = match enc {
-        EncAnd32LogShift { shift, rm, imm6, rn, rd } => {
-            let shift = encdec_and_log_shift_op_back(shift)?;
-            let wm = encdec_gpr_back(rm)?;
-            let amount = encdec_u8max_back(imm6)?;
-            let wn = encdec_gpr_back(rn)?;
-            let wd = encdec_gpr_back(rd)?;
-            Some(And32LogShift { wd, wn, wm, shift, amount })
-        },
-    }?;
-    Some(asm)
-}
-
 #[derive(Debug)]
 pub struct EncdecAnd32LogShift;
 
@@ -131,7 +15,7 @@ impl SpecMapping for EncdecAnd32LogShift {
 
     type Right = EncAnd32LogShift;
 
-    closed spec fn spec_forward(asm: And32LogShift) -> Option<EncAnd32LogShift> {
+    open spec fn spec_forward(asm: And32LogShift) -> Option<EncAnd32LogShift> {
         match match asm {
             And32LogShift { wd, wn, wm, shift, amount } => {
                 match EncdecAndLogShiftOp::spec_forward(shift) {
@@ -175,7 +59,7 @@ impl SpecMapping for EncdecAnd32LogShift {
         }
     }
 
-    closed spec fn spec_back(enc: EncAnd32LogShift) -> Option<And32LogShift> {
+    open spec fn spec_back(enc: EncAnd32LogShift) -> Option<And32LogShift> {
         match match enc {
             EncAnd32LogShift { shift, rm, imm6, rn, rd } => {
                 match EncdecAndLogShiftOp::spec_back(shift) {

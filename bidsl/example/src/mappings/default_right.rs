@@ -39,93 +39,6 @@ impl WellFormed for EncUmulh64Dp3src {
     }
 }
 
-pub open spec fn spec_encdec_umulh_64_dp_3src_fwd(asm: Umulh64Dp3src) -> Option<EncUmulh64Dp3src> {
-    match match asm {
-        Umulh64Dp3src { xd, xn, xm } => {
-            match spec_encdec_gpr_fwd(xm) {
-                Some(rm) => {
-                    match spec_encdec_gpr_fwd(xn) {
-                        Some(rn) => {
-                            match spec_encdec_gpr_fwd(xd) {
-                                Some(rd) => {
-                                    Some(
-                                        EncUmulh64Dp3src {
-                                            rm,
-                                            ra: b5::spec_from_bits(0b11111),
-                                            rn,
-                                            rd,
-                                        },
-                                    )
-                                },
-                                _ => None,
-                            }
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(enc) => { Some(enc) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_umulh_64_dp_3src_fwd(asm: Umulh64Dp3src) -> Option<EncUmulh64Dp3src>
-    returns
-        spec_encdec_umulh_64_dp_3src_fwd(asm),
-{
-    let enc = match asm {
-        Umulh64Dp3src { xd, xn, xm } => {
-            let rm = encdec_gpr_fwd(xm)?;
-            let rn = encdec_gpr_fwd(xn)?;
-            let rd = encdec_gpr_fwd(xd)?;
-            Some(EncUmulh64Dp3src { rm, ra: b5::from_bits(0b11111), rn, rd })
-        },
-    }?;
-    Some(enc)
-}
-
-pub open spec fn spec_encdec_umulh_64_dp_3src_back(enc: EncUmulh64Dp3src) -> Option<Umulh64Dp3src> {
-    match match enc {
-        EncUmulh64Dp3src { rm, ra: _, rn, rd } => {
-            match spec_encdec_gpr_back(rm) {
-                Some(xm) => {
-                    match spec_encdec_gpr_back(rn) {
-                        Some(xn) => {
-                            match spec_encdec_gpr_back(rd) {
-                                Some(xd) => { Some(Umulh64Dp3src { xd, xn, xm }) },
-                                _ => None,
-                            }
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(asm) => { Some(asm) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_umulh_64_dp_3src_back(enc: EncUmulh64Dp3src) -> Option<Umulh64Dp3src>
-    returns
-        spec_encdec_umulh_64_dp_3src_back(enc),
-{
-    let asm = match enc {
-        EncUmulh64Dp3src { rm, ra: _, rn, rd } => {
-            let xm = encdec_gpr_back(rm)?;
-            let xn = encdec_gpr_back(rn)?;
-            let xd = encdec_gpr_back(rd)?;
-            Some(Umulh64Dp3src { xd, xn, xm })
-        },
-    }?;
-    Some(asm)
-}
-
 #[derive(Debug)]
 pub struct EncdecUmulh64Dp3src;
 
@@ -134,7 +47,7 @@ impl SpecMapping for EncdecUmulh64Dp3src {
 
     type Right = EncUmulh64Dp3src;
 
-    closed spec fn spec_forward(asm: Umulh64Dp3src) -> Option<EncUmulh64Dp3src> {
+    open spec fn spec_forward(asm: Umulh64Dp3src) -> Option<EncUmulh64Dp3src> {
         match match asm {
             Umulh64Dp3src { xd, xn, xm } => {
                 match EncdecGpr::spec_forward(xm) {
@@ -167,7 +80,7 @@ impl SpecMapping for EncdecUmulh64Dp3src {
         }
     }
 
-    closed spec fn spec_back(enc: EncUmulh64Dp3src) -> Option<Umulh64Dp3src> {
+    open spec fn spec_back(enc: EncUmulh64Dp3src) -> Option<Umulh64Dp3src> {
         match match enc {
             EncUmulh64Dp3src { rm, ra: _, rn, rd } => {
                 match EncdecGpr::spec_back(rm) {

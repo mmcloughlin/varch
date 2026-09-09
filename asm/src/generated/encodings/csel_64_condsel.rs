@@ -6,96 +6,6 @@ use vstd::prelude::*;
 
 verus! {
 
-pub open spec fn spec_encdec_csel_64_condsel_fwd(asm: Csel64Condsel) -> Option<EncCsel64Condsel> {
-    match match asm {
-        Csel64Condsel { xd, xn, xm, cond } => {
-            match spec_encdec_gpr_fwd(xm) {
-                Some(rm) => {
-                    match spec_encdec_csel_op_fwd(cond) {
-                        Some(cond) => {
-                            match spec_encdec_gpr_fwd(xn) {
-                                Some(rn) => {
-                                    match spec_encdec_gpr_fwd(xd) {
-                                        Some(rd) => { Some(EncCsel64Condsel { rm, cond, rn, rd }) },
-                                        _ => None,
-                                    }
-                                },
-                                _ => None,
-                            }
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(enc) => { Some(enc) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_csel_64_condsel_fwd(asm: Csel64Condsel) -> Option<EncCsel64Condsel>
-    returns
-        spec_encdec_csel_64_condsel_fwd(asm),
-{
-    let enc = match asm {
-        Csel64Condsel { xd, xn, xm, cond } => {
-            let rm = encdec_gpr_fwd(xm)?;
-            let cond = encdec_csel_op_fwd(cond)?;
-            let rn = encdec_gpr_fwd(xn)?;
-            let rd = encdec_gpr_fwd(xd)?;
-            Some(EncCsel64Condsel { rm, cond, rn, rd })
-        },
-    }?;
-    Some(enc)
-}
-
-pub open spec fn spec_encdec_csel_64_condsel_back(enc: EncCsel64Condsel) -> Option<Csel64Condsel> {
-    match match enc {
-        EncCsel64Condsel { rm, cond, rn, rd } => {
-            match spec_encdec_gpr_back(rm) {
-                Some(xm) => {
-                    match spec_encdec_csel_op_back(cond) {
-                        Some(cond) => {
-                            match spec_encdec_gpr_back(rn) {
-                                Some(xn) => {
-                                    match spec_encdec_gpr_back(rd) {
-                                        Some(xd) => { Some(Csel64Condsel { xd, xn, xm, cond }) },
-                                        _ => None,
-                                    }
-                                },
-                                _ => None,
-                            }
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(asm) => { Some(asm) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_csel_64_condsel_back(enc: EncCsel64Condsel) -> Option<Csel64Condsel>
-    returns
-        spec_encdec_csel_64_condsel_back(enc),
-{
-    let asm = match enc {
-        EncCsel64Condsel { rm, cond, rn, rd } => {
-            let xm = encdec_gpr_back(rm)?;
-            let cond = encdec_csel_op_back(cond)?;
-            let xn = encdec_gpr_back(rn)?;
-            let xd = encdec_gpr_back(rd)?;
-            Some(Csel64Condsel { xd, xn, xm, cond })
-        },
-    }?;
-    Some(asm)
-}
-
 #[derive(Debug)]
 pub struct EncdecCsel64Condsel;
 
@@ -104,7 +14,7 @@ impl SpecMapping for EncdecCsel64Condsel {
 
     type Right = EncCsel64Condsel;
 
-    closed spec fn spec_forward(asm: Csel64Condsel) -> Option<EncCsel64Condsel> {
+    open spec fn spec_forward(asm: Csel64Condsel) -> Option<EncCsel64Condsel> {
         match match asm {
             Csel64Condsel { xd, xn, xm, cond } => {
                 match EncdecGpr::spec_forward(xm) {
@@ -135,7 +45,7 @@ impl SpecMapping for EncdecCsel64Condsel {
         }
     }
 
-    closed spec fn spec_back(enc: EncCsel64Condsel) -> Option<Csel64Condsel> {
+    open spec fn spec_back(enc: EncCsel64Condsel) -> Option<Csel64Condsel> {
         match match enc {
             EncCsel64Condsel { rm, cond, rn, rd } => {
                 match EncdecGpr::spec_back(rm) {

@@ -6,44 +6,6 @@ use vstd::prelude::*;
 
 verus! {
 
-pub open spec fn spec_encdec_gpr_fwd(reg: Gpr) -> Option<b5> {
-    match match reg {
-        Gpr { index: r } => Some(r),
-    } {
-        Some(r) => { Some(r) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_gpr_fwd(reg: Gpr) -> Option<b5>
-    returns
-        spec_encdec_gpr_fwd(reg),
-{
-    let r = match reg {
-        Gpr { index: r } => Some(r),
-    }?;
-    Some(r)
-}
-
-pub open spec fn spec_encdec_gpr_back(r: b5) -> Option<Gpr> {
-    match match r {
-        r => Some(Gpr { index: r }),
-    } {
-        Some(reg) => { Some(reg) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_gpr_back(r: b5) -> Option<Gpr>
-    returns
-        spec_encdec_gpr_back(r),
-{
-    let reg = match r {
-        r => Some(Gpr { index: r }),
-    }?;
-    Some(reg)
-}
-
 #[derive(Debug)]
 pub struct EncdecGpr;
 
@@ -52,7 +14,7 @@ impl SpecMapping for EncdecGpr {
 
     type Right = b5;
 
-    closed spec fn spec_forward(reg: Gpr) -> Option<b5> {
+    open spec fn spec_forward(reg: Gpr) -> Option<b5> {
         match match reg {
             Gpr { index: r } => Some(r),
         } {
@@ -61,7 +23,7 @@ impl SpecMapping for EncdecGpr {
         }
     }
 
-    closed spec fn spec_back(r: b5) -> Option<Gpr> {
+    open spec fn spec_back(r: b5) -> Option<Gpr> {
         match match r {
             r => Some(Gpr { index: r }),
         } {
@@ -107,44 +69,6 @@ impl LandsLeft for EncdecGpr {
     }
 }
 
-pub open spec fn spec_encdec_gpr_sp_fwd(reg: GprSp) -> Option<b5> {
-    match match reg {
-        GprSp { index: r } => Some(r),
-    } {
-        Some(r) => { Some(r) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_gpr_sp_fwd(reg: GprSp) -> Option<b5>
-    returns
-        spec_encdec_gpr_sp_fwd(reg),
-{
-    let r = match reg {
-        GprSp { index: r } => Some(r),
-    }?;
-    Some(r)
-}
-
-pub open spec fn spec_encdec_gpr_sp_back(r: b5) -> Option<GprSp> {
-    match match r {
-        r => Some(GprSp { index: r }),
-    } {
-        Some(reg) => { Some(reg) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_gpr_sp_back(r: b5) -> Option<GprSp>
-    returns
-        spec_encdec_gpr_sp_back(r),
-{
-    let reg = match r {
-        r => Some(GprSp { index: r }),
-    }?;
-    Some(reg)
-}
-
 #[derive(Debug)]
 pub struct EncdecGprSp;
 
@@ -153,7 +77,7 @@ impl SpecMapping for EncdecGprSp {
 
     type Right = b5;
 
-    closed spec fn spec_forward(reg: GprSp) -> Option<b5> {
+    open spec fn spec_forward(reg: GprSp) -> Option<b5> {
         match match reg {
             GprSp { index: r } => Some(r),
         } {
@@ -162,7 +86,7 @@ impl SpecMapping for EncdecGprSp {
         }
     }
 
-    closed spec fn spec_back(r: b5) -> Option<GprSp> {
+    open spec fn spec_back(r: b5) -> Option<GprSp> {
         match match r {
             r => Some(GprSp { index: r }),
         } {
@@ -208,56 +132,6 @@ impl LandsLeft for EncdecGprSp {
     }
 }
 
-pub open spec fn spec_encdec_add_addsub_shift_op_fwd(op: AddAddsubShiftOp) -> Option<b2> {
-    match match op {
-        AddAddsubShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
-        AddAddsubShiftOp::Lsr => Some(b2::spec_from_bits(0b01)),
-        AddAddsubShiftOp::Asr => Some(b2::spec_from_bits(0b10)),
-        _ => None,
-    } {
-        Some(shift) => { Some(shift) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_add_addsub_shift_op_fwd(op: AddAddsubShiftOp) -> Option<b2>
-    returns
-        spec_encdec_add_addsub_shift_op_fwd(op),
-{
-    let shift = match op {
-        AddAddsubShiftOp::Lsl => Some(b2::from_bits(0b00)),
-        AddAddsubShiftOp::Lsr => Some(b2::from_bits(0b01)),
-        AddAddsubShiftOp::Asr => Some(b2::from_bits(0b10)),
-        _ => None,
-    }?;
-    Some(shift)
-}
-
-pub open spec fn spec_encdec_add_addsub_shift_op_back(shift: b2) -> Option<AddAddsubShiftOp> {
-    match match shift@ {
-        0b00 => Some(AddAddsubShiftOp::Lsl),
-        0b01 => Some(AddAddsubShiftOp::Lsr),
-        0b10 => Some(AddAddsubShiftOp::Asr),
-        _ => None,
-    } {
-        Some(op) => { Some(op) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_add_addsub_shift_op_back(shift: b2) -> Option<AddAddsubShiftOp>
-    returns
-        spec_encdec_add_addsub_shift_op_back(shift),
-{
-    let op = match shift.value() {
-        0b00 => Some(AddAddsubShiftOp::Lsl),
-        0b01 => Some(AddAddsubShiftOp::Lsr),
-        0b10 => Some(AddAddsubShiftOp::Asr),
-        _ => None,
-    }?;
-    Some(op)
-}
-
 #[derive(Debug)]
 pub struct EncdecAddAddsubShiftOp;
 
@@ -266,7 +140,7 @@ impl SpecMapping for EncdecAddAddsubShiftOp {
 
     type Right = b2;
 
-    closed spec fn spec_forward(op: AddAddsubShiftOp) -> Option<b2> {
+    open spec fn spec_forward(op: AddAddsubShiftOp) -> Option<b2> {
         match match op {
             AddAddsubShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
             AddAddsubShiftOp::Lsr => Some(b2::spec_from_bits(0b01)),
@@ -278,7 +152,7 @@ impl SpecMapping for EncdecAddAddsubShiftOp {
         }
     }
 
-    closed spec fn spec_back(shift: b2) -> Option<AddAddsubShiftOp> {
+    open spec fn spec_back(shift: b2) -> Option<AddAddsubShiftOp> {
         match match shift@ {
             0b00 => Some(AddAddsubShiftOp::Lsl),
             0b01 => Some(AddAddsubShiftOp::Lsr),
@@ -340,56 +214,6 @@ impl LandsLeft for EncdecAddAddsubShiftOp {
     }
 }
 
-pub open spec fn spec_encdec_adds_addsub_shift_op_fwd(op: AddsAddsubShiftOp) -> Option<b2> {
-    match match op {
-        AddsAddsubShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
-        AddsAddsubShiftOp::Lsr => Some(b2::spec_from_bits(0b01)),
-        AddsAddsubShiftOp::Asr => Some(b2::spec_from_bits(0b10)),
-        _ => None,
-    } {
-        Some(shift) => { Some(shift) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_adds_addsub_shift_op_fwd(op: AddsAddsubShiftOp) -> Option<b2>
-    returns
-        spec_encdec_adds_addsub_shift_op_fwd(op),
-{
-    let shift = match op {
-        AddsAddsubShiftOp::Lsl => Some(b2::from_bits(0b00)),
-        AddsAddsubShiftOp::Lsr => Some(b2::from_bits(0b01)),
-        AddsAddsubShiftOp::Asr => Some(b2::from_bits(0b10)),
-        _ => None,
-    }?;
-    Some(shift)
-}
-
-pub open spec fn spec_encdec_adds_addsub_shift_op_back(shift: b2) -> Option<AddsAddsubShiftOp> {
-    match match shift@ {
-        0b00 => Some(AddsAddsubShiftOp::Lsl),
-        0b01 => Some(AddsAddsubShiftOp::Lsr),
-        0b10 => Some(AddsAddsubShiftOp::Asr),
-        _ => None,
-    } {
-        Some(op) => { Some(op) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_adds_addsub_shift_op_back(shift: b2) -> Option<AddsAddsubShiftOp>
-    returns
-        spec_encdec_adds_addsub_shift_op_back(shift),
-{
-    let op = match shift.value() {
-        0b00 => Some(AddsAddsubShiftOp::Lsl),
-        0b01 => Some(AddsAddsubShiftOp::Lsr),
-        0b10 => Some(AddsAddsubShiftOp::Asr),
-        _ => None,
-    }?;
-    Some(op)
-}
-
 #[derive(Debug)]
 pub struct EncdecAddsAddsubShiftOp;
 
@@ -398,7 +222,7 @@ impl SpecMapping for EncdecAddsAddsubShiftOp {
 
     type Right = b2;
 
-    closed spec fn spec_forward(op: AddsAddsubShiftOp) -> Option<b2> {
+    open spec fn spec_forward(op: AddsAddsubShiftOp) -> Option<b2> {
         match match op {
             AddsAddsubShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
             AddsAddsubShiftOp::Lsr => Some(b2::spec_from_bits(0b01)),
@@ -410,7 +234,7 @@ impl SpecMapping for EncdecAddsAddsubShiftOp {
         }
     }
 
-    closed spec fn spec_back(shift: b2) -> Option<AddsAddsubShiftOp> {
+    open spec fn spec_back(shift: b2) -> Option<AddsAddsubShiftOp> {
         match match shift@ {
             0b00 => Some(AddsAddsubShiftOp::Lsl),
             0b01 => Some(AddsAddsubShiftOp::Lsr),
@@ -472,60 +296,6 @@ impl LandsLeft for EncdecAddsAddsubShiftOp {
     }
 }
 
-pub open spec fn spec_encdec_and_log_shift_op_fwd(op: AndLogShiftOp) -> Option<b2> {
-    match match op {
-        AndLogShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
-        AndLogShiftOp::Lsr => Some(b2::spec_from_bits(0b01)),
-        AndLogShiftOp::Asr => Some(b2::spec_from_bits(0b10)),
-        AndLogShiftOp::Ror => Some(b2::spec_from_bits(0b11)),
-        _ => None,
-    } {
-        Some(shift) => { Some(shift) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_and_log_shift_op_fwd(op: AndLogShiftOp) -> Option<b2>
-    returns
-        spec_encdec_and_log_shift_op_fwd(op),
-{
-    let shift = match op {
-        AndLogShiftOp::Lsl => Some(b2::from_bits(0b00)),
-        AndLogShiftOp::Lsr => Some(b2::from_bits(0b01)),
-        AndLogShiftOp::Asr => Some(b2::from_bits(0b10)),
-        AndLogShiftOp::Ror => Some(b2::from_bits(0b11)),
-        _ => None,
-    }?;
-    Some(shift)
-}
-
-pub open spec fn spec_encdec_and_log_shift_op_back(shift: b2) -> Option<AndLogShiftOp> {
-    match match shift@ {
-        0b00 => Some(AndLogShiftOp::Lsl),
-        0b01 => Some(AndLogShiftOp::Lsr),
-        0b10 => Some(AndLogShiftOp::Asr),
-        0b11 => Some(AndLogShiftOp::Ror),
-        _ => None,
-    } {
-        Some(op) => { Some(op) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_and_log_shift_op_back(shift: b2) -> Option<AndLogShiftOp>
-    returns
-        spec_encdec_and_log_shift_op_back(shift),
-{
-    let op = match shift.value() {
-        0b00 => Some(AndLogShiftOp::Lsl),
-        0b01 => Some(AndLogShiftOp::Lsr),
-        0b10 => Some(AndLogShiftOp::Asr),
-        0b11 => Some(AndLogShiftOp::Ror),
-        _ => None,
-    }?;
-    Some(op)
-}
-
 #[derive(Debug)]
 pub struct EncdecAndLogShiftOp;
 
@@ -534,7 +304,7 @@ impl SpecMapping for EncdecAndLogShiftOp {
 
     type Right = b2;
 
-    closed spec fn spec_forward(op: AndLogShiftOp) -> Option<b2> {
+    open spec fn spec_forward(op: AndLogShiftOp) -> Option<b2> {
         match match op {
             AndLogShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
             AndLogShiftOp::Lsr => Some(b2::spec_from_bits(0b01)),
@@ -547,7 +317,7 @@ impl SpecMapping for EncdecAndLogShiftOp {
         }
     }
 
-    closed spec fn spec_back(shift: b2) -> Option<AndLogShiftOp> {
+    open spec fn spec_back(shift: b2) -> Option<AndLogShiftOp> {
         match match shift@ {
             0b00 => Some(AndLogShiftOp::Lsl),
             0b01 => Some(AndLogShiftOp::Lsr),
@@ -614,52 +384,6 @@ impl LandsLeft for EncdecAndLogShiftOp {
     }
 }
 
-pub open spec fn spec_encdec_add_addsub_imm_shift_fwd(op: AddAddsubImmOp) -> Option<b1> {
-    match match op {
-        AddAddsubImmOp::Lsl0 => Some(b1::spec_from_bits(0b0)),
-        AddAddsubImmOp::Lsl12 => Some(b1::spec_from_bits(0b1)),
-        _ => None,
-    } {
-        Some(sh) => { Some(sh) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_add_addsub_imm_shift_fwd(op: AddAddsubImmOp) -> Option<b1>
-    returns
-        spec_encdec_add_addsub_imm_shift_fwd(op),
-{
-    let sh = match op {
-        AddAddsubImmOp::Lsl0 => Some(b1::from_bits(0b0)),
-        AddAddsubImmOp::Lsl12 => Some(b1::from_bits(0b1)),
-        _ => None,
-    }?;
-    Some(sh)
-}
-
-pub open spec fn spec_encdec_add_addsub_imm_shift_back(sh: b1) -> Option<AddAddsubImmOp> {
-    match match sh@ {
-        0b0 => Some(AddAddsubImmOp::Lsl0),
-        0b1 => Some(AddAddsubImmOp::Lsl12),
-        _ => None,
-    } {
-        Some(op) => { Some(op) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_add_addsub_imm_shift_back(sh: b1) -> Option<AddAddsubImmOp>
-    returns
-        spec_encdec_add_addsub_imm_shift_back(sh),
-{
-    let op = match sh.value() {
-        0b0 => Some(AddAddsubImmOp::Lsl0),
-        0b1 => Some(AddAddsubImmOp::Lsl12),
-        _ => None,
-    }?;
-    Some(op)
-}
-
 #[derive(Debug)]
 pub struct EncdecAddAddsubImmShift;
 
@@ -668,7 +392,7 @@ impl SpecMapping for EncdecAddAddsubImmShift {
 
     type Right = b1;
 
-    closed spec fn spec_forward(op: AddAddsubImmOp) -> Option<b1> {
+    open spec fn spec_forward(op: AddAddsubImmOp) -> Option<b1> {
         match match op {
             AddAddsubImmOp::Lsl0 => Some(b1::spec_from_bits(0b0)),
             AddAddsubImmOp::Lsl12 => Some(b1::spec_from_bits(0b1)),
@@ -679,7 +403,7 @@ impl SpecMapping for EncdecAddAddsubImmShift {
         }
     }
 
-    closed spec fn spec_back(sh: b1) -> Option<AddAddsubImmOp> {
+    open spec fn spec_back(sh: b1) -> Option<AddAddsubImmOp> {
         match match sh@ {
             0b0 => Some(AddAddsubImmOp::Lsl0),
             0b1 => Some(AddAddsubImmOp::Lsl12),
@@ -736,76 +460,6 @@ impl LandsLeft for EncdecAddAddsubImmShift {
     }
 }
 
-pub open spec fn spec_encdec_add_addsub_ext_op_fwd(op: AddAddsubExtOp) -> Option<b3> {
-    match match op {
-        AddAddsubExtOp::Uxtb => Some(b3::spec_from_bits(0b000)),
-        AddAddsubExtOp::Uxth => Some(b3::spec_from_bits(0b001)),
-        AddAddsubExtOp::Uxtw => Some(b3::spec_from_bits(0b010)),
-        AddAddsubExtOp::Uxtx => Some(b3::spec_from_bits(0b011)),
-        AddAddsubExtOp::Sxtb => Some(b3::spec_from_bits(0b100)),
-        AddAddsubExtOp::Sxth => Some(b3::spec_from_bits(0b101)),
-        AddAddsubExtOp::Sxtw => Some(b3::spec_from_bits(0b110)),
-        AddAddsubExtOp::Sxtx => Some(b3::spec_from_bits(0b111)),
-        _ => None,
-    } {
-        Some(option) => { Some(option) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_add_addsub_ext_op_fwd(op: AddAddsubExtOp) -> Option<b3>
-    returns
-        spec_encdec_add_addsub_ext_op_fwd(op),
-{
-    let option = match op {
-        AddAddsubExtOp::Uxtb => Some(b3::from_bits(0b000)),
-        AddAddsubExtOp::Uxth => Some(b3::from_bits(0b001)),
-        AddAddsubExtOp::Uxtw => Some(b3::from_bits(0b010)),
-        AddAddsubExtOp::Uxtx => Some(b3::from_bits(0b011)),
-        AddAddsubExtOp::Sxtb => Some(b3::from_bits(0b100)),
-        AddAddsubExtOp::Sxth => Some(b3::from_bits(0b101)),
-        AddAddsubExtOp::Sxtw => Some(b3::from_bits(0b110)),
-        AddAddsubExtOp::Sxtx => Some(b3::from_bits(0b111)),
-        _ => None,
-    }?;
-    Some(option)
-}
-
-pub open spec fn spec_encdec_add_addsub_ext_op_back(option: b3) -> Option<AddAddsubExtOp> {
-    match match option@ {
-        0b000 => Some(AddAddsubExtOp::Uxtb),
-        0b001 => Some(AddAddsubExtOp::Uxth),
-        0b010 => Some(AddAddsubExtOp::Uxtw),
-        0b011 => Some(AddAddsubExtOp::Uxtx),
-        0b100 => Some(AddAddsubExtOp::Sxtb),
-        0b101 => Some(AddAddsubExtOp::Sxth),
-        0b110 => Some(AddAddsubExtOp::Sxtw),
-        0b111 => Some(AddAddsubExtOp::Sxtx),
-        _ => None,
-    } {
-        Some(op) => { Some(op) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_add_addsub_ext_op_back(option: b3) -> Option<AddAddsubExtOp>
-    returns
-        spec_encdec_add_addsub_ext_op_back(option),
-{
-    let op = match option.value() {
-        0b000 => Some(AddAddsubExtOp::Uxtb),
-        0b001 => Some(AddAddsubExtOp::Uxth),
-        0b010 => Some(AddAddsubExtOp::Uxtw),
-        0b011 => Some(AddAddsubExtOp::Uxtx),
-        0b100 => Some(AddAddsubExtOp::Sxtb),
-        0b101 => Some(AddAddsubExtOp::Sxth),
-        0b110 => Some(AddAddsubExtOp::Sxtw),
-        0b111 => Some(AddAddsubExtOp::Sxtx),
-        _ => None,
-    }?;
-    Some(op)
-}
-
 #[derive(Debug)]
 pub struct EncdecAddAddsubExtOp;
 
@@ -814,7 +468,7 @@ impl SpecMapping for EncdecAddAddsubExtOp {
 
     type Right = b3;
 
-    closed spec fn spec_forward(op: AddAddsubExtOp) -> Option<b3> {
+    open spec fn spec_forward(op: AddAddsubExtOp) -> Option<b3> {
         match match op {
             AddAddsubExtOp::Uxtb => Some(b3::spec_from_bits(0b000)),
             AddAddsubExtOp::Uxth => Some(b3::spec_from_bits(0b001)),
@@ -831,7 +485,7 @@ impl SpecMapping for EncdecAddAddsubExtOp {
         }
     }
 
-    closed spec fn spec_back(option: b3) -> Option<AddAddsubExtOp> {
+    open spec fn spec_back(option: b3) -> Option<AddAddsubExtOp> {
         match match option@ {
             0b000 => Some(AddAddsubExtOp::Uxtb),
             0b001 => Some(AddAddsubExtOp::Uxth),
@@ -918,108 +572,6 @@ impl LandsLeft for EncdecAddAddsubExtOp {
     }
 }
 
-pub open spec fn spec_encdec_csel_op_fwd(op: CselOp) -> Option<b4> {
-    match match op {
-        CselOp::Eq => Some(b4::spec_from_bits(0b0000)),
-        CselOp::Ne => Some(b4::spec_from_bits(0b0001)),
-        CselOp::Cs => Some(b4::spec_from_bits(0b0010)),
-        CselOp::Cc => Some(b4::spec_from_bits(0b0011)),
-        CselOp::Mi => Some(b4::spec_from_bits(0b0100)),
-        CselOp::Pl => Some(b4::spec_from_bits(0b0101)),
-        CselOp::Vs => Some(b4::spec_from_bits(0b0110)),
-        CselOp::Vc => Some(b4::spec_from_bits(0b0111)),
-        CselOp::Hi => Some(b4::spec_from_bits(0b1000)),
-        CselOp::Ls => Some(b4::spec_from_bits(0b1001)),
-        CselOp::Ge => Some(b4::spec_from_bits(0b1010)),
-        CselOp::Lt => Some(b4::spec_from_bits(0b1011)),
-        CselOp::Gt => Some(b4::spec_from_bits(0b1100)),
-        CselOp::Le => Some(b4::spec_from_bits(0b1101)),
-        CselOp::Al => Some(b4::spec_from_bits(0b1110)),
-        CselOp::Nv => Some(b4::spec_from_bits(0b1111)),
-        _ => None,
-    } {
-        Some(cond) => { Some(cond) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_csel_op_fwd(op: CselOp) -> Option<b4>
-    returns
-        spec_encdec_csel_op_fwd(op),
-{
-    let cond = match op {
-        CselOp::Eq => Some(b4::from_bits(0b0000)),
-        CselOp::Ne => Some(b4::from_bits(0b0001)),
-        CselOp::Cs => Some(b4::from_bits(0b0010)),
-        CselOp::Cc => Some(b4::from_bits(0b0011)),
-        CselOp::Mi => Some(b4::from_bits(0b0100)),
-        CselOp::Pl => Some(b4::from_bits(0b0101)),
-        CselOp::Vs => Some(b4::from_bits(0b0110)),
-        CselOp::Vc => Some(b4::from_bits(0b0111)),
-        CselOp::Hi => Some(b4::from_bits(0b1000)),
-        CselOp::Ls => Some(b4::from_bits(0b1001)),
-        CselOp::Ge => Some(b4::from_bits(0b1010)),
-        CselOp::Lt => Some(b4::from_bits(0b1011)),
-        CselOp::Gt => Some(b4::from_bits(0b1100)),
-        CselOp::Le => Some(b4::from_bits(0b1101)),
-        CselOp::Al => Some(b4::from_bits(0b1110)),
-        CselOp::Nv => Some(b4::from_bits(0b1111)),
-        _ => None,
-    }?;
-    Some(cond)
-}
-
-pub open spec fn spec_encdec_csel_op_back(cond: b4) -> Option<CselOp> {
-    match match cond@ {
-        0b0000 => Some(CselOp::Eq),
-        0b0001 => Some(CselOp::Ne),
-        0b0010 => Some(CselOp::Cs),
-        0b0011 => Some(CselOp::Cc),
-        0b0100 => Some(CselOp::Mi),
-        0b0101 => Some(CselOp::Pl),
-        0b0110 => Some(CselOp::Vs),
-        0b0111 => Some(CselOp::Vc),
-        0b1000 => Some(CselOp::Hi),
-        0b1001 => Some(CselOp::Ls),
-        0b1010 => Some(CselOp::Ge),
-        0b1011 => Some(CselOp::Lt),
-        0b1100 => Some(CselOp::Gt),
-        0b1101 => Some(CselOp::Le),
-        0b1110 => Some(CselOp::Al),
-        0b1111 => Some(CselOp::Nv),
-        _ => None,
-    } {
-        Some(op) => { Some(op) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_csel_op_back(cond: b4) -> Option<CselOp>
-    returns
-        spec_encdec_csel_op_back(cond),
-{
-    let op = match cond.value() {
-        0b0000 => Some(CselOp::Eq),
-        0b0001 => Some(CselOp::Ne),
-        0b0010 => Some(CselOp::Cs),
-        0b0011 => Some(CselOp::Cc),
-        0b0100 => Some(CselOp::Mi),
-        0b0101 => Some(CselOp::Pl),
-        0b0110 => Some(CselOp::Vs),
-        0b0111 => Some(CselOp::Vc),
-        0b1000 => Some(CselOp::Hi),
-        0b1001 => Some(CselOp::Ls),
-        0b1010 => Some(CselOp::Ge),
-        0b1011 => Some(CselOp::Lt),
-        0b1100 => Some(CselOp::Gt),
-        0b1101 => Some(CselOp::Le),
-        0b1110 => Some(CselOp::Al),
-        0b1111 => Some(CselOp::Nv),
-        _ => None,
-    }?;
-    Some(op)
-}
-
 #[derive(Debug)]
 pub struct EncdecCselOp;
 
@@ -1028,7 +580,7 @@ impl SpecMapping for EncdecCselOp {
 
     type Right = b4;
 
-    closed spec fn spec_forward(op: CselOp) -> Option<b4> {
+    open spec fn spec_forward(op: CselOp) -> Option<b4> {
         match match op {
             CselOp::Eq => Some(b4::spec_from_bits(0b0000)),
             CselOp::Ne => Some(b4::spec_from_bits(0b0001)),
@@ -1053,7 +605,7 @@ impl SpecMapping for EncdecCselOp {
         }
     }
 
-    closed spec fn spec_back(cond: b4) -> Option<CselOp> {
+    open spec fn spec_back(cond: b4) -> Option<CselOp> {
         match match cond@ {
             0b0000 => Some(CselOp::Eq),
             0b0001 => Some(CselOp::Ne),

@@ -66,52 +66,6 @@ impl WellFormed for EncAdd64AddsubImm {
     }
 }
 
-pub open spec fn spec_encdec_add_addsub_imm_shift_op_fwd(op: AddAddsubImmShiftOp) -> Option<b1> {
-    match match op {
-        AddAddsubImmShiftOp::Lsl0 => Some(b1::spec_from_bits(0b0)),
-        AddAddsubImmShiftOp::Lsl12 => Some(b1::spec_from_bits(0b1)),
-        _ => None,
-    } {
-        Some(sh) => { Some(sh) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_add_addsub_imm_shift_op_fwd(op: AddAddsubImmShiftOp) -> Option<b1>
-    returns
-        spec_encdec_add_addsub_imm_shift_op_fwd(op),
-{
-    let sh = match op {
-        AddAddsubImmShiftOp::Lsl0 => Some(b1::from_bits(0b0)),
-        AddAddsubImmShiftOp::Lsl12 => Some(b1::from_bits(0b1)),
-        _ => None,
-    }?;
-    Some(sh)
-}
-
-pub open spec fn spec_encdec_add_addsub_imm_shift_op_back(sh: b1) -> Option<AddAddsubImmShiftOp> {
-    match match sh@ {
-        0b0 => Some(AddAddsubImmShiftOp::Lsl0),
-        0b1 => Some(AddAddsubImmShiftOp::Lsl12),
-        _ => None,
-    } {
-        Some(op) => { Some(op) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_add_addsub_imm_shift_op_back(sh: b1) -> Option<AddAddsubImmShiftOp>
-    returns
-        spec_encdec_add_addsub_imm_shift_op_back(sh),
-{
-    let op = match sh.value() {
-        0b0 => Some(AddAddsubImmShiftOp::Lsl0),
-        0b1 => Some(AddAddsubImmShiftOp::Lsl12),
-        _ => None,
-    }?;
-    Some(op)
-}
-
 #[derive(Debug)]
 pub struct EncdecAddAddsubImmShiftOp;
 
@@ -120,7 +74,7 @@ impl SpecMapping for EncdecAddAddsubImmShiftOp {
 
     type Right = b1;
 
-    closed spec fn spec_forward(op: AddAddsubImmShiftOp) -> Option<b1> {
+    open spec fn spec_forward(op: AddAddsubImmShiftOp) -> Option<b1> {
         match match op {
             AddAddsubImmShiftOp::Lsl0 => Some(b1::spec_from_bits(0b0)),
             AddAddsubImmShiftOp::Lsl12 => Some(b1::spec_from_bits(0b1)),
@@ -131,7 +85,7 @@ impl SpecMapping for EncdecAddAddsubImmShiftOp {
         }
     }
 
-    closed spec fn spec_back(sh: b1) -> Option<AddAddsubImmShiftOp> {
+    open spec fn spec_back(sh: b1) -> Option<AddAddsubImmShiftOp> {
         match match sh@ {
             0b0 => Some(AddAddsubImmShiftOp::Lsl0),
             0b1 => Some(AddAddsubImmShiftOp::Lsl12),
@@ -188,97 +142,6 @@ impl LandsLeft for EncdecAddAddsubImmShiftOp {
     }
 }
 
-pub open spec fn spec_encdec_add_64_addsub_imm_fwd(asm: Add64AddsubImm) -> Option<
-    EncAdd64AddsubImm,
-> {
-    match match asm {
-        Add64AddsubImm { xd, xn, imm: Imm12 { value: imm12 }, shift } => {
-            match spec_encdec_add_addsub_imm_shift_op_fwd(shift) {
-                Some(sh) => {
-                    match spec_encdec_gpr_fwd(xn) {
-                        Some(rn) => {
-                            match spec_encdec_gpr_fwd(xd) {
-                                Some(rd) => { Some(EncAdd64AddsubImm { sh, imm12, rn, rd }) },
-                                _ => None,
-                            }
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(enc) => { Some(enc) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_add_64_addsub_imm_fwd(asm: Add64AddsubImm) -> Option<EncAdd64AddsubImm>
-    returns
-        spec_encdec_add_64_addsub_imm_fwd(asm),
-{
-    let enc = match asm {
-        Add64AddsubImm { xd, xn, imm: Imm12 { value: imm12 }, shift } => {
-            let sh = encdec_add_addsub_imm_shift_op_fwd(shift)?;
-            let rn = encdec_gpr_fwd(xn)?;
-            let rd = encdec_gpr_fwd(xd)?;
-            Some(EncAdd64AddsubImm { sh, imm12, rn, rd })
-        },
-    }?;
-    Some(enc)
-}
-
-pub open spec fn spec_encdec_add_64_addsub_imm_back(enc: EncAdd64AddsubImm) -> Option<
-    Add64AddsubImm,
-> {
-    match match enc {
-        EncAdd64AddsubImm { sh, imm12, rn, rd } => {
-            match spec_encdec_add_addsub_imm_shift_op_back(sh) {
-                Some(shift) => {
-                    match spec_encdec_gpr_back(rn) {
-                        Some(xn) => {
-                            match spec_encdec_gpr_back(rd) {
-                                Some(xd) => {
-                                    Some(
-                                        Add64AddsubImm {
-                                            xd,
-                                            xn,
-                                            imm: Imm12 { value: imm12 },
-                                            shift,
-                                        },
-                                    )
-                                },
-                                _ => None,
-                            }
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(asm) => { Some(asm) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_add_64_addsub_imm_back(enc: EncAdd64AddsubImm) -> Option<Add64AddsubImm>
-    returns
-        spec_encdec_add_64_addsub_imm_back(enc),
-{
-    let asm = match enc {
-        EncAdd64AddsubImm { sh, imm12, rn, rd } => {
-            let shift = encdec_add_addsub_imm_shift_op_back(sh)?;
-            let xn = encdec_gpr_back(rn)?;
-            let xd = encdec_gpr_back(rd)?;
-            Some(Add64AddsubImm { xd, xn, imm: Imm12 { value: imm12 }, shift })
-        },
-    }?;
-    Some(asm)
-}
-
 #[derive(Debug)]
 pub struct EncdecAdd64AddsubImm;
 
@@ -287,7 +150,7 @@ impl SpecMapping for EncdecAdd64AddsubImm {
 
     type Right = EncAdd64AddsubImm;
 
-    closed spec fn spec_forward(asm: Add64AddsubImm) -> Option<EncAdd64AddsubImm> {
+    open spec fn spec_forward(asm: Add64AddsubImm) -> Option<EncAdd64AddsubImm> {
         match match asm {
             Add64AddsubImm { xd, xn, imm: Imm12 { value: imm12 }, shift } => {
                 match EncdecAddAddsubImmShiftOp::spec_forward(shift) {
@@ -311,7 +174,7 @@ impl SpecMapping for EncdecAdd64AddsubImm {
         }
     }
 
-    closed spec fn spec_back(enc: EncAdd64AddsubImm) -> Option<Add64AddsubImm> {
+    open spec fn spec_back(enc: EncAdd64AddsubImm) -> Option<Add64AddsubImm> {
         match match enc {
             EncAdd64AddsubImm { sh, imm12, rn, rd } => {
                 match EncdecAddAddsubImmShiftOp::spec_back(sh) {

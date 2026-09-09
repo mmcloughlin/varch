@@ -17,44 +17,6 @@ impl WellFormed for Gpr {
     }
 }
 
-pub open spec fn spec_encdec_gpr_fwd(reg: Gpr) -> Option<b5> {
-    match match reg {
-        Gpr { index: r } => Some(r),
-    } {
-        Some(r) => { Some(r) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_gpr_fwd(reg: Gpr) -> Option<b5>
-    returns
-        spec_encdec_gpr_fwd(reg),
-{
-    let r = match reg {
-        Gpr { index: r } => Some(r),
-    }?;
-    Some(r)
-}
-
-pub open spec fn spec_encdec_gpr_back(r: b5) -> Option<Gpr> {
-    match match r {
-        r => Some(Gpr { index: r }),
-    } {
-        Some(reg) => { Some(reg) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_gpr_back(r: b5) -> Option<Gpr>
-    returns
-        spec_encdec_gpr_back(r),
-{
-    let reg = match r {
-        r => Some(Gpr { index: r }),
-    }?;
-    Some(reg)
-}
-
 #[derive(Debug)]
 pub struct EncdecGpr;
 
@@ -63,7 +25,7 @@ impl SpecMapping for EncdecGpr {
 
     type Right = b5;
 
-    closed spec fn spec_forward(reg: Gpr) -> Option<b5> {
+    open spec fn spec_forward(reg: Gpr) -> Option<b5> {
         match match reg {
             Gpr { index: r } => Some(r),
         } {
@@ -72,7 +34,7 @@ impl SpecMapping for EncdecGpr {
         }
     }
 
-    closed spec fn spec_back(r: b5) -> Option<Gpr> {
+    open spec fn spec_back(r: b5) -> Option<Gpr> {
         match match r {
             r => Some(Gpr { index: r }),
         } {

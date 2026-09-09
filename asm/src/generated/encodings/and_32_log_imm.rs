@@ -6,74 +6,6 @@ use vstd::prelude::*;
 
 verus! {
 
-pub open spec fn spec_encdec_and_32_log_imm_fwd(asm: And32LogImm) -> Option<EncAnd32LogImm> {
-    match match asm {
-        And32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
-            match spec_encdec_gpr_fwd(wn) {
-                Some(rn) => {
-                    match spec_encdec_gpr_sp_fwd(wd) {
-                        Some(rd) => { Some(EncAnd32LogImm { immr, imms, rn, rd }) },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(enc) => { Some(enc) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_and_32_log_imm_fwd(asm: And32LogImm) -> Option<EncAnd32LogImm>
-    returns
-        spec_encdec_and_32_log_imm_fwd(asm),
-{
-    let enc = match asm {
-        And32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
-            let rn = encdec_gpr_fwd(wn)?;
-            let rd = encdec_gpr_sp_fwd(wd)?;
-            Some(EncAnd32LogImm { immr, imms, rn, rd })
-        },
-    }?;
-    Some(enc)
-}
-
-pub open spec fn spec_encdec_and_32_log_imm_back(enc: EncAnd32LogImm) -> Option<And32LogImm> {
-    match match enc {
-        EncAnd32LogImm { immr, imms, rn, rd } => {
-            match spec_encdec_gpr_back(rn) {
-                Some(wn) => {
-                    match spec_encdec_gpr_sp_back(rd) {
-                        Some(wd) => {
-                            Some(And32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } })
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(asm) => { Some(asm) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_and_32_log_imm_back(enc: EncAnd32LogImm) -> Option<And32LogImm>
-    returns
-        spec_encdec_and_32_log_imm_back(enc),
-{
-    let asm = match enc {
-        EncAnd32LogImm { immr, imms, rn, rd } => {
-            let wn = encdec_gpr_back(rn)?;
-            let wd = encdec_gpr_sp_back(rd)?;
-            Some(And32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } })
-        },
-    }?;
-    Some(asm)
-}
-
 #[derive(Debug)]
 pub struct EncdecAnd32LogImm;
 
@@ -82,7 +14,7 @@ impl SpecMapping for EncdecAnd32LogImm {
 
     type Right = EncAnd32LogImm;
 
-    closed spec fn spec_forward(asm: And32LogImm) -> Option<EncAnd32LogImm> {
+    open spec fn spec_forward(asm: And32LogImm) -> Option<EncAnd32LogImm> {
         match match asm {
             And32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
                 match EncdecGpr::spec_forward(wn) {
@@ -101,7 +33,7 @@ impl SpecMapping for EncdecAnd32LogImm {
         }
     }
 
-    closed spec fn spec_back(enc: EncAnd32LogImm) -> Option<And32LogImm> {
+    open spec fn spec_back(enc: EncAnd32LogImm) -> Option<And32LogImm> {
         match match enc {
             EncAnd32LogImm { immr, imms, rn, rd } => {
                 match EncdecGpr::spec_back(rn) {
