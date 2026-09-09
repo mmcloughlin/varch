@@ -111,9 +111,17 @@ function extract_archive() {
     local dest="${2}"
     local strip="${3:-0}"
 
+    # Start from an empty destination directory.
     rm -rf "${dest}"
     mkdir -p "${dest}"
-    tar -xzf "${archive}" -C "${dest}" --strip-components "${strip}"
+
+    # Extract the archive into the destination directory.
+    #
+    # The pax option drops the extended attributes and file flags some
+    # archives carry. They are not part of the contents, and tar warns each
+    # time it meets a keyword it does not recognise.
+    tar -xzf "${archive}" -C "${dest}" --strip-components "${strip}" \
+        --pax-option="delete=LIBARCHIVE.xattr.*,delete=SCHILY.fflags"
 }
 
 # Digest over the given files, insensitive to the order of their lines.

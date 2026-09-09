@@ -131,21 +131,14 @@ cp "${scratch}/${instructions}" "${build_dir}/${instructions}"
 # data downloads. Stage only the extracted directories, never the archives:
 # with an archive present make unpacks it over the staged directory, because
 # extraction preserves archive mtimes and so the directory looks older.
-#
-# The bundler names the features file by its place inside the archive
-# directory, so it is staged there rather than at the top of the build tree.
-features_dir="AARCHMRS_A_profile_FAT-${BIASM_SPEC_RELEASE}"
-features="${features_dir}/Features.json"
-
 staged=(
     "${BIASM_ISA_SPEC_NAME}"
     "${BIASM_SYSREG_SPEC_NAME}"
-    "${features}"
+    "${BIASM_FEATURES_SPEC_NAME}/Features.json"
 )
 ln -sfn "${BIASM_ISA_DATA_PATH}" "${build_dir}/${BIASM_ISA_SPEC_NAME}"
 ln -sfn "${BIASM_SYSREG_DATA_PATH}" "${build_dir}/${BIASM_SYSREG_SPEC_NAME}"
-mkdir -p "${build_dir}/${features_dir}"
-ln -sfn "${BIASM_AARCHMRS_DATA_PATH}/Features.json" "${build_dir}/${features}"
+ln -sfn "${BIASM_FEATURES_DATA_PATH}" "${build_dir}/${BIASM_FEATURES_SPEC_NAME}"
 
 # Verify that all staged inputs are present.
 for name in "${staged[@]}"; do
