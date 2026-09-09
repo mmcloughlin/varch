@@ -3,7 +3,7 @@ use vstd::prelude::*;
 
 #[cfg(verus_keep_ghost)]
 use asm::{
-    U8Max,
+    builtins::{b5, b6},
     types::{Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src},
 };
 
@@ -17,7 +17,7 @@ verus! {
 /// The embedding is the identity on register numbers. BPF has fewer
 /// registers than the target, so allocation does not arise.
 pub open spec fn embed_reg(r: Reg) -> Gpr {
-    Gpr { index: U8Max::spec_from_bits(r.num) }
+    Gpr { index: b5::spec_from_bits(r.num) }
 }
 
 /// Lower a single instruction to AArch64.
@@ -32,7 +32,7 @@ pub open spec fn lower(i: Inst) -> asm::Inst {
                 xn: embed_reg(x.dst),
                 xm: embed_reg(x.src),
                 shift: AddAddsubShiftOp::Lsl,
-                amount: U8Max::spec_from_bits(0),
+                amount: b6::spec_from_bits(0),
             },
         ),
         Inst::MulXAlu64(x) => asm::Inst::Madd64aDp3src(
