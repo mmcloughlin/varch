@@ -10,11 +10,11 @@ VERUS_VERSION = { value = "{{ tools.verus.version }}", tools = true }
 actionlint = "1.7.12"
 opam = "2.5.2"
 python = "3.13.13"
-rumdl = "0.2.60"
+rumdl = "0.2.68"
 shellcheck = "0.11.0"
-shfmt = "3.13.1"
+shfmt = "3.14.1"
 "cargo:pest_fmt" = "0.2.5"
-"github:dyoshikawa/rulesync" = "16.17.0"
+"github:dyoshikawa/rulesync" = "16.24.1"
 "github:EmbarkStudios/cargo-deny" = "0.20.2"
 "github:verus-lang/verusfmt" = "0.7.2"
 
@@ -27,7 +27,7 @@ linux-x64 = { asset_pattern = 'clang\+llvm-*-x86_64-linux-gnu.tar.xz' }
 macos-arm64 = { asset_pattern = 'clang\+llvm-*-aarch64-apple-darwin.tar.xz' }
 
 [tools.verus]
-version = "0.2026.08.23.fbbbbcf"
+version = "0.2026.08.30.b432e82"
 version_prefix = "release/"
 strip_components = 1
 
