@@ -4,6 +4,7 @@
 
 mod generated;
 mod imm;
+mod regs;
 #[cfg(verus_keep_ghost)]
 mod spec_tests;
 

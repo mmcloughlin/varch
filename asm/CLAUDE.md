@@ -8,6 +8,7 @@ Bidirectional assembler/disassembler for AArch64.
   `encode`/`decode`, built on the bidir mapping traits.
 - `src/imm.rs` - handwritten logical-immediate decode/encode
   algorithm.
+- `src/regs.rs` - handwritten register operands.
 - `src/generated.rs` - declares the asmgen-emitted submodules
   and carries the lint relaxations they need.
 - `src/generated/` - asmgen-emitted source tree; do not edit by

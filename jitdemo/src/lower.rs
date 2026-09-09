@@ -1,0 +1,80 @@
+//! Lowering a BPF instruction to AArch64.
+use vstd::prelude::*;
+
+#[cfg(verus_keep_ghost)]
+use asm::{
+    builtins::{b5, b6},
+    types::{Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src},
+};
+
+#[cfg(verus_keep_ghost)]
+use crate::inst::{AddXAlu64, Inst, MulXAlu64, Reg};
+
+verus! {
+
+/// The AArch64 register a BPF register is embedded in.
+///
+/// The embedding is the identity on register numbers. BPF has fewer
+/// registers than the target, so allocation does not arise.
+pub open spec fn embed_reg(r: Reg) -> Gpr {
+    Gpr { index: b5::spec_from_bits(r.num) }
+}
+
+/// Lower a single instruction to AArch64.
+///
+/// Returns an instruction with the same effect as the BPF instruction under the
+/// state embedding.
+pub open spec fn lower(i: Inst) -> asm::Inst {
+    match i {
+        Inst::AddXAlu64(x) => asm::Inst::Add64AddsubShift(
+            Add64AddsubShift {
+                xd: embed_reg(x.dst),
+                xn: embed_reg(x.dst),
+                xm: embed_reg(x.src),
+                shift: AddAddsubShiftOp::Lsl,
+                amount: b6::spec_from_bits(0),
+            },
+        ),
+        Inst::MulXAlu64(x) => asm::Inst::Madd64aDp3src(
+            Madd64aDp3src {
+                xd: embed_reg(x.dst),
+                xn: embed_reg(x.dst),
+                xm: embed_reg(x.src),
+                xa: Gpr::spec_zr(),
+            },
+        ),
+    }
+}
+
+#[cfg(verus_keep_ghost)]
+mod spec_tests {
+    use super::*;
+
+    /// `r0 += r1` compiles to `add x0, x0, x1`.
+    proof fn test_word_add() {
+        broadcast use asm::builtins::group_umax_lemmas;
+
+        let i = Inst::AddXAlu64(AddXAlu64 { dst: Reg { num: 0 }, src: Reg { num: 1 } });
+        assert(lower(i).spec_encode() is Some);
+        assert(0x8b00_0000u32 | (0u32 << 22) | (1u32 << 16) | (0u32 << 10) | (0u32 << 5) | (0u32
+            << 0) == 0x8b01_0000u32) by (bit_vector);
+        assert(lower(i).spec_encode() == Some(0x8b01_0000u32));
+    }
+
+    /// `r0 *= r1` compiles to `mul x0, x0, x1`.
+    ///
+    /// `MUL` is an alias for a multiply-add with the zero register as addend,
+    /// which is the encoding the lowering names.
+    proof fn test_word_mul() {
+        broadcast use asm::builtins::group_umax_lemmas;
+
+        let i = Inst::MulXAlu64(MulXAlu64 { dst: Reg { num: 0 }, src: Reg { num: 1 } });
+        assert(lower(i).spec_encode() is Some);
+        assert(0x9b00_0000u32 | (1u32 << 16) | (31u32 << 10) | (0u32 << 5) | (0u32 << 0)
+            == 0x9b01_7c00u32) by (bit_vector);
+        assert(lower(i).spec_encode() == Some(0x9b01_7c00u32));
+    }
+
+}
+
+} // verus!

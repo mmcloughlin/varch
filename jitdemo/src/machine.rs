@@ -1,4 +1,8 @@
 //! Model of BPF virtual machine state.
+#![expect(
+    missing_debug_implementations,
+    reason = "a ghost type cannot implement Debug"
+)]
 use vstd::prelude::*;
 
 use sem::bits::Bits;

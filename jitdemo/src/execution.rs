@@ -1,4 +1,8 @@
 //! The result of executing an instruction.
+#![expect(
+    missing_debug_implementations,
+    reason = "ghost types cannot implement Debug"
+)]
 use vstd::prelude::*;
 
 use crate::machine::Machine;
