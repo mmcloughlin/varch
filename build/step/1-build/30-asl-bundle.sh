@@ -134,11 +134,11 @@ cp "${scratch}/${instructions}" "${build_dir}/${instructions}"
 staged=(
     "${BIASM_ISA_SPEC_NAME}"
     "${BIASM_SYSREG_SPEC_NAME}"
-    "Features.json"
+    "${BIASM_FEATURES_SPEC_NAME}/Features.json"
 )
 ln -sfn "${BIASM_ISA_DATA_PATH}" "${build_dir}/${BIASM_ISA_SPEC_NAME}"
 ln -sfn "${BIASM_SYSREG_DATA_PATH}" "${build_dir}/${BIASM_SYSREG_SPEC_NAME}"
-ln -sfn "${BIASM_AARCHMRS_DATA_PATH}/Features.json" "${build_dir}/Features.json"
+ln -sfn "${BIASM_FEATURES_DATA_PATH}" "${build_dir}/${BIASM_FEATURES_SPEC_NAME}"
 
 # Verify that all staged inputs are present.
 for name in "${staged[@]}"; do
