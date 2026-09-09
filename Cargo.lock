@@ -474,6 +474,8 @@ dependencies = [
 name = "jitdemo"
 version = "0.1.0"
 dependencies = [
+ "asm",
+ "bidir",
  "sem",
  "vstd",
 ]

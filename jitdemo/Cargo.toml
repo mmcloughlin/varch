@@ -12,5 +12,7 @@ verify = true
 workspace = true
 
 [dependencies]
+asm = { workspace = true }
+bidir = { workspace = true }
 sem = { workspace = true }
 vstd = { workspace = true }
