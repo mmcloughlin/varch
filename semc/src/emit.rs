@@ -810,7 +810,7 @@ impl<'a> Emitter<'a> {
         let mut elements = Vec::new();
         for field in fields {
             let Some(held) = self.library.element_field(state, field) else {
-                unsupported!(Unsupported::State(format!("{state}.[{field}]")));
+                unsupported!(Unsupported::State(format!("{state}.{field}")));
             };
             elements.push(held);
         }

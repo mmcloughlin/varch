@@ -545,7 +545,7 @@ fn expr_unsupported() -> Vec<ExprUnsupported> {
         ExprUnsupported {
             shape: "process state the machine does not model",
             expr: read("PSTATE", fields(&["EL"]), Ty::Bits(2)),
-            construct: Unsupported::State("PSTATE.[EL]".to_string()),
+            construct: Unsupported::State("PSTATE.EL".to_string()),
         },
         ExprUnsupported {
             shape: "a bitwise operation above the native width",
