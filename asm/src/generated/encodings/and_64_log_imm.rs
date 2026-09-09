@@ -6,74 +6,6 @@ use vstd::prelude::*;
 
 verus! {
 
-pub open spec fn spec_encdec_and_64_log_imm_fwd(asm: And64LogImm) -> Option<EncAnd64LogImm> {
-    match match asm {
-        And64LogImm { xd, xn, imm: LogicalImmediate64 { n, immr, imms } } => {
-            match spec_encdec_gpr_fwd(xn) {
-                Some(rn) => {
-                    match spec_encdec_gpr_sp_fwd(xd) {
-                        Some(rd) => { Some(EncAnd64LogImm { n, immr, imms, rn, rd }) },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(enc) => { Some(enc) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_and_64_log_imm_fwd(asm: And64LogImm) -> Option<EncAnd64LogImm>
-    returns
-        spec_encdec_and_64_log_imm_fwd(asm),
-{
-    let enc = match asm {
-        And64LogImm { xd, xn, imm: LogicalImmediate64 { n, immr, imms } } => {
-            let rn = encdec_gpr_fwd(xn)?;
-            let rd = encdec_gpr_sp_fwd(xd)?;
-            Some(EncAnd64LogImm { n, immr, imms, rn, rd })
-        },
-    }?;
-    Some(enc)
-}
-
-pub open spec fn spec_encdec_and_64_log_imm_back(enc: EncAnd64LogImm) -> Option<And64LogImm> {
-    match match enc {
-        EncAnd64LogImm { n, immr, imms, rn, rd } => {
-            match spec_encdec_gpr_back(rn) {
-                Some(xn) => {
-                    match spec_encdec_gpr_sp_back(rd) {
-                        Some(xd) => {
-                            Some(And64LogImm { xd, xn, imm: LogicalImmediate64 { n, immr, imms } })
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(asm) => { Some(asm) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_and_64_log_imm_back(enc: EncAnd64LogImm) -> Option<And64LogImm>
-    returns
-        spec_encdec_and_64_log_imm_back(enc),
-{
-    let asm = match enc {
-        EncAnd64LogImm { n, immr, imms, rn, rd } => {
-            let xn = encdec_gpr_back(rn)?;
-            let xd = encdec_gpr_sp_back(rd)?;
-            Some(And64LogImm { xd, xn, imm: LogicalImmediate64 { n, immr, imms } })
-        },
-    }?;
-    Some(asm)
-}
-
 #[derive(Debug)]
 pub struct EncdecAnd64LogImm;
 
@@ -82,7 +14,7 @@ impl SpecMapping for EncdecAnd64LogImm {
 
     type Right = EncAnd64LogImm;
 
-    closed spec fn spec_forward(asm: And64LogImm) -> Option<EncAnd64LogImm> {
+    open spec fn spec_forward(asm: And64LogImm) -> Option<EncAnd64LogImm> {
         match match asm {
             And64LogImm { xd, xn, imm: LogicalImmediate64 { n, immr, imms } } => {
                 match EncdecGpr::spec_forward(xn) {
@@ -101,7 +33,7 @@ impl SpecMapping for EncdecAnd64LogImm {
         }
     }
 
-    closed spec fn spec_back(enc: EncAnd64LogImm) -> Option<And64LogImm> {
+    open spec fn spec_back(enc: EncAnd64LogImm) -> Option<And64LogImm> {
         match match enc {
             EncAnd64LogImm { n, immr, imms, rn, rd } => {
                 match EncdecGpr::spec_back(rn) {

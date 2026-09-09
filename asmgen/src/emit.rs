@@ -69,7 +69,6 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     write(&output_dir.join("table.rs"), &table(&module)?)?;
     write(&output_dir.join("encodings.rs"), &encodings(&module)?)?;
     write(&output_dir.join("packing.rs"), &packing(&module)?)?;
-    write(&output_dir.join("canonical.rs"), &canonical(&module)?)?;
     write(&output_dir.join("decode_tree.rs"), &decode_tree(&module)?)?;
     write(
         &output_dir.join("semantics.rs"),
@@ -183,76 +182,6 @@ fn packing_row(out: &mut String, entry: &Entry) -> Result<()> {
     }
     writeln!(out, "            }}")?;
     Ok(())
-}
-
-/// Emit a `Canonical` implementation for each encoding struct.
-///
-/// An encoding whose `Enc` carries only fixed and operand bits is
-/// canonical by default. A should-be field overrides `is_canonical` to
-/// pin its bits to the recommended value, so the decode-then-encode
-/// canonicalization has a fixed point at the recommended encoding.
-pub fn canonical(module: &Module) -> Result<String> {
-    let mut out = String::new();
-    writeln!(out, "{CODE_GENERATION_WARNING}")?;
-    writeln!(out)?;
-    writeln!(out, "use vstd::prelude::*;")?;
-    writeln!(out)?;
-    writeln!(out, "use bidir::Canonical;")?;
-    writeln!(out)?;
-    writeln!(out, "use crate::types::*;")?;
-    writeln!(out)?;
-    writeln!(out, "verus! {{")?;
-    for entry in &module.entries {
-        writeln!(out)?;
-        let clauses = canonical_clauses(entry)?;
-        if clauses.is_empty() {
-            writeln!(out, "impl Canonical for Enc{} {{}}", entry.ir.name)?;
-        } else {
-            writeln!(out, "impl Canonical for Enc{} {{", entry.ir.name)?;
-            writeln!(out, "    open spec fn is_canonical(self) -> bool {{")?;
-            if let [clause] = clauses.as_slice() {
-                writeln!(out, "        {clause}")?;
-            } else {
-                for clause in &clauses {
-                    writeln!(out, "        &&& {clause}")?;
-                }
-            }
-            writeln!(out, "    }}")?;
-            writeln!(out, "}}")?;
-        }
-    }
-    writeln!(out)?;
-    writeln!(out, "}} // verus!")?;
-    Ok(out)
-}
-
-/// The `is_canonical` clauses for an encoding: one per should-be field,
-/// pinning it to its recommended value. Empty when no field is should-be.
-fn canonical_clauses(entry: &Entry) -> Result<Vec<String>> {
-    let mut clauses = Vec::new();
-    for seg in entry.encoding.variable_named_segments() {
-        let Some(sb) = seg.value.should_be() else {
-            continue;
-        };
-        let access = format!("self.{}@", field_name(seg));
-        let width = usize::from(seg.value.width());
-        let full = low_bits_mask(seg.value.width())?;
-        if sb.mask == full {
-            clauses.push(format!(
-                "{access} == 0b{:0width$b}",
-                sb.value,
-                width = width
-            ));
-        } else {
-            clauses.push(format!(
-                "({access} & 0b{:0width$b}) == 0b{:0width$b}",
-                sb.mask,
-                sb.value,
-                width = width
-            ));
-        }
-    }
-    Ok(clauses)
 }
 
 /// Emit a `Semantics` implementation for each encoding a specification was

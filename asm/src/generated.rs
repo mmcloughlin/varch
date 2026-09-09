@@ -4,13 +4,11 @@
 // live in one place.
 #![expect(
     clippy::match_single_binding,
-    clippy::needless_pass_by_value,
     unreachable_patterns,
     reason = "generated code rather than hand-written"
 )]
 
 pub mod builtins;
-mod canonical;
 pub(crate) mod decode_tree;
 pub mod encodings;
 pub mod operands;

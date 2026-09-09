@@ -6,96 +6,6 @@ use vstd::prelude::*;
 
 verus! {
 
-pub open spec fn spec_encdec_madd_64a_dp_3src_fwd(asm: Madd64aDp3src) -> Option<EncMadd64aDp3src> {
-    match match asm {
-        Madd64aDp3src { xd, xn, xm, xa } => {
-            match spec_encdec_gpr_fwd(xm) {
-                Some(rm) => {
-                    match spec_encdec_gpr_fwd(xa) {
-                        Some(ra) => {
-                            match spec_encdec_gpr_fwd(xn) {
-                                Some(rn) => {
-                                    match spec_encdec_gpr_fwd(xd) {
-                                        Some(rd) => { Some(EncMadd64aDp3src { rm, ra, rn, rd }) },
-                                        _ => None,
-                                    }
-                                },
-                                _ => None,
-                            }
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(enc) => { Some(enc) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_madd_64a_dp_3src_fwd(asm: Madd64aDp3src) -> Option<EncMadd64aDp3src>
-    returns
-        spec_encdec_madd_64a_dp_3src_fwd(asm),
-{
-    let enc = match asm {
-        Madd64aDp3src { xd, xn, xm, xa } => {
-            let rm = encdec_gpr_fwd(xm)?;
-            let ra = encdec_gpr_fwd(xa)?;
-            let rn = encdec_gpr_fwd(xn)?;
-            let rd = encdec_gpr_fwd(xd)?;
-            Some(EncMadd64aDp3src { rm, ra, rn, rd })
-        },
-    }?;
-    Some(enc)
-}
-
-pub open spec fn spec_encdec_madd_64a_dp_3src_back(enc: EncMadd64aDp3src) -> Option<Madd64aDp3src> {
-    match match enc {
-        EncMadd64aDp3src { rm, ra, rn, rd } => {
-            match spec_encdec_gpr_back(rm) {
-                Some(xm) => {
-                    match spec_encdec_gpr_back(ra) {
-                        Some(xa) => {
-                            match spec_encdec_gpr_back(rn) {
-                                Some(xn) => {
-                                    match spec_encdec_gpr_back(rd) {
-                                        Some(xd) => { Some(Madd64aDp3src { xd, xn, xm, xa }) },
-                                        _ => None,
-                                    }
-                                },
-                                _ => None,
-                            }
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(asm) => { Some(asm) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_madd_64a_dp_3src_back(enc: EncMadd64aDp3src) -> Option<Madd64aDp3src>
-    returns
-        spec_encdec_madd_64a_dp_3src_back(enc),
-{
-    let asm = match enc {
-        EncMadd64aDp3src { rm, ra, rn, rd } => {
-            let xm = encdec_gpr_back(rm)?;
-            let xa = encdec_gpr_back(ra)?;
-            let xn = encdec_gpr_back(rn)?;
-            let xd = encdec_gpr_back(rd)?;
-            Some(Madd64aDp3src { xd, xn, xm, xa })
-        },
-    }?;
-    Some(asm)
-}
-
 #[derive(Debug)]
 pub struct EncdecMadd64aDp3src;
 
@@ -104,7 +14,7 @@ impl SpecMapping for EncdecMadd64aDp3src {
 
     type Right = EncMadd64aDp3src;
 
-    closed spec fn spec_forward(asm: Madd64aDp3src) -> Option<EncMadd64aDp3src> {
+    open spec fn spec_forward(asm: Madd64aDp3src) -> Option<EncMadd64aDp3src> {
         match match asm {
             Madd64aDp3src { xd, xn, xm, xa } => {
                 match EncdecGpr::spec_forward(xm) {
@@ -134,7 +44,7 @@ impl SpecMapping for EncdecMadd64aDp3src {
         }
     }
 
-    closed spec fn spec_back(enc: EncMadd64aDp3src) -> Option<Madd64aDp3src> {
+    open spec fn spec_back(enc: EncMadd64aDp3src) -> Option<Madd64aDp3src> {
         match match enc {
             EncMadd64aDp3src { rm, ra, rn, rd } => {
                 match EncdecGpr::spec_back(rm) {

@@ -7,132 +7,6 @@ use vstd::prelude::*;
 
 verus! {
 
-pub open spec fn spec_encdec_add_64_addsub_ext_fwd(asm: Add64AddsubExt) -> Option<
-    EncAdd64AddsubExt,
-> {
-    match match asm {
-        Add64AddsubExt { xd, xn, m, extend, amount } => {
-            match spec_encdec_gpr_fwd(m) {
-                Some(rm) => {
-                    match spec_encdec_add_addsub_ext_op_fwd(extend) {
-                        Some(option) => {
-                            match spec_encdec_u8max_fwd(amount) {
-                                Some(imm3) => {
-                                    match spec_encdec_gpr_sp_fwd(xn) {
-                                        Some(rn) => {
-                                            match spec_encdec_gpr_sp_fwd(xd) {
-                                                Some(rd) => {
-                                                    Some(
-                                                        EncAdd64AddsubExt {
-                                                            rm,
-                                                            option,
-                                                            imm3,
-                                                            rn,
-                                                            rd,
-                                                        },
-                                                    )
-                                                },
-                                                _ => None,
-                                            }
-                                        },
-                                        _ => None,
-                                    }
-                                },
-                                _ => None,
-                            }
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(enc) => { Some(enc) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_add_64_addsub_ext_fwd(asm: Add64AddsubExt) -> Option<EncAdd64AddsubExt>
-    returns
-        spec_encdec_add_64_addsub_ext_fwd(asm),
-{
-    let enc = match asm {
-        Add64AddsubExt { xd, xn, m, extend, amount } => {
-            let rm = encdec_gpr_fwd(m)?;
-            let option = encdec_add_addsub_ext_op_fwd(extend)?;
-            let imm3 = encdec_u8max_fwd(amount)?;
-            let rn = encdec_gpr_sp_fwd(xn)?;
-            let rd = encdec_gpr_sp_fwd(xd)?;
-            Some(EncAdd64AddsubExt { rm, option, imm3, rn, rd })
-        },
-    }?;
-    Some(enc)
-}
-
-pub open spec fn spec_encdec_add_64_addsub_ext_back(enc: EncAdd64AddsubExt) -> Option<
-    Add64AddsubExt,
-> {
-    match match enc {
-        EncAdd64AddsubExt { rm, option, imm3, rn, rd } => {
-            match spec_encdec_gpr_back(rm) {
-                Some(m) => {
-                    match spec_encdec_add_addsub_ext_op_back(option) {
-                        Some(extend) => {
-                            match spec_encdec_u8max_back(imm3) {
-                                Some(amount) => {
-                                    match spec_encdec_gpr_sp_back(rn) {
-                                        Some(xn) => {
-                                            match spec_encdec_gpr_sp_back(rd) {
-                                                Some(xd) => {
-                                                    Some(
-                                                        Add64AddsubExt {
-                                                            xd,
-                                                            xn,
-                                                            m,
-                                                            extend,
-                                                            amount,
-                                                        },
-                                                    )
-                                                },
-                                                _ => None,
-                                            }
-                                        },
-                                        _ => None,
-                                    }
-                                },
-                                _ => None,
-                            }
-                        },
-                        _ => None,
-                    }
-                },
-                _ => None,
-            }
-        },
-    } {
-        Some(asm) => { Some(asm) },
-        _ => None,
-    }
-}
-
-pub exec fn encdec_add_64_addsub_ext_back(enc: EncAdd64AddsubExt) -> Option<Add64AddsubExt>
-    returns
-        spec_encdec_add_64_addsub_ext_back(enc),
-{
-    let asm = match enc {
-        EncAdd64AddsubExt { rm, option, imm3, rn, rd } => {
-            let m = encdec_gpr_back(rm)?;
-            let extend = encdec_add_addsub_ext_op_back(option)?;
-            let amount = encdec_u8max_back(imm3)?;
-            let xn = encdec_gpr_sp_back(rn)?;
-            let xd = encdec_gpr_sp_back(rd)?;
-            Some(Add64AddsubExt { xd, xn, m, extend, amount })
-        },
-    }?;
-    Some(asm)
-}
-
 #[derive(Debug)]
 pub struct EncdecAdd64AddsubExt;
 
@@ -141,7 +15,7 @@ impl SpecMapping for EncdecAdd64AddsubExt {
 
     type Right = EncAdd64AddsubExt;
 
-    closed spec fn spec_forward(asm: Add64AddsubExt) -> Option<EncAdd64AddsubExt> {
+    open spec fn spec_forward(asm: Add64AddsubExt) -> Option<EncAdd64AddsubExt> {
         match match asm {
             Add64AddsubExt { xd, xn, m, extend, amount } => {
                 match EncdecGpr::spec_forward(m) {
@@ -185,7 +59,7 @@ impl SpecMapping for EncdecAdd64AddsubExt {
         }
     }
 
-    closed spec fn spec_back(enc: EncAdd64AddsubExt) -> Option<Add64AddsubExt> {
+    open spec fn spec_back(enc: EncAdd64AddsubExt) -> Option<Add64AddsubExt> {
         match match enc {
             EncAdd64AddsubExt { rm, option, imm3, rn, rd } => {
                 match EncdecGpr::spec_back(rm) {
