@@ -57,9 +57,9 @@ pub ghost struct Machine {
     pub pstate: Pstate,
     /// The next value of `PSTATE.BTYPE` at the end of the cycle (`BTypeNext`).
     ///
-    /// An indirect branch records its type here. `PSTATE.BTYPE` takes the
-    /// value between instructions, and branch target identification then
-    /// checks the instruction branched to against it.
+    /// An indirect branch records its type here. Between instructions,
+    /// `PSTATE.BTYPE` takes the value of `BTypeNext`. Branch target
+    /// identification then checks the instruction branched to against it.
     pub b_type_next: Bits<2>,
 }
 
