@@ -143,8 +143,8 @@ proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAl
     let s = x.src.num as nat;
 
     // The shifted source operand is the register itself.
-    aarch64.lemma_x_wf::<64>(s);
-    aarch64.x::<64>(s).lemma_lsl_zero();
+    aarch64.lemma_x_wf::<64>(embed_reg_num(s));
+    aarch64.x::<64>(embed_reg_num(s)).lemma_lsl_zero();
 
     // Both sides read the same operands.
     lemma_matched_read::<64>(bpf, aarch64, d);
