@@ -12,12 +12,18 @@ use crate::inst::{AddXAlu64, Inst, MulXAlu64, Reg};
 
 verus! {
 
-/// The AArch64 register a BPF register is embedded in.
+/// The AArch64 register number a BPF register number is embedded in.
 ///
-/// The embedding is the identity on register numbers. BPF has fewer
-/// registers than the target, so allocation does not arise.
+/// BPF has fewer registers than the target, so we can use a fixed assignment.
+/// The AAPCS64 calling convention makes x0 through x10 caller-saved, so leaf
+/// functions are free to use them.
+pub open spec fn embed_reg_num(n: nat) -> nat {
+    n
+}
+
+/// The AArch64 register a BPF register is embedded in.
 pub open spec fn embed_reg(r: Reg) -> Gpr {
-    Gpr { index: b5::spec_from_bits(r.num) }
+    Gpr { index: b5::spec_from_bits(embed_reg_num(r.num as nat) as u8) }
 }
 
 /// Lower a single instruction to AArch64.
