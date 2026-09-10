@@ -1,0 +1,40 @@
+---
+paths:
+  - "aarchmrs/**"
+  - "aslgen/**"
+  - "mra/**"
+  - "mrsschema/**"
+  - "semc/**"
+  - "specgen/**"
+  - "sysreg/**"
+  - "xmlschema/**"
+---
+
+# MRA
+
+Arm's Machine Readable Architecture, describing the A-profile
+instruction set, system registers, and features.
+
+## Resources
+
+All four are produced by the build.
+
+- **The ISA XML, at `BIASM_ISA_DATA_PATH`.**
+  A file per instruction group: register diagram, assembly template, operand
+  explanations, ASL pseudocode. Decoding tree in `encodingindex.xml`.
+  Pseudocode library functions in `shared_pseudocode.xml`.
+- **The AARCHMRS JSON, at `BIASM_AARCHMRS_DATA_PATH`.**
+  Instructions, registers and features as JSON, including the assembly
+  grammar the XML lacks. Schema under `schema/`, rendered under `docs/`.
+- **The features JSON, at `BIASM_FEATURES_DATA_PATH`.**
+  The same features with the titles and descriptions the open-source
+  package omits. Required by the ASL bundler.
+- **The system register XML, at `BIASM_SYSREG_DATA_PATH`.**
+  The system registers and system instructions.
+
+## Rules
+
+- **Answer a question about the architecture from this data.**
+  The MRA is the authoritative definition.
+- **Read the XML, not the `xhtml/` rendering beside it.**
+  The XML contains structured data and attributes not rendered as HTML.
