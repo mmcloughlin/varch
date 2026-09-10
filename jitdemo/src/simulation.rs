@@ -1,0 +1,187 @@
+//! Simulation of a BPF instruction by the AArch64 instruction it lowers to.
+use vstd::prelude::*;
+
+#[cfg(verus_keep_ghost)]
+use {
+    crate::{
+        execution::{Execution as BpfExecution, Outcome as BpfOutcome},
+        inst::{AddXAlu64, Inst, MulXAlu64, execute},
+        lower::{embed_reg_num, lower},
+        machine::{Machine as BpfMachine, is_alu_width, num_regs},
+    },
+    asm::encodings::{
+        add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
+    },
+    bidir::{SpecMapping, WellFormed},
+    sem::{
+        bits::Bits,
+        execution::{Execution as Aarch64Execution, Outcome as Aarch64Outcome},
+        machine::Machine as Aarch64Machine,
+        semantics::Semantics,
+    },
+    vstd::arithmetic::power2::lemma2_to64,
+};
+
+verus! {
+
+/// Reports whether BPF and AArch64 machine states are matching.
+///
+/// This defines the simulation relation between BPF and AArch64 machine states.
+/// Lowering embeds BPF state into AArch64 state, and this predicate checks that
+/// the two states are equal on the embedding. It also requires that both
+/// machine states are well formed, but otherwise asserts nothing outside of the
+/// embedding.
+pub open spec fn states_match(bpf: BpfMachine, aarch64: Aarch64Machine) -> bool {
+    &&& bpf.wf()
+    &&& aarch64.wf()
+    &&& forall|n: nat|
+        n < num_regs() ==> (#[trigger] bpf.regs[n as int]) == aarch64.r[embed_reg_num(n) as int]
+}
+
+/// Matched machines read the same value from a register.
+proof fn lemma_matched_read<const W: u64>(bpf: BpfMachine, aarch64: Aarch64Machine, n: nat)
+    requires
+        states_match(bpf, aarch64),
+        n < num_regs(),
+        is_alu_width(W),
+    ensures
+        bpf.r::<W>(n) == aarch64.x::<W>(embed_reg_num(n)),
+{
+    assert(bpf.regs[n as int] == aarch64.r[embed_reg_num(n) as int]);
+}
+
+/// Writing one value to the same register of each leaves them matched.
+proof fn lemma_matched_write<const W: u64>(
+    bpf: BpfMachine,
+    aarch64: Aarch64Machine,
+    n: nat,
+    v: Bits<W>,
+)
+    requires
+        states_match(bpf, aarch64),
+        n < num_regs(),
+        is_alu_width(W),
+        v.wf(),
+    ensures
+        states_match(bpf.set_r::<W>(n, v), aarch64.set_x::<W>(embed_reg_num(n), v)),
+{
+    let post_bpf = bpf.set_r::<W>(n, v);
+    let post_aarch64 = aarch64.set_x::<W>(embed_reg_num(n), v);
+    bpf.lemma_set_r_wf::<W>(n, v);
+    aarch64.lemma_set_x_wf::<W>(embed_reg_num(n), v);
+    assert forall|m: nat| m < num_regs() implies (#[trigger] post_bpf.regs[m as int])
+        == post_aarch64.r[embed_reg_num(m) as int] by {
+        if m != n {
+            assert(bpf.regs[m as int] == aarch64.r[embed_reg_num(m) as int]);
+        }
+    }
+}
+
+/// Reports whether a BPF execution and an AArch64 execution ended the same way.
+pub open spec fn outcomes_match(bpf: BpfOutcome, aarch64: Aarch64Outcome) -> bool {
+    match bpf {
+        BpfOutcome::Retired => aarch64 is Retired,
+    }
+}
+
+/// Reports whether a BPF execution and an AArch64 execution correspond.
+pub open spec fn executions_match(bpf: BpfExecution, aarch64: Aarch64Execution) -> bool {
+    &&& states_match(bpf.state, aarch64.state)
+    &&& outcomes_match(bpf.outcome, aarch64.outcome)
+}
+
+/// The result of executing an AArch64 instruction the lowering emits.
+pub open spec fn step(i: asm::Inst, state: Aarch64Machine) -> Option<Aarch64Execution> {
+    match i {
+        asm::Inst::Add64AddsubShift(x) => {
+            match EncdecAdd64AddsubShift::spec_forward(x) {
+                Some(e) => Some(e.execute(state)),
+                None => None,
+            }
+        },
+        asm::Inst::Madd64aDp3src(x) => {
+            match EncdecMadd64aDp3src::spec_forward(x) {
+                Some(e) => Some(e.execute(state)),
+                None => None,
+            }
+        },
+        _ => None,
+    }
+}
+
+/// A BPF instruction and the AArch64 instruction it lowers to take matched
+/// machines to matched machines.
+pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: Inst)
+    requires
+        states_match(bpf, aarch64),
+        i.wf(),
+    ensures
+        #![verifier::proof_note("simulation")]
+        step(lower(i), aarch64) matches Some(r) && executions_match(execute(i, bpf), r),
+{
+    match i {
+        Inst::AddXAlu64(x) => step_simulation_add(bpf, aarch64, x),
+        Inst::MulXAlu64(x) => step_simulation_mul(bpf, aarch64, x),
+    }
+}
+
+/// The simulation for `{ADD, X, ALU64}`.
+proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAlu64)
+    requires
+        states_match(bpf, aarch64),
+        x.wf(),
+    ensures
+        step(lower(Inst::AddXAlu64(x)), aarch64) matches Some(r) && executions_match(
+            execute(Inst::AddXAlu64(x), bpf),
+            r,
+        ),
+{
+    broadcast use asm::builtins::group_umax_lemmas;
+
+    lemma2_to64();
+    let d = x.dst.num as nat;
+    let s = x.src.num as nat;
+
+    // The shifted source operand is the register itself.
+    aarch64.lemma_x_wf::<64>(embed_reg_num(s));
+    aarch64.x::<64>(embed_reg_num(s)).lemma_lsl_zero();
+
+    // Both sides read the same operands.
+    lemma_matched_read::<64>(bpf, aarch64, d);
+    lemma_matched_read::<64>(bpf, aarch64, s);
+
+    // Both sides write the same value to the destination.
+    let result = bpf.r::<64>(d).add(bpf.r::<64>(s));
+    bpf.r::<64>(d).lemma_add_wf(bpf.r::<64>(s));
+    lemma_matched_write::<64>(bpf, aarch64, d, result);
+}
+
+/// The simulation for `{MUL, X, ALU64}`.
+proof fn step_simulation_mul(bpf: BpfMachine, aarch64: Aarch64Machine, x: MulXAlu64)
+    requires
+        states_match(bpf, aarch64),
+        x.wf(),
+    ensures
+        step(lower(Inst::MulXAlu64(x)), aarch64) matches Some(r) && executions_match(
+            execute(Inst::MulXAlu64(x), bpf),
+            r,
+        ),
+{
+    broadcast use asm::builtins::group_umax_lemmas;
+
+    lemma2_to64();
+    let d = x.dst.num as nat;
+    let s = x.src.num as nat;
+
+    // Both sides read the same operands.
+    lemma_matched_read::<64>(bpf, aarch64, d);
+    lemma_matched_read::<64>(bpf, aarch64, s);
+
+    // Both sides write the same value to the destination.
+    let product = (bpf.r::<64>(d).uint() * bpf.r::<64>(s).uint()) as int;
+    let result = Bits::<64>::trunc(product);
+    Bits::<64>::lemma_trunc_wf(product);
+    lemma_matched_write::<64>(bpf, aarch64, d, result);
+}
+
+} // verus!

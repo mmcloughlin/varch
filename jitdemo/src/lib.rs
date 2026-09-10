@@ -7,3 +7,4 @@ pub mod inst;
 pub mod lower;
 pub mod machine;
 pub mod semantics;
+pub mod simulation;

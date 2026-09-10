@@ -2,22 +2,41 @@
 use vstd::prelude::*;
 
 #[cfg(verus_keep_ghost)]
-use asm::{
-    builtins::{b5, b6},
-    types::{Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src},
+use {
+    crate::{
+        inst::{AddXAlu64, Inst, MulXAlu64, Reg},
+        machine::num_regs,
+    },
+    asm::{
+        builtins::{b5, b6},
+        types::{Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src},
+    },
+    sem::machine::num_gprs,
 };
-
-#[cfg(verus_keep_ghost)]
-use crate::inst::{AddXAlu64, Inst, MulXAlu64, Reg};
 
 verus! {
 
-/// The AArch64 register a BPF register is embedded in.
+/// The AArch64 register number a BPF register number is embedded in.
 ///
-/// The embedding is the identity on register numbers. BPF has fewer
-/// registers than the target, so allocation does not arise.
+/// BPF has fewer registers than the target, so we can use a fixed assignment.
+/// The AAPCS64 calling convention makes x0 through x10 caller-saved, so leaf
+/// functions are free to use them.
+pub open spec fn embed_reg_num(n: nat) -> nat {
+    n
+}
+
+/// Every BPF register embeds into a register the AArch64 machine has.
+pub proof fn lemma_embed_reg_num_in_range(n: nat)
+    requires
+        n < num_regs(),
+    ensures
+        embed_reg_num(n) < num_gprs(),
+{
+}
+
+/// The AArch64 register a BPF register is embedded in.
 pub open spec fn embed_reg(r: Reg) -> Gpr {
-    Gpr { index: b5::spec_from_bits(r.num) }
+    Gpr { index: b5::spec_from_bits(embed_reg_num(r.num as nat) as u8) }
 }
 
 /// Lower a single instruction to AArch64.

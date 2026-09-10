@@ -10,12 +10,13 @@ verus! {
 use vstd::{
     arithmetic::{
         div_mod::{
+            lemma_div_basics,
             lemma_div_nonincreasing,
             lemma_mod_bound,
             lemma_multiply_divide_lt,
             lemma_small_mod,
         },
-        mul::{lemma_mul_inequality, lemma_mul_is_distributive_add_other_way},
+        mul::{lemma_mul_basics, lemma_mul_inequality, lemma_mul_is_distributive_add_other_way},
         power2::{lemma2_to64, lemma_pow2_adds, lemma_pow2_pos, lemma_pow2_strictly_increases, pow2},
     },
     bits::{lemma_u64_low_bits_mask_is_mod, low_bits_mask},
@@ -401,6 +402,19 @@ impl<const N: u64> Bits<N> {
             self.lsl(s).wf(),
     {
         Bits::<N>::lemma_trunc_wf(self.x as int * pow2(s) as int);
+    }
+
+    /// A left shift by zero leaves a well-formed value unchanged.
+    pub proof fn lemma_lsl_zero(self)
+        requires
+            self.wf(),
+        ensures
+            self.lsl(0) == self,
+    {
+        lemma2_to64();
+        lemma_small_mod(self.x, pow2(N as nat));
+        lemma_mul_basics(self.x as int);
+        lemma_div_basics(self.x as int);
     }
 
     /// Logical shift right (ASL's `LSR`). Computes `self >> s`, filling zero.
