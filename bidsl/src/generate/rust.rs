@@ -42,15 +42,9 @@ impl<'a, W: Write> Emitter<'a, W> {
         writeln!(self.out, "{GENERATED_HEADER}")?;
         writeln!(self.out)?;
         writeln!(self.out, "use vstd::prelude::*;")?;
-        // The trait a declared type's well-formedness is written against, so a
-        // module of mappings alone does not import it.
-        if file.decls.iter().any(|decl| decl.x.is_type()) {
-            writeln!(self.out, "use bidir::WellFormed;")?;
-        }
-        // The traits the type standing for a mapping carries, so a module of
-        // declarations alone does not import them.
-        if file.decls.iter().any(has_mapping_type) {
-            writeln!(self.out, "use bidir::mapping::{{{}}};", mapping_traits())?;
+        let bidir = bidir_imports(file);
+        if !bidir.is_empty() {
+            writeln!(self.out, "use bidir::{{{}}};", bidir.join(", "))?;
         }
         for module in &self.imports.modules {
             writeln!(self.out, "use {module}::*;")?;
@@ -577,13 +571,19 @@ fn law_trait(law: Law) -> String {
     law.to_string().to_upper_camel_case()
 }
 
-/// The `bidir` traits a mapping's type is written against, in import order.
-fn mapping_traits() -> String {
-    let mut traits: Vec<String> = Law::VARIANTS.iter().copied().map(law_trait).collect();
-    traits.push("Mapping".to_string());
-    traits.push("SpecMapping".to_string());
-    traits.sort();
-    traits.join(", ")
+/// The `bidir` items a module depends on.
+fn bidir_imports(file: &bi::File) -> Vec<String> {
+    let mut items: Vec<String> = Vec::new();
+    if file.decls.iter().any(|decl| decl.x.is_type()) {
+        items.push("WellFormed".to_string());
+    }
+    if file.decls.iter().any(has_mapping_type) {
+        items.extend(Law::VARIANTS.iter().copied().map(law_trait));
+        items.push("Mapping".to_string());
+        items.push("SpecMapping".to_string());
+    }
+    items.sort();
+    items
 }
 
 /// Reports whether bidsl can say what establishes the fact.

@@ -2,19 +2,9 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
-pub mod mapping;
-
 use vstd::prelude::*;
 
 verus! {
-
-/// Marks the canonical values of a type. Canonical values are the preferred
-/// representatives of classes of values. By default, all values are canonical.
-pub trait Canonical: Sized {
-    open spec fn is_canonical(self) -> bool {
-        true
-    }
-}
 
 /// Marks the well-formed values of a type. By default, all values are
 /// well-formed.
@@ -28,82 +18,125 @@ pub trait WellFormed: Sized {
     }
 }
 
-/// A specification-level bidirectional mapping between a value of
-/// `Self` and an encoded form `Enc`.
-pub trait SpecMapping<Enc: Canonical>: Sized {
-    spec fn spec_encode(self) -> Option<Enc>;
+/// A specification-level bidirectional mapping between two types.
+///
+/// The ends of the mapping are associated `Left` and `Right` types with
+/// functions forward and backward between them.  Mapping functions may be
+/// partial, returning `Option` types.  Mappings also do not have to be perfect
+/// bijections, but they can define preferred subsets on which round-trip
+/// properties can hold.
+pub trait SpecMapping: Sized {
+    type Left: WellFormed;
 
-    spec fn spec_decode(enc: Enc) -> Option<Self>;
+    type Right: WellFormed;
+
+    spec fn spec_forward(l: Self::Left) -> Option<Self::Right>;
+
+    spec fn spec_back(r: Self::Right) -> Option<Self::Left>;
+
+    open spec fn preferred_left(l: Self::Left) -> bool {
+        true
+    }
+
+    open spec fn preferred_right(r: Self::Right) -> bool {
+        true
+    }
 }
 
-/// An executable bidirectional mapping, proved to agree with its
-/// specification.
-pub trait Mapping<Enc: Canonical>: SpecMapping<Enc> {
-    fn encode(self) -> Option<Enc>
+/// Reports whether a left value is canonical (well-formed and preferred).
+pub open spec fn canon_left<M: SpecMapping>(l: M::Left) -> bool {
+    // A free generic function unfolds where the mapping is known only through a
+    // type parameter; a provided trait body stays opaque there.
+    l.wf() && M::preferred_left(l)
+}
+
+/// Reports whether a right value is canonical (well-formed and preferred).
+pub open spec fn canon_right<M: SpecMapping>(r: M::Right) -> bool {
+    r.wf() && M::preferred_right(r)
+}
+
+/// Executable implementation of a bidirectional mapping, proved equivalent to
+/// the specification-level mapping.
+pub trait Mapping: SpecMapping {
+    fn forward(l: Self::Left) -> Option<Self::Right>
         returns
-            self.spec_encode(),
+            Self::spec_forward(l),
     ;
 
-    fn decode(enc: Enc) -> Option<Self>
+    fn back(r: Self::Right) -> Option<Self::Left>
         returns
-            Self::spec_decode(enc),
+            Self::spec_back(r),
     ;
 }
 
-/// Encoding round-trip law: decode after encode is the identity.
-pub trait EncodeRoundTrip<Enc: Canonical>: SpecMapping<Enc> {
-    /// Encoding a value then decoding the result returns the original,
-    /// wherever encoding succeeds.
-    proof fn round_trip(self)
-        ensures
-            self.spec_encode() matches Some(enc) ==> Self::spec_decode(enc) == Some(self),
-    ;
-}
-
-/// Encode produces canonical encodings.
-pub trait EncodeCanonical<Enc: Canonical>: SpecMapping<Enc> {
-    /// Encode lands on a canonical encoding.
-    proof fn encode_canonical(self)
-        ensures
-            self.spec_encode() matches Some(enc) ==> enc.is_canonical(),
-    ;
-}
-
-/// Encode preserves well-formedness.
-pub trait EncodeWellFormed<Enc: WellFormed + Canonical>: SpecMapping<Enc> + WellFormed {
-    /// Encoding a well-formed value lands on a well-formed encoding.
-    proof fn encode_wf(self)
+/// A canonical left value round-trips forward and back to itself.
+pub trait RoundTripLeft: SpecMapping {
+    proof fn round_trip_left(l: Self::Left)
         requires
-            self.wf(),
+            canon_left::<Self>(l),
         ensures
-            self.spec_encode() matches Some(enc) ==> enc.wf(),
+            Self::spec_forward(l) matches Some(r) ==> Self::spec_back(r) == Some(l),
     ;
 }
 
-/// Decoding round-trip law on canonical encodings: encode after decode is the
-/// identity.
-pub trait DecodeRoundTrip<Enc: Canonical>: SpecMapping<Enc> {
-    /// A canonical encoding is recovered by decoding it and encoding the
-    /// result back.
-    proof fn canonical_round_trip(enc: Enc)
+/// A canonical right value round-trips back and forward to itself.
+pub trait RoundTripRight: SpecMapping {
+    proof fn round_trip_right(r: Self::Right)
+        requires
+            canon_right::<Self>(r),
         ensures
-            enc.is_canonical() ==> (Self::spec_decode(enc) matches Some(v) ==> v.spec_encode()
-                == Some(enc)),
+            Self::spec_back(r) matches Some(l) ==> Self::spec_forward(l) == Some(r),
     ;
 }
 
-/// A partial bijection onto the canonical encodings, the encoding side
-/// conditioned on `is_canonical`.
-pub trait ConditionalBijection<Enc: Canonical>: EncodeRoundTrip<Enc> + EncodeCanonical<
-    Enc,
-> + DecodeRoundTrip<Enc> {
+/// A well-formed left value lands on a canonical right value.
+pub trait LandsRight: SpecMapping {
+    proof fn lands_right(l: Self::Left)
+        requires
+            l.wf(),
+        ensures
+            Self::spec_forward(l) matches Some(r) ==> canon_right::<Self>(r),
+    ;
+}
+
+/// A well-formed right value lands on a canonical left value.
+pub trait LandsLeft: SpecMapping {
+    proof fn lands_left(r: Self::Right)
+        requires
+            r.wf(),
+        ensures
+            Self::spec_back(r) matches Some(l) ==> canon_left::<Self>(l),
+    ;
+}
+
+/// Forward is total on well-formed left values.
+pub trait TotalForward: SpecMapping {
+    proof fn total_forward(l: Self::Left)
+        requires
+            l.wf(),
+        ensures
+            Self::spec_forward(l) is Some,
+    ;
+}
+
+/// Back is total on well-formed right values.
+pub trait TotalBackward: SpecMapping {
+    proof fn total_backward(r: Self::Right)
+        requires
+            r.wf(),
+        ensures
+            Self::spec_back(r) is Some,
+    ;
+}
+
+/// A mapping that is a bijection on its canonical values.
+///
+/// A blanket implementation covers any mapping with all four properties.
+pub trait CanonicalBijection: RoundTripLeft + RoundTripRight + LandsLeft + LandsRight {
 
 }
 
-impl<
-    Enc: Canonical,
-    T: EncodeRoundTrip<Enc> + EncodeCanonical<Enc> + DecodeRoundTrip<Enc>,
-> ConditionalBijection<Enc> for T {
+impl<M: RoundTripLeft + RoundTripRight + LandsLeft + LandsRight> CanonicalBijection for M {
 
 }
 
