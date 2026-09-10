@@ -2,13 +2,17 @@
 use vstd::prelude::*;
 
 #[cfg(verus_keep_ghost)]
-use asm::{
-    builtins::{b5, b6},
-    types::{Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src},
+use {
+    crate::{
+        inst::{AddXAlu64, Inst, MulXAlu64, Reg},
+        machine::num_regs,
+    },
+    asm::{
+        builtins::{b5, b6},
+        types::{Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src},
+    },
+    sem::machine::num_gprs,
 };
-
-#[cfg(verus_keep_ghost)]
-use crate::inst::{AddXAlu64, Inst, MulXAlu64, Reg};
 
 verus! {
 
@@ -19,6 +23,15 @@ verus! {
 /// functions are free to use them.
 pub open spec fn embed_reg_num(n: nat) -> nat {
     n
+}
+
+/// Every BPF register embeds into a register the AArch64 machine has.
+pub proof fn lemma_embed_reg_num_in_range(n: nat)
+    requires
+        n < num_regs(),
+    ensures
+        embed_reg_num(n) < num_gprs(),
+{
 }
 
 /// The AArch64 register a BPF register is embedded in.
