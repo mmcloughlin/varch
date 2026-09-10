@@ -1,0 +1,37 @@
+# Generated files. Grouped by generator.
+
+# cargo
+/Cargo.lock linguist-generated
+
+# xmlschema
+/mra/src/schema.rs linguist-generated
+/sysreg/src/schema.rs linguist-generated
+/bpfiana/src/schema.rs linguist-generated
+/bpfrfc/src/schema.rs linguist-generated
+
+# mrsschema
+/aarchmrs/src/instructions.rs linguist-generated
+
+# aslstate
+/asl/profile/state.asl linguist-generated
+
+# specgen
+/specs/aarch64.json linguist-generated
+
+# semc
+/sem/src/generated/** linguist-generated
+/specs/semantics.json linguist-generated
+
+# asmgen
+/asm/src/generated/** linguist-generated
+
+# bidsl
+/bidsl/example/src/mappings.rs linguist-generated
+/bidsl/example/src/mappings/*.rs linguist-generated
+/bidsl/example/src/mappings/*.json linguist-generated
+/bidsl/example/src/mappings/*.props linguist-generated
+/bidsl/example/src/mappings/*.uni linguist-generated
+
+# rulesync
+/.github/copilot-instructions.md linguist-generated
+/.github/instructions/*.instructions.md linguist-generated

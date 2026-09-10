@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+
+"""Lint that generated files are marked with git attributes."""
+
+import argparse
+import itertools
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+GENERATED_GIT_ATTRIBUTE = "linguist-generated"
+
+# Notice comment expected in the first line of a generated file.
+NOTICE_PATTERN = re.compile(rb"^(//|#)\s+.*@generated\b")
+
+# File extensions of generated outputs without a notice.
+#
+# The file format may not support comments at all, or the code-generator might
+# not include a notice.
+COMMENTLESS_EXTENSIONS = frozenset({".json", ".md", ".props", ".uni"})
+
+
+@dataclass
+class Finding:
+    path: str
+    message: str
+
+    def __str__(self) -> str:
+        return f"{self.path}: error: {self.message}"
+
+
+def tracked_files(root: Path) -> list[str]:
+    """Return every file git tracks, as a path relative to root."""
+    proc = subprocess.run(
+        ["git", "ls-files", "-z"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return [path for path in proc.stdout.split("\0") if path]
+
+
+def read_first_line(path: Path) -> bytes:
+    """Return the first line of path, without its line ending."""
+    with path.open("rb") as handle:
+        return handle.readline().rstrip(b"\r\n")
+
+
+def file_has_notice(path: Path) -> bool:
+    """Reports whether the file's opening line carries the generated-file notice."""
+    # Only check the first line. This prevents matching the notice in the
+    # code-generator that prints it.
+    return NOTICE_PATTERN.match(read_first_line(path)) is not None
+
+
+def files_with_notice(root: Path, paths: list[str]) -> set[str]:
+    """Return the subset whose opening line carries the generated-file notice."""
+    return {path for path in paths if file_has_notice(root / path)}
+
+
+def files_with_attribute(root: Path, paths: list[str], attribute: str) -> set[str]:
+    """Return the subset git resolves the named attribute for."""
+    if not paths:
+        return set()
+    proc = subprocess.run(
+        ["git", "check-attr", "--stdin", "-z", attribute],
+        cwd=root,
+        input="\0".join(paths) + "\0",
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    # Output format: NUL-terminated triples '<path>\0<attribute>\0<info>\0'.
+    fields = proc.stdout.split("\0")[:-1]
+    found = set()
+    for path, _, value in itertools.batched(fields, 3, strict=True):
+        # The bare format `attr` is considered `set`, while `attr=true` is
+        # considered `true`.
+        if value in ("set", "true"):
+            found.add(path)
+    return found
+
+
+def lint(root: Path) -> list[Finding]:
+    paths = tracked_files(root)
+    with_notice = files_with_notice(root, paths)
+    marked = files_with_attribute(root, paths, GENERATED_GIT_ATTRIBUTE)
+
+    findings: list[Finding] = []
+
+    # Files with a generated-file notice but without the git attribute.
+    for path in sorted(with_notice - marked):
+        findings.append(
+            Finding(path, f"generated file is not marked {GENERATED_GIT_ATTRIBUTE}")
+        )
+
+    # Files with the git attribute that could have a comment notice, and don't.
+    for path in sorted(marked - with_notice):
+        if Path(path).suffix in COMMENTLESS_EXTENSIONS:
+            continue
+        findings.append(
+            Finding(
+                path,
+                f"marked {GENERATED_GIT_ATTRIBUTE} but carries no generated notice",
+            )
+        )
+
+    return findings
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path.cwd(),
+        help="repo root to check (default: cwd)",
+    )
+    args = parser.parse_args()
+    findings = lint(args.root.resolve())
+    for finding in findings:
+        print(finding, file=sys.stderr)
+    return 1 if findings else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
