@@ -1,5 +1,5 @@
 //! Tests of the specification attached to an encoding.
-use bidir::mapping::SpecMapping;
+use bidir::SpecMapping;
 use sem::bits::Bits;
 use sem::execution::{Execution, Outcome};
 use sem::machine::Machine;

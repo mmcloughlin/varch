@@ -4,8 +4,7 @@ Trait vocabulary for verified bidirectional mappings and their properties.
 
 ## Layout
 
-- `src/mapping.rs` - a mapping as a type with two ends, and the properties it
-  may satisfy.
+- `src/lib.rs` - trait definitions for mappings and properties.
 
 ## Rules
 

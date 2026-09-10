@@ -8,9 +8,8 @@ mod regs;
 #[cfg(verus_keep_ghost)]
 mod spec_tests;
 
-pub use bidir::WellFormed;
-pub use bidir::mapping::{
-    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping,
+pub use bidir::{
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, WellFormed,
 };
 pub use builtins::{U8Max, U16Max};
 pub use generated::{builtins, encodings, operands, types};
