@@ -6,6 +6,10 @@ Bidirectional assembler/disassembler for AArch64.
 
 - `src/lib.rs` - handwritten core: the `Inst` enum and its
   `encode`/`decode`, built on the bidir mapping traits.
+- `src/packing.rs` - macro-generated bit-packing between encoding
+  fields and the word.
+- `src/decode.rs` - macro-generated decode tree and routing
+  lemmas.
 - `src/imm.rs` - handwritten logical-immediate decode/encode
   algorithm.
 - `src/regs.rs` - handwritten register operands.
