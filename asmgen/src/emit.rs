@@ -134,13 +134,16 @@ pub fn packing(module: &Module) -> Result<String> {
 
 /// Emit one packing table row.
 ///
-/// The row is the IR type, its fixed `(mask, value)`, and a braced list
-/// with a `(field, lsb, ty, backing, mask)` tuple per variable field,
-/// where `ty` is the refined `bN` and `backing` its raw unsigned integer.
+/// The row is the encoding's snake-case identifier, the IR type, its
+/// fixed `(mask, value)`, and a braced list with a
+/// `(field, lsb, ty, backing, mask)` tuple per variable field, where `ty`
+/// is the refined `bN` and `backing` its raw unsigned integer.
+///
 /// Generation fails unless the encoding has at least one field, every
 /// field has a supported width, and the fixed and field masks partition
 /// the whole instruction word with no overlap or gap.
 fn packing_row(out: &mut String, entry: &Entry) -> Result<()> {
+    let ident = entry_ident(entry);
     let ir = &entry.ir.name;
     let fixed = entry.encoding.fixed()?;
     let variables: Vec<&Segment> = entry.encoding.variable_named_segments().collect();
@@ -166,7 +169,7 @@ fn packing_row(out: &mut String, entry: &Entry) -> Result<()> {
 
     writeln!(
         out,
-        "            {ir} (0x{:08x}u32, 0x{:08x}u32) {{",
+        "            {ident} {ir} (0x{:08x}u32, 0x{:08x}u32) {{",
         fixed.mask, fixed.value
     )?;
     for seg in &variables {

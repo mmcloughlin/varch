@@ -2,66 +2,66 @@
 macro_rules! for_each_packing {
     ($mac:ident) => {
         $mac! {
-            Add64AddsubShift (0xff200000u32, 0x8b000000u32) {
+            add_64_addsub_shift Add64AddsubShift (0xff200000u32, 0x8b000000u32) {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            Adds64AddsubShift (0xff200000u32, 0xab000000u32) {
+            adds_64_addsub_shift Adds64AddsubShift (0xff200000u32, 0xab000000u32) {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            And32LogShift (0xff200000u32, 0x0a000000u32) {
+            and_32_log_shift And32LogShift (0xff200000u32, 0x0a000000u32) {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            Add64AddsubImm (0xff800000u32, 0x91000000u32) {
+            add_64_addsub_imm Add64AddsubImm (0xff800000u32, 0x91000000u32) {
                 (sh, 22, b1, u8, 0x1),
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            And64LogImm (0xff800000u32, 0x92000000u32) {
+            and_64_log_imm And64LogImm (0xff800000u32, 0x92000000u32) {
                 (n, 22, b1, u8, 0x1),
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            And32LogImm (0xffc00000u32, 0x12000000u32) {
+            and_32_log_imm And32LogImm (0xffc00000u32, 0x12000000u32) {
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            Add64AddsubExt (0xffe00000u32, 0x8b200000u32) {
+            add_64_addsub_ext Add64AddsubExt (0xffe00000u32, 0x8b200000u32) {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (imm3, 10, b3, u8, 0x7),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            Umulh64Dp3src (0xffe08000u32, 0x9bc00000u32) {
+            umulh_64_dp_3src Umulh64Dp3src (0xffe08000u32, 0x9bc00000u32) {
                 (rm, 16, b5, u8, 0x1f),
                 (ra, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            Madd64aDp3src (0xffe08000u32, 0x9b000000u32) {
+            madd_64a_dp_3src Madd64aDp3src (0xffe08000u32, 0x9b000000u32) {
                 (rm, 16, b5, u8, 0x1f),
                 (ra, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            Csel64Condsel (0xffe00c00u32, 0x9a800000u32) {
+            csel_64_condsel Csel64Condsel (0xffe00c00u32, 0x9a800000u32) {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
