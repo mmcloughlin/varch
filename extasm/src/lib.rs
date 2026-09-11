@@ -1,3 +1,5 @@
+//! Third-party assemblers and disassemblers.
+
 use anyhow::{Result, ensure};
 
 #[cfg(feature = "capstone")]
@@ -7,24 +9,30 @@ pub mod capstone;
 pub mod llvm;
 
 pub trait Assembler {
-    fn assemble_all(&self, asm: &[&str]) -> Result<Vec<u32>>;
+    fn assemble_all<I>(&self, asm: I) -> Result<Vec<Vec<u8>>>
+    where
+        I: IntoIterator,
+        I::Item: AsRef<str>;
 
-    fn assemble(&self, asm: &str) -> Result<u32> {
-        let bits = self.assemble_all(&[asm])?;
+    fn assemble(&self, asm: &str) -> Result<Vec<u8>> {
+        let mut encoded = self.assemble_all([asm])?;
         ensure!(
-            bits.len() == 1,
-            "expected 1 bit pattern, got {}",
-            bits.len()
+            encoded.len() == 1,
+            "expected 1 encoding, got {}",
+            encoded.len()
         );
-        Ok(bits[0])
+        Ok(encoded.remove(0))
     }
 }
 
 pub trait Disassembler {
-    fn disassemble_all(&self, bits: &[u32]) -> Result<Vec<String>>;
+    fn disassemble_all<I>(&self, encoded: I) -> Result<Vec<String>>
+    where
+        I: IntoIterator,
+        I::Item: AsRef<[u8]>;
 
-    fn disassemble(&self, bits: u32) -> Result<String> {
-        let mut asms = self.disassemble_all(&[bits])?;
+    fn disassemble(&self, encoded: &[u8]) -> Result<String> {
+        let mut asms = self.disassemble_all([encoded])?;
         ensure!(asms.len() == 1, "expected 1 asm, got {}", asms.len());
         Ok(asms.remove(0))
     }

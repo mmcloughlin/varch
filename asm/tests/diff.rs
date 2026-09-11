@@ -342,7 +342,11 @@ fn diff_llvm() {
     for inst in &diff_cases() {
         let our_bits = inst.clone().encode().unwrap();
         let text = format(inst);
-        let llvm_bits = llvm.assemble(&text).unwrap();
-        assert_eq!(our_bits, llvm_bits, "us and llvm-mc disagree for {text}");
+        let llvm_bytes = llvm.assemble(&text).unwrap();
+        assert_eq!(
+            llvm_bytes,
+            our_bits.to_le_bytes(),
+            "us and llvm-mc disagree for {text}"
+        );
     }
 }

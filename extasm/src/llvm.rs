@@ -22,33 +22,53 @@ impl LlvmMc {
     }
 }
 
+/// One instruction as `--show-encoding` prints it.
+struct Line {
+    asm: String,
+    encoded: Vec<u8>,
+}
+
 impl Assembler for LlvmMc {
-    fn assemble_all(&self, asm: &[&str]) -> Result<Vec<u32>> {
-        let input = asm.join("\n");
-        let pairs = run(&[], input, asm.len())?;
-        Ok(pairs.into_iter().map(|(_, bits)| bits).collect())
+    fn assemble_all<I>(&self, asm: I) -> Result<Vec<Vec<u8>>>
+    where
+        I: IntoIterator,
+        I::Item: AsRef<str>,
+    {
+        let asm: Vec<I::Item> = asm.into_iter().collect();
+        let input = asm
+            .iter()
+            .map(AsRef::as_ref)
+            .collect::<Vec<&str>>()
+            .join("\n");
+        let lines = run(&[], input, asm.len())?;
+        Ok(lines.into_iter().map(|line| line.encoded).collect())
     }
 }
 
 impl Disassembler for LlvmMc {
-    fn disassemble_all(&self, bits: &[u32]) -> Result<Vec<String>> {
-        let input = bits
+    fn disassemble_all<I>(&self, encoded: I) -> Result<Vec<String>>
+    where
+        I: IntoIterator,
+        I::Item: AsRef<[u8]>,
+    {
+        let encoded: Vec<I::Item> = encoded.into_iter().collect();
+        let input = encoded
             .iter()
-            .map(|b| {
-                let bytes = b.to_le_bytes();
-                format!(
-                    "0x{:02x} 0x{:02x} 0x{:02x} 0x{:02x}",
-                    bytes[0], bytes[1], bytes[2], bytes[3]
-                )
+            .map(|one| {
+                one.as_ref()
+                    .iter()
+                    .map(|byte| format!("0x{byte:02x}"))
+                    .collect::<Vec<_>>()
+                    .join(" ")
             })
             .collect::<Vec<_>>()
             .join("\n");
-        let pairs = run(&["--disassemble"], input, bits.len())?;
-        Ok(pairs.into_iter().map(|(asm, _)| asm).collect())
+        let lines = run(&["--disassemble"], input, encoded.len())?;
+        Ok(lines.into_iter().map(|line| line.asm).collect())
     }
 }
 
-fn run(extra_args: &[&str], input: String, expected_count: usize) -> Result<Vec<(String, u32)>> {
+fn run(extra_args: &[&str], input: String, expected_count: usize) -> Result<Vec<Line>> {
     // Pin the triple rather than just `--arch=aarch64` because the
     // comment character is host platform dependent.
     let mut child = Command::new("llvm-mc")
@@ -79,34 +99,36 @@ fn run(extra_args: &[&str], input: String, expected_count: usize) -> Result<Vec<
     }
     writer_result.context("writing to llvm-mc stdin")?;
 
-    let pairs = parse_encoding_lines(&output.stdout)?;
+    let lines = parse_encoding_lines(&output.stdout)?;
     ensure!(
-        pairs.len() == expected_count,
+        lines.len() == expected_count,
         "llvm-mc returned {} entries for {} inputs",
-        pairs.len(),
+        lines.len(),
         expected_count
     );
-    Ok(pairs)
+    Ok(lines)
 }
 
-fn parse_encoding_lines(stdout: &[u8]) -> Result<Vec<(String, u32)>> {
+fn parse_encoding_lines(stdout: &[u8]) -> Result<Vec<Line>> {
     let text = std::str::from_utf8(stdout).context("llvm-mc output not utf-8")?;
     text.lines()
         .filter_map(|line| line.split_once("// encoding: "))
-        .map(|(asm, enc)| {
-            let bits = parse_encoding(enc)?;
-            Ok((normalize_asm(asm), bits))
+        .map(|(asm, encoding)| {
+            Ok(Line {
+                asm: normalize_asm(asm),
+                encoded: parse_encoding(encoding)?,
+            })
         })
         .collect()
 }
 
-fn parse_encoding(s: &str) -> Result<u32> {
+fn parse_encoding(s: &str) -> Result<Vec<u8>> {
     let inner = s
         .trim()
         .strip_prefix('[')
         .and_then(|s| s.strip_suffix(']'))
         .with_context(|| format!("invalid encoding format: {s}"))?;
-    let bytes = inner
+    inner
         .split(',')
         .map(|hex| {
             let h = hex
@@ -115,9 +137,7 @@ fn parse_encoding(s: &str) -> Result<u32> {
                 .with_context(|| format!("invalid hex: {hex}"))?;
             u8::from_str_radix(h, 16).with_context(|| format!("invalid hex byte: {hex}"))
         })
-        .collect::<Result<Vec<u8>>>()?;
-    ensure!(bytes.len() == 4, "expected 4 bytes, got {}", bytes.len());
-    Ok(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
+        .collect()
 }
 
 fn normalize_asm(s: &str) -> String {
@@ -131,14 +151,14 @@ mod tests {
     #[test]
     fn disassemble() {
         let llvm = LlvmMc::new().unwrap();
-        let text = llvm.disassemble(0x8b430441).unwrap();
+        let text = llvm.disassemble(&[0x41, 0x04, 0x43, 0x8b]).unwrap();
         assert_eq!(text, "add x1, x2, x3, lsr #1");
     }
 
     #[test]
     fn assemble() {
         let llvm = LlvmMc::new().unwrap();
-        let bits = llvm.assemble("add x1, x2, x3, lsr #1").unwrap();
-        assert_eq!(bits, 0x8b430441);
+        let encoded = llvm.assemble("add x1, x2, x3, lsr #1").unwrap();
+        assert_eq!(encoded, [0x41, 0x04, 0x43, 0x8b]);
     }
 }

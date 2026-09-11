@@ -21,17 +21,25 @@ impl Capstone {
 }
 
 impl Disassembler for Capstone {
-    fn disassemble_all(&self, bits: &[u32]) -> Result<Vec<String>> {
-        let bytes: Vec<u8> = bits.iter().flat_map(|b| b.to_le_bytes()).collect();
+    fn disassemble_all<I>(&self, encoded: I) -> Result<Vec<String>>
+    where
+        I: IntoIterator,
+        I::Item: AsRef<[u8]>,
+    {
+        let mut bytes = Vec::new();
+        let mut count = 0;
+        for one in encoded {
+            bytes.extend_from_slice(one.as_ref());
+            count += 1;
+        }
         let insns = self
             .inner
             .disasm_all(&bytes, 0)
             .context("capstone disassembly failed")?;
         ensure!(
-            insns.len() == bits.len(),
-            "capstone returned {} instructions for {} inputs",
+            insns.len() == count,
+            "capstone returned {} instructions for {count} inputs",
             insns.len(),
-            bits.len()
         );
         insns.iter().map(format_insn).collect()
     }
@@ -52,14 +60,14 @@ mod tests {
     #[test]
     fn disassemble() {
         let cs = Capstone::new().unwrap();
-        let text = cs.disassemble(0x8b430441).unwrap();
+        let text = cs.disassemble(&[0x41, 0x04, 0x43, 0x8b]).unwrap();
         assert_eq!(text, "add x1, x2, x3, lsr #1");
     }
 
     #[test]
     fn disassemble_no_operands() {
         let cs = Capstone::new().unwrap();
-        let text = cs.disassemble(0xd503201f).unwrap();
+        let text = cs.disassemble(&[0x1f, 0x20, 0x03, 0xd5]).unwrap();
         assert_eq!(text, "nop");
     }
 }
