@@ -19,11 +19,11 @@
 /arch/aarch64/spec/isa.json linguist-generated
 
 # semc
-/sem/src/generated/** linguist-generated
+/arch/aarch64/sem/src/generated/** linguist-generated
 /arch/aarch64/spec/semantics.json linguist-generated
 
 # asmgen
-/asm/src/generated/** linguist-generated
+/arch/aarch64/asm/src/generated/** linguist-generated
 
 # bidsl
 /bidsl/example/src/mappings.rs linguist-generated

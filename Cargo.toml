@@ -3,14 +3,15 @@ resolver = "3"
 members = [
     "arch/aarch64/aarchmrs",
     "arch/aarch64/aslgen",
+    "arch/aarch64/asm",
     "arch/aarch64/mra",
     "arch/aarch64/mrsschema",
+    "arch/aarch64/sem",
     "arch/aarch64/specgen",
     "arch/aarch64/sysreg",
     "arch/bpf/iana",
     "arch/bpf/rfc",
     "asl",
-    "asm",
     "asmgen",
     "bidir",
     "bidsl",
@@ -19,7 +20,6 @@ members = [
     "extasm",
     "isaspec",
     "jitdemo",
-    "sem",
     "semc",
     "xmlschema",
 ]
@@ -56,7 +56,7 @@ vstd = "0.0.0-2026-08-30-0159"
 aarchmrs = { path = "arch/aarch64/aarchmrs" }
 asl = { path = "asl" }
 aslgen = { path = "arch/aarch64/aslgen" }
-asm = { path = "asm" }
+asm = { path = "arch/aarch64/asm" }
 asmgen = { path = "asmgen" }
 bidir = { path = "bidir" }
 bidsl = { path = "bidsl" }
@@ -67,7 +67,7 @@ isaspec = { path = "isaspec" }
 jitdemo = { path = "jitdemo" }
 mra = { path = "arch/aarch64/mra" }
 mrsschema = { path = "arch/aarch64/mrsschema" }
-sem = { path = "sem" }
+sem = { path = "arch/aarch64/sem" }
 semc = { path = "semc" }
 specgen = { path = "arch/aarch64/specgen" }
 sysreg = { path = "arch/aarch64/sysreg" }
