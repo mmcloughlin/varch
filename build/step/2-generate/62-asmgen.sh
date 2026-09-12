@@ -9,7 +9,7 @@ shopt -s globstar
 source build/lib/config.sh
 
 cargo run --quiet --bin asmgen -- \
-    --input-spec "${BIASM_AARCH64_SPEC_PATH}" \
+    --spec-dir "${BIASM_AARCH64_SPEC_DIR}" \
     --output-dir asm/src/generated \
     --clobber
 

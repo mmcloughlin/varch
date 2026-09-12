@@ -16,11 +16,11 @@
 /asl/profile/state.asl linguist-generated
 
 # specgen
-/specs/aarch64.json linguist-generated
+/arch/aarch64/spec/isa.json linguist-generated
 
 # semc
 /sem/src/generated/** linguist-generated
-/specs/semantics.json linguist-generated
+/arch/aarch64/spec/semantics.json linguist-generated
 
 # asmgen
 /asm/src/generated/** linguist-generated

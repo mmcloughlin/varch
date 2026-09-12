@@ -101,9 +101,9 @@ struct EmitOptions {
     /// Directory the generated tree is written to.
     #[arg(long = "output-dir")]
     output_dir: PathBuf,
-    /// The specification bundle to record the derived encodings in.
-    #[arg(long = "spec-path", env = "BIASM_AARCH64_SPEC_PATH")]
-    spec_path: PathBuf,
+    /// The specification tree to record the derived encodings in.
+    #[arg(long = "spec-dir", env = "BIASM_AARCH64_SPEC_DIR")]
+    spec_dir: PathBuf,
     /// Remove the output directory before writing it.
     #[arg(long)]
     clobber: bool,
@@ -115,7 +115,7 @@ impl EmitOptions {
         let semantics = isaspec::Semantics {
             derived_encodings: specifications.encodings().keys().cloned().collect(),
         };
-        let sources = isaspec::Sources::new(self.spec_path.clone());
+        let sources = isaspec::Sources::new(self.spec_dir.clone());
         sources.write_semantics(&semantics)
     }
 

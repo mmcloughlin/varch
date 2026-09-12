@@ -14,4 +14,6 @@ The AArch64 target, derived from Arm's Machine Readable Architecture
   aarchmrs schema.
 - `specgen/` - consumes MRA data, applies classification and
   extraction logic, produces isaspec entries.
+- `spec/` - the generated ISA specification, with the mappings it is
+  assembled with and the manifest of encodings with derived semantics.
 - `sysreg/` - typed access to the Arm system register XML.

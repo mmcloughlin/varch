@@ -11,22 +11,21 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// Handle to an isaspec source tree on disk.
 #[derive(Debug, Clone)]
 pub struct Sources {
-    spec_path: PathBuf,
+    dir: PathBuf,
 }
 
 impl Sources {
-    pub fn new(spec_path: PathBuf) -> Self {
-        Self { spec_path }
+    pub fn new(dir: PathBuf) -> Self {
+        Self { dir }
     }
 
-    /// Path to the spec JSON.
-    pub fn spec_path(&self) -> &Path {
-        &self.spec_path
+    fn spec_path(&self) -> PathBuf {
+        self.dir.join("isa.json")
     }
 
     /// Directory containing per-encoding bidsl mappings.
     pub fn mappings_dir(&self) -> PathBuf {
-        self.spec_path.with_file_name("mappings")
+        self.dir.join("mappings")
     }
 
     /// All `.bi` mapping files, tagged with their role, sorted by path.
@@ -63,14 +62,15 @@ impl Sources {
 
     /// Load and parse the spec [`Module`] from disk.
     pub fn module(&self) -> Result<Module> {
-        let text = fs::read_to_string(&self.spec_path)
-            .with_context(|| format!("reading {}", self.spec_path.display()))?;
-        serde_json::from_str(&text).with_context(|| format!("parsing {}", self.spec_path.display()))
+        let path = self.spec_path();
+        let text =
+            fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))
     }
 
     /// Path to the semantics manifest.
     pub fn semantics_path(&self) -> PathBuf {
-        self.spec_path.with_file_name("semantics.json")
+        self.dir.join("semantics.json")
     }
 
     /// Load and parse the [`Semantics`] manifest from disk.

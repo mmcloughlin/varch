@@ -26,6 +26,5 @@ Arm's Machine Readable Architecture (MRA).
   from.
 - `semc/` - derives the semantics of an encoding from Arm's ASL
   pseudocode.
-- `specs/` - generated ISA specifications.
 - `xmlschema/` - infers Rust schema types for the mra, sysreg,
   bpfiana and bpfrfc crates from sample XML.
