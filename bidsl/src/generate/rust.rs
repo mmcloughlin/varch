@@ -407,9 +407,10 @@ impl<'a, W: Write> Emitter<'a, W> {
     fn expr(&mut self, expr: &uni::Expr, mode: Mode) -> fmt::Result {
         match expr {
             uni::Expr::Var(name) => write!(self.out, "{name}"),
-            uni::Expr::BitsLit(b) => {
-                write!(self.out, "b{}::{}({b})", b.width(), from_bits_ctor(mode))
-            }
+            uni::Expr::BitsLit(b) => match mode {
+                Mode::Spec => write!(self.out, "b{}::spec_from_bits({b})", b.width()),
+                Mode::Exec => write!(self.out, "b{}::new({b})?", b.width()),
+            },
             uni::Expr::Variant(v) => write!(self.out, "{v}"),
             uni::Expr::Call(c) => {
                 write!(self.out, "{}(", called(c, mode))?;
@@ -649,14 +650,6 @@ fn params(params: &[uni::FuncParam]) -> String {
         .map(|p| format!("{}: {}", p.name, ty(&p.ty)))
         .collect::<Vec<_>>()
         .join(", ")
-}
-
-/// The constructor that wraps a raw bit-literal into its `bN` slot.
-fn from_bits_ctor(mode: Mode) -> &'static str {
-    match mode {
-        Mode::Spec => "spec_from_bits",
-        Mode::Exec => "from_bits",
-    }
 }
 
 /// The accessor that reads a `bN`'s raw value.

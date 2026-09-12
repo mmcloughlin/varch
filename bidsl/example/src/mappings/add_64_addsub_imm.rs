@@ -101,8 +101,8 @@ impl SpecMapping for EncdecAddAddsubImmShiftOp {
 impl Mapping for EncdecAddAddsubImmShiftOp {
     fn forward(op: AddAddsubImmShiftOp) -> Option<b1> {
         let sh = match op {
-            AddAddsubImmShiftOp::Lsl0 => Some(b1::from_bits(0b0)),
-            AddAddsubImmShiftOp::Lsl12 => Some(b1::from_bits(0b1)),
+            AddAddsubImmShiftOp::Lsl0 => Some(b1::new(0b0)?),
+            AddAddsubImmShiftOp::Lsl12 => Some(b1::new(0b1)?),
             _ => None,
         }?;
         Some(sh)

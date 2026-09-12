@@ -97,9 +97,9 @@ impl SpecMapping for EncdecAddAddsubShiftOp {
 impl Mapping for EncdecAddAddsubShiftOp {
     fn forward(op: AddAddsubShiftOp) -> Option<b2> {
         let shift = match op {
-            AddAddsubShiftOp::Lsl => Some(b2::from_bits(0b00)),
-            AddAddsubShiftOp::Lsr => Some(b2::from_bits(0b01)),
-            AddAddsubShiftOp::Asr => Some(b2::from_bits(0b10)),
+            AddAddsubShiftOp::Lsl => Some(b2::new(0b00)?),
+            AddAddsubShiftOp::Lsr => Some(b2::new(0b01)?),
+            AddAddsubShiftOp::Asr => Some(b2::new(0b10)?),
             _ => None,
         }?;
         Some(shift)

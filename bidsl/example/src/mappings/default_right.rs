@@ -117,7 +117,7 @@ impl Mapping for EncdecUmulh64Dp3src {
                 let rm = EncdecGpr::forward(xm)?;
                 let rn = EncdecGpr::forward(xn)?;
                 let rd = EncdecGpr::forward(xd)?;
-                Some(EncUmulh64Dp3src { rm, ra: b5::from_bits(0b11111), rn, rd })
+                Some(EncUmulh64Dp3src { rm, ra: b5::new(0b11111)?, rn, rd })
             },
         }?;
         Some(enc)
