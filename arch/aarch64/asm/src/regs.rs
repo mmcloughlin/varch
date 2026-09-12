@@ -1,9 +1,9 @@
 //! Register operands.
 use vstd::prelude::*;
 
-#[cfg(verus_keep_ghost)]
-use crate::builtins::b5;
 use crate::types::Gpr;
+#[cfg(verus_keep_ghost)]
+use prim::b5;
 
 verus! {
 
@@ -24,7 +24,7 @@ mod spec_tests {
     use super::*;
 
     proof fn test_zr() {
-        broadcast use crate::builtins::group_umax_lemmas;
+        broadcast use prim::group_umax_lemmas;
 
         assert(Gpr::spec_zr().index@ == 31);
         assert(Gpr::spec_zr().wf());

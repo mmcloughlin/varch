@@ -297,7 +297,7 @@ impl<'a, W: Write> Emitter<'a, W> {
         self.out.indent();
         let cites = properties.cites(law);
         if cites.iter().any(|cite| is_opaque(program, cite)) {
-            self.runtime_facts()?;
+            self.prim_facts()?;
         }
         for cite in cites.iter().filter(|cite| !is_opaque(program, cite)) {
             self.cite(mapping, law, cite)?;
@@ -309,11 +309,15 @@ impl<'a, W: Write> Emitter<'a, W> {
     }
 
     /// The refinement's facts, for a body holding one bidsl cannot cite.
-    fn runtime_facts(&mut self) -> fmt::Result {
-        let Some(builtins) = &self.imports.builtins else {
+    fn prim_facts(&mut self) -> fmt::Result {
+        if !self.imports.prim {
             return Ok(());
-        };
-        writeln!(self.out, "broadcast use {builtins}::group_umax_lemmas;")
+        }
+        writeln!(
+            self.out,
+            "broadcast use {}::group_umax_lemmas;",
+            bi::PRIM_MODULE
+        )
     }
 
     /// Emit a lemma call for a fact the law refers to.
@@ -617,7 +621,7 @@ fn trait_method(dir: Dir, mode: Mode) -> &'static str {
 /// direction.
 ///
 /// A mapping defined outside bidsl has no type standing for it, so a call to
-/// one names the runtime function instead.
+/// one names its function directly.
 fn called(c: &uni::ExprCall, mode: Mode) -> String {
     if c.callee == uni::Callee::Defined {
         return format!(

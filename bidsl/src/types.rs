@@ -41,7 +41,7 @@ pub struct Bounded {
     pub max: Bound,
 }
 
-/// A raw unsigned integer, as the runtime stamps it.
+/// A raw unsigned integer backing a refined type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Uint {

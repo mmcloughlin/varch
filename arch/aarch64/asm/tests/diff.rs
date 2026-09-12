@@ -1,14 +1,15 @@
 #![cfg(feature = "llvm")]
 
+use asm::Inst;
 use asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
     And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, LogicalImmediate32,
     LogicalImmediate64, Madd64aDp3src, Umulh64Dp3src,
 };
-use asm::{Inst, U8Max, U16Max};
 use extasm::llvm::LlvmMc;
 use extasm::{Assembler, Target};
+use prim::{U8Max, U16Max};
 
 /// A general-purpose register operand from a raw index.
 fn gpr(index: u8) -> Gpr {

@@ -20,6 +20,7 @@ Arm's Machine Readable Architecture (MRA).
 - `isaspec/` - Rust serde types defining the target-agnostic
   intermediate format. The canonical definition of the format.
 - `jitdemo/` - a verified demo compiler from a BPF subset to AArch64.
+- `prim/` - primitive types with verified properties.
 - `semc/` - derives the semantics of an encoding from Arm's ASL
   pseudocode.
 - `xmlschema/` - infers Rust schema types for the mra, sysreg,
