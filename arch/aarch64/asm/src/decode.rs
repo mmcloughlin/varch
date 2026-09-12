@@ -1,10 +1,13 @@
-//! The decode tree: which encoding a word routes to.
+//! The decode tree: the encoding fields a word unpacks to.
 use crate::generated::decode_tree::{for_each_route_leaf, for_each_route_node};
+use crate::{Fields, Word};
+use bidir::Mapping;
+#[cfg(verus_keep_ghost)]
+use bidir::SpecMapping;
 use paste::paste;
 use vstd::prelude::*;
 
-/// Implement the `EncodingId` enum and the per-leaf decode-tree
-/// `route` lemmas from the leaf table.
+/// Implement the per-leaf decode-tree `unpack` lemmas from the leaf table.
 ///
 /// A row is the encoding's IR name, the lemma name to stamp, its fixed
 /// `(mask, value)`, and one step per node on its routing path: the taken
@@ -13,14 +16,15 @@ use vstd::prelude::*;
 /// lemma name is supplied whole because a proof function name cannot be
 /// pasted from parts inside `verus!`.
 ///
-/// The lemma proves any word the encoding accepts routes to its leaf:
-/// one bit-vector assert establishes every taken guard and refutes
-/// every sibling guard, and `spec_route` then folds down the path to
-/// the leaf's `EncodingId`.
+/// The lemma proves any word the encoding accepts unpacks as that
+/// encoding does: one bit-vector assert establishes every taken guard and
+/// refutes every sibling guard, and `spec_unpack` then folds down the path
+/// to the leaf.
 macro_rules! route_lemma_impl {
     (
+        @build
         $(
-            $ir:ident $lemma:ident ( $mask:literal, $value:literal ) {
+            $ir:ident $packing:ident $lemma:ident ( $mask:literal, $value:literal ) {
                 $(
                     {
                         take [ $( ( $tf:ident, $tl:literal, $tm:literal, $tv:literal ) ),+ ]
@@ -31,15 +35,14 @@ macro_rules! route_lemma_impl {
         )+
     ) => {
         verus! {
-            /// Identifies the supported encoding a word decodes to.
-            pub(crate) enum EncodingId {
-                $( $ir, )+
-            }
-
             $(
                 pub(crate) proof fn $lemma(bits: u32)
                     ensures
-                        (bits & $mask) == $value ==> spec_route(bits) == Some(EncodingId::$ir),
+                        (bits & $mask) == $value ==> spec_unpack(bits)
+                            == match crate::packing::$packing::spec_back(Word(bits)) {
+                                Some(e) => Some(Fields::$ir(e)),
+                                None => None,
+                            },
                 {
                     if (bits & $mask) == $value {
                         assert(
@@ -51,42 +54,59 @@ macro_rules! route_lemma_impl {
                             requires
                                 (bits & $mask) == $value,
                         ;
-                        assert(spec_route(bits) == Some(EncodingId::$ir));
                     }
                 }
             )+
         }
     };
+    (
+        $(
+            $ir:ident $lemma:ident ( $mask:literal, $value:literal ) { $( $steps:tt )+ }
+        )+
+    ) => {
+        // Paste the mapping type name so the core of the macro can refer to it
+        // as a plain identifier.
+        paste! {
+            route_lemma_impl!(
+                @build
+                $( $ir [< Packing $ir >] $lemma ( $mask, $value ) { $( $steps )+ } )+
+            );
+        }
+    };
 }
 
-/// The expression a route edge dispatches to: the child node's route
-/// function applied to the word, or the leaf's `EncodingId`. The route
-/// function is named `<prefix><name>`, the prefix selecting the spec or
-/// exec twin.
+/// The expression a route edge dispatches to: the child node's unpacking
+/// applied to the word, or the leaf encoding's packing mapping read
+/// backwards and lifted into the fields sum.
 ///
-/// The prefix and word identifiers are threaded in from
-/// `route_node_impl!` so they resolve to the route function it binds.
+/// A node's unpacking is named `<prefix><name>`, the prefix selecting the
+/// spec or exec twin. A leaf reaches the same twin through the mapping's
+/// own pair of methods, which do not share a stem, so the method name is
+/// threaded in beside the prefix.
 macro_rules! route_child {
-    ($prefix:ident, $bits:ident, (region $name:ident)) => {
+    ($prefix:ident, $method:ident, $bits:ident, (region $name:ident)) => {
         paste!([< $prefix $name >])($bits)
     };
-    ($prefix:ident, $bits:ident, (leaf $ir:ident)) => {
-        Some(EncodingId::$ir)
+    ($prefix:ident, $method:ident, $bits:ident, (leaf $ir:ident)) => {
+        match paste!(crate::packing::[< Packing $ir >]::$method)(Word($bits)) {
+            Some(e) => Some(Fields::$ir(e)),
+            None => None,
+        }
     };
 }
 
-/// Implement the decode-tree `route` functions from the node table.
+/// Implement the decode-tree `unpack` functions from the node table.
 ///
 /// A row is a node's name and its edges, an edge being its guard terms
 /// `(field, lsb, mask, value)` and the child it selects.
 ///
-/// Each row stamps a spec route function and an exec twin proved to
-/// return it, both the same if-chain over the edge guards with `None`
-/// when no guard matches.
+/// Each row stamps a spec unpacking and an exec twin proved to return it,
+/// both the same if-chain over the edge guards with `None` when no guard
+/// matches.
 ///
-/// The reserved `root` row stamps the `route` and `spec_route` entry
-/// points; every other row pastes its name into `route_<name>` and
-/// `spec_route_<name>`, which is also how region edges resolve their
+/// The reserved `root` row stamps the `unpack` and `spec_unpack` entry
+/// points; every other row pastes its name into `unpack_<name>` and
+/// `spec_unpack_<name>`, which is also how region edges resolve their
 /// child calls.
 macro_rules! route_node_impl {
     (
@@ -95,22 +115,22 @@ macro_rules! route_node_impl {
         }
     ) => {
         verus! {
-            pub(crate) closed spec fn $spec(bits: u32) -> Option<EncodingId> {
+            pub(crate) closed spec fn $spec(bits: u32) -> Option<Fields> {
                 $(
                     if $( ((bits >> $lsb) & $m) == $v )&&+ {
-                        route_child!(spec_route_, bits, $child)
+                        route_child!(spec_unpack_, spec_back, bits, $child)
                     } else
                 )+
                 { None }
             }
 
-            pub(crate) fn $exec(bits: u32) -> Option<EncodingId>
+            pub(crate) fn $exec(bits: u32) -> Option<Fields>
                 returns
                     $spec(bits),
             {
                 $(
                     if $( ((bits >> $lsb) & $m) == $v )&&+ {
-                        route_child!(route_, bits, $child)
+                        route_child!(unpack_, back, bits, $child)
                     } else
                 )+
                 { None }
@@ -121,11 +141,11 @@ macro_rules! route_node_impl {
         root { $( $redge:tt )* }
         $( $name:ident { $( $edge:tt )* } )*
     ) => {
-        route_node_impl! { @node route, spec_route { $( $redge )* } }
+        route_node_impl! { @node unpack, spec_unpack { $( $redge )* } }
         $(
             paste! {
                 route_node_impl! {
-                    @node [< route_ $name >], [< spec_route_ $name >] { $( $edge )* }
+                    @node [< unpack_ $name >], [< spec_unpack_ $name >] { $( $edge )* }
                 }
             }
         )*

@@ -51,7 +51,7 @@ macro_rules! packing_impl {
                         Some(Word($value $( | ((enc.$field@ as u32) << $lsb) )+))
                     }
 
-                    open spec fn spec_back(w: Word) -> Option<types::$enc> {
+                    closed spec fn spec_back(w: Word) -> Option<types::$enc> {
                         if (w.0 & $mask) != $value {
                             None
                         } else {

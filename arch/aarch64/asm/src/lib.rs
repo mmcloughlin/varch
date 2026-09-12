@@ -17,7 +17,6 @@ pub use builtins::{U8Max, U16Max};
 pub use generated::{builtins, encodings, operands, types};
 pub use sem::semantics::Semantics;
 
-use crate::decode::{EncodingId, route};
 use generated::table::for_each_inst;
 use paste::paste;
 use vstd::prelude::*;
@@ -33,65 +32,19 @@ impl WellFormed for Word {
 }
 
 } // verus!
-/// Build the `Fields` sum over the encodings and dispatch `unpack` to the
-/// matching encoding's packing mapping.
-///
-/// `unpack` routes through the verified decode tree: `route` selects a
-/// variant, then that encoding's packing mapping reads its fields. The
-/// dispatch is proved well-defined -- whenever an encoding accepts a
-/// word, it is the variant returned -- by the per-leaf `route` lemmas, so
-/// the routing never disagrees with a per-encoding match.
+/// Build the `Fields` sum over the encodings.
 macro_rules! impl_fields {
-    ( @build $( $ir:ident $enc:ident $packing:ident $stem:ident ; )+ ) => {
+    ( $( $ir:ident $_stem:ident ; )+ ) => {
         verus! {
             /// The bit fields of any supported instruction, tagged by encoding.
             ///
-            /// A decoding stage between the raw word and the IR: `unpack`
-            /// reads a word into the matching variant, and the `Inst` layer
-            /// lifts a variant to and from its IR.
+            /// A decoding stage between the raw word and the IR: the decode
+            /// tree reads a word into the matching variant, and the `Inst`
+            /// layer lifts a variant to and from its IR.
             #[derive(Debug)]
             pub enum Fields {
-                $( $ir(types::$enc), )+
+                $( $ir(paste!(types::[< Enc $ir >])), )+
             }
-
-            impl Fields {
-                pub(crate) fn unpack(bits: u32) -> (r: Option<Self>)
-                    ensures
-                        match r {
-                            $(
-                                Some(Self::$ir(e)) =>
-                                    crate::packing::$packing::spec_back(Word(bits)) == Some(e),
-                            )+
-                            None => true,
-                        },
-                        $(
-                            crate::packing::$packing::spec_back(Word(bits)).is_some()
-                                ==> r matches Some(Self::$ir(_)),
-                        )+
-                {
-                    proof {
-                        $(
-                            paste!(crate::decode::[< lemma_route_ $stem >])(bits);
-                        )+
-                    }
-                    match route(bits) {
-                        $(
-                            Some(EncodingId::$ir) => match crate::packing::$packing::back(Word(bits)) {
-                                Some(e) => Some(Self::$ir(e)),
-                                None => None,
-                            },
-                        )+
-                        None => None,
-                    }
-                }
-            }
-        }
-    };
-    ( $( $ir:ident $stem:ident ; )+ ) => {
-        // Paste the encoding and mapping type names so the core of the macro
-        // can refer to them as plain identifiers.
-        paste! {
-            impl_fields!( @build $( $ir [< Enc $ir >] [< Packing $ir >] $stem ; )+ );
         }
     };
 }
@@ -140,7 +93,7 @@ macro_rules! impl_inst {
 
                 /// Decode a 32-bit word into an instruction.
                 pub fn decode(bits: u32) -> Option<Self> {
-                    match Fields::unpack(bits)? {
+                    match crate::decode::unpack(bits)? {
                         $(
                             Fields::$name(e) => Some(Self::$name(crate::encodings::$stem::$encdec::back(e)?)),
                         )+
