@@ -36,7 +36,14 @@ impl Disassembler for Capstone {
             "capstone returned {} instructions for {encoded:02x?}",
             insns.len(),
         );
-        format_insn(&insns[0])
+        let insn = &insns[0];
+        ensure!(
+            insn.len() == encoded.len(),
+            "capstone decoded {} of {} bytes for {encoded:02x?}",
+            insn.len(),
+            encoded.len(),
+        );
+        format_insn(insn)
     }
 }
 
@@ -85,5 +92,17 @@ mod tests {
             ])
             .unwrap();
         assert_eq!(text, "lddw r1, 0x1122334455667788");
+    }
+
+    #[test]
+    fn disassemble_bpf_trailing_bytes() {
+        let cs = Capstone::new(Target::BpfLittleEndian).unwrap();
+        // A whole instruction, then the first half of a wide one.
+        let result = cs.disassemble(&[
+            0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x18, 0x01, 0x00, 0x00, 0x88, 0x77,
+            0x66, 0x55,
+        ]);
+        let message = format!("{:#}", result.unwrap_err());
+        assert!(message.contains("8 of 16 bytes"), "{message}");
     }
 }
