@@ -7,8 +7,8 @@ use asm::types::{
     LogicalImmediate64, Madd64aDp3src, Umulh64Dp3src,
 };
 use asm::{Inst, U8Max, U16Max};
-use extasm::Assembler;
 use extasm::llvm::LlvmMc;
+use extasm::{Assembler, Target};
 
 /// A general-purpose register operand from a raw index.
 fn gpr(index: u8) -> Gpr {
@@ -338,7 +338,7 @@ fn format(inst: &Inst) -> String {
 
 #[test]
 fn diff_llvm() {
-    let llvm = LlvmMc::new().unwrap();
+    let llvm = LlvmMc::new(Target::Aarch64).unwrap();
     for inst in &diff_cases() {
         let our_bits = inst.clone().encode().unwrap();
         let text = format(inst);

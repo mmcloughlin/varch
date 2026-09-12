@@ -1,8 +1,7 @@
 use anyhow::{Context, Result, ensure};
-use capstone::arch::BuildsCapstone;
-use capstone::arch::arm64::ArchMode;
+use capstone::arch::{BuildsCapstone, BuildsCapstoneEndian, arm64, bpf};
 
-use crate::Disassembler;
+use crate::{Disassembler, Target};
 
 #[derive(Debug)]
 pub struct Capstone {
@@ -10,13 +9,19 @@ pub struct Capstone {
 }
 
 impl Capstone {
-    pub fn new() -> Result<Self> {
-        let inner = capstone::Capstone::new()
-            .arm64()
-            .mode(ArchMode::Arm)
-            .build()
-            .context("building capstone instance")?;
-        Ok(Self { inner })
+    pub fn new(target: Target) -> Result<Self> {
+        let builder = capstone::Capstone::new();
+        let inner = match target {
+            Target::Aarch64 => builder.arm64().mode(arm64::ArchMode::Arm).build(),
+            Target::BpfLittleEndian => builder
+                .bpf()
+                .mode(bpf::ArchMode::Ebpf)
+                .endian(capstone::Endian::Little)
+                .build(),
+        };
+        Ok(Self {
+            inner: inner.context("building capstone instance")?,
+        })
     }
 }
 
@@ -59,15 +64,36 @@ mod tests {
 
     #[test]
     fn disassemble() {
-        let cs = Capstone::new().unwrap();
+        let cs = Capstone::new(Target::Aarch64).unwrap();
         let text = cs.disassemble(&[0x41, 0x04, 0x43, 0x8b]).unwrap();
         assert_eq!(text, "add x1, x2, x3, lsr #1");
     }
 
     #[test]
     fn disassemble_no_operands() {
-        let cs = Capstone::new().unwrap();
+        let cs = Capstone::new(Target::Aarch64).unwrap();
         let text = cs.disassemble(&[0x1f, 0x20, 0x03, 0xd5]).unwrap();
         assert_eq!(text, "nop");
+    }
+
+    #[test]
+    fn disassemble_bpf() {
+        let cs = Capstone::new(Target::BpfLittleEndian).unwrap();
+        let text = cs
+            .disassemble(&[0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
+            .unwrap();
+        assert_eq!(text, "add64 r0, r1");
+    }
+
+    #[test]
+    fn disassemble_bpf_wide() {
+        let cs = Capstone::new(Target::BpfLittleEndian).unwrap();
+        let text = cs
+            .disassemble(&[
+                0x18, 0x01, 0x00, 0x00, 0x88, 0x77, 0x66, 0x55, 0x00, 0x00, 0x00, 0x00, 0x44, 0x33,
+                0x22, 0x11,
+            ])
+            .unwrap();
+        assert_eq!(text, "lddw r1, 0x1122334455667788");
     }
 }
