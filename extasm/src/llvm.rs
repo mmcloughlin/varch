@@ -4,7 +4,7 @@ use std::thread;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
-use crate::{Assembler, Disassembler, Target};
+use crate::{BatchAssembler, BatchDisassembler, Target};
 
 #[derive(Debug)]
 pub struct LlvmMc {
@@ -121,8 +121,8 @@ struct Line {
     encoded: Vec<u8>,
 }
 
-impl Assembler for LlvmMc {
-    fn assemble_all<I>(&self, asm: I) -> Result<Vec<Vec<u8>>>
+impl BatchAssembler for LlvmMc {
+    fn assemble_batch<I>(&self, asm: I) -> Result<Vec<Vec<u8>>>
     where
         I: IntoIterator,
         I::Item: AsRef<str>,
@@ -138,8 +138,8 @@ impl Assembler for LlvmMc {
     }
 }
 
-impl Disassembler for LlvmMc {
-    fn disassemble_all<I>(&self, encoded: I) -> Result<Vec<String>>
+impl BatchDisassembler for LlvmMc {
+    fn disassemble_batch<I>(&self, encoded: I) -> Result<Vec<String>>
     where
         I: IntoIterator,
         I::Item: AsRef<[u8]>,
@@ -147,18 +147,24 @@ impl Disassembler for LlvmMc {
         let encoded: Vec<I::Item> = encoded.into_iter().collect();
         let input = encoded
             .iter()
-            .map(|one| {
-                one.as_ref()
-                    .iter()
-                    .map(|byte| format!("0x{byte:02x}"))
-                    .collect::<Vec<_>>()
-                    .join(" ")
-            })
+            .map(|one| print_encoding(one.as_ref()))
             .collect::<Vec<_>>()
             .join("\n");
         let lines = self.run(&["--disassemble"], input, encoded.len())?;
         Ok(lines.into_iter().map(|line| line.asm).collect())
     }
+}
+
+/// Encoding bytes in `llvm-mc`'s bracketed form.
+///
+/// The `--disassemble` mode treats `[<bytes>...]` as an atomic block.
+fn print_encoding(encoded: &[u8]) -> String {
+    let bytes = encoded
+        .iter()
+        .map(|byte| format!("0x{byte:02x}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    format!("[{bytes}]")
 }
 
 fn parse_encoding(s: &str) -> Result<Vec<u8>> {
@@ -186,6 +192,7 @@ fn normalize_asm(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{Assembler, Disassembler};
 
     #[test]
     fn disassemble() {
@@ -215,6 +222,33 @@ mod tests {
         let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
         let encoded = llvm.assemble("r0 += r1").unwrap();
         assert_eq!(encoded, [0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    }
+
+    #[test]
+    fn disassemble_bpf_batch() {
+        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
+        let texts = llvm
+            .disassemble_all([
+                [0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
+                [0x07, 0x01, 0x00, 0x00, 0xa0, 0x86, 0x01, 0x00],
+            ])
+            .unwrap();
+        assert_eq!(texts, ["r0 += r1", "r1 += 100000"]);
+    }
+
+    #[test]
+    fn disassemble_bpf_atomic_blocks() {
+        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
+        // The first half of a wide instruction is refused, not completed from the next input.
+        let result = llvm.disassemble_all([
+            [0x18, 0x01, 0x00, 0x00, 0x88, 0x77, 0x66, 0x55],
+            [0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
+        ]);
+        let message = format!("{:#}", result.unwrap_err());
+        assert!(
+            message.contains("invalid instruction encoding"),
+            "{message}"
+        );
     }
 
     #[test]

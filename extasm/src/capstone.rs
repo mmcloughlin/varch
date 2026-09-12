@@ -26,27 +26,17 @@ impl Capstone {
 }
 
 impl Disassembler for Capstone {
-    fn disassemble_all<I>(&self, encoded: I) -> Result<Vec<String>>
-    where
-        I: IntoIterator,
-        I::Item: AsRef<[u8]>,
-    {
-        let mut bytes = Vec::new();
-        let mut count = 0;
-        for one in encoded {
-            bytes.extend_from_slice(one.as_ref());
-            count += 1;
-        }
+    fn disassemble(&self, encoded: &[u8]) -> Result<String> {
         let insns = self
             .inner
-            .disasm_all(&bytes, 0)
+            .disasm_all(encoded, 0)
             .context("capstone disassembly failed")?;
         ensure!(
-            insns.len() == count,
-            "capstone returned {} instructions for {count} inputs",
+            insns.len() == 1,
+            "capstone returned {} instructions for {encoded:02x?}",
             insns.len(),
         );
-        insns.iter().map(format_insn).collect()
+        format_insn(&insns[0])
     }
 }
 
