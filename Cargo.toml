@@ -1,26 +1,26 @@
 [workspace]
 resolver = "3"
 members = [
-    "aarchmrs",
+    "arch/aarch64/aarchmrs",
+    "arch/aarch64/aslgen",
+    "arch/aarch64/asm",
+    "arch/aarch64/mra",
+    "arch/aarch64/mrsschema",
+    "arch/aarch64/sem",
+    "arch/aarch64/specgen",
+    "arch/aarch64/sysreg",
+    "arch/bpf/iana",
+    "arch/bpf/rfc",
     "asl",
-    "aslgen",
-    "asm",
     "asmgen",
     "bidir",
     "bidsl",
     "bidsl/builtins",
     "bidsl/example",
-    "bpfiana",
-    "bpfrfc",
     "extasm",
     "isaspec",
     "jitdemo",
-    "mra",
-    "mrsschema",
-    "sem",
     "semc",
-    "specgen",
-    "sysreg",
     "xmlschema",
 ]
 
@@ -53,24 +53,24 @@ syn = "2"
 thiserror = "2"
 vstd = "0.0.0-2026-08-30-0159"
 
-aarchmrs = { path = "aarchmrs" }
+aarchmrs = { path = "arch/aarch64/aarchmrs" }
 asl = { path = "asl" }
-aslgen = { path = "aslgen" }
-asm = { path = "asm" }
+aslgen = { path = "arch/aarch64/aslgen" }
+asm = { path = "arch/aarch64/asm" }
 asmgen = { path = "asmgen" }
 bidir = { path = "bidir" }
 bidsl = { path = "bidsl" }
-bpfiana = { path = "bpfiana" }
-bpfrfc = { path = "bpfrfc" }
+bpfiana = { path = "arch/bpf/iana" }
+bpfrfc = { path = "arch/bpf/rfc" }
 extasm = { path = "extasm" }
 isaspec = { path = "isaspec" }
 jitdemo = { path = "jitdemo" }
-mra = { path = "mra" }
-mrsschema = { path = "mrsschema" }
-sem = { path = "sem" }
+mra = { path = "arch/aarch64/mra" }
+mrsschema = { path = "arch/aarch64/mrsschema" }
+sem = { path = "arch/aarch64/sem" }
 semc = { path = "semc" }
-specgen = { path = "specgen" }
-sysreg = { path = "sysreg" }
+specgen = { path = "arch/aarch64/specgen" }
+sysreg = { path = "arch/aarch64/sysreg" }
 xmlschema = { path = "xmlschema" }
 
 [workspace.lints.rust]

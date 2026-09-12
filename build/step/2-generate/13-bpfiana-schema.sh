@@ -11,7 +11,7 @@ source build/lib/config.sh
 cargo run --quiet --bin xmlschema -- \
     --rename type=ty \
     "${BIASM_BPF_REGISTRY_PATH}" \
-    >bpfiana/src/schema.rs
+    >arch/bpf/iana/src/schema.rs
 
 # Format generated code.
-cargo fmt -- bpfiana/src/schema.rs
+cargo fmt -- arch/bpf/iana/src/schema.rs

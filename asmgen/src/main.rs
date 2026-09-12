@@ -6,9 +6,9 @@ use clap::Parser;
 
 #[derive(Parser)]
 struct Args {
-    /// Input isaspec JSON.
+    /// The target's specification tree.
     #[arg(long)]
-    input_spec: PathBuf,
+    spec_dir: PathBuf,
     /// Output directory for the asm crate's `src/` tree.
     #[arg(long)]
     output_dir: PathBuf,
@@ -23,6 +23,6 @@ fn main() -> Result<()> {
         fs::remove_dir_all(&args.output_dir)
             .with_context(|| format!("removing {}", args.output_dir.display()))?;
     }
-    let sources = isaspec::Sources::new(args.input_spec);
+    let sources = isaspec::Sources::new(args.spec_dir);
     asmgen::emit_crate(&sources, &args.output_dir)
 }

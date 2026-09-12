@@ -1,10 +1,10 @@
 ---
 paths:
-  - "asm/**/*.rs"
+  - "arch/*/asm/**/*.rs"
+  - "arch/*/sem/**/*.rs"
   - "bidir/**/*.rs"
   - "bidsl/builtins/**/*.rs"
   - "jitdemo/**/*.rs"
-  - "sem/**/*.rs"
 ---
 
 # Verus

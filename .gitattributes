@@ -4,26 +4,26 @@
 /Cargo.lock linguist-generated
 
 # xmlschema
-/mra/src/schema.rs linguist-generated
-/sysreg/src/schema.rs linguist-generated
-/bpfiana/src/schema.rs linguist-generated
-/bpfrfc/src/schema.rs linguist-generated
+/arch/aarch64/mra/src/schema.rs linguist-generated
+/arch/aarch64/sysreg/src/schema.rs linguist-generated
+/arch/bpf/iana/src/schema.rs linguist-generated
+/arch/bpf/rfc/src/schema.rs linguist-generated
 
 # mrsschema
-/aarchmrs/src/instructions.rs linguist-generated
+/arch/aarch64/aarchmrs/src/instructions.rs linguist-generated
 
 # aslstate
 /asl/profile/state.asl linguist-generated
 
 # specgen
-/specs/aarch64.json linguist-generated
+/arch/aarch64/spec/isa.json linguist-generated
 
 # semc
-/sem/src/generated/** linguist-generated
-/specs/semantics.json linguist-generated
+/arch/aarch64/sem/src/generated/** linguist-generated
+/arch/aarch64/spec/semantics.json linguist-generated
 
 # asmgen
-/asm/src/generated/** linguist-generated
+/arch/aarch64/asm/src/generated/** linguist-generated
 
 # bidsl
 /bidsl/example/src/mappings.rs linguist-generated

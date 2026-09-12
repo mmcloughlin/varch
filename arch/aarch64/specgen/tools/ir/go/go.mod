@@ -1,4 +1,4 @@
-module github.com/mmcloughlin/biasm/specgen/tools/ir/go
+module github.com/mmcloughlin/biasm/arch/aarch64/specgen/tools/ir/go
 
 go 1.25.0
 

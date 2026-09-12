@@ -9,9 +9,9 @@ shopt -s globstar
 source build/lib/config.sh
 
 cargo run --quiet --bin semc -- emit \
-    --output-dir sem/src/generated \
+    --output-dir arch/aarch64/sem/src/generated \
     --clobber
 
 # Format generated code.
-verusfmt sem/src/generated/**/*.rs
+verusfmt arch/aarch64/sem/src/generated/**/*.rs
 cargo fmt -p sem

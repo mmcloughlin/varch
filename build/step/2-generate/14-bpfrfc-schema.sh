@@ -15,7 +15,7 @@ cargo run --quiet --bin xmlschema -- \
     --rename type=ty \
     --rename abstract=summary \
     "${BIASM_BPF_RFC_XML_PATH}" \
-    >bpfrfc/src/schema.rs
+    >arch/bpf/rfc/src/schema.rs
 
 # Format generated code.
-cargo fmt -- bpfrfc/src/schema.rs
+cargo fmt -- arch/bpf/rfc/src/schema.rs

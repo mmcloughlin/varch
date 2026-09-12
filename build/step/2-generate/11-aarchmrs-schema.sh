@@ -13,7 +13,7 @@ cargo run --quiet --bin mrsschema -- \
     --schema-root "${BIASM_AARCHMRS_DATA_PATH}/schema" \
     --rename _meta=meta \
     --rename _type=kind \
-    >aarchmrs/src/instructions.rs
+    >arch/aarch64/aarchmrs/src/instructions.rs
 
 # Format generated code.
-cargo fmt -- aarchmrs/src/instructions.rs
+cargo fmt -- arch/aarch64/aarchmrs/src/instructions.rs
