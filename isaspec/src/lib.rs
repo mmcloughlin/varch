@@ -471,6 +471,13 @@ pub struct Segment {
     pub name: Option<String>,
     /// MSB-first bit pattern. Its width is the slice width.
     pub value: BitPattern,
+    /// The field's type in the encoding struct.
+    ///
+    /// A type is provided when the architecture imposes constraints
+    /// that can be expressed with a refined type. If absent, the type
+    /// defaults to an unconstrained bits field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ty: Option<Primitive>,
 }
 
 impl Segment {
@@ -499,15 +506,12 @@ pub enum FieldType {
 }
 
 impl FieldType {
-    /// An inline `bits(width)` primitive field.
     pub fn bits(width: u8) -> Self {
-        Self::Primitive(Primitive::Bits(Bits { width }))
+        Self::Primitive(Primitive::bits(width))
     }
 
-    /// An inline `bounded(width, max)` primitive field, constrained to
-    /// `0..=max`.
     pub fn bounded(width: u8, max: u32) -> Self {
-        Self::Primitive(Primitive::Bounded(Bounded { width, max }))
+        Self::Primitive(Primitive::bounded(width, max))
     }
 }
 
@@ -517,6 +521,16 @@ impl FieldType {
 pub enum Primitive {
     Bits(Bits),
     Bounded(Bounded),
+}
+
+impl Primitive {
+    pub fn bits(width: u8) -> Self {
+        Self::Bits(Bits { width })
+    }
+
+    pub fn bounded(width: u8, max: u32) -> Self {
+        Self::Bounded(Bounded { width, max })
+    }
 }
 
 /// An unconstrained `width`-bit value.

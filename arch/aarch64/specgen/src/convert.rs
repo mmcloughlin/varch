@@ -61,6 +61,7 @@ pub(crate) fn encoding(field_settings: &FieldSettings) -> Result<Encoding> {
                 lsb: fs.field.shift().context("field position")?.try_into()?,
                 name: fs.field.name.clone(),
                 value,
+                ty: None,
             })
         })
         .collect::<Result<_>>()?;
