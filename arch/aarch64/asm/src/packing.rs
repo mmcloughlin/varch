@@ -74,7 +74,7 @@ macro_rules! packing_impl {
                         } else {
                             $( assert(((bits >> $lsb) & $fmask) <= $fmask) by (bit_vector); )+
                             Some(types::$enc {
-                                $( $field: <$ty>::from_bits(((bits >> $lsb) & $fmask) as $backing), )+
+                                $( $field: <$ty>::new(((bits >> $lsb) & $fmask) as $backing)?, )+
                             })
                         }
                     }

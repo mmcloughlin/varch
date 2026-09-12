@@ -40,9 +40,9 @@ macro_rules! define_umax {
             }
 
             /// Specification twin of `new`.
-            pub closed spec fn spec_new(v: $B) -> Option<Self> {
+            pub open spec fn spec_new(v: $B) -> Option<Self> {
                 if v <= MAX {
-                    Some($Ty { v })
+                    Some(Self::spec_from_bits(v))
                 } else {
                     None
                 }
