@@ -19,8 +19,8 @@ struct Dialect {
     comment_prefix: &'static str,
 }
 
-impl Dialect {
-    fn of(target: Target) -> Dialect {
+impl From<Target> for Dialect {
+    fn from(target: Target) -> Dialect {
         // The comment prefix follows the object format, so the triple is
         // pinned rather than the architecture given.
         match target {
@@ -36,11 +36,6 @@ impl Dialect {
             },
         }
     }
-
-    /// What precedes an instruction's bytes in `--show-encoding` output.
-    fn marker(&self) -> String {
-        format!("{} encoding: ", self.comment_prefix)
-    }
 }
 
 impl LlvmMc {
@@ -53,7 +48,7 @@ impl LlvmMc {
             .context("llvm-mc not found on PATH")?;
         ensure!(status.success(), "llvm-mc --version returned non-zero");
         Ok(Self {
-            dialect: Dialect::of(target),
+            dialect: Dialect::from(target),
         })
     }
 
@@ -102,9 +97,9 @@ impl LlvmMc {
 
     fn parse_encoding_lines(&self, stdout: &[u8]) -> Result<Vec<Line>> {
         let text = std::str::from_utf8(stdout).context("llvm-mc output not utf-8")?;
-        let marker = self.dialect.marker();
+        let separator = format!("{} encoding: ", self.dialect.comment_prefix);
         text.lines()
-            .filter_map(|line| line.split_once(marker.as_str()))
+            .filter_map(|line| line.split_once(separator.as_str()))
             .map(|(asm, encoding)| {
                 Ok(Line {
                     asm: normalize_asm(asm),
