@@ -71,18 +71,8 @@ macro_rules! define_umax {
                 self.v
             }
 
-            /// Spec twin of `from_bits`.
+            /// The value holding the given bits.
             pub closed spec fn spec_from_bits(v: $B) -> Self {
-                $Ty { v }
-            }
-
-            /// Wrap a value the caller has proved is in range.
-            pub(crate) fn from_bits(v: $B) -> (r: Self)
-                requires
-                    v <= MAX,
-                returns
-                    Self::spec_from_bits(v),
-            {
                 $Ty { v }
             }
 
@@ -117,53 +107,33 @@ pub broadcast group group_umax_lemmas {
     U16Max::lemma_view_of_from_bits,
 }
 
-// Adaptor between a value bounded by `SMALL` and a wider `BIG`-bounded field,
-// in bidsl's fwd/back naming. Encode widens (the gate is vacuously true; it
-// carries the bound through the round trip), decode narrows and rejects values
-// outside the `SMALL` range as UNDEF.
+// Adaptor between two bounds of one refined integer, in bidsl's fwd/back
+// naming. Each direction keeps the value when it fits the bound it moves to and
+// rejects it otherwise, so neither assumes an ordering between the bounds.
 pub open spec fn spec_encdec_u8max_fwd<const SMALL: u8, const BIG: u8>(x: U8Max<SMALL>) -> Option<
     U8Max<BIG>,
 > {
-    if x@ <= SMALL {
-        Some(U8Max::<BIG>::spec_from_bits(x@))
-    } else {
-        None
-    }
+    U8Max::<BIG>::spec_new(x@)
 }
 
 pub open spec fn spec_encdec_u8max_back<const SMALL: u8, const BIG: u8>(b: U8Max<BIG>) -> Option<
     U8Max<SMALL>,
 > {
-    if b@ <= SMALL {
-        Some(U8Max::<SMALL>::spec_from_bits(b@))
-    } else {
-        None
-    }
+    U8Max::<SMALL>::spec_new(b@)
 }
 
-pub(crate) fn encdec_u8max_fwd<const SMALL: u8, const BIG: u8>(x: U8Max<SMALL>) -> Option<
-    U8Max<BIG>,
->
-    requires
-        SMALL <= BIG,
+pub fn encdec_u8max_fwd<const SMALL: u8, const BIG: u8>(x: U8Max<SMALL>) -> Option<U8Max<BIG>>
     returns
         spec_encdec_u8max_fwd::<SMALL, BIG>(x),
 {
-    Some(U8Max::<BIG>::from_bits(x.value()))
+    U8Max::<BIG>::new(x.value())
 }
 
-pub(crate) fn encdec_u8max_back<const SMALL: u8, const BIG: u8>(b: U8Max<BIG>) -> Option<
-    U8Max<SMALL>,
->
+pub fn encdec_u8max_back<const SMALL: u8, const BIG: u8>(b: U8Max<BIG>) -> Option<U8Max<SMALL>>
     returns
         spec_encdec_u8max_back::<SMALL, BIG>(b),
 {
-    let v = b.value();
-    if v <= SMALL {
-        Some(U8Max::<SMALL>::from_bits(v))
-    } else {
-        None
-    }
+    U8Max::<SMALL>::new(b.value())
 }
 
 } // verus!
