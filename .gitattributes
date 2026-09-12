@@ -4,13 +4,13 @@
 /Cargo.lock linguist-generated
 
 # xmlschema
-/mra/src/schema.rs linguist-generated
-/sysreg/src/schema.rs linguist-generated
-/bpfiana/src/schema.rs linguist-generated
-/bpfrfc/src/schema.rs linguist-generated
+/arch/aarch64/mra/src/schema.rs linguist-generated
+/arch/aarch64/sysreg/src/schema.rs linguist-generated
+/arch/bpf/iana/src/schema.rs linguist-generated
+/arch/bpf/rfc/src/schema.rs linguist-generated
 
 # mrsschema
-/aarchmrs/src/instructions.rs linguist-generated
+/arch/aarch64/aarchmrs/src/instructions.rs linguist-generated
 
 # aslstate
 /asl/profile/state.asl linguist-generated

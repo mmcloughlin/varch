@@ -1,6 +1,5 @@
 ---
-applyTo: >-
-  aarchmrs/**,aslgen/**,mra/**,mrsschema/**,semc/**,specgen/**,sysreg/**,xmlschema/**
+applyTo: arch/aarch64/**,semc/**,xmlschema/**
 ---
 
 # MRA

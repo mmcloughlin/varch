@@ -1,5 +1,5 @@
 ---
-applyTo: asl/**,aslgen/**,semc/**
+applyTo: asl/**,arch/aarch64/aslgen/**,semc/**
 ---
 
 # ASL

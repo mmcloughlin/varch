@@ -11,7 +11,7 @@ source build/lib/config.sh
 cargo run --quiet --bin xmlschema -- \
     --rename type=ty \
     "${BIASM_SYSREG_DATA_PATH}" \
-    >sysreg/src/schema.rs
+    >arch/aarch64/sysreg/src/schema.rs
 
 # Format generated code.
-cargo fmt -- sysreg/src/schema.rs
+cargo fmt -- arch/aarch64/sysreg/src/schema.rs

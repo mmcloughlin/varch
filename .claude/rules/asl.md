@@ -1,7 +1,7 @@
 ---
 paths:
   - "asl/**"
-  - "aslgen/**"
+  - "arch/aarch64/aslgen/**"
   - "semc/**"
 ---
 

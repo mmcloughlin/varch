@@ -1,12 +1,7 @@
 ---
 paths:
-  - "aarchmrs/**"
-  - "aslgen/**"
-  - "mra/**"
-  - "mrsschema/**"
+  - "arch/aarch64/**"
   - "semc/**"
-  - "specgen/**"
-  - "sysreg/**"
   - "xmlschema/**"
 ---
 
