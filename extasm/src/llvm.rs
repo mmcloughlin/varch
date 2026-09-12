@@ -4,13 +4,42 @@ use std::thread;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
-use crate::{Assembler, Disassembler};
+use crate::{BatchAssembler, BatchDisassembler, Target};
 
 #[derive(Debug)]
-pub struct LlvmMc;
+pub struct LlvmMc {
+    dialect: Dialect,
+}
+
+/// The `llvm-mc` options that select a target.
+#[derive(Debug, Clone, Copy)]
+struct Dialect {
+    triple: &'static str,
+    features: Option<&'static str>,
+    comment_prefix: &'static str,
+}
+
+impl From<Target> for Dialect {
+    fn from(target: Target) -> Dialect {
+        // The comment prefix follows the object format, so the triple is
+        // pinned rather than the architecture given.
+        match target {
+            Target::Aarch64 => Dialect {
+                triple: "aarch64-none-elf",
+                features: Some("+all"),
+                comment_prefix: "//",
+            },
+            Target::BpfLittleEndian => Dialect {
+                triple: "bpfel",
+                features: None,
+                comment_prefix: "#",
+            },
+        }
+    }
+}
 
 impl LlvmMc {
-    pub fn new() -> Result<Self> {
+    pub fn new(target: Target) -> Result<Self> {
         let status = Command::new("llvm-mc")
             .arg("--version")
             .stdout(Stdio::null())
@@ -18,95 +47,128 @@ impl LlvmMc {
             .status()
             .context("llvm-mc not found on PATH")?;
         ensure!(status.success(), "llvm-mc --version returned non-zero");
-        Ok(Self)
+        Ok(Self {
+            dialect: Dialect::from(target),
+        })
     }
-}
 
-impl Assembler for LlvmMc {
-    fn assemble_all(&self, asm: &[&str]) -> Result<Vec<u32>> {
-        let input = asm.join("\n");
-        let pairs = run(&[], input, asm.len())?;
-        Ok(pairs.into_iter().map(|(_, bits)| bits).collect())
+    fn run(&self, extra_args: &[&str], input: String, expected_count: usize) -> Result<Vec<Line>> {
+        let mut command = Command::new("llvm-mc");
+        command
+            .args(extra_args)
+            .arg(format!("--triple={}", self.dialect.triple));
+        if let Some(features) = self.dialect.features {
+            command.arg(format!("--mattr={features}"));
+        }
+        let mut child = command
+            .arg("--show-encoding")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .context("spawning llvm-mc")?;
+
+        // Write stdin from a separate thread so the main thread can drain
+        // stdout and stderr concurrently via wait_with_output. Without
+        // this, large inputs or outputs (>64KiB pipe buffer) can deadlock.
+        let mut child_stdin = child.stdin.take().context("llvm-mc stdin missing")?;
+        let writer = thread::spawn(move || child_stdin.write_all(input.as_bytes()));
+
+        let output = child.wait_with_output().context("waiting for llvm-mc")?;
+        let writer_result = writer
+            .join()
+            .map_err(|_| anyhow!("stdin writer thread panicked"))?;
+
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            bail!("llvm-mc failed: {stderr}");
+        }
+        writer_result.context("writing to llvm-mc stdin")?;
+
+        let lines = self.parse_encoding_lines(&output.stdout)?;
+        ensure!(
+            lines.len() == expected_count,
+            "llvm-mc returned {} entries for {} inputs",
+            lines.len(),
+            expected_count
+        );
+        Ok(lines)
     }
-}
 
-impl Disassembler for LlvmMc {
-    fn disassemble_all(&self, bits: &[u32]) -> Result<Vec<String>> {
-        let input = bits
-            .iter()
-            .map(|b| {
-                let bytes = b.to_le_bytes();
-                format!(
-                    "0x{:02x} 0x{:02x} 0x{:02x} 0x{:02x}",
-                    bytes[0], bytes[1], bytes[2], bytes[3]
-                )
+    fn parse_encoding_lines(&self, stdout: &[u8]) -> Result<Vec<Line>> {
+        let text = std::str::from_utf8(stdout).context("llvm-mc output not utf-8")?;
+        let separator = format!("{} encoding: ", self.dialect.comment_prefix);
+        text.lines()
+            .filter_map(|line| line.split_once(separator.as_str()))
+            .map(|(asm, encoding)| {
+                Ok(Line {
+                    asm: normalize_asm(asm),
+                    encoded: parse_encoding(encoding)?,
+                })
             })
+            .collect()
+    }
+}
+
+/// One instruction as `--show-encoding` prints it.
+struct Line {
+    asm: String,
+    encoded: Vec<u8>,
+}
+
+impl BatchAssembler for LlvmMc {
+    fn assemble_batch<I>(&self, asm: I) -> Result<Vec<Vec<u8>>>
+    where
+        I: IntoIterator,
+        I::Item: AsRef<str>,
+    {
+        let asm: Vec<I::Item> = asm.into_iter().collect();
+        let input = asm
+            .iter()
+            .map(AsRef::as_ref)
+            .collect::<Vec<&str>>()
+            .join("\n");
+        let lines = self.run(&[], input, asm.len())?;
+        Ok(lines.into_iter().map(|line| line.encoded).collect())
+    }
+}
+
+impl BatchDisassembler for LlvmMc {
+    fn disassemble_batch<I>(&self, encoded: I) -> Result<Vec<String>>
+    where
+        I: IntoIterator,
+        I::Item: AsRef<[u8]>,
+    {
+        let encoded: Vec<I::Item> = encoded.into_iter().collect();
+        let input = encoded
+            .iter()
+            .map(|one| print_encoding(one.as_ref()))
             .collect::<Vec<_>>()
             .join("\n");
-        let pairs = run(&["--disassemble"], input, bits.len())?;
-        Ok(pairs.into_iter().map(|(asm, _)| asm).collect())
+        let lines = self.run(&["--disassemble"], input, encoded.len())?;
+        Ok(lines.into_iter().map(|line| line.asm).collect())
     }
 }
 
-fn run(extra_args: &[&str], input: String, expected_count: usize) -> Result<Vec<(String, u32)>> {
-    // Pin the triple rather than just `--arch=aarch64` because the
-    // comment character is host platform dependent.
-    let mut child = Command::new("llvm-mc")
-        .args(extra_args)
-        .arg("--triple=aarch64-none-elf")
-        .arg("--mattr=+all")
-        .arg("--show-encoding")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .context("spawning llvm-mc")?;
-
-    // Write stdin from a separate thread so the main thread can drain
-    // stdout and stderr concurrently via wait_with_output. Without
-    // this, large inputs or outputs (>64KiB pipe buffer) can deadlock.
-    let mut child_stdin = child.stdin.take().context("llvm-mc stdin missing")?;
-    let writer = thread::spawn(move || child_stdin.write_all(input.as_bytes()));
-
-    let output = child.wait_with_output().context("waiting for llvm-mc")?;
-    let writer_result = writer
-        .join()
-        .map_err(|_| anyhow!("stdin writer thread panicked"))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("llvm-mc failed: {stderr}");
-    }
-    writer_result.context("writing to llvm-mc stdin")?;
-
-    let pairs = parse_encoding_lines(&output.stdout)?;
-    ensure!(
-        pairs.len() == expected_count,
-        "llvm-mc returned {} entries for {} inputs",
-        pairs.len(),
-        expected_count
-    );
-    Ok(pairs)
+/// Encoding bytes in `llvm-mc`'s bracketed form.
+///
+/// The `--disassemble` mode treats `[<bytes>...]` as an atomic block.
+fn print_encoding(encoded: &[u8]) -> String {
+    let bytes = encoded
+        .iter()
+        .map(|byte| format!("0x{byte:02x}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    format!("[{bytes}]")
 }
 
-fn parse_encoding_lines(stdout: &[u8]) -> Result<Vec<(String, u32)>> {
-    let text = std::str::from_utf8(stdout).context("llvm-mc output not utf-8")?;
-    text.lines()
-        .filter_map(|line| line.split_once("// encoding: "))
-        .map(|(asm, enc)| {
-            let bits = parse_encoding(enc)?;
-            Ok((normalize_asm(asm), bits))
-        })
-        .collect()
-}
-
-fn parse_encoding(s: &str) -> Result<u32> {
+fn parse_encoding(s: &str) -> Result<Vec<u8>> {
     let inner = s
         .trim()
         .strip_prefix('[')
         .and_then(|s| s.strip_suffix(']'))
         .with_context(|| format!("invalid encoding format: {s}"))?;
-    let bytes = inner
+    inner
         .split(',')
         .map(|hex| {
             let h = hex
@@ -115,9 +177,7 @@ fn parse_encoding(s: &str) -> Result<u32> {
                 .with_context(|| format!("invalid hex: {hex}"))?;
             u8::from_str_radix(h, 16).with_context(|| format!("invalid hex byte: {hex}"))
         })
-        .collect::<Result<Vec<u8>>>()?;
-    ensure!(bytes.len() == 4, "expected 4 bytes, got {}", bytes.len());
-    Ok(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
+        .collect()
 }
 
 fn normalize_asm(s: &str) -> String {
@@ -127,18 +187,87 @@ fn normalize_asm(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{Assembler, Disassembler};
 
     #[test]
     fn disassemble() {
-        let llvm = LlvmMc::new().unwrap();
-        let text = llvm.disassemble(0x8b430441).unwrap();
+        let llvm = LlvmMc::new(Target::Aarch64).unwrap();
+        let text = llvm.disassemble(&[0x41, 0x04, 0x43, 0x8b]).unwrap();
         assert_eq!(text, "add x1, x2, x3, lsr #1");
     }
 
     #[test]
     fn assemble() {
-        let llvm = LlvmMc::new().unwrap();
-        let bits = llvm.assemble("add x1, x2, x3, lsr #1").unwrap();
-        assert_eq!(bits, 0x8b430441);
+        let llvm = LlvmMc::new(Target::Aarch64).unwrap();
+        let encoded = llvm.assemble("add x1, x2, x3, lsr #1").unwrap();
+        assert_eq!(encoded, [0x41, 0x04, 0x43, 0x8b]);
+    }
+
+    #[test]
+    fn disassemble_bpf() {
+        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
+        let text = llvm
+            .disassemble(&[0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
+            .unwrap();
+        assert_eq!(text, "r0 += r1");
+    }
+
+    #[test]
+    fn assemble_bpf() {
+        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
+        let encoded = llvm.assemble("r0 += r1").unwrap();
+        assert_eq!(encoded, [0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    }
+
+    #[test]
+    fn disassemble_bpf_batch() {
+        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
+        let texts = llvm
+            .disassemble_all([
+                [0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
+                [0x07, 0x01, 0x00, 0x00, 0xa0, 0x86, 0x01, 0x00],
+            ])
+            .unwrap();
+        assert_eq!(texts, ["r0 += r1", "r1 += 100000"]);
+    }
+
+    #[test]
+    fn disassemble_bpf_atomic_blocks() {
+        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
+        // The first half of a wide instruction is refused, not completed from the next input.
+        let result = llvm.disassemble_all([
+            [0x18, 0x01, 0x00, 0x00, 0x88, 0x77, 0x66, 0x55],
+            [0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
+        ]);
+        let message = format!("{:#}", result.unwrap_err());
+        assert!(
+            message.contains("invalid instruction encoding"),
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn disassemble_bpf_wide() {
+        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
+        let text = llvm
+            .disassemble(&[
+                0x18, 0x01, 0x00, 0x00, 0x88, 0x77, 0x66, 0x55, 0x00, 0x00, 0x00, 0x00, 0x44, 0x33,
+                0x22, 0x11,
+            ])
+            .unwrap();
+        assert_eq!(text, "r1 = 1234605616436508552 ll");
+    }
+
+    #[test]
+    fn assemble_bpf_wide() {
+        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
+        let encoded = llvm.assemble("r1 = 0x1122334455667788 ll").unwrap();
+        assert_eq!(
+            encoded,
+            [
+                0x18, 0x01, 0x00, 0x00, 0x88, 0x77, 0x66, 0x55, 0x00, 0x00, 0x00, 0x00, 0x44, 0x33,
+                0x22, 0x11,
+            ]
+        );
     }
 }
