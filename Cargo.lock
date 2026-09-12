@@ -118,6 +118,7 @@ dependencies = [
  "bidir",
  "extasm",
  "paste",
+ "prim",
  "sem",
  "vstd",
 ]
@@ -173,18 +174,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "bidsl-builtins"
-version = "0.1.0"
-dependencies = [
- "bidir",
- "vstd",
-]
-
-[[package]]
 name = "bidsl-example"
 version = "0.1.0"
 dependencies = [
  "bidir",
+ "prim",
  "vstd",
 ]
 
@@ -479,6 +473,7 @@ version = "0.1.0"
 dependencies = [
  "asm",
  "bidir",
+ "prim",
  "sem",
  "vstd",
 ]
@@ -678,6 +673,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9"
 dependencies = [
  "zerocopy",
+]
+
+[[package]]
+name = "prim"
+version = "0.1.0"
+dependencies = [
+ "bidir",
+ "vstd",
 ]
 
 [[package]]

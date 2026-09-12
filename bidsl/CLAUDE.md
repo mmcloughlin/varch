@@ -6,7 +6,6 @@ Rust code targeting Verus.
 
 ## Layout
 
-- `builtins/` - the `bidsl-builtins` runtime, vendored into generated crates.
 - `example/` - the `bidsl-example` crate: .bi examples with their generated Rust
   and intermediate representations beside them
 - `src/bi.rs` - bidirectional mapping AST.
@@ -68,7 +67,7 @@ it.
 
 - **program::Program**: The files a program is built from, and an index of every
   name they declare. A `FileId` is a file's position in insertion order; the
-  builtins prelude is module zero.
+  `prim` module is module zero.
 - **bi::File**: Bidirectional AST for a single source file.
 - **References**: Emission looks up the names a module reaches and writes a
   `use` line per module declaring one, so imports are never written by hand.
@@ -82,7 +81,8 @@ it.
   stub per law, and a well-formedness impl for each declared type.
 - **Crate**: A generated crate (`generate::Crate`): a program plus where each
   module is written. Adding a module places it, so `Crate::write` renders every
-  module it places and emits `builtins.rs` once when any reaches the builtins.
+  module it places. A module reaching a refined type names the `prim` crate,
+  which a generated crate depends on rather than holding a copy.
 
 ## Design Patterns
 
@@ -123,4 +123,4 @@ Inputs are positional and outputs are named. `dump` writes one module at
 another stage, inferred from the output extension:
 `.bi` (DSL source), `.json` (AST) or `.uni` (unidirectional functions).
 `generate` writes a set of modules as a Rust crate, which is what Verus code
-needs, since a module names its siblings and the vendored runtime.
+needs, since a module names its siblings by a path relative to the crate root.

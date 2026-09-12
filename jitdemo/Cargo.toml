@@ -14,5 +14,6 @@ workspace = true
 [dependencies]
 asm = { workspace = true }
 bidir = { workspace = true }
+prim = { workspace = true }
 sem = { workspace = true }
 vstd = { workspace = true }

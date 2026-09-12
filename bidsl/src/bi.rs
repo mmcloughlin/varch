@@ -328,8 +328,8 @@ impl ValueField {
     }
 }
 
-/// The module name the builtins runtime is held and written under.
-pub const BUILTINS_MODULE: &str = "builtins";
+/// The module backed by the `prim` crate.
+pub const PRIM_MODULE: &str = "prim";
 
 /// A single source file's declarations.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

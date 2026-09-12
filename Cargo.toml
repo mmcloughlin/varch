@@ -8,7 +8,6 @@ members = [
     "asmgen",
     "bidir",
     "bidsl",
-    "bidsl/builtins",
     "bidsl/example",
     "bpfiana",
     "bpfrfc",
@@ -17,6 +16,7 @@ members = [
     "jitdemo",
     "mra",
     "mrsschema",
+    "prim",
     "sem",
     "semc",
     "specgen",
@@ -67,6 +67,7 @@ isaspec = { path = "isaspec" }
 jitdemo = { path = "jitdemo" }
 mra = { path = "mra" }
 mrsschema = { path = "mrsschema" }
+prim = { path = "prim" }
 sem = { path = "sem" }
 semc = { path = "semc" }
 specgen = { path = "specgen" }

@@ -1,10 +1,10 @@
 //! The packing mapping between an encoding's fields and the instruction word.
 use crate::Word;
-use crate::builtins::*;
 use crate::generated::packing::for_each_packing;
 use crate::generated::types;
 use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
 use paste::paste;
+use prim::*;
 use vstd::prelude::*;
 
 /// Implement the packing mapping between an encoding's field struct and
@@ -82,7 +82,7 @@ macro_rules! packing_impl {
 
                 impl RoundTripLeft for $packing {
                     proof fn round_trip_left(enc: types::$enc) {
-                        broadcast use crate::builtins::group_umax_lemmas;
+                        broadcast use prim::group_umax_lemmas;
                         $( let $field = enc.$field@; )+
                         let w = $value $( | (($field as u32) << $lsb) )+;
                         assert({
@@ -98,7 +98,7 @@ macro_rules! packing_impl {
 
                 impl RoundTripRight for $packing {
                     proof fn round_trip_right(w: Word) {
-                        broadcast use crate::builtins::group_umax_lemmas;
+                        broadcast use prim::group_umax_lemmas;
                         let bits = w.0;
                         if (bits & $mask) == $value {
                             assert(
@@ -119,7 +119,7 @@ macro_rules! packing_impl {
 
                 impl LandsLeft for $packing {
                     proof fn lands_left(w: Word) {
-                        broadcast use crate::builtins::group_umax_lemmas;
+                        broadcast use prim::group_umax_lemmas;
                         let bits = w.0;
                         if (bits & $mask) == $value {
                             assert({

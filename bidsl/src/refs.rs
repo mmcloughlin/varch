@@ -47,9 +47,9 @@ impl<'a> ReferenceWalk<'a> {
         Ok(())
     }
 
-    /// Record the builtins runtime, which a refined spelling names.
+    /// Record `prim`, which a refined spelling names.
     fn refined(&mut self) {
-        self.modules.insert(bi::BUILTINS_MODULE);
+        self.modules.insert(bi::PRIM_MODULE);
     }
 
     fn decl(&mut self, decl: &bi::DeclKind) -> Result<(), Error> {
@@ -159,13 +159,13 @@ mod tests {
     }
 
     #[test]
-    fn test_width_reaches_builtins() {
+    fn test_width_reaches_prim() {
         // Reached through a declared width, and through a literal the emitter
         // wraps.
-        assert_eq!(refs_of("struct S { f: bits(2) }").unwrap(), ["builtins"]);
+        assert_eq!(refs_of("struct S { f: bits(2) }").unwrap(), ["prim"]);
         assert_eq!(
             refs_of("mapping m (a: bits(2)) <-> (b: bits(2)) { a <-> 0b01, }").unwrap(),
-            ["builtins"],
+            ["prim"],
         );
     }
 

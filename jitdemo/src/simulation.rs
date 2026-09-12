@@ -136,7 +136,7 @@ proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAl
             r,
         ),
 {
-    broadcast use asm::builtins::group_umax_lemmas;
+    broadcast use prim::group_umax_lemmas;
 
     lemma2_to64();
     let d = x.dst.num as nat;
@@ -167,7 +167,7 @@ proof fn step_simulation_mul(bpf: BpfMachine, aarch64: Aarch64Machine, x: MulXAl
             r,
         ),
 {
-    broadcast use asm::builtins::group_umax_lemmas;
+    broadcast use prim::group_umax_lemmas;
 
     lemma2_to64();
     let d = x.dst.num as nat;

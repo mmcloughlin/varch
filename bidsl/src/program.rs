@@ -29,16 +29,15 @@ pub enum Origin {
     Synthetic,
 }
 
-/// The bidsl declarations of the builtins runtime, vendored from the
-/// `bidsl-builtins` crate.
+/// The bidsl declarations of the `prim` crate.
 ///
-/// Every program holds these, so a call to a builtin resolves to a declaration
-/// with ends and types rather than to a name the emitter recognises.
-const PRELUDE_SRC: &str = include_str!("../builtins/prelude.bi");
+/// Every program holds these, so a call to one resolves to a declaration with
+/// ends and types rather than to a name the emitter recognises.
+const PRIM_DECLS: &str = include_str!("../../prim/prim.bi");
 
 /// The modules compiled together.
 ///
-/// The builtins prelude module is added automatically.
+/// The `prim` module is added automatically.
 #[derive(Debug, Clone)]
 pub struct Program {
     // A file's id is its index here, so files are only ever appended.
@@ -54,16 +53,16 @@ impl Default for Program {
 }
 
 impl Program {
-    /// A program holding the builtins prelude alone.
+    /// A program holding the `prim` module alone.
     pub fn new() -> Self {
         let mut program = Self {
             files: IndexMap::new(),
             decls: IndexMap::new(),
         };
         let id = program
-            .add_text(bi::BUILTINS_MODULE, PRELUDE_SRC)
-            .expect("the vendored prelude is valid");
-        assert_eq!(id, FileId::new(0), "the prelude is the first module");
+            .add_text(bi::PRIM_MODULE, PRIM_DECLS)
+            .expect("the prim declarations are valid");
+        assert_eq!(id, FileId::new(0), "prim is the first module");
         program
     }
 
@@ -169,12 +168,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_indexes_prelude() {
+    fn test_indexes_prim() {
         let program = Program::new();
 
         assert_eq!(
             program.declaring_module("encdec_u8max"),
-            Some(bi::BUILTINS_MODULE),
+            Some(bi::PRIM_MODULE),
         );
         assert_eq!(program.declaring_module("Gpr"), None);
     }
