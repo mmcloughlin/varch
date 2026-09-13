@@ -1,6 +1,10 @@
 [tool_alias]
 llvm = "github:terralang/llvm-build"
 verus = "github:verus-lang/verus"
+verusdoc = "cargo:https://github.com/verus-lang/verus"
+
+[vars]
+verus_version = "0.2026.08.30.b432e82"
 
 [env]
 _.source = "build/lib/config.sh"
@@ -27,10 +31,14 @@ linux-x64 = { asset_pattern = 'clang\+llvm-*-x86_64-linux-gnu.tar.xz' }
 macos-arm64 = { asset_pattern = 'clang\+llvm-*-aarch64-apple-darwin.tar.xz' }
 
 [tools.verus]
-version = "0.2026.08.30.b432e82"
+version = "{{ vars.verus_version }}"
 version_prefix = "release/"
 strip_components = 1
 
 [tools.verus.platforms]
 linux-x64 = { asset_pattern = "verus-*-x86-linux.zip" }
 macos-arm64 = { asset_pattern = "verus-*-arm64-macos.zip" }
+
+[tools.verusdoc]
+version = "tag:release/{{ vars.verus_version }}"
+crate = "verusdoc"
