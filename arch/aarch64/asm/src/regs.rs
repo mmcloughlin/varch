@@ -2,7 +2,6 @@
 use vstd::prelude::*;
 
 use crate::types::Gpr;
-#[cfg(verus_keep_ghost)]
 use prim::b5;
 
 verus! {
@@ -15,6 +14,14 @@ impl Gpr {
     /// the stack pointer (`SP`).
     pub open spec fn spec_zr() -> Gpr {
         Gpr { index: b5::spec_from_bits(31) }
+    }
+
+    /// The zero register (`ZR`).
+    pub fn zr() -> Option<Gpr>
+        returns
+            Some(Gpr::spec_zr()),
+    {
+        Some(Gpr { index: b5::new(31)? })
     }
 }
 

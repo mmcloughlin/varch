@@ -9,7 +9,9 @@ A demonstration of a verified compiler from a small subset of BPF to AArch64.
 - `src/execution.rs` - result of instruction execution.
 - `src/inst.rs` - BPF instruction representation.
 - `src/lower.rs` - lowering a BPF instruction to AArch64.
+- `src/compile.rs` - compiling a BPF program to AArch64 machine code.
 - `src/simulation.rs` - the per-instruction simulation theorem.
+- `tests/compile.rs` - test cases for compiling a program.
 
 ## Rules
 
