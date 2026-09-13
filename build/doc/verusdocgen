@@ -44,6 +44,14 @@ CFG_LABEL_ATTRS = [
     "doc(auto_cfg(hide(verus_keep_ghost)))",
 ]
 
+# Lints that fail the run rather than warn.
+#
+# Documentation written on ghost code is erased before an ordinary build
+# sees it, so a link there is only ever checked by a run that keeps it.
+LINT_DENIES = [
+    "rustdoc::broken_intra_doc_links",
+]
+
 # Suppress lints that result from expanded verus! macros.
 LINT_ALLOWS = [
     "rustdoc::invalid_rust_codeblocks",
@@ -330,9 +338,11 @@ def document_ordinary(workspace: Workspace) -> None:
 
     # cargo has no argument for rustdoc flags. The configuration takes
     # them as a list, where RUSTDOCFLAGS is a string cargo has to split.
-    flags = ["-Zunstable-options"] + [
-        f"-Zcrate-attr={attribute}" for attribute in CFG_LABEL_ATTRS
-    ]
+    flags = (
+        ["-Zunstable-options"]
+        + [f"-Zcrate-attr={attribute}" for attribute in CFG_LABEL_ATTRS]
+        + [f"-D{lint}" for lint in LINT_DENIES]
+    )
     subprocess.run(
         [
             "cargo",
@@ -425,6 +435,7 @@ def document_verified(workspace: Workspace, crate: Crate, deps_dir: Path) -> Non
             for attribute in VERUS_CRATE_ATTRS + CFG_LABEL_ATTRS
         ],
         *[f"-A{lint}" for lint in LINT_ALLOWS],
+        *[f"-D{lint}" for lint in LINT_DENIES],
         "-Zunstable-options",
         "--enable-index-page",
         "-L",
