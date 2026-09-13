@@ -405,8 +405,9 @@ def extern_flags(
         if artifact is not None:
             flags.append(f"--extern={dependency.name}={artifact}")
 
-        # In practice vstd, whose published pages show its specifications
-        # where the ones rustdoc would link to do not.
+        # In practice this is vstd. Its published pages show the
+        # specifications, and the pages rustdoc would otherwise link to
+        # do not.
         if depended.is_verified:
             root = depended.documentation_root()
             if root is not None:
