@@ -228,7 +228,7 @@ fn field_segment(
             .try_into()?,
         name: field_setting.field.name.clone(),
         value,
-        ty: field_setting
+        declared_ty: field_setting
             .field
             .name
             .as_deref()

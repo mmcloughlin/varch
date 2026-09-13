@@ -476,8 +476,8 @@ pub struct Segment {
     /// A type is provided when the architecture imposes constraints
     /// that can be expressed with a refined type. If absent, the type
     /// defaults to an unconstrained bits field.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ty: Option<Primitive>,
+    #[serde(rename = "ty", default, skip_serializing_if = "Option::is_none")]
+    pub declared_ty: Option<Primitive>,
 }
 
 impl Segment {
@@ -485,6 +485,13 @@ impl Segment {
     /// should-be).
     pub fn is_variable(&self) -> bool {
         self.value.is_variable()
+    }
+
+    /// The field's type, defaulting to the bits the pattern spans.
+    pub fn ty(&self) -> Primitive {
+        self.declared_ty
+            .clone()
+            .unwrap_or_else(|| Primitive::bits(self.value.width()))
     }
 }
 
