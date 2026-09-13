@@ -140,9 +140,7 @@ class Package:
             targets=[Target.parse(target) for target in data["targets"]],
             declared_features=sorted(data["features"]),
             enabled_features=list(node["features"]),
-            dependencies=[
-                Dependency.parse(dependency) for dependency in node["deps"]
-            ],
+            dependencies=[Dependency.parse(dependency) for dependency in node["deps"]],
             documentation=data.get("documentation"),
             is_verified=bool(metadata.get("verus", {}).get("verify")),
         )
@@ -355,9 +353,7 @@ def document_ordinary(workspace: Workspace) -> None:
     )
 
 
-def verified_crates(
-    workspace: Workspace, artifacts: dict[str, Path]
-) -> list[Crate]:
+def verified_crates(workspace: Workspace, artifacts: dict[str, Path]) -> list[Crate]:
     """What rustdoc needs for each crate that opts into verification."""
     crates = []
     for package in workspace.verified_packages():
@@ -461,6 +457,10 @@ def generate() -> None:
     """Document the workspace, with the specifications rendered."""
     workspace = read_workspace()
     artifacts = compile_metadata(workspace)
+
+    # Start fresh, to avoid leaving stale documentation behind.
+    shutil.rmtree(workspace.doc_dir, ignore_errors=True)
+
     document_ordinary(workspace)
 
     deps_dir = dependency_dir(artifacts)
