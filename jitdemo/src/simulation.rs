@@ -6,7 +6,7 @@ use {
     crate::{
         execution::{Execution as BpfExecution, Outcome as BpfOutcome},
         inst::{AddXAlu64, Inst, MulXAlu64, execute},
-        lower::{embed_reg_num, lower},
+        lower::{embed_reg_num, spec_lower},
         machine::{Machine as BpfMachine, is_alu_width, num_regs},
     },
     asm::encodings::{
@@ -117,7 +117,10 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: Inst)
         i.wf(),
     ensures
         #![verifier::proof_note("simulation")]
-        step(lower(i), aarch64) matches Some(r) && executions_match(execute(i, bpf), r),
+        spec_lower(i) matches Some(a) && step(a, aarch64) matches Some(r) && executions_match(
+            execute(i, bpf),
+            r,
+        ),
 {
     match i {
         Inst::AddXAlu64(x) => step_simulation_add(bpf, aarch64, x),
@@ -131,10 +134,8 @@ proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAl
         states_match(bpf, aarch64),
         x.wf(),
     ensures
-        step(lower(Inst::AddXAlu64(x)), aarch64) matches Some(r) && executions_match(
-            execute(Inst::AddXAlu64(x), bpf),
-            r,
-        ),
+        spec_lower(Inst::AddXAlu64(x)) matches Some(a) && step(a, aarch64) matches Some(r)
+            && executions_match(execute(Inst::AddXAlu64(x), bpf), r),
 {
     broadcast use prim::group_umax_lemmas;
 
@@ -162,10 +163,8 @@ proof fn step_simulation_mul(bpf: BpfMachine, aarch64: Aarch64Machine, x: MulXAl
         states_match(bpf, aarch64),
         x.wf(),
     ensures
-        step(lower(Inst::MulXAlu64(x)), aarch64) matches Some(r) && executions_match(
-            execute(Inst::MulXAlu64(x), bpf),
-            r,
-        ),
+        spec_lower(Inst::MulXAlu64(x)) matches Some(a) && step(a, aarch64) matches Some(r)
+            && executions_match(execute(Inst::MulXAlu64(x), bpf), r),
 {
     broadcast use prim::group_umax_lemmas;
 
