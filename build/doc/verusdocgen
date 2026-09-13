@@ -1,0 +1,497 @@
+#!/usr/bin/env python3
+
+"""Generate the documentation for a cargo workspace that uses Verus.
+
+Specification items are included in the documentation.
+
+Run from the workspace root, with no arguments.  Depends on `cargo verus`, and
+the `verusdoc` postprocessor (expected on PATH).
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Self
+
+# Attributes rustdoc needs for Verus crates.
+#
+# The `vstd` crate declares these in its crate root. Other verified crates do
+# not, so these must be passed explicitly to rustdoc via the command line.
+VERUS_CRATE_ATTRS = [
+    "feature(stmt_expr_attributes)",
+    "feature(negative_impls)",
+    "feature(register_tool)",
+    "feature(rustc_attrs)",
+    "feature(unboxed_closures)",
+    "feature(custom_inner_attributes)",
+    "register_tool(verus)",
+    "register_tool(verifier)",
+    "register_tool(verusfmt)",
+    "allow(internal_features)",
+    "allow(unused_braces)",
+]
+
+# Derive rustdoc configuration badges from `cfg` attributes in the source.
+#
+# Exclude `verus_keep_ghost` since this is an internal Verus detail, and would
+# otherwise be pervasive in the documentation.
+CFG_LABEL_ATTRS = [
+    "feature(doc_cfg)",
+    "doc(auto_cfg(hide(verus_keep_ghost)))",
+]
+
+# Lints that fail the run rather than warn.
+LINT_DENIES = [
+    "rustdoc::broken_intra_doc_links",
+]
+
+# Suppress lints that result from expanded verus! macros.
+LINT_ALLOWS = [
+    "rustdoc::invalid_rust_codeblocks",
+    "unused_parens",
+    "unused_qualifications",
+    "unstable_features",
+]
+
+# Conditions rustdoc should accept without warning that they are unknown.
+#
+# cargo declares these for the crates it builds. Driving rustdoc directly
+# means declaring them here instead: the four the verus! macro expands to,
+# and `test` and `docsrs`, which cargo declares for every crate.
+CHECK_CFGS = [
+    "cfg(verus_keep_ghost)",
+    "cfg(verus_keep_ghost_body)",
+    "cfg(verus_verify_core)",
+    "cfg(verus_no_vstd)",
+    "cfg(test)",
+    "cfg(docsrs)",
+]
+
+
+class Error(Exception):
+    """An error this tool raises."""
+
+
+@dataclass(frozen=True)
+class Target:
+    """One of a package's build targets."""
+
+    name: str
+    kinds: frozenset[str]
+    crate_root: str
+    edition: str
+
+    @classmethod
+    def parse(cls, data: dict) -> Self:
+        return cls(
+            name=data["name"],
+            kinds=frozenset(data["kind"]),
+            crate_root=data["src_path"],
+            edition=data["edition"],
+        )
+
+    @property
+    def is_library(self) -> bool:
+        """Reports whether the target is the package's library."""
+        return bool(self.kinds & {"lib", "rlib", "proc-macro"})
+
+
+@dataclass(frozen=True)
+class Dependency:
+    """One edge of the resolved dependency graph."""
+
+    # The name the dependent crate calls it by, which a rename changes.
+    name: str
+    package_id: str
+    # Neither a dev- nor a build-dependency, which cargo calls normal.
+    is_normal: bool
+
+    @classmethod
+    def parse(cls, data: dict) -> Self:
+        return cls(
+            name=data["name"],
+            package_id=data["pkg"],
+            is_normal=any(kind["kind"] is None for kind in data["dep_kinds"]),
+        )
+
+
+@dataclass(frozen=True)
+class Package:
+    """A package, joined with how the dependency graph resolved it.
+
+    cargo reports the two separately, keyed by the same id: what the
+    manifest declares, and what resolving the graph turned on.
+    """
+
+    id: str
+    name: str
+    targets: list[Target]
+    declared_features: list[str]
+    enabled_features: list[str]
+    dependencies: list[Dependency]
+    documentation: str | None
+    is_verified: bool
+
+    @classmethod
+    def parse(cls, data: dict, node: dict) -> Self:
+        metadata = data.get("metadata") or {}
+        return cls(
+            id=data["id"],
+            name=data["name"],
+            targets=[Target.parse(target) for target in data["targets"]],
+            declared_features=sorted(data["features"]),
+            enabled_features=list(node["features"]),
+            dependencies=[Dependency.parse(dependency) for dependency in node["deps"]],
+            documentation=data.get("documentation"),
+            is_verified=bool(metadata.get("verus", {}).get("verify")),
+        )
+
+    def library_target(self) -> Target:
+        """The target that gets documented.
+
+        A package's binaries share its name, so rustdoc would write them
+        over the library's own pages.
+        """
+        for target in self.targets:
+            if target.is_library:
+                return target
+        raise Error(f"{self.name} has no library target to document")
+
+    def documentation_root(self) -> str | None:
+        """The directory the package's published pages sit in."""
+        # `documentation` names the crate's own index, a level below the
+        # root, so the crate name comes off the end where it is there
+        # already. docs.rs puts a version between the two, and is not a
+        # case this meets.
+        if not self.documentation:
+            return None
+        root, _, last = self.documentation.rstrip("/").rpartition("/")
+        if last != self.library_target().name:
+            return self.documentation
+        return f"{root}/"
+
+
+@dataclass(frozen=True)
+class Crate:
+    """What rustdoc needs to document one crate."""
+
+    name: str
+    crate_root: str
+    edition: str
+    enabled_features: list[str]
+    declared_features: list[str]
+    extern_flags: list[str]
+
+
+@dataclass(frozen=True)
+class Workspace:
+    """A cargo workspace, as cargo resolves it."""
+
+    target_dir: Path
+    packages: dict[str, Package]
+    members: list[Package]
+
+    @property
+    def build_dir(self) -> Path:
+        """Where the documentation is assembled."""
+        return self.target_dir / "verus-doc"
+
+    @property
+    def doc_dir(self) -> Path:
+        """Where the documentation lands, out of reach of `cargo doc`."""
+        return self.build_dir / "doc"
+
+    def verified_packages(self) -> list[Package]:
+        """The members that opt into verification."""
+        return [package for package in self.members if package.is_verified]
+
+
+def log(message: str) -> None:
+    """Report progress, on the stream cargo reports its own on."""
+    print(message, file=sys.stderr)
+
+
+def run(command: list[str]) -> str:
+    """Run a command, returning its standard output."""
+    result = subprocess.run(command, check=True, text=True, stdout=subprocess.PIPE)
+    return result.stdout
+
+
+def read_workspace() -> Workspace:
+    """Ask cargo where it builds and what it resolves."""
+    # No `--all-features`: this has to agree with what verification built,
+    # which is the default resolution.
+    data = json.loads(run(["cargo", "metadata", "--format-version", "1", "--locked"]))
+    nodes = {node["id"]: node for node in data["resolve"]["nodes"]}
+    packages = {
+        package["id"]: Package.parse(package, nodes[package["id"]])
+        for package in data["packages"]
+    }
+    members = sorted(
+        (packages[member] for member in data["workspace_members"]),
+        key=lambda package: package.name,
+    )
+
+    return Workspace(
+        target_dir=Path(data["target_directory"]),
+        packages=packages,
+        members=members,
+    )
+
+
+def compile_metadata(workspace: Workspace) -> dict[str, Path]:
+    """Locate the crate metadata that carries the specifications.
+
+    Only the Verus driver compiles ghost code, and it writes the
+    specifications into the crate metadata, which is what lets rustdoc
+    resolve a spec function called from another crate.
+    """
+    # The same command the verify step runs, so after it there is nothing
+    # to do and cargo answers from what it already built. Run on its own,
+    # this verifies the workspace first.
+    output = run(
+        [
+            "cargo",
+            "verus",
+            "verify",
+            "--locked",
+            "--workspace",
+            "--message-format=json-render-diagnostics",
+        ]
+    )
+
+    builds: dict[str, list[dict]] = {}
+    for line in output.splitlines():
+        # Not every line is JSON: the verifier reports its results here.
+        if not line.startswith("{"):
+            if line.strip():
+                log(line)
+            continue
+
+        message = json.loads(line)
+        if message.get("reason") != "compiler-artifact":
+            continue
+        if not Target.parse(message["target"]).is_library:
+            continue
+        builds.setdefault(message["package_id"], []).append(message)
+
+    artifacts = {}
+    for package_id, candidates in builds.items():
+        build = resolved_build(workspace, package_id, candidates)
+        artifacts[package_id] = artifact_path(
+            [Path(name) for name in build["filenames"]]
+        )
+    return artifacts
+
+
+def resolved_build(workspace: Workspace, package_id: str, builds: list[dict]) -> dict:
+    """The build of a package that the documented crates link against.
+
+    A package needed by a build script or a proc macro is compiled twice,
+    once for the host and once for these crates, and the two can enable
+    different features. Matching the resolved features picks the build
+    the code was compiled against rather than whichever cargo said last.
+    """
+    package = workspace.packages.get(package_id)
+    if package is not None:
+        enabled = sorted(package.enabled_features)
+        for build in builds:
+            if sorted(build["features"]) == enabled:
+                return build
+    return builds[-1]
+
+
+def dependency_dir(artifacts: dict[str, Path]) -> Path:
+    """Where rustdoc searches for the crates it is told to load.
+
+    Taken from the build rather than assembled from the profile name, so
+    it follows wherever cargo put the artifacts.
+    """
+    for artifact in artifacts.values():
+        return artifact.parent
+    raise Error("the verified build reported no artifacts")
+
+
+def artifact_path(filenames: list[Path]) -> Path:
+    """The file rustdoc loads a crate from.
+
+    A proc macro is loaded as the shared object it compiles to, everything
+    else through its metadata, which is the order preferred here.
+    """
+    for suffix in (".so", ".dylib", ".dll", ".rmeta"):
+        for name in filenames:
+            if name.suffix == suffix:
+                return name
+    return filenames[0]
+
+
+def document_ordinary(workspace: Workspace) -> None:
+    """Document every crate that carries no specifications."""
+    excluded = [package.name for package in workspace.verified_packages()]
+
+    # cargo has no argument for rustdoc flags. The configuration takes
+    # them as a list, where RUSTDOCFLAGS is a string cargo has to split.
+    flags = (
+        ["-Zunstable-options"]
+        + [f"-Zcrate-attr={attribute}" for attribute in CFG_LABEL_ATTRS]
+        + [f"-D{lint}" for lint in LINT_DENIES]
+    )
+    subprocess.run(
+        [
+            "cargo",
+            "doc",
+            "--locked",
+            "--target-dir",
+            str(workspace.build_dir),
+            "--workspace",
+            "--no-deps",
+            # A crate here turns no feature on by default, so without
+            # this whole feature-gated modules stay off the pages.
+            "--all-features",
+            *[f"--exclude={name}" for name in excluded],
+            f"--config=build.rustdocflags={json.dumps(flags)}",
+        ],
+        check=True,
+        env=dict(os.environ, RUSTC_BOOTSTRAP="1"),
+    )
+
+
+def verified_crates(workspace: Workspace, artifacts: dict[str, Path]) -> list[Crate]:
+    """What rustdoc needs for each crate that opts into verification."""
+    crates = []
+    for package in workspace.verified_packages():
+        library = package.library_target()
+        crates.append(
+            Crate(
+                name=library.name,
+                crate_root=library.crate_root,
+                edition=library.edition,
+                enabled_features=package.enabled_features,
+                declared_features=package.declared_features,
+                extern_flags=extern_flags(workspace, package, artifacts),
+            )
+        )
+    return crates
+
+
+def extern_flags(
+    workspace: Workspace,
+    package: Package,
+    artifacts: dict[str, Path],
+) -> list[str]:
+    """Where rustdoc finds the crates this one is built on."""
+    # Leaving out the other dependency kinds keeps a development
+    # dependency off the library's pages.
+    dependencies = [
+        dependency for dependency in package.dependencies if dependency.is_normal
+    ]
+
+    # The verus! macro expands to paths into the crates vstd is built on,
+    # which no manifest here names, so a crate resting on vstd needs
+    # whatever vstd rests on as well.
+    for dependency in list(dependencies):
+        depended = workspace.packages[dependency.package_id]
+        if depended.name == "vstd":
+            dependencies.extend(depended.dependencies)
+
+    flags = []
+    for dependency in dependencies:
+        depended = workspace.packages[dependency.package_id]
+        artifact = artifacts.get(dependency.package_id)
+        if artifact is not None:
+            flags.append(f"--extern={dependency.name}={artifact}")
+
+        # In practice this is vstd. Its published pages show the
+        # specifications, and the pages rustdoc would otherwise link to
+        # do not.
+        if depended.is_verified:
+            root = depended.documentation_root()
+            if root is not None:
+                flags.append(f"--extern-html-root-url={dependency.name}={root}")
+    return flags
+
+
+def document_verified(workspace: Workspace, crate: Crate, deps_dir: Path) -> None:
+    """Render one verified crate, with its ghost code kept."""
+    declared = ",".join(f'"{name}"' for name in crate.declared_features)
+    command = [
+        "rustdoc",
+        "--crate-type=lib",
+        f"--crate-name={crate.name}",
+        f"--edition={crate.edition}",
+        "--cfg=verus_keep_ghost",
+        "--cfg=verus_keep_ghost_body",
+        *[f"--check-cfg={condition}" for condition in CHECK_CFGS],
+        f"--check-cfg=cfg(feature, values({declared}))",
+        *[f'--cfg=feature="{name}"' for name in crate.enabled_features],
+        *[
+            f"-Zcrate-attr={attribute}"
+            for attribute in VERUS_CRATE_ATTRS + CFG_LABEL_ATTRS
+        ],
+        *[f"-A{lint}" for lint in LINT_ALLOWS],
+        *[f"-D{lint}" for lint in LINT_DENIES],
+        "-Zunstable-options",
+        "--enable-index-page",
+        "-L",
+        f"dependency={deps_dir}",
+        *crate.extern_flags,
+        "-o",
+        str(workspace.doc_dir),
+        crate.crate_root,
+    ]
+
+    # VERUSDOC makes the macros write each item's mode and clauses into the
+    # page for verusdoc to find, and RUSTC_BOOTSTRAP admits the unstable
+    # flags on a release toolchain.
+    environment = dict(os.environ, RUSTC_BOOTSTRAP="1", VERUSDOC="1")
+    subprocess.run(command, check=True, env=environment)
+
+
+def render_specifications(workspace: Workspace) -> None:
+    """Rewrite the pages, turning what the macros left behind into clauses."""
+    verusdoc = shutil.which("verusdoc")
+    if verusdoc is None:
+        raise Error("verusdoc not found on PATH")
+
+    # It takes no arguments, and rewrites the `doc` directory below
+    # wherever it runs.
+    subprocess.run([verusdoc], check=True, cwd=workspace.build_dir)
+
+
+def generate() -> None:
+    """Document the workspace, with the specifications rendered."""
+    workspace = read_workspace()
+    artifacts = compile_metadata(workspace)
+
+    # Start fresh, to avoid leaving stale documentation behind.
+    shutil.rmtree(workspace.doc_dir, ignore_errors=True)
+
+    document_ordinary(workspace)
+
+    deps_dir = dependency_dir(artifacts)
+    for crate in verified_crates(workspace, artifacts):
+        log(f"documenting {crate.name}")
+        document_verified(workspace, crate, deps_dir)
+
+    render_specifications(workspace)
+    log(f"documentation in {workspace.doc_dir}")
+
+
+def main() -> int:
+    try:
+        generate()
+    except Error as error:
+        log(f"error: {error}")
+        return 1
+    except subprocess.CalledProcessError as failure:
+        log(f"error: {failure.cmd[0]} exited {failure.returncode}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

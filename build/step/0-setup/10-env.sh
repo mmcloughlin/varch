@@ -13,6 +13,11 @@ function show_version() {
     "${@}" --version
 }
 
+# Report where a tool is installed (fallback if tool has no version).
+function show_path() {
+    command -v "${1}"
+}
+
 # Check that a tool reports the expected version.
 function require_version() {
     local tool="${1}"
@@ -35,6 +40,7 @@ show_version cargo
 show_version verus
 show_version z3
 show_version verusfmt
+show_path verusdoc
 show_version cargo deny
 show_version llvm-mc
 show_version shellcheck
