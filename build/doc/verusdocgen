@@ -56,10 +56,6 @@ LINT_ALLOWS = [
     "unstable_features",
 ]
 
-# Documentation covers the whole API, so a feature left off by default
-# would otherwise take its items off the pages with it.
-FEATURES = ["--all-features"]
-
 # Conditions the macros test, and the two cargo declares for every crate.
 CHECK_CFGS = [
     "cfg(verus_keep_ghost)",
@@ -208,12 +204,7 @@ class Workspace:
 
     @property
     def build_dir(self) -> Path:
-        """Where this run compiles, kept out of cargo's own tree.
-
-        Verus driver arguments are not part of cargo's fingerprint, so a
-        crate compiled here with verification off would otherwise be taken
-        for a verified one by a later `cargo verus verify`.
-        """
+        """Where the documentation is assembled."""
         return self.target_dir / "verus-doc"
 
     @property
@@ -223,8 +214,8 @@ class Workspace:
 
     @property
     def deps_dir(self) -> Path:
-        """Where the compiled dependencies land."""
-        return self.build_dir / "debug" / "deps"
+        """Where verification left the crates carrying specifications."""
+        return self.target_dir / "debug" / "deps"
 
     def verified_packages(self) -> list[Package]:
         """The members that opt into verification."""
@@ -245,12 +236,14 @@ def run(command: list[str]) -> str:
 
 
 def read_workspace() -> Workspace:
-    """Ask cargo where it builds and what it resolves."""
+    """Ask cargo where it builds and what it resolves.
+
+    The resolution is the default one, which is what verification builds
+    against, so a verified crate is documented in the configuration it
+    was verified in.
+    """
     data = json.loads(
-        run(
-            ["cargo", "metadata", "--format-version", "1", "--locked"]
-            + FEATURES
-        )
+        run(["cargo", "metadata", "--format-version", "1", "--locked"])
     )
     nodes = {node["id"]: node for node in data["resolve"]["nodes"]}
     packages = {
@@ -269,30 +262,37 @@ def read_workspace() -> Workspace:
 
 
 def compile_metadata(workspace: Workspace) -> dict[str, Path]:
-    """Compile the workspace with Verus, and locate what it produced.
+    """Locate the crate metadata that carries the specifications.
 
     Only the Verus driver compiles ghost code, and it writes the
     specifications into the crate metadata, which is what lets rustdoc
     resolve a spec function called from another crate.
+
+    This asks for the same build verification asks for, so where a build
+    has verified the workspace there is nothing to do and cargo answers
+    from what it already has. Run on its own it verifies first, which is
+    slower but is the only honest way to document code as verified.
     """
     output = run(
         [
             "cargo",
             "verus",
-            "check",
+            "verify",
             "--locked",
-            "--target-dir",
-            str(workspace.build_dir),
             "--workspace",
-            *FEATURES,
             "--message-format=json-render-diagnostics",
-            "--",
-            "--no-verify",
         ]
     )
 
     builds: dict[str, list[dict]] = {}
     for line in output.splitlines():
+        # The verifier reports its own results on this stream, which it
+        # does only on the runs where it had something left to verify.
+        if not line.startswith("{"):
+            if line.strip():
+                log(line)
+            continue
+
         message = json.loads(line)
         if message.get("reason") != "compiler-artifact":
             continue
@@ -362,7 +362,9 @@ def document_ordinary(workspace: Workspace) -> None:
             str(workspace.build_dir),
             "--workspace",
             "--no-deps",
-            *FEATURES,
+            # A crate here turns no feature on by default, so without
+            # this whole feature-gated modules stay off the pages.
+            "--all-features",
             *[f"--exclude={name}" for name in excluded],
             f"--config=build.rustdocflags={json.dumps(flags)}",
         ],
