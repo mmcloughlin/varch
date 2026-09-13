@@ -45,9 +45,6 @@ CFG_LABEL_ATTRS = [
 ]
 
 # Lints that fail the run rather than warn.
-#
-# Documentation written on ghost code is erased before an ordinary build
-# sees it, so a link there is only ever checked by a run that keeps it.
 LINT_DENIES = [
     "rustdoc::broken_intra_doc_links",
 ]
