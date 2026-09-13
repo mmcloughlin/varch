@@ -6,7 +6,7 @@ Shell-driven build pipeline.
 
 - `build.sh` - run the full build pipeline end to end.
 - `ci.sh` - CI entry point invoking the pipeline.
-- `doc/` - documentation generator invoked from a step script.
+- `doc/` - generators for the workspace documentation.
 - `lib/` - library functions for build steps.
 - `lint/` - standalone repo linters invoked from step scripts.
 - `step/` - pipeline steps, grouped into phase directories.
