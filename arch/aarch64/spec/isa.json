@@ -350,7 +350,12 @@
           {
             "lsb": 10,
             "name": "imm6",
-            "value": "xxxxxx"
+            "value": "xxxxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
           },
           {
             "lsb": 5,
@@ -635,7 +640,12 @@
           {
             "lsb": 10,
             "name": "imm3",
-            "value": "xxx"
+            "value": "xxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 3,
+              "max": 4
+            }
           },
           {
             "lsb": 5,

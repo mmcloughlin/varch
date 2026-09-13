@@ -64,6 +64,14 @@ impl SliceBits {
 }
 
 impl EncodedIn {
+    /// The field this reads in full.
+    pub fn as_field(&self) -> Option<&str> {
+        match self {
+            EncodedIn::Ident(name) => Some(name),
+            EncodedIn::Slice(_) | EncodedIn::Concat(_) => None,
+        }
+    }
+
     /// Width in bits, derived by looking up `Ident` leaves in
     /// `field_settings` and dispatching to `Slice::width` for
     /// slice leaves.
@@ -203,5 +211,16 @@ mod tests {
                 bits: SliceBits::Bit(5),
             }),
         );
+    }
+
+    #[test]
+    fn as_field() {
+        for (s, want) in [
+            ("imm12", Some("imm12")),
+            ("size[0]", None),
+            ("(N :: imms :: immr)", None),
+        ] {
+            assert_eq!(s.parse::<EncodedIn>().unwrap().as_field(), want, "{s}");
+        }
     }
 }

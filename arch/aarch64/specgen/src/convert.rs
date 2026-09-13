@@ -1,8 +1,8 @@
 //! Convert `mra::spec` values into isaspec types.
 
 use anyhow::{Context, Result, bail};
-use isaspec::{Bit, BitPattern, Discriminator, Encoding, Segment};
-use mra::spec::{BitSetting, Field, FieldSettings, Mask, Pattern, Setting};
+use isaspec::{Bit, BitPattern, Discriminator};
+use mra::spec::{BitSetting, Field, Mask, Pattern, Setting};
 
 /// Convert an MRA bit [`Mask`] into an isaspec [`BitPattern`].
 pub(crate) fn bit_pattern(mask: &Mask) -> Result<BitPattern> {
@@ -45,36 +45,13 @@ pub(crate) fn column_pattern(pattern: &Pattern, width: u8) -> Result<BitPattern>
     Ok(bits)
 }
 
-/// Convert merged [`FieldSettings`] into an isaspec [`Encoding`].
-pub(crate) fn encoding(field_settings: &FieldSettings) -> Result<Encoding> {
-    let segments = field_settings
-        .fields
-        .iter()
-        .map(|fs| {
-            let value = setting_pattern(&fs.setting).with_context(|| {
-                format!(
-                    "field `{}`",
-                    fs.field.name.as_deref().unwrap_or("<unnamed>")
-                )
-            })?;
-            Ok(Segment {
-                lsb: fs.field.shift().context("field position")?.try_into()?,
-                name: fs.field.name.clone(),
-                value,
-                ty: None,
-            })
-        })
-        .collect::<Result<_>>()?;
-    Ok(Encoding { segments })
-}
-
 /// Project a [`Setting`] to an isaspec [`BitPattern`].
 ///
 /// Bails on bit settings the layout does not yet model: negated
 /// cell-level constraints, per-bit Z/N markers, and unrefined
 /// placeholders that survived the merge (which typically indicates a
 /// missing encoding overlay).
-fn setting_pattern(setting: &Setting) -> Result<BitPattern> {
+pub(crate) fn setting_pattern(setting: &Setting) -> Result<BitPattern> {
     match setting {
         Setting::Bits { bits } => BitPattern::from_bits(
             bits.iter()
