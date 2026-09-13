@@ -13,4 +13,5 @@ workspace = true
 
 [dependencies]
 bidir = { workspace = true }
+prim = { workspace = true }
 vstd = { workspace = true }

@@ -13,8 +13,7 @@ mod spec_tests;
 pub use bidir::{
     LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, WellFormed,
 };
-pub use builtins::{U8Max, U16Max};
-pub use generated::{builtins, encodings, operands, types};
+pub use generated::{encodings, operands, types};
 pub use sem::semantics::Semantics;
 
 use generated::table::for_each_inst;

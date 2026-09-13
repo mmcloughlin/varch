@@ -7,10 +7,8 @@ use {
         inst::{AddXAlu64, Inst, MulXAlu64, Reg},
         machine::num_regs,
     },
-    asm::{
-        builtins::{b5, b6},
-        types::{Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src},
-    },
+    asm::types::{Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src},
+    prim::{b5, b6},
     sem::machine::num_gprs,
 };
 
@@ -71,7 +69,7 @@ mod spec_tests {
 
     /// `r0 += r1` compiles to `add x0, x0, x1`.
     proof fn test_word_add() {
-        broadcast use asm::builtins::group_umax_lemmas;
+        broadcast use prim::group_umax_lemmas;
 
         let i = Inst::AddXAlu64(AddXAlu64 { dst: Reg { num: 0 }, src: Reg { num: 1 } });
         assert(lower(i).spec_encode() is Some);
@@ -85,7 +83,7 @@ mod spec_tests {
     /// `MUL` is an alias for a multiply-add with the zero register as addend,
     /// which is the encoding the lowering names.
     proof fn test_word_mul() {
-        broadcast use asm::builtins::group_umax_lemmas;
+        broadcast use prim::group_umax_lemmas;
 
         let i = Inst::MulXAlu64(MulXAlu64 { dst: Reg { num: 0 }, src: Reg { num: 1 } });
         assert(lower(i).spec_encode() is Some);

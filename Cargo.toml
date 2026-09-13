@@ -15,11 +15,11 @@ members = [
     "asmgen",
     "bidir",
     "bidsl",
-    "bidsl/builtins",
     "bidsl/example",
     "extasm",
     "isaspec",
     "jitdemo",
+    "prim",
     "semc",
     "xmlschema",
 ]
@@ -67,6 +67,7 @@ isaspec = { path = "isaspec" }
 jitdemo = { path = "jitdemo" }
 mra = { path = "arch/aarch64/mra" }
 mrsschema = { path = "arch/aarch64/mrsschema" }
+prim = { path = "prim" }
 sem = { path = "arch/aarch64/sem" }
 semc = { path = "semc" }
 specgen = { path = "arch/aarch64/specgen" }

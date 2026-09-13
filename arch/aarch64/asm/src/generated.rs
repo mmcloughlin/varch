@@ -8,7 +8,6 @@
     reason = "generated code rather than hand-written"
 )]
 
-pub mod builtins;
 pub(crate) mod decode_tree;
 pub mod encodings;
 pub mod operands;

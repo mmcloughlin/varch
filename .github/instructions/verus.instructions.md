@@ -1,6 +1,6 @@
 ---
 applyTo: >-
-  arch/*/asm/**/*.rs,arch/*/sem/**/*.rs,bidir/**/*.rs,bidsl/builtins/**/*.rs,jitdemo/**/*.rs
+  arch/*/asm/**/*.rs,arch/*/sem/**/*.rs,bidir/**/*.rs,jitdemo/**/*.rs,prim/**/*.rs
 ---
 
 # Verus

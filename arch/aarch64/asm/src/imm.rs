@@ -1,7 +1,7 @@
 //! Encoding and decoding of immediate operand values.
 
-use crate::builtins::{b1, b6};
 use crate::types::{LogicalImmediate32, LogicalImmediate64};
+use prim::{b1, b6};
 
 // Logical immediate encoding and decoding for AArch64.
 //
