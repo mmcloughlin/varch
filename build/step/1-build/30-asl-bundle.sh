@@ -72,7 +72,7 @@ function bundled_mismatches() {
 
 # Scratch space, holding the per-instruction file and the bundler's build tree.
 mkdir -p "${BIASM_TMP_DIR}"
-scratch="$(mktemp -d --tmpdir="${BIASM_TMP_DIR}" aslbundle.XXXXXX)"
+scratch="$("${BIASM_MKTEMP}" -d --tmpdir="${BIASM_TMP_DIR}" aslbundle.XXXXXX)"
 trap 'rm -rf "${scratch}"' EXIT
 
 # Generate the per-instruction file before deciding whether to bundle.
@@ -103,7 +103,7 @@ stamp_content="${deciding[*]}"
 # compared directly.
 if [[ -f "${stamp}" && "$(cat "${stamp}")" == "${stamp_content}" ]] &&
     [[ -z "$(bundled_mismatches)" ]] &&
-    cmp --silent "${scratch}/${instructions}" "${BIASM_ASL_DIR}/${instructions}"; then
+    cmp -s "${scratch}/${instructions}" "${BIASM_ASL_DIR}/${instructions}"; then
     log_info "asl bundle up to date"
     exit 0
 fi
