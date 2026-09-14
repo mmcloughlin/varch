@@ -19,7 +19,7 @@ expected_decls=27920
 
 # Scratch space for the exporter's build tree and its output.
 mkdir -p "${BIASM_TMP_DIR}"
-scratch="$(mktemp -d --tmpdir="${BIASM_TMP_DIR}" aslexport.XXXXXX)"
+scratch="$("${BIASM_MKTEMP}" -d --tmpdir="${BIASM_TMP_DIR}" aslexport.XXXXXX)"
 trap 'rm -rf "${scratch}"' EXIT
 
 # Build the exporter against the installed reference library.
@@ -47,7 +47,7 @@ fi
 # rebuild and this identifies the result. The bundle is digested as well,
 # since the generator producing part of it can move while every pin stays put.
 stamp="${BIASM_ASL_DIR}/.exported"
-exporter_sha256="$(sha256sum "${exporter}" | cut -d ' ' -f 1)"
+exporter_sha256="$("${BIASM_SHA256SUM}" "${exporter}" | cut -d ' ' -f 1)"
 profile_sha256="$(canonical_sha256 \
     "${BIASM_ASL_PROFILE_PROCESSOR_PATH}" \
     "${BIASM_ASL_PROFILE_IMPLEMENTATION_PATH}" \

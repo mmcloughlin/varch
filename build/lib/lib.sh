@@ -65,7 +65,7 @@ function check_sha256() {
     local path="${1}"
     local sha256="${2}"
 
-    echo "${sha256}  ${path}" | sha256sum --check --quiet >&2
+    echo "${sha256}  ${path}" | "${BIASM_SHA256SUM}" --check --quiet >&2
 }
 
 # Place a verified file in the hash-addressed download cache and print its path.
@@ -120,7 +120,7 @@ function extract_archive() {
     # The pax option drops the extended attributes and file flags some
     # archives carry. They are not part of the contents, and tar warns each
     # time it meets a keyword it does not recognise.
-    tar -xzf "${archive}" -C "${dest}" --strip-components "${strip}" \
+    "${BIASM_TAR}" -xzf "${archive}" -C "${dest}" --strip-components "${strip}" \
         --pax-option="delete=LIBARCHIVE.xattr.*,delete=SCHILY.fflags"
 }
 
@@ -130,5 +130,5 @@ function extract_archive() {
 # produced the same content. A digest over the bytes as written would move
 # with them.
 function canonical_sha256() {
-    LC_ALL=C sort "${@}" | sha256sum | cut -d ' ' -f 1
+    LC_ALL=C sort "${@}" | "${BIASM_SHA256SUM}" | cut -d ' ' -f 1
 }

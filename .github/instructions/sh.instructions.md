@@ -57,5 +57,5 @@ applyTo: '**/*.sh'
   `# shellcheck disable=SCxxxx` directives require a one-line justification.
 - **Prefer `--long-options` for non-POSIX tools.**
   `cargo --quiet`, `wget --output-document`. POSIX utilities (`rm`,
-  `mkdir`, `tar`, etc.) keep short flags - their long forms are
+  `mkdir`, `cmp`, etc.) keep short flags - their long forms are
   GNU extensions and not portable.

@@ -33,7 +33,26 @@ function require_version() {
     fi
 }
 
+# Check that a tool is the GNU implementation.
+function require_gnu() {
+    local tool="${1}"
+    local package="${2}"
+    local reported
+
+    reported="$(show_version "${tool}" 2>&1 || true)"
+    echo "${reported}"
+
+    if [[ "${reported}" != *"GNU"* ]]; then
+        log_error "${tool} is not the GNU implementation; on macOS, brew install ${package}"
+        return 1
+    fi
+}
+
 show_version bash
+require_gnu "${BIASM_TAR}" gnu-tar
+require_gnu "${BIASM_SHA256SUM}" coreutils
+require_gnu "${BIASM_MKTEMP}" coreutils
+show_version wget
 show_version rustc
 show_version rustfmt
 show_version cargo

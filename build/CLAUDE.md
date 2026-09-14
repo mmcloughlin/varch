@@ -56,6 +56,9 @@ Shell-driven build pipeline.
 - **The `env` step verifies and reports tool versions.**
   Each required tool is invoked with `--version` (or equivalent).
   A new tool dependency adds a line here; the build doesn't install tools.
+- **The build runs on Linux and macOS.**
+  Written for GNU bash and GNU tools; macOS supplies them with Homebrew.
+  Call tar, sha256sum and mktemp through `BIASM_<TOOL>`.
 - **Auxiliary build tools pinned in `.mise.toml`.**
   Linters, formatters, and other tools the build steps invoke get a
   version-pinned entry there. The Rust toolchain is managed separately
