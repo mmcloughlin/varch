@@ -635,7 +635,7 @@ fn called(c: &uni::ExprCall, mode: Mode) -> String {
 }
 
 /// A bidsl type as its Rust representation.
-fn ty(t: &types::Type) -> String {
+pub fn ty(t: &types::Type) -> String {
     match t {
         types::Type::Bits(n) => format!("b{n}"),
         types::Type::Bounded(b) => format!("U{}Max<{}>", b.backing.bits(), b.max),

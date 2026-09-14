@@ -2,13 +2,25 @@
 
 use anyhow::{Context, Result, anyhow, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
-use mra::spec::{Case, Explanation, ExplanationKind, FieldSettings, Notation, Placeholder};
+use mra::spec::{
+    Case, Explanation, ExplanationKind, FieldSettings, InstFormSect, Notation, Placeholder,
+};
 
 use crate::prose;
 
+/// One operand of an encoding.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Operand {
+    /// The template's variable, such as `Xd` or `amount`.
+    pub variable: String,
+    pub kind: OperandKind,
+    /// The single encoding field holding the value, if there is one.
+    pub field: Option<String>,
+}
+
 /// The kind of an instruction operand.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Operand {
+pub enum OperandKind {
     Register(RegisterOperand),
     Enum(EnumOperand),
     Immediate(ImmediateOperand),
@@ -76,18 +88,70 @@ pub struct SplitField {
     pub width: u8,
 }
 
+/// The operands of an encoding, in assembly-template order.
+pub fn classify_encoding(
+    inst_form_sect: &InstFormSect,
+    encoding: &mra::spec::Encoding,
+    field_settings: &FieldSettings,
+) -> Result<Vec<Operand>> {
+    let explanations = inst_form_sect.explanations_for(&encoding.name);
+    encoding
+        .asmtemplate
+        .placeholders()
+        .map(|placeholder| classify_operand(placeholder, &explanations, field_settings))
+        .collect()
+}
+
+/// The operand an assembly-template placeholder stands for.
+fn classify_operand(
+    placeholder: &Placeholder,
+    explanations: &[&Explanation],
+    field_settings: &FieldSettings,
+) -> Result<Operand> {
+    let explanation = explanation_for(placeholder, explanations)?;
+    let Notation::Variable(variable) = &placeholder.notation else {
+        bail!("unexpected placeholder: {}", placeholder.notation);
+    };
+    Ok(Operand {
+        variable: variable.clone(),
+        kind: classify_kind(placeholder, explanation, field_settings)?,
+        field: explanation
+            .encodedin
+            .as_ref()
+            .and_then(|e| e.as_field())
+            .map(str::to_string),
+    })
+}
+
+/// The explanation of the operand a placeholder stands for.
+fn explanation_for<'a>(
+    placeholder: &Placeholder,
+    explanations: &[&'a Explanation],
+) -> Result<&'a Explanation> {
+    let mut matches = explanations.iter().filter(|e| e.link == placeholder.link);
+    let explanation = matches
+        .next()
+        .with_context(|| format!("no explanation for placeholder `{}`", placeholder.link))?;
+    if matches.next().is_some() {
+        bail!(
+            "multiple explanations for placeholder `{}`",
+            placeholder.link
+        );
+    }
+    Ok(explanation)
+}
+
 /// Classify the operand identified by `placeholder` and its paired
-/// `explanation`. The caller pairs the two by matching
-/// `placeholder.link == explanation.link`.
+/// `explanation`.
 ///
 /// `field_settings` provides the bit-field widths used when deriving
 /// register index widths and immediate widths from
 /// `explanation.encodedin`.
-pub fn classify_operand(
+fn classify_kind(
     placeholder: &Placeholder,
     explanation: &Explanation,
     field_settings: &FieldSettings,
-) -> Result<Operand> {
+) -> Result<OperandKind> {
     // Some placeholder links get curated handling that takes priority
     // over the notation-based classification below.
     if placeholder.link == "imm__bitmask" {
@@ -102,22 +166,25 @@ pub fn classify_operand(
     };
     match name.as_str() {
         // `<R>` is the width specifier of a `<R><m>` register pair.
-        "R" => Ok(Operand::WidthSelector),
+        "R" => Ok(OperandKind::WidthSelector),
         "Xd" | "Xn" | "Xm" | "Xa" | "Wd" | "Wn" | "Wm" | "Wa" | "m" => {
-            Ok(Operand::Register(RegisterOperand {
+            Ok(OperandKind::Register(RegisterOperand {
                 class: RegisterClass::Gpr,
                 index_bits: encoded_width(explanation, field_settings)?,
             }))
         }
-        "Xd|SP" | "Xn|SP" | "Xm|SP" | "Wd|WSP" => Ok(Operand::Register(RegisterOperand {
+        "Xd|SP" | "Xn|SP" | "Xm|SP" | "Wd|WSP" => Ok(OperandKind::Register(RegisterOperand {
             class: RegisterClass::GprSp,
             index_bits: encoded_width(explanation, field_settings)?,
         })),
         "amount" | "imm" => {
             let width = encoded_width(explanation, field_settings)?;
             match immediate_bound(explanation, width)? {
-                Some(max) => Ok(Operand::BoundedImmediate(BoundedImmediate { width, max })),
-                None => Ok(Operand::Immediate(ImmediateOperand { width })),
+                Some(max) => Ok(OperandKind::BoundedImmediate(BoundedImmediate {
+                    width,
+                    max,
+                })),
+                None => Ok(OperandKind::Immediate(ImmediateOperand { width })),
             }
         }
         // Enumerable fields (shift, extend, ...) carry a value-table
@@ -127,7 +194,7 @@ pub fn classify_operand(
 }
 
 /// Classify an enumerable field from its value-table definition.
-fn classify_enum(placeholder: &Placeholder, explanation: &Explanation) -> Result<Operand> {
+fn classify_enum(placeholder: &Placeholder, explanation: &Explanation) -> Result<OperandKind> {
     let ExplanationKind::Definition(definition) = &explanation.kind else {
         bail!(
             "unrecognised asmtemplate placeholder: {}",
@@ -146,12 +213,12 @@ fn classify_enum(placeholder: &Placeholder, explanation: &Explanation) -> Result
             Case::Reserved => None,
         })
         .collect();
-    Ok(Operand::Enum(EnumOperand { variants }))
+    Ok(OperandKind::Enum(EnumOperand { variants }))
 }
 
 /// Classify the logical (bitmask) immediate. A variable `N` field
 /// selects the 64-bit form; a fixed `N`, the 32-bit form.
-fn classify_logical_immediate(field_settings: &FieldSettings) -> Result<Operand> {
+fn classify_logical_immediate(field_settings: &FieldSettings) -> Result<OperandKind> {
     let n_variable = match field_settings.field("N") {
         Some(n) => !n.setting.pattern()?.concrete(),
         None => false,
@@ -170,7 +237,7 @@ fn classify_split_immediate(
     name: &str,
     field_names: &[&str],
     field_settings: &FieldSettings,
-) -> Result<Operand> {
+) -> Result<OperandKind> {
     let mut fields = Vec::with_capacity(field_names.len());
     for &field_name in field_names {
         let setting = field_settings.field(field_name).ok_or_else(|| {
@@ -185,7 +252,7 @@ fn classify_split_immediate(
             width,
         });
     }
-    Ok(Operand::SplitImmediate(SplitImmediate {
+    Ok(OperandKind::SplitImmediate(SplitImmediate {
         name: name.to_string(),
         fields,
     }))

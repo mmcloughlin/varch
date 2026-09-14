@@ -2,6 +2,8 @@
 use crate::Word;
 use crate::generated::packing::for_each_packing;
 use crate::generated::types;
+#[cfg(verus_keep_ghost)]
+use bidir::WellFormed;
 use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
 use paste::paste;
 use prim::*;
@@ -12,15 +14,16 @@ use vstd::prelude::*;
 ///
 /// A row is an encoding's snake-case identifier and IR name, its fixed
 /// `(mask, value)`, and a `(field, lsb, ty, backing, mask)` tuple per
-/// variable field, where `ty` is the refined `bN` and `backing` its raw
-/// unsigned integer. Each row stamps a module holding a marker type that
-/// carries the mapping, its executable halves, and the four laws that
-/// make it a bijection on canonical values, and re-exports the marker
-/// beside it.
+/// variable field, where `ty` is the field's refined type and `backing`
+/// its raw unsigned integer. Each row stamps a module holding a marker
+/// type that carries the mapping, its executable halves, and the four
+/// laws that make it a bijection on canonical values, and re-exports the
+/// marker beside it.
 ///
 /// Packing is total: every field is bounded to fit its slot, so the word
 /// is always well defined. Unpacking rejects a word whose fixed bits do
-/// not match.
+/// not match, and one holding a value the field's type excludes: a slot
+/// is as wide as the architecture's bound only where the two coincide.
 macro_rules! packing_impl {
     (
         @build
@@ -55,9 +58,10 @@ macro_rules! packing_impl {
                         if (w.0 & $mask) != $value {
                             None
                         } else {
-                            Some(types::$enc {
+                            let enc = types::$enc {
                                 $( $field: <$ty>::spec_from_bits(((w.0 >> $lsb) & $fmask) as $backing), )+
-                            })
+                            };
+                            if enc.wf() { Some(enc) } else { None }
                         }
                     }
                 }
@@ -68,6 +72,7 @@ macro_rules! packing_impl {
                     }
 
                     fn back(w: Word) -> Option<types::$enc> {
+                        broadcast use prim::group_umax_lemmas;
                         let bits = w.0;
                         if (bits & $mask) != $value {
                             None
@@ -119,13 +124,6 @@ macro_rules! packing_impl {
 
                 impl LandsLeft for $packing {
                     proof fn lands_left(w: Word) {
-                        broadcast use prim::group_umax_lemmas;
-                        let bits = w.0;
-                        if (bits & $mask) == $value {
-                            assert({
-                                $( &&& (((bits >> $lsb) & $fmask) as $backing as u32) <= $fmask )+
-                            }) by (bit_vector);
-                        }
                     }
                 }
 

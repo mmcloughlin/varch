@@ -288,7 +288,7 @@ impl WellFormed for And32LogShift {
 pub struct EncAnd32LogShift {
     pub shift: b2,
     pub rm: b5,
-    pub imm6: b6,
+    pub imm6: U8Max<31>,
     pub rn: b5,
     pub rd: b5,
 }
@@ -426,7 +426,7 @@ impl WellFormed for Add64AddsubExt {
 pub struct EncAdd64AddsubExt {
     pub rm: b5,
     pub option: b3,
-    pub imm3: b3,
+    pub imm3: U8Max<4>,
     pub rn: b5,
     pub rd: b5,
 }

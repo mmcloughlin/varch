@@ -15,7 +15,7 @@ pub fn synthesize_types(module: &isaspec::Module) -> Result<File> {
     }
     for entry in &module.entries {
         decls.push(decl_struct(struct_from_isaspec(&entry.ir)?));
-        decls.push(decl_struct(encoding_struct(entry)));
+        decls.push(decl_struct(encoding_struct(entry)?));
     }
     Ok(File { decls })
 }
@@ -55,13 +55,14 @@ fn field_from_isaspec(f: &isaspec::Field) -> Result<Field> {
 fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
     Ok(match ty {
         isaspec::FieldType::Named(name) => Type::Named(Ident::synthetic(name)),
-        isaspec::FieldType::Primitive(isaspec::Primitive::Bits(isaspec::Bits { width })) => {
-            Type::Bits(*width)
-        }
-        isaspec::FieldType::Primitive(isaspec::Primitive::Bounded(isaspec::Bounded {
-            width,
-            max,
-        })) => {
+        isaspec::FieldType::Primitive(primitive) => type_from_primitive(primitive)?,
+    })
+}
+
+pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type> {
+    Ok(match primitive {
+        isaspec::Primitive::Bits(isaspec::Bits { width }) => Type::Bits(*width),
+        isaspec::Primitive::Bounded(isaspec::Bounded { width, max }) => {
             let Ok(max) = u16::try_from(*max) else {
                 bail!("field bound {max} exceeds the supported 16 bits");
             };
@@ -90,17 +91,19 @@ pub(crate) fn backing_uint(width: u8) -> Result<Uint> {
     }
 }
 
-fn encoding_struct(entry: &isaspec::Entry) -> DeclStruct {
+fn encoding_struct(entry: &isaspec::Entry) -> Result<DeclStruct> {
     let fields = entry
         .encoding
         .variable_named_segments()
-        .map(|segment| Field {
-            name: Ident::synthetic(field_name(segment)),
-            ty: Type::Bits(segment.value.width()),
+        .map(|segment| {
+            Ok(Field {
+                name: Ident::synthetic(field_name(segment)),
+                ty: type_from_primitive(&segment.ty())?,
+            })
         })
-        .collect();
-    DeclStruct {
+        .collect::<Result<_>>()?;
+    Ok(DeclStruct {
         name: Ident::synthetic(format!("Enc{}", entry.ir.name)),
         fields,
-    }
+    })
 }

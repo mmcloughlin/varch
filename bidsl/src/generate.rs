@@ -13,7 +13,7 @@ use crate::program::Program;
 use crate::refs;
 use crate::source::FileId;
 
-pub(crate) mod rust;
+pub mod rust;
 
 /// Code-generation warning header.
 pub(crate) const GENERATED_HEADER: &str = concat!(

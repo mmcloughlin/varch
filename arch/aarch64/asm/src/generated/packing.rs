@@ -19,7 +19,7 @@ macro_rules! for_each_packing {
             and_32_log_shift And32LogShift (0xff200000u32, 0x0a000000u32) {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
-                (imm6, 10, b6, u8, 0x3f),
+                (imm6, 10, U8Max<31>, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
@@ -45,7 +45,7 @@ macro_rules! for_each_packing {
             add_64_addsub_ext Add64AddsubExt (0xffe00000u32, 0x8b200000u32) {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
-                (imm3, 10, b3, u8, 0x7),
+                (imm3, 10, U8Max<4>, u8, 0x7),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
