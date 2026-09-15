@@ -3,7 +3,7 @@
 
 use anyhow::{Result, bail};
 use bidsl::bi::{Decl, DeclKind, File, Ident};
-use bidsl::types::{Bound, Bounded, DeclEnum, DeclStruct, Field, Type, Uint};
+use bidsl::types::{Bounded, DeclEnum, DeclStruct, Field, Type, Uint};
 use heck::ToSnakeCase;
 
 /// Synthesise bidsl type declarations: named types, per-entry IR
@@ -68,7 +68,7 @@ pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type
             };
             Type::Bounded(Bounded {
                 backing: backing_uint(*width)?,
-                max: Bound::Lit(max),
+                max,
             })
         }
     })

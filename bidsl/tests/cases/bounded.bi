@@ -3,6 +3,6 @@ struct Bounds {
     wide: u16(1000),
 }
 
-mapping widen (x: u8(SMALL)) <-> (y: u8(BIG)) {
+mapping with_bounds (x: u8(4)) <-> (y: u8(4)) {
     x <-> y,
 }

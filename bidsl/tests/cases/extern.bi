@@ -1,4 +1,4 @@
-extern mapping encdec_u8max (x: u8(LEFT)) <-> (y: u8(RIGHT));
+extern mapping encdec_opaque (x: u8(4)) <-> (y: bits(3));
 
 mapping empty (a: bits(8)) <-> (b: bits(8)) {
 }

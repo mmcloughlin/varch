@@ -5,9 +5,9 @@ use pest::iterators::Pair;
 use pest_derive::Parser;
 
 use crate::bi::{
-    Bound, Bounded, Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Definition,
-    Ends, Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, MappingParam, Pos, Positioned,
-    Value, ValueField, ValueKind, ValueStruct, Variant,
+    Bounded, Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Definition, Ends,
+    Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, MappingParam, Pos, Positioned, Value,
+    ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::types::{Type, Uint};
 
@@ -131,20 +131,11 @@ impl Parser {
                     "u16" => Uint::U16,
                     _ => unreachable!(),
                 };
-                let max = self.parse_bound(parts.next().unwrap());
+                let max: u16 = parts.next().unwrap().as_str().parse().unwrap();
                 Type::Bounded(Bounded { backing, max })
             }
             Rule::ty_tuple => Type::Tuple(inner.into_inner().map(|p| self.parse_ty(p)).collect()),
             Rule::ty_named => Type::Named(self.ident(&inner)),
-            _ => unreachable!(),
-        }
-    }
-
-    fn parse_bound(&self, pair: Pair<'_, Rule>) -> Bound {
-        let inner = pair.into_inner().next().unwrap();
-        match inner.as_rule() {
-            Rule::number => Bound::Lit(inner.as_str().parse().unwrap()),
-            Rule::ident => Bound::Var(self.ident(&inner)),
             _ => unreachable!(),
         }
     }

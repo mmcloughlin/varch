@@ -38,7 +38,7 @@ impl fmt::Display for Type {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Bounded {
     pub backing: Uint,
-    pub max: Bound,
+    pub max: u16,
 }
 
 /// A raw unsigned integer backing a refined type.
@@ -62,24 +62,6 @@ impl Uint {
 impl fmt::Display for Uint {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "u{}", self.bits())
-    }
-}
-
-/// The largest value a [`Bounded`] admits.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum Bound {
-    Lit(u16),
-    /// Supplied by the call site, for a mapping declared over any bound.
-    Var(Ident),
-}
-
-impl fmt::Display for Bound {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Lit(max) => write!(f, "{max}"),
-            Self::Var(name) => write!(f, "{name}"),
-        }
     }
 }
 

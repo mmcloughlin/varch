@@ -10,10 +10,7 @@
             "kind": "bounded",
             "value": {
               "backing": "u8",
-              "max": {
-                "kind": "lit",
-                "value": 4
-              }
+              "max": 4
             }
           }
         },
@@ -23,10 +20,7 @@
             "kind": "bounded",
             "value": {
               "backing": "u16",
-              "max": {
-                "kind": "lit",
-                "value": 1000
-              }
+              "max": 1000
             }
           }
         }
@@ -34,17 +28,14 @@
     },
     {
       "kind": "mapping",
-      "name": "widen",
+      "name": "with_bounds",
       "left": {
         "name": "x",
         "ty": {
           "kind": "bounded",
           "value": {
             "backing": "u8",
-            "max": {
-              "kind": "var",
-              "value": "SMALL"
-            }
+            "max": 4
           }
         }
       },
@@ -54,10 +45,7 @@
           "kind": "bounded",
           "value": {
             "backing": "u8",
-            "max": {
-              "kind": "var",
-              "value": "BIG"
-            }
+            "max": 4
           }
         }
       },
