@@ -69,6 +69,7 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
     write(&output_dir.join("table.rs"), &table(&module)?)?;
     write(&output_dir.join("encodings.rs"), &encodings(&module)?)?;
     write(&output_dir.join("packing.rs"), &packing(&module)?)?;
+    write(&output_dir.join("recommended.rs"), &recommended(&module)?)?;
     write(&output_dir.join("decode_tree.rs"), &decode_tree(&module)?)?;
     write(
         &output_dir.join("semantics.rs"),
@@ -182,6 +183,67 @@ fn packing_row(out: &mut String, entry: &Entry) -> Result<()> {
             refined_type(seg)?,
             backing_type(seg.value.width())?,
             low_bits_mask(seg.value.width())?,
+        )?;
+    }
+    writeln!(out, "            }}")?;
+    Ok(())
+}
+
+/// Emit the table of values the register diagram recommends for each
+/// encoding's fields. See `recommended_row` for the row format.
+pub fn recommended(module: &Module) -> Result<String> {
+    let mut out = String::new();
+    writeln!(out, "{CODE_GENERATION_WARNING}")?;
+    writeln!(out)?;
+    writeln!(out, "macro_rules! for_each_recommended {{")?;
+    writeln!(out, "    ($mac:ident) => {{")?;
+    writeln!(out, "        $mac! {{")?;
+    for entry in &module.entries {
+        recommended_row(&mut out, entry)?;
+    }
+    writeln!(out, "        }}")?;
+    writeln!(out, "    }};")?;
+    writeln!(out, "}}")?;
+    writeln!(out, "pub(crate) use for_each_recommended;")?;
+    Ok(out)
+}
+
+/// Emit one recommended-value table row.
+///
+/// The row is the encoding's snake-case identifier, its field struct,
+/// its mapping type and the lemma name to stamp, then a braced list with
+/// a `(field, value)` pair per should-be field.
+///
+/// Generation fails on a field marked should-be in only some of its
+/// bits, since a pair states an equality. No A64 diagram has one.
+fn recommended_row(out: &mut String, entry: &Entry) -> Result<()> {
+    let ident = entry_ident(entry);
+    let ir = &entry.ir.name;
+    writeln!(
+        out,
+        "            {ident} Enc{ir} Encdec{ir} lemma_recommended_{ident} {{",
+    )?;
+    for seg in entry.encoding.variable_named_segments() {
+        let Some(should_be) = seg.value.should_be() else {
+            continue;
+        };
+        let width = seg.value.width();
+        if should_be.mask != low_bits_mask(width)? {
+            bail!(
+                "encoding {}: field {:?} is should-be in only {} of its {} bits; \
+                 the emitter writes one equality per should-be field",
+                entry.name,
+                seg.name,
+                should_be.mask.count_ones(),
+                width,
+            );
+        }
+        writeln!(
+            out,
+            "                ({}, 0b{:0width$b}),",
+            field_name(seg),
+            should_be.value,
+            width = usize::from(width),
         )?;
     }
     writeln!(out, "            }}")?;
