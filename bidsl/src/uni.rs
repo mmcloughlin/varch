@@ -152,22 +152,11 @@ pub struct MatchCase {
     pub body: Block,
 }
 
-/// Where the mapping a call names is defined.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Callee {
-    /// By clauses, so bidsl writes a type standing for the mapping.
-    Defined,
-    /// Outside bidsl, so the call reaches it by its function name.
-    Extern,
-}
-
 /// A mapping run in one direction.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExprCall {
     pub mapping: Ident,
     pub dir: Dir,
-    pub callee: Callee,
     pub args: Vec<Expr>,
 }
 

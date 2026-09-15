@@ -62,7 +62,7 @@ impl<'a, W: Write> Emitter<'a, W> {
             match &decl.x {
                 bi::DeclKind::Struct(s) => self.struct_def(s)?,
                 bi::DeclKind::Enum(e) => self.enum_def(e)?,
-                bi::DeclKind::Mapping(m) => self.mapping(program, m)?,
+                bi::DeclKind::Mapping(m) => self.mapping(m)?,
             }
         }
 
@@ -135,13 +135,13 @@ impl<'a, W: Write> Emitter<'a, W> {
 
     /// A mapping as its two directions, the type standing for it, and the
     /// laws it satisfies.
-    fn mapping(&mut self, program: &Program, mapping: &bi::DeclMapping) -> Result<(), Error> {
-        let fns = project::directions(program, mapping)?;
+    fn mapping(&mut self, mapping: &bi::DeclMapping) -> Result<(), Error> {
+        let fns = project::directions(mapping)?;
         let properties = derive::properties(mapping)?;
 
         self.mapping_type(mapping, &properties, &fns)?;
         writeln!(self.out)?;
-        self.laws(program, mapping, &properties)?;
+        self.laws(mapping, &properties)?;
         Ok(())
     }
 
@@ -257,17 +257,12 @@ impl<'a, W: Write> Emitter<'a, W> {
     // Laws.
 
     /// The laws the mapping's type satisfies.
-    fn laws(
-        &mut self,
-        program: &Program,
-        mapping: &bi::DeclMapping,
-        properties: &derive::Properties,
-    ) -> fmt::Result {
+    fn laws(&mut self, mapping: &bi::DeclMapping, properties: &derive::Properties) -> fmt::Result {
         for (index, law) in Law::VARIANTS.iter().enumerate() {
             if index > 0 {
                 writeln!(self.out)?;
             }
-            self.law(program, mapping, properties, *law)?;
+            self.law(mapping, properties, *law)?;
         }
         Ok(())
     }
@@ -275,7 +270,6 @@ impl<'a, W: Write> Emitter<'a, W> {
     /// One law, and the facts its body leans on.
     fn law(
         &mut self,
-        program: &Program,
         mapping: &bi::DeclMapping,
         properties: &derive::Properties,
         law: Law,
@@ -295,29 +289,13 @@ impl<'a, W: Write> Emitter<'a, W> {
             ty(&subject.ty),
         )?;
         self.out.indent();
-        let cites = properties.cites(law);
-        if cites.iter().any(|cite| is_opaque(program, cite)) {
-            self.prim_facts()?;
-        }
-        for cite in cites.iter().filter(|cite| !is_opaque(program, cite)) {
+        for cite in properties.cites(law) {
             self.cite(mapping, law, cite)?;
         }
         self.out.dedent();
         writeln!(self.out, "}}")?;
         self.out.dedent();
         writeln!(self.out, "}}")
-    }
-
-    /// The refinement's facts, for a body holding one bidsl cannot cite.
-    fn prim_facts(&mut self) -> fmt::Result {
-        if !self.imports.prim {
-            return Ok(());
-        }
-        writeln!(
-            self.out,
-            "broadcast use {}::group_umax_lemmas;",
-            bi::PRIM_MODULE
-        )
     }
 
     /// Emit a lemma call for a fact the law refers to.
@@ -591,17 +569,6 @@ fn bidir_imports(file: &bi::File) -> Vec<String> {
     items
 }
 
-/// Reports whether bidsl can say what establishes the fact.
-///
-/// It cannot for a call to a mapping defined elsewhere, which states no law to
-/// name.
-fn is_opaque(program: &Program, cite: &Cite) -> bool {
-    match cite {
-        Cite::CalleeLaw(callee) => program.is_extern(callee.mapping.as_str()),
-        Cite::Refined(_) => false,
-    }
-}
-
 /// The type standing for the mapping `name`.
 fn mapping_type_name(name: &Ident) -> String {
     name.as_str().to_upper_camel_case()
@@ -620,18 +587,14 @@ fn trait_method(dir: Dir, mode: Mode) -> &'static str {
 /// What a call names: the callee's mapping type and the method for the
 /// direction.
 ///
-/// A mapping defined outside bidsl has no type standing for it, so a call to
-/// one names its function directly.
+/// The type is derived from the mapping's name, so a declaration bidsl does
+/// not define is called through one its consumer supplies.
 fn called(c: &uni::ExprCall, mode: Mode) -> String {
-    if c.callee == uni::Callee::Defined {
-        return format!(
-            "{}::{}",
-            mapping_type_name(&c.mapping),
-            trait_method(c.dir, mode),
-        );
-    }
-    let prefix = if mode == Mode::Spec { "spec_" } else { "" };
-    format!("{prefix}{}", c.dir.function_name(&c.mapping))
+    format!(
+        "{}::{}",
+        mapping_type_name(&c.mapping),
+        trait_method(c.dir, mode),
+    )
 }
 
 /// A bidsl type as its Rust representation.
