@@ -3,7 +3,6 @@
 """Lint that rust-toolchain.toml and the vstd pin match the installed verus."""
 
 import json
-import shutil
 import subprocess
 import sys
 import tomllib
@@ -16,20 +15,28 @@ def rust_toolchain_channel() -> str:
     return data["toolchain"]["channel"]
 
 
-def verus_toolchain() -> str:
+def installed_verus() -> dict:
     output = subprocess.check_output(
         ["verus", "--version", "--output-json"], text=True
     )
-    data = json.loads(output)
-    return data["verus"]["toolchain"]
+    return json.loads(output)["verus"]
 
 
-def canonical_vstd_version() -> str:
-    verus_bin = shutil.which("verus")
-    vstd_cargo_toml_path = Path(verus_bin).parent / "vstd" / "Cargo.toml"
-    with vstd_cargo_toml_path.open("rb") as f:
-        data = tomllib.load(f)
-    return data["package"]["version"]
+def canonical_vstd_version(verus_version: str) -> str:
+    # List the toolchain manifests the installed verus knows.
+    output = subprocess.check_output(
+        ["cargo", "verus", "toolchain", "list"], text=True
+    )
+
+    # Find the manifest for this verus among the TOML blocks.
+    for block in output.split("\n\n"):
+        block = block.strip()
+        if not block:
+            continue
+        manifest = tomllib.loads(block)
+        if manifest["verus"] == verus_version:
+            return manifest["vstd"]
+    raise LookupError(f"no toolchain manifest lists verus {verus_version}")
 
 
 def resolved_vstd_version() -> str | None:
@@ -46,15 +53,16 @@ def resolved_vstd_version() -> str | None:
 def main() -> int:
     errors = []
 
+    verus = installed_verus()
     channel = rust_toolchain_channel()
-    expected_toolchain = verus_toolchain()
+    expected_toolchain = verus["toolchain"]
     if not expected_toolchain.startswith(channel):
         errors.append(
             f"rust-toolchain.toml says {channel}, "
             f"verus expects {expected_toolchain}"
         )
 
-    canonical = canonical_vstd_version()
+    canonical = canonical_vstd_version(verus["version"])
     resolved = resolved_vstd_version()
     if resolved is not None and resolved != canonical:
         errors.append(
