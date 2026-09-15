@@ -29,16 +29,8 @@ pub enum Origin {
     Synthetic,
 }
 
-/// The bidsl declarations of the `prim` crate.
-///
-/// Every program holds these, so a call to one resolves to a declaration with
-/// ends and types rather than to a name the emitter recognises.
-const PRIM_DECLS: &str = include_str!("../../prim/prim.bi");
-
 /// The modules compiled together.
-///
-/// The `prim` module is added automatically.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Program {
     // A file's id is its index here, so files are only ever appended.
     files: IndexMap<String, Module>,
@@ -46,24 +38,10 @@ pub struct Program {
     decls: IndexMap<String, FileId>,
 }
 
-impl Default for Program {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl Program {
-    /// A program holding the `prim` module alone.
+    /// A program with no modules.
     pub fn new() -> Self {
-        let mut program = Self {
-            files: IndexMap::new(),
-            decls: IndexMap::new(),
-        };
-        let id = program
-            .add_text(bi::PRIM_MODULE, PRIM_DECLS)
-            .expect("the prim declarations are valid");
-        assert_eq!(id, FileId::new(0), "prim is the first module");
-        program
+        Self::default()
     }
 
     /// Read and parse `path`, and add it as the module `name`.
@@ -139,11 +117,6 @@ impl Program {
         self.module(*self.decls.get(name)?).ast.decl(name)
     }
 
-    /// Reports whether the mapping `name` is defined outside bidsl.
-    pub fn is_extern(&self, name: &str) -> bool {
-        self.decl(name).is_some_and(bi::DeclKind::is_extern)
-    }
-
     /// The module `id` names.
     pub fn module(&self, id: FileId) -> &Module {
         &self.files[id.index()]
@@ -168,17 +141,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_indexes_prim() {
-        let program = Program::new();
-
-        assert_eq!(
-            program.declaring_module("encdec_u8max"),
-            Some(bi::PRIM_MODULE),
-        );
-        assert_eq!(program.declaring_module("Gpr"), None);
-    }
-
-    #[test]
     fn test_indexes_declaration_kinds() {
         let mut program = Program::new();
         program
@@ -193,13 +155,20 @@ mod tests {
         for name in ["Gpr", "Shift", "encdec_gpr"] {
             assert_eq!(program.declaring_module(name), Some("operands"), "{name}");
         }
+        assert_eq!(program.declaring_module("Missing"), None);
     }
 
     #[test]
     fn test_finds_declaration() {
-        let program = Program::new();
+        let mut program = Program::new();
+        program
+            .add_text(
+                "leaves",
+                "extern mapping encdec_opaque (x: bits(8)) <-> (y: bits(8));",
+            )
+            .unwrap();
 
-        let decl = program.decl("encdec_u8max").unwrap();
+        let decl = program.decl("encdec_opaque").unwrap();
 
         assert!(decl.is_extern());
         assert!(program.decl("Gpr").is_none());

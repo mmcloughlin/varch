@@ -2,7 +2,6 @@
 use super::super::operands::*;
 use super::super::types::*;
 use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
-use prim::*;
 use vstd::prelude::*;
 
 verus! {
@@ -22,24 +21,19 @@ impl SpecMapping for EncdecAnd32LogShift {
                     Some(shift) => {
                         match EncdecGpr::spec_forward(wm) {
                             Some(rm) => {
-                                match spec_encdec_u8max_fwd(amount) {
-                                    Some(imm6) => {
-                                        match EncdecGpr::spec_forward(wn) {
-                                            Some(rn) => {
-                                                match EncdecGpr::spec_forward(wd) {
-                                                    Some(rd) => {
-                                                        Some(
-                                                            EncAnd32LogShift {
-                                                                shift,
-                                                                rm,
-                                                                imm6,
-                                                                rn,
-                                                                rd,
-                                                            },
-                                                        )
+                                match EncdecGpr::spec_forward(wn) {
+                                    Some(rn) => {
+                                        match EncdecGpr::spec_forward(wd) {
+                                            Some(rd) => {
+                                                Some(
+                                                    EncAnd32LogShift {
+                                                        shift,
+                                                        rm,
+                                                        imm6: amount,
+                                                        rn,
+                                                        rd,
                                                     },
-                                                    _ => None,
-                                                }
+                                                )
                                             },
                                             _ => None,
                                         }
@@ -61,29 +55,16 @@ impl SpecMapping for EncdecAnd32LogShift {
 
     open spec fn spec_back(enc: EncAnd32LogShift) -> Option<And32LogShift> {
         match match enc {
-            EncAnd32LogShift { shift, rm, imm6, rn, rd } => {
+            EncAnd32LogShift { shift, rm, imm6: amount, rn, rd } => {
                 match EncdecAndLogShiftOp::spec_back(shift) {
                     Some(shift) => {
                         match EncdecGpr::spec_back(rm) {
                             Some(wm) => {
-                                match spec_encdec_u8max_back(imm6) {
-                                    Some(amount) => {
-                                        match EncdecGpr::spec_back(rn) {
-                                            Some(wn) => {
-                                                match EncdecGpr::spec_back(rd) {
-                                                    Some(wd) => {
-                                                        Some(
-                                                            And32LogShift {
-                                                                wd,
-                                                                wn,
-                                                                wm,
-                                                                shift,
-                                                                amount,
-                                                            },
-                                                        )
-                                                    },
-                                                    _ => None,
-                                                }
+                                match EncdecGpr::spec_back(rn) {
+                                    Some(wn) => {
+                                        match EncdecGpr::spec_back(rd) {
+                                            Some(wd) => {
+                                                Some(And32LogShift { wd, wn, wm, shift, amount })
                                             },
                                             _ => None,
                                         }
@@ -110,10 +91,9 @@ impl Mapping for EncdecAnd32LogShift {
             And32LogShift { wd, wn, wm, shift, amount } => {
                 let shift = EncdecAndLogShiftOp::forward(shift)?;
                 let rm = EncdecGpr::forward(wm)?;
-                let imm6 = encdec_u8max_fwd(amount)?;
                 let rn = EncdecGpr::forward(wn)?;
                 let rd = EncdecGpr::forward(wd)?;
-                Some(EncAnd32LogShift { shift, rm, imm6, rn, rd })
+                Some(EncAnd32LogShift { shift, rm, imm6: amount, rn, rd })
             },
         }?;
         Some(enc)
@@ -121,10 +101,9 @@ impl Mapping for EncdecAnd32LogShift {
 
     fn back(enc: EncAnd32LogShift) -> Option<And32LogShift> {
         let asm = match enc {
-            EncAnd32LogShift { shift, rm, imm6, rn, rd } => {
+            EncAnd32LogShift { shift, rm, imm6: amount, rn, rd } => {
                 let shift = EncdecAndLogShiftOp::back(shift)?;
                 let wm = EncdecGpr::back(rm)?;
-                let amount = encdec_u8max_back(imm6)?;
                 let wn = EncdecGpr::back(rn)?;
                 let wd = EncdecGpr::back(rd)?;
                 Some(And32LogShift { wd, wn, wm, shift, amount })
@@ -136,8 +115,6 @@ impl Mapping for EncdecAnd32LogShift {
 
 impl RoundTripLeft for EncdecAnd32LogShift {
     proof fn round_trip_left(asm: And32LogShift) {
-        broadcast use prim::group_umax_lemmas;
-
         EncdecAndLogShiftOp::round_trip_left(asm.shift);
         EncdecGpr::round_trip_left(asm.wm);
         EncdecGpr::round_trip_left(asm.wn);
@@ -147,8 +124,6 @@ impl RoundTripLeft for EncdecAnd32LogShift {
 
 impl RoundTripRight for EncdecAnd32LogShift {
     proof fn round_trip_right(enc: EncAnd32LogShift) {
-        broadcast use prim::group_umax_lemmas;
-
         EncdecAndLogShiftOp::round_trip_right(enc.shift);
         EncdecGpr::round_trip_right(enc.rm);
         EncdecGpr::round_trip_right(enc.rn);
@@ -158,8 +133,6 @@ impl RoundTripRight for EncdecAnd32LogShift {
 
 impl LandsRight for EncdecAnd32LogShift {
     proof fn lands_right(asm: And32LogShift) {
-        broadcast use prim::group_umax_lemmas;
-
         EncdecAndLogShiftOp::lands_right(asm.shift);
         EncdecGpr::lands_right(asm.wm);
         EncdecGpr::lands_right(asm.wn);
@@ -169,8 +142,6 @@ impl LandsRight for EncdecAnd32LogShift {
 
 impl LandsLeft for EncdecAnd32LogShift {
     proof fn lands_left(enc: EncAnd32LogShift) {
-        broadcast use prim::group_umax_lemmas;
-
         EncdecAndLogShiftOp::lands_left(enc.shift);
         EncdecGpr::lands_left(enc.rm);
         EncdecGpr::lands_left(enc.rn);

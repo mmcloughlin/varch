@@ -2,31 +2,22 @@
   "decls": [
     {
       "kind": "mapping",
-      "name": "encdec_u8max",
+      "name": "encdec_opaque",
       "left": {
         "name": "x",
         "ty": {
           "kind": "bounded",
           "value": {
             "backing": "u8",
-            "max": {
-              "kind": "var",
-              "value": "LEFT"
-            }
+            "max": 4
           }
         }
       },
       "right": {
         "name": "y",
         "ty": {
-          "kind": "bounded",
-          "value": {
-            "backing": "u8",
-            "max": {
-              "kind": "var",
-              "value": "RIGHT"
-            }
-          }
+          "kind": "bits",
+          "value": 3
         }
       },
       "definition": {

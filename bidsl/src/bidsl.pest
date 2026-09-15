@@ -17,9 +17,8 @@ field = { ident ~ ":" ~ ty }
 
 ty         =  { ty_bits | ty_bounded | ty_tuple | ty_named }
 ty_bits    =  { "bits" ~ "(" ~ number ~ ")" }
-ty_bounded =  { backing ~ "(" ~ bound ~ ")" }
+ty_bounded =  { backing ~ "(" ~ number ~ ")" }
 backing    = @{ "u8" | "u16" }
-bound      =  { number | ident }
 ty_tuple   =  { "(" ~ ty ~ ("," ~ ty)+ ~ ","? ~ ")" }
 ty_named   = @{ ident }
 

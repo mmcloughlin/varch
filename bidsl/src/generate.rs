@@ -122,7 +122,6 @@ impl Crate {
                 .iter()
                 .map(|target| self.module_path(dest, target))
                 .collect(),
-            prim: references.contains(bi::PRIM_MODULE),
         })
     }
 
@@ -170,6 +169,4 @@ impl Crate {
 pub(crate) struct Imports {
     /// The path naming each module it refers to.
     pub(crate) modules: Vec<String>,
-    /// Whether it refers to `prim`.
-    pub(crate) prim: bool,
 }

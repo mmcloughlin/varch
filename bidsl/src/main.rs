@@ -118,7 +118,7 @@ fn to_properties(file: &File) -> Result<String, Error> {
 
 /// The AST lowered and printed as unidirectional functions.
 fn to_uni(program: &Program, id: FileId) -> Result<String> {
-    let uni = project::module(program, id).reported(program)?;
+    let uni = project::module(&program.module(id).ast).reported(program)?;
     let mut src = String::new();
     print::uni::Writer::new(&mut src).program(&uni).unwrap();
     Ok(src)

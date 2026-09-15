@@ -106,35 +106,6 @@ pub broadcast group group_umax_lemmas {
     U16Max::lemma_view_of_from_bits,
 }
 
-// Adaptor between two bounds of one refined integer, in bidsl's fwd/back
-// naming. Each direction keeps the value when it fits the bound it moves to and
-// rejects it otherwise, so neither assumes an ordering between the bounds.
-pub open spec fn spec_encdec_u8max_fwd<const SMALL: u8, const BIG: u8>(x: U8Max<SMALL>) -> Option<
-    U8Max<BIG>,
-> {
-    U8Max::<BIG>::spec_new(x@)
-}
-
-pub open spec fn spec_encdec_u8max_back<const SMALL: u8, const BIG: u8>(b: U8Max<BIG>) -> Option<
-    U8Max<SMALL>,
-> {
-    U8Max::<SMALL>::spec_new(b@)
-}
-
-pub fn encdec_u8max_fwd<const SMALL: u8, const BIG: u8>(x: U8Max<SMALL>) -> Option<U8Max<BIG>>
-    returns
-        spec_encdec_u8max_fwd::<SMALL, BIG>(x),
-{
-    U8Max::<BIG>::new(x.value())
-}
-
-pub fn encdec_u8max_back<const SMALL: u8, const BIG: u8>(b: U8Max<BIG>) -> Option<U8Max<SMALL>>
-    returns
-        spec_encdec_u8max_back::<SMALL, BIG>(b),
-{
-    U8Max::<SMALL>::new(b.value())
-}
-
 } // verus!
 /// Width aliases: `bN` is an `N`-bit value, bounded by the largest value `N`
 /// bits hold, backed by the smallest unsigned integer that fits it.
