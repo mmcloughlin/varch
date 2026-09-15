@@ -66,8 +66,7 @@ it.
 ```
 
 - **program::Program**: The files a program is built from, and an index of every
-  name they declare. A `FileId` is a file's position in insertion order; the
-  `prim` module is module zero.
+  name they declare. A `FileId` is a file's position in insertion order.
 - **bi::File**: Bidirectional AST for a single source file.
 - **References**: Emission looks up the names a module reaches and writes a
   `use` line per module declaring one, so imports are never written by hand.

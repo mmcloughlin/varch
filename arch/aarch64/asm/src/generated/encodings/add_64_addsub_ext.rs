@@ -2,7 +2,6 @@
 use super::super::operands::*;
 use super::super::types::*;
 use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
-use prim::*;
 use vstd::prelude::*;
 
 verus! {
@@ -22,24 +21,19 @@ impl SpecMapping for EncdecAdd64AddsubExt {
                     Some(rm) => {
                         match EncdecAddAddsubExtOp::spec_forward(extend) {
                             Some(option) => {
-                                match spec_encdec_u8max_fwd(amount) {
-                                    Some(imm3) => {
-                                        match EncdecGprSp::spec_forward(xn) {
-                                            Some(rn) => {
-                                                match EncdecGprSp::spec_forward(xd) {
-                                                    Some(rd) => {
-                                                        Some(
-                                                            EncAdd64AddsubExt {
-                                                                rm,
-                                                                option,
-                                                                imm3,
-                                                                rn,
-                                                                rd,
-                                                            },
-                                                        )
+                                match EncdecGprSp::spec_forward(xn) {
+                                    Some(rn) => {
+                                        match EncdecGprSp::spec_forward(xd) {
+                                            Some(rd) => {
+                                                Some(
+                                                    EncAdd64AddsubExt {
+                                                        rm,
+                                                        option,
+                                                        imm3: amount,
+                                                        rn,
+                                                        rd,
                                                     },
-                                                    _ => None,
-                                                }
+                                                )
                                             },
                                             _ => None,
                                         }
@@ -61,29 +55,16 @@ impl SpecMapping for EncdecAdd64AddsubExt {
 
     open spec fn spec_back(enc: EncAdd64AddsubExt) -> Option<Add64AddsubExt> {
         match match enc {
-            EncAdd64AddsubExt { rm, option, imm3, rn, rd } => {
+            EncAdd64AddsubExt { rm, option, imm3: amount, rn, rd } => {
                 match EncdecGpr::spec_back(rm) {
                     Some(m) => {
                         match EncdecAddAddsubExtOp::spec_back(option) {
                             Some(extend) => {
-                                match spec_encdec_u8max_back(imm3) {
-                                    Some(amount) => {
-                                        match EncdecGprSp::spec_back(rn) {
-                                            Some(xn) => {
-                                                match EncdecGprSp::spec_back(rd) {
-                                                    Some(xd) => {
-                                                        Some(
-                                                            Add64AddsubExt {
-                                                                xd,
-                                                                xn,
-                                                                m,
-                                                                extend,
-                                                                amount,
-                                                            },
-                                                        )
-                                                    },
-                                                    _ => None,
-                                                }
+                                match EncdecGprSp::spec_back(rn) {
+                                    Some(xn) => {
+                                        match EncdecGprSp::spec_back(rd) {
+                                            Some(xd) => {
+                                                Some(Add64AddsubExt { xd, xn, m, extend, amount })
                                             },
                                             _ => None,
                                         }
@@ -110,10 +91,9 @@ impl Mapping for EncdecAdd64AddsubExt {
             Add64AddsubExt { xd, xn, m, extend, amount } => {
                 let rm = EncdecGpr::forward(m)?;
                 let option = EncdecAddAddsubExtOp::forward(extend)?;
-                let imm3 = encdec_u8max_fwd(amount)?;
                 let rn = EncdecGprSp::forward(xn)?;
                 let rd = EncdecGprSp::forward(xd)?;
-                Some(EncAdd64AddsubExt { rm, option, imm3, rn, rd })
+                Some(EncAdd64AddsubExt { rm, option, imm3: amount, rn, rd })
             },
         }?;
         Some(enc)
@@ -121,10 +101,9 @@ impl Mapping for EncdecAdd64AddsubExt {
 
     fn back(enc: EncAdd64AddsubExt) -> Option<Add64AddsubExt> {
         let asm = match enc {
-            EncAdd64AddsubExt { rm, option, imm3, rn, rd } => {
+            EncAdd64AddsubExt { rm, option, imm3: amount, rn, rd } => {
                 let m = EncdecGpr::back(rm)?;
                 let extend = EncdecAddAddsubExtOp::back(option)?;
-                let amount = encdec_u8max_back(imm3)?;
                 let xn = EncdecGprSp::back(rn)?;
                 let xd = EncdecGprSp::back(rd)?;
                 Some(Add64AddsubExt { xd, xn, m, extend, amount })
@@ -136,8 +115,6 @@ impl Mapping for EncdecAdd64AddsubExt {
 
 impl RoundTripLeft for EncdecAdd64AddsubExt {
     proof fn round_trip_left(asm: Add64AddsubExt) {
-        broadcast use prim::group_umax_lemmas;
-
         EncdecGpr::round_trip_left(asm.m);
         EncdecAddAddsubExtOp::round_trip_left(asm.extend);
         EncdecGprSp::round_trip_left(asm.xn);
@@ -147,8 +124,6 @@ impl RoundTripLeft for EncdecAdd64AddsubExt {
 
 impl RoundTripRight for EncdecAdd64AddsubExt {
     proof fn round_trip_right(enc: EncAdd64AddsubExt) {
-        broadcast use prim::group_umax_lemmas;
-
         EncdecGpr::round_trip_right(enc.rm);
         EncdecAddAddsubExtOp::round_trip_right(enc.option);
         EncdecGprSp::round_trip_right(enc.rn);
@@ -158,8 +133,6 @@ impl RoundTripRight for EncdecAdd64AddsubExt {
 
 impl LandsRight for EncdecAdd64AddsubExt {
     proof fn lands_right(asm: Add64AddsubExt) {
-        broadcast use prim::group_umax_lemmas;
-
         EncdecGpr::lands_right(asm.m);
         EncdecAddAddsubExtOp::lands_right(asm.extend);
         EncdecGprSp::lands_right(asm.xn);
@@ -169,8 +142,6 @@ impl LandsRight for EncdecAdd64AddsubExt {
 
 impl LandsLeft for EncdecAdd64AddsubExt {
     proof fn lands_left(enc: EncAdd64AddsubExt) {
-        broadcast use prim::group_umax_lemmas;
-
         EncdecGpr::lands_left(enc.rm);
         EncdecAddAddsubExtOp::lands_left(enc.option);
         EncdecGprSp::lands_left(enc.rn);
