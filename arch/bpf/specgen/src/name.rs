@@ -66,32 +66,31 @@ use anyhow::{Context as _, Result, bail};
 use bpfiana::spec::{Constraint, Instruction};
 use bpfrfc::spec::{ArithmeticOp, Class, Document, Source};
 
-use crate::layout;
+use crate::layout::Field;
 
 /// The tables naming what an opcode's parts select.
 #[derive(Debug)]
-pub struct Names {
+pub struct Tables {
     classes: Vec<Class>,
     sources: Vec<Source>,
     arithmetic: Vec<ArithmeticOp>,
 }
 
-impl Names {
+impl Tables {
     /// Read the naming tables out of the document.
-    pub fn read(document: &Document) -> Result<Names> {
-        Ok(Names {
+    pub fn read(document: &Document) -> Result<Tables> {
+        Ok(Tables {
             classes: document.classes()?,
             sources: document.sources()?,
             arithmetic: document.arithmetic()?,
         })
     }
 
-    /// What the instruction is called, or nothing where it is not one this
-    /// names.
-    pub fn encoding(&self, instruction: &Instruction) -> Result<Option<String>> {
+    /// The name of the instruction if the tables name it.
+    pub fn encoding_name(&self, instruction: &Instruction) -> Result<Option<String>> {
         // Keep the arithmetic classes.
         let opcode = u64::from(instruction.opcode);
-        let class = self.class(layout::CLASS.extract(opcode))?;
+        let class = self.find_class(Field::CLASS.extract(opcode))?;
         if class.name != "ALU" && class.name != "ALU64" {
             return Ok(None);
         }
@@ -103,16 +102,15 @@ impl Names {
                 instruction.opcode
             );
         };
-        let operation = self.operation(layout::CODE.extract(opcode), offset)?;
-        // The byte swaps take their source names from Table 6 rather than
-        // Table 4.
+        let operation = self.find_operation(Field::CODE.extract(opcode), offset)?;
+
+        // Arithmetic instructions `END` (endian, for byte swaps) are not handled.
         if operation.name == "END" {
             return Ok(None);
         }
 
-        // Assemble the triple, the offset telling apart the rows that share
-        // an operation.
-        let source = self.source(layout::SOURCE.extract(opcode))?;
+        // Assemble the triple.
+        let source = self.find_source(Field::SOURCE.extract(opcode))?;
         let operation = if operation.offsets.len() > 1 {
             format!("{}{offset}", operation.name)
         } else {
@@ -121,8 +119,8 @@ impl Names {
         Ok(Some(format!("{operation}_{}_{}", source.name, class.name)))
     }
 
-    /// The class a value of the opcode's class part selects.
-    fn class(&self, value: u64) -> Result<&Class> {
+    /// The class the opcode's class part selects.
+    fn find_class(&self, value: u64) -> Result<&Class> {
         self.classes
             .iter()
             .find(|class| u64::from(class.value) == value)
@@ -130,7 +128,7 @@ impl Names {
     }
 
     /// The source operand location the opcode's source bit selects.
-    fn source(&self, value: u64) -> Result<&Source> {
+    fn find_source(&self, value: u64) -> Result<&Source> {
         self.sources
             .iter()
             .find(|source| u64::from(source.value) == value)
@@ -138,7 +136,7 @@ impl Names {
     }
 
     /// The arithmetic operation a code selects at an offset.
-    fn operation(&self, code: u64, offset: u32) -> Result<&ArithmeticOp> {
+    fn find_operation(&self, code: u64, offset: u32) -> Result<&ArithmeticOp> {
         self.arithmetic
             .iter()
             .find(|op| u64::from(op.code) == code && op.offsets.contains(&offset))

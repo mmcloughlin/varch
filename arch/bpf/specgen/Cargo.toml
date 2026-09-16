@@ -12,3 +12,7 @@ workspace = true
 anyhow = { workspace = true }
 bpfiana = { workspace = true }
 bpfrfc = { workspace = true }
+clap = { workspace = true }
+heck = { workspace = true }
+isaspec = { workspace = true }
+serde_json = { workspace = true }

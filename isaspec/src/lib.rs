@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// Handle to an isaspec source tree on disk.
@@ -375,6 +375,27 @@ impl BitPattern {
     /// A pattern of `width` unconstrained bits.
     pub fn any(width: u8) -> Result<Self> {
         Self::from_bits(vec![Bit::Any; usize::from(width)])
+    }
+
+    /// A pattern of `width` bits pinned to `value`.
+    ///
+    /// Errors if `value` does not fit in `width` bits.
+    pub fn fixed(value: u64, width: u8) -> Result<Self> {
+        ensure!(
+            width >= 64 || value >> width == 0,
+            "value {value:#x} does not fit in {width} bits"
+        );
+        let bits = (0..width)
+            .rev()
+            .map(|bit| {
+                if (value >> bit) & 1 == 1 {
+                    Bit::One
+                } else {
+                    Bit::Zero
+                }
+            })
+            .collect();
+        Self::from_bits(bits)
     }
 
     /// The bits, most-significant first.

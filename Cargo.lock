@@ -204,6 +204,10 @@ dependencies = [
  "anyhow",
  "bpfiana",
  "bpfrfc",
+ "clap",
+ "heck",
+ "isaspec",
+ "serde_json",
 ]
 
 [[package]]
