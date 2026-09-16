@@ -309,9 +309,10 @@ fn semantics_impl(out: &mut String, entry: &Entry) -> Result<()> {
 
 /// Emit the decode-tree dispatch tables.
 ///
-/// A node table, one row per tree node, giving each edge's guard terms
-/// and the child it selects (a named child node or an encoding leaf);
-/// the first row is the root. A leaf table, one row per encoding leaf,
+/// A node table, one row per tree node, listing the node's region
+/// children and then giving each edge's guard terms and the child it
+/// selects (a named child node or an encoding leaf); the first row is the
+/// root. A leaf table, one row per encoding leaf,
 /// giving its IR name, entry stem, fixed mask and value, and the guard
 /// terms along its path from the root: the taken edge's terms and each
 /// excluded sibling's terms at every node.
@@ -455,7 +456,7 @@ impl<'a> TreeEmitter<'a> {
             .collect::<Result<Vec<_>>>()?;
         check_node_partition(node, &guards)?;
 
-        writeln!(self.nodes, "            {name} {{")?;
+        let mut edges = String::new();
         let mut regions = Vec::new();
         for (i, edge) in node.edges.iter().enumerate() {
             let child = match &edge.child {
@@ -473,12 +474,18 @@ impl<'a> TreeEmitter<'a> {
                     bail!("decode-tree unallocated edges are not supported")
                 }
             };
-            writeln!(
-                self.nodes,
-                "                {} => {child};",
-                guards[i].terms
-            )?;
+            writeln!(edges, "                {} => {child};", guards[i].terms)?;
         }
+
+        // Head the row with its region children, so a consumer stamping one
+        // item per node can read them directly.
+        let children = regions
+            .iter()
+            .map(|(_, child_name, _)| child_name.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        writeln!(self.nodes, "            {name} regions [{children}] {{")?;
+        self.nodes.push_str(&edges);
         writeln!(self.nodes, "            }}")?;
 
         for (i, child_name, child) in regions {

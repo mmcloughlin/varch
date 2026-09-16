@@ -66,6 +66,25 @@ macro_rules! packing_impl {
                     }
                 }
 
+                impl $packing {
+                    /// Packing produces a word with the expected fixed bits.
+                    pub proof fn lemma_fixed_bits(enc: types::$enc)
+                        requires
+                            enc.wf(),
+                        ensures
+                            Self::spec_forward(enc) matches Some(w) ==> (w.0 & $mask) == $value,
+                    {
+                        broadcast use prim::group_umax_lemmas;
+                        $( let $field = enc.$field@; )+
+                        let w = $value $( | (($field as u32) << $lsb) )+;
+                        assert((w & $mask) == $value) by (bit_vector)
+                            requires
+                                w == $value $( | (($field as u32) << $lsb) )+,
+                                $( ($field as u32) <= $fmask, )+
+                        ;
+                    }
+                }
+
                 impl Mapping for $packing {
                     fn forward(enc: types::$enc) -> Option<Word> {
                         Some(Word($value $( | (u32::from(enc.$field.value()) << $lsb) )+))

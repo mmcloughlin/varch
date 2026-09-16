@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 mod decode;
+pub mod encoding;
 mod generated;
 mod imm;
 pub mod packing;
@@ -46,6 +47,24 @@ macro_rules! impl_fields {
             pub enum Fields {
                 $( $ir(paste!(types::[< Enc $ir >])), )+
             }
+
+            impl WellFormed for Fields {
+                open spec fn wf(self) -> bool {
+                    match self {
+                        $( Self::$ir(e) => e.wf(), )+
+                    }
+                }
+            }
+
+            impl Fields {
+                /// Reports whether every should-be field carries the value the
+                /// architecture recommends.
+                pub open spec fn spec_is_recommended(self) -> bool {
+                    match self {
+                        $( Self::$ir(e) => e.spec_is_recommended(), )+
+                    }
+                }
+            }
         }
     };
 }
@@ -58,6 +77,14 @@ macro_rules! impl_inst {
             #[derive(Debug, Clone, PartialEq, Eq)]
             pub enum Inst {
                 $( $name(types::$name), )+
+            }
+
+            impl WellFormed for Inst {
+                open spec fn wf(self) -> bool {
+                    match self {
+                        $( Self::$name(x) => x.wf(), )+
+                    }
+                }
             }
 
             impl Inst {
