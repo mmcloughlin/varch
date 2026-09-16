@@ -44,7 +44,7 @@ macro_rules! define_umax {
             }
 
             /// Construct from a raw value, rejecting out-of-range inputs.
-            pub fn new(v: $B) -> (r: Option<Self>)
+            pub fn new(v: $B) -> Option<Self>
                 returns
                     Self::spec_new(v),
             {
@@ -85,6 +85,11 @@ macro_rules! define_umax {
                     #[trigger] Self::spec_from_bits(v)@ == v,
             {
             }
+
+            pub broadcast group group_lemmas {
+                $Ty::lemma_from_bits_of_view,
+                $Ty::lemma_view_of_from_bits,
+            }
         }
 
         } // verus!
@@ -97,10 +102,8 @@ define_umax!(U16Max, u16);
 verus! {
 
 pub broadcast group group_umax_lemmas {
-    U8Max::lemma_from_bits_of_view,
-    U8Max::lemma_view_of_from_bits,
-    U16Max::lemma_from_bits_of_view,
-    U16Max::lemma_view_of_from_bits,
+    U8Max::group_lemmas,
+    U16Max::group_lemmas,
 }
 
 } // verus!
