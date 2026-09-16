@@ -6,6 +6,7 @@ mod decode;
 mod generated;
 mod imm;
 pub mod packing;
+pub mod properties;
 pub mod recommended;
 mod regs;
 #[cfg(verus_keep_ghost)]

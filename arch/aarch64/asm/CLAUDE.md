@@ -10,6 +10,8 @@ Bidirectional assembler/disassembler for AArch64.
   fields and the word.
 - `src/decode.rs` - macro-generated decode tree and routing
   lemmas.
+- `src/properties.rs` - static assertions that each mapping
+  implements every bidir property.
 - `src/recommended.rs` - macro-generated predicates for the field
   values the register diagram recommends.
 - `src/imm.rs` - handwritten logical-immediate decode/encode
