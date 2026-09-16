@@ -1,0 +1,106 @@
+//! Unsigned integers refined by an inclusive upper bound.
+use bidir::WellFormed;
+use vstd::prelude::*;
+
+/// Define an unsigned integer refined by an inclusive upper bound `MAX`,
+/// backed by an unsigned integer and enforced by a type invariant.
+macro_rules! define_umax {
+    ($Ty:ident, $B:ident) => {
+        verus! {
+
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub struct $Ty<const MAX: $B> {
+            v: $B,
+        }
+
+        impl<const MAX: $B> View for $Ty<MAX> {
+            type V = $B;
+
+            closed spec fn view(&self) -> $B {
+                self.v
+            }
+        }
+
+        impl<const MAX: $B> WellFormed for $Ty<MAX> {
+            open spec fn wf(self) -> bool {
+                self@ <= MAX
+            }
+        }
+
+        impl<const MAX: $B> $Ty<MAX> {
+            /// Type invariant coincides with the well-formed property.
+            #[verifier::type_invariant]
+            closed spec fn inv(self) -> bool {
+                self.wf()
+            }
+
+            /// Specification twin of `new`.
+            pub open spec fn spec_new(v: $B) -> Option<Self> {
+                if v <= MAX {
+                    Some(Self::spec_from_bits(v))
+                } else {
+                    None
+                }
+            }
+
+            /// Construct from a raw value, rejecting out-of-range inputs.
+            pub fn new(v: $B) -> (r: Option<Self>)
+                returns
+                    Self::spec_new(v),
+            {
+                if v <= MAX {
+                    Some($Ty { v })
+                } else {
+                    None
+                }
+            }
+
+            /// The contained value.
+            pub fn value(self) -> (r: $B)
+                ensures
+                    r == self@,
+                    r <= MAX,
+            {
+                proof {
+                    use_type_invariant(self);
+                }
+                self.v
+            }
+
+            /// The value holding the given bits.
+            pub closed spec fn spec_from_bits(v: $B) -> Self {
+                $Ty { v }
+            }
+
+            /// Rebuilding a value from its view recovers the value.
+            pub broadcast proof fn lemma_from_bits_of_view(self)
+                ensures
+                    Self::spec_from_bits(#[trigger] self@) == self,
+            {
+            }
+
+            /// Viewing a value built from bits recovers those bits.
+            pub broadcast proof fn lemma_view_of_from_bits(v: $B)
+                ensures
+                    #[trigger] Self::spec_from_bits(v)@ == v,
+            {
+            }
+        }
+
+        } // verus!
+    };
+}
+
+define_umax!(U8Max, u8);
+define_umax!(U16Max, u16);
+
+verus! {
+
+pub broadcast group group_umax_lemmas {
+    U8Max::lemma_from_bits_of_view,
+    U8Max::lemma_view_of_from_bits,
+    U16Max::lemma_from_bits_of_view,
+    U16Max::lemma_view_of_from_bits,
+}
+
+} // verus!
