@@ -43,7 +43,7 @@ macro_rules! impl_fields {
             /// A decoding stage between the raw word and the IR: the decode
             /// tree reads a word into the matching variant, and the `Inst`
             /// layer lifts a variant to and from its IR.
-            #[derive(Debug)]
+            #[derive(Debug, Clone, Copy, PartialEq, Eq)]
             pub enum Fields {
                 $( $ir(paste!(types::[< Enc $ir >])), )+
             }
@@ -73,8 +73,7 @@ macro_rules! impl_inst {
     ( $( $name:ident $_stem:ident ; )+ ) => {
         verus! {
             /// An assembled AArch64 instruction in its IR form.
-            #[verifier::allow(autoderive_clone_without_spec)]
-            #[derive(Debug, Clone, PartialEq, Eq)]
+            #[derive(Debug, Clone, Copy, PartialEq, Eq)]
             pub enum Inst {
                 $( $name(types::$name), )+
             }
@@ -92,6 +91,10 @@ macro_rules! impl_inst {
 
 for_each_inst!(impl_fields);
 for_each_inst!(impl_inst);
+
+// Keep both forms of an instruction to a reasonable size.
+const _: () = assert!(size_of::<Inst>() <= 16, "Inst must fit 16 bytes");
+const _: () = assert!(size_of::<Fields>() <= 16, "Fields must fit 16 bytes");
 
 verus! {
 

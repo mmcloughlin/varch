@@ -14,6 +14,12 @@ use crate::program::Program;
 use crate::source::{FileId, Ident};
 use crate::{bi, project, types, uni};
 
+/// The derives every generated type carries.
+///
+/// A generated type is composed of primitives and of other generated
+/// types, all of them `Copy`, so it is `Copy` too.
+const DERIVES: &str = "#[derive(Clone, Copy, Debug, PartialEq, Eq)]";
+
 /// Which of a mapping's two functions is being written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Mode {
@@ -74,7 +80,7 @@ impl<'a, W: Write> Emitter<'a, W> {
     // Declarations.
 
     fn struct_def(&mut self, s: &types::DeclStruct) -> fmt::Result {
-        writeln!(self.out, "#[derive(Clone, Debug, PartialEq, Eq)]")?;
+        writeln!(self.out, "{DERIVES}")?;
         writeln!(self.out, "pub struct {} {{", s.name)?;
         for field in &s.fields {
             writeln!(self.out, "    pub {}: {},", field.name, ty(&field.ty))?;
@@ -85,7 +91,7 @@ impl<'a, W: Write> Emitter<'a, W> {
     }
 
     fn enum_def(&mut self, e: &types::DeclEnum) -> fmt::Result {
-        writeln!(self.out, "#[derive(Clone, Debug, PartialEq, Eq)]")?;
+        writeln!(self.out, "{DERIVES}")?;
         writeln!(self.out, "pub enum {} {{", e.name)?;
         for variant in &e.variants {
             writeln!(self.out, "    {variant},")?;

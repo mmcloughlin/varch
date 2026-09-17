@@ -20,3 +20,10 @@ doc-valid-idents = ["AArch64", "ASLv1", "CommonMark", "UpperCamelCase", ".."]
 # legitimately takes a boolean value, use `#[expect]` to record the explicit
 # reason.
 max-fn-params-bools = 0
+
+# Take a Copy argument by value only while it still travels in registers.
+#
+# The Rust ABI passes an aggregate in registers only up to two pointer
+# widths and copies anything larger to the stack behind a pointer, so past
+# that a reference saves the copy.
+pass-by-value-size-limit = 16

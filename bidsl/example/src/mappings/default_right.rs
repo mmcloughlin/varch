@@ -8,7 +8,7 @@ use vstd::prelude::*;
 
 verus! {
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Umulh64Dp3src {
     pub xd: Gpr,
     pub xn: Gpr,
@@ -23,7 +23,7 @@ impl WellFormed for Umulh64Dp3src {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncUmulh64Dp3src {
     pub rm: b5,
     pub ra: b5,
