@@ -1,3 +1,5 @@
+//! Generate the AARCHMRS types from the JSON schema.
+
 use std::{path::PathBuf, str::FromStr};
 
 use anyhow::{Result, format_err};

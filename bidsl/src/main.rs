@@ -1,3 +1,5 @@
+//! Command line interface to the bidsl compiler.
+
 use std::fs;
 use std::path::{Path, PathBuf};
 

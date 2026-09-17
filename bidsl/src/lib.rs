@@ -1,3 +1,5 @@
+//! Compile a bidirectional DSL of encode/decode mappings to verified Rust.
+
 pub mod bi;
 pub mod derive;
 pub mod diag;

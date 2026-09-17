@@ -1,3 +1,5 @@
+//! Generate an assembler/disassembler from an ISA specification.
+
 use std::fs;
 use std::path::PathBuf;
 

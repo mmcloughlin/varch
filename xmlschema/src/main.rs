@@ -1,3 +1,5 @@
+//! Generate schema types from sample XML.
+
 use std::{path::PathBuf, str::FromStr};
 
 use anyhow::{Context, Result, format_err};
