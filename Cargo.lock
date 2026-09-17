@@ -198,6 +198,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "bpf-specgen"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bpfiana",
+ "bpfrfc",
+ "clap",
+ "heck",
+ "isaspec",
+ "serde_json",
+]
+
+[[package]]
 name = "bpfiana"
 version = "0.1.0"
 dependencies = [

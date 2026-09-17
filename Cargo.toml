@@ -11,6 +11,7 @@ members = [
     "arch/aarch64/sysreg",
     "arch/bpf/iana",
     "arch/bpf/rfc",
+    "arch/bpf/specgen",
     "asl",
     "asmgen",
     "bidir",
@@ -60,6 +61,7 @@ asm = { path = "arch/aarch64/asm" }
 asmgen = { path = "asmgen" }
 bidir = { path = "bidir" }
 bidsl = { path = "bidsl" }
+bpf-specgen = { path = "arch/bpf/specgen" }
 bpfiana = { path = "arch/bpf/iana" }
 bpfrfc = { path = "arch/bpf/rfc" }
 extasm = { path = "extasm" }

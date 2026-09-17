@@ -1,0 +1,25 @@
+# bpf-specgen
+
+Derives the BPF ISA specification from the standards: the IANA registry
+and RFC 9669.
+
+## Layout
+
+- `src/layout.rs` - field layout for BPF instruction encoding.
+- `src/naming.rs` - determines instruction names from registry and RFC
+  tables.
+- `src/spec.rs` - the ISA specification derived from the standards.
+- `src/standards.rs` - the standards the specification is derived
+  from.
+- `src/main.rs` - generates the ISA specification from the standards.
+- `tests/spec.rs` - the ISA specification derived from the pinned
+  standards.
+
+## Rules
+
+- **Names are the RFC's triple, plus the offset where that's not unique.**
+  `{ADD, X, ALU64}` is `ADD_X_ALU64`; the three `{MOVSX, X, ALU64}` differ
+  only by offset, so `MOVSX8_X_ALU64`.
+- **Read everything from the standards; hand-write only the layout.**
+  The registry lists the instructions, the RFC names them and places the
+  fields. Nothing is copied from an assembler.
