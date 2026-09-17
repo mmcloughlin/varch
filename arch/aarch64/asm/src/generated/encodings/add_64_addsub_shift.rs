@@ -14,6 +14,7 @@ impl SpecMapping for EncdecAdd64AddsubShift {
 
     type Right = EncAdd64AddsubShift;
 
+    #[verifier::opaque]
     open spec fn spec_forward(asm: Add64AddsubShift) -> Option<EncAdd64AddsubShift> {
         match match asm {
             Add64AddsubShift { xd, xn, xm, shift, amount } => {
@@ -53,6 +54,7 @@ impl SpecMapping for EncdecAdd64AddsubShift {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(enc: EncAdd64AddsubShift) -> Option<Add64AddsubShift> {
         match match enc {
             EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd } => {
@@ -87,6 +89,7 @@ impl SpecMapping for EncdecAdd64AddsubShift {
 
 impl Mapping for EncdecAdd64AddsubShift {
     fn forward(asm: Add64AddsubShift) -> Option<EncAdd64AddsubShift> {
+        reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
         let enc = match asm {
             Add64AddsubShift { xd, xn, xm, shift, amount } => {
                 let shift = EncdecAddAddsubShiftOp::forward(shift)?;
@@ -100,6 +103,7 @@ impl Mapping for EncdecAdd64AddsubShift {
     }
 
     fn back(enc: EncAdd64AddsubShift) -> Option<Add64AddsubShift> {
+        reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_back);
         let asm = match enc {
             EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd } => {
                 let shift = EncdecAddAddsubShiftOp::back(shift)?;
@@ -115,6 +119,8 @@ impl Mapping for EncdecAdd64AddsubShift {
 
 impl RoundTripLeft for EncdecAdd64AddsubShift {
     proof fn round_trip_left(asm: Add64AddsubShift) {
+        reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
+        reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_back);
         EncdecAddAddsubShiftOp::round_trip_left(asm.shift);
         EncdecGpr::round_trip_left(asm.xm);
         EncdecGpr::round_trip_left(asm.xn);
@@ -124,6 +130,8 @@ impl RoundTripLeft for EncdecAdd64AddsubShift {
 
 impl RoundTripRight for EncdecAdd64AddsubShift {
     proof fn round_trip_right(enc: EncAdd64AddsubShift) {
+        reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_back);
+        reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
         EncdecAddAddsubShiftOp::round_trip_right(enc.shift);
         EncdecGpr::round_trip_right(enc.rm);
         EncdecGpr::round_trip_right(enc.rn);
@@ -133,6 +141,7 @@ impl RoundTripRight for EncdecAdd64AddsubShift {
 
 impl LandsRight for EncdecAdd64AddsubShift {
     proof fn lands_right(asm: Add64AddsubShift) {
+        reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
         EncdecAddAddsubShiftOp::lands_right(asm.shift);
         EncdecGpr::lands_right(asm.xm);
         EncdecGpr::lands_right(asm.xn);
@@ -142,6 +151,7 @@ impl LandsRight for EncdecAdd64AddsubShift {
 
 impl LandsLeft for EncdecAdd64AddsubShift {
     proof fn lands_left(enc: EncAdd64AddsubShift) {
+        reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_back);
         EncdecAddAddsubShiftOp::lands_left(enc.shift);
         EncdecGpr::lands_left(enc.rm);
         EncdecGpr::lands_left(enc.rn);

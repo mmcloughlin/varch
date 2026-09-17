@@ -12,6 +12,7 @@ use {
     asm::encodings::{
         add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
     },
+    asm::operands::{EncdecAddAddsubShiftOp, EncdecGpr},
     bidir::{SpecMapping, WellFormed},
     sem::{
         bits::Bits,
@@ -139,6 +140,10 @@ proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAl
 {
     broadcast use prim::group_umax_lemmas;
 
+    reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
+    reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_forward);
+    reveal(<EncdecGpr as SpecMapping>::spec_forward);
+
     lemma2_to64();
     let d = x.dst.num as nat;
     let s = x.src.num as nat;
@@ -167,6 +172,9 @@ proof fn step_simulation_mul(bpf: BpfMachine, aarch64: Aarch64Machine, x: MulXAl
             && executions_match(execute(Inst::MulXAlu64(x), bpf), r),
 {
     broadcast use prim::group_umax_lemmas;
+
+    reveal(<EncdecMadd64aDp3src as SpecMapping>::spec_forward);
+    reveal(<EncdecGpr as SpecMapping>::spec_forward);
 
     lemma2_to64();
     let d = x.dst.num as nat;

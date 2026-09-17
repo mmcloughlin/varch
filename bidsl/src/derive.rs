@@ -113,6 +113,19 @@ impl Law {
             Self::LandsRight | Self::LandsLeft => false,
         }
     }
+
+    /// The directions the law's statement names.
+    ///
+    /// A round trip names both, in the order it runs them. A landing law
+    /// names only the one that reaches the end it lands on.
+    pub fn directions(self) -> &'static [Dir] {
+        match self {
+            Self::RoundTripLeft => &[Dir::Forward, Dir::Backward],
+            Self::RoundTripRight => &[Dir::Backward, Dir::Forward],
+            Self::LandsRight => &[Dir::Forward],
+            Self::LandsLeft => &[Dir::Backward],
+        }
+    }
 }
 
 /// What a law body proof references.

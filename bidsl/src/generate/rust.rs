@@ -163,9 +163,9 @@ impl<'a, W: Write> Emitter<'a, W> {
         writeln!(self.out)?;
         writeln!(self.out, "type Right = {};", ty(&mapping.params.right.ty))?;
         writeln!(self.out)?;
-        self.trait_func(&fns.forward, Dir::Forward, Mode::Spec)?;
+        self.trait_func(&name, &fns.forward, Dir::Forward, Mode::Spec)?;
         writeln!(self.out)?;
-        self.trait_func(&fns.backward, Dir::Backward, Mode::Spec)?;
+        self.trait_func(&name, &fns.backward, Dir::Backward, Mode::Spec)?;
         for side in Side::both() {
             self.preferred(mapping, properties, side)?;
         }
@@ -175,9 +175,9 @@ impl<'a, W: Write> Emitter<'a, W> {
 
         writeln!(self.out, "impl Mapping for {name} {{")?;
         self.out.indent();
-        self.trait_func(&fns.forward, Dir::Forward, Mode::Exec)?;
+        self.trait_func(&name, &fns.forward, Dir::Forward, Mode::Exec)?;
         writeln!(self.out)?;
-        self.trait_func(&fns.backward, Dir::Backward, Mode::Exec)?;
+        self.trait_func(&name, &fns.backward, Dir::Backward, Mode::Exec)?;
         self.out.dedent();
         writeln!(self.out, "}}")
     }
@@ -235,8 +235,22 @@ impl<'a, W: Write> Emitter<'a, W> {
     /// One direction as the trait method it implements.
     ///
     /// The trait's `returns` clause relates the two, so neither carries one of
-    /// its own.
-    fn trait_func(&mut self, func: &uni::DeclFunc, dir: Dir, mode: Mode) -> fmt::Result {
+    /// its own. That clause is also why the executable direction opens by
+    /// revealing the specification it is claimed to compute.
+    ///
+    /// A direction's specification is published but not unfolded: a proof that
+    /// needs the body reveals it, and one that reasons from the laws alone
+    /// never carries it.
+    fn trait_func(
+        &mut self,
+        name: &str,
+        func: &uni::DeclFunc,
+        dir: Dir,
+        mode: Mode,
+    ) -> fmt::Result {
+        if mode == Mode::Spec {
+            writeln!(self.out, "#[verifier::opaque]")?;
+        }
         writeln!(
             self.out,
             "{} {}({}) -> Option<{}> {{",
@@ -249,6 +263,9 @@ impl<'a, W: Write> Emitter<'a, W> {
             ty(&func.ret),
         )?;
         self.out.indent();
+        if mode == Mode::Exec {
+            self.reveal(name, dir)?;
+        }
         self.body(&func.body, mode)?;
         self.out.dedent();
         writeln!(self.out, "}}")
@@ -289,6 +306,9 @@ impl<'a, W: Write> Emitter<'a, W> {
             ty(&subject.ty),
         )?;
         self.out.indent();
+        for dir in law.directions() {
+            self.reveal(&mapping_type_name(&mapping.name), *dir)?;
+        }
         for cite in properties.cites(law) {
             self.cite(mapping, law, cite)?;
         }
@@ -296,6 +316,19 @@ impl<'a, W: Write> Emitter<'a, W> {
         writeln!(self.out, "}}")?;
         self.out.dedent();
         writeln!(self.out, "}}")
+    }
+
+    /// Unfold one of the mapping's own directions for the body that follows.
+    ///
+    /// A callee's direction is never revealed, because a law cites the
+    /// callee's same law and that relates the two directions without either
+    /// body. The universal call syntax is what names a trait method.
+    fn reveal(&mut self, name: &str, dir: Dir) -> fmt::Result {
+        writeln!(
+            self.out,
+            "reveal(<{name} as SpecMapping>::{});",
+            trait_method(dir, Mode::Spec),
+        )
     }
 
     /// Emit a lemma call for a fact the law refers to.

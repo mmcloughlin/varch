@@ -14,6 +14,7 @@ impl SpecMapping for EncdecCsel64Condsel {
 
     type Right = EncCsel64Condsel;
 
+    #[verifier::opaque]
     open spec fn spec_forward(asm: Csel64Condsel) -> Option<EncCsel64Condsel> {
         match match asm {
             Csel64Condsel { xd, xn, xm, cond } => {
@@ -45,6 +46,7 @@ impl SpecMapping for EncdecCsel64Condsel {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(enc: EncCsel64Condsel) -> Option<Csel64Condsel> {
         match match enc {
             EncCsel64Condsel { rm, cond, rn, rd } => {
@@ -78,6 +80,7 @@ impl SpecMapping for EncdecCsel64Condsel {
 
 impl Mapping for EncdecCsel64Condsel {
     fn forward(asm: Csel64Condsel) -> Option<EncCsel64Condsel> {
+        reveal(<EncdecCsel64Condsel as SpecMapping>::spec_forward);
         let enc = match asm {
             Csel64Condsel { xd, xn, xm, cond } => {
                 let rm = EncdecGpr::forward(xm)?;
@@ -91,6 +94,7 @@ impl Mapping for EncdecCsel64Condsel {
     }
 
     fn back(enc: EncCsel64Condsel) -> Option<Csel64Condsel> {
+        reveal(<EncdecCsel64Condsel as SpecMapping>::spec_back);
         let asm = match enc {
             EncCsel64Condsel { rm, cond, rn, rd } => {
                 let xm = EncdecGpr::back(rm)?;
@@ -106,6 +110,8 @@ impl Mapping for EncdecCsel64Condsel {
 
 impl RoundTripLeft for EncdecCsel64Condsel {
     proof fn round_trip_left(asm: Csel64Condsel) {
+        reveal(<EncdecCsel64Condsel as SpecMapping>::spec_forward);
+        reveal(<EncdecCsel64Condsel as SpecMapping>::spec_back);
         EncdecGpr::round_trip_left(asm.xm);
         EncdecCselOp::round_trip_left(asm.cond);
         EncdecGpr::round_trip_left(asm.xn);
@@ -115,6 +121,8 @@ impl RoundTripLeft for EncdecCsel64Condsel {
 
 impl RoundTripRight for EncdecCsel64Condsel {
     proof fn round_trip_right(enc: EncCsel64Condsel) {
+        reveal(<EncdecCsel64Condsel as SpecMapping>::spec_back);
+        reveal(<EncdecCsel64Condsel as SpecMapping>::spec_forward);
         EncdecGpr::round_trip_right(enc.rm);
         EncdecCselOp::round_trip_right(enc.cond);
         EncdecGpr::round_trip_right(enc.rn);
@@ -124,6 +132,7 @@ impl RoundTripRight for EncdecCsel64Condsel {
 
 impl LandsRight for EncdecCsel64Condsel {
     proof fn lands_right(asm: Csel64Condsel) {
+        reveal(<EncdecCsel64Condsel as SpecMapping>::spec_forward);
         EncdecGpr::lands_right(asm.xm);
         EncdecCselOp::lands_right(asm.cond);
         EncdecGpr::lands_right(asm.xn);
@@ -133,6 +142,7 @@ impl LandsRight for EncdecCsel64Condsel {
 
 impl LandsLeft for EncdecCsel64Condsel {
     proof fn lands_left(enc: EncCsel64Condsel) {
+        reveal(<EncdecCsel64Condsel as SpecMapping>::spec_back);
         EncdecGpr::lands_left(enc.rm);
         EncdecCselOp::lands_left(enc.cond);
         EncdecGpr::lands_left(enc.rn);

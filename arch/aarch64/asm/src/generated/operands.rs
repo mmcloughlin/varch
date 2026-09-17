@@ -14,6 +14,7 @@ impl SpecMapping for EncdecGpr {
 
     type Right = b5;
 
+    #[verifier::opaque]
     open spec fn spec_forward(reg: Gpr) -> Option<b5> {
         match match reg {
             Gpr { index: r } => Some(r),
@@ -23,6 +24,7 @@ impl SpecMapping for EncdecGpr {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(r: b5) -> Option<Gpr> {
         match match r {
             r => Some(Gpr { index: r }),
@@ -35,6 +37,7 @@ impl SpecMapping for EncdecGpr {
 
 impl Mapping for EncdecGpr {
     fn forward(reg: Gpr) -> Option<b5> {
+        reveal(<EncdecGpr as SpecMapping>::spec_forward);
         let r = match reg {
             Gpr { index: r } => Some(r),
         }?;
@@ -42,6 +45,7 @@ impl Mapping for EncdecGpr {
     }
 
     fn back(r: b5) -> Option<Gpr> {
+        reveal(<EncdecGpr as SpecMapping>::spec_back);
         let reg = match r {
             r => Some(Gpr { index: r }),
         }?;
@@ -51,21 +55,27 @@ impl Mapping for EncdecGpr {
 
 impl RoundTripLeft for EncdecGpr {
     proof fn round_trip_left(reg: Gpr) {
+        reveal(<EncdecGpr as SpecMapping>::spec_forward);
+        reveal(<EncdecGpr as SpecMapping>::spec_back);
     }
 }
 
 impl RoundTripRight for EncdecGpr {
     proof fn round_trip_right(r: b5) {
+        reveal(<EncdecGpr as SpecMapping>::spec_back);
+        reveal(<EncdecGpr as SpecMapping>::spec_forward);
     }
 }
 
 impl LandsRight for EncdecGpr {
     proof fn lands_right(reg: Gpr) {
+        reveal(<EncdecGpr as SpecMapping>::spec_forward);
     }
 }
 
 impl LandsLeft for EncdecGpr {
     proof fn lands_left(r: b5) {
+        reveal(<EncdecGpr as SpecMapping>::spec_back);
     }
 }
 
@@ -77,6 +87,7 @@ impl SpecMapping for EncdecGprSp {
 
     type Right = b5;
 
+    #[verifier::opaque]
     open spec fn spec_forward(reg: GprSp) -> Option<b5> {
         match match reg {
             GprSp { index: r } => Some(r),
@@ -86,6 +97,7 @@ impl SpecMapping for EncdecGprSp {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(r: b5) -> Option<GprSp> {
         match match r {
             r => Some(GprSp { index: r }),
@@ -98,6 +110,7 @@ impl SpecMapping for EncdecGprSp {
 
 impl Mapping for EncdecGprSp {
     fn forward(reg: GprSp) -> Option<b5> {
+        reveal(<EncdecGprSp as SpecMapping>::spec_forward);
         let r = match reg {
             GprSp { index: r } => Some(r),
         }?;
@@ -105,6 +118,7 @@ impl Mapping for EncdecGprSp {
     }
 
     fn back(r: b5) -> Option<GprSp> {
+        reveal(<EncdecGprSp as SpecMapping>::spec_back);
         let reg = match r {
             r => Some(GprSp { index: r }),
         }?;
@@ -114,21 +128,27 @@ impl Mapping for EncdecGprSp {
 
 impl RoundTripLeft for EncdecGprSp {
     proof fn round_trip_left(reg: GprSp) {
+        reveal(<EncdecGprSp as SpecMapping>::spec_forward);
+        reveal(<EncdecGprSp as SpecMapping>::spec_back);
     }
 }
 
 impl RoundTripRight for EncdecGprSp {
     proof fn round_trip_right(r: b5) {
+        reveal(<EncdecGprSp as SpecMapping>::spec_back);
+        reveal(<EncdecGprSp as SpecMapping>::spec_forward);
     }
 }
 
 impl LandsRight for EncdecGprSp {
     proof fn lands_right(reg: GprSp) {
+        reveal(<EncdecGprSp as SpecMapping>::spec_forward);
     }
 }
 
 impl LandsLeft for EncdecGprSp {
     proof fn lands_left(r: b5) {
+        reveal(<EncdecGprSp as SpecMapping>::spec_back);
     }
 }
 
@@ -140,6 +160,7 @@ impl SpecMapping for EncdecAddAddsubShiftOp {
 
     type Right = b2;
 
+    #[verifier::opaque]
     open spec fn spec_forward(op: AddAddsubShiftOp) -> Option<b2> {
         match match op {
             AddAddsubShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
@@ -152,6 +173,7 @@ impl SpecMapping for EncdecAddAddsubShiftOp {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(shift: b2) -> Option<AddAddsubShiftOp> {
         match match shift@ {
             0b00 => Some(AddAddsubShiftOp::Lsl),
@@ -167,6 +189,7 @@ impl SpecMapping for EncdecAddAddsubShiftOp {
 
 impl Mapping for EncdecAddAddsubShiftOp {
     fn forward(op: AddAddsubShiftOp) -> Option<b2> {
+        reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_forward);
         let shift = match op {
             AddAddsubShiftOp::Lsl => Some(b2::new(0b00)?),
             AddAddsubShiftOp::Lsr => Some(b2::new(0b01)?),
@@ -177,6 +200,7 @@ impl Mapping for EncdecAddAddsubShiftOp {
     }
 
     fn back(shift: b2) -> Option<AddAddsubShiftOp> {
+        reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_back);
         let op = match shift.value() {
             0b00 => Some(AddAddsubShiftOp::Lsl),
             0b01 => Some(AddAddsubShiftOp::Lsr),
@@ -189,6 +213,8 @@ impl Mapping for EncdecAddAddsubShiftOp {
 
 impl RoundTripLeft for EncdecAddAddsubShiftOp {
     proof fn round_trip_left(op: AddAddsubShiftOp) {
+        reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_forward);
+        reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_back);
         b2::lemma_view_of_from_bits(0b00);
         b2::lemma_view_of_from_bits(0b01);
         b2::lemma_view_of_from_bits(0b10);
@@ -197,12 +223,15 @@ impl RoundTripLeft for EncdecAddAddsubShiftOp {
 
 impl RoundTripRight for EncdecAddAddsubShiftOp {
     proof fn round_trip_right(shift: b2) {
+        reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_back);
+        reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_forward);
         shift.lemma_from_bits_of_view();
     }
 }
 
 impl LandsRight for EncdecAddAddsubShiftOp {
     proof fn lands_right(op: AddAddsubShiftOp) {
+        reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_forward);
         b2::lemma_view_of_from_bits(0b00);
         b2::lemma_view_of_from_bits(0b01);
         b2::lemma_view_of_from_bits(0b10);
@@ -211,6 +240,7 @@ impl LandsRight for EncdecAddAddsubShiftOp {
 
 impl LandsLeft for EncdecAddAddsubShiftOp {
     proof fn lands_left(shift: b2) {
+        reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_back);
     }
 }
 
@@ -222,6 +252,7 @@ impl SpecMapping for EncdecAddsAddsubShiftOp {
 
     type Right = b2;
 
+    #[verifier::opaque]
     open spec fn spec_forward(op: AddsAddsubShiftOp) -> Option<b2> {
         match match op {
             AddsAddsubShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
@@ -234,6 +265,7 @@ impl SpecMapping for EncdecAddsAddsubShiftOp {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(shift: b2) -> Option<AddsAddsubShiftOp> {
         match match shift@ {
             0b00 => Some(AddsAddsubShiftOp::Lsl),
@@ -249,6 +281,7 @@ impl SpecMapping for EncdecAddsAddsubShiftOp {
 
 impl Mapping for EncdecAddsAddsubShiftOp {
     fn forward(op: AddsAddsubShiftOp) -> Option<b2> {
+        reveal(<EncdecAddsAddsubShiftOp as SpecMapping>::spec_forward);
         let shift = match op {
             AddsAddsubShiftOp::Lsl => Some(b2::new(0b00)?),
             AddsAddsubShiftOp::Lsr => Some(b2::new(0b01)?),
@@ -259,6 +292,7 @@ impl Mapping for EncdecAddsAddsubShiftOp {
     }
 
     fn back(shift: b2) -> Option<AddsAddsubShiftOp> {
+        reveal(<EncdecAddsAddsubShiftOp as SpecMapping>::spec_back);
         let op = match shift.value() {
             0b00 => Some(AddsAddsubShiftOp::Lsl),
             0b01 => Some(AddsAddsubShiftOp::Lsr),
@@ -271,6 +305,8 @@ impl Mapping for EncdecAddsAddsubShiftOp {
 
 impl RoundTripLeft for EncdecAddsAddsubShiftOp {
     proof fn round_trip_left(op: AddsAddsubShiftOp) {
+        reveal(<EncdecAddsAddsubShiftOp as SpecMapping>::spec_forward);
+        reveal(<EncdecAddsAddsubShiftOp as SpecMapping>::spec_back);
         b2::lemma_view_of_from_bits(0b00);
         b2::lemma_view_of_from_bits(0b01);
         b2::lemma_view_of_from_bits(0b10);
@@ -279,12 +315,15 @@ impl RoundTripLeft for EncdecAddsAddsubShiftOp {
 
 impl RoundTripRight for EncdecAddsAddsubShiftOp {
     proof fn round_trip_right(shift: b2) {
+        reveal(<EncdecAddsAddsubShiftOp as SpecMapping>::spec_back);
+        reveal(<EncdecAddsAddsubShiftOp as SpecMapping>::spec_forward);
         shift.lemma_from_bits_of_view();
     }
 }
 
 impl LandsRight for EncdecAddsAddsubShiftOp {
     proof fn lands_right(op: AddsAddsubShiftOp) {
+        reveal(<EncdecAddsAddsubShiftOp as SpecMapping>::spec_forward);
         b2::lemma_view_of_from_bits(0b00);
         b2::lemma_view_of_from_bits(0b01);
         b2::lemma_view_of_from_bits(0b10);
@@ -293,6 +332,7 @@ impl LandsRight for EncdecAddsAddsubShiftOp {
 
 impl LandsLeft for EncdecAddsAddsubShiftOp {
     proof fn lands_left(shift: b2) {
+        reveal(<EncdecAddsAddsubShiftOp as SpecMapping>::spec_back);
     }
 }
 
@@ -304,6 +344,7 @@ impl SpecMapping for EncdecAndLogShiftOp {
 
     type Right = b2;
 
+    #[verifier::opaque]
     open spec fn spec_forward(op: AndLogShiftOp) -> Option<b2> {
         match match op {
             AndLogShiftOp::Lsl => Some(b2::spec_from_bits(0b00)),
@@ -317,6 +358,7 @@ impl SpecMapping for EncdecAndLogShiftOp {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(shift: b2) -> Option<AndLogShiftOp> {
         match match shift@ {
             0b00 => Some(AndLogShiftOp::Lsl),
@@ -333,6 +375,7 @@ impl SpecMapping for EncdecAndLogShiftOp {
 
 impl Mapping for EncdecAndLogShiftOp {
     fn forward(op: AndLogShiftOp) -> Option<b2> {
+        reveal(<EncdecAndLogShiftOp as SpecMapping>::spec_forward);
         let shift = match op {
             AndLogShiftOp::Lsl => Some(b2::new(0b00)?),
             AndLogShiftOp::Lsr => Some(b2::new(0b01)?),
@@ -344,6 +387,7 @@ impl Mapping for EncdecAndLogShiftOp {
     }
 
     fn back(shift: b2) -> Option<AndLogShiftOp> {
+        reveal(<EncdecAndLogShiftOp as SpecMapping>::spec_back);
         let op = match shift.value() {
             0b00 => Some(AndLogShiftOp::Lsl),
             0b01 => Some(AndLogShiftOp::Lsr),
@@ -357,6 +401,8 @@ impl Mapping for EncdecAndLogShiftOp {
 
 impl RoundTripLeft for EncdecAndLogShiftOp {
     proof fn round_trip_left(op: AndLogShiftOp) {
+        reveal(<EncdecAndLogShiftOp as SpecMapping>::spec_forward);
+        reveal(<EncdecAndLogShiftOp as SpecMapping>::spec_back);
         b2::lemma_view_of_from_bits(0b00);
         b2::lemma_view_of_from_bits(0b01);
         b2::lemma_view_of_from_bits(0b10);
@@ -366,12 +412,15 @@ impl RoundTripLeft for EncdecAndLogShiftOp {
 
 impl RoundTripRight for EncdecAndLogShiftOp {
     proof fn round_trip_right(shift: b2) {
+        reveal(<EncdecAndLogShiftOp as SpecMapping>::spec_back);
+        reveal(<EncdecAndLogShiftOp as SpecMapping>::spec_forward);
         shift.lemma_from_bits_of_view();
     }
 }
 
 impl LandsRight for EncdecAndLogShiftOp {
     proof fn lands_right(op: AndLogShiftOp) {
+        reveal(<EncdecAndLogShiftOp as SpecMapping>::spec_forward);
         b2::lemma_view_of_from_bits(0b00);
         b2::lemma_view_of_from_bits(0b01);
         b2::lemma_view_of_from_bits(0b10);
@@ -381,6 +430,7 @@ impl LandsRight for EncdecAndLogShiftOp {
 
 impl LandsLeft for EncdecAndLogShiftOp {
     proof fn lands_left(shift: b2) {
+        reveal(<EncdecAndLogShiftOp as SpecMapping>::spec_back);
     }
 }
 
@@ -392,6 +442,7 @@ impl SpecMapping for EncdecAddAddsubImmShift {
 
     type Right = b1;
 
+    #[verifier::opaque]
     open spec fn spec_forward(op: AddAddsubImmOp) -> Option<b1> {
         match match op {
             AddAddsubImmOp::Lsl0 => Some(b1::spec_from_bits(0b0)),
@@ -403,6 +454,7 @@ impl SpecMapping for EncdecAddAddsubImmShift {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(sh: b1) -> Option<AddAddsubImmOp> {
         match match sh@ {
             0b0 => Some(AddAddsubImmOp::Lsl0),
@@ -417,6 +469,7 @@ impl SpecMapping for EncdecAddAddsubImmShift {
 
 impl Mapping for EncdecAddAddsubImmShift {
     fn forward(op: AddAddsubImmOp) -> Option<b1> {
+        reveal(<EncdecAddAddsubImmShift as SpecMapping>::spec_forward);
         let sh = match op {
             AddAddsubImmOp::Lsl0 => Some(b1::new(0b0)?),
             AddAddsubImmOp::Lsl12 => Some(b1::new(0b1)?),
@@ -426,6 +479,7 @@ impl Mapping for EncdecAddAddsubImmShift {
     }
 
     fn back(sh: b1) -> Option<AddAddsubImmOp> {
+        reveal(<EncdecAddAddsubImmShift as SpecMapping>::spec_back);
         let op = match sh.value() {
             0b0 => Some(AddAddsubImmOp::Lsl0),
             0b1 => Some(AddAddsubImmOp::Lsl12),
@@ -437,6 +491,8 @@ impl Mapping for EncdecAddAddsubImmShift {
 
 impl RoundTripLeft for EncdecAddAddsubImmShift {
     proof fn round_trip_left(op: AddAddsubImmOp) {
+        reveal(<EncdecAddAddsubImmShift as SpecMapping>::spec_forward);
+        reveal(<EncdecAddAddsubImmShift as SpecMapping>::spec_back);
         b1::lemma_view_of_from_bits(0b0);
         b1::lemma_view_of_from_bits(0b1);
     }
@@ -444,12 +500,15 @@ impl RoundTripLeft for EncdecAddAddsubImmShift {
 
 impl RoundTripRight for EncdecAddAddsubImmShift {
     proof fn round_trip_right(sh: b1) {
+        reveal(<EncdecAddAddsubImmShift as SpecMapping>::spec_back);
+        reveal(<EncdecAddAddsubImmShift as SpecMapping>::spec_forward);
         sh.lemma_from_bits_of_view();
     }
 }
 
 impl LandsRight for EncdecAddAddsubImmShift {
     proof fn lands_right(op: AddAddsubImmOp) {
+        reveal(<EncdecAddAddsubImmShift as SpecMapping>::spec_forward);
         b1::lemma_view_of_from_bits(0b0);
         b1::lemma_view_of_from_bits(0b1);
     }
@@ -457,6 +516,7 @@ impl LandsRight for EncdecAddAddsubImmShift {
 
 impl LandsLeft for EncdecAddAddsubImmShift {
     proof fn lands_left(sh: b1) {
+        reveal(<EncdecAddAddsubImmShift as SpecMapping>::spec_back);
     }
 }
 
@@ -468,6 +528,7 @@ impl SpecMapping for EncdecAddAddsubExtOp {
 
     type Right = b3;
 
+    #[verifier::opaque]
     open spec fn spec_forward(op: AddAddsubExtOp) -> Option<b3> {
         match match op {
             AddAddsubExtOp::Uxtb => Some(b3::spec_from_bits(0b000)),
@@ -485,6 +546,7 @@ impl SpecMapping for EncdecAddAddsubExtOp {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(option: b3) -> Option<AddAddsubExtOp> {
         match match option@ {
             0b000 => Some(AddAddsubExtOp::Uxtb),
@@ -505,6 +567,7 @@ impl SpecMapping for EncdecAddAddsubExtOp {
 
 impl Mapping for EncdecAddAddsubExtOp {
     fn forward(op: AddAddsubExtOp) -> Option<b3> {
+        reveal(<EncdecAddAddsubExtOp as SpecMapping>::spec_forward);
         let option = match op {
             AddAddsubExtOp::Uxtb => Some(b3::new(0b000)?),
             AddAddsubExtOp::Uxth => Some(b3::new(0b001)?),
@@ -520,6 +583,7 @@ impl Mapping for EncdecAddAddsubExtOp {
     }
 
     fn back(option: b3) -> Option<AddAddsubExtOp> {
+        reveal(<EncdecAddAddsubExtOp as SpecMapping>::spec_back);
         let op = match option.value() {
             0b000 => Some(AddAddsubExtOp::Uxtb),
             0b001 => Some(AddAddsubExtOp::Uxth),
@@ -537,6 +601,8 @@ impl Mapping for EncdecAddAddsubExtOp {
 
 impl RoundTripLeft for EncdecAddAddsubExtOp {
     proof fn round_trip_left(op: AddAddsubExtOp) {
+        reveal(<EncdecAddAddsubExtOp as SpecMapping>::spec_forward);
+        reveal(<EncdecAddAddsubExtOp as SpecMapping>::spec_back);
         b3::lemma_view_of_from_bits(0b000);
         b3::lemma_view_of_from_bits(0b001);
         b3::lemma_view_of_from_bits(0b010);
@@ -550,12 +616,15 @@ impl RoundTripLeft for EncdecAddAddsubExtOp {
 
 impl RoundTripRight for EncdecAddAddsubExtOp {
     proof fn round_trip_right(option: b3) {
+        reveal(<EncdecAddAddsubExtOp as SpecMapping>::spec_back);
+        reveal(<EncdecAddAddsubExtOp as SpecMapping>::spec_forward);
         option.lemma_from_bits_of_view();
     }
 }
 
 impl LandsRight for EncdecAddAddsubExtOp {
     proof fn lands_right(op: AddAddsubExtOp) {
+        reveal(<EncdecAddAddsubExtOp as SpecMapping>::spec_forward);
         b3::lemma_view_of_from_bits(0b000);
         b3::lemma_view_of_from_bits(0b001);
         b3::lemma_view_of_from_bits(0b010);
@@ -569,6 +638,7 @@ impl LandsRight for EncdecAddAddsubExtOp {
 
 impl LandsLeft for EncdecAddAddsubExtOp {
     proof fn lands_left(option: b3) {
+        reveal(<EncdecAddAddsubExtOp as SpecMapping>::spec_back);
     }
 }
 
@@ -580,6 +650,7 @@ impl SpecMapping for EncdecCselOp {
 
     type Right = b4;
 
+    #[verifier::opaque]
     open spec fn spec_forward(op: CselOp) -> Option<b4> {
         match match op {
             CselOp::Eq => Some(b4::spec_from_bits(0b0000)),
@@ -605,6 +676,7 @@ impl SpecMapping for EncdecCselOp {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(cond: b4) -> Option<CselOp> {
         match match cond@ {
             0b0000 => Some(CselOp::Eq),
@@ -633,6 +705,7 @@ impl SpecMapping for EncdecCselOp {
 
 impl Mapping for EncdecCselOp {
     fn forward(op: CselOp) -> Option<b4> {
+        reveal(<EncdecCselOp as SpecMapping>::spec_forward);
         let cond = match op {
             CselOp::Eq => Some(b4::new(0b0000)?),
             CselOp::Ne => Some(b4::new(0b0001)?),
@@ -656,6 +729,7 @@ impl Mapping for EncdecCselOp {
     }
 
     fn back(cond: b4) -> Option<CselOp> {
+        reveal(<EncdecCselOp as SpecMapping>::spec_back);
         let op = match cond.value() {
             0b0000 => Some(CselOp::Eq),
             0b0001 => Some(CselOp::Ne),
@@ -681,6 +755,8 @@ impl Mapping for EncdecCselOp {
 
 impl RoundTripLeft for EncdecCselOp {
     proof fn round_trip_left(op: CselOp) {
+        reveal(<EncdecCselOp as SpecMapping>::spec_forward);
+        reveal(<EncdecCselOp as SpecMapping>::spec_back);
         b4::lemma_view_of_from_bits(0b0000);
         b4::lemma_view_of_from_bits(0b0001);
         b4::lemma_view_of_from_bits(0b0010);
@@ -702,12 +778,15 @@ impl RoundTripLeft for EncdecCselOp {
 
 impl RoundTripRight for EncdecCselOp {
     proof fn round_trip_right(cond: b4) {
+        reveal(<EncdecCselOp as SpecMapping>::spec_back);
+        reveal(<EncdecCselOp as SpecMapping>::spec_forward);
         cond.lemma_from_bits_of_view();
     }
 }
 
 impl LandsRight for EncdecCselOp {
     proof fn lands_right(op: CselOp) {
+        reveal(<EncdecCselOp as SpecMapping>::spec_forward);
         b4::lemma_view_of_from_bits(0b0000);
         b4::lemma_view_of_from_bits(0b0001);
         b4::lemma_view_of_from_bits(0b0010);
@@ -729,6 +808,7 @@ impl LandsRight for EncdecCselOp {
 
 impl LandsLeft for EncdecCselOp {
     proof fn lands_left(cond: b4) {
+        reveal(<EncdecCselOp as SpecMapping>::spec_back);
     }
 }
 
