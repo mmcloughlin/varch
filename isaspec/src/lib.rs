@@ -381,8 +381,9 @@ impl BitPattern {
     ///
     /// Errors if `value` does not fit in `width` bits.
     pub fn fixed(value: u64, width: u8) -> Result<Self> {
+        ensure!(width <= 64, "bit pattern wider than 64 bits: {width}");
         ensure!(
-            width >= 64 || value >> width == 0,
+            width == 64 || value >> width == 0,
             "value {value:#x} does not fit in {width} bits"
         );
         let bits = (0..width)
