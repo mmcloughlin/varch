@@ -167,7 +167,7 @@ fn diff_cases() -> Vec<Inst> {
     cases
 }
 
-fn xreg(r: &Gpr) -> String {
+fn xreg(r: Gpr) -> String {
     if r.index.value() == 31 {
         "xzr".to_string()
     } else {
@@ -175,7 +175,7 @@ fn xreg(r: &Gpr) -> String {
     }
 }
 
-fn wreg(r: &Gpr) -> String {
+fn wreg(r: Gpr) -> String {
     if r.index.value() == 31 {
         "wzr".to_string()
     } else {
@@ -183,7 +183,7 @@ fn wreg(r: &Gpr) -> String {
     }
 }
 
-fn xsp(r: &GprSp) -> String {
+fn xsp(r: GprSp) -> String {
     if r.index.value() == 31 {
         "sp".to_string()
     } else {
@@ -191,7 +191,7 @@ fn xsp(r: &GprSp) -> String {
     }
 }
 
-fn wsp(r: &GprSp) -> String {
+fn wsp(r: GprSp) -> String {
     if r.index.value() == 31 {
         "wsp".to_string()
     } else {
@@ -199,7 +199,7 @@ fn wsp(r: &GprSp) -> String {
     }
 }
 
-fn format(inst: &Inst) -> String {
+fn format(inst: Inst) -> String {
     match inst {
         Inst::Add64AddsubShift(i) => {
             let shift = match i.shift {
@@ -209,9 +209,9 @@ fn format(inst: &Inst) -> String {
             };
             format!(
                 "add {}, {}, {}, {shift} #{}",
-                xreg(&i.xd),
-                xreg(&i.xn),
-                xreg(&i.xm),
+                xreg(i.xd),
+                xreg(i.xn),
+                xreg(i.xm),
                 i.amount.value(),
             )
         }
@@ -223,9 +223,9 @@ fn format(inst: &Inst) -> String {
             };
             format!(
                 "adds {}, {}, {}, {shift} #{}",
-                xreg(&i.xd),
-                xreg(&i.xn),
-                xreg(&i.xm),
+                xreg(i.xd),
+                xreg(i.xn),
+                xreg(i.xm),
                 i.amount.value(),
             )
         }
@@ -238,9 +238,9 @@ fn format(inst: &Inst) -> String {
             };
             format!(
                 "and {}, {}, {}, {shift} #{}",
-                wreg(&i.wd),
-                wreg(&i.wn),
-                wreg(&i.wm),
+                wreg(i.wd),
+                wreg(i.wn),
+                wreg(i.wm),
                 i.amount.value(),
             )
         }
@@ -251,24 +251,24 @@ fn format(inst: &Inst) -> String {
             };
             format!(
                 "add {}, {}, #{}, lsl #{shift}",
-                xsp(&i.xd),
-                xsp(&i.xn),
+                xsp(i.xd),
+                xsp(i.xn),
                 i.imm.value(),
             )
         }
         Inst::And64LogImm(i) => {
             format!(
                 "and {}, {}, #0x{:x}",
-                xsp(&i.xd),
-                xreg(&i.xn),
+                xsp(i.xd),
+                xreg(i.xn),
                 i.imm.value().expect("valid logical immediate"),
             )
         }
         Inst::And32LogImm(i) => {
             format!(
                 "and {}, {}, #0x{:x}",
-                wsp(&i.wd),
-                wreg(&i.wn),
+                wsp(i.wd),
+                wreg(i.wn),
                 i.imm.value().expect("valid logical immediate"),
             )
         }
@@ -286,26 +286,26 @@ fn format(inst: &Inst) -> String {
             // Rm prints as X for the doubleword extends (UXTX, SXTX)
             // and as W for all others.
             let m = match i.extend {
-                AddAddsubExtOp::Uxtx | AddAddsubExtOp::Sxtx => xreg(&i.m),
-                _ => wreg(&i.m),
+                AddAddsubExtOp::Uxtx | AddAddsubExtOp::Sxtx => xreg(i.m),
+                _ => wreg(i.m),
             };
             format!(
                 "add {}, {}, {m}, {extend} #{}",
-                xsp(&i.xd),
-                xsp(&i.xn),
+                xsp(i.xd),
+                xsp(i.xn),
                 i.amount.value()
             )
         }
         Inst::Umulh64Dp3src(i) => {
-            format!("umulh {}, {}, {}", xreg(&i.xd), xreg(&i.xn), xreg(&i.xm))
+            format!("umulh {}, {}, {}", xreg(i.xd), xreg(i.xn), xreg(i.xm))
         }
         Inst::Madd64aDp3src(i) => {
             format!(
                 "madd {}, {}, {}, {}",
-                xreg(&i.xd),
-                xreg(&i.xn),
-                xreg(&i.xm),
-                xreg(&i.xa),
+                xreg(i.xd),
+                xreg(i.xn),
+                xreg(i.xm),
+                xreg(i.xa),
             )
         }
         Inst::Csel64Condsel(i) => {
@@ -329,9 +329,9 @@ fn format(inst: &Inst) -> String {
             };
             format!(
                 "csel {}, {}, {}, {cond}",
-                xreg(&i.xd),
-                xreg(&i.xn),
-                xreg(&i.xm),
+                xreg(i.xd),
+                xreg(i.xn),
+                xreg(i.xm),
             )
         }
     }
@@ -340,8 +340,8 @@ fn format(inst: &Inst) -> String {
 #[test]
 fn diff_llvm() {
     let llvm = LlvmMc::new(Target::Aarch64).unwrap();
-    for inst in &diff_cases() {
-        let our_bits = inst.clone().encode().unwrap();
+    for inst in diff_cases() {
+        let our_bits = inst.encode().unwrap();
         let text = format(inst);
         let llvm_bytes = llvm.assemble(&text).unwrap();
         assert_eq!(

@@ -7,7 +7,7 @@ use vstd::prelude::*;
 
 verus! {
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Gpr {
     pub index: b5,
 }

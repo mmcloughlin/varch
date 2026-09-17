@@ -8,7 +8,7 @@ use vstd::prelude::*;
 
 verus! {
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AddAddsubShiftOp {
     Lsl,
     Lsr,
@@ -23,7 +23,7 @@ impl WellFormed for AddAddsubShiftOp {
 
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Add64AddsubShift {
     pub xd: Gpr,
     pub xn: Gpr,
@@ -42,7 +42,7 @@ impl WellFormed for Add64AddsubShift {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncAdd64AddsubShift {
     pub shift: b2,
     pub rm: b5,

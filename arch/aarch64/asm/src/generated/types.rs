@@ -5,7 +5,7 @@ use vstd::prelude::*;
 
 verus! {
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Gpr {
     pub index: b5,
 }
@@ -16,7 +16,7 @@ impl WellFormed for Gpr {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AddAddsubShiftOp {
     Lsl,
     Lsr,
@@ -31,7 +31,7 @@ impl WellFormed for AddAddsubShiftOp {
 
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AddsAddsubShiftOp {
     Lsl,
     Lsr,
@@ -46,7 +46,7 @@ impl WellFormed for AddsAddsubShiftOp {
 
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AndLogShiftOp {
     Lsl,
     Lsr,
@@ -62,7 +62,7 @@ impl WellFormed for AndLogShiftOp {
 
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GprSp {
     pub index: b5,
 }
@@ -73,7 +73,7 @@ impl WellFormed for GprSp {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AddAddsubImmOp {
     Lsl0,
     Lsl12,
@@ -87,7 +87,7 @@ impl WellFormed for AddAddsubImmOp {
 
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LogicalImmediate64 {
     pub n: b1,
     pub immr: b6,
@@ -102,7 +102,7 @@ impl WellFormed for LogicalImmediate64 {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LogicalImmediate32 {
     pub immr: b6,
     pub imms: b6,
@@ -115,7 +115,7 @@ impl WellFormed for LogicalImmediate32 {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AddAddsubExtOp {
     Uxtb,
     Uxth,
@@ -144,7 +144,7 @@ impl WellFormed for AddAddsubExtOp {
 
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CselOp {
     Eq,
     Ne,
@@ -189,7 +189,7 @@ impl WellFormed for CselOp {
 
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Add64AddsubShift {
     pub xd: Gpr,
     pub xn: Gpr,
@@ -208,7 +208,7 @@ impl WellFormed for Add64AddsubShift {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncAdd64AddsubShift {
     pub shift: b2,
     pub rm: b5,
@@ -227,7 +227,7 @@ impl WellFormed for EncAdd64AddsubShift {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Adds64AddsubShift {
     pub xd: Gpr,
     pub xn: Gpr,
@@ -246,7 +246,7 @@ impl WellFormed for Adds64AddsubShift {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncAdds64AddsubShift {
     pub shift: b2,
     pub rm: b5,
@@ -265,7 +265,7 @@ impl WellFormed for EncAdds64AddsubShift {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct And32LogShift {
     pub wd: Gpr,
     pub wn: Gpr,
@@ -284,7 +284,7 @@ impl WellFormed for And32LogShift {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncAnd32LogShift {
     pub shift: b2,
     pub rm: b5,
@@ -303,7 +303,7 @@ impl WellFormed for EncAnd32LogShift {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Add64AddsubImm {
     pub xd: GprSp,
     pub xn: GprSp,
@@ -320,7 +320,7 @@ impl WellFormed for Add64AddsubImm {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncAdd64AddsubImm {
     pub sh: b1,
     pub imm12: b12,
@@ -337,7 +337,7 @@ impl WellFormed for EncAdd64AddsubImm {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct And64LogImm {
     pub xd: GprSp,
     pub xn: Gpr,
@@ -352,7 +352,7 @@ impl WellFormed for And64LogImm {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncAnd64LogImm {
     pub n: b1,
     pub immr: b6,
@@ -371,7 +371,7 @@ impl WellFormed for EncAnd64LogImm {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct And32LogImm {
     pub wd: GprSp,
     pub wn: Gpr,
@@ -386,7 +386,7 @@ impl WellFormed for And32LogImm {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncAnd32LogImm {
     pub immr: b6,
     pub imms: b6,
@@ -403,7 +403,7 @@ impl WellFormed for EncAnd32LogImm {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Add64AddsubExt {
     pub xd: GprSp,
     pub xn: GprSp,
@@ -422,7 +422,7 @@ impl WellFormed for Add64AddsubExt {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncAdd64AddsubExt {
     pub rm: b5,
     pub option: b3,
@@ -441,7 +441,7 @@ impl WellFormed for EncAdd64AddsubExt {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Umulh64Dp3src {
     pub xd: Gpr,
     pub xn: Gpr,
@@ -456,7 +456,7 @@ impl WellFormed for Umulh64Dp3src {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncUmulh64Dp3src {
     pub rm: b5,
     pub ra: b5,
@@ -473,7 +473,7 @@ impl WellFormed for EncUmulh64Dp3src {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Madd64aDp3src {
     pub xd: Gpr,
     pub xn: Gpr,
@@ -490,7 +490,7 @@ impl WellFormed for Madd64aDp3src {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncMadd64aDp3src {
     pub rm: b5,
     pub ra: b5,
@@ -507,7 +507,7 @@ impl WellFormed for EncMadd64aDp3src {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Csel64Condsel {
     pub xd: Gpr,
     pub xn: Gpr,
@@ -524,7 +524,7 @@ impl WellFormed for Csel64Condsel {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncCsel64Condsel {
     pub rm: b5,
     pub cond: b4,

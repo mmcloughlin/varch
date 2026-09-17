@@ -32,7 +32,7 @@ fn add_64_addsub_shift() {
         amount: U8Max::new(1).expect("amount in range"),
     });
     let bits = 0x8b430441u32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -47,7 +47,7 @@ fn adds_64_addsub_shift() {
         amount: U8Max::new(1).expect("amount in range"),
     });
     let bits = 0xab430441u32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -62,7 +62,7 @@ fn and_32_log_shift() {
         amount: U8Max::new(1).expect("in range"),
     });
     let bits = 0x0a430441u32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -76,7 +76,7 @@ fn add_64_addsub_imm() {
         shift: AddAddsubImmOp::Lsl12,
     });
     let bits = 0x916af041u32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -89,7 +89,7 @@ fn and_64_log_imm() {
         imm: LogicalImmediate64::from_u64(0xff).expect("valid logical immediate"),
     });
     let bits = 0x92401c41u32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -102,7 +102,7 @@ fn and_32_log_imm() {
         imm: LogicalImmediate32::from_u32(0xff).expect("valid logical immediate"),
     });
     let bits = 0x12001c41u32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -117,7 +117,7 @@ fn add_64_addsub_ext() {
         amount: U8Max::new(2).expect("in range"),
     });
     let bits = 0x8b234841u32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -130,7 +130,7 @@ fn umulh_64_dp_3src() {
         xm: gpr(7),
     });
     let bits = 0x9bc77ca3u32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -143,7 +143,7 @@ fn umulh_64_dp_3src_zr() {
         xm: gpr(31),
     });
     let bits = 0x9bdf7fffu32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -157,11 +157,7 @@ fn umulh_64_dp_3src_should_be_tolerance() {
     });
     let canonical = 0x9bc07c00u32;
     for word in [0x9bc00000u32, 0x9bc02800u32, canonical] {
-        assert_eq!(
-            Inst::decode(word),
-            Some(umulh.clone()),
-            "word = {word:#010x}"
-        );
+        assert_eq!(Inst::decode(word), Some(umulh), "word = {word:#010x}");
         let inst = Inst::decode(word).expect("decodes to umulh");
         assert_eq!(inst.encode(), Some(canonical), "word = {word:#010x}");
     }
@@ -177,7 +173,7 @@ fn madd_64a_dp_3src() {
         xa: gpr(4),
     });
     let bits = 0x9b031041u32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -191,7 +187,7 @@ fn madd_64a_dp_3src_zr() {
         xa: gpr(31),
     });
     let bits = 0x9b1f7fffu32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -206,7 +202,7 @@ fn madd_64a_dp_3src_distinct_from_umulh() {
         xa: gpr(31),
     });
     let bits = 0x9b007c00u32;
-    assert_eq!(madd.clone().encode(), Some(bits));
+    assert_eq!(madd.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(madd));
 }
 
@@ -220,7 +216,7 @@ fn csel_64_condsel() {
         cond: CselOp::Eq,
     });
     let bits = 0x9a830041u32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -234,7 +230,7 @@ fn csel_64_condsel_zr() {
         cond: CselOp::Nv,
     });
     let bits = 0x9a9ff3ffu32;
-    assert_eq!(inst.clone().encode(), Some(bits));
+    assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }
 
@@ -251,7 +247,7 @@ fn csel_64_condsel_conditions() {
             cond,
         });
         let bits = 0x9a830041u32 | (value << 12);
-        assert_eq!(inst.clone().encode(), Some(bits), "cond = {value}");
+        assert_eq!(inst.encode(), Some(bits), "cond = {value}");
         assert_eq!(Inst::decode(bits), Some(inst), "cond = {value}");
     }
 }
@@ -296,10 +292,7 @@ fn round_trip() {
         if let Some(inst) = Inst::decode(bits) {
             // Re-encode canonicalizes should-be bits; assert it decodes back,
             // not exact word equality.
-            let enc = inst
-                .clone()
-                .encode()
-                .expect("decoded instruction re-encodes");
+            let enc = inst.encode().expect("decoded instruction re-encodes");
             assert_eq!(Inst::decode(enc), Some(inst), "bits = {bits:#010x}");
         }
     }
