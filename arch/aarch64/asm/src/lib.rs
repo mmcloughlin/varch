@@ -70,7 +70,7 @@ macro_rules! impl_fields {
 }
 
 macro_rules! impl_inst {
-    ( @build $( $name:ident $packing:ident $encdec:ident $stem:ident ; )+ ) => {
+    ( $( $name:ident $_stem:ident ; )+ ) => {
         verus! {
             /// An assembled AArch64 instruction in its IR form.
             #[verifier::allow(autoderive_clone_without_spec)]
@@ -86,61 +86,38 @@ macro_rules! impl_inst {
                     }
                 }
             }
-
-            impl Inst {
-                pub open spec fn spec_encode(self) -> Option<u32> {
-                    match self {
-                        $(
-                            Self::$name(x) => {
-                                match crate::encodings::$stem::$encdec::spec_forward(x) {
-                                    Some(e) => match crate::packing::$packing::spec_forward(e) {
-                                        Some(w) => Some(w.0),
-                                        None => None,
-                                    },
-                                    None => None,
-                                }
-                            },
-                        )+
-                    }
-                }
-
-                /// Encode this instruction to its 32-bit word.
-                pub fn encode(self) -> Option<u32>
-                    returns
-                        self.spec_encode(),
-                {
-                    match self {
-                        $(
-                            Self::$name(x) => {
-                                let e = crate::encodings::$stem::$encdec::forward(x)?;
-                                Some(crate::packing::$packing::forward(e)?.0)
-                            },
-                        )+
-                    }
-                }
-
-                /// Decode a 32-bit word into an instruction.
-                pub fn decode(bits: u32) -> Option<Self> {
-                    match crate::decode::unpack(bits)? {
-                        $(
-                            Fields::$name(e) => Some(Self::$name(crate::encodings::$stem::$encdec::back(e)?)),
-                        )+
-                    }
-                }
-            }
-        }
-    };
-    ( $( $name:ident $stem:ident ; )+ ) => {
-        // Paste the encoding and mapping type names so the core of the macro
-        // can refer to them as plain identifiers.
-        paste! {
-            impl_inst!(
-                @build
-                $( $name [< Packing $name >] [< Encdec $name >] $stem ; )+
-            );
         }
     };
 }
 
 for_each_inst!(impl_fields);
 for_each_inst!(impl_inst);
+
+verus! {
+
+impl Inst {
+    pub open spec fn spec_encode(self) -> Option<u32> {
+        match encoding::Encoding::spec_forward(self) {
+            Some(w) => Some(w.0),
+            None => None,
+        }
+    }
+
+    /// Encode this instruction to its 32-bit word.
+    pub fn encode(self) -> Option<u32>
+        returns
+            self.spec_encode(),
+    {
+        Some(encoding::Encoding::forward(self)?.0)
+    }
+
+    /// Decode a 32-bit word into an instruction.
+    pub fn decode(bits: u32) -> Option<Self>
+        returns
+            encoding::Encoding::spec_back(Word(bits)),
+    {
+        encoding::Encoding::back(Word(bits))
+    }
+}
+
+} // verus!

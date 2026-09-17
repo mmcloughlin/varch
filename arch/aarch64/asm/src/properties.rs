@@ -63,4 +63,8 @@ impl ExecutableCanonicalBijection for crate::encoding::Packing {
 
 }
 
+impl ExecutableCanonicalBijection for crate::encoding::Encoding {
+
+}
+
 } // verus!

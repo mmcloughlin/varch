@@ -221,3 +221,87 @@ macro_rules! layer_impl {
 }
 
 for_each_inst!(layer_impl);
+
+verus! {
+
+/// The mapping between an instruction and its word, through its fields.
+#[derive(Debug)]
+pub struct Encoding;
+
+impl SpecMapping for Encoding {
+    type Left = Inst;
+
+    type Right = Word;
+
+    open spec fn spec_forward(inst: Inst) -> Option<Word> {
+        match Embedding::spec_forward(inst) {
+            Some(f) => Packing::spec_forward(f),
+            None => None,
+        }
+    }
+
+    open spec fn spec_back(w: Word) -> Option<Inst> {
+        match Packing::spec_back(w) {
+            Some(f) => Embedding::spec_back(f),
+            None => None,
+        }
+    }
+
+    open spec fn preferred_right(w: Word) -> bool {
+        Packing::spec_back(w) matches Some(f) ==> f.spec_is_recommended()
+    }
+}
+
+impl Mapping for Encoding {
+    fn forward(inst: Inst) -> Option<Word> {
+        Packing::forward(Embedding::forward(inst)?)
+    }
+
+    fn back(w: Word) -> Option<Inst> {
+        Embedding::back(Packing::back(w)?)
+    }
+}
+
+impl RoundTripLeft for Encoding {
+    proof fn round_trip_left(inst: Inst) {
+        Embedding::round_trip_left(inst);
+        Embedding::lands_right(inst);
+        match Embedding::spec_forward(inst) {
+            Some(f) => Packing::round_trip_left(f),
+            None => {},
+        }
+    }
+}
+
+impl RoundTripRight for Encoding {
+    proof fn round_trip_right(w: Word) {
+        Packing::round_trip_right(w);
+        Packing::lands_left(w);
+        match Packing::spec_back(w) {
+            Some(f) => Embedding::round_trip_right(f),
+            None => {},
+        }
+    }
+}
+
+impl LandsRight for Encoding {
+    proof fn lands_right(inst: Inst) {
+        Embedding::lands_right(inst);
+        match Embedding::spec_forward(inst) {
+            Some(f) => Packing::round_trip_left(f),
+            None => {},
+        }
+    }
+}
+
+impl LandsLeft for Encoding {
+    proof fn lands_left(w: Word) {
+        Packing::lands_left(w);
+        match Packing::spec_back(w) {
+            Some(f) => Embedding::lands_left(f),
+            None => {},
+        }
+    }
+}
+
+} // verus!
