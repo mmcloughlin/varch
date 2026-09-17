@@ -7,6 +7,7 @@ use sem::semantics::Semantics;
 use vstd::prelude::*;
 
 use crate::encodings::madd_64a_dp_3src::EncdecMadd64aDp3src;
+use crate::operands::EncdecGpr;
 use crate::types::Madd64aDp3src;
 
 verus! {
@@ -25,6 +26,8 @@ spec fn expected_madd_64a_dp_3src(asm: Madd64aDp3src, state: Machine) -> Executi
 /// Test that the generated semantics for the `MADD_64A_dp_3src` instruction
 /// matches our expectation.
 proof fn test_madd_64a_dp_3src(asm: Madd64aDp3src, state: Machine) {
+    reveal(<EncdecMadd64aDp3src as SpecMapping>::spec_forward);
+    reveal(<EncdecGpr as SpecMapping>::spec_forward);
     assert(EncdecMadd64aDp3src::spec_forward(asm) matches Some(enc) ==> enc.execute(state)
         == expected_madd_64a_dp_3src(asm, state));
 }

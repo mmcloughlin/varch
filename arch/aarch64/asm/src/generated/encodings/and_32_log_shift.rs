@@ -14,6 +14,7 @@ impl SpecMapping for EncdecAnd32LogShift {
 
     type Right = EncAnd32LogShift;
 
+    #[verifier::opaque]
     open spec fn spec_forward(asm: And32LogShift) -> Option<EncAnd32LogShift> {
         match match asm {
             And32LogShift { wd, wn, wm, shift, amount } => {
@@ -53,6 +54,7 @@ impl SpecMapping for EncdecAnd32LogShift {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(enc: EncAnd32LogShift) -> Option<And32LogShift> {
         match match enc {
             EncAnd32LogShift { shift, rm, imm6: amount, rn, rd } => {
@@ -87,6 +89,7 @@ impl SpecMapping for EncdecAnd32LogShift {
 
 impl Mapping for EncdecAnd32LogShift {
     fn forward(asm: And32LogShift) -> Option<EncAnd32LogShift> {
+        reveal(<EncdecAnd32LogShift as SpecMapping>::spec_forward);
         let enc = match asm {
             And32LogShift { wd, wn, wm, shift, amount } => {
                 let shift = EncdecAndLogShiftOp::forward(shift)?;
@@ -100,6 +103,7 @@ impl Mapping for EncdecAnd32LogShift {
     }
 
     fn back(enc: EncAnd32LogShift) -> Option<And32LogShift> {
+        reveal(<EncdecAnd32LogShift as SpecMapping>::spec_back);
         let asm = match enc {
             EncAnd32LogShift { shift, rm, imm6: amount, rn, rd } => {
                 let shift = EncdecAndLogShiftOp::back(shift)?;
@@ -115,6 +119,8 @@ impl Mapping for EncdecAnd32LogShift {
 
 impl RoundTripLeft for EncdecAnd32LogShift {
     proof fn round_trip_left(asm: And32LogShift) {
+        reveal(<EncdecAnd32LogShift as SpecMapping>::spec_forward);
+        reveal(<EncdecAnd32LogShift as SpecMapping>::spec_back);
         EncdecAndLogShiftOp::round_trip_left(asm.shift);
         EncdecGpr::round_trip_left(asm.wm);
         EncdecGpr::round_trip_left(asm.wn);
@@ -124,6 +130,8 @@ impl RoundTripLeft for EncdecAnd32LogShift {
 
 impl RoundTripRight for EncdecAnd32LogShift {
     proof fn round_trip_right(enc: EncAnd32LogShift) {
+        reveal(<EncdecAnd32LogShift as SpecMapping>::spec_back);
+        reveal(<EncdecAnd32LogShift as SpecMapping>::spec_forward);
         EncdecAndLogShiftOp::round_trip_right(enc.shift);
         EncdecGpr::round_trip_right(enc.rm);
         EncdecGpr::round_trip_right(enc.rn);
@@ -133,6 +141,7 @@ impl RoundTripRight for EncdecAnd32LogShift {
 
 impl LandsRight for EncdecAnd32LogShift {
     proof fn lands_right(asm: And32LogShift) {
+        reveal(<EncdecAnd32LogShift as SpecMapping>::spec_forward);
         EncdecAndLogShiftOp::lands_right(asm.shift);
         EncdecGpr::lands_right(asm.wm);
         EncdecGpr::lands_right(asm.wn);
@@ -142,6 +151,7 @@ impl LandsRight for EncdecAnd32LogShift {
 
 impl LandsLeft for EncdecAnd32LogShift {
     proof fn lands_left(enc: EncAnd32LogShift) {
+        reveal(<EncdecAnd32LogShift as SpecMapping>::spec_back);
         EncdecAndLogShiftOp::lands_left(enc.shift);
         EncdecGpr::lands_left(enc.rm);
         EncdecGpr::lands_left(enc.rn);

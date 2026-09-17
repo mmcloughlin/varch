@@ -14,7 +14,11 @@ use {
         inst::{AddXAlu64, MulXAlu64},
         machine::num_regs,
     },
-    bidir::WellFormed,
+    asm::encodings::{
+        add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
+    },
+    asm::operands::{EncdecAddAddsubShiftOp, EncdecGpr},
+    bidir::{SpecMapping, WellFormed},
     sem::machine::num_gprs,
 };
 
@@ -148,6 +152,10 @@ mod spec_tests {
     proof fn test_word_add() {
         broadcast use prim::group_umax_lemmas;
 
+        reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
+        reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_forward);
+        reveal(<EncdecGpr as SpecMapping>::spec_forward);
+
         let i = Inst::AddXAlu64(AddXAlu64 { dst: Reg { num: 0 }, src: Reg { num: 1 } });
         assert(0x8b00_0000u32 | (0u32 << 22) | (1u32 << 16) | (0u32 << 10) | (0u32 << 5) | (0u32
             << 0) == 0x8b01_0000u32) by (bit_vector);
@@ -160,6 +168,9 @@ mod spec_tests {
     /// which is the encoding the lowering names.
     proof fn test_word_mul() {
         broadcast use prim::group_umax_lemmas;
+
+        reveal(<EncdecMadd64aDp3src as SpecMapping>::spec_forward);
+        reveal(<EncdecGpr as SpecMapping>::spec_forward);
 
         let i = Inst::MulXAlu64(MulXAlu64 { dst: Reg { num: 0 }, src: Reg { num: 1 } });
         assert(0x9b00_0000u32 | (1u32 << 16) | (31u32 << 10) | (0u32 << 5) | (0u32 << 0)

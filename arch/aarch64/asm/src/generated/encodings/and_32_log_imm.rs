@@ -14,6 +14,7 @@ impl SpecMapping for EncdecAnd32LogImm {
 
     type Right = EncAnd32LogImm;
 
+    #[verifier::opaque]
     open spec fn spec_forward(asm: And32LogImm) -> Option<EncAnd32LogImm> {
         match match asm {
             And32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
@@ -33,6 +34,7 @@ impl SpecMapping for EncdecAnd32LogImm {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(enc: EncAnd32LogImm) -> Option<And32LogImm> {
         match match enc {
             EncAnd32LogImm { immr, imms, rn, rd } => {
@@ -57,6 +59,7 @@ impl SpecMapping for EncdecAnd32LogImm {
 
 impl Mapping for EncdecAnd32LogImm {
     fn forward(asm: And32LogImm) -> Option<EncAnd32LogImm> {
+        reveal(<EncdecAnd32LogImm as SpecMapping>::spec_forward);
         let enc = match asm {
             And32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
                 let rn = EncdecGpr::forward(wn)?;
@@ -68,6 +71,7 @@ impl Mapping for EncdecAnd32LogImm {
     }
 
     fn back(enc: EncAnd32LogImm) -> Option<And32LogImm> {
+        reveal(<EncdecAnd32LogImm as SpecMapping>::spec_back);
         let asm = match enc {
             EncAnd32LogImm { immr, imms, rn, rd } => {
                 let wn = EncdecGpr::back(rn)?;
@@ -81,6 +85,8 @@ impl Mapping for EncdecAnd32LogImm {
 
 impl RoundTripLeft for EncdecAnd32LogImm {
     proof fn round_trip_left(asm: And32LogImm) {
+        reveal(<EncdecAnd32LogImm as SpecMapping>::spec_forward);
+        reveal(<EncdecAnd32LogImm as SpecMapping>::spec_back);
         EncdecGpr::round_trip_left(asm.wn);
         EncdecGprSp::round_trip_left(asm.wd);
     }
@@ -88,6 +94,8 @@ impl RoundTripLeft for EncdecAnd32LogImm {
 
 impl RoundTripRight for EncdecAnd32LogImm {
     proof fn round_trip_right(enc: EncAnd32LogImm) {
+        reveal(<EncdecAnd32LogImm as SpecMapping>::spec_back);
+        reveal(<EncdecAnd32LogImm as SpecMapping>::spec_forward);
         EncdecGpr::round_trip_right(enc.rn);
         EncdecGprSp::round_trip_right(enc.rd);
     }
@@ -95,6 +103,7 @@ impl RoundTripRight for EncdecAnd32LogImm {
 
 impl LandsRight for EncdecAnd32LogImm {
     proof fn lands_right(asm: And32LogImm) {
+        reveal(<EncdecAnd32LogImm as SpecMapping>::spec_forward);
         EncdecGpr::lands_right(asm.wn);
         EncdecGprSp::lands_right(asm.wd);
     }
@@ -102,6 +111,7 @@ impl LandsRight for EncdecAnd32LogImm {
 
 impl LandsLeft for EncdecAnd32LogImm {
     proof fn lands_left(enc: EncAnd32LogImm) {
+        reveal(<EncdecAnd32LogImm as SpecMapping>::spec_back);
         EncdecGpr::lands_left(enc.rn);
         EncdecGprSp::lands_left(enc.rd);
     }

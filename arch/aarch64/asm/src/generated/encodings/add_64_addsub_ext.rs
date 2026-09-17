@@ -14,6 +14,7 @@ impl SpecMapping for EncdecAdd64AddsubExt {
 
     type Right = EncAdd64AddsubExt;
 
+    #[verifier::opaque]
     open spec fn spec_forward(asm: Add64AddsubExt) -> Option<EncAdd64AddsubExt> {
         match match asm {
             Add64AddsubExt { xd, xn, m, extend, amount } => {
@@ -53,6 +54,7 @@ impl SpecMapping for EncdecAdd64AddsubExt {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(enc: EncAdd64AddsubExt) -> Option<Add64AddsubExt> {
         match match enc {
             EncAdd64AddsubExt { rm, option, imm3: amount, rn, rd } => {
@@ -87,6 +89,7 @@ impl SpecMapping for EncdecAdd64AddsubExt {
 
 impl Mapping for EncdecAdd64AddsubExt {
     fn forward(asm: Add64AddsubExt) -> Option<EncAdd64AddsubExt> {
+        reveal(<EncdecAdd64AddsubExt as SpecMapping>::spec_forward);
         let enc = match asm {
             Add64AddsubExt { xd, xn, m, extend, amount } => {
                 let rm = EncdecGpr::forward(m)?;
@@ -100,6 +103,7 @@ impl Mapping for EncdecAdd64AddsubExt {
     }
 
     fn back(enc: EncAdd64AddsubExt) -> Option<Add64AddsubExt> {
+        reveal(<EncdecAdd64AddsubExt as SpecMapping>::spec_back);
         let asm = match enc {
             EncAdd64AddsubExt { rm, option, imm3: amount, rn, rd } => {
                 let m = EncdecGpr::back(rm)?;
@@ -115,6 +119,8 @@ impl Mapping for EncdecAdd64AddsubExt {
 
 impl RoundTripLeft for EncdecAdd64AddsubExt {
     proof fn round_trip_left(asm: Add64AddsubExt) {
+        reveal(<EncdecAdd64AddsubExt as SpecMapping>::spec_forward);
+        reveal(<EncdecAdd64AddsubExt as SpecMapping>::spec_back);
         EncdecGpr::round_trip_left(asm.m);
         EncdecAddAddsubExtOp::round_trip_left(asm.extend);
         EncdecGprSp::round_trip_left(asm.xn);
@@ -124,6 +130,8 @@ impl RoundTripLeft for EncdecAdd64AddsubExt {
 
 impl RoundTripRight for EncdecAdd64AddsubExt {
     proof fn round_trip_right(enc: EncAdd64AddsubExt) {
+        reveal(<EncdecAdd64AddsubExt as SpecMapping>::spec_back);
+        reveal(<EncdecAdd64AddsubExt as SpecMapping>::spec_forward);
         EncdecGpr::round_trip_right(enc.rm);
         EncdecAddAddsubExtOp::round_trip_right(enc.option);
         EncdecGprSp::round_trip_right(enc.rn);
@@ -133,6 +141,7 @@ impl RoundTripRight for EncdecAdd64AddsubExt {
 
 impl LandsRight for EncdecAdd64AddsubExt {
     proof fn lands_right(asm: Add64AddsubExt) {
+        reveal(<EncdecAdd64AddsubExt as SpecMapping>::spec_forward);
         EncdecGpr::lands_right(asm.m);
         EncdecAddAddsubExtOp::lands_right(asm.extend);
         EncdecGprSp::lands_right(asm.xn);
@@ -142,6 +151,7 @@ impl LandsRight for EncdecAdd64AddsubExt {
 
 impl LandsLeft for EncdecAdd64AddsubExt {
     proof fn lands_left(enc: EncAdd64AddsubExt) {
+        reveal(<EncdecAdd64AddsubExt as SpecMapping>::spec_back);
         EncdecGpr::lands_left(enc.rm);
         EncdecAddAddsubExtOp::lands_left(enc.option);
         EncdecGprSp::lands_left(enc.rn);

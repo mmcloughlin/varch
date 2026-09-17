@@ -26,6 +26,7 @@ impl SpecMapping for EncdecGpr {
 
     type Right = b5;
 
+    #[verifier::opaque]
     open spec fn spec_forward(reg: Gpr) -> Option<b5> {
         match match reg {
             Gpr { index: r } => Some(r),
@@ -35,6 +36,7 @@ impl SpecMapping for EncdecGpr {
         }
     }
 
+    #[verifier::opaque]
     open spec fn spec_back(r: b5) -> Option<Gpr> {
         match match r {
             r => Some(Gpr { index: r }),
@@ -47,6 +49,7 @@ impl SpecMapping for EncdecGpr {
 
 impl Mapping for EncdecGpr {
     fn forward(reg: Gpr) -> Option<b5> {
+        reveal(<EncdecGpr as SpecMapping>::spec_forward);
         let r = match reg {
             Gpr { index: r } => Some(r),
         }?;
@@ -54,6 +57,7 @@ impl Mapping for EncdecGpr {
     }
 
     fn back(r: b5) -> Option<Gpr> {
+        reveal(<EncdecGpr as SpecMapping>::spec_back);
         let reg = match r {
             r => Some(Gpr { index: r }),
         }?;
@@ -63,21 +67,27 @@ impl Mapping for EncdecGpr {
 
 impl RoundTripLeft for EncdecGpr {
     proof fn round_trip_left(reg: Gpr) {
+        reveal(<EncdecGpr as SpecMapping>::spec_forward);
+        reveal(<EncdecGpr as SpecMapping>::spec_back);
     }
 }
 
 impl RoundTripRight for EncdecGpr {
     proof fn round_trip_right(r: b5) {
+        reveal(<EncdecGpr as SpecMapping>::spec_back);
+        reveal(<EncdecGpr as SpecMapping>::spec_forward);
     }
 }
 
 impl LandsRight for EncdecGpr {
     proof fn lands_right(reg: Gpr) {
+        reveal(<EncdecGpr as SpecMapping>::spec_forward);
     }
 }
 
 impl LandsLeft for EncdecGpr {
     proof fn lands_left(r: b5) {
+        reveal(<EncdecGpr as SpecMapping>::spec_back);
     }
 }
 
