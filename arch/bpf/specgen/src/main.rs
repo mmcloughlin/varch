@@ -1,8 +1,9 @@
-//! Generate the BPF ISA specification from the registry and the RFC.
+//! Generate the BPF ISA specification from the standards.
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
+use bpf_specgen::standards::Standards;
 use clap::Parser;
 
 #[derive(Parser, Debug)]
@@ -18,12 +19,8 @@ struct Options {
 
 fn main() -> Result<()> {
     let opts = Options::parse();
-    let registry = bpfiana::xml::read(&opts.registry_path).context("read registry")?;
-    let registry = bpfiana::spec::instructions(&registry).context("load registry")?;
-    let rfc = bpfrfc::xml::read(&opts.rfc_path).context("read RFC")?;
-    let document = bpfrfc::spec::Document::from_xml(&rfc).context("load RFC tables")?;
-
-    let module = bpf_specgen::spec::module(&registry, &document)?;
+    let standards = Standards::read(&opts.registry_path, &opts.rfc_path)?;
+    let module = bpf_specgen::spec::build_module(&standards)?;
     let json = serde_json::to_string_pretty(&module).context("serialize module")?;
     println!("{json}");
     Ok(())

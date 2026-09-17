@@ -377,7 +377,7 @@ impl BitPattern {
         Self::from_bits(vec![Bit::Any; usize::from(width)])
     }
 
-    /// A pattern of `width` bits pinned to `value`.
+    /// A pattern of `width` bits fixed to `value`.
     ///
     /// Errors if `value` does not fit in `width` bits.
     pub fn fixed(value: u64, width: u8) -> Result<Self> {

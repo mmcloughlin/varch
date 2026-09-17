@@ -1,26 +1,25 @@
 # bpf-specgen
 
-Derives the BPF instruction table from the IANA registry and RFC 9669.
+Derives the BPF ISA specification from the standards: the IANA registry
+and RFC 9669.
 
 ## Layout
 
-- `src/layout.rs` - where each field of a basic instruction sits in
-  the word.
-- `src/name.rs` - what an instruction is called.
-- `src/spec.rs` - the specification derived from the registry and the
-  document.
-- `src/main.rs` - generates the ISA specification from the registry
-  and the RFC.
-- `tests/spec.rs` - the specification derived from the pinned registry
-  and document.
+- `src/layout.rs` - field layout for BPF instruction encoding.
+- `src/naming.rs` - determines instruction names from registry and RFC
+  tables.
+- `src/spec.rs` - the ISA specification derived from the standards.
+- `src/standards.rs` - the standards the specification is derived
+  from.
+- `src/main.rs` - generates the ISA specification from the standards.
+- `tests/spec.rs` - the ISA specification derived from the pinned
+  standards.
 
 ## Rules
 
-- **Where the document's triple is not unique, the pinned value is fused
-  to the operation.**
-  The sign-extending moves differ only by the offset they pin, so
-  `{MOVSX, X, ALU64}` at offset 8 is `MOVSX8_X_ALU64`.
-- **The layout is read from the document, never from a tool.**
-  A position taken from an assembler's tables would make any check
-  against that assembler circular, and a wrong position is wrong for
-  every entry at once.
+- **Names are the RFC's triple, plus the offset where that's not unique.**
+  `{ADD, X, ALU64}` is `ADD_X_ALU64`; the three `{MOVSX, X, ALU64}` differ
+  only by offset, so `MOVSX8_X_ALU64`.
+- **Read everything from the standards; hand-write only the layout.**
+  The registry lists the instructions, the RFC names them and places the
+  fields. Nothing is copied from an assembler.

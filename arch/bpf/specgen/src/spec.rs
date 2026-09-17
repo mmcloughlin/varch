@@ -1,41 +1,11 @@
-//! The specification derived from the registry and the document.
+//! The ISA specification derived from the standards.
 //!
-//! The registry says which fields an instruction pins and the layout says
-//! where each sits. A field the registry pins is a fixed segment. A field it
-//! leaves free is an operand: a register field names a register, and an
-//! offset or immediate carries a value. RFC 9669 Appendix A gives the
-//! registry's initial values in the registry's own columns; these are the
-//! two forms of ADD among its rows:
-//!
-//! ```text
-//! +======+=======+====+====+========================+========+=======+
-//! |opcode|src_reg|off-|imm |Description             |Groups  |Ref    |
-//! |      |       |set |    |                        |        |       |
-//! +======+=======+====+====+========================+========+=======+
-//!   ...
-//! +------+-------+----+----+------------------------+--------+-------+
-//! |0x07  |0x0    |0   |any |dst += imm              |base64  |RFC    |
-//! |      |       |    |    |                        |        |9669,  |
-//! |      |       |    |    |                        |        |Section|
-//! |      |       |    |    |                        |        |4.1    |
-//! +------+-------+----+----+------------------------+--------+-------+
-//!   ...
-//! +------+-------+----+----+------------------------+--------+-------+
-//! |0x0f  |any    |0   |0x00|dst += src              |base64  |RFC    |
-//! |      |       |    |    |                        |        |9669,  |
-//! |      |       |    |    |                        |        |Section|
-//! |      |       |    |    |                        |        |4.1    |
-//! +------+-------+----+----+------------------------+--------+-------+
-//!   ...
-//! ```
-//!
-//! The first pins `src_reg` and leaves `imm` free, so its operands are `dst`
-//! and `imm`; the second is the other way about, so its operands are `dst`
-//! and `src`.
+//! Each registry row the tables name becomes an entry. Its encoding has one
+//! segment per field, fixed where the row fixes the field and variable where
+//! it does not, and its IR has one operand per variable field.
 
 use anyhow::{Context as _, Result};
 use bpfiana::spec::{Constraint, Instruction};
-use bpfrfc::spec::Document;
 use heck::ToUpperCamelCase;
 use isaspec::{
     BitPattern, DecodeTree, Encoding, Entry, FieldType, Module, Node, Primitive, Segment,
@@ -43,18 +13,19 @@ use isaspec::{
 };
 
 use crate::layout::{self, Field};
-use crate::name::Tables;
+use crate::naming::Tables;
+use crate::standards::Standards;
 
-/// The name of the register operand's type.
-const REG_TYPE: &str = "Reg";
+/// The name of the register operand type.
+const REGISTER_TYPE_NAME: &str = "Reg";
 
-/// The specification, with one entry per row the tables name.
-pub fn module(registry: &[Instruction], document: &Document) -> Result<Module> {
-    let tables = Tables::read(document)?;
+/// Build ISA specification module from BPF standards.
+pub fn build_module(standards: &Standards) -> Result<Module> {
+    let tables = Tables::from_document(&standards.document)?;
     let mut entries = Vec::new();
-    for instruction in registry {
+    for instruction in &standards.registry {
         if let Some(name) = tables.encoding_name(instruction)? {
-            entries.push(entry(name, instruction)?);
+            entries.push(compose_entry(name, instruction)?);
         }
     }
     // A placeholder decode tree.
@@ -75,36 +46,62 @@ pub fn module(registry: &[Instruction], document: &Document) -> Result<Module> {
 /// The type a register operand takes.
 fn register_type() -> Type {
     Type::Struct(StructType {
-        name: REG_TYPE.to_string(),
+        name: REGISTER_TYPE_NAME.to_string(),
         fields: vec![isaspec::Field {
             name: "index".to_string(),
-            ty: FieldType::Primitive(register_number_type()),
+            ty: FieldType::Primitive(register_index_type()),
         }],
     })
 }
 
-/// The type of a register number.
-fn register_number_type() -> Primitive {
+/// The type of a register index.
+fn register_index_type() -> Primitive {
     Primitive::bounded(Field::SRC_REG.width, layout::MAX_REGISTER)
 }
 
-/// The entry for one registry row.
-fn entry(name: String, instruction: &Instruction) -> Result<Entry> {
-    let encoding = encoding(instruction).with_context(|| format!("entry {name}"))?;
-    let ir = StructType {
-        name: name.to_upper_camel_case(),
-        fields: operands(instruction),
-    };
+/// Compose the entry for one registry row.
+fn compose_entry(name: String, instruction: &Instruction) -> Result<Entry> {
+    let encoding = encoding_layout(instruction).with_context(|| format!("entry {name}"))?;
+    let ir = compose_ir(&name, instruction);
     Ok(Entry { name, encoding, ir })
 }
 
 /// A field and what the registry says it holds.
+///
+/// RFC 9669 Appendix A, "Initial BPF Instruction Set Values", in the
+/// registry's columns:
+///
+/// ```text
+/// +======+=======+====+====+========================+========+=======+
+/// |opcode|src_reg|off-|imm |Description             |Groups  |Ref    |
+/// |      |       |set |    |                        |        |       |
+/// +======+=======+====+====+========================+========+=======+
+///   ...
+/// +------+-------+----+----+------------------------+--------+-------+
+/// |0x07  |0x0    |0   |any |dst += imm              |base64  |RFC    |
+/// |      |       |    |    |                        |        |9669,  |
+/// |      |       |    |    |                        |        |Section|
+/// |      |       |    |    |                        |        |4.1    |
+/// +------+-------+----+----+------------------------+--------+-------+
+///   ...
+/// +------+-------+----+----+------------------------+--------+-------+
+/// |0x0f  |any    |0   |0x00|dst += src              |base64  |RFC    |
+/// |      |       |    |    |                        |        |9669,  |
+/// |      |       |    |    |                        |        |Section|
+/// |      |       |    |    |                        |        |4.1    |
+/// +------+-------+----+----+------------------------+--------+-------+
+///   ...
+/// ```
+///
+/// The first fixes `src_reg` and leaves `imm` free, so its operands are `dst`
+/// and `imm`; the second is the other way about, so `dst` and `src`.
 struct ConstrainedField {
     field: Field,
     constraint: Constraint,
 }
 
-/// The four registry-constrained fields in operand order.
+/// The four registry-constrained fields in the order the arithmetic
+/// descriptions write them.
 ///
 /// RFC 9669 Section 3.1: "the destination register number (0-10), unless
 /// otherwise specified (future instructions might reuse this field for other
@@ -131,10 +128,10 @@ fn constrained_fields(instruction: &Instruction) -> [ConstrainedField; 4] {
     ]
 }
 
-/// The segments of an instruction's encoding.
+/// The instruction word's layout for one registry row.
 ///
 /// Most significant first: the four fields, then the opcode's parts.
-fn encoding(instruction: &Instruction) -> Result<Encoding> {
+fn encoding_layout(instruction: &Instruction) -> Result<Encoding> {
     let opcode = u64::from(instruction.opcode);
     let mut segments = Vec::new();
     for constrained in constrained_fields(instruction).into_iter().rev() {
@@ -143,7 +140,7 @@ fn encoding(instruction: &Instruction) -> Result<Encoding> {
             Constraint::Any => variable_segment(constrained.field)?,
         });
     }
-    for part in layout::OPCODE_PARTS {
+    for part in Field::OPCODE_PARTS {
         segments.push(fixed_segment(*part, part.extract(opcode))?);
     }
     Ok(Encoding { segments })
@@ -160,34 +157,40 @@ fn fixed_segment(field: Field, value: u64) -> Result<Segment> {
     })
 }
 
-/// A segment left to the instruction.
+/// A segment left variable.
+///
+/// A register field's segment carries the register index's type.
 fn variable_segment(field: Field) -> Result<Segment> {
     Ok(Segment {
         lsb: field.lsb,
         name: Some(field.name.to_string()),
         value: BitPattern::any(field.width)?,
-        declared_ty: field.is_register().then(register_number_type),
+        declared_ty: field.is_register().then(register_index_type),
     })
 }
 
-/// One operand per field the row leaves free.
-fn operands(instruction: &Instruction) -> Vec<isaspec::Field> {
-    constrained_fields(instruction)
+/// The IR struct with one operand per field the row leaves free.
+fn compose_ir(name: &str, instruction: &Instruction) -> StructType {
+    let fields = constrained_fields(instruction)
         .into_iter()
         .filter(|constrained| constrained.constraint == Constraint::Any)
-        .map(|constrained| operand(constrained.field))
-        .collect()
+        .map(|constrained| compose_field(constrained.field))
+        .collect();
+    StructType {
+        name: name.to_upper_camel_case(),
+        fields,
+    }
 }
 
 /// The operand a free field carries.
 ///
 /// A register field's operand drops the `_reg` and takes the register type.
 /// A value field keeps its name and width.
-fn operand(field: Field) -> isaspec::Field {
+fn compose_field(field: Field) -> isaspec::Field {
     if field.is_register() {
         isaspec::Field {
             name: field.name.trim_end_matches("_reg").to_string(),
-            ty: FieldType::Named(REG_TYPE.to_string()),
+            ty: FieldType::Named(REGISTER_TYPE_NAME.to_string()),
         }
     } else {
         isaspec::Field {
