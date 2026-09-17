@@ -52,3 +52,19 @@ macro_rules! properties_impl {
 }
 
 for_each_inst!(properties_impl);
+
+verus! {
+
+impl ExecutableCanonicalBijection for crate::encoding::Embedding {
+
+}
+
+impl ExecutableCanonicalBijection for crate::encoding::Packing {
+
+}
+
+impl ExecutableCanonicalBijection for crate::encoding::Encoding {
+
+}
+
+} // verus!

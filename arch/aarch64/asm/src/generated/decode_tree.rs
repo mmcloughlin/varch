@@ -2,42 +2,42 @@
 macro_rules! for_each_route_node {
     ($mac:ident) => {
         $mac! {
-            root {
+            root regions [dpimm dpreg] {
                 [(op1, 25, 0b1110, 0b1000)] => (region dpimm);
                 [(op1, 25, 0b0111, 0b0101)] => (region dpreg);
             }
-            dpimm {
+            dpimm regions [addsub_imm log_imm] {
                 [(op1, 22, 0b1110, 0b0100)] => (region addsub_imm);
                 [(op1, 22, 0b1110, 0b1000)] => (region log_imm);
             }
-            addsub_imm {
+            addsub_imm regions [] {
                 [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)] => (leaf Add64AddsubImm);
             }
-            log_imm {
+            log_imm regions [] {
                 [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 22, 0b1, 0b0)] => (leaf And32LogImm);
                 [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)] => (leaf And64LogImm);
             }
-            dpreg {
+            dpreg regions [log_shift addsub_shift addsub_ext condsel dp_3src] {
                 [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)] => (region log_shift);
                 [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)] => (region addsub_shift);
                 [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)] => (region addsub_ext);
                 [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)] => (region condsel);
                 [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)] => (region dp_3src);
             }
-            log_shift {
+            log_shift regions [] {
                 [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)] => (leaf And32LogShift);
             }
-            addsub_shift {
+            addsub_shift regions [] {
                 [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)] => (leaf Add64AddsubShift);
                 [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)] => (leaf Adds64AddsubShift);
             }
-            addsub_ext {
+            addsub_ext regions [] {
                 [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)] => (leaf Add64AddsubExt);
             }
-            condsel {
+            condsel regions [] {
                 [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)] => (leaf Csel64Condsel);
             }
-            dp_3src {
+            dp_3src regions [] {
                 [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)] => (leaf Madd64aDp3src);
                 [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)] => (leaf Umulh64Dp3src);
             }
