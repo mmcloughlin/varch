@@ -136,18 +136,18 @@ fn encoding_layout(instruction: &Instruction) -> Result<Encoding> {
     let mut segments = Vec::new();
     for constrained in constrained_fields(instruction).into_iter().rev() {
         segments.push(match constrained.constraint {
-            Constraint::Fixed(value) => fixed_segment(constrained.field, u64::from(value))?,
-            Constraint::Any => variable_segment(constrained.field)?,
+            Constraint::Fixed(value) => fixed_segment(&constrained.field, u64::from(value))?,
+            Constraint::Any => variable_segment(&constrained.field)?,
         });
     }
     for part in Field::OPCODE_PARTS {
-        segments.push(fixed_segment(*part, part.extract(opcode))?);
+        segments.push(fixed_segment(part, part.extract(opcode))?);
     }
     Ok(Encoding { segments })
 }
 
 /// A segment fixed to a value.
-fn fixed_segment(field: Field, value: u64) -> Result<Segment> {
+fn fixed_segment(field: &Field, value: u64) -> Result<Segment> {
     Ok(Segment {
         lsb: field.lsb,
         name: Some(field.name.to_string()),
@@ -160,7 +160,7 @@ fn fixed_segment(field: Field, value: u64) -> Result<Segment> {
 /// A segment left variable.
 ///
 /// A register field's segment carries the register index's type.
-fn variable_segment(field: Field) -> Result<Segment> {
+fn variable_segment(field: &Field) -> Result<Segment> {
     Ok(Segment {
         lsb: field.lsb,
         name: Some(field.name.to_string()),
@@ -174,7 +174,7 @@ fn compose_ir(name: &str, instruction: &Instruction) -> StructType {
     let fields = constrained_fields(instruction)
         .into_iter()
         .filter(|constrained| constrained.constraint == Constraint::Any)
-        .map(|constrained| compose_field(constrained.field))
+        .map(|constrained| compose_field(&constrained.field))
         .collect();
     StructType {
         name: name.to_upper_camel_case(),
@@ -186,7 +186,7 @@ fn compose_ir(name: &str, instruction: &Instruction) -> StructType {
 ///
 /// A register field's operand drops the `_reg` and takes the register type.
 /// A value field keeps its name and width.
-fn compose_field(field: Field) -> isaspec::Field {
+fn compose_field(field: &Field) -> isaspec::Field {
     if field.is_register() {
         isaspec::Field {
             name: field.name.trim_end_matches("_reg").to_string(),
