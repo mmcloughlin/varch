@@ -69,11 +69,12 @@ impl Store {
 
     /// Write the mappings, replacing every mapping in the store.
     pub fn write_mappings(&self, mappings: &[Mapping]) -> Result<()> {
-        // Remove the mappings directory.
+        // Replace the mappings directory with an empty one.
         let dir = self.mappings_dir();
         if dir.exists() {
             fs::remove_dir_all(&dir).with_context(|| format!("removing {}", dir.display()))?;
         }
+        fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
 
         // Write each mapping under its role's directory.
         for mapping in mappings {
