@@ -6,6 +6,7 @@ use std::fmt::{self, Write};
 use std::str::FromStr;
 
 use anyhow::{Context, Result, bail, ensure};
+use heck::ToSnakeCase;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 pub use store::{Mapping, MappingFile, MappingRole, Store};
@@ -115,6 +116,18 @@ pub struct Entry {
     pub name: String,
     pub encoding: Encoding,
     pub ir: StructType,
+}
+
+impl Entry {
+    /// The identifier that names the entry's mapping file.
+    pub fn ident(&self) -> String {
+        self.name.to_snake_case()
+    }
+
+    /// The name of the struct holding the encoding's fields.
+    pub fn encoding_struct(&self) -> String {
+        format!("Enc{}", self.ir.name)
+    }
 }
 
 /// Bit-level layout of an instruction encoding.
@@ -398,6 +411,11 @@ impl Segment {
         self.declared_ty
             .clone()
             .unwrap_or_else(|| Primitive::bits(self.value.width()))
+    }
+
+    /// The name a named segment takes as a field of the encoding struct.
+    pub fn field_name(&self) -> Option<String> {
+        self.name.as_deref().map(str::to_snake_case)
     }
 }
 

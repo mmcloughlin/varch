@@ -93,7 +93,7 @@ pub fn table(module: &Module) -> Result<String> {
     writeln!(out, "    ($mac:ident) => {{")?;
     writeln!(out, "        $mac! {{")?;
     for entry in &module.entries {
-        writeln!(out, "            {} {};", entry.ir.name, entry_ident(entry))?;
+        writeln!(out, "            {} {};", entry.ir.name, entry.ident())?;
     }
     writeln!(out, "        }}")?;
     writeln!(out, "    }};")?;
@@ -108,7 +108,7 @@ pub fn encodings(module: &Module) -> Result<String> {
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
     for entry in &module.entries {
-        writeln!(out, "pub mod {};", entry_ident(entry))?;
+        writeln!(out, "pub mod {};", entry.ident())?;
     }
     Ok(out)
 }
@@ -145,7 +145,7 @@ pub fn packing(module: &Module) -> Result<String> {
 /// field has a supported width, and the fixed and field masks partition
 /// the whole instruction word with no overlap or gap.
 fn packing_row(out: &mut String, entry: &Entry) -> Result<()> {
-    let ident = entry_ident(entry);
+    let ident = entry.ident();
     let ir = &entry.ir.name;
     let fixed = entry.encoding.fixed()?;
     let variables: Vec<&Segment> = entry.encoding.variable_named_segments().collect();
@@ -217,7 +217,7 @@ pub fn recommended(module: &Module) -> Result<String> {
 /// Generation fails on a field marked should-be in only some of its
 /// bits, since a pair states an equality. No A64 diagram has one.
 fn recommended_row(out: &mut String, entry: &Entry) -> Result<()> {
-    let ident = entry_ident(entry);
+    let ident = entry.ident();
     let ir = &entry.ir.name;
     writeln!(
         out,
@@ -281,7 +281,7 @@ pub fn semantics(module: &Module, specifications: &BTreeSet<String>) -> Result<S
 /// Write one encoding's `Semantics` implementation: its specification applied
 /// to the machine state and the fields the encoding binds.
 fn semantics_impl(out: &mut String, entry: &Entry) -> Result<()> {
-    writeln!(out, "impl Semantics for Enc{} {{", entry.ir.name)?;
+    writeln!(out, "impl Semantics for {} {{", entry.encoding_struct())?;
     writeln!(
         out,
         "    open spec fn execute(self, state: Machine) -> Execution {{"
@@ -289,7 +289,7 @@ fn semantics_impl(out: &mut String, entry: &Entry) -> Result<()> {
     writeln!(
         out,
         "        sem::encodings::{}::{}(",
-        entry_ident(entry),
+        entry.ident(),
         entry.name,
     )?;
     writeln!(out, "            state,")?;
@@ -522,7 +522,7 @@ impl<'a> TreeEmitter<'a> {
             "{}",
             LeafProof {
                 ir: entry.ir.name.clone(),
-                lemma: format!("lemma_route_{}", entry_ident(entry)),
+                lemma: format!("lemma_route_{}", entry.ident()),
                 mask: fixed.mask,
                 value: fixed.value,
                 steps,
@@ -704,11 +704,6 @@ fn check_partition(entry: &Entry, fixed_mask: u64, variables: &[&Segment]) -> Re
         );
     }
     Ok(())
-}
-
-/// The entry's snake-case identifier.
-pub fn entry_ident(entry: &Entry) -> String {
-    entry.name.to_snake_case()
 }
 
 /// The raw unsigned integer backing a field of the given bit width.
