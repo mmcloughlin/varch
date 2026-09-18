@@ -7,7 +7,7 @@
 //! tree, a field is chosen for splitting when every entry has a fixed value,
 //! and not all values are the same.
 
-use anyhow::{Result, bail};
+use anyhow::{Context as _, Result, bail};
 use indexmap::IndexMap;
 use isaspec::{BitPattern, Child, DecodeTree, Discriminator, Edge, Entry, Leaf, Node, Region};
 
@@ -58,7 +58,7 @@ impl TreeBuilder<'_> {
 
         // Attempt to split the group by the current field. If this field does
         // not distinguish the entries, move on to the rest of the fields.
-        let Some(members_by_value) = split_by_field(group, field) else {
+        let Some(members_by_value) = split_by_field(group, field)? else {
             return self.build_node(group, rest);
         };
 
@@ -109,23 +109,29 @@ impl TreeBuilder<'_> {
 ///
 /// Returns the partitioned entries only when every entry of the group has a
 /// fixed value for the field, and not all values are the same.
-fn split_by_field<'a>(group: &[&'a Entry], field: &Field) -> Option<IndexMap<u64, Vec<&'a Entry>>> {
+fn split_by_field<'a>(
+    group: &[&'a Entry],
+    field: &Field,
+) -> Result<Option<IndexMap<u64, Vec<&'a Entry>>>> {
     let mut members_by_value = IndexMap::new();
     for entry in group {
-        let segment = entry.encoding.segment(field.name)?;
+        let segment = entry
+            .encoding
+            .segment(field.name)
+            .with_context(|| format!("{} has no segment {}", entry.name, field.name))?;
         if segment.is_variable() {
-            return None;
+            return Ok(None);
         }
         members_by_value
             .entry(segment.value.value())
             .or_insert_with(Vec::new)
             .push(*entry);
     }
-    if members_by_value.len() > 1 {
+    Ok(if members_by_value.len() > 1 {
         Some(members_by_value)
     } else {
         None
-    }
+    })
 }
 
 /// The discriminator routing on a field.
