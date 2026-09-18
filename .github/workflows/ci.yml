@@ -54,12 +54,12 @@ jobs:
           path: target/verus-doc/doc
           if-no-files-found: error
           retention-days: 1
-  deploy:
+  doc:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency:
-      group: deploy
+      group: doc
       cancel-in-progress: false
     steps:
       - name: Checkout
