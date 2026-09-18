@@ -8,33 +8,52 @@ use anyhow::{Context as _, Result};
 use bpfiana::spec::{Constraint, Instruction};
 use heck::ToUpperCamelCase;
 use isaspec::{
-    BitPattern, Encoding, Entry, FieldType, Module, Primitive, Segment, StructType, Type, WordWidth,
+    BitPattern, Encoding, Entry, FieldType, Module, Primitive, Segment, Specification, StructType,
+    Type, WordWidth,
 };
 
 use crate::decode_tree::build_decode_tree;
-use crate::layout::{self, Field};
+use crate::layout::{self, Field, FieldKind};
+use crate::mapping;
 use crate::naming::Tables;
 use crate::standards::Standards;
 
 /// The name of the register operand type.
-const REGISTER_TYPE_NAME: &str = "Reg";
+pub(crate) const REGISTER_TYPE_NAME: &str = "Reg";
 
-/// Build ISA specification module from BPF standards.
-pub fn build_module(standards: &Standards) -> Result<Module> {
+/// The name of the register type's one field.
+pub(crate) const REGISTER_INDEX_NAME: &str = "index";
+
+/// A field the row leaves free, and the operand that fills it.
+#[derive(Debug)]
+pub struct Operand {
+    pub field: Field,
+    /// The operand's name in the IR.
+    pub name: String,
+    pub ty: FieldType,
+}
+
+/// Build the specification from BPF standards.
+pub fn build(standards: &Standards) -> Result<Specification> {
     let tables = Tables::from_document(&standards.document)?;
     let mut entries = Vec::new();
+    let mut mappings = vec![mapping::support_mappings()?];
     for instruction in &standards.registry {
         if let Some(name) = tables.encoding_name(instruction)? {
-            entries.push(compose_entry(name, instruction)?);
+            let operands = operands(instruction);
+            let entry = compose_entry(name, instruction, &operands)?;
+            mappings.push(mapping::encoding_mapping(&entry, &operands)?);
+            entries.push(entry);
         }
     }
     let decode_tree = build_decode_tree(&entries, &tables)?;
-    Ok(Module {
+    let module = Module {
         word_width: WordWidth::try_from(layout::WORD_WIDTH)?,
         types: vec![register_type()],
         entries,
         decode_tree,
-    })
+    };
+    Ok(Specification { module, mappings })
 }
 
 /// The type a register operand takes.
@@ -42,7 +61,7 @@ fn register_type() -> Type {
     Type::Struct(StructType {
         name: REGISTER_TYPE_NAME.to_string(),
         fields: vec![isaspec::Field {
-            name: "index".to_string(),
+            name: REGISTER_INDEX_NAME.to_string(),
             ty: FieldType::Primitive(register_index_type()),
         }],
     })
@@ -54,9 +73,9 @@ fn register_index_type() -> Primitive {
 }
 
 /// Compose the entry for one registry row.
-fn compose_entry(name: String, instruction: &Instruction) -> Result<Entry> {
+fn compose_entry(name: String, instruction: &Instruction, operands: &[Operand]) -> Result<Entry> {
     let encoding = encoding_layout(instruction).with_context(|| format!("entry {name}"))?;
-    let ir = compose_ir(&name, instruction);
+    let ir = compose_ir(&name, operands);
     Ok(Entry { name, encoding, ir })
 }
 
@@ -159,37 +178,52 @@ fn variable_segment(field: &Field) -> Result<Segment> {
         lsb: field.lsb,
         name: Some(field.name.to_string()),
         value: BitPattern::any(field.width)?,
-        declared_ty: field.is_register().then(register_index_type),
+        declared_ty: match field.kind {
+            FieldKind::Register => Some(register_index_type()),
+            FieldKind::Value => None,
+        },
     })
 }
 
-/// The IR struct with one operand per field the row leaves free.
-fn compose_ir(name: &str, instruction: &Instruction) -> StructType {
-    let fields = constrained_fields(instruction)
+/// The operands of one registry row, one per variable field.
+fn operands(instruction: &Instruction) -> Vec<Operand> {
+    constrained_fields(instruction)
         .into_iter()
         .filter(|constrained| constrained.constraint == Constraint::Any)
-        .map(|constrained| compose_field(&constrained.field))
-        .collect();
-    StructType {
-        name: name.to_upper_camel_case(),
-        fields,
-    }
+        .map(|constrained| field_operand(&constrained.field))
+        .collect()
 }
 
 /// The operand a free field carries.
 ///
 /// A register field's operand drops the `_reg` and takes the register type.
 /// A value field keeps its name and width.
-fn compose_field(field: &Field) -> isaspec::Field {
-    if field.is_register() {
-        isaspec::Field {
+fn field_operand(field: &Field) -> Operand {
+    match field.kind {
+        FieldKind::Register => Operand {
+            field: *field,
             name: field.name.trim_end_matches("_reg").to_string(),
             ty: FieldType::Named(REGISTER_TYPE_NAME.to_string()),
-        }
-    } else {
-        isaspec::Field {
+        },
+        FieldKind::Value => Operand {
+            field: *field,
             name: field.name.to_string(),
             ty: FieldType::bits(field.width),
-        }
+        },
+    }
+}
+
+/// The IR struct with one field per operand.
+fn compose_ir(name: &str, operands: &[Operand]) -> StructType {
+    let fields = operands
+        .iter()
+        .map(|operand| isaspec::Field {
+            name: operand.name.clone(),
+            ty: operand.ty.clone(),
+        })
+        .collect();
+    StructType {
+        name: name.to_upper_camel_case(),
+        fields,
     }
 }

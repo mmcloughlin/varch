@@ -3,6 +3,7 @@
 
 pub mod decode_tree;
 pub mod layout;
+pub mod mapping;
 pub mod naming;
 pub mod spec;
 pub mod standards;

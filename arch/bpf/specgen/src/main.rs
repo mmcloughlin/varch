@@ -15,7 +15,7 @@ struct Options {
     /// RFC 9669 as the RFC Editor's XML.
     #[arg(long = "rfc-path", env = "BIASM_BPF_RFC_XML_PATH")]
     rfc_path: PathBuf,
-    /// The specification the module is written into.
+    /// The directory the specification is written into.
     #[arg(long = "spec-dir", env = "BIASM_BPF_SPEC_DIR")]
     spec_dir: PathBuf,
 }
@@ -23,6 +23,6 @@ struct Options {
 fn main() -> Result<()> {
     let opts = Options::parse();
     let standards = Standards::read(&opts.registry_path, &opts.rfc_path)?;
-    let module = bpf_specgen::spec::build_module(&standards)?;
-    isaspec::store::Store::new(opts.spec_dir).write_module(&module)
+    let specification = bpf_specgen::spec::build(&standards)?;
+    isaspec::store::Store::new(opts.spec_dir).write(&specification)
 }
