@@ -8,9 +8,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use bidsl::generate;
 use heck::ToSnakeCase;
-use isaspec::{
-    Child, Discriminator, Edge, Entry, MappingRole, Module, Node, Segment, Sources, WordWidth,
-};
+use isaspec::store::{MappingRole, Store};
+use isaspec::{Child, Discriminator, Edge, Entry, Module, Node, Segment, WordWidth};
 
 use crate::synthesize::{backing_uint, field_name, synthesize_types, type_from_primitive};
 
@@ -26,8 +25,8 @@ const WORD_WIDTH: WordWidth = WordWidth::new(32).expect("32 is a valid word widt
 
 /// Write the asm crate's source tree to `output_dir`. The
 /// directory must not already exist.
-pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
-    let module = sources.module()?;
+pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
+    let module = store.module()?;
     if module.word_width != WORD_WIDTH {
         bail!(
             "word width {} is not supported: the emitter writes {}-bit literals",
@@ -36,7 +35,7 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
         );
     }
     let specifications: BTreeSet<String> =
-        sources.semantics()?.derived_encodings.into_iter().collect();
+        store.semantics()?.derived_encodings.into_iter().collect();
 
     if output_dir.exists() {
         bail!("{} already exists", output_dir.display());
@@ -50,7 +49,7 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
         synthesize_types(&module)?,
         PathBuf::from("types.rs"),
     )?;
-    for mapping in sources.mapping_files()? {
+    for mapping in store.mapping_files()? {
         let name = mapping
             .path
             .file_prefix()
@@ -93,7 +92,7 @@ pub fn table(module: &Module) -> Result<String> {
     writeln!(out, "    ($mac:ident) => {{")?;
     writeln!(out, "        $mac! {{")?;
     for entry in &module.entries {
-        writeln!(out, "            {} {};", entry.ir.name, entry_ident(entry))?;
+        writeln!(out, "            {} {};", entry.ir.name, entry.ident())?;
     }
     writeln!(out, "        }}")?;
     writeln!(out, "    }};")?;
@@ -108,7 +107,7 @@ pub fn encodings(module: &Module) -> Result<String> {
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
     for entry in &module.entries {
-        writeln!(out, "pub mod {};", entry_ident(entry))?;
+        writeln!(out, "pub mod {};", entry.ident())?;
     }
     Ok(out)
 }
@@ -145,7 +144,7 @@ pub fn packing(module: &Module) -> Result<String> {
 /// field has a supported width, and the fixed and field masks partition
 /// the whole instruction word with no overlap or gap.
 fn packing_row(out: &mut String, entry: &Entry) -> Result<()> {
-    let ident = entry_ident(entry);
+    let ident = entry.ident();
     let ir = &entry.ir.name;
     let fixed = entry.encoding.fixed()?;
     let variables: Vec<&Segment> = entry.encoding.variable_named_segments().collect();
@@ -217,7 +216,7 @@ pub fn recommended(module: &Module) -> Result<String> {
 /// Generation fails on a field marked should-be in only some of its
 /// bits, since a pair states an equality. No A64 diagram has one.
 fn recommended_row(out: &mut String, entry: &Entry) -> Result<()> {
-    let ident = entry_ident(entry);
+    let ident = entry.ident();
     let ir = &entry.ir.name;
     writeln!(
         out,
@@ -289,7 +288,7 @@ fn semantics_impl(out: &mut String, entry: &Entry) -> Result<()> {
     writeln!(
         out,
         "        sem::encodings::{}::{}(",
-        entry_ident(entry),
+        entry.ident(),
         entry.name,
     )?;
     writeln!(out, "            state,")?;
@@ -522,7 +521,7 @@ impl<'a> TreeEmitter<'a> {
             "{}",
             LeafProof {
                 ir: entry.ir.name.clone(),
-                lemma: format!("lemma_route_{}", entry_ident(entry)),
+                lemma: format!("lemma_route_{}", entry.ident()),
                 mask: fixed.mask,
                 value: fixed.value,
                 steps,
@@ -704,11 +703,6 @@ fn check_partition(entry: &Entry, fixed_mask: u64, variables: &[&Segment]) -> Re
         );
     }
     Ok(())
-}
-
-/// The entry's snake-case identifier.
-pub fn entry_ident(entry: &Entry) -> String {
-    entry.name.to_snake_case()
 }
 
 /// The raw unsigned integer backing a field of the given bit width.

@@ -25,6 +25,6 @@ fn main() -> Result<()> {
         fs::remove_dir_all(&args.output_dir)
             .with_context(|| format!("removing {}", args.output_dir.display()))?;
     }
-    let sources = isaspec::Sources::new(args.spec_dir);
-    asmgen::emit_crate(&sources, &args.output_dir)
+    let store = isaspec::store::Store::new(args.spec_dir);
+    asmgen::emit_crate(&store, &args.output_dir)
 }
