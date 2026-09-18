@@ -202,13 +202,13 @@ name = "bpf-specgen"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bidsl",
  "bpfiana",
  "bpfrfc",
  "clap",
  "heck",
  "indexmap",
  "isaspec",
- "serde_json",
 ]
 
 [[package]]

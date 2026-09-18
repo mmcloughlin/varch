@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use bidsl::generate;
 use heck::ToSnakeCase;
-use isaspec::store::{MappingRole, Store};
-use isaspec::{Child, Discriminator, Edge, Entry, Module, Node, Segment, WordWidth};
+use isaspec::store::Store;
+use isaspec::{Child, Discriminator, Edge, Entry, MappingRole, Module, Node, Segment, WordWidth};
 
 use crate::synthesize::{backing_uint, field_name, synthesize_types, type_from_primitive};
 

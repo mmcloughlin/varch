@@ -10,10 +10,10 @@ workspace = true
 
 [dependencies]
 anyhow = { workspace = true }
+bidsl = { workspace = true }
 bpfiana = { workspace = true }
 bpfrfc = { workspace = true }
 clap = { workspace = true }
 heck = { workspace = true }
 indexmap = { workspace = true }
 isaspec = { workspace = true }
-serde_json = { workspace = true }

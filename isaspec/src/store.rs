@@ -6,9 +6,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use strum::{EnumString, IntoStaticStr};
 
-use crate::{Module, Semantics};
+use crate::{Mapping, MappingRole, Module, Semantics, Specification};
 
 /// One target's specification as stored on disk.
 #[derive(Debug, Clone)]
@@ -111,6 +110,16 @@ impl Store {
     pub fn write_semantics(&self, semantics: &Semantics) -> Result<()> {
         write_json(&self.semantics_path(), semantics)
     }
+
+    /// Write the specification, replacing every mapping in the store.
+    ///
+    /// The store's directory is created where it does not exist.
+    pub fn write(&self, specification: &Specification) -> Result<()> {
+        fs::create_dir_all(&self.dir)
+            .with_context(|| format!("creating {}", self.dir.display()))?;
+        self.write_module(&specification.module)?;
+        self.write_mappings(&specification.mappings)
+    }
 }
 
 /// Read and parse a JSON file.
@@ -127,31 +136,11 @@ fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
     fs::write(path, text).with_context(|| format!("writing {}", path.display()))
 }
 
-/// The kind of mappings a `.bi` file carries.
-///
-/// A role names the directory its files are stored under.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, IntoStaticStr)]
-#[strum(serialize_all = "lowercase")]
-pub enum MappingRole {
-    /// Shared sub-mappings used across multiple encodings.
-    Support,
-    /// Per-entry encode/decode mapping.
-    Encoding,
-}
-
 /// A `.bi` mapping file alongside its [`MappingRole`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MappingFile {
     pub path: PathBuf,
     pub role: MappingRole,
-}
-
-/// The text of a mapping to store.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Mapping {
-    pub role: MappingRole,
-    pub name: String,
-    pub text: String,
 }
 
 fn collect_bi(dir: &Path, role: MappingRole) -> Result<Vec<MappingFile>> {

@@ -8,6 +8,32 @@ use std::str::FromStr;
 use anyhow::{Context, Result, bail, ensure};
 use heck::ToSnakeCase;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use strum::{EnumString, IntoStaticStr};
+
+/// A target's specification.
+#[derive(Debug)]
+pub struct Specification {
+    pub module: Module,
+    pub mappings: Vec<Mapping>,
+}
+
+/// A mapping as bidsl text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Mapping {
+    pub role: MappingRole,
+    pub name: String,
+    pub text: String,
+}
+
+/// What a mapping is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, IntoStaticStr)]
+#[strum(serialize_all = "lowercase")]
+pub enum MappingRole {
+    /// Shared sub-mappings used across multiple encodings.
+    Support,
+    /// Per-entry encode/decode mapping.
+    Encoding,
+}
 
 /// Manifest of the encodings semantics have been derived for.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

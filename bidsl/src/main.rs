@@ -79,7 +79,7 @@ fn dump(args: &DumpArgs) -> Result<()> {
 
     // Write to the selected format based on the output file extension.
     let output = match args.output.extension() {
-        Some(ext) if ext == "bi" => to_bi(file),
+        Some(ext) if ext == "bi" => print::bi::source(file)?,
         Some(ext) if ext == "uni" => to_uni(&program, id)?,
         Some(ext) if ext == "json" => to_json(file)?,
         Some(ext) if ext == "props" => to_properties(file).reported(&program)?,
@@ -99,13 +99,6 @@ fn generate(args: &GenerateArgs) -> Result<()> {
 
     generated.write(&args.out_dir)?;
     generated.write_module_list(&args.module_list)
-}
-
-/// The AST printed back as bidsl source.
-fn to_bi(file: &File) -> String {
-    let mut src = String::new();
-    print::bi::Writer::new(&mut src).file(file).unwrap();
-    src
 }
 
 /// The properties each mapping the AST defines is claimed to have.

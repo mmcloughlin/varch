@@ -5,6 +5,13 @@ use std::fmt::{self, Write};
 use crate::bi;
 use crate::print::Printer;
 
+/// The file as bidsl source.
+pub fn source(file: &bi::File) -> Result<String, fmt::Error> {
+    let mut text = String::new();
+    Writer::new(&mut text).file(file)?;
+    Ok(text)
+}
+
 /// Writes bidsl source.
 #[derive(Debug)]
 pub struct Writer<W: Write> {

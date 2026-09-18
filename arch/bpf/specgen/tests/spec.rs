@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use bpf_specgen::naming::Tables;
-use bpf_specgen::spec::build_module;
+use bpf_specgen::spec::build;
 use bpf_specgen::standards::Standards;
 use bpfiana::spec::Constraint;
 use isaspec::{Field, FieldType, Module, Primitive, StructType, Type};
@@ -24,9 +24,11 @@ fn path_from_env(name: &str) -> PathBuf {
     )
 }
 
-/// The whole derived specification.
+/// The derived module.
 fn module() -> Module {
-    build_module(&standards()).unwrap_or_else(|err| panic!("{err:#}"))
+    build(&standards())
+        .unwrap_or_else(|err| panic!("{err:#}"))
+        .module
 }
 
 /// A registry row and the name it takes.

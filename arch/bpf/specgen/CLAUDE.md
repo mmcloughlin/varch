@@ -7,6 +7,8 @@ and RFC 9669.
 
 - `src/decode_tree.rs` - the decode tree derived from the entries.
 - `src/layout.rs` - field layout for BPF instruction encoding.
+- `src/mapping.rs` - the bidsl mappings between an entry's IR and its
+  encoding.
 - `src/naming.rs` - determines instruction names from registry and RFC
   tables.
 - `src/spec.rs` - the ISA specification derived from the standards.

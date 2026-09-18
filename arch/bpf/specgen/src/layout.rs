@@ -39,29 +39,39 @@ pub struct Field {
     pub lsb: u8,
     /// The width of the field in bits.
     pub width: u8,
+    pub kind: FieldKind,
+}
+
+/// What a field holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FieldKind {
+    /// A register index.
+    Register,
+    /// A value taken as it is.
+    Value,
 }
 
 impl Field {
     // The fields of a basic instruction, most significant first.
-    pub const IMM: Field = Field::new("imm", 32, 32);
-    pub const OFFSET: Field = Field::new("offset", 16, 16);
-    pub const SRC_REG: Field = Field::new("src_reg", 12, 4);
-    pub const DST_REG: Field = Field::new("dst_reg", 8, 4);
-    pub const OPCODE: Field = Field::new("opcode", 0, 8);
+    pub const IMM: Field = Field::new("imm", 32, 32, FieldKind::Value);
+    pub const OFFSET: Field = Field::new("offset", 16, 16, FieldKind::Value);
+    pub const SRC_REG: Field = Field::new("src_reg", 12, 4, FieldKind::Register);
+    pub const DST_REG: Field = Field::new("dst_reg", 8, 4, FieldKind::Register);
+    pub const OPCODE: Field = Field::new("opcode", 0, 8, FieldKind::Value);
 
     // The parts of an arithmetic or jump opcode, most significant first.
-    pub const CODE: Field = Field::new("code", 4, 4);
-    pub const SOURCE: Field = Field::new("source", 3, 1);
-    pub const CLASS: Field = Field::new("class", 0, 3);
+    pub const CODE: Field = Field::new("code", 4, 4, FieldKind::Value);
+    pub const SOURCE: Field = Field::new("source", 3, 1, FieldKind::Value);
+    pub const CLASS: Field = Field::new("class", 0, 3, FieldKind::Value);
     pub const OPCODE_PARTS: &[Field] = &[Field::CODE, Field::SOURCE, Field::CLASS];
 
-    const fn new(name: &'static str, lsb: u8, width: u8) -> Field {
-        Field { name, lsb, width }
-    }
-
-    /// Reports whether the field holds a register index.
-    pub fn is_register(self) -> bool {
-        self == Self::DST_REG || self == Self::SRC_REG
+    const fn new(name: &'static str, lsb: u8, width: u8, kind: FieldKind) -> Field {
+        Field {
+            name,
+            lsb,
+            width,
+            kind,
+        }
     }
 
     /// The field's value in a word.
