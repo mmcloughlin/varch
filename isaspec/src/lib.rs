@@ -1,6 +1,6 @@
 //! Typed representation of the `isaspec` format.
 
-mod store;
+pub mod store;
 
 use std::fmt::{self, Write};
 use std::str::FromStr;
@@ -8,8 +8,6 @@ use std::str::FromStr;
 use anyhow::{Context, Result, bail, ensure};
 use heck::ToSnakeCase;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
-pub use store::{Mapping, MappingFile, MappingRole, Store};
 
 /// Manifest of the encodings semantics have been derived for.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

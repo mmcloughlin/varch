@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 
 use assert_json_diff::assert_json_eq;
-use isaspec::{Module, Store};
+use isaspec::Module;
+use isaspec::store::Store;
 
 #[test]
 fn round_trip() {

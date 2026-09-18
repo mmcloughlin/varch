@@ -115,7 +115,7 @@ impl EmitOptions {
         let semantics = isaspec::Semantics {
             derived_encodings: specifications.encodings().keys().cloned().collect(),
         };
-        let store = isaspec::Store::new(self.spec_dir.clone());
+        let store = isaspec::store::Store::new(self.spec_dir.clone());
         store.write_semantics(&semantics)
     }
 
