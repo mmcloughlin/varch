@@ -16,4 +16,3 @@ clap = { workspace = true }
 heck = { workspace = true }
 indexmap = { workspace = true }
 isaspec = { workspace = true }
-serde_json = { workspace = true }

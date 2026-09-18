@@ -208,7 +208,6 @@ dependencies = [
  "heck",
  "indexmap",
  "isaspec",
- "serde_json",
 ]
 
 [[package]]

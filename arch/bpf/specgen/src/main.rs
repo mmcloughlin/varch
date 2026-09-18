@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use bpf_specgen::standards::Standards;
 use clap::Parser;
 
@@ -15,13 +15,14 @@ struct Options {
     /// RFC 9669 as the RFC Editor's XML.
     #[arg(long = "rfc-path", env = "BIASM_BPF_RFC_XML_PATH")]
     rfc_path: PathBuf,
+    /// The specification the module is written into.
+    #[arg(long = "spec-dir", env = "BIASM_BPF_SPEC_DIR")]
+    spec_dir: PathBuf,
 }
 
 fn main() -> Result<()> {
     let opts = Options::parse();
     let standards = Standards::read(&opts.registry_path, &opts.rfc_path)?;
     let module = bpf_specgen::spec::build_module(&standards)?;
-    let json = serde_json::to_string_pretty(&module).context("serialize module")?;
-    println!("{json}");
-    Ok(())
+    isaspec::store::Store::new(opts.spec_dir).write_module(&module)
 }
