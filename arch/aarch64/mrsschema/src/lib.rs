@@ -1,3 +1,5 @@
+//! Generate Rust types and documentation from the AARCHMRS JSON schema.
+
 pub mod build;
 pub mod codegen;
 pub mod docs;
