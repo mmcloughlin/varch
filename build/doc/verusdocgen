@@ -13,6 +13,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
@@ -44,17 +45,11 @@ CFG_LABEL_ATTRS = [
     "doc(auto_cfg(hide(verus_keep_ghost)))",
 ]
 
-# Lints that fail the run rather than warn.
-LINT_DENIES = [
-    "rustdoc::broken_intra_doc_links",
-]
-
-# Suppress lints that result from expanded verus! macros.
+# Warnings the expanded verus! macros trip.
 LINT_ALLOWS = [
     "rustdoc::invalid_rust_codeblocks",
+    "rustdoc::private_doc_tests",
     "unused_parens",
-    "unused_qualifications",
-    "unstable_features",
 ]
 
 # Conditions rustdoc should accept without warning that they are unknown.
@@ -116,6 +111,26 @@ class Dependency:
             name=data["name"],
             package_id=data["pkg"],
             is_normal=any(kind["kind"] is None for kind in data["dep_kinds"]),
+        )
+
+
+@dataclass(frozen=True)
+class LintLevel:
+    """One entry of a manifest's lint table."""
+
+    name: str
+    level: str
+    # Lower applies first, so higher overrides.
+    priority: int
+
+    @classmethod
+    def parse(cls, name: str, setting: str | dict) -> Self:
+        if isinstance(setting, str):
+            setting = {"level": setting}
+        return cls(
+            name=name,
+            level=setting["level"],
+            priority=setting.get("priority", 0),
         )
 
 
@@ -194,6 +209,8 @@ class Workspace:
     target_dir: Path
     packages: dict[str, Package]
     members: list[Package]
+    # The manifest's rustdoc lint table.
+    rustdoc_lints: list[LintLevel]
 
     @property
     def build_dir(self) -> Path:
@@ -236,11 +253,24 @@ def read_workspace() -> Workspace:
         key=lambda package: package.name,
     )
 
+    manifest = Path(data["workspace_root"]) / "Cargo.toml"
+
     return Workspace(
         target_dir=Path(data["target_directory"]),
         packages=packages,
         members=members,
+        rustdoc_lints=manifest_rustdoc_lints(manifest),
     )
+
+
+def manifest_rustdoc_lints(manifest: Path) -> list[LintLevel]:
+    """The rustdoc lint levels the workspace manifest declares."""
+    with manifest.open("rb") as file:
+        lints = tomllib.load(file).get("workspace", {}).get("lints", {})
+    return [
+        LintLevel.parse(name, setting)
+        for name, setting in lints.get("rustdoc", {}).items()
+    ]
 
 
 def compile_metadata(workspace: Workspace) -> dict[str, Path]:
@@ -335,10 +365,13 @@ def document_ordinary(workspace: Workspace) -> None:
 
     # cargo has no argument for rustdoc flags. The configuration takes
     # them as a list, where RUSTDOCFLAGS is a string cargo has to split.
+    #
+    # cargo applies the manifest's lints here, so only the level rises, as
+    # the clippy step raises it.
     flags = (
         ["-Zunstable-options"]
         + [f"-Zcrate-attr={attribute}" for attribute in CFG_LABEL_ATTRS]
-        + [f"-D{lint}" for lint in LINT_DENIES]
+        + ["-Dwarnings"]
     )
     subprocess.run(
         [
@@ -415,6 +448,12 @@ def extern_flags(
     return flags
 
 
+def lint_flags(lints: list[LintLevel]) -> list[str]:
+    """The flags passing a lint table to rustdoc, in the order cargo applies it."""
+    ordered = sorted(lints, key=lambda lint: lint.priority)
+    return [f"--{lint.level}=rustdoc::{lint.name}" for lint in ordered]
+
+
 def document_verified(workspace: Workspace, crate: Crate, deps_dir: Path) -> None:
     """Render one verified crate, with its ghost code kept."""
     declared = ",".join(f'"{name}"' for name in crate.declared_features)
@@ -432,8 +471,11 @@ def document_verified(workspace: Workspace, crate: Crate, deps_dir: Path) -> Non
             f"-Zcrate-attr={attribute}"
             for attribute in VERUS_CRATE_ATTRS + CFG_LABEL_ATTRS
         ],
+        # The allows follow the manifest's levels, since a group set later
+        # sets its members again.
+        *lint_flags(workspace.rustdoc_lints),
         *[f"-A{lint}" for lint in LINT_ALLOWS],
-        *[f"-D{lint}" for lint in LINT_DENIES],
+        "-Dwarnings",
         "-Zunstable-options",
         "--enable-index-page",
         "-L",
