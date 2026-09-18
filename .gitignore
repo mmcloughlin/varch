@@ -3,5 +3,8 @@ target/
 # Dune build directory.
 _build/
 
+# Wrangler state directory.
+.wrangler/
+
 .claude/settings.local.json
 .mise.local.toml

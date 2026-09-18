@@ -47,3 +47,33 @@ jobs:
           key: tools-${{ runner.os }}-${{ hashFiles('build/lib/config.sh', 'build/step/0-setup/60-herdtools.sh', 'asl/aslexport/aslexport.opam') }}
       - name: Build
         run: ./build/build.sh
+      - name: Upload Documentation
+        uses: actions/upload-artifact@v7
+        with:
+          name: doc
+          path: target/verus-doc/doc
+          if-no-files-found: error
+          retention-days: 1
+  doc:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: doc
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Download
+        uses: actions/download-artifact@v8
+        with:
+          name: doc
+          path: target/verus-doc/doc
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config build/doc/wrangler.jsonc

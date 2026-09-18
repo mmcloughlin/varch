@@ -1,0 +1,10 @@
+{
+  "name": "biasm-docs",
+  "compatibility_date": "2026-09-18",
+  "assets": {
+    "directory": "../../target/verus-doc/doc"
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "biasm.isaspec.org", "custom_domain": true }]
+}
