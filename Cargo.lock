@@ -206,6 +206,7 @@ dependencies = [
  "bpfrfc",
  "clap",
  "heck",
+ "indexmap",
  "isaspec",
  "serde_json",
 ]
