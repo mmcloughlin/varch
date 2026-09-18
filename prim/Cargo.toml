@@ -12,5 +12,6 @@ verify = true
 workspace = true
 
 [dependencies]
+paste = { workspace = true }
 bidir = { workspace = true }
 vstd = { workspace = true }
