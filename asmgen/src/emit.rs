@@ -281,7 +281,7 @@ pub fn semantics(module: &Module, specifications: &BTreeSet<String>) -> Result<S
 /// Write one encoding's `Semantics` implementation: its specification applied
 /// to the machine state and the fields the encoding binds.
 fn semantics_impl(out: &mut String, entry: &Entry) -> Result<()> {
-    writeln!(out, "impl Semantics for {} {{", entry.encoding_struct())?;
+    writeln!(out, "impl Semantics for Enc{} {{", entry.ir.name)?;
     writeln!(
         out,
         "    open spec fn execute(self, state: Machine) -> Execution {{"

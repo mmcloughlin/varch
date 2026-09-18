@@ -4,6 +4,7 @@
 use anyhow::{Result, bail};
 use bidsl::bi::{Decl, DeclKind, File, Ident};
 use bidsl::types::{Bounded, DeclEnum, DeclStruct, Field, Type, Uint};
+use heck::ToSnakeCase;
 
 /// Synthesise bidsl type declarations: named types, per-entry IR
 /// structs, and per-entry encoding structs.
@@ -73,10 +74,12 @@ pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type
     })
 }
 
-/// The name a variable segment takes as a struct field.
+/// The snake-case name a named variable segment takes as a struct field.
 pub(crate) fn field_name(seg: &isaspec::Segment) -> String {
-    seg.field_name()
+    seg.name
+        .as_deref()
         .expect("variable_named_segments yields named segments")
+        .to_snake_case()
 }
 
 /// The raw unsigned integer that backs a field of the given bit width.
@@ -100,7 +103,7 @@ fn encoding_struct(entry: &isaspec::Entry) -> Result<DeclStruct> {
         })
         .collect::<Result<_>>()?;
     Ok(DeclStruct {
-        name: Ident::synthetic(entry.encoding_struct()),
+        name: Ident::synthetic(format!("Enc{}", entry.ir.name)),
         fields,
     })
 }

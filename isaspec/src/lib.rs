@@ -123,11 +123,6 @@ impl Entry {
     pub fn ident(&self) -> String {
         self.name.to_snake_case()
     }
-
-    /// The name of the struct holding the encoding's fields.
-    pub fn encoding_struct(&self) -> String {
-        format!("Enc{}", self.ir.name)
-    }
 }
 
 /// Bit-level layout of an instruction encoding.
@@ -411,11 +406,6 @@ impl Segment {
         self.declared_ty
             .clone()
             .unwrap_or_else(|| Primitive::bits(self.value.width()))
-    }
-
-    /// The name a named segment takes as a field of the encoding struct.
-    pub fn field_name(&self) -> Option<String> {
-        self.name.as_deref().map(str::to_snake_case)
     }
 }
 
