@@ -66,12 +66,12 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Download Documentation
+      - name: Download
         uses: actions/download-artifact@v8
         with:
           name: doc
           path: target/verus-doc/doc
-      - name: Deploy Documentation
+      - name: Deploy
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
