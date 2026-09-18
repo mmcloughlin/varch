@@ -449,6 +449,7 @@ dependencies = [
  "assert-json-diff",
  "serde",
  "serde_json",
+ "strum",
 ]
 
 [[package]]
@@ -949,7 +950,6 @@ dependencies = [
  "mra",
  "pest",
  "pest_derive",
- "serde_json",
 ]
 
 [[package]]

@@ -2,9 +2,11 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use strum::{EnumString, IntoStaticStr};
 
 use crate::{Module, Semantics};
 
@@ -19,13 +21,18 @@ impl Store {
         Self { dir }
     }
 
-    fn spec_path(&self) -> PathBuf {
+    fn module_path(&self) -> PathBuf {
         self.dir.join("isa.json")
     }
 
     /// Directory containing per-encoding bidsl mappings.
     fn mappings_dir(&self) -> PathBuf {
         self.dir.join("mappings")
+    }
+
+    fn mapping_path(&self, role: MappingRole, name: &str) -> PathBuf {
+        let role: &str = role.into();
+        self.mappings_dir().join(role).join(format!("{name}.bi"))
     }
 
     /// All `.bi` mapping files, tagged with their role, sorted by path.
@@ -60,12 +67,33 @@ impl Store {
         Ok(files)
     }
 
+    /// Write the mappings, replacing every mapping in the store.
+    pub fn write_mappings(&self, mappings: &[Mapping]) -> Result<()> {
+        // Remove the mappings directory.
+        let dir = self.mappings_dir();
+        if dir.exists() {
+            fs::remove_dir_all(&dir).with_context(|| format!("removing {}", dir.display()))?;
+        }
+
+        // Write each mapping under its role's directory.
+        for mapping in mappings {
+            let path = self.mapping_path(mapping.role, &mapping.name);
+            let parent = path.parent().expect("a mapping path has a parent");
+            fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
+            fs::write(&path, &mapping.text)
+                .with_context(|| format!("writing {}", path.display()))?;
+        }
+        Ok(())
+    }
+
     /// Load and parse the spec [`Module`] from disk.
     pub fn module(&self) -> Result<Module> {
-        let path = self.spec_path();
-        let text =
-            fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-        serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))
+        read_json(&self.module_path())
+    }
+
+    /// Write the module.
+    pub fn write_module(&self, module: &Module) -> Result<()> {
+        write_json(&self.module_path(), module)
     }
 
     /// Path to the semantics manifest.
@@ -75,24 +103,34 @@ impl Store {
 
     /// Load and parse the [`Semantics`] manifest from disk.
     pub fn semantics(&self) -> Result<Semantics> {
-        let path = self.semantics_path();
-        let text =
-            fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-        serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))
+        read_json(&self.semantics_path())
     }
 
-    /// Write the [`Semantics`] manifest to disk.
+    /// Write the semantics manifest.
     pub fn write_semantics(&self, semantics: &Semantics) -> Result<()> {
-        let path = self.semantics_path();
-        let mut text = serde_json::to_string_pretty(semantics)
-            .context("serializing the semantics manifest")?;
-        text.push('\n');
-        fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
+        write_json(&self.semantics_path(), semantics)
     }
 }
 
+/// Read and parse a JSON file.
+fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
+    let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))
+}
+
+/// Write a value as pretty-printed JSON ending in a newline.
+fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+    let mut text = serde_json::to_string_pretty(value)
+        .with_context(|| format!("serializing {}", path.display()))?;
+    text.push('\n');
+    fs::write(path, text).with_context(|| format!("writing {}", path.display()))
+}
+
 /// The kind of mappings a `.bi` file carries.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+///
+/// A role names the directory its files are stored under.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, IntoStaticStr)]
+#[strum(serialize_all = "lowercase")]
 pub enum MappingRole {
     /// Shared sub-mappings used across multiple encodings.
     Support,
@@ -100,23 +138,19 @@ pub enum MappingRole {
     Encoding,
 }
 
-impl FromStr for MappingRole {
-    type Err = anyhow::Error;
-
-    fn from_str(s: &str) -> Result<Self> {
-        match s {
-            "support" => Ok(Self::Support),
-            "encoding" => Ok(Self::Encoding),
-            _ => bail!("unknown mapping role: {s}"),
-        }
-    }
-}
-
 /// A `.bi` mapping file alongside its [`MappingRole`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MappingFile {
     pub path: PathBuf,
     pub role: MappingRole,
+}
+
+/// The text of a mapping to store.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Mapping {
+    pub role: MappingRole,
+    pub name: String,
+    pub text: String,
 }
 
 fn collect_bi(dir: &Path, role: MappingRole) -> Result<Vec<MappingFile>> {

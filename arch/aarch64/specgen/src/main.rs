@@ -13,6 +13,9 @@ struct Options {
     /// Root directory of the unpacked Arm MRA XML corpus.
     #[arg(long = "mra-path")]
     mra_path: PathBuf,
+    /// The specification the module is written into.
+    #[arg(long = "spec-dir", env = "BIASM_AARCH64_SPEC_DIR")]
+    spec_dir: PathBuf,
 }
 
 fn main() -> Result<()> {
@@ -32,8 +35,5 @@ fn main() -> Result<()> {
     generator.add_encoding("MADD_64A_dp_3src")?;
     generator.add_encoding("CSEL_64_condsel")?;
     let module = generator.build()?;
-
-    let json = serde_json::to_string_pretty(&module).context("serialize module")?;
-    println!("{json}");
-    Ok(())
+    isaspec::Store::new(opts.spec_dir).write_module(&module)
 }
