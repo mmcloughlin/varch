@@ -115,8 +115,8 @@ impl EmitOptions {
         let semantics = isaspec::Semantics {
             derived_encodings: specifications.encodings().keys().cloned().collect(),
         };
-        let sources = isaspec::Sources::new(self.spec_dir.clone());
-        sources.write_semantics(&semantics)
+        let store = isaspec::Store::new(self.spec_dir.clone());
+        store.write_semantics(&semantics)
     }
 
     /// Write each file of the tree, under the directory it is rooted at.

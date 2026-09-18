@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail};
 use bidsl::generate;
 use heck::ToSnakeCase;
 use isaspec::{
-    Child, Discriminator, Edge, Entry, MappingRole, Module, Node, Segment, Sources, WordWidth,
+    Child, Discriminator, Edge, Entry, MappingRole, Module, Node, Segment, Store, WordWidth,
 };
 
 use crate::synthesize::{backing_uint, field_name, synthesize_types, type_from_primitive};
@@ -26,8 +26,8 @@ const WORD_WIDTH: WordWidth = WordWidth::new(32).expect("32 is a valid word widt
 
 /// Write the asm crate's source tree to `output_dir`. The
 /// directory must not already exist.
-pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
-    let module = sources.module()?;
+pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
+    let module = store.module()?;
     if module.word_width != WORD_WIDTH {
         bail!(
             "word width {} is not supported: the emitter writes {}-bit literals",
@@ -36,7 +36,7 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
         );
     }
     let specifications: BTreeSet<String> =
-        sources.semantics()?.derived_encodings.into_iter().collect();
+        store.semantics()?.derived_encodings.into_iter().collect();
 
     if output_dir.exists() {
         bail!("{} already exists", output_dir.display());
@@ -50,7 +50,7 @@ pub fn emit_crate(sources: &Sources, output_dir: &Path) -> Result<()> {
         synthesize_types(&module)?,
         PathBuf::from("types.rs"),
     )?;
-    for mapping in sources.mapping_files()? {
+    for mapping in store.mapping_files()? {
         let name = mapping
             .path
             .file_prefix()

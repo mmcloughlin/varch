@@ -6,6 +6,7 @@ describing instruction encodings and their IR shapes.
 ## Layout
 
 - `src/lib.rs` - the typed schema.
+- `src/store.rs` - a specification as stored on disk.
 - `tests/spec.rs` - roundtrip test against the generated AArch64
   ISA specification.
 
