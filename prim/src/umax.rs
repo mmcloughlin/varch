@@ -8,6 +8,7 @@ macro_rules! define_umax {
     ($Ty:ident, $B:ident) => {
         verus! {
 
+        /// An unsigned integer at most `MAX`.
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub struct $Ty<const MAX: $B> {
             v: $B,
@@ -30,7 +31,7 @@ macro_rules! define_umax {
         impl<const MAX: $B> $Ty<MAX> {
             /// Type invariant coincides with the well-formed property.
             #[verifier::type_invariant]
-            closed spec fn inv(self) -> bool {
+            pub(crate) open spec fn inv(self) -> bool {
                 self.wf()
             }
 
