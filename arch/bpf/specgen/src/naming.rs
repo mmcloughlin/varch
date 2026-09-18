@@ -116,6 +116,15 @@ impl Tables {
         Ok(Some(format!("{operation}_{}_{}", source.name, class.name)))
     }
 
+    /// The RFC's name for a value of the field, where it gives one.
+    pub fn field_value_name(&self, field: &Field, value: u64) -> Result<Option<&str>> {
+        Ok(match *field {
+            Field::CLASS => Some(self.find_class(value)?.name.as_str()),
+            Field::SOURCE => Some(self.find_source(value)?.name.as_str()),
+            _ => None,
+        })
+    }
+
     /// The class the opcode's class part selects.
     fn find_class(&self, value: u64) -> Result<&Class> {
         self.classes

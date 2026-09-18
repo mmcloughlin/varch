@@ -8,10 +8,10 @@ use anyhow::{Context as _, Result};
 use bpfiana::spec::{Constraint, Instruction};
 use heck::ToUpperCamelCase;
 use isaspec::{
-    BitPattern, DecodeTree, Encoding, Entry, FieldType, Module, Node, Primitive, Segment,
-    StructType, Type, WordWidth,
+    BitPattern, Encoding, Entry, FieldType, Module, Primitive, Segment, StructType, Type, WordWidth,
 };
 
+use crate::decode_tree::build_decode_tree;
 use crate::layout::{self, Field};
 use crate::naming::Tables;
 use crate::standards::Standards;
@@ -28,13 +28,7 @@ pub fn build_module(standards: &Standards) -> Result<Module> {
             entries.push(compose_entry(name, instruction)?);
         }
     }
-    // A placeholder decode tree.
-    let decode_tree = DecodeTree {
-        root: Node {
-            fields: Vec::new(),
-            edges: Vec::new(),
-        },
-    };
+    let decode_tree = build_decode_tree(&entries, &tables)?;
     Ok(Module {
         word_width: WordWidth::try_from(layout::WORD_WIDTH)?,
         types: vec![register_type()],

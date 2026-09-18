@@ -5,6 +5,7 @@ and RFC 9669.
 
 ## Layout
 
+- `src/decode_tree.rs` - the decode tree derived from the entries.
 - `src/layout.rs` - field layout for BPF instruction encoding.
 - `src/naming.rs` - determines instruction names from registry and RFC
   tables.

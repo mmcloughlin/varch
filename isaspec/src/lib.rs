@@ -288,6 +288,13 @@ impl Encoding {
             .iter()
             .filter(|s| s.is_variable() && s.name.is_some())
     }
+
+    /// Look up a segment by name.
+    pub fn segment(&self, name: &str) -> Option<&Segment> {
+        self.segments
+            .iter()
+            .find(|segment| segment.name.as_deref() == Some(name))
+    }
 }
 
 /// The fixed-bit footprint of an [`Encoding`].
