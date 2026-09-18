@@ -1,5 +1,19 @@
 # Acknowledgments
 
+## Bidirectional ARM Assembly Syntax Specifications
+
+Alastair Reid's article [Bidirectional ARM Assembly Syntax
+Specifications](https://alastairreid.github.io/bidirectional-assemblers/)
+makes the case for specifying Arm's assembly syntax once and running that
+specification in both directions.
+
+## Bidirectional MRA assembler
+
+Our `bidsl` mapping language draws on
+[katrinafyi/mra-bi-assembler](https://github.com/katrinafyi/mra-bi-assembler)
+(Apache-2.0), a prototype that assembles and disassembles A64 instructions by
+running one program per encoding forwards or backwards.
+
 ## ASL Reference Implementation
 
 This project uses Arm's ASL reference implementation, developed in
