@@ -129,9 +129,10 @@ impl Parser {
                 let backing = match parts.next().unwrap().as_str() {
                     "u8" => Uint::U8,
                     "u16" => Uint::U16,
+                    "u32" => Uint::U32,
                     _ => unreachable!(),
                 };
-                let max: u16 = parts.next().unwrap().as_str().parse().unwrap();
+                let max: u32 = parts.next().unwrap().as_str().parse().unwrap();
                 Type::Bounded(Bounded { backing, max })
             }
             Rule::ty_tuple => Type::Tuple(inner.into_inner().map(|p| self.parse_ty(p)).collect()),

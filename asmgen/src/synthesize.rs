@@ -62,15 +62,10 @@ fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
 pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type> {
     Ok(match primitive {
         isaspec::Primitive::Bits(isaspec::Bits { width }) => Type::Bits(*width),
-        isaspec::Primitive::Bounded(isaspec::Bounded { width, max }) => {
-            let Ok(max) = u16::try_from(*max) else {
-                bail!("field bound {max} exceeds the supported 16 bits");
-            };
-            Type::Bounded(Bounded {
-                backing: backing_uint(*width)?,
-                max,
-            })
-        }
+        isaspec::Primitive::Bounded(isaspec::Bounded { width, max }) => Type::Bounded(Bounded {
+            backing: backing_uint(*width)?,
+            max: *max,
+        }),
     })
 }
 

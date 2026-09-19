@@ -41,7 +41,7 @@ fn register_mapping() -> DeclMapping {
     let index = Type::Bounded(Bounded {
         // The four-bit field is backed by a byte.
         backing: Uint::U8,
-        max: u16::try_from(layout::MAX_REGISTER).expect("the register bound fits a field"),
+        max: layout::MAX_REGISTER,
     });
     DeclMapping {
         name: ident(REGISTER_MAPPING),

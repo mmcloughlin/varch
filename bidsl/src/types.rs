@@ -38,7 +38,7 @@ impl fmt::Display for Type {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Bounded {
     pub backing: Uint,
-    pub max: u16,
+    pub max: u32,
 }
 
 /// A raw unsigned integer backing a refined type.
@@ -47,14 +47,26 @@ pub struct Bounded {
 pub enum Uint {
     U8,
     U16,
+    U32,
 }
 
 impl Uint {
+    /// The smallest backing that holds `bits`.
+    pub fn holding(bits: u8) -> Option<Self> {
+        match bits {
+            1..=8 => Some(Self::U8),
+            9..=16 => Some(Self::U16),
+            17..=32 => Some(Self::U32),
+            _ => None,
+        }
+    }
+
     /// How many bits it holds.
     pub fn bits(self) -> u8 {
         match self {
             Self::U8 => 8,
             Self::U16 => 16,
+            Self::U32 => 32,
         }
     }
 }
