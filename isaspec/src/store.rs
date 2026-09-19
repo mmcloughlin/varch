@@ -20,6 +20,11 @@ impl Store {
         Self { dir }
     }
 
+    /// Create the store's directory where it does not exist.
+    fn create_dir(&self) -> Result<()> {
+        fs::create_dir_all(&self.dir).with_context(|| format!("creating {}", self.dir.display()))
+    }
+
     fn module_path(&self) -> PathBuf {
         self.dir.join("isa.json")
     }
@@ -93,6 +98,7 @@ impl Store {
 
     /// Write the module.
     pub fn write_module(&self, module: &Module) -> Result<()> {
+        self.create_dir()?;
         write_json(&self.module_path(), module)
     }
 
@@ -108,15 +114,12 @@ impl Store {
 
     /// Write the semantics manifest.
     pub fn write_semantics(&self, semantics: &Semantics) -> Result<()> {
+        self.create_dir()?;
         write_json(&self.semantics_path(), semantics)
     }
 
     /// Write the specification, replacing every mapping in the store.
-    ///
-    /// The store's directory is created where it does not exist.
     pub fn write(&self, specification: &Specification) -> Result<()> {
-        fs::create_dir_all(&self.dir)
-            .with_context(|| format!("creating {}", self.dir.display()))?;
         self.write_module(&specification.module)?;
         self.write_mappings(&specification.mappings)
     }
