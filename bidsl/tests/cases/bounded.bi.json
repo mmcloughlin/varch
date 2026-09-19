@@ -23,6 +23,16 @@
               "max": 1000
             }
           }
+        },
+        {
+          "name": "wider",
+          "ty": {
+            "kind": "bounded",
+            "value": {
+              "backing": "u32",
+              "max": 100000
+            }
+          }
         }
       ]
     },

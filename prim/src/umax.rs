@@ -99,12 +99,14 @@ macro_rules! define_umax {
 
 define_umax!(U8Max, u8);
 define_umax!(U16Max, u16);
+define_umax!(U32Max, u32);
 
 verus! {
 
 pub broadcast group group_umax_lemmas {
     U8Max::group_lemmas,
     U16Max::group_lemmas,
+    U32Max::group_lemmas,
 }
 
 } // verus!

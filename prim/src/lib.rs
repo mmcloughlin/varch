@@ -12,5 +12,8 @@ pub use affine::{
     OffsetU16InU16, OffsetU16InU16Repr, ScaledU8InU8, ScaledU8InU8Repr, ScaledU16InU8,
     ScaledU16InU8Repr, ScaledU16InU16, ScaledU16InU16Repr, group_affine_lemmas,
 };
-pub use bits::{b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16};
-pub use umax::{U8Max, U16Max, group_umax_lemmas};
+pub use bits::{
+    b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21,
+    b22, b23, b24, b25, b26, b27, b28, b29, b30, b31, b32,
+};
+pub use umax::{U8Max, U16Max, U32Max, group_umax_lemmas};
