@@ -1,5 +1,6 @@
 use std::fmt;
 
+use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
 use crate::source::Ident;
@@ -12,6 +13,16 @@ pub enum Type {
     Bounded(Bounded),
     Named(Ident),
     Tuple(Vec<Type>),
+}
+
+impl Type {
+    /// The refined integer of `width` bits.
+    ///
+    /// Errors if a backing type cannot hold `width` bits.
+    pub fn bits(width: u8) -> Result<Self> {
+        Uint::holding(width)?;
+        Ok(Self::Bits(width))
+    }
 }
 
 impl fmt::Display for Type {
@@ -52,12 +63,12 @@ pub enum Uint {
 
 impl Uint {
     /// The smallest backing that holds `bits`.
-    pub fn holding(bits: u8) -> Option<Self> {
+    pub fn holding(bits: u8) -> Result<Self> {
         match bits {
-            1..=8 => Some(Self::U8),
-            9..=16 => Some(Self::U16),
-            17..=32 => Some(Self::U32),
-            _ => None,
+            1..=8 => Ok(Self::U8),
+            9..=16 => Ok(Self::U16),
+            17..=32 => Ok(Self::U32),
+            _ => bail!("no backing holds {bits} bits"),
         }
     }
 

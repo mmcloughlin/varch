@@ -1,7 +1,7 @@
 //! Synthesise a bidsl [`File`] of type declarations from an
 //! [`isaspec::Module`].
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result};
 use bidsl::bi::{Decl, DeclKind, File, Ident};
 use bidsl::types::{Bounded, DeclEnum, DeclStruct, Field, Type, Uint};
 use heck::ToSnakeCase;
@@ -61,9 +61,9 @@ fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
 
 pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type> {
     Ok(match primitive {
-        isaspec::Primitive::Bits(isaspec::Bits { width }) => Type::Bits(*width),
+        isaspec::Primitive::Bits(isaspec::Bits { width }) => Type::bits(*width)?,
         isaspec::Primitive::Bounded(isaspec::Bounded { width, max }) => Type::Bounded(Bounded {
-            backing: backing_uint(*width)?,
+            backing: Uint::holding(*width)?,
             max: *max,
         }),
     })
@@ -77,15 +77,6 @@ pub(crate) fn field_name(seg: &isaspec::Segment) -> String {
         .to_snake_case()
 }
 
-/// The raw unsigned integer that backs a field of the given bit width.
-pub(crate) fn backing_uint(width: u8) -> Result<Uint> {
-    match width {
-        1..=8 => Ok(Uint::U8),
-        9..=16 => Ok(Uint::U16),
-        _ => bail!("field width {width} exceeds the supported 16 bits"),
-    }
-}
-
 fn encoding_struct(entry: &isaspec::Entry) -> Result<DeclStruct> {
     let fields = entry
         .encoding
@@ -93,7 +84,9 @@ fn encoding_struct(entry: &isaspec::Entry) -> Result<DeclStruct> {
         .map(|segment| {
             Ok(Field {
                 name: Ident::synthetic(field_name(segment)),
-                ty: type_from_primitive(&segment.ty())?,
+                ty: type_from_primitive(&segment.ty()).with_context(|| {
+                    format!("encoding {}: field {:?}", entry.name, segment.name)
+                })?,
             })
         })
         .collect::<Result<_>>()?;
