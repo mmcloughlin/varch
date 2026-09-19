@@ -639,14 +639,46 @@ fn called(c: &uni::ExprCall, mode: Mode) -> String {
 /// A bidsl type as its Rust representation.
 pub fn ty(t: &types::Type) -> String {
     match t {
-        types::Type::Bits(n) => format!("b{n}"),
-        types::Type::Bounded(b) => format!("U{}Max<{}>", b.backing.bits(), b.max),
+        types::Type::Int(int) => int_ty(*int),
         types::Type::Named(name) => name.to_string(),
         types::Type::Tuple(elems) => {
             let elems: Vec<String> = elems.iter().map(ty).collect();
             format!("({})", elems.join(", "))
         }
     }
+}
+
+/// Rust representation of a refined integer type.
+///
+/// The primitives crate providing bidsl's builtin types provides backing types
+/// for each of the possible shapes of integers in arithmetic progressions.
+fn int_ty(int: types::Int) -> String {
+    let value = format!("U{}", int.backing().bits());
+    match int.kind() {
+        types::IntKind::Bits(width) => format!("b{width}"),
+        types::IntKind::Bounded(max) => format!("{value}Max<{max}>"),
+        types::IntKind::Scaled { stride, last_index } => format!(
+            "Scaled{value}In{}<{stride}, {last_index}>",
+            index_ty(last_index),
+        ),
+        types::IntKind::Offset { min, last_index } => format!(
+            "Offset{value}In{}<{min}, {last_index}>",
+            index_ty(last_index),
+        ),
+        types::IntKind::Affine {
+            min,
+            stride,
+            last_index,
+        } => format!(
+            "Affine{value}In{}<{min}, {stride}, {last_index}>",
+            index_ty(last_index),
+        ),
+    }
+}
+
+/// The `prim` name of the integer holding an index up to `last`.
+fn index_ty(last: u32) -> String {
+    format!("U{}", types::BackingType::for_value(last).bits())
 }
 
 /// A parameter list, as a signature carries it.

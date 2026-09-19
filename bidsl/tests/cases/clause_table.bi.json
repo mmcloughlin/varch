@@ -22,8 +22,15 @@
       "right": {
         "name": "shift",
         "ty": {
-          "kind": "bits",
-          "value": 2
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 3
+            }
+          }
         }
       },
       "definition": {

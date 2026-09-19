@@ -6,18 +6,29 @@
       "left": {
         "name": "x",
         "ty": {
-          "kind": "bounded",
+          "kind": "int",
           "value": {
             "backing": "u8",
-            "max": 4
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 4
+            }
           }
         }
       },
       "right": {
         "name": "y",
         "ty": {
-          "kind": "bits",
-          "value": 3
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 7
+            }
+          }
         }
       },
       "definition": {
@@ -30,15 +41,29 @@
       "left": {
         "name": "a",
         "ty": {
-          "kind": "bits",
-          "value": 8
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 255
+            }
+          }
         }
       },
       "right": {
         "name": "b",
         "ty": {
-          "kind": "bits",
-          "value": 8
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 255
+            }
+          }
         }
       },
       "definition": {

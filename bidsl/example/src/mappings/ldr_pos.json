@@ -1,0 +1,38 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "LdrPos",
+      "fields": [
+        {
+          "name": "rt",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "rn",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "pimm",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 0,
+                "stride": 8,
+                "last_index": 4095
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

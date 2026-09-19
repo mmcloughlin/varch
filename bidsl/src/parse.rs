@@ -1,36 +1,18 @@
 //! Parser for the bidirectional DSL.
 
+use std::fmt;
+
 use pest::Parser as _;
 use pest::iterators::Pair;
 use pest_derive::Parser;
 
 use crate::bi::{
-    Bounded, Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Definition, Ends,
-    Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, MappingParam, Pos, Positioned, Value,
+    Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Definition, Ends, Expr,
+    ExprKind, Field, File, FileId, Ident, LineCol, Loc, MappingParam, Pos, Positioned, Value,
     ValueField, ValueKind, ValueStruct, Variant,
 };
-use crate::types::{Type, Uint};
-
-/// Parse error with source location information.
-#[derive(Debug, thiserror::Error)]
-#[error("{message}")]
-pub struct ParseError {
-    message: String,
-    line_col: LineCol,
-}
-
-impl ParseError {
-    fn from_pest<R: pest::RuleType>(err: &pest::error::Error<R>) -> Self {
-        let (line, col) = match err.line_col {
-            pest::error::LineColLocation::Pos((line, col))
-            | pest::error::LineColLocation::Span((line, col), _) => (line, col),
-        };
-        Self {
-            message: err.to_string(),
-            line_col: LineCol::at(line, col),
-        }
-    }
-}
+use crate::diag::Error;
+use crate::types::{BackingType, Int, Progression, Type};
 
 #[derive(Parser)]
 #[grammar = "src/bidsl.pest"]
@@ -49,29 +31,45 @@ impl Parser {
     }
 
     /// Parse a bidirectional DSL source string into a `bi::File`.
-    pub fn parse(&self, input: &str) -> Result<File, ParseError> {
-        let pairs =
-            BidslParser::parse(Rule::program, input).map_err(|e| ParseError::from_pest(&e))?;
+    pub fn parse(&self, input: &str) -> Result<File, Error> {
+        let pairs = BidslParser::parse(Rule::program, input).map_err(|e| self.pest_error(&e))?;
         let program_pair = pairs.into_iter().next().unwrap();
-        Ok(self.build_file(program_pair))
+        self.build_file(program_pair)
     }
 
-    fn build_file(&self, pair: Pair<'_, Rule>) -> File {
+    fn build_file(&self, pair: Pair<'_, Rule>) -> Result<File, Error> {
         let decls = pair
             .into_inner()
             .filter(|p| p.as_rule() == Rule::decl)
             .map(|p| self.parse_decl(p.into_inner().next().unwrap()))
-            .collect();
-        File { decls }
+            .collect::<Result<_, _>>()?;
+        Ok(File { decls })
     }
 
     /// The position `pair` was written at.
     fn pos(&self, pair: &Pair<'_, Rule>) -> Pos {
-        let (line, col) = pair.line_col();
+        self.loc(pair.line_col())
+    }
+
+    /// The position of this line and column in the file being parsed.
+    fn loc(&self, (line, col): (usize, usize)) -> Pos {
         Pos::Loc(Loc {
             file: self.file,
             line_col: LineCol::at(line, col),
         })
+    }
+
+    /// A pest failure as a diagnostic.
+    fn pest_error<R: pest::RuleType>(&self, err: &pest::error::Error<R>) -> Error {
+        let at = match err.line_col {
+            pest::error::LineColLocation::Pos(at) | pest::error::LineColLocation::Span(at, _) => at,
+        };
+        Error::new(self.loc(at), err.to_string())
+    }
+
+    /// An error at this line and column.
+    fn error_at(&self, at: (usize, usize), message: impl fmt::Display) -> Error {
+        Error::new(self.loc(at), format!("{}:{}: {message}", at.0, at.1))
     }
 
     /// The identifier `pair` contains, with its position.
@@ -79,15 +77,15 @@ impl Parser {
         Ident::new(pair.as_str(), self.pos(pair))
     }
 
-    fn parse_decl(&self, pair: Pair<'_, Rule>) -> Decl {
+    fn parse_decl(&self, pair: Pair<'_, Rule>) -> Result<Decl, Error> {
         let pos = self.pos(&pair);
         let kind = match pair.as_rule() {
             Rule::decl_enum => DeclKind::Enum(self.parse_decl_enum(pair)),
-            Rule::decl_struct => DeclKind::Struct(self.parse_decl_struct(pair)),
-            Rule::decl_mapping => DeclKind::Mapping(self.parse_decl_mapping(pair)),
+            Rule::decl_struct => DeclKind::Struct(self.parse_decl_struct(pair)?),
+            Rule::decl_mapping => DeclKind::Mapping(self.parse_decl_mapping(pair)?),
             _ => unreachable!(),
         };
-        Positioned::new(pos, kind)
+        Ok(Positioned::new(pos, kind))
     }
 
     fn parse_decl_enum(&self, pair: Pair<'_, Rule>) -> DeclEnum {
@@ -100,74 +98,108 @@ impl Parser {
         DeclEnum { name, variants }
     }
 
-    fn parse_decl_struct(&self, pair: Pair<'_, Rule>) -> DeclStruct {
+    fn parse_decl_struct(&self, pair: Pair<'_, Rule>) -> Result<DeclStruct, Error> {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
         let fields = inner
             .filter(|p| p.as_rule() == Rule::field)
             .map(|p| self.parse_field(p))
-            .collect();
-        DeclStruct { name, fields }
+            .collect::<Result<_, _>>()?;
+        Ok(DeclStruct { name, fields })
     }
 
-    fn parse_field(&self, pair: Pair<'_, Rule>) -> Field {
+    fn parse_field(&self, pair: Pair<'_, Rule>) -> Result<Field, Error> {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
-        let ty = self.parse_ty(inner.next().unwrap());
-        Field { name, ty }
+        let ty = self.parse_ty(inner.next().unwrap())?;
+        Ok(Field { name, ty })
     }
 
-    fn parse_ty(&self, pair: Pair<'_, Rule>) -> Type {
+    fn parse_ty(&self, pair: Pair<'_, Rule>) -> Result<Type, Error> {
         let inner = pair.into_inner().next().unwrap();
-        match inner.as_rule() {
+        let at = inner.line_col();
+        Ok(match inner.as_rule() {
             Rule::ty_bits => {
-                let n: u8 = inner.into_inner().next().unwrap().as_str().parse().unwrap();
-                Type::Bits(n)
+                let n: u8 = self.number(&inner.into_inner().next().unwrap())?;
+                Type::Int(Int::bits(n).map_err(|e| self.error_at(at, e))?)
             }
-            Rule::ty_bounded => {
+            Rule::ty_int => {
                 let mut parts = inner.into_inner();
                 let backing = match parts.next().unwrap().as_str() {
-                    "u8" => Uint::U8,
-                    "u16" => Uint::U16,
-                    "u32" => Uint::U32,
+                    "u8" => BackingType::U8,
+                    "u16" => BackingType::U16,
+                    "u32" => BackingType::U32,
                     _ => unreachable!(),
                 };
-                let max: u32 = parts.next().unwrap().as_str().parse().unwrap();
-                Type::Bounded(Bounded { backing, max })
+                let refinement = self.parse_refinement(parts.next().unwrap())?;
+                Type::Int(Int::new(backing, refinement).map_err(|e| self.error_at(at, e))?)
             }
-            Rule::ty_tuple => Type::Tuple(inner.into_inner().map(|p| self.parse_ty(p)).collect()),
+            Rule::ty_tuple => Type::Tuple(
+                inner
+                    .into_inner()
+                    .map(|p| self.parse_ty(p))
+                    .collect::<Result<_, _>>()?,
+            ),
             Rule::ty_named => Type::Named(self.ident(&inner)),
             _ => unreachable!(),
-        }
+        })
     }
 
-    fn parse_decl_mapping(&self, pair: Pair<'_, Rule>) -> DeclMapping {
+    /// The refinement written inside a type: `31`, `0..31`, or `0..32760 by 8`.
+    fn parse_refinement(&self, pair: Pair<'_, Rule>) -> Result<Progression, Error> {
+        let at = pair.line_col();
+        let numbers = pair
+            .into_inner()
+            .map(|p| self.number(&p))
+            .collect::<Result<Vec<u32>, _>>()?;
+        let (min, max, stride) = match numbers[..] {
+            [max] => (0, max, 1),
+            [min, max] => (min, max, 1),
+            [min, max, stride] => (min, max, stride),
+            _ => unreachable!("the grammar admits one, two or three numbers"),
+        };
+        Progression::from_range(min, max, stride).map_err(|e| self.error_at(at, e))
+    }
+
+    fn number<T: std::str::FromStr<Err = std::num::ParseIntError>>(
+        &self,
+        pair: &Pair<'_, Rule>,
+    ) -> Result<T, Error> {
+        pair.as_str()
+            .parse()
+            .map_err(|e| self.error_at(pair.line_col(), format!("`{}`: {e}", pair.as_str())))
+    }
+
+    fn parse_decl_mapping(&self, pair: Pair<'_, Rule>) -> Result<DeclMapping, Error> {
         let form = pair.into_inner().next().unwrap();
         let is_extern = form.as_rule() == Rule::mapping_extern;
         let mut inner = form.into_inner();
 
         let sig = inner.next().unwrap();
-        let (name, params) = self.parse_mapping_sig(sig);
+        let (name, params) = self.parse_mapping_sig(sig)?;
         let definition = if is_extern {
             Definition::Extern
         } else {
             Definition::Clauses(self.parse_body(inner.next().unwrap()))
         };
-        DeclMapping {
+        Ok(DeclMapping {
             name,
             params,
             definition,
-        }
+        })
     }
 
-    fn parse_mapping_sig(&self, pair: Pair<'_, Rule>) -> (Ident, Ends<MappingParam>) {
+    fn parse_mapping_sig(
+        &self,
+        pair: Pair<'_, Rule>,
+    ) -> Result<(Ident, Ends<MappingParam>), Error> {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
         let params = Ends {
-            left: self.parse_mapping_param(inner.next().unwrap()),
-            right: self.parse_mapping_param(inner.next().unwrap()),
+            left: self.parse_mapping_param(inner.next().unwrap())?,
+            right: self.parse_mapping_param(inner.next().unwrap())?,
         };
-        (name, params)
+        Ok((name, params))
     }
 
     fn parse_body(&self, pair: Pair<'_, Rule>) -> Vec<Clause> {
@@ -184,11 +216,11 @@ impl Parser {
         Positioned::new(pos, ends)
     }
 
-    fn parse_mapping_param(&self, pair: Pair<'_, Rule>) -> MappingParam {
+    fn parse_mapping_param(&self, pair: Pair<'_, Rule>) -> Result<MappingParam, Error> {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
-        let ty = self.parse_ty(inner.next().unwrap());
-        MappingParam { name, ty }
+        let ty = self.parse_ty(inner.next().unwrap())?;
+        Ok(MappingParam { name, ty })
     }
 
     fn parse_value(&self, pair: Pair<'_, Rule>) -> Value {

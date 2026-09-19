@@ -7,8 +7,15 @@
         {
           "name": "index",
           "ty": {
-            "kind": "bits",
-            "value": 5
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
           }
         }
       ]
@@ -26,8 +33,15 @@
       "right": {
         "name": "r",
         "ty": {
-          "kind": "bits",
-          "value": 5
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 31
+            }
+          }
         }
       },
       "definition": {

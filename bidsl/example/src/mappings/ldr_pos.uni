@@ -1,0 +1,5 @@
+struct LdrPos {
+    rt: Gpr,
+    rn: Gpr,
+    pimm: u16(0..32760 by 8),
+}

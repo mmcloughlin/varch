@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use indexmap::IndexMap;
 
 use crate::bi;
@@ -51,6 +51,7 @@ impl Program {
         let id = self.next_id(name)?;
         let ast = Parser::new(id)
             .parse(&text)
+            .map_err(|e| anyhow!("{}", e.message))
             .with_context(|| format!("parsing {}", path.display()))?;
         self.insert(name, Origin::Path(path), ast)?;
         Ok(id)
@@ -61,6 +62,7 @@ impl Program {
         let id = self.next_id(name)?;
         let ast = Parser::new(id)
             .parse(text)
+            .map_err(|e| anyhow!("{}", e.message))
             .with_context(|| format!("parsing module {name}"))?;
         self.insert(name, Origin::Synthetic, ast)?;
         Ok(id)

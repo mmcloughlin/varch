@@ -7,30 +7,42 @@
         {
           "name": "small",
           "ty": {
-            "kind": "bounded",
+            "kind": "int",
             "value": {
               "backing": "u8",
-              "max": 4
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 4
+              }
             }
           }
         },
         {
           "name": "wide",
           "ty": {
-            "kind": "bounded",
+            "kind": "int",
             "value": {
               "backing": "u16",
-              "max": 1000
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 1000
+              }
             }
           }
         },
         {
           "name": "wider",
           "ty": {
-            "kind": "bounded",
+            "kind": "int",
             "value": {
               "backing": "u32",
-              "max": 100000
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 100000
+              }
             }
           }
         }
@@ -42,20 +54,28 @@
       "left": {
         "name": "x",
         "ty": {
-          "kind": "bounded",
+          "kind": "int",
           "value": {
             "backing": "u8",
-            "max": 4
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 4
+            }
           }
         }
       },
       "right": {
         "name": "y",
         "ty": {
-          "kind": "bounded",
+          "kind": "int",
           "value": {
             "backing": "u8",
-            "max": 4
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 4
+            }
           }
         }
       },

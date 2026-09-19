@@ -1,7 +1,7 @@
 use std::fmt;
 
 use anyhow::{Result, bail};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de};
 
 use crate::source::Ident;
 
@@ -9,27 +9,15 @@ use crate::source::Ident;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum Type {
-    Bits(u8),
-    Bounded(Bounded),
+    Int(Int),
     Named(Ident),
     Tuple(Vec<Type>),
-}
-
-impl Type {
-    /// The refined integer of `width` bits.
-    ///
-    /// Errors if a backing type cannot hold `width` bits.
-    pub fn bits(width: u8) -> Result<Self> {
-        Uint::holding(width)?;
-        Ok(Self::Bits(width))
-    }
 }
 
 impl fmt::Display for Type {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Bits(n) => write!(f, "bits({n})"),
-            Self::Bounded(b) => write!(f, "{}({})", b.backing, b.max),
+            Self::Int(int) => write!(f, "{int}"),
             Self::Named(name) => write!(f, "{name}"),
             Self::Tuple(elems) => {
                 write!(f, "(")?;
@@ -45,33 +33,147 @@ impl fmt::Display for Type {
     }
 }
 
-/// An unsigned integer refined by an inclusive maximum.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Bounded {
-    pub backing: Uint,
-    pub max: u32,
+/// An unsigned integer refined to the values of an arithmetic progression.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Int {
+    backing: BackingType,
+    refinement: Progression,
 }
 
-/// A raw unsigned integer backing a refined type.
+impl Int {
+    /// The integer held in `backing` and refined to `refinement`.
+    pub fn new(backing: BackingType, refinement: Progression) -> Result<Self> {
+        if refinement.largest() > backing.largest() {
+            bail!("{refinement} does not fit {backing}");
+        }
+        // `prim` relates an integer to its index for eight- and sixteen-bit
+        // values only, so a wider one has nothing but its bound.
+        if backing == BackingType::U32 && (refinement.min != 0 || refinement.stride != 1) {
+            bail!("{backing} carries only a refinement counting from zero by one, and {refinement} does not");
+        }
+        Ok(Self {
+            backing,
+            refinement,
+        })
+    }
+
+    /// Integer type holding exactly `n` bits.
+    pub fn bits(n: u8) -> Result<Self> {
+        let backing = BackingType::for_bits(n)?;
+        let max = u32::try_from((1u64 << n) - 1).expect("a width of at most thirty-two bits");
+        Self::bounded(backing, max)
+    }
+
+    /// Integer type admitting the values `0..=max`.
+    pub fn bounded(backing: BackingType, max: u32) -> Result<Self> {
+        Self::new(backing, Progression::bounded(max))
+    }
+
+    /// The raw integer type carrying it.
+    pub fn backing(self) -> BackingType {
+        self.backing
+    }
+
+    /// The progression it is refined to.
+    pub fn refinement(self) -> Progression {
+        self.refinement
+    }
+
+    /// Classifies the integer refinement into a common shape.
+    pub fn kind(self) -> IntKind {
+        if let Some(width) = self.as_bits_width() {
+            return IntKind::Bits(width);
+        }
+        let Progression {
+            min,
+            stride,
+            last_index,
+        } = self.refinement;
+        match (min, stride) {
+            (0, 1) => IntKind::Bounded(last_index),
+            (0, _) => IntKind::Scaled { stride, last_index },
+            (_, 1) => IntKind::Offset { min, last_index },
+            (_, _) => IntKind::Affine {
+                min,
+                stride,
+                last_index,
+            },
+        }
+    }
+
+    /// Returns the bit width `n` if this refinement takes the `bits(n)` form.
+    fn as_bits_width(self) -> Option<u8> {
+        if self.refinement.min != 0 || self.refinement.stride != 1 {
+            return None;
+        }
+        let count = u64::from(self.refinement.last_index) + 1;
+        if !count.is_power_of_two() {
+            return None;
+        }
+        let n = u8::try_from(count.trailing_zeros()).expect("a count of at most 2^32");
+        if BackingType::for_bits(n).ok() != Some(self.backing) {
+            return None;
+        }
+        Some(n)
+    }
+}
+
+impl fmt::Display for Int {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.kind() {
+            IntKind::Bits(width) => write!(f, "bits({width})"),
+            IntKind::Bounded(max) => write!(f, "{}({max})", self.backing),
+            IntKind::Scaled { .. } | IntKind::Offset { .. } | IntKind::Affine { .. } => {
+                write!(f, "{}({})", self.backing, self.refinement)
+            }
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Int {
+    /// Deserialize via the constructor to validate the integer type.
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        struct Fields {
+            backing: BackingType,
+            refinement: Progression,
+        }
+
+        let fields = Fields::deserialize(deserializer)?;
+        Self::new(fields.backing, fields.refinement).map_err(de::Error::custom)
+    }
+}
+
+/// Which kind of integer refinement this type represents.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IntKind {
+    /// Unsigned integer of the given bit width: `0..=2^n-1`
+    Bits(u8),
+    /// Bounded unsigned integer: `0..=max`
+    Bounded(u32),
+    /// Scaled unsigned integer: `0..=stride*last_index` in steps of `stride`.
+    Scaled { stride: u32, last_index: u32 },
+    /// Offset unsigned integer: `min..=min+last_index` in steps of one.
+    Offset { min: u32, last_index: u32 },
+    /// Affine unsigned integer: `min..=min+stride*last_index` in steps of
+    /// `stride`.
+    Affine {
+        min: u32,
+        stride: u32,
+        last_index: u32,
+    },
+}
+
+/// The raw unsigned integer type carrying a refined one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Uint {
+pub enum BackingType {
     U8,
     U16,
     U32,
 }
 
-impl Uint {
-    /// The smallest backing that holds `bits`.
-    pub fn holding(bits: u8) -> Result<Self> {
-        match bits {
-            1..=8 => Ok(Self::U8),
-            9..=16 => Ok(Self::U16),
-            17..=32 => Ok(Self::U32),
-            _ => bail!("no backing holds {bits} bits"),
-        }
-    }
-
+impl BackingType {
     /// How many bits it holds.
     pub fn bits(self) -> u8 {
         match self {
@@ -80,11 +182,90 @@ impl Uint {
             Self::U32 => 32,
         }
     }
+
+    /// The largest value it holds.
+    pub fn largest(self) -> u64 {
+        match self {
+            Self::U8 => u64::from(u8::MAX),
+            Self::U16 => u64::from(u16::MAX),
+            Self::U32 => u64::from(u32::MAX),
+        }
+    }
+
+    /// The backing type a field of `n` bits is carried in.
+    pub fn for_bits(n: u8) -> Result<Self> {
+        match n {
+            1..=8 => Ok(Self::U8),
+            9..=16 => Ok(Self::U16),
+            17..=32 => Ok(Self::U32),
+            _ => bail!("a width of {n} bits has no backing type; thirty-two is the widest"),
+        }
+    }
+
+    /// The narrowest backing type holding `value`.
+    pub fn for_value(value: u32) -> Self {
+        if u8::try_from(value).is_ok() {
+            Self::U8
+        } else if u16::try_from(value).is_ok() {
+            Self::U16
+        } else {
+            Self::U32
+        }
+    }
 }
 
-impl fmt::Display for Uint {
+impl fmt::Display for BackingType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "u{}", self.bits())
+    }
+}
+
+/// An arithmetic progression.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Progression {
+    pub min: u32,
+    pub stride: u32,
+    pub last_index: u32,
+}
+
+impl Progression {
+    /// The arithmetic progression of values between `min` and `max` separated
+    /// by `stride`.
+    pub fn from_range(min: u32, max: u32, stride: u32) -> Result<Self> {
+        let Some(span) = max.checked_sub(min) else {
+            bail!("the minimum {min} is above the maximum {max}");
+        };
+        let Some(last_index) = span.checked_div(stride) else {
+            bail!("a stride of zero steps nowhere");
+        };
+        if !span.is_multiple_of(stride) {
+            bail!("a stride of {stride} does not divide the span from {min} to {max}");
+        }
+        Ok(Self {
+            min,
+            stride,
+            last_index,
+        })
+    }
+
+    /// The progression of values `0..=max`, separated by one.
+    pub fn bounded(max: u32) -> Self {
+        Self {
+            min: 0,
+            stride: 1,
+            last_index: max,
+        }
+    }
+
+    /// The largest value.
+    pub fn largest(self) -> u64 {
+        u64::from(self.min) + u64::from(self.stride) * u64::from(self.last_index)
+    }
+}
+
+impl fmt::Display for Progression {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}..{} by {}", self.min, self.largest(), self.stride)
     }
 }
 
@@ -126,5 +307,104 @@ impl fmt::Display for DeclEnum {
             writeln!(f, "    {variant},")?;
         }
         write!(f, "}}")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The integer carried in `backing` admitting `min` to `max` by `stride`.
+    fn int(backing: BackingType, min: u32, max: u32, stride: u32) -> Int {
+        Int::new(backing, Progression::from_range(min, max, stride).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn test_counts_the_values() {
+        let scaled = Progression::from_range(0, 32760, 8).unwrap();
+
+        assert_eq!(scaled.last_index, 4095);
+        assert_eq!(scaled.largest(), 32760);
+    }
+
+    #[test]
+    fn test_rejects_inexact_stride() {
+        let err = Progression::from_range(0, 32761, 8).unwrap_err();
+
+        assert_eq!(
+            err.to_string(),
+            "a stride of 8 does not divide the span from 0 to 32761",
+        );
+    }
+
+    #[test]
+    fn test_rejects_empty_and_stepless_ranges() {
+        assert_eq!(
+            Progression::from_range(8, 4, 1).unwrap_err().to_string(),
+            "the minimum 8 is above the maximum 4",
+        );
+        assert_eq!(
+            Progression::from_range(0, 4, 0).unwrap_err().to_string(),
+            "a stride of zero steps nowhere",
+        );
+    }
+
+    #[test]
+    fn test_prints_each_spelling() {
+        assert_eq!(Int::bits(12).unwrap().to_string(), "bits(12)");
+        assert_eq!(int(BackingType::U8, 0, 4, 1).to_string(), "u8(4)");
+        assert_eq!(
+            int(BackingType::U16, 0, 32760, 8).to_string(),
+            "u16(0..32760 by 8)",
+        );
+        assert_eq!(int(BackingType::U8, 1, 64, 1).to_string(), "u8(1..64 by 1)");
+    }
+
+    #[test]
+    fn test_wider_carrier_is_not_bits() {
+        // `u16(255)` and `bits(8)` admit the same values but are carried
+        // differently, so only the narrower one has a width spelling.
+        assert_eq!(int(BackingType::U16, 0, 255, 1).to_string(), "u16(255)");
+        assert_eq!(Int::bits(8).unwrap().to_string(), "bits(8)");
+    }
+
+    #[test]
+    fn test_classifies_kinds() {
+        assert_eq!(Int::bits(5).unwrap().kind(), IntKind::Bits(5));
+        assert_eq!(int(BackingType::U8, 0, 4, 1).kind(), IntKind::Bounded(4));
+        assert_eq!(
+            int(BackingType::U16, 0, 32760, 8).kind(),
+            IntKind::Scaled {
+                stride: 8,
+                last_index: 4095,
+            },
+        );
+        assert_eq!(
+            int(BackingType::U8, 1, 64, 1).kind(),
+            IntKind::Offset {
+                min: 1,
+                last_index: 63,
+            },
+        );
+        assert_eq!(
+            int(BackingType::U16, 100, 352, 4).kind(),
+            IntKind::Affine {
+                min: 100,
+                stride: 4,
+                last_index: 63,
+            },
+        );
+    }
+
+    #[test]
+    fn test_deserialize_validates() {
+        let json = r#"{"backing":"u8","refinement":{"min":0,"stride":1,"last_index":300}}"#;
+
+        let err = serde_json::from_str::<Int>(json).unwrap_err();
+
+        assert!(
+            err.to_string().contains("0..300 by 1 does not fit u8"),
+            "{err}"
+        );
     }
 }

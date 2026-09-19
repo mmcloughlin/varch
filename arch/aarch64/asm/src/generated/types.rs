@@ -271,7 +271,7 @@ pub struct And32LogShift {
     pub wn: Gpr,
     pub wm: Gpr,
     pub shift: AndLogShiftOp,
-    pub amount: U8Max<31>,
+    pub amount: b5,
 }
 
 impl WellFormed for And32LogShift {
@@ -288,7 +288,7 @@ impl WellFormed for And32LogShift {
 pub struct EncAnd32LogShift {
     pub shift: b2,
     pub rm: b5,
-    pub imm6: U8Max<31>,
+    pub imm6: b5,
     pub rn: b5,
     pub rd: b5,
 }

@@ -9,12 +9,26 @@
           "kind": "tuple",
           "value": [
             {
-              "kind": "bits",
-              "value": 4
+              "kind": "int",
+              "value": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 15
+                }
+              }
             },
             {
-              "kind": "bits",
-              "value": 3
+              "kind": "int",
+              "value": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 7
+                }
+              }
             }
           ]
         }
@@ -25,12 +39,26 @@
           "kind": "tuple",
           "value": [
             {
-              "kind": "bits",
-              "value": 3
+              "kind": "int",
+              "value": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 7
+                }
+              }
             },
             {
-              "kind": "bits",
-              "value": 4
+              "kind": "int",
+              "value": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 15
+                }
+              }
             }
           ]
         }
