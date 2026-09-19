@@ -18,6 +18,10 @@
 # specgen
 /arch/aarch64/spec/isa.json linguist-generated
 
+# bpf-specgen
+/arch/bpf/spec/isa.json linguist-generated
+/arch/bpf/spec/mappings/** linguist-generated
+
 # semc
 /arch/aarch64/sem/src/generated/** linguist-generated
 /arch/aarch64/spec/semantics.json linguist-generated

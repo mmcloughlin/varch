@@ -1,0 +1,4942 @@
+{
+  "word_width": 64,
+  "types": [
+    {
+      "kind": "struct",
+      "name": "Reg",
+      "fields": [
+        {
+          "name": "index",
+          "type": {
+            "kind": "bounded",
+            "width": 4,
+            "max": 10
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "name": "ADD_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0000"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AddKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ADD_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0000"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AddKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ADD_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0000"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AddXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ADD_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0000"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AddXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SUB_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "SubKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SUB_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "SubKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SUB_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "SubXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SUB_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "SubXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MUL_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MulKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MUL_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MulKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MUL_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MulXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MUL_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MulXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DIV_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "DivKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SDIV_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000001"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "SdivKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "DIV_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "DivKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SDIV_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000001"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "SdivKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "DIV_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "DivXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SDIV_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000001"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "SdivXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DIV_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "DivXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SDIV_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000001"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "SdivXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OR_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "OrKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OR_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "OrKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OR_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "OrXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OR_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "OrXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AND_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0101"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AndKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "AND_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0101"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AndKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "AND_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0101"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AndXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AND_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0101"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AndXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LSH_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0110"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "LshKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LSH_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0110"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "LshKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LSH_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0110"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "LshXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LSH_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0110"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "LshXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RSH_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0111"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "RshKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RSH_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0111"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "RshKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RSH_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0111"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "RshXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RSH_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0111"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "RshXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "NEG_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1000"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "NegKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "NEG_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1000"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "NegKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOD_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "ModKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SMOD_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000001"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "SmodKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOD_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "ModKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SMOD_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000001"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "SmodKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOD_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "ModXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SMOD_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000001"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "SmodXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOD_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "ModXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SMOD_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000001"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "SmodXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "XOR_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "XorKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "XOR_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "XorKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "XOR_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "XorXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "XOR_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "XorXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOV_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MovKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOV_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MovKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOV_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MovXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOVSX8_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000001000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Movsx8XAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOVSX16_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000010000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Movsx16XAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOV_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MovXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOVSX8_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000001000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Movsx8XAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOVSX16_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000010000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Movsx16XAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOVSX32_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000100000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Movsx32XAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ARSH_K_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "ArshKAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ARSH_K_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "ArshKAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ARSH_X_ALU",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "100"
+          }
+        ]
+      },
+      "ir": {
+        "name": "ArshXAlu",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ARSH_X_ALU64",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "111"
+          }
+        ]
+      },
+      "ir": {
+        "name": "ArshXAlu64",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    }
+  ],
+  "decode_tree": {
+    "root": {
+      "fields": [
+        {
+          "name": "class",
+          "lsb": 0,
+          "width": 3
+        }
+      ],
+      "edges": [
+        {
+          "patterns": [
+            "100"
+          ],
+          "child": {
+            "kind": "region",
+            "name": "ALU",
+            "node": {
+              "fields": [
+                {
+                  "name": "source",
+                  "lsb": 3,
+                  "width": 1
+                }
+              ],
+              "edges": [
+                {
+                  "patterns": [
+                    "0"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "ALU_K",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "code",
+                          "lsb": 4,
+                          "width": 4
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0000"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADD_K_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0001"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "SUB_K_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MUL_K_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0011"
+                          ],
+                          "child": {
+                            "kind": "region",
+                            "name": "ALU_K_code_3",
+                            "node": {
+                              "fields": [
+                                {
+                                  "name": "offset",
+                                  "lsb": 16,
+                                  "width": 16
+                                }
+                              ],
+                              "edges": [
+                                {
+                                  "patterns": [
+                                    "0000000000000000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "DIV_K_ALU"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000000001"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "SDIV_K_ALU"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "OR_K_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0101"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "AND_K_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0110"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LSH_K_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0111"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "RSH_K_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1000"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "NEG_K_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1001"
+                          ],
+                          "child": {
+                            "kind": "region",
+                            "name": "ALU_K_code_9",
+                            "node": {
+                              "fields": [
+                                {
+                                  "name": "offset",
+                                  "lsb": 16,
+                                  "width": 16
+                                }
+                              ],
+                              "edges": [
+                                {
+                                  "patterns": [
+                                    "0000000000000000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "MOD_K_ALU"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000000001"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "SMOD_K_ALU"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "XOR_K_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1011"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MOV_K_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ARSH_K_ALU"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "1"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "ALU_X",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "code",
+                          "lsb": 4,
+                          "width": 4
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0000"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADD_X_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0001"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "SUB_X_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MUL_X_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0011"
+                          ],
+                          "child": {
+                            "kind": "region",
+                            "name": "ALU_X_code_3",
+                            "node": {
+                              "fields": [
+                                {
+                                  "name": "offset",
+                                  "lsb": 16,
+                                  "width": 16
+                                }
+                              ],
+                              "edges": [
+                                {
+                                  "patterns": [
+                                    "0000000000000000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "DIV_X_ALU"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000000001"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "SDIV_X_ALU"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "OR_X_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0101"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "AND_X_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0110"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LSH_X_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0111"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "RSH_X_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1001"
+                          ],
+                          "child": {
+                            "kind": "region",
+                            "name": "ALU_X_code_9",
+                            "node": {
+                              "fields": [
+                                {
+                                  "name": "offset",
+                                  "lsb": 16,
+                                  "width": 16
+                                }
+                              ],
+                              "edges": [
+                                {
+                                  "patterns": [
+                                    "0000000000000000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "MOD_X_ALU"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000000001"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "SMOD_X_ALU"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "XOR_X_ALU"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1011"
+                          ],
+                          "child": {
+                            "kind": "region",
+                            "name": "ALU_X_code_11",
+                            "node": {
+                              "fields": [
+                                {
+                                  "name": "offset",
+                                  "lsb": 16,
+                                  "width": 16
+                                }
+                              ],
+                              "edges": [
+                                {
+                                  "patterns": [
+                                    "0000000000000000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "MOV_X_ALU"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000001000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "MOVSX8_X_ALU"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000010000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "MOVSX16_X_ALU"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ARSH_X_ALU"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "patterns": [
+            "111"
+          ],
+          "child": {
+            "kind": "region",
+            "name": "ALU64",
+            "node": {
+              "fields": [
+                {
+                  "name": "source",
+                  "lsb": 3,
+                  "width": 1
+                }
+              ],
+              "edges": [
+                {
+                  "patterns": [
+                    "0"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "ALU64_K",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "code",
+                          "lsb": 4,
+                          "width": 4
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0000"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADD_K_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0001"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "SUB_K_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MUL_K_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0011"
+                          ],
+                          "child": {
+                            "kind": "region",
+                            "name": "ALU64_K_code_3",
+                            "node": {
+                              "fields": [
+                                {
+                                  "name": "offset",
+                                  "lsb": 16,
+                                  "width": 16
+                                }
+                              ],
+                              "edges": [
+                                {
+                                  "patterns": [
+                                    "0000000000000000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "DIV_K_ALU64"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000000001"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "SDIV_K_ALU64"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "OR_K_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0101"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "AND_K_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0110"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LSH_K_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0111"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "RSH_K_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1000"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "NEG_K_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1001"
+                          ],
+                          "child": {
+                            "kind": "region",
+                            "name": "ALU64_K_code_9",
+                            "node": {
+                              "fields": [
+                                {
+                                  "name": "offset",
+                                  "lsb": 16,
+                                  "width": 16
+                                }
+                              ],
+                              "edges": [
+                                {
+                                  "patterns": [
+                                    "0000000000000000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "MOD_K_ALU64"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000000001"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "SMOD_K_ALU64"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "XOR_K_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1011"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MOV_K_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ARSH_K_ALU64"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "1"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "ALU64_X",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "code",
+                          "lsb": 4,
+                          "width": 4
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0000"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADD_X_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0001"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "SUB_X_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MUL_X_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0011"
+                          ],
+                          "child": {
+                            "kind": "region",
+                            "name": "ALU64_X_code_3",
+                            "node": {
+                              "fields": [
+                                {
+                                  "name": "offset",
+                                  "lsb": 16,
+                                  "width": 16
+                                }
+                              ],
+                              "edges": [
+                                {
+                                  "patterns": [
+                                    "0000000000000000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "DIV_X_ALU64"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000000001"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "SDIV_X_ALU64"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "OR_X_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0101"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "AND_X_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0110"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LSH_X_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0111"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "RSH_X_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1001"
+                          ],
+                          "child": {
+                            "kind": "region",
+                            "name": "ALU64_X_code_9",
+                            "node": {
+                              "fields": [
+                                {
+                                  "name": "offset",
+                                  "lsb": 16,
+                                  "width": 16
+                                }
+                              ],
+                              "edges": [
+                                {
+                                  "patterns": [
+                                    "0000000000000000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "MOD_X_ALU64"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000000001"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "SMOD_X_ALU64"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "XOR_X_ALU64"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1011"
+                          ],
+                          "child": {
+                            "kind": "region",
+                            "name": "ALU64_X_code_11",
+                            "node": {
+                              "fields": [
+                                {
+                                  "name": "offset",
+                                  "lsb": 16,
+                                  "width": 16
+                                }
+                              ],
+                              "edges": [
+                                {
+                                  "patterns": [
+                                    "0000000000000000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "MOV_X_ALU64"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000001000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "MOVSX8_X_ALU64"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000010000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "MOVSX16_X_ALU64"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0000000000100000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "MOVSX32_X_ALU64"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ARSH_X_ALU64"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}
