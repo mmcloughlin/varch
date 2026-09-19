@@ -127,6 +127,7 @@ BIASM_ASL_PROFILE_STATE_TABLE_PATH="${BIASM_REPO_ROOT}/asl/profile/state.json"
 # Target architecture directories.
 BIASM_ARCH_DIR="${BIASM_REPO_ROOT}/arch"
 BIASM_AARCH64_SPEC_DIR="${BIASM_ARCH_DIR}/aarch64/spec"
+BIASM_BPF_SPEC_DIR="${BIASM_ARCH_DIR}/bpf/spec"
 
 # Exported configuration.
 export BIASM_ASLREF_PATH
@@ -147,6 +148,7 @@ export BIASM_ASL_PROFILE_STATE_TABLE_PATH
 export BIASM_ASL_REFERENCE_PATH
 export BIASM_ASL_READERS_GUIDE_PATH
 export BIASM_AARCH64_SPEC_DIR
+export BIASM_BPF_SPEC_DIR
 
 # Dedicated opam root for this project.
 export OPAMROOT="${BIASM_OPAM_ROOT}"
