@@ -9,7 +9,7 @@ use crate::bi::{
     ArithOp, BitsLit, Clause, DeclMapping, Dir, Ends, Expr, ExprKind, File, Ident, Operator, Side,
     Value, ValueField, ValueKind,
 };
-use crate::diag::Error;
+use crate::diag::{Error, diag, fail};
 use crate::program::Program;
 use crate::types::{Callee, Int, Progression, Repr, Type};
 
@@ -349,12 +349,8 @@ impl<'a> Sites<'a> {
 
     /// Where `var` sits in the `side` end.
     pub fn var_path(&self, var: &Ident, side: Side) -> Result<&Path, Error> {
-        bound_at(&self.ends.on(side).sites, var).ok_or_else(|| {
-            Error::new(
-                var.pos(),
-                format!("{var} is at no position of the {side} end"),
-            )
-        })
+        bound_at(&self.ends.on(side).sites, var)
+            .ok_or_else(|| diag!(var.pos(), "{var} is at no position of the {side} end"))
     }
 
     /// Where the value `call` takes sits in the `side` end.
@@ -363,10 +359,10 @@ impl<'a> Sites<'a> {
             return Ok(call.at.clone());
         }
         let ValueKind::Var(name) = &call.arg.x else {
-            return Err(Error::new(
+            fail!(
                 call.arg.pos,
-                "a call's argument must be a name the other end binds",
-            ));
+                "a call's argument must be a name the other end binds"
+            );
         };
         self.var_path(name, side).cloned()
     }
@@ -474,9 +470,9 @@ impl<'a> EndWalk<'a> {
                 .iter()
                 .enumerate()
                 .try_for_each(|(index, e)| self.within(Member::Index(index), |walk| walk.value(e))),
-            ValueKind::Call(_) | ValueKind::Arith(_) => Err(Error::new(
+            ValueKind::Call(_) | ValueKind::Arith(_) => Err(diag!(
                 value.pos,
-                "a call or arithmetic may only appear as a struct field's value",
+                "a call or arithmetic may only appear as a struct field's value"
             )),
             ValueKind::BitsLit(lit) => {
                 self.site(SiteKind::Literal(lit.clone()));
@@ -566,9 +562,9 @@ impl<'a> EndWalk<'a> {
 /// Reject a call or arithmetic anywhere in `value`.
 fn reject_steps(value: &Value) -> Result<(), Error> {
     match &value.x {
-        ValueKind::Call(_) | ValueKind::Arith(_) => Err(Error::new(
+        ValueKind::Call(_) | ValueKind::Arith(_) => Err(diag!(
             value.pos,
-            "a call or arithmetic may not appear in another step's argument",
+            "a call or arithmetic may not appear in another step's argument"
         )),
         ValueKind::Struct(s) => s
             .fields
@@ -656,13 +652,13 @@ fn apply_ops(values: Progression, ops: &[ArithOp]) -> anyhow::Result<Progression
 fn declared_int(program: &Program, decl: &StructField, name: &Ident) -> Result<Int, Error> {
     match program.field_ty(&decl.struct_name, &decl.field) {
         Some(Type::Int(int)) => Ok(*int),
-        Some(ty) => Err(Error::new(
+        Some(ty) => Err(diag!(
             name.pos(),
-            format!("{name} is declared {ty}, but arithmetic applies to integers"),
+            "{name} is declared {ty}, but arithmetic applies to integers"
         )),
-        None => Err(Error::new(
+        None => Err(diag!(
             name.pos(),
-            format!("nothing declares the type of {name}, so the arithmetic cannot be checked"),
+            "nothing declares the type of {name}, so the arithmetic cannot be checked"
         )),
     }
 }
@@ -676,48 +672,44 @@ fn arith_callee(
     other: &[Site<'_>],
 ) -> Result<Callee, Error> {
     let ValueKind::Var(name) = &a.arg.x else {
-        return Err(Error::new(a.arg.pos, "arithmetic applies to a name"));
+        fail!(a.arg.pos, "arithmetic applies to a name");
     };
     let binding = a.binding;
 
     // The integers the two ends declare, at the argument and at the position.
     let Some(at_other) = bound_at(other, name) else {
-        return Err(Error::new(
-            name.pos(),
-            format!("{name} is at no position of the other end"),
-        ));
+        fail!(name.pos(), "{name} is at no position of the other end");
     };
     let Some(bound) = at_other.field() else {
-        return Err(Error::new(
+        fail!(
             name.pos(),
-            format!("{name} is bound at no struct field, so nothing declares its type"),
-        ));
+            "{name} is bound at no struct field, so nothing declares its type"
+        );
     };
     let argument = declared_int(program, bound, name)?;
     let Some(filled) = at.field() else {
-        return Err(Error::new(
+        fail!(
             binding.pos(),
-            format!("{binding} is at no struct field, so nothing declares its type"),
-        ));
+            "{binding} is at no struct field, so nothing declares its type"
+        );
     };
     let position = declared_int(program, filled, binding)?;
     let pos = binding.pos();
 
     // What the expression does to the argument's values.
-    let got = apply_ops(argument.refinement(), ops)
-        .map_err(|e| Error::new(pos, format!("{name}: {e}")))?;
+    let got = apply_ops(argument.refinement(), ops).map_err(|e| diag!(pos, "{name}: {e}"))?;
     if got != position.refinement() {
-        return Err(Error::new(
+        fail!(
             pos,
-            format!("the expression gives {got}, and {binding} is declared {position}"),
-        ));
+            "the expression gives {got}, and {binding} is declared {position}"
+        );
     }
 
     if argument.refinement() == position.refinement() {
-        return Err(Error::new(
+        fail!(
             pos,
-            format!("{name} and {binding} are both {argument}, so nothing represents anything"),
-        ));
+            "{name} and {binding} are both {argument}, so nothing represents anything"
+        );
     }
 
     // Match the ends against the one mapping prim supplies, between an integer
@@ -728,10 +720,10 @@ fn arith_callee(
     } else if argument.refinement() == position.refinement().indices() {
         (position, argument.backing())
     } else {
-        return Err(Error::new(
+        fail!(
             pos,
-            format!("neither {name} nor {binding} indexes the other, so bidsl cannot relate them yet"),
-        ));
+            "neither {name} nor {binding} indexes the other, so bidsl cannot relate them yet"
+        );
     };
 
     Ok(Callee::Repr(Repr { value, index }))
@@ -747,7 +739,7 @@ mod tests {
     fn mapping(src: &str) -> DeclMapping {
         let mut program = Program::new();
         let id = program.add_text("test", src).unwrap();
-        match program.module(id).ast.decls[0].x.clone() {
+        match program.module(id).decls[0].x.clone() {
             DeclKind::Mapping(m) => m,
             other => panic!("expected a mapping, got {other:?}"),
         }
@@ -764,7 +756,6 @@ mod tests {
     fn defined(program: &Program) -> &DeclMapping {
         program
             .module(FileId::new(0))
-            .ast
             .defined_mappings()
             .next()
             .unwrap()

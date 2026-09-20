@@ -44,7 +44,7 @@ impl<'a, W: Write> Emitter<'a, W> {
 
     /// Emit one bidsl module as a complete Rust module.
     pub(crate) fn module(&mut self, program: &Program, id: FileId) -> Result<(), Error> {
-        let file = &program.module(id).ast;
+        let file = program.module(id);
         writeln!(self.out, "{GENERATED_HEADER}")?;
         writeln!(self.out)?;
         writeln!(self.out, "use vstd::prelude::*;")?;

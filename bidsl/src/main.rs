@@ -75,14 +75,14 @@ fn dump(args: &DumpArgs) -> Result<()> {
     } else {
         program.add_file(&name, args.input.clone())?
     };
-    let file = &program.module(id).ast;
+    let file = program.module(id);
 
     // Write to the selected format based on the output file extension.
     let output = match args.output.extension() {
         Some(ext) if ext == "bi" => print::bi::source(file)?,
         Some(ext) if ext == "uni" => to_uni(&program, id)?,
         Some(ext) if ext == "json" => to_json(file)?,
-        Some(ext) if ext == "props" => to_properties(&program, id).reported(&program)?,
+        Some(ext) if ext == "props" => to_properties(&program, id).reported(program.files())?,
         _ => bail!("unknown output extension: {}", args.output.display()),
     };
 
@@ -103,7 +103,7 @@ fn generate(args: &GenerateArgs) -> Result<()> {
 
 /// The properties each mapping the module defines is claimed to have.
 fn to_properties(program: &Program, id: FileId) -> Result<String, Error> {
-    let mappings = derive::module_properties(program, &program.module(id).ast)?;
+    let mappings = derive::module_properties(program, program.module(id))?;
     let mut src = String::new();
     print::properties::Writer::new(&mut src)
         .mappings(&mappings)
@@ -113,7 +113,7 @@ fn to_properties(program: &Program, id: FileId) -> Result<String, Error> {
 
 /// The AST lowered and printed as unidirectional functions.
 fn to_uni(program: &Program, id: FileId) -> Result<String> {
-    let uni = project::module(program, &program.module(id).ast).reported(program)?;
+    let uni = project::module(program, program.module(id)).reported(program.files())?;
     let mut src = String::new();
     print::uni::Writer::new(&mut src).program(&uni).unwrap();
     Ok(src)

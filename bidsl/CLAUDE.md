@@ -12,6 +12,7 @@ Rust code targeting Verus.
 - `src/bidsl.pest` - PEG grammar for the bidirectional DSL.
 - `src/derive.rs` - derivations over one clause.
 - `src/diag.rs` - compiler diagnostics: located errors, and how they report.
+- `src/files.rs` - the source files of a compilation.
 - `src/generate.rs` - the generated crate; `generate/rust.rs` renders a
   module as Verus Rust.
 - `src/parse.rs` - pest-driven parser producing `bi::File`.
@@ -74,10 +75,9 @@ it.
 - **Projection**: Each `mapping` becomes two functions, one per direction. A direction reads
   one end and builds the other, so each clause becomes a match arm: the read end as the
   pattern, the calls the clause runs, and the built end as the value.
-- **Derivations**: The steps one clause runs in one direction - the calls it names and the
-  operators it writes - and the order they run in. Read end first, since the built end
-  depends on them. An operator resolves to a mapping `prim` supplies between an integer and
-  the index representing it, so no arithmetic reaches the generated code or a proof.
+- **Derivations**: The steps one clause runs in one direction, read end first. An
+  operator resolves to a `prim` mapping between an integer and its index, so no
+  arithmetic reaches the generated code.
 - **Code generation**: Produces a type per mapping, carrying both directions and a proof lemma
   stub per law, and a well-formedness impl for each declared type.
 - **Crate**: A generated crate (`generate::Crate`): a program plus where each

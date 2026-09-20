@@ -64,12 +64,12 @@ impl Parser {
         let at = match err.line_col {
             pest::error::LineColLocation::Pos(at) | pest::error::LineColLocation::Span(at, _) => at,
         };
-        Error::new(self.loc(at), err.to_string())
+        Error::new(self.loc(at), err.variant.message())
     }
 
     /// An error at this line and column.
     fn error_at(&self, at: (usize, usize), message: impl fmt::Display) -> Error {
-        Error::new(self.loc(at), format!("{}:{}: {message}", at.0, at.1))
+        Error::new(self.loc(at), message.to_string())
     }
 
     /// The identifier `pair` contains, with its position.
