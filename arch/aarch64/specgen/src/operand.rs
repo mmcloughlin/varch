@@ -6,7 +6,7 @@ use anyhow::{Context, Result, bail};
 use heck::ToUpperCamelCase;
 use mra::encodedin::EncodedIn;
 use mra::spec::{
-    Case, Explanation, ExplanationKind, FieldSetting, FieldSettings, InstFormSect, Notation,
+    CaseSymbol, Explanation, ExplanationKind, FieldSetting, FieldSettings, InstFormSect, Notation,
     Placeholder,
 };
 
@@ -351,11 +351,13 @@ fn enum_operand(variable: &str, explanation: &Explanation, field: String) -> Res
     let variants = definition
         .cases
         .iter()
-        .filter_map(|c| match c {
-            Case::Symbol(s) => Some(sanitize_variant_ident(s)),
+        .filter_map(|c| match &c.symbol {
+            CaseSymbol::Symbol(s) => Some(sanitize_variant_ident(s)),
             // Heuristic: take the last of the alternative spellings.
-            Case::Alternatives(spellings) => spellings.last().map(|s| sanitize_variant_ident(s)),
-            Case::Reserved => None,
+            CaseSymbol::Alternatives(spellings) => {
+                spellings.last().map(|s| sanitize_variant_ident(s))
+            }
+            CaseSymbol::Reserved => None,
         })
         .collect();
     Ok(OperandKind::Enum(EnumOperand { variants, field }))
