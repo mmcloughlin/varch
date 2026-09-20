@@ -20,12 +20,16 @@ const CODE_GENERATION_WARNING: &str = concat!(
     "`. DO NOT EDIT.",
 );
 
-/// Write the asm crate's source tree to `output_dir`. The
-/// directory must not already exist.
+/// Write the asm crate's source tree to `output_dir`.
+///
+/// The directory must not already exist.  The `semantics` module is written
+/// only where the specification has encodings with derived semantics.
 pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
     let module = store.module()?;
-    let specifications: BTreeSet<String> =
-        store.semantics()?.derived_encodings.into_iter().collect();
+    let specifications: BTreeSet<String> = store
+        .semantics()?
+        .map(|manifest| manifest.derived_encodings.into_iter().collect())
+        .unwrap_or_default();
 
     if output_dir.exists() {
         bail!("{} already exists", output_dir.display());
@@ -60,10 +64,14 @@ pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
     write(&output_dir.join("packing.rs"), &packing(&module)?)?;
     write(&output_dir.join("recommended.rs"), &recommended(&module)?)?;
     write(&output_dir.join("decode_tree.rs"), &decode_tree(&module)?)?;
-    write(
-        &output_dir.join("semantics.rs"),
-        &semantics(&module, &specifications)?,
-    )?;
+
+    // Write the semantics module if any encoding has derived semantics.
+    if !specifications.is_empty() {
+        write(
+            &output_dir.join("semantics.rs"),
+            &semantics(&module, &specifications)?,
+        )?;
+    }
 
     Ok(())
 }
