@@ -1,11 +1,16 @@
 //! Operand classification for instruction encodings.
 
-use anyhow::{Context, Result, anyhow, bail};
-use heck::{ToSnakeCase, ToUpperCamelCase};
+use std::slice;
+
+use anyhow::{Context, Result, bail};
+use heck::ToUpperCamelCase;
+use mra::encodedin::EncodedIn;
 use mra::spec::{
-    Case, Explanation, ExplanationKind, FieldSettings, InstFormSect, Notation, Placeholder,
+    Case, Explanation, ExplanationKind, FieldSetting, FieldSettings, InstFormSect, Notation,
+    Placeholder,
 };
 
+use crate::convert::setting_pattern;
 use crate::prose;
 
 /// One operand of an encoding.
@@ -14,32 +19,22 @@ pub struct Operand {
     /// The template's variable, such as `Xd` or `amount`.
     pub variable: String,
     pub kind: OperandKind,
-    /// The single encoding field holding the value, if there is one.
-    pub field: Option<String>,
 }
 
-/// The kind of an instruction operand.
+/// The kind of an operand.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OperandKind {
     Register(RegisterOperand),
     Enum(EnumOperand),
     Immediate(ImmediateOperand),
-    /// An immediate constrained to `0..=max` below the field's full
-    /// width; decode rejects out-of-range values.
-    BoundedImmediate(BoundedImmediate),
-    /// An immediate split across several encoding fields, carried as
-    /// a named struct.
     SplitImmediate(SplitImmediate),
-    /// A width specifier: the `<R>` of a `<R><m>` register pair.
-    WidthSelector,
 }
 
-/// A register operand classified by its register file.
+/// A register index.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegisterOperand {
     pub class: RegisterClass,
-    /// Width of the register-index bit-field in the encoding.
-    pub index_bits: u8,
+    pub field: String,
 }
 
 /// The register file an operand draws from.
@@ -54,152 +49,302 @@ pub enum RegisterClass {
     GprSp,
 }
 
-/// An enum operand drawn from a fixed variant list.
+/// A value from a fixed variant list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnumOperand {
     pub variants: Vec<String>,
+    pub field: String,
 }
 
-/// An immediate operand of a fixed bit width.
+/// An immediate.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImmediateOperand {
-    pub width: u8,
+    pub field: String,
+    /// The inclusive maximum the account states below the field's full
+    /// width.
+    pub bound: Option<u32>,
 }
 
-/// An immediate constrained to `0..=max`, narrower than its `width`-bit
-/// field permits.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BoundedImmediate {
-    pub width: u8,
-    pub max: u32,
-}
-
-/// A named struct type assembled from several encoding fields.
+/// A struct with one number per field.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SplitImmediate {
     pub name: String,
-    pub fields: Vec<SplitField>,
+    pub fields: Vec<String>,
 }
 
-/// One field of a [`SplitImmediate`]: name and bit width.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SplitField {
-    pub name: String,
-    pub width: u8,
+impl Operand {
+    /// The encoding fields the operand occupies.
+    pub fn fields(&self) -> &[String] {
+        match &self.kind {
+            OperandKind::Register(RegisterOperand { field, .. })
+            | OperandKind::Enum(EnumOperand { field, .. })
+            | OperandKind::Immediate(ImmediateOperand { field, .. }) => slice::from_ref(field),
+            OperandKind::SplitImmediate(SplitImmediate { fields, .. }) => fields,
+        }
+    }
+
+    /// Reports whether the operand occupies the named field.
+    pub fn occupies(&self, field: &str) -> bool {
+        self.fields().iter().any(|occupied| occupied == field)
+    }
+
+    /// The maximum the operand's value is bounded to.
+    pub fn bound(&self) -> Option<u32> {
+        match &self.kind {
+            OperandKind::Immediate(ImmediateOperand { bound, .. }) => *bound,
+            _ => None,
+        }
+    }
 }
 
-/// The operands of an encoding, in assembly-template order.
+/// The operands of an encoding in assembly-template order.
+///
+/// Each field the encoding leaves free is occupied by exactly one operand.
 pub fn classify_encoding(
     inst_form_sect: &InstFormSect,
     encoding: &mra::spec::Encoding,
     field_settings: &FieldSettings,
 ) -> Result<Vec<Operand>> {
-    let explanations = inst_form_sect.explanations_for(&encoding.name);
-    encoding
+    let classifier = Classifier {
+        field_settings,
+        explanations: inst_form_sect.explanations_for(&encoding.name),
+    };
+    let operands = encoding
         .asmtemplate
         .placeholders()
-        .map(|placeholder| classify_operand(placeholder, &explanations, field_settings))
-        .collect()
+        .filter_map(|placeholder| classifier.operand(placeholder).transpose())
+        .collect::<Result<Vec<_>>>()?;
+    classifier.check_fields_partitioned(&operands)?;
+    Ok(operands)
 }
 
-/// The operand an assembly-template placeholder stands for.
-fn classify_operand(
-    placeholder: &Placeholder,
-    explanations: &[&Explanation],
-    field_settings: &FieldSettings,
-) -> Result<Operand> {
-    let explanation = explanation_for(placeholder, explanations)?;
-    let Notation::Variable(variable) = &placeholder.notation else {
-        bail!("unexpected placeholder: {}", placeholder.notation);
-    };
-    Ok(Operand {
-        variable: variable.clone(),
-        kind: classify_kind(placeholder, explanation, field_settings)?,
-        field: explanation
-            .encodedin
-            .as_ref()
-            .and_then(|e| e.as_field())
-            .map(str::to_string),
-    })
+/// What an encoding's operands are classified against.
+struct Classifier<'a> {
+    field_settings: &'a FieldSettings,
+    explanations: Vec<&'a Explanation>,
 }
 
-/// The explanation of the operand a placeholder stands for.
-fn explanation_for<'a>(
-    placeholder: &Placeholder,
-    explanations: &[&'a Explanation],
-) -> Result<&'a Explanation> {
-    let mut matches = explanations.iter().filter(|e| e.link == placeholder.link);
-    let explanation = matches
-        .next()
-        .with_context(|| format!("no explanation for placeholder `{}`", placeholder.link))?;
-    if matches.next().is_some() {
-        bail!(
-            "multiple explanations for placeholder `{}`",
-            placeholder.link
-        );
-    }
-    Ok(explanation)
-}
+impl Classifier<'_> {
+    /// The operand a placeholder stands for.
+    fn operand(&self, placeholder: &Placeholder) -> Result<Option<Operand>> {
+        // Find the placeholder's explanation and its variable.
+        let explanation = self.explanation(placeholder)?;
+        let Notation::Variable(variable) = &placeholder.notation else {
+            bail!("unexpected placeholder: {}", placeholder.notation);
+        };
 
-/// Classify the operand identified by `placeholder` and its paired
-/// `explanation`.
-///
-/// `field_settings` provides the bit-field widths used when deriving
-/// register index widths and immediate widths from
-/// `explanation.encodedin`.
-fn classify_kind(
-    placeholder: &Placeholder,
-    explanation: &Explanation,
-    field_settings: &FieldSettings,
-) -> Result<OperandKind> {
-    // Some placeholder links get curated handling that takes priority
-    // over the notation-based classification below.
-    if placeholder.link == "imm__bitmask" {
-        return classify_logical_immediate(field_settings);
-    }
-
-    let Notation::Variable(name) = &placeholder.notation else {
-        bail!(
-            "unrecognised asmtemplate placeholder: {}",
-            placeholder.notation
-        );
-    };
-    match name.as_str() {
-        // `<R>` is the width specifier of a `<R><m>` register pair.
-        "R" => Ok(OperandKind::WidthSelector),
-        "Xd" | "Xn" | "Xm" | "Xa" | "Wd" | "Wn" | "Wm" | "Wa" | "m" => {
-            Ok(OperandKind::Register(RegisterOperand {
-                class: RegisterClass::Gpr,
-                index_bits: encoded_width(explanation, field_settings)?,
-            }))
+        // Skip a width specifier.
+        if variable == "R" {
+            return Ok(None);
         }
-        "Xd|SP" | "Xn|SP" | "Xm|SP" | "Wd|WSP" => Ok(OperandKind::Register(RegisterOperand {
-            class: RegisterClass::GprSp,
-            index_bits: encoded_width(explanation, field_settings)?,
-        })),
-        "amount" | "imm" => {
-            let width = encoded_width(explanation, field_settings)?;
-            match immediate_bound(explanation, width)? {
-                Some(max) => Ok(OperandKind::BoundedImmediate(BoundedImmediate {
-                    width,
-                    max,
-                })),
-                None => Ok(OperandKind::Immediate(ImmediateOperand { width })),
+
+        // Classify from the curated link or the encoding expression.
+        let encodedin = explanation.encodedin.as_ref().with_context(|| {
+            format!(
+                "operand `{}` is not encoded in the word",
+                placeholder.notation
+            )
+        })?;
+        let kind = if placeholder.link == "imm__bitmask" {
+            self.logical_immediate(placeholder, encodedin)?
+        } else {
+            let field = self.encoded_field(placeholder, encodedin)?;
+            self.kind(variable, explanation, field)?
+        };
+        Ok(Some(Operand {
+            variable: variable.clone(),
+            kind,
+        }))
+    }
+
+    /// The explanation a placeholder links to.
+    fn explanation(&self, placeholder: &Placeholder) -> Result<&Explanation> {
+        let mut matches = self
+            .explanations
+            .iter()
+            .filter(|e| e.link == placeholder.link);
+        let explanation = matches
+            .next()
+            .with_context(|| format!("no explanation for placeholder `{}`", placeholder.link))?;
+        if matches.next().is_some() {
+            bail!(
+                "multiple explanations for placeholder `{}`",
+                placeholder.link
+            );
+        }
+        Ok(explanation)
+    }
+
+    /// The field an operand's encoding expression names.
+    fn encoded_field(&self, placeholder: &Placeholder, encodedin: &EncodedIn) -> Result<String> {
+        // Read the expression as one whole field.
+        let Some(field) = encodedin.as_field() else {
+            bail!(
+                "operand `{}` is encoded in `{encodedin}`, which is not yet supported",
+                placeholder.notation
+            );
+        };
+
+        // Check the encoding leaves it free.
+        self.free_field(field)
+            .with_context(|| format!("operand `{}`", placeholder.notation))?;
+        Ok(field.to_string())
+    }
+
+    /// The setting of a field the encoding leaves unconstrained.
+    fn free_field(&self, name: &str) -> Result<&FieldSetting> {
+        let setting = self
+            .field_settings
+            .field(name)
+            .with_context(|| format!("field `{name}` is not in the register diagram"))?;
+        let pattern =
+            setting_pattern(&setting.setting).with_context(|| format!("field `{name}`"))?;
+        if !pattern.is_unconstrained() {
+            bail!("field `{name}` is `{pattern}`, which the encoding does not leave wholly free");
+        }
+        Ok(setting)
+    }
+
+    /// Check that the operands occupy each field with a free bit exactly
+    /// once.
+    ///
+    /// A field no operand occupies has no value on encode; one occupied
+    /// twice has two.
+    fn check_fields_partitioned(&self, operands: &[Operand]) -> Result<()> {
+        for setting in &self.field_settings.fields {
+            // Skip unnamed and wholly fixed fields.
+            let Some(name) = setting.field.name.as_deref() else {
+                continue;
+            };
+            let pattern =
+                setting_pattern(&setting.setting).with_context(|| format!("field `{name}`"))?;
+            if !pattern.has_unconstrained_bit() {
+                continue;
+            }
+
+            // Count the operands occupying the field.
+            let occupants: Vec<String> = operands
+                .iter()
+                .filter(|operand| operand.occupies(name))
+                .map(|operand| format!("`<{}>`", operand.variable))
+                .collect();
+            match occupants.as_slice() {
+                [_] => {}
+                [] => bail!("field `{name}` is free and no operand occupies it"),
+                _ => bail!("field `{name}` is occupied by {}", occupants.join(" and ")),
             }
         }
-        // Enumerable fields (shift, extend, ...) carry a value-table
-        // definition rather than a known register or immediate name.
-        _ => classify_enum(placeholder, explanation),
+        Ok(())
+    }
+
+    fn kind(
+        &self,
+        variable: &str,
+        explanation: &Explanation,
+        field: String,
+    ) -> Result<OperandKind> {
+        match variable {
+            "Xd" | "Xn" | "Xm" | "Xa" | "Wd" | "Wn" | "Wm" | "Wa" | "m" => {
+                Ok(OperandKind::Register(RegisterOperand {
+                    class: RegisterClass::Gpr,
+                    field,
+                }))
+            }
+            "Xd|SP" | "Xn|SP" | "Xm|SP" | "Wd|WSP" => Ok(OperandKind::Register(RegisterOperand {
+                class: RegisterClass::GprSp,
+                field,
+            })),
+            "amount" | "imm" => Ok(OperandKind::Immediate(ImmediateOperand {
+                bound: self.immediate_bound(explanation, &field)?,
+                field,
+            })),
+            // Everything else is explained by a value table.
+            _ => enum_operand(variable, explanation, field),
+        }
+    }
+
+    /// The logical (bitmask) immediate.
+    ///
+    /// Its encoding expression omits `N`. A variable `N` in the register
+    /// diagram selects the 64-bit form.
+    fn logical_immediate(
+        &self,
+        placeholder: &Placeholder,
+        encodedin: &EncodedIn,
+    ) -> Result<OperandKind> {
+        // Check the curated override is still needed.
+        if encodedin.to_string() != "(imms :: immr)" {
+            bail!(
+                "operand `{}` is encoded in `{encodedin}`, not `(imms :: immr)`; the curated override needs revisiting",
+                placeholder.notation
+            );
+        }
+
+        // Select the form by `N`.
+        let n_variable = match self.field_settings.field("N") {
+            Some(n) => !n.setting.pattern()?.concrete(),
+            None => false,
+        };
+        let (name, fields): (&str, &[&str]) = if n_variable {
+            ("LogicalImmediate64", &["N", "immr", "imms"])
+        } else {
+            ("LogicalImmediate32", &["immr", "imms"])
+        };
+
+        // Check the fields are free.
+        for field in fields {
+            self.free_field(field)
+                .with_context(|| format!("split immediate `{name}`"))?;
+        }
+        Ok(OperandKind::SplitImmediate(SplitImmediate {
+            name: name.to_string(),
+            fields: fields.iter().map(ToString::to_string).collect(),
+        }))
+    }
+
+    /// The inclusive maximum the account bounds an immediate to.
+    fn immediate_bound(&self, explanation: &Explanation, field: &str) -> Result<Option<u32>> {
+        // Read the range the account states, if any.
+        let ExplanationKind::Account(account) = &explanation.kind else {
+            return Ok(None);
+        };
+        let Some(range) = prose::parse(&account.prose.text())
+            .with_context(|| format!("immediate `{}`", explanation.link))?
+            .range()
+        else {
+            return Ok(None);
+        };
+        if range.min != 0 {
+            bail!(
+                "immediate `{}` has nonzero range minimum {}",
+                explanation.link,
+                range.min
+            );
+        }
+
+        // Compare it with what the field can hold.
+        let width: u8 = self.free_field(field)?.setting.width().try_into()?;
+        let limit = (1u64 << width) - 1;
+        if u64::from(range.max) > limit {
+            bail!(
+                "immediate `{}` range maximum {} exceeds {width}-bit field capacity {limit}",
+                explanation.link,
+                range.max
+            );
+        }
+
+        // Drop a range covering the whole field.
+        if u64::from(range.max) == limit {
+            return Ok(None);
+        }
+        Ok(Some(range.max))
     }
 }
 
-/// Classify an enumerable field from its value-table definition.
-fn classify_enum(placeholder: &Placeholder, explanation: &Explanation) -> Result<OperandKind> {
+/// An enumerable operand from its value-table definition.
+fn enum_operand(variable: &str, explanation: &Explanation, field: String) -> Result<OperandKind> {
     let ExplanationKind::Definition(definition) = &explanation.kind else {
-        bail!(
-            "unrecognised asmtemplate placeholder: {}",
-            placeholder.notation
-        );
+        bail!("unrecognised asmtemplate placeholder: <{variable}>");
     };
     // Reserved cases mark bit patterns that decode to UNDEFINED; they
     // are not valid IR values and are dropped from the variant list.
@@ -213,95 +358,7 @@ fn classify_enum(placeholder: &Placeholder, explanation: &Explanation) -> Result
             Case::Reserved => None,
         })
         .collect();
-    Ok(OperandKind::Enum(EnumOperand { variants }))
-}
-
-/// Classify the logical (bitmask) immediate. A variable `N` field
-/// selects the 64-bit form; a fixed `N`, the 32-bit form.
-fn classify_logical_immediate(field_settings: &FieldSettings) -> Result<OperandKind> {
-    let n_variable = match field_settings.field("N") {
-        Some(n) => !n.setting.pattern()?.concrete(),
-        None => false,
-    };
-    if n_variable {
-        classify_split_immediate("LogicalImmediate64", &["N", "immr", "imms"], field_settings)
-    } else {
-        classify_split_immediate("LogicalImmediate32", &["immr", "imms"], field_settings)
-    }
-}
-
-/// Build a [`SplitImmediate`] from the named encoding fields it
-/// spans, taking each field's width from the regdiagram. Bails if a
-/// spanned field is absent or not variable.
-fn classify_split_immediate(
-    name: &str,
-    field_names: &[&str],
-    field_settings: &FieldSettings,
-) -> Result<OperandKind> {
-    let mut fields = Vec::with_capacity(field_names.len());
-    for &field_name in field_names {
-        let setting = field_settings.field(field_name).ok_or_else(|| {
-            anyhow!("split immediate `{name}`: encoding has no `{field_name}` field")
-        })?;
-        if setting.setting.pattern()?.concrete() {
-            bail!("split immediate `{name}`: expected field `{field_name}` to be variable");
-        }
-        let width = setting.setting.width().try_into()?;
-        fields.push(SplitField {
-            name: field_name.to_snake_case(),
-            width,
-        });
-    }
-    Ok(OperandKind::SplitImmediate(SplitImmediate {
-        name: name.to_string(),
-        fields,
-    }))
-}
-
-fn encoded_width(explanation: &Explanation, field_settings: &FieldSettings) -> Result<u8> {
-    explanation
-        .encodedin
-        .as_ref()
-        .ok_or_else(|| anyhow!("explanation `{}` has no encodedin", explanation.link))?
-        .width(field_settings)
-}
-
-/// The inclusive maximum an immediate is constrained to, if any.
-///
-/// Read from the operand's account prose: `None` when it states no range
-/// or the range spans the field's full width (no constraint); bails when
-/// the minimum is nonzero or the maximum exceeds the field capacity -- a
-/// range the refined IR field cannot represent.
-fn immediate_bound(explanation: &Explanation, width: u8) -> Result<Option<u32>> {
-    let ExplanationKind::Account(account) = &explanation.kind else {
-        return Ok(None);
-    };
-    let Some(range) = prose::parse(&account.prose.text())
-        .with_context(|| format!("immediate `{}`", explanation.link))?
-        .range()
-    else {
-        return Ok(None);
-    };
-    if range.min != 0 {
-        bail!(
-            "immediate `{}` has nonzero range minimum {}",
-            explanation.link,
-            range.min
-        );
-    }
-    let limit = (1u64 << width) - 1;
-    if u64::from(range.max) > limit {
-        bail!(
-            "immediate `{}` range maximum {} exceeds {width}-bit field capacity {limit}",
-            explanation.link,
-            range.max
-        );
-    }
-    // A range covering the full field is no constraint; keep raw bits.
-    if u64::from(range.max) == limit {
-        return Ok(None);
-    }
-    Ok(Some(range.max))
+    Ok(OperandKind::Enum(EnumOperand { variants, field }))
 }
 
 /// Normalise a raw valuetable symbol to an UpperCamelCase Rust

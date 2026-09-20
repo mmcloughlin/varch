@@ -8,6 +8,7 @@ use anyhow::{Result, bail};
 use quick_xml::{Reader, de::from_str, events::Event};
 
 use mra::{
+    encodedin::EncodedIn,
     schema::{Alphaindex, ConstraintTextMappings, Encodingindex, Instructionsection, Textsection},
     spec, xml,
 };
@@ -195,4 +196,27 @@ fn test_pseudocode_lifts() {
     }
 
     assert_eq!(pieces, 7349);
+}
+
+/// Check parse print round-trip for every `encodedin` attribute.
+#[test]
+fn test_encodedin_round_trips() {
+    let root = mra_root().unwrap();
+    let xml_spec = xml::Spec::new(root);
+
+    let mut attributes = 0;
+    for section in xml_spec.iform_instruction_sections().unwrap() {
+        let explanations = section.explanations.iter().flat_map(|e| &e.explanation);
+        for explanation in explanations {
+            let accounts = explanation.account.iter().map(|a| a.encodedin.as_str());
+            let definitions = explanation.definition.iter().map(|d| d.encodedin.as_str());
+            for source in accounts.chain(definitions).filter(|s| !s.is_empty()) {
+                let encodedin: EncodedIn = source.parse().unwrap();
+                assert_eq!(encodedin.to_string(), source);
+                attributes += 1;
+            }
+        }
+    }
+
+    assert_eq!(attributes, 11682);
 }

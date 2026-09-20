@@ -1,9 +1,7 @@
 //! Generator that composes isaspec entries from MRA spec data.
 
-use std::collections::BTreeMap;
-
 use anyhow::{Context, Result, bail};
-use heck::ToUpperCamelCase;
+use heck::{ToSnakeCase, ToUpperCamelCase};
 use isaspec::{
     Encoding, Entry, EnumType, Field, FieldType, Module, Primitive, Segment, StructType, Type,
     WordWidth,
@@ -13,8 +11,8 @@ use mra::spec::{Class, FieldSetting, FieldSettings, InstFormSect, Spec};
 use crate::convert::setting_pattern;
 use crate::decode_tree::build_decode_tree;
 use crate::operand::{
-    BoundedImmediate, EnumOperand, ImmediateOperand, Operand, OperandKind, RegisterClass,
-    RegisterOperand, SplitImmediate, classify_encoding,
+    EnumOperand, ImmediateOperand, Operand, OperandKind, RegisterClass, RegisterOperand,
+    SplitImmediate, classify_encoding,
 };
 
 /// AArch64 instructions are uniformly 32 bits.
@@ -57,9 +55,8 @@ impl<'a> Generator<'a> {
             )
         })?;
         let operands = classify_encoding(target.inst_form_sect, target.encoding, &field_settings)?;
-        let segment_types = segment_types(&operands);
-        let encoding = encoding_layout(&field_settings, &segment_types)?;
-        let ir = self.compose_ir(target.encoding, target.inst_form_sect, &operands)?;
+        let encoding = encoding_layout(&field_settings, &operands)?;
+        let ir = self.compose_ir(target.encoding, target.inst_form_sect, &operands, &encoding)?;
         self.entries.push(Entry {
             name: target.encoding.name.clone(),
             encoding,
@@ -106,11 +103,11 @@ impl<'a> Generator<'a> {
         encoding: &mra::spec::Encoding,
         inst_form_sect: &InstFormSect,
         operands: &[Operand],
+        layout: &Encoding,
     ) -> Result<StructType> {
         let fields = operands
             .iter()
-            .map(|operand| self.compose_field(operand, inst_form_sect))
-            .filter_map(Result::transpose)
+            .map(|operand| self.compose_field(operand, inst_form_sect, layout))
             .collect::<Result<_>>()?;
         Ok(StructType {
             name: ir_type_name(encoding),
@@ -122,46 +119,39 @@ impl<'a> Generator<'a> {
         &mut self,
         operand: &Operand,
         inst_form_sect: &InstFormSect,
-    ) -> Result<Option<Field>> {
-        match &operand.kind {
-            OperandKind::WidthSelector => Ok(None),
-            kind => Ok(Some(Field {
-                name: field_name(&operand.variable),
-                ty: self.type_for_operand(kind.clone(), inst_form_sect)?,
-            })),
-        }
+        layout: &Encoding,
+    ) -> Result<Field> {
+        Ok(Field {
+            name: field_name(&operand.variable),
+            ty: self.type_for_operand(operand, inst_form_sect, layout)?,
+        })
     }
 
     fn type_for_operand(
         &mut self,
-        kind: OperandKind,
+        operand: &Operand,
         inst_form_sect: &InstFormSect,
+        layout: &Encoding,
     ) -> Result<FieldType> {
-        let ty = match kind {
-            OperandKind::Register(RegisterOperand { class, index_bits }) => {
-                register_type(class, index_bits)
+        let ty = match &operand.kind {
+            OperandKind::Register(RegisterOperand { class, field }) => {
+                register_type(*class, segment(layout, field)?.value.width())
             }
-            OperandKind::Enum(EnumOperand { variants }) => enum_type(inst_form_sect, variants),
+            OperandKind::Enum(EnumOperand { variants, .. }) => {
+                enum_type(inst_form_sect, variants.clone())
+            }
             OperandKind::SplitImmediate(SplitImmediate { name, fields }) => {
                 Type::Struct(StructType {
-                    name,
+                    name: name.clone(),
                     fields: fields
-                        .into_iter()
-                        .map(|field| Field {
-                            name: field.name,
-                            ty: FieldType::bits(field.width),
-                        })
-                        .collect(),
+                        .iter()
+                        .map(|field| split_part(layout, field))
+                        .collect::<Result<_>>()?,
                 })
             }
-            OperandKind::Immediate(ImmediateOperand { width }) => {
-                return Ok(FieldType::bits(width));
-            }
-            OperandKind::BoundedImmediate(BoundedImmediate { width, max }) => {
-                return Ok(FieldType::bounded(width, max));
-            }
-            OperandKind::WidthSelector => {
-                bail!("width selector has no IR type; should be filtered before type_for_operand")
+            // An immediate takes its field's type.
+            OperandKind::Immediate(ImmediateOperand { field, .. }) => {
+                return Ok(FieldType::Primitive(segment(layout, field)?.ty()));
             }
         };
         let name = ty.name().to_string();
@@ -181,59 +171,55 @@ impl<'a> Generator<'a> {
     }
 }
 
-/// The types the operands imply for the encoding's fields.
-fn segment_types(operands: &[Operand]) -> BTreeMap<&str, Primitive> {
-    operands
-        .iter()
-        .filter_map(|operand| {
-            let field = operand.field.as_deref()?;
-            let OperandKind::BoundedImmediate(BoundedImmediate { width, max }) = &operand.kind
-            else {
-                return None;
-            };
-            Some((field, Primitive::bounded(*width, *max)))
-        })
-        .collect()
-}
-
 /// The instruction word's layout.
-fn encoding_layout(
-    field_settings: &FieldSettings,
-    types: &BTreeMap<&str, Primitive>,
-) -> Result<Encoding> {
+fn encoding_layout(field_settings: &FieldSettings, operands: &[Operand]) -> Result<Encoding> {
     let segments = field_settings
         .fields
         .iter()
-        .map(|field_setting| field_segment(field_setting, types))
+        .map(|field_setting| field_segment(field_setting, operands))
         .collect::<Result<_>>()?;
     Ok(Encoding { segments })
 }
 
 /// The run of bits one encoding field occupies.
-fn field_segment(
-    field_setting: &FieldSetting,
-    types: &BTreeMap<&str, Primitive>,
-) -> Result<Segment> {
-    let value = setting_pattern(&field_setting.setting).with_context(|| {
-        format!(
-            "field `{}`",
-            field_setting.field.name.as_deref().unwrap_or("<unnamed>")
-        )
-    })?;
+fn field_segment(field_setting: &FieldSetting, operands: &[Operand]) -> Result<Segment> {
+    let name = field_setting.field.name.as_deref();
+    let value = setting_pattern(&field_setting.setting)
+        .with_context(|| format!("field `{}`", name.unwrap_or("<unnamed>")))?;
+    let bound = name.and_then(|name| field_bound(operands, name));
+    let declared_ty = bound.map(|max| Primitive::bounded(value.width(), max));
     Ok(Segment {
         lsb: field_setting
             .field
             .shift()
             .context("field position")?
             .try_into()?,
-        name: field_setting.field.name.clone(),
+        name: name.map(str::to_string),
         value,
-        declared_ty: field_setting
-            .field
-            .name
-            .as_deref()
-            .and_then(|name| types.get(name))
-            .cloned(),
+        declared_ty,
+    })
+}
+
+/// The maximum the operand occupying the named field is bounded to.
+fn field_bound(operands: &[Operand], field: &str) -> Option<u32> {
+    operands
+        .iter()
+        .find(|operand| operand.occupies(field))
+        .and_then(Operand::bound)
+}
+
+/// The named segment of the layout.
+fn segment<'a>(layout: &'a Encoding, field: &str) -> Result<&'a Segment> {
+    layout
+        .segment(field)
+        .with_context(|| format!("no segment named `{field}`"))
+}
+
+/// One part of a split immediate's struct.
+fn split_part(layout: &Encoding, field: &str) -> Result<Field> {
+    Ok(Field {
+        name: field.to_snake_case(),
+        ty: FieldType::bits(segment(layout, field)?.value.width()),
     })
 }
 

@@ -1,13 +1,12 @@
 //! Parser for the MRA `encodedin` attribute.
 
+use std::fmt;
 use std::str::FromStr;
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, bail};
 use pest::Parser as _;
 use pest::iterators::Pair;
 use pest_derive::Parser;
-
-use crate::spec::FieldSettings;
 
 #[derive(Parser)]
 #[grammar = "src/encodedin.pest"]
@@ -16,12 +15,29 @@ struct EncodedInParser;
 /// Parsed form of an MRA `encodedin` expression.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EncodedIn {
+    /// One part.
+    Part(Part),
+    /// Two or more parts from most significant to least.
+    Concat(Vec<Part>),
+}
+
+impl EncodedIn {
+    /// The field the expression names whole, if it is one identifier.
+    pub fn as_field(&self) -> Option<&str> {
+        match self {
+            EncodedIn::Part(Part::Ident(name)) => Some(name),
+            EncodedIn::Part(Part::Slice(_)) | EncodedIn::Concat(_) => None,
+        }
+    }
+}
+
+/// A part of an `encodedin` expression.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Part {
     /// Single field name.
     Ident(String),
     /// Bit slice from a named field.
     Slice(Slice),
-    /// Bit-string concatenation of two or more sub-expressions.
-    Concat(Vec<EncodedIn>),
 }
 
 /// A slice into a named field's bits.
@@ -51,50 +67,45 @@ impl SliceBits {
             std::cmp::Ordering::Greater => Ok(SliceBits::Range { hi, lo }),
         }
     }
+}
 
-    /// Width in bits.
-    pub fn width(&self) -> u8 {
-        match *self {
-            SliceBits::Bit(_) => 1,
-            SliceBits::Range { hi, lo } => {
-                hi.checked_sub(lo).expect("Range invariant: hi > lo") + 1
-            }
+impl fmt::Display for SliceBits {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SliceBits::Bit(bit) => write!(f, "{bit}"),
+            SliceBits::Range { hi, lo } => write!(f, "{hi}:{lo}"),
         }
     }
 }
 
-impl EncodedIn {
-    /// The field this reads in full.
-    pub fn as_field(&self) -> Option<&str> {
+impl fmt::Display for Slice {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}[{}]", self.name, self.bits)
+    }
+}
+
+impl fmt::Display for Part {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            EncodedIn::Ident(name) => Some(name),
-            EncodedIn::Slice(_) | EncodedIn::Concat(_) => None,
+            Part::Ident(name) => f.write_str(name),
+            Part::Slice(slice) => slice.fmt(f),
         }
     }
+}
 
-    /// Width in bits, derived by looking up `Ident` leaves in
-    /// `field_settings` and dispatching to `Slice::width` for
-    /// slice leaves.
-    pub fn width(&self, field_settings: &FieldSettings) -> Result<u8> {
+impl fmt::Display for EncodedIn {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            EncodedIn::Ident(name) => {
-                let setting = field_settings
-                    .field(name)
-                    .ok_or_else(|| anyhow!("field `{name}` not in field settings"))?;
-                Ok(setting.setting.width().try_into()?)
-            }
-            EncodedIn::Slice(slice) => {
-                field_settings
-                    .field(&slice.name)
-                    .ok_or_else(|| anyhow!("field `{}` not in field settings", slice.name))?;
-                Ok(slice.bits.width())
-            }
+            EncodedIn::Part(part) => part.fmt(f),
             EncodedIn::Concat(parts) => {
-                let mut total: u32 = 0;
-                for part in parts {
-                    total += u32::from(part.width(field_settings)?);
+                f.write_str("(")?;
+                for (i, part) in parts.iter().enumerate() {
+                    if i > 0 {
+                        f.write_str(" :: ")?;
+                    }
+                    part.fmt(f)?;
                 }
-                Ok(total.try_into()?)
+                f.write_str(")")
             }
         }
     }
@@ -120,20 +131,20 @@ fn build_expr(pair: Pair<'_, Rule>) -> Result<EncodedIn> {
         Rule::concat => {
             let parts = inner
                 .into_inner()
-                .map(build_atom)
+                .map(build_part)
                 .collect::<Result<Vec<_>>>()?;
             Ok(EncodedIn::Concat(parts))
         }
-        Rule::atom => build_atom(inner),
+        Rule::atom => Ok(EncodedIn::Part(build_part(inner)?)),
         rule => unreachable!("unexpected rule under expr: {rule:?}"),
     }
 }
 
-fn build_atom(pair: Pair<'_, Rule>) -> Result<EncodedIn> {
+fn build_part(pair: Pair<'_, Rule>) -> Result<Part> {
     let inner = pair.into_inner().next().expect("atom has one child");
     match inner.as_rule() {
-        Rule::slice => Ok(EncodedIn::Slice(build_slice(inner)?)),
-        Rule::ident => Ok(EncodedIn::Ident(inner.as_str().to_string())),
+        Rule::slice => Ok(Part::Slice(build_slice(inner)?)),
+        Rule::ident => Ok(Part::Ident(inner.as_str().to_string())),
         rule => unreachable!("unexpected rule under atom: {rule:?}"),
     }
 }
@@ -169,7 +180,7 @@ mod tests {
     fn parses_ident() {
         assert_eq!(
             "imm12".parse::<EncodedIn>().unwrap(),
-            EncodedIn::Ident("imm12".into()),
+            EncodedIn::Part(Part::Ident("imm12".into())),
         );
     }
 
@@ -180,9 +191,9 @@ mod tests {
         assert_eq!(
             "(N :: imms :: immr)".parse::<EncodedIn>().unwrap(),
             EncodedIn::Concat(vec![
-                EncodedIn::Ident("N".into()),
-                EncodedIn::Ident("imms".into()),
-                EncodedIn::Ident("immr".into()),
+                Part::Ident("N".into()),
+                Part::Ident("imms".into()),
+                Part::Ident("immr".into()),
             ]),
         );
     }
@@ -191,36 +202,32 @@ mod tests {
     fn parses_slice() {
         assert_eq!(
             "size[0]".parse::<EncodedIn>().unwrap(),
-            EncodedIn::Slice(Slice {
+            EncodedIn::Part(Part::Slice(Slice {
                 name: "size".into(),
                 bits: SliceBits::Bit(0),
-            }),
+            })),
         );
         assert_eq!(
             "cmode[2:1]".parse::<EncodedIn>().unwrap(),
-            EncodedIn::Slice(Slice {
+            EncodedIn::Part(Part::Slice(Slice {
                 name: "cmode".into(),
                 bits: SliceBits::Range { hi: 2, lo: 1 },
-            }),
+            })),
         );
         // [h:h] collapses to Bit so SliceBits::Range stays hi > lo.
         assert_eq!(
             "imm[5:5]".parse::<EncodedIn>().unwrap(),
-            EncodedIn::Slice(Slice {
+            EncodedIn::Part(Part::Slice(Slice {
                 name: "imm".into(),
                 bits: SliceBits::Bit(5),
-            }),
+            })),
         );
     }
 
     #[test]
-    fn as_field() {
-        for (s, want) in [
-            ("imm12", Some("imm12")),
-            ("size[0]", None),
-            ("(N :: imms :: immr)", None),
-        ] {
-            assert_eq!(s.parse::<EncodedIn>().unwrap().as_field(), want, "{s}");
+    fn prints_as_parsed() {
+        for text in ["imm12", "(N :: imms :: immr)", "size[0]", "cmode[2:1]"] {
+            assert_eq!(text.parse::<EncodedIn>().unwrap().to_string(), text);
         }
     }
 }
