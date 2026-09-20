@@ -218,36 +218,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "bpf-iana"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "quick-xml",
+ "serde",
+]
+
+[[package]]
+name = "bpf-rfc"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bpf-iana",
+ "quick-xml",
+ "serde",
+]
+
+[[package]]
 name = "bpf-specgen"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "bidsl",
- "bpfiana",
- "bpfrfc",
+ "bpf-iana",
+ "bpf-rfc",
  "clap",
  "heck",
  "indexmap",
  "isaspec",
-]
-
-[[package]]
-name = "bpfiana"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "quick-xml",
- "serde",
-]
-
-[[package]]
-name = "bpfrfc"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "bpfiana",
- "quick-xml",
- "serde",
 ]
 
 [[package]]

@@ -1,4 +1,4 @@
-use bpfrfc::{
+use bpf_rfc::{
     spec::{Constraint, Document},
     xml,
 };
@@ -9,16 +9,16 @@ fn document() -> Document {
     Document::from_xml(&rfc).expect("collect tables")
 }
 
-fn registry() -> Vec<bpfiana::spec::Instruction> {
+fn registry() -> Vec<bpf_iana::spec::Instruction> {
     let path = std::env::var("BIASM_BPF_REGISTRY_PATH").expect("BIASM_BPF_REGISTRY_PATH");
-    let registry = bpfiana::xml::read(path).expect("read registry");
-    bpfiana::spec::instructions(&registry).expect("lift instructions")
+    let registry = bpf_iana::xml::read(path).expect("read registry");
+    bpf_iana::spec::instructions(&registry).expect("lift instructions")
 }
 
-fn constraint_from_registry(constraint: bpfiana::spec::Constraint) -> Constraint {
+fn constraint_from_registry(constraint: bpf_iana::spec::Constraint) -> Constraint {
     match constraint {
-        bpfiana::spec::Constraint::Any => Constraint::Any,
-        bpfiana::spec::Constraint::Fixed(value) => Constraint::Fixed(value),
+        bpf_iana::spec::Constraint::Any => Constraint::Any,
+        bpf_iana::spec::Constraint::Fixed(value) => Constraint::Fixed(value),
     }
 }
 

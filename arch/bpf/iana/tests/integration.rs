@@ -1,4 +1,4 @@
-use bpfiana::{
+use bpf_iana::{
     spec::{self, Constraint, Instruction},
     xml,
 };

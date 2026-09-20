@@ -12,13 +12,13 @@ All three are produced by the build.
 
 - **RFC 9669, at `BIASM_BPF_RFC_XML_PATH`.**
   The BPF instruction set specification, as the XML the RFC Editor
-  publishes. Parsed by `bpfrfc`.
+  publishes. Parsed by `bpf-rfc`.
 - **RFC 9669 in text form, at `BIASM_BPF_RFC_TEXT_PATH`.**
   The same document rendered for reference, with section numbers and
   tables intact.
 - **The IANA BPF Instructions registry, at `BIASM_BPF_REGISTRY_PATH`.**
   The assigned instructions and conformance groups, as the XML the
-  registry publishes. Parsed by `bpfiana`.
+  registry publishes. Parsed by `bpf-iana`.
 
 ## Rules
 

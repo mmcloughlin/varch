@@ -3,8 +3,8 @@
 use std::path::Path;
 
 use anyhow::{Context as _, Result};
-use bpfiana::spec::Instruction;
-use bpfrfc::spec::Document;
+use bpf_iana::spec::Instruction;
+use bpf_rfc::spec::Document;
 
 /// The IANA registry and RFC 9669.
 #[derive(Debug)]
@@ -16,10 +16,10 @@ pub struct Standards {
 impl Standards {
     /// Read the standards from the registry and RFC files.
     pub fn read(registry_path: &Path, rfc_path: &Path) -> Result<Standards> {
-        let registry = bpfiana::xml::read(registry_path).context("read registry")?;
-        let rfc = bpfrfc::xml::read(rfc_path).context("read RFC")?;
+        let registry = bpf_iana::xml::read(registry_path).context("read registry")?;
+        let rfc = bpf_rfc::xml::read(rfc_path).context("read RFC")?;
         Ok(Standards {
-            registry: bpfiana::spec::instructions(&registry).context("load registry")?,
+            registry: bpf_iana::spec::instructions(&registry).context("load registry")?,
             document: Document::from_xml(&rfc).context("load RFC tables")?,
         })
     }

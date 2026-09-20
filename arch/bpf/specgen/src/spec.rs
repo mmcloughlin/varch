@@ -5,7 +5,7 @@
 //! it does not, and its IR has one operand per variable field.
 
 use anyhow::{Context as _, Result};
-use bpfiana::spec::{Constraint, Instruction};
+use bpf_iana::spec::{Constraint, Instruction};
 use heck::ToUpperCamelCase;
 use isaspec::{
     BitPattern, Encoding, Entry, FieldType, Module, Primitive, Segment, Specification, StructType,

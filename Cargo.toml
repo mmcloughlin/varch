@@ -63,9 +63,9 @@ aslgen = { path = "arch/aarch64/aslgen" }
 asmgen = { path = "asmgen" }
 bidir = { path = "bidir" }
 bidsl = { path = "bidsl" }
+bpf-iana = { path = "arch/bpf/iana" }
+bpf-rfc = { path = "arch/bpf/rfc" }
 bpf-specgen = { path = "arch/bpf/specgen" }
-bpfiana = { path = "arch/bpf/iana" }
-bpfrfc = { path = "arch/bpf/rfc" }
 extasm = { path = "extasm" }
 isaspec = { path = "isaspec" }
 jitdemo = { path = "jitdemo" }
