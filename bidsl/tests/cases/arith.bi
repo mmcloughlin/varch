@@ -11,3 +11,7 @@ struct Fields {
 mapping with_arith (asm: Offsets) <-> (enc: Fields) {
     Offsets { scaled, shifted } <-> Fields { a: scaled / 8, b: shifted - 1024 },
 }
+
+mapping from_index (asm: Offsets) <-> (enc: Fields) {
+    Offsets { scaled: a * 8, shifted: b + 1024 } <-> Fields { a, b },
+}

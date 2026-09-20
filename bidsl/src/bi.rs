@@ -331,6 +331,8 @@ pub struct ArithOp {
 pub enum Operator {
     Div,
     Sub,
+    Mul,
+    Add,
 }
 
 impl fmt::Display for Operator {
@@ -338,6 +340,8 @@ impl fmt::Display for Operator {
         f.write_str(match self {
             Self::Div => "/",
             Self::Sub => "-",
+            Self::Mul => "*",
+            Self::Add => "+",
         })
     }
 }

@@ -51,7 +51,7 @@ value_call    =  { ident ~ "(" ~ value ~ ")" }
 
 value_arith =  { arith_atom ~ arith_op ~ number }
 arith_atom  =  { "(" ~ value_arith ~ ")" | value_var }
-arith_op    = @{ "/" | "-" }
+arith_op    = @{ "/" | "-" | "*" | "+" }
 
 value_field_list = { value_field ~ ("," ~ value_field)* ~ ","? }
 value_field      = { ident ~ (":" ~ value)? }

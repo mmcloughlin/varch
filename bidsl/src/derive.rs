@@ -647,6 +647,8 @@ fn apply_ops(values: Progression, ops: &[ArithOp]) -> anyhow::Result<Progression
     ops.iter().try_fold(values, |values, op| match op.operator {
         Operator::Div => values.divide(op.operand),
         Operator::Sub => values.subtract(op.operand),
+        Operator::Mul => values.multiply(op.operand),
+        Operator::Add => values.offset(op.operand),
     })
 }
 
@@ -711,29 +713,28 @@ fn arith_callee(
         ));
     }
 
-    if argument.is_own_representation() {
+    if argument.refinement() == position.refinement() {
         return Err(Error::new(
             pos,
-            format!("{name} is declared {argument}, which is already its own representation"),
+            format!("{name} and {binding} are both {argument}, so nothing represents anything"),
         ));
     }
 
-    // The mapping prim supplies relates an integer to its own representation.
-    if position.refinement() != argument.refinement().indices() {
+    // Match the ends against the one mapping prim supplies, between an integer
+    // and its own indices. Either end may hold the indices: `/` and `-` reach
+    // them from the values, `*` and `+` go the other way.
+    let (value, index) = if position.refinement() == argument.refinement().indices() {
+        (argument, position.backing())
+    } else if argument.refinement() == position.refinement().indices() {
+        (position, argument.backing())
+    } else {
         return Err(Error::new(
             pos,
-            format!(
-                "{name} is represented by {}, and {binding} is not, so bidsl cannot relate \
-                 them yet",
-                argument.refinement().indices(),
-            ),
+            format!("neither {name} nor {binding} indexes the other, so bidsl cannot relate them yet"),
         ));
-    }
+    };
 
-    Ok(Callee::Repr(Repr {
-        value: argument,
-        index: position.backing(),
-    }))
+    Ok(Callee::Repr(Repr { value, index }))
 }
 
 #[cfg(test)]
@@ -1005,6 +1006,40 @@ mod tests {
     }
 
     #[test]
+    fn test_resolves_value_end() {
+        let program = program_of(
+            "struct Asm { pimm: u16(0..32760 by 8) }
+             struct Enc { imm12: bits(12) }
+             mapping m (a: Asm) <-> (e: Enc) {
+                 Asm { pimm: imm12 * 8 } <-> Enc { imm12 },
+             }",
+        );
+
+        // The same mapping as `imm12: pimm / 8`, written from the operand's
+        // side, so the callee is the one the index-end spelling resolves to.
+        assert_eq!(
+            steps_with(&program, defined(&program), Dir::Forward).unwrap(),
+            "repr(u16(0..32760 by 8)) left.pimm pimm imm12",
+        );
+    }
+
+    #[test]
+    fn test_folds_value_end_chain() {
+        let program = program_of(
+            "struct Asm { v: u16(1024..2044 by 4) }
+             struct Enc { imm8: bits(8) }
+             mapping m (a: Asm) <-> (e: Enc) {
+                 Asm { v: (imm8 * 4) + 1024 } <-> Enc { imm8 },
+             }",
+        );
+
+        assert_eq!(
+            steps_with(&program, defined(&program), Dir::Forward).unwrap(),
+            "repr(u16(1024..2044 by 4)) left.v v imm8",
+        );
+    }
+
+    #[test]
     fn test_folds_chain() {
         let program = program_of(
             "struct Asm { v: u16(1024..2044 by 4) }
@@ -1040,8 +1075,15 @@ mod tests {
     fn test_rejects_composed_mappings() {
         assert_eq!(
             refusal(&source("pimm / 4", "u16(0..8190 by 2)")),
-            "pimm is represented by 0..4095 by 1, and imm12 is not, so bidsl \
-             cannot relate them yet",
+            "neither pimm nor imm12 indexes the other, so bidsl cannot relate them yet",
+        );
+    }
+
+    #[test]
+    fn test_rejects_identity() {
+        assert_eq!(
+            refusal(&source("pimm / 1", "u16(0..32760 by 8)")),
+            "pimm and imm12 are both u16(0..32760 by 8), so nothing represents anything",
         );
     }
 

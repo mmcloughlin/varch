@@ -283,6 +283,8 @@ impl Parser {
         let operator = match parts.next().unwrap().as_str() {
             "/" => Operator::Div,
             "-" => Operator::Sub,
+            "*" => Operator::Mul,
+            "+" => Operator::Add,
             _ => unreachable!(),
         };
         ops.push(ArithOp {

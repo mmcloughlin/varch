@@ -152,6 +152,91 @@
           }
         ]
       }
+    },
+    {
+      "kind": "mapping",
+      "name": "from_index",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "Offsets"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "Fields"
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "Offsets",
+                "fields": [
+                  {
+                    "name": "scaled",
+                    "value": {
+                      "kind": "arith",
+                      "value": {
+                        "arg": {
+                          "kind": "var",
+                          "value": "a"
+                        },
+                        "ops": [
+                          {
+                            "operator": "mul",
+                            "operand": 8
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "shifted",
+                    "value": {
+                      "kind": "arith",
+                      "value": {
+                        "arg": {
+                          "kind": "var",
+                          "value": "b"
+                        },
+                        "ops": [
+                          {
+                            "operator": "add",
+                            "operand": 1024
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "right": {
+              "kind": "struct",
+              "value": {
+                "name": "Fields",
+                "fields": [
+                  {
+                    "name": "a",
+                    "value": null
+                  },
+                  {
+                    "name": "b",
+                    "value": null
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }

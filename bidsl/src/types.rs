@@ -49,7 +49,9 @@ impl Int {
         // `prim` relates an integer to its index for eight- and sixteen-bit
         // values only, so a wider one has nothing but its bound.
         if backing == BackingType::U32 && (refinement.min != 0 || refinement.stride != 1) {
-            bail!("{backing} carries only a refinement counting from zero by one, and {refinement} does not");
+            bail!(
+                "{backing} carries only a refinement counting from zero by one, and {refinement} does not"
+            );
         }
         Ok(Self {
             backing,
@@ -99,13 +101,6 @@ impl Int {
                 last_index,
             },
         }
-    }
-
-    /// Reports whether the integer is already its own representation.
-    ///
-    /// Its values count from zero by one, so there is no index to map it to.
-    pub fn is_own_representation(self) -> bool {
-        matches!(self.kind(), IntKind::Bits(_) | IntKind::Bounded(_))
     }
 
     /// Returns the bit width `n` if this refinement takes the `bits(n)` form.
@@ -271,7 +266,7 @@ impl Progression {
 
     /// The positions of the values, counting from zero.
     #[must_use]
-    pub fn indices(self) -> Self {
+    pub fn indices(&self) -> Self {
         Self::bounded(self.last_index)
     }
 
@@ -297,6 +292,30 @@ impl Progression {
     pub fn subtract(self, m: u32) -> Result<Self> {
         let Some(min) = self.min.checked_sub(m) else {
             bail!("{m} is above the minimum of {self}");
+        };
+        Ok(Self { min, ..self })
+    }
+
+    /// Every value times `k`.
+    pub fn multiply(self, k: u32) -> Result<Self> {
+        if k == 0 {
+            bail!("multiplying by zero");
+        }
+        let (Some(min), Some(stride)) = (self.min.checked_mul(k), self.stride.checked_mul(k))
+        else {
+            bail!("{self} times {k} is too large to represent");
+        };
+        Ok(Self {
+            min,
+            stride,
+            ..self
+        })
+    }
+
+    /// Every value offset by `m`.
+    pub fn offset(self, m: u32) -> Result<Self> {
+        let Some(min) = self.min.checked_add(m) else {
+            bail!("{self} plus {m} is too large to represent");
         };
         Ok(Self { min, ..self })
     }
