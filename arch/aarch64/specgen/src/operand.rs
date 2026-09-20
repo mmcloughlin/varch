@@ -4,7 +4,7 @@ use std::slice;
 
 use anyhow::{Context, Result, bail};
 use heck::ToUpperCamelCase;
-use mra::encodedin::{EncodedIn, Part};
+use mra::encodedin::EncodedIn;
 use mra::spec::{
     Case, Explanation, ExplanationKind, FieldSetting, FieldSettings, InstFormSect, Notation,
     Placeholder,
@@ -139,10 +139,16 @@ impl Classifier<'_> {
         }
 
         // Classify from the curated link or the encoding expression.
+        let encodedin = explanation.encodedin.as_ref().with_context(|| {
+            format!(
+                "operand `{}` is not encoded in the word",
+                placeholder.notation
+            )
+        })?;
         let kind = if placeholder.link == "imm__bitmask" {
-            self.logical_immediate(placeholder, explanation)?
+            self.logical_immediate(placeholder, encodedin)?
         } else {
-            let field = self.encoded_field(placeholder, explanation)?;
+            let field = self.encoded_field(placeholder, encodedin)?;
             self.kind(variable, explanation, field)?
         };
         Ok(Some(Operand {
@@ -170,14 +176,9 @@ impl Classifier<'_> {
     }
 
     /// The field an operand's encoding expression names.
-    fn encoded_field(
-        &self,
-        placeholder: &Placeholder,
-        explanation: &Explanation,
-    ) -> Result<String> {
+    fn encoded_field(&self, placeholder: &Placeholder, encodedin: &EncodedIn) -> Result<String> {
         // Read the expression as one whole field.
-        let encodedin = encodedin(placeholder, explanation)?;
-        let EncodedIn::Part(Part::Ident(field)) = encodedin else {
+        let Some(field) = encodedin.as_field() else {
             bail!(
                 "operand `{}` is encoded in `{encodedin}`, which is not yet supported",
                 placeholder.notation
@@ -187,7 +188,7 @@ impl Classifier<'_> {
         // Check the encoding leaves it free.
         self.free_field(field)
             .with_context(|| format!("operand `{}`", placeholder.notation))?;
-        Ok(field.clone())
+        Ok(field.to_string())
     }
 
     /// The setting of a field the encoding leaves unconstrained.
@@ -269,13 +270,12 @@ impl Classifier<'_> {
     fn logical_immediate(
         &self,
         placeholder: &Placeholder,
-        explanation: &Explanation,
+        encodedin: &EncodedIn,
     ) -> Result<OperandKind> {
-        // Check the expression is the two fields the curation assumes.
-        let encodedin = encodedin(placeholder, explanation)?;
+        // Check the curated override is still needed.
         if encodedin.to_string() != "(imms :: immr)" {
             bail!(
-                "operand `{}` is encoded in `{encodedin}`, not `(imms :: immr)`; its curated fields are stale",
+                "operand `{}` is encoded in `{encodedin}`, not `(imms :: immr)`; the curated override needs revisiting",
                 placeholder.notation
             );
         }
@@ -339,16 +339,6 @@ impl Classifier<'_> {
         }
         Ok(Some(range.max))
     }
-}
-
-/// The expression saying where in the word an operand is encoded.
-fn encodedin<'e>(placeholder: &Placeholder, explanation: &'e Explanation) -> Result<&'e EncodedIn> {
-    explanation.encodedin.as_ref().with_context(|| {
-        format!(
-            "operand `{}` is not encoded in the word",
-            placeholder.notation
-        )
-    })
 }
 
 /// An enumerable operand from its value-table definition.

@@ -21,6 +21,16 @@ pub enum EncodedIn {
     Concat(Vec<Part>),
 }
 
+impl EncodedIn {
+    /// The field the expression names whole, if it is one identifier.
+    pub fn as_field(&self) -> Option<&str> {
+        match self {
+            EncodedIn::Part(Part::Ident(name)) => Some(name),
+            EncodedIn::Part(Part::Slice(_)) | EncodedIn::Concat(_) => None,
+        }
+    }
+}
+
 /// A part of an `encodedin` expression.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Part {
@@ -59,24 +69,30 @@ impl SliceBits {
     }
 }
 
-/// The MRA's own spelling: `imm12`, `hw[0]`, `cmode[2:1]`.
-impl fmt::Display for Part {
+impl fmt::Display for SliceBits {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Part::Ident(name) => f.write_str(name),
-            Part::Slice(Slice {
-                name,
-                bits: SliceBits::Bit(bit),
-            }) => write!(f, "{name}[{bit}]"),
-            Part::Slice(Slice {
-                name,
-                bits: SliceBits::Range { hi, lo },
-            }) => write!(f, "{name}[{hi}:{lo}]"),
+            SliceBits::Bit(bit) => write!(f, "{bit}"),
+            SliceBits::Range { hi, lo } => write!(f, "{hi}:{lo}"),
         }
     }
 }
 
-/// The MRA's own spelling: `imm12`, `(imms :: immr)`.
+impl fmt::Display for Slice {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}[{}]", self.name, self.bits)
+    }
+}
+
+impl fmt::Display for Part {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Part::Ident(name) => f.write_str(name),
+            Part::Slice(slice) => slice.fmt(f),
+        }
+    }
+}
+
 impl fmt::Display for EncodedIn {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
