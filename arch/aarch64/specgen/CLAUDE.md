@@ -1,4 +1,4 @@
-# specgen
+# aarch64-specgen
 
 Derives the AArch64 ISA specification from the MRA.
 
