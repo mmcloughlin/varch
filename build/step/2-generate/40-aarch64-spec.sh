@@ -7,6 +7,6 @@ shopt -s inherit_errexit
 
 source build/lib/config.sh
 
-cargo run --quiet --bin specgen -- \
+cargo run --quiet --bin aarch64-specgen -- \
     --mra-path "${BIASM_ISA_DATA_PATH}" \
     --spec-dir "${BIASM_AARCH64_SPEC_DIR}"
