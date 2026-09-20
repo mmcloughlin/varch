@@ -643,19 +643,23 @@ fn callee_type(callee: &types::Callee) -> String {
 /// The `prim` mapping between an integer and the index representing it.
 fn repr_ty(repr: &types::Repr) -> String {
     let value = format!("U{}", repr.value.backing().bits());
-    let index = format!("U{}", repr.index.bits());
     match repr.value.kind() {
-        types::IntKind::Scaled { stride, last_index } => {
-            format!("Scaled{value}In{index}Repr::<{stride}, {last_index}>")
-        }
-        types::IntKind::Offset { min, last_index } => {
-            format!("Offset{value}In{index}Repr::<{min}, {last_index}>")
-        }
+        types::IntKind::Scaled { stride, last_index } => format!(
+            "Scaled{value}In{}Repr::<{stride}, {last_index}>",
+            index_ty(last_index),
+        ),
+        types::IntKind::Offset { min, last_index } => format!(
+            "Offset{value}In{}Repr::<{min}, {last_index}>",
+            index_ty(last_index),
+        ),
         types::IntKind::Affine {
             min,
             stride,
             last_index,
-        } => format!("Affine{value}In{index}Repr::<{min}, {stride}, {last_index}>"),
+        } => format!(
+            "Affine{value}In{}Repr::<{min}, {stride}, {last_index}>",
+            index_ty(last_index),
+        ),
         // An integer already stepping by one from zero is its own index, so
         // `sites` refuses the arithmetic before a callee is asked for.
         types::IntKind::Bits(_) | types::IntKind::Bounded(_) => {

@@ -349,15 +349,10 @@ impl fmt::Display for Callee {
     }
 }
 
-/// An integer, and the raw type holding the index that represents it.
-///
-/// The index type is carried rather than derived from the count, since a
-/// position declared `u16(63)` is held in a `u16` and sixty-three alone
-/// would say otherwise.
+/// An integer's representation mapping.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Repr {
     pub value: Int,
-    pub index: BackingType,
 }
 
 /// Struct field declaration.

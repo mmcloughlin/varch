@@ -736,7 +736,7 @@ fn arith_callee(
         );
     }
 
-    Ok(Callee::Repr(Repr { value, index }))
+    Ok(Callee::Repr(Repr { value }))
 }
 
 #[cfg(test)]
