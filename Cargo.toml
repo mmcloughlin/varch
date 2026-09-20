@@ -54,25 +54,25 @@ syn = "2"
 thiserror = "2"
 vstd = "0.0.0-2026-09-06-0133"
 
+aarch64-asm = { path = "arch/aarch64/asm" }
+aarch64-sem = { path = "arch/aarch64/sem" }
+aarch64-specgen = { path = "arch/aarch64/specgen" }
 aarchmrs = { path = "arch/aarch64/aarchmrs" }
 asl = { path = "asl" }
 aslgen = { path = "arch/aarch64/aslgen" }
-asm = { path = "arch/aarch64/asm" }
 asmgen = { path = "asmgen" }
 bidir = { path = "bidir" }
 bidsl = { path = "bidsl" }
+bpf-iana = { path = "arch/bpf/iana" }
+bpf-rfc = { path = "arch/bpf/rfc" }
 bpf-specgen = { path = "arch/bpf/specgen" }
-bpfiana = { path = "arch/bpf/iana" }
-bpfrfc = { path = "arch/bpf/rfc" }
 extasm = { path = "extasm" }
 isaspec = { path = "isaspec" }
 jitdemo = { path = "jitdemo" }
 mra = { path = "arch/aarch64/mra" }
 mrsschema = { path = "arch/aarch64/mrsschema" }
 prim = { path = "prim" }
-sem = { path = "arch/aarch64/sem" }
 semc = { path = "semc" }
-specgen = { path = "arch/aarch64/specgen" }
 sysreg = { path = "arch/aarch64/sysreg" }
 xmlschema = { path = "xmlschema" }
 
@@ -133,5 +133,5 @@ opt-level = 1
 [profile.dev.package.serde_json]
 opt-level = 1
 
-[profile.test.package.asm]
+[profile.test.package.aarch64-asm]
 opt-level = 1

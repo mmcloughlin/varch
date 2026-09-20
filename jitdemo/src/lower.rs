@@ -5,7 +5,7 @@ use crate::{
     inst::{Inst, Reg},
     machine::NUM_REGS,
 };
-use asm::types::{Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src};
+use aarch64_asm::types::{Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src};
 use prim::{b5, b6};
 
 #[cfg(verus_keep_ghost)]
@@ -14,12 +14,12 @@ use {
         inst::{AddXAlu64, MulXAlu64},
         machine::num_regs,
     },
-    asm::encodings::{
+    aarch64_asm::encodings::{
         add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
     },
-    asm::operands::{EncdecAddAddsubShiftOp, EncdecGpr},
+    aarch64_asm::operands::{EncdecAddAddsubShiftOp, EncdecGpr},
+    aarch64_sem::machine::num_gprs,
     bidir::{SpecMapping, WellFormed},
-    sem::machine::num_gprs,
 };
 
 verus! {
@@ -79,11 +79,11 @@ pub fn lower_reg(r: &Reg) -> Option<Gpr>
 ///
 /// Nothing where the instruction is not well formed. The simulation theorem is
 /// stated over this lowering, and [`lower`] computes it.
-pub open spec fn spec_lower(i: Inst) -> Option<asm::Inst> {
+pub open spec fn spec_lower(i: Inst) -> Option<aarch64_asm::Inst> {
     if i.wf() {
         Some(
             match i {
-                Inst::AddXAlu64(x) => asm::Inst::Add64AddsubShift(
+                Inst::AddXAlu64(x) => aarch64_asm::Inst::Add64AddsubShift(
                     Add64AddsubShift {
                         xd: embed_reg(x.dst),
                         xn: embed_reg(x.dst),
@@ -92,7 +92,7 @@ pub open spec fn spec_lower(i: Inst) -> Option<asm::Inst> {
                         amount: b6::spec_from_bits(0),
                     },
                 ),
-                Inst::MulXAlu64(x) => asm::Inst::Madd64aDp3src(
+                Inst::MulXAlu64(x) => aarch64_asm::Inst::Madd64aDp3src(
                     Madd64aDp3src {
                         xd: embed_reg(x.dst),
                         xn: embed_reg(x.dst),
@@ -111,14 +111,14 @@ pub open spec fn spec_lower(i: Inst) -> Option<asm::Inst> {
 ///
 /// Returns an instruction with the same effect as the BPF instruction under the
 /// state embedding, or nothing where the instruction is not well formed.
-pub fn lower(i: &Inst) -> Option<asm::Inst>
+pub fn lower(i: &Inst) -> Option<aarch64_asm::Inst>
     returns
         spec_lower(*i),
 {
     match i {
         Inst::AddXAlu64(x) => {
             Some(
-                asm::Inst::Add64AddsubShift(
+                aarch64_asm::Inst::Add64AddsubShift(
                     Add64AddsubShift {
                         xd: lower_reg(&x.dst)?,
                         xn: lower_reg(&x.dst)?,
@@ -131,7 +131,7 @@ pub fn lower(i: &Inst) -> Option<asm::Inst>
         },
         Inst::MulXAlu64(x) => {
             Some(
-                asm::Inst::Madd64aDp3src(
+                aarch64_asm::Inst::Madd64aDp3src(
                     Madd64aDp3src {
                         xd: lower_reg(&x.dst)?,
                         xn: lower_reg(&x.dst)?,

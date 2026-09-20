@@ -12,8 +12,8 @@ verify = true
 workspace = true
 
 [dependencies]
-asm = { workspace = true }
+aarch64-asm = { workspace = true }
 bidir = { workspace = true }
 prim = { workspace = true }
-sem = { workspace = true }
+aarch64-sem = { workspace = true }
 vstd = { workspace = true }

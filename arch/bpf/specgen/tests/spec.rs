@@ -2,10 +2,10 @@
 
 use std::path::PathBuf;
 
+use bpf_iana::spec::Constraint;
 use bpf_specgen::naming::Tables;
 use bpf_specgen::spec::build;
 use bpf_specgen::standards::Standards;
-use bpfiana::spec::Constraint;
 use isaspec::{Field, FieldType, Module, Primitive, StructType, Type};
 
 /// The pinned standards the build downloaded.

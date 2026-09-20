@@ -9,17 +9,17 @@ use {
         lower::{embed_reg_num, spec_lower},
         machine::{Machine as BpfMachine, is_alu_width, num_regs},
     },
-    asm::encodings::{
+    aarch64_asm::encodings::{
         add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
     },
-    asm::operands::{EncdecAddAddsubShiftOp, EncdecGpr},
-    bidir::{SpecMapping, WellFormed},
-    sem::{
+    aarch64_asm::operands::{EncdecAddAddsubShiftOp, EncdecGpr},
+    aarch64_sem::{
         bits::Bits,
         execution::{Execution as Aarch64Execution, Outcome as Aarch64Outcome},
         machine::Machine as Aarch64Machine,
         semantics::Semantics,
     },
+    bidir::{SpecMapping, WellFormed},
     vstd::arithmetic::power2::lemma2_to64,
 };
 
@@ -92,15 +92,15 @@ pub open spec fn executions_match(bpf: BpfExecution, aarch64: Aarch64Execution) 
 }
 
 /// The result of executing an AArch64 instruction the lowering emits.
-pub open spec fn step(i: asm::Inst, state: Aarch64Machine) -> Option<Aarch64Execution> {
+pub open spec fn step(i: aarch64_asm::Inst, state: Aarch64Machine) -> Option<Aarch64Execution> {
     match i {
-        asm::Inst::Add64AddsubShift(x) => {
+        aarch64_asm::Inst::Add64AddsubShift(x) => {
             match EncdecAdd64AddsubShift::spec_forward(x) {
                 Some(e) => Some(e.execute(state)),
                 None => None,
             }
         },
-        asm::Inst::Madd64aDp3src(x) => {
+        aarch64_asm::Inst::Madd64aDp3src(x) => {
             match EncdecMadd64aDp3src::spec_forward(x) {
                 Some(e) => Some(e.execute(state)),
                 None => None,

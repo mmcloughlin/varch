@@ -8,8 +8,8 @@
 //! registry fixes, fused to the operation: `MOVSX8_X_ALU64`.
 
 use anyhow::{Context as _, Result, bail};
-use bpfiana::spec::{Constraint, Instruction};
-use bpfrfc::spec::{ArithmeticOp, Class, Document, Source};
+use bpf_iana::spec::{Constraint, Instruction};
+use bpf_rfc::spec::{ArithmeticOp, Class, Document, Source};
 
 use crate::layout::Field;
 

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use clap::Parser as ClapParser;
 
-use specgen::generator::Generator;
+use aarch64_specgen::generator::Generator;
 
 #[derive(ClapParser, Debug)]
 #[command(version, about)]

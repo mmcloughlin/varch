@@ -1,4 +1,4 @@
-# asm
+# aarch64-asm
 
 Bidirectional assembler/disassembler for AArch64.
 

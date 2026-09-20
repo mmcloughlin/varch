@@ -1,4 +1,4 @@
-# sem
+# aarch64-sem
 
 AArch64 instruction semantics, derived from Arm's pseudocode.
 

@@ -252,10 +252,10 @@ pub fn semantics(module: &Module, specifications: &BTreeSet<String>) -> Result<S
     writeln!(out)?;
     writeln!(out, "use vstd::prelude::*;")?;
     writeln!(out)?;
-    writeln!(out, "use sem::bits::Bits;")?;
-    writeln!(out, "use sem::execution::Execution;")?;
-    writeln!(out, "use sem::machine::Machine;")?;
-    writeln!(out, "use sem::semantics::Semantics;")?;
+    writeln!(out, "use aarch64_sem::bits::Bits;")?;
+    writeln!(out, "use aarch64_sem::execution::Execution;")?;
+    writeln!(out, "use aarch64_sem::machine::Machine;")?;
+    writeln!(out, "use aarch64_sem::semantics::Semantics;")?;
     writeln!(out)?;
     writeln!(out, "use crate::types::*;")?;
     writeln!(out)?;
@@ -282,7 +282,7 @@ fn semantics_impl(out: &mut String, entry: &Entry) -> Result<()> {
     )?;
     writeln!(
         out,
-        "        sem::encodings::{}::{}(",
+        "        aarch64_sem::encodings::{}::{}(",
         entry.ident(),
         entry.name,
     )?;

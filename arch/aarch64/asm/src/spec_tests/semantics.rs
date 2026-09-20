@@ -1,9 +1,9 @@
 //! Tests of the specification attached to an encoding.
+use aarch64_sem::bits::Bits;
+use aarch64_sem::execution::{Execution, Outcome};
+use aarch64_sem::machine::Machine;
+use aarch64_sem::semantics::Semantics;
 use bidir::SpecMapping;
-use sem::bits::Bits;
-use sem::execution::{Execution, Outcome};
-use sem::machine::Machine;
-use sem::semantics::Semantics;
 use vstd::prelude::*;
 
 use crate::encodings::madd_64a_dp_3src::EncdecMadd64aDp3src;
