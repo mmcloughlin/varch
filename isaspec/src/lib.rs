@@ -243,10 +243,16 @@ impl Bit {
         }
     }
 
-    /// True iff the bit is pinned to a concrete value a decoder must
-    /// enforce. Should-be bits are not fixed: a decoder tolerates either.
+    /// Reports whether the bit is pinned to a value a decoder enforces.
+    ///
+    /// A should-be bit is not fixed: a decoder tolerates either value.
     fn is_fixed(self) -> bool {
         matches!(self, Bit::Zero | Bit::One)
+    }
+
+    /// Reports whether the bit is neither fixed nor should-be.
+    fn is_unconstrained(self) -> bool {
+        matches!(self, Bit::Any)
     }
 }
 
@@ -325,9 +331,19 @@ impl BitPattern {
         u8::try_from(self.bits.len()).expect("from_bits caps width at 64 bits")
     }
 
-    /// True iff any bit is not fixed: unconstrained or should-be.
+    /// Reports whether any bit is not fixed.
     pub fn is_variable(&self) -> bool {
         self.bits.iter().any(|b| !b.is_fixed())
+    }
+
+    /// Reports whether every bit is unconstrained.
+    pub fn is_unconstrained(&self) -> bool {
+        self.bits.iter().all(|b| b.is_unconstrained())
+    }
+
+    /// Reports whether any bit is unconstrained.
+    pub fn has_unconstrained_bit(&self) -> bool {
+        self.bits.iter().any(|b| b.is_unconstrained())
     }
 
     /// Mask of fixed bits, LSB-aligned: `1` where `0`/`1`, `0` where
@@ -419,8 +435,7 @@ pub struct Segment {
 }
 
 impl Segment {
-    /// True iff the segment has any non-fixed bit (unconstrained or
-    /// should-be).
+    /// Reports whether any bit is not fixed.
     pub fn is_variable(&self) -> bool {
         self.value.is_variable()
     }
