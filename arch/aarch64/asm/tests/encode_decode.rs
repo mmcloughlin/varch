@@ -1,5 +1,5 @@
-use asm::Inst;
-use asm::types::{
+use aarch64_asm::Inst;
+use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
     And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, LogicalImmediate32,

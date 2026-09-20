@@ -3,6 +3,18 @@
 version = 4
 
 [[package]]
+name = "aarch64-asm"
+version = "0.1.0"
+dependencies = [
+ "bidir",
+ "extasm",
+ "paste",
+ "prim",
+ "sem",
+ "vstd",
+]
+
+[[package]]
 name = "aarchmrs"
 version = "0.1.0"
 dependencies = [
@@ -109,18 +121,6 @@ dependencies = [
  "anyhow",
  "clap",
  "mra",
-]
-
-[[package]]
-name = "asm"
-version = "0.1.0"
-dependencies = [
- "bidir",
- "extasm",
- "paste",
- "prim",
- "sem",
- "vstd",
 ]
 
 [[package]]
@@ -487,7 +487,7 @@ dependencies = [
 name = "jitdemo"
 version = "0.1.0"
 dependencies = [
- "asm",
+ "aarch64-asm",
  "bidir",
  "prim",
  "sem",

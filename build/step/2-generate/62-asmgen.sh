@@ -15,4 +15,4 @@ cargo run --quiet --bin asmgen -- \
 
 # Format generated code.
 verusfmt arch/aarch64/asm/src/generated/**/*.rs
-cargo fmt -p asm
+cargo fmt -p aarch64-asm

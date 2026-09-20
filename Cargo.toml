@@ -57,7 +57,7 @@ vstd = "0.0.0-2026-09-06-0133"
 aarchmrs = { path = "arch/aarch64/aarchmrs" }
 asl = { path = "asl" }
 aslgen = { path = "arch/aarch64/aslgen" }
-asm = { path = "arch/aarch64/asm" }
+aarch64-asm = { path = "arch/aarch64/asm" }
 asmgen = { path = "asmgen" }
 bidir = { path = "bidir" }
 bidsl = { path = "bidsl" }
@@ -133,5 +133,5 @@ opt-level = 1
 [profile.dev.package.serde_json]
 opt-level = 1
 
-[profile.test.package.asm]
+[profile.test.package.aarch64-asm]
 opt-level = 1
