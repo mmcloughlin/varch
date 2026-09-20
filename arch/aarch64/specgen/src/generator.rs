@@ -11,8 +11,8 @@ use mra::spec::{Class, FieldSetting, FieldSettings, InstFormSect, Spec};
 use crate::convert::setting_pattern;
 use crate::decode_tree::build_decode_tree;
 use crate::operand::{
-    EnumOperand, ImmediateOperand, Operand, OperandKind, RegisterClass, RegisterOperand,
-    SplitImmediate, classify_encoding,
+    EnumOperand, EnumVariant, ImmediateOperand, Operand, OperandKind, RegisterClass,
+    RegisterOperand, SplitImmediate, classify_encoding,
 };
 
 /// AArch64 instructions are uniformly 32 bits.
@@ -137,9 +137,7 @@ impl<'a> Generator<'a> {
             OperandKind::Register(RegisterOperand { class, field }) => {
                 register_type(*class, segment(layout, field)?.value.width())
             }
-            OperandKind::Enum(EnumOperand { variants, .. }) => {
-                enum_type(inst_form_sect, variants.clone())
-            }
+            OperandKind::Enum(EnumOperand { variants, .. }) => enum_type(inst_form_sect, variants),
             OperandKind::SplitImmediate(SplitImmediate { name, fields }) => {
                 Type::Struct(StructType {
                     name: name.clone(),
@@ -236,10 +234,10 @@ fn register_type(class: RegisterClass, index_bits: u8) -> Type {
     })
 }
 
-fn enum_type(inst_form_sect: &InstFormSect, variants: Vec<String>) -> Type {
+fn enum_type(inst_form_sect: &InstFormSect, variants: &[EnumVariant]) -> Type {
     Type::Enum(EnumType {
         name: enum_type_name(inst_form_sect),
-        variants,
+        variants: variants.iter().map(|v| v.ident.clone()).collect(),
     })
 }
 

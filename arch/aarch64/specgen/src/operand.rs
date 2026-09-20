@@ -1,5 +1,6 @@
 //! Operand classification for instruction encodings.
 
+use std::collections::BTreeSet;
 use std::slice;
 
 use anyhow::{Context, Result, bail};
@@ -52,8 +53,15 @@ pub enum RegisterClass {
 /// A value from a fixed variant list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnumOperand {
-    pub variants: Vec<String>,
+    pub variants: Vec<EnumVariant>,
     pub field: String,
+}
+
+/// One variant and the field value that encodes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnumVariant {
+    pub ident: String,
+    pub value: u32,
 }
 
 /// An immediate.
@@ -149,7 +157,8 @@ impl Classifier<'_> {
             self.logical_immediate(placeholder, encodedin)?
         } else {
             let field = self.encoded_field(placeholder, encodedin)?;
-            self.kind(variable, explanation, field)?
+            self.kind(variable, explanation, field)
+                .with_context(|| format!("operand `{}`", placeholder.notation))?
         };
         Ok(Some(Operand {
             variable: variable.clone(),
@@ -259,8 +268,55 @@ impl Classifier<'_> {
                 field,
             })),
             // Everything else is explained by a value table.
-            _ => enum_operand(variable, explanation, field),
+            _ => self.enum_operand(explanation, field),
         }
+    }
+
+    /// An enumerable operand from its value-table definition.
+    fn enum_operand(&self, explanation: &Explanation, field: String) -> Result<OperandKind> {
+        let ExplanationKind::Definition(definition) = &explanation.kind else {
+            bail!("not explained by a value table");
+        };
+
+        // Check the table is keyed on the operand's field.
+        if definition.fields != [field.as_str()] {
+            let keyed: Vec<String> = definition
+                .fields
+                .iter()
+                .map(|name| format!("`{name}`"))
+                .collect();
+            bail!(
+                "value table is keyed on {}, not `{field}`",
+                keyed.join(" and ")
+            );
+        }
+        let width = self.free_field(&field)?.setting.width();
+
+        // Read each row as a variant with its value.
+        let mut variants = Vec::new();
+        let mut values = BTreeSet::new();
+        for case in &definition.cases {
+            let [pattern] = case.patterns.as_slice() else {
+                unreachable!("a row has one pattern per keyed field");
+            };
+            if !pattern.concrete() {
+                bail!("pattern `{pattern}` is not concrete");
+            }
+            if pattern.bits.len() != width {
+                bail!("pattern `{pattern}` is not the {width} bits of `{field}`");
+            }
+            if !values.insert(pattern.value()) {
+                bail!("pattern `{pattern}` appears twice");
+            }
+            // A reserved row is not a valid IR value and has no variant.
+            if let Some(ident) = variant_ident(&case.symbol)? {
+                variants.push(EnumVariant {
+                    ident,
+                    value: pattern.value(),
+                });
+            }
+        }
+        Ok(OperandKind::Enum(EnumOperand { variants, field }))
     }
 
     /// The logical (bitmask) immediate.
@@ -308,18 +364,11 @@ impl Classifier<'_> {
         let ExplanationKind::Account(account) = &explanation.kind else {
             return Ok(None);
         };
-        let Some(range) = prose::parse(&account.prose.text())
-            .with_context(|| format!("immediate `{}`", explanation.link))?
-            .range()
-        else {
+        let Some(range) = prose::parse(&account.prose.text())?.range() else {
             return Ok(None);
         };
         if range.min != 0 {
-            bail!(
-                "immediate `{}` has nonzero range minimum {}",
-                explanation.link,
-                range.min
-            );
+            bail!("range minimum is {}, not 0", range.min);
         }
 
         // Compare it with what the field can hold.
@@ -327,8 +376,7 @@ impl Classifier<'_> {
         let limit = (1u64 << width) - 1;
         if u64::from(range.max) > limit {
             bail!(
-                "immediate `{}` range maximum {} exceeds {width}-bit field capacity {limit}",
-                explanation.link,
+                "range maximum {} exceeds the {limit} a {width}-bit field holds",
                 range.max
             );
         }
@@ -341,33 +389,26 @@ impl Classifier<'_> {
     }
 }
 
-/// An enumerable operand from its value-table definition.
-fn enum_operand(variable: &str, explanation: &Explanation, field: String) -> Result<OperandKind> {
-    let ExplanationKind::Definition(definition) = &explanation.kind else {
-        bail!("unrecognised asmtemplate placeholder: <{variable}>");
+/// The identifier for a row's symbol, none for a reserved row.
+fn variant_ident(symbol: &CaseSymbol) -> Result<Option<String>> {
+    let spelling = match symbol {
+        CaseSymbol::Reserved => return Ok(None),
+        CaseSymbol::Symbol(spelling) => spelling,
+        // Heuristic: take the last of the alternative spellings.
+        CaseSymbol::Alternatives(spellings) => spellings.last().expect("two or more spellings"),
     };
-    // Reserved cases mark bit patterns that decode to UNDEFINED; they
-    // are not valid IR values and are dropped from the variant list.
-    let variants = definition
-        .cases
-        .iter()
-        .filter_map(|c| match &c.symbol {
-            CaseSymbol::Symbol(s) => Some(sanitize_variant_ident(s)),
-            // Heuristic: take the last of the alternative spellings.
-            CaseSymbol::Alternatives(spellings) => {
-                spellings.last().map(|s| sanitize_variant_ident(s))
-            }
-            CaseSymbol::Reserved => None,
-        })
-        .collect();
-    Ok(OperandKind::Enum(EnumOperand { variants, field }))
+    Ok(Some(sanitize_variant_ident(spelling)?))
 }
 
 /// Normalise a raw valuetable symbol to an UpperCamelCase Rust
 /// identifier. Examples: `"LSL"` -> `"Lsl"`, `"LSL #12"` ->
 /// `"Lsl12"`.
-fn sanitize_variant_ident(symbol: &str) -> String {
-    symbol.to_upper_camel_case()
+fn sanitize_variant_ident(symbol: &str) -> Result<String> {
+    let ident = symbol.to_upper_camel_case();
+    if !ident.starts_with(|c: char| c.is_ascii_alphabetic()) {
+        bail!("value-table symbol `{symbol}` does not normalise to an identifier");
+    }
+    Ok(ident)
 }
 
 #[cfg(test)]
@@ -376,11 +417,11 @@ mod tests {
 
     #[test]
     fn sanitize_variant_ident_examples() {
-        assert_eq!(sanitize_variant_ident("LSL"), "Lsl");
-        assert_eq!(sanitize_variant_ident("LSR"), "Lsr");
-        assert_eq!(sanitize_variant_ident("ASR"), "Asr");
-        assert_eq!(sanitize_variant_ident("ROR"), "Ror");
-        assert_eq!(sanitize_variant_ident("LSL #0"), "Lsl0");
-        assert_eq!(sanitize_variant_ident("LSL #12"), "Lsl12");
+        assert_eq!(sanitize_variant_ident("LSL").unwrap(), "Lsl");
+        assert_eq!(sanitize_variant_ident("LSR").unwrap(), "Lsr");
+        assert_eq!(sanitize_variant_ident("ASR").unwrap(), "Asr");
+        assert_eq!(sanitize_variant_ident("ROR").unwrap(), "Ror");
+        assert_eq!(sanitize_variant_ident("LSL #0").unwrap(), "Lsl0");
+        assert_eq!(sanitize_variant_ident("LSL #12").unwrap(), "Lsl12");
     }
 }
