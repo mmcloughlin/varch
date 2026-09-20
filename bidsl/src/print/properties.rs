@@ -70,7 +70,7 @@ impl<W: Write> Writer<W> {
                     writeln!(
                         self.out,
                         "callee {} left{} right{}",
-                        callee.mapping, callee.at.left, callee.at.right,
+                        callee.callee, callee.at.left, callee.at.right,
                     )?;
                 }
                 Cite::Refined(RefinedFact::ViewOfLiteral(literal)) => {

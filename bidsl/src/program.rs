@@ -9,6 +9,7 @@ use indexmap::IndexMap;
 use crate::bi;
 use crate::parse::Parser;
 use crate::source::FileId;
+use crate::types::Type;
 
 /// One module of a program.
 #[derive(Debug, Clone)]
@@ -117,6 +118,14 @@ impl Program {
     /// The declaration binding `name`.
     pub fn decl(&self, name: &str) -> Option<&bi::DeclKind> {
         self.module(*self.decls.get(name)?).ast.decl(name)
+    }
+
+    /// The declared type of `field` in the struct `name`.
+    pub fn field_ty(&self, name: &bi::Ident, field: &bi::Ident) -> Option<&Type> {
+        let bi::DeclKind::Struct(s) = self.decl(name.as_str())? else {
+            return None;
+        };
+        s.fields.iter().find(|f| f.name == *field).map(|f| &f.ty)
     }
 
     /// The module `id` names.

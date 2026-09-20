@@ -294,6 +294,15 @@ pub enum ValueKind {
     Default(Expr),
     /// A call to another mapping: `encdec_gpr(xd)`.
     Call(Box<Call>),
+    /// Arithmetic on a value: `pimm / 8`.
+    Arith(Box<Arith>),
+}
+
+impl ValueKind {
+    /// Reports whether a call or arithmetic runs here.
+    pub fn runs_mapping(&self) -> bool {
+        matches!(self, Self::Call(_) | Self::Arith(_))
+    }
 }
 
 /// A call to another mapping: `encdec_gpr(xd)`.
@@ -301,6 +310,36 @@ pub enum ValueKind {
 pub struct Call {
     pub mapping: Ident,
     pub arg: Value,
+}
+
+/// Arithmetic relating a value to the number representing it: `pimm / 8`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Arith {
+    pub arg: Value,
+    pub ops: Vec<ArithOp>,
+}
+
+/// One operation of an arithmetic chain: `- 1024`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArithOp {
+    pub operator: Operator,
+    pub operand: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Operator {
+    Div,
+    Sub,
+}
+
+impl fmt::Display for Operator {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Div => "/",
+            Self::Sub => "-",
+        })
+    }
 }
 
 /// A struct value: `Gpr { index: r }`.

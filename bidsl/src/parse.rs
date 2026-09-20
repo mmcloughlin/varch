@@ -7,9 +7,9 @@ use pest::iterators::Pair;
 use pest_derive::Parser;
 
 use crate::bi::{
-    Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Definition, Ends, Expr,
-    ExprKind, Field, File, FileId, Ident, LineCol, Loc, MappingParam, Pos, Positioned, Value,
-    ValueField, ValueKind, ValueStruct, Variant,
+    Arith, ArithOp, Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Definition,
+    Ends, Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, MappingParam, Operator, Pos,
+    Positioned, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::diag::Error;
 use crate::types::{BackingType, Int, Progression, Type};
@@ -180,7 +180,7 @@ impl Parser {
         let definition = if is_extern {
             Definition::Extern
         } else {
-            Definition::Clauses(self.parse_body(inner.next().unwrap()))
+            Definition::Clauses(self.parse_body(inner.next().unwrap())?)
         };
         Ok(DeclMapping {
             name,
@@ -202,18 +202,18 @@ impl Parser {
         Ok((name, params))
     }
 
-    fn parse_body(&self, pair: Pair<'_, Rule>) -> Vec<Clause> {
+    fn parse_body(&self, pair: Pair<'_, Rule>) -> Result<Vec<Clause>, Error> {
         pair.into_inner().map(|p| self.parse_clause(p)).collect()
     }
 
-    fn parse_clause(&self, pair: Pair<'_, Rule>) -> Clause {
+    fn parse_clause(&self, pair: Pair<'_, Rule>) -> Result<Clause, Error> {
         let pos = self.pos(&pair);
         let mut inner = pair.into_inner();
         let ends = Ends {
-            left: self.parse_value(inner.next().unwrap()),
-            right: self.parse_value(inner.next().unwrap()),
+            left: self.parse_value(inner.next().unwrap())?,
+            right: self.parse_value(inner.next().unwrap())?,
         };
-        Positioned::new(pos, ends)
+        Ok(Positioned::new(pos, ends))
     }
 
     fn parse_mapping_param(&self, pair: Pair<'_, Rule>) -> Result<MappingParam, Error> {
@@ -223,7 +223,7 @@ impl Parser {
         Ok(MappingParam { name, ty })
     }
 
-    fn parse_value(&self, pair: Pair<'_, Rule>) -> Value {
+    fn parse_value(&self, pair: Pair<'_, Rule>) -> Result<Value, Error> {
         let inner = pair.into_inner().next().unwrap();
         let pos = self.pos(&inner);
         let kind = match inner.as_rule() {
@@ -235,40 +235,79 @@ impl Parser {
                     .expect("bits_lit grammar guarantees a valid binary literal"),
             ),
             Rule::value_variant => ValueKind::Variant(self.parse_variant(inner)),
-            Rule::value_struct => ValueKind::Struct(self.parse_value_struct(inner)),
-            Rule::value_tuple => {
-                ValueKind::Tuple(inner.into_inner().map(|p| self.parse_value(p)).collect())
-            }
+            Rule::value_struct => ValueKind::Struct(self.parse_value_struct(inner)?),
+            Rule::value_tuple => ValueKind::Tuple(
+                inner
+                    .into_inner()
+                    .map(|p| self.parse_value(p))
+                    .collect::<Result<_, _>>()?,
+            ),
             Rule::value_default => {
                 ValueKind::Default(self.parse_expr(inner.into_inner().next().unwrap()))
             }
             Rule::value_call => {
                 let mut parts = inner.into_inner();
                 let mapping = self.ident(&parts.next().unwrap());
-                let arg = self.parse_value(parts.next().unwrap());
+                let arg = self.parse_value(parts.next().unwrap())?;
                 ValueKind::Call(Box::new(Call { mapping, arg }))
             }
+            Rule::value_arith => return self.parse_arith(inner),
             _ => unreachable!(),
         };
-        Positioned::new(pos, kind)
+        Ok(Positioned::new(pos, kind))
     }
 
-    fn parse_value_struct(&self, pair: Pair<'_, Rule>) -> ValueStruct {
+    fn parse_arith(&self, pair: Pair<'_, Rule>) -> Result<Value, Error> {
+        let pos = self.pos(&pair);
+        let (arg, ops) = self.arith_chain(pair)?;
+        Ok(Positioned::new(
+            pos,
+            ValueKind::Arith(Box::new(Arith { arg, ops })),
+        ))
+    }
+
+    /// An arithmetic chain as its name and its operations in order.
+    fn arith_chain(&self, pair: Pair<'_, Rule>) -> Result<(Value, Vec<ArithOp>), Error> {
+        let mut parts = pair.into_inner();
+
+        let atom = parts.next().unwrap().into_inner().next().unwrap();
+        let (arg, mut ops) = match atom.as_rule() {
+            Rule::value_arith => self.arith_chain(atom)?,
+            Rule::value_var => (
+                Positioned::new(self.pos(&atom), ValueKind::Var(self.ident(&atom))),
+                Vec::new(),
+            ),
+            _ => unreachable!(),
+        };
+
+        let operator = match parts.next().unwrap().as_str() {
+            "/" => Operator::Div,
+            "-" => Operator::Sub,
+            _ => unreachable!(),
+        };
+        ops.push(ArithOp {
+            operator,
+            operand: self.number(&parts.next().unwrap())?,
+        });
+        Ok((arg, ops))
+    }
+
+    fn parse_value_struct(&self, pair: Pair<'_, Rule>) -> Result<ValueStruct, Error> {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
         let field_list = inner.next().unwrap();
         let fields = field_list
             .into_inner()
             .map(|p| self.parse_value_field(p))
-            .collect();
-        ValueStruct { name, fields }
+            .collect::<Result<_, _>>()?;
+        Ok(ValueStruct { name, fields })
     }
 
-    fn parse_value_field(&self, pair: Pair<'_, Rule>) -> ValueField {
+    fn parse_value_field(&self, pair: Pair<'_, Rule>) -> Result<ValueField, Error> {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
-        let value = inner.next().map(|p| self.parse_value(p));
-        ValueField { name, value }
+        let value = inner.next().map(|p| self.parse_value(p)).transpose()?;
+        Ok(ValueField { name, value })
     }
 
     fn parse_variant(&self, pair: Pair<'_, Rule>) -> Variant {

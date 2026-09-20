@@ -102,7 +102,7 @@ impl<W: Write> Writer<W> {
             uni::Expr::BitsLit(b) => write!(self.out, "{b}"),
             uni::Expr::Variant(v) => write!(self.out, "{v}"),
             uni::Expr::Call(c) => {
-                write!(self.out, "{}(", c.dir.function_name(&c.mapping))?;
+                write!(self.out, "{}(", call_name(c))?;
                 for (i, arg) in c.args.iter().enumerate() {
                     if i > 0 {
                         write!(self.out, ", ")?;
@@ -167,5 +167,13 @@ impl<W: Write> Writer<W> {
         writeln!(self.out)?;
         self.out.dedent();
         writeln!(self.out, "}},")
+    }
+}
+
+/// What a call runs, in the direction it runs.
+fn call_name(c: &uni::ExprCall) -> String {
+    match &c.callee {
+        uni::Callee::Mapping(name) => c.dir.function_name(name).to_string(),
+        uni::Callee::Repr(repr) => format!("{}::repr_{}", repr.value, c.dir.abbrev()),
     }
 }

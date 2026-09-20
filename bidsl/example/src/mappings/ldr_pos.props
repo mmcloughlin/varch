@@ -1,0 +1,17 @@
+encdec_ldr_pos
+    round_trip_left
+        callee repr(u16(0..32760 by 8)) left.pimm right.imm12
+        callee encdec_gpr left.rn right.rn
+        callee encdec_gpr left.rt right.rt
+    round_trip_right
+        callee repr(u16(0..32760 by 8)) left.pimm right.imm12
+        callee encdec_gpr left.rn right.rn
+        callee encdec_gpr left.rt right.rt
+    lands_right
+        callee repr(u16(0..32760 by 8)) left.pimm right.imm12
+        callee encdec_gpr left.rn right.rn
+        callee encdec_gpr left.rt right.rt
+    lands_left
+        callee repr(u16(0..32760 by 8)) left.pimm right.imm12
+        callee encdec_gpr left.rn right.rn
+        callee encdec_gpr left.rt right.rt

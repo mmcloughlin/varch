@@ -101,6 +101,13 @@ impl Int {
         }
     }
 
+    /// Reports whether the integer is already its own representation.
+    ///
+    /// Its values count from zero by one, so there is no index to map it to.
+    pub fn is_own_representation(self) -> bool {
+        matches!(self.kind(), IntKind::Bits(_) | IntKind::Bounded(_))
+    }
+
     /// Returns the bit width `n` if this refinement takes the `bits(n)` form.
     fn as_bits_width(self) -> Option<u8> {
         if self.refinement.min != 0 || self.refinement.stride != 1 {
@@ -261,12 +268,74 @@ impl Progression {
     pub fn largest(self) -> u64 {
         u64::from(self.min) + u64::from(self.stride) * u64::from(self.last_index)
     }
+
+    /// The positions of the values, counting from zero.
+    #[must_use]
+    pub fn indices(self) -> Self {
+        Self::bounded(self.last_index)
+    }
+
+    /// Every value divided by `k`.
+    ///
+    /// The divisor has to divide the minimum and the stride, since a division
+    /// that does not is not one-to-one.
+    pub fn divide(self, k: u32) -> Result<Self> {
+        if k == 0 {
+            bail!("dividing by zero");
+        }
+        if !self.min.is_multiple_of(k) || !self.stride.is_multiple_of(k) {
+            bail!("{k} does not divide every value of {self}");
+        }
+        Ok(Self {
+            min: self.min / k,
+            stride: self.stride / k,
+            last_index: self.last_index,
+        })
+    }
+
+    /// Every value less `m`.
+    pub fn subtract(self, m: u32) -> Result<Self> {
+        let Some(min) = self.min.checked_sub(m) else {
+            bail!("{m} is above the minimum of {self}");
+        };
+        Ok(Self { min, ..self })
+    }
 }
 
 impl fmt::Display for Progression {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}..{} by {}", self.min, self.largest(), self.stride)
     }
+}
+
+/// What a call runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+pub enum Callee {
+    /// A mapping the program declares.
+    Mapping(Ident),
+    /// The mapping between an integer and the index representing it.
+    Repr(Repr),
+}
+
+impl fmt::Display for Callee {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Mapping(name) => write!(f, "{name}"),
+            Self::Repr(repr) => write!(f, "repr({})", repr.value),
+        }
+    }
+}
+
+/// An integer, and the raw type holding the index that represents it.
+///
+/// The index type is carried rather than derived from the count, since a
+/// position declared `u16(63)` is held in a `u16` and sixty-three alone
+/// would say otherwise.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Repr {
+    pub value: Int,
+    pub index: BackingType,
 }
 
 /// Struct field declaration.
@@ -346,6 +415,37 @@ mod tests {
         assert_eq!(
             Progression::from_range(0, 4, 0).unwrap_err().to_string(),
             "a stride of zero steps nowhere",
+        );
+    }
+
+    #[test]
+    fn test_divides_and_subtracts() {
+        let scaled = Progression::from_range(0, 32760, 8).unwrap();
+        let shifted = Progression::from_range(100, 352, 4).unwrap();
+
+        assert_eq!(scaled.divide(8).unwrap(), Progression::bounded(4095));
+        assert_eq!(scaled.indices(), Progression::bounded(4095));
+        assert_eq!(
+            shifted.subtract(100).unwrap().divide(4).unwrap(),
+            Progression::bounded(63),
+        );
+    }
+
+    #[test]
+    fn test_rejects_inexact_arithmetic() {
+        let scaled = Progression::from_range(0, 32760, 8).unwrap();
+
+        assert_eq!(
+            scaled.divide(3).unwrap_err().to_string(),
+            "3 does not divide every value of 0..32760 by 8",
+        );
+        assert_eq!(
+            scaled.subtract(8).unwrap_err().to_string(),
+            "8 is above the minimum of 0..32760 by 8",
+        );
+        assert_eq!(
+            scaled.divide(0).unwrap_err().to_string(),
+            "dividing by zero"
         );
     }
 

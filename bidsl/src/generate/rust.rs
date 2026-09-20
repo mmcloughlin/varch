@@ -68,7 +68,7 @@ impl<'a, W: Write> Emitter<'a, W> {
             match &decl.x {
                 bi::DeclKind::Struct(s) => self.struct_def(s)?,
                 bi::DeclKind::Enum(e) => self.enum_def(e)?,
-                bi::DeclKind::Mapping(m) => self.mapping(m)?,
+                bi::DeclKind::Mapping(m) => self.mapping(program, m)?,
             }
         }
 
@@ -141,9 +141,9 @@ impl<'a, W: Write> Emitter<'a, W> {
 
     /// A mapping as its two directions, the type standing for it, and the
     /// laws it satisfies.
-    fn mapping(&mut self, mapping: &bi::DeclMapping) -> Result<(), Error> {
-        let fns = project::directions(mapping)?;
-        let properties = derive::properties(mapping)?;
+    fn mapping(&mut self, program: &Program, mapping: &bi::DeclMapping) -> Result<(), Error> {
+        let fns = project::directions(program, mapping)?;
+        let properties = derive::properties(program, mapping)?;
 
         self.mapping_type(mapping, &properties, &fns)?;
         writeln!(self.out)?;
@@ -344,7 +344,7 @@ impl<'a, W: Write> Emitter<'a, W> {
             Cite::CalleeLaw(callee) => writeln!(
                 self.out,
                 "{}::{law}({subject}{});",
-                mapping_type_name(&callee.mapping),
+                callee_type(&callee.callee),
                 callee.at.on(law.subject()),
             ),
             Cite::Refined(RefinedFact::ViewOfLiteral(literal)) => writeln!(
@@ -629,11 +629,39 @@ fn trait_method(dir: Dir, mode: Mode) -> &'static str {
 /// The type is derived from the mapping's name, so a declaration bidsl does
 /// not define is called through one its consumer supplies.
 fn called(c: &uni::ExprCall, mode: Mode) -> String {
-    format!(
-        "{}::{}",
-        mapping_type_name(&c.mapping),
-        trait_method(c.dir, mode),
-    )
+    format!("{}::{}", callee_type(&c.callee), trait_method(c.dir, mode))
+}
+
+/// The Rust type standing for what a call runs.
+fn callee_type(callee: &types::Callee) -> String {
+    match callee {
+        types::Callee::Mapping(name) => mapping_type_name(name),
+        types::Callee::Repr(repr) => repr_ty(repr),
+    }
+}
+
+/// The `prim` mapping between an integer and the index representing it.
+fn repr_ty(repr: &types::Repr) -> String {
+    let value = format!("U{}", repr.value.backing().bits());
+    let index = format!("U{}", repr.index.bits());
+    match repr.value.kind() {
+        types::IntKind::Scaled { stride, last_index } => {
+            format!("Scaled{value}In{index}Repr::<{stride}, {last_index}>")
+        }
+        types::IntKind::Offset { min, last_index } => {
+            format!("Offset{value}In{index}Repr::<{min}, {last_index}>")
+        }
+        types::IntKind::Affine {
+            min,
+            stride,
+            last_index,
+        } => format!("Affine{value}In{index}Repr::<{min}, {stride}, {last_index}>"),
+        // An integer already stepping by one from zero is its own index, so
+        // `sites` refuses the arithmetic before a callee is asked for.
+        types::IntKind::Bits(_) | types::IntKind::Bounded(_) => {
+            unreachable!("an integer that is its own representation is refused in `sites`")
+        }
+    }
 }
 
 /// A bidsl type as its Rust representation.

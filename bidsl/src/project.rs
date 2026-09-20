@@ -5,10 +5,11 @@ use std::collections::HashSet;
 use crate::bi::{self, Dir, Directions, Ident, ValueKind};
 use crate::derive::{self, Step};
 use crate::diag::Error;
+use crate::program::Program;
 use crate::uni;
 
 /// Lower every declaration of `file`.
-pub fn module(file: &bi::File) -> Result<uni::Program, Error> {
+pub fn module(program: &Program, file: &bi::File) -> Result<uni::Program, Error> {
     let mut decls = Vec::new();
     for decl in &file.decls {
         match &decl.x {
@@ -17,7 +18,7 @@ pub fn module(file: &bi::File) -> Result<uni::Program, Error> {
             // An external mapping projects to nothing.
             bi::DeclKind::Mapping(m) if m.is_extern() => {}
             bi::DeclKind::Mapping(m) => {
-                let fns = directions(m)?;
+                let fns = directions(program, m)?;
                 decls.push(uni::Decl::Func(fns.forward));
                 decls.push(uni::Decl::Func(fns.backward));
             }
@@ -27,21 +28,28 @@ pub fn module(file: &bi::File) -> Result<uni::Program, Error> {
 }
 
 /// Both directions of `mapping`.
-pub fn directions(mapping: &bi::DeclMapping) -> Result<Directions<uni::DeclFunc>, Error> {
+pub fn directions(
+    program: &Program,
+    mapping: &bi::DeclMapping,
+) -> Result<Directions<uni::DeclFunc>, Error> {
     Ok(Directions {
-        forward: function(mapping, Dir::Forward)?,
-        backward: function(mapping, Dir::Backward)?,
+        forward: function(program, mapping, Dir::Forward)?,
+        backward: function(program, mapping, Dir::Backward)?,
     })
 }
 
 /// `mapping` run in one direction.
-fn function(mapping: &bi::DeclMapping, dir: Dir) -> Result<uni::DeclFunc, Error> {
+fn function(
+    program: &Program,
+    mapping: &bi::DeclMapping,
+    dir: Dir,
+) -> Result<uni::DeclFunc, Error> {
     let input = mapping.params.on(dir.input());
     let output = mapping.params.on(dir.output());
     let cases = mapping
         .clauses()
         .iter()
-        .map(|clause| case(clause, dir))
+        .map(|clause| case(program, clause, dir))
         .collect::<Result<Vec<_>, Error>>()?;
 
     let matched = uni::Expr::Match(Box::new(uni::ExprMatch {
@@ -68,10 +76,10 @@ fn function(mapping: &bi::DeclMapping, dir: Dir) -> Result<uni::DeclFunc, Error>
 }
 
 /// One clause as one arm: what the direction reads, and what it then does.
-fn case(clause: &bi::Clause, dir: Dir) -> Result<uni::MatchCase, Error> {
+fn case(program: &Program, clause: &bi::Clause, dir: Dir) -> Result<uni::MatchCase, Error> {
     // Derive before lowering, so a call the derivation refuses is reported
     // rather than reaching a value the lowering cannot render.
-    let lets = derive::sites(clause)?
+    let lets = derive::sites(program, clause)?
         .steps(dir)
         .map(|step| call(step, dir))
         .collect();
@@ -101,7 +109,7 @@ fn call(step: &Step<'_>, dir: Dir) -> uni::Let {
     uni::Let {
         pattern: bound,
         value: uni::Expr::Call(uni::ExprCall {
-            mapping: step.mapping.clone(),
+            callee: step.callee.clone(),
             dir,
             args: vec![applied],
         }),
@@ -135,17 +143,17 @@ impl PatternWalk {
             // The direction reading this end ignores what the other one writes
             // here.
             ValueKind::Default(_) => uni::Pattern::Wildcard,
-            ValueKind::Call(_) => {
-                unreachable!("a call outside a struct field is refused in `sites`")
+            ValueKind::Call(_) | ValueKind::Arith(_) => {
+                unreachable!("a step outside a struct field is refused in `sites`")
             }
         }
     }
 
     fn field(&mut self, field: &bi::ValueField) -> uni::PatternField {
         let pattern = match &field.value {
-            // A call fills the field, so the field's own name is what the
-            // call reads.
-            Some(value) if matches!(value.x, ValueKind::Call(_)) => self.var(&field.name),
+            // A step fills the field, so the field's own name is what the
+            // step reads.
+            Some(value) if value.x.runs_mapping() => self.var(&field.name),
             Some(value) => self.pattern(value),
             None => self.var(&field.name),
         };
@@ -177,15 +185,17 @@ fn value_expr(value: &bi::Value) -> uni::Expr {
         }),
         ValueKind::Tuple(elems) => uni::Expr::Tuple(elems.iter().map(value_expr).collect()),
         ValueKind::Default(e) => expr(e),
-        // The call ran before this, binding the field it fills.
-        ValueKind::Call(_) => unreachable!("a call outside a struct field is refused in `sites`"),
+        // The step ran before this, binding the field it fills.
+        ValueKind::Call(_) | ValueKind::Arith(_) => {
+            unreachable!("a step outside a struct field is refused in `sites`")
+        }
     }
 }
 
 fn value_expr_field(field: &bi::ValueField) -> uni::ExprStructField {
     let value = match &field.value {
-        // The call bound the field's own name.
-        Some(value) if matches!(value.x, ValueKind::Call(_)) => uni::Expr::Var(field.name.clone()),
+        // The step bound the field's own name.
+        Some(value) if value.x.runs_mapping() => uni::Expr::Var(field.name.clone()),
         Some(value) => value_expr(value),
         None => uni::Expr::Var(field.name.clone()),
     };

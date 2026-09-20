@@ -102,6 +102,10 @@ impl<'a> ReferenceWalk<'a> {
                 self.name(&c.mapping)?;
                 self.value(&c.arg)
             }
+            bi::ValueKind::Arith(arith) => {
+                self.refined();
+                self.value(&arith.arg)
+            }
         }
     }
 
