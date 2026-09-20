@@ -11,7 +11,7 @@ use crate::bi::{
 };
 use crate::diag::{Error, diag, fail};
 use crate::program::Program;
-use crate::types::{Callee, Int, Progression, Repr, Type};
+use crate::types::{BackingType, Callee, Int, Progression, Repr, Type};
 
 /// One member of a value: a struct field or a tuple position.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -715,16 +715,26 @@ fn arith_callee(
     // Match the ends against the one mapping prim supplies, between an integer
     // and its own indices. Either end may hold the indices: `/` and `-` reach
     // them from the values, `*` and `+` go the other way.
-    let (value, index) = if position.refinement() == argument.refinement().indices() {
-        (argument, position.backing())
+    let (value, index, indexed) = if position.refinement() == argument.refinement().indices() {
+        (argument, position.backing(), binding)
     } else if argument.refinement() == position.refinement().indices() {
-        (position, argument.backing())
+        (position, argument.backing(), name)
     } else {
         fail!(
             pos,
             "neither {name} nor {binding} indexes the other, so bidsl cannot relate them yet"
         );
     };
+
+    // `prim` holds an index in the narrowest integer that fits it, so an end
+    // declared wider than that has no mapping to reach it by.
+    let held = BackingType::for_value(value.refinement().last_index);
+    if index != held {
+        fail!(
+            pos,
+            "{indexed} indexes {value}, so it is held in {held} and not {index}"
+        );
+    }
 
     Ok(Callee::Repr(Repr { value, index }))
 }

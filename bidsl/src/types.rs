@@ -43,6 +43,9 @@ pub struct Int {
 impl Int {
     /// The integer held in `backing` and refined to `refinement`.
     pub fn new(backing: BackingType, refinement: Progression) -> Result<Self> {
+        if refinement.stride == 0 {
+            bail!("a stride of zero steps nowhere");
+        }
         if refinement.largest() > backing.largest() {
             bail!("{refinement} does not fit {backing}");
         }
