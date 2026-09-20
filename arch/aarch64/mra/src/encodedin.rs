@@ -1,5 +1,6 @@
 //! Parser for the MRA `encodedin` attribute.
 
+use std::fmt;
 use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
@@ -54,6 +55,42 @@ impl SliceBits {
             std::cmp::Ordering::Less => bail!("slice range: hi {hi} < lo {lo}"),
             std::cmp::Ordering::Equal => Ok(SliceBits::Bit(hi)),
             std::cmp::Ordering::Greater => Ok(SliceBits::Range { hi, lo }),
+        }
+    }
+}
+
+/// The MRA's own spelling: `imm12`, `hw[0]`, `cmode[2:1]`.
+impl fmt::Display for Part {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Part::Ident(name) => f.write_str(name),
+            Part::Slice(Slice {
+                name,
+                bits: SliceBits::Bit(bit),
+            }) => write!(f, "{name}[{bit}]"),
+            Part::Slice(Slice {
+                name,
+                bits: SliceBits::Range { hi, lo },
+            }) => write!(f, "{name}[{hi}:{lo}]"),
+        }
+    }
+}
+
+/// The MRA's own spelling: `imm12`, `(imms :: immr)`.
+impl fmt::Display for EncodedIn {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            EncodedIn::Part(part) => part.fmt(f),
+            EncodedIn::Concat(parts) => {
+                f.write_str("(")?;
+                for (i, part) in parts.iter().enumerate() {
+                    if i > 0 {
+                        f.write_str(" :: ")?;
+                    }
+                    part.fmt(f)?;
+                }
+                f.write_str(")")
+            }
         }
     }
 }
@@ -169,5 +206,12 @@ mod tests {
                 bits: SliceBits::Bit(5),
             })),
         );
+    }
+
+    #[test]
+    fn prints_as_parsed() {
+        for text in ["imm12", "(N :: imms :: immr)", "size[0]", "cmode[2:1]"] {
+            assert_eq!(text.parse::<EncodedIn>().unwrap().to_string(), text);
+        }
     }
 }

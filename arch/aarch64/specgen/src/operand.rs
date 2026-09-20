@@ -140,7 +140,7 @@ impl Classifier<'_> {
 
         // Classify from the curated link or the encoding expression.
         let kind = if placeholder.link == "imm__bitmask" {
-            self.logical_immediate()?
+            self.logical_immediate(placeholder, explanation)?
         } else {
             let field = self.encoded_field(placeholder, explanation)?;
             self.kind(variable, explanation, field)?
@@ -176,24 +176,12 @@ impl Classifier<'_> {
         explanation: &Explanation,
     ) -> Result<String> {
         // Read the expression as one whole field.
-        let encodedin = explanation.encodedin.as_ref().with_context(|| {
-            format!(
-                "operand `{}` is not encoded in the word",
+        let encodedin = encodedin(placeholder, explanation)?;
+        let EncodedIn::Part(Part::Ident(field)) = encodedin else {
+            bail!(
+                "operand `{}` is encoded in `{encodedin}`, which is not yet supported",
                 placeholder.notation
-            )
-        })?;
-        let field = match encodedin {
-            EncodedIn::Part(Part::Ident(name)) => name,
-            EncodedIn::Part(Part::Slice(slice)) => bail!(
-                "operand `{}` occupies a slice of field `{}`, which is not yet supported",
-                placeholder.notation,
-                slice.name
-            ),
-            EncodedIn::Concat(parts) => bail!(
-                "operand `{}` occupies {} fields concatenated, which is not yet supported",
-                placeholder.notation,
-                parts.len()
-            ),
+            );
         };
 
         // Check the encoding leaves it free.
@@ -278,7 +266,20 @@ impl Classifier<'_> {
     ///
     /// Its encoding expression omits `N`. A variable `N` in the register
     /// diagram selects the 64-bit form.
-    fn logical_immediate(&self) -> Result<OperandKind> {
+    fn logical_immediate(
+        &self,
+        placeholder: &Placeholder,
+        explanation: &Explanation,
+    ) -> Result<OperandKind> {
+        // Check the expression is the two fields the curation assumes.
+        let encodedin = encodedin(placeholder, explanation)?;
+        if encodedin.to_string() != "(imms :: immr)" {
+            bail!(
+                "operand `{}` is encoded in `{encodedin}`, not `(imms :: immr)`; its curated fields are stale",
+                placeholder.notation
+            );
+        }
+
         // Select the form by `N`.
         let n_variable = match self.field_settings.field("N") {
             Some(n) => !n.setting.pattern()?.concrete(),
@@ -338,6 +339,16 @@ impl Classifier<'_> {
         }
         Ok(Some(range.max))
     }
+}
+
+/// The expression saying where in the word an operand is encoded.
+fn encodedin<'e>(placeholder: &Placeholder, explanation: &'e Explanation) -> Result<&'e EncodedIn> {
+    explanation.encodedin.as_ref().with_context(|| {
+        format!(
+            "operand `{}` is not encoded in the word",
+            placeholder.notation
+        )
+    })
 }
 
 /// An enumerable operand from its value-table definition.
