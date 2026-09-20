@@ -1,19 +1,9 @@
 //! Static assertions that each mapping implements every bidir property.
 use crate::generated::table::for_each_inst;
-use bidir::{CanonicalBijection, LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight};
+use bidir::ExecutableCanonicalBijection;
 use paste::paste;
 use vstd::prelude::*;
 
-verus! {
-
-/// A mapping with an executable implementation that is a bijection on its
-/// canonical values.
-pub trait ExecutableCanonicalBijection:
-    Mapping + RoundTripLeft + RoundTripRight + LandsLeft + LandsRight + CanonicalBijection {
-
-}
-
-} // verus!
 /// Enforce every property on both of an encoding's mappings, for each row of
 /// the instruction table.
 ///
