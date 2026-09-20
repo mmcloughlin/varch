@@ -14,4 +14,4 @@ cargo run --quiet --bin semc -- emit \
 
 # Format generated code.
 verusfmt arch/aarch64/sem/src/generated/**/*.rs
-cargo fmt -p sem
+cargo fmt -p aarch64-sem

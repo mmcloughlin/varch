@@ -13,13 +13,13 @@ use {
         add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
     },
     aarch64_asm::operands::{EncdecAddAddsubShiftOp, EncdecGpr},
-    bidir::{SpecMapping, WellFormed},
-    sem::{
+    aarch64_sem::{
         bits::Bits,
         execution::{Execution as Aarch64Execution, Outcome as Aarch64Outcome},
         machine::Machine as Aarch64Machine,
         semantics::Semantics,
     },
+    bidir::{SpecMapping, WellFormed},
     vstd::arithmetic::power2::lemma2_to64,
 };
 

@@ -4,7 +4,7 @@ use vstd::prelude::*;
 use bidir::WellFormed;
 
 #[cfg(verus_keep_ghost)]
-use sem::bits::Bits;
+use aarch64_sem::bits::Bits;
 
 #[cfg(verus_keep_ghost)]
 use crate::{

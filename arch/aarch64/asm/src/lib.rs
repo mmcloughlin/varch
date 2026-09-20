@@ -13,11 +13,11 @@ mod regs;
 #[cfg(verus_keep_ghost)]
 mod spec_tests;
 
+pub use aarch64_sem::semantics::Semantics;
 pub use bidir::{
     LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, WellFormed,
 };
 pub use generated::{encodings, operands, types};
-pub use sem::semantics::Semantics;
 
 use generated::table::for_each_inst;
 use paste::paste;

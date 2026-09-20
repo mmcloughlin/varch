@@ -6,11 +6,18 @@ version = 4
 name = "aarch64-asm"
 version = "0.1.0"
 dependencies = [
+ "aarch64-sem",
  "bidir",
  "extasm",
  "paste",
  "prim",
- "sem",
+ "vstd",
+]
+
+[[package]]
+name = "aarch64-sem"
+version = "0.1.0"
+dependencies = [
  "vstd",
 ]
 
@@ -488,9 +495,9 @@ name = "jitdemo"
 version = "0.1.0"
 dependencies = [
  "aarch64-asm",
+ "aarch64-sem",
  "bidir",
  "prim",
- "sem",
  "vstd",
 ]
 
@@ -830,13 +837,6 @@ name = "regex-syntax"
 version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dc897dd8d9e8bd1ed8cdad82b5966c3e0ecae09fb1907d58efaa013543185d0a"
-
-[[package]]
-name = "sem"
-version = "0.1.0"
-dependencies = [
- "vstd",
-]
 
 [[package]]
 name = "semc"

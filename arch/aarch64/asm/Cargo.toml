@@ -18,7 +18,7 @@ llvm = ["extasm/llvm"]
 bidir = { workspace = true }
 paste = { workspace = true }
 prim = { workspace = true }
-sem = { workspace = true }
+aarch64-sem = { workspace = true }
 vstd = { workspace = true }
 
 [dev-dependencies]

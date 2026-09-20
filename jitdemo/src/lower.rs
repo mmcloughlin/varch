@@ -18,8 +18,8 @@ use {
         add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
     },
     aarch64_asm::operands::{EncdecAddAddsubShiftOp, EncdecGpr},
+    aarch64_sem::machine::num_gprs,
     bidir::{SpecMapping, WellFormed},
-    sem::machine::num_gprs,
 };
 
 verus! {
