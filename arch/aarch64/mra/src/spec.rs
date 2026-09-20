@@ -1057,13 +1057,21 @@ pub struct CodeRef {
 /// source order. Lifted from the XML `<definition>` element.
 #[derive(Debug, Clone)]
 pub struct Definition {
+    /// Names of the fields the table is keyed on.
+    pub fields: Vec<String>,
     pub cases: Vec<Case>,
 }
 
-/// One alternative value the encoded field may take, in source
-/// order. Mirrors a row of the definition's value table in the XML.
+/// One row of the definition's value table.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Case {
+    pub patterns: Vec<Mask>,
+    pub symbol: CaseSymbol,
+}
+
+/// The symbol cell of a value-table row.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Case {
+pub enum CaseSymbol {
     /// The bit pattern has no architecturally defined value; a
     /// decoder must treat it as unallocated. Labelled `RESERVED`
     /// in the value table.
@@ -1421,13 +1429,33 @@ impl TryFrom<&schema::Definition> for Definition {
         if !tbody.tr.is_empty() {
             bail!("definition tbody uses newer <tr>/<td> form, expected <row>/<entry>");
         }
-        let cases = tbody
+
+        // Read the fields the table is keyed on from its header.
+        let header = table
+            .tgroup
+            .thead
             .row
-            .iter()
-            .map(TryInto::try_into)
-            .collect::<Result<_>>()
-            .context("definition valuetable rows")?;
-        Ok(Self { cases })
+            .as_ref()
+            .context("definition valuetable has no header row")?;
+        let fields: Vec<String> = cell_texts_of_class(header, "bitfield")?
+            .into_iter()
+            .map(str::to_string)
+            .collect();
+
+        // Read each row, checking it has one pattern per keyed field.
+        let mut cases = Vec::new();
+        for row in &tbody.row {
+            let case = Case::try_from(row).context("definition valuetable rows")?;
+            if case.patterns.len() != fields.len() {
+                bail!(
+                    "valuetable row has {} patterns for the fields {}",
+                    case.patterns.len(),
+                    fields.join(", ")
+                );
+            }
+            cases.push(case);
+        }
+        Ok(Self { fields, cases })
     }
 }
 
@@ -1435,33 +1463,46 @@ impl TryFrom<&schema::Row> for Case {
     type Error = anyhow::Error;
 
     fn try_from(row: &schema::Row) -> Result<Self> {
-        let mut symbols = row
-            .entry
-            .iter()
-            .filter(|e| e.class.as_deref() == Some("symbol"));
-        let symbol = symbols
-            .next()
-            .context("valuetable row missing symbol entry")?;
-        if symbols.next().is_some() {
-            bail!("valuetable row has multiple symbol entries");
+        let patterns = cell_texts_of_class(row, "bitfield")?
+            .into_iter()
+            .map(str::parse)
+            .collect::<Result<_>>()?;
+        let symbol = match cell_texts_of_class(row, "symbol")?.as_slice() {
+            [symbol] => symbol_case(symbol)?,
+            symbols => bail!(
+                "valuetable row has {} symbol entries, expected one",
+                symbols.len()
+            ),
+        };
+        Ok(Self { patterns, symbol })
+    }
+}
+
+/// The text of a row's cells of one class.
+fn cell_texts_of_class<'a>(row: &'a schema::Row, class: &str) -> Result<Vec<&'a str>> {
+    let mut texts = Vec::new();
+    for entry in &row.entry {
+        if entry.class.as_deref() != Some(class) {
+            continue;
         }
-        let text = symbol
+        let text = entry
             .char_data()
-            .context("valuetable symbol entry missing char data")?
+            .with_context(|| format!("valuetable {class} entry missing char data"))?
             .trim();
         if text.is_empty() {
-            bail!("valuetable symbol entry is empty");
+            bail!("valuetable {class} entry is empty");
         }
-        symbol_case(text)
+        texts.push(text);
     }
+    Ok(texts)
 }
 
 /// Classify a value-table symbol cell. `RESERVED` marks an unallocated
 /// pattern; a `|`-separated cell lists alternative spellings, becoming
 /// `Symbol` for one and `Alternatives` for two or more.
-fn symbol_case(text: &str) -> Result<Case> {
+fn symbol_case(text: &str) -> Result<CaseSymbol> {
     if text == "RESERVED" {
-        return Ok(Case::Reserved);
+        return Ok(CaseSymbol::Reserved);
     }
     let mut spellings = Vec::new();
     for part in text.split('|') {
@@ -1472,9 +1513,9 @@ fn symbol_case(text: &str) -> Result<Case> {
         spellings.push(part.to_string());
     }
     Ok(if spellings.len() == 1 {
-        Case::Symbol(spellings[0].clone())
+        CaseSymbol::Symbol(spellings[0].clone())
     } else {
-        Case::Alternatives(spellings)
+        CaseSymbol::Alternatives(spellings)
     })
 }
 
@@ -1850,14 +1891,14 @@ mod tests {
 
     #[test]
     fn symbol_case_splits_alternatives() {
-        assert_eq!(symbol_case("RESERVED").unwrap(), Case::Reserved);
+        assert_eq!(symbol_case("RESERVED").unwrap(), CaseSymbol::Reserved);
         assert_eq!(
             symbol_case("UXTB").unwrap(),
-            Case::Symbol("UXTB".to_string())
+            CaseSymbol::Symbol("UXTB".to_string())
         );
         assert_eq!(
             symbol_case("LSL|UXTX").unwrap(),
-            Case::Alternatives(vec!["LSL".to_string(), "UXTX".to_string()])
+            CaseSymbol::Alternatives(vec!["LSL".to_string(), "UXTX".to_string()])
         );
         assert!(symbol_case("LSL|").is_err());
     }

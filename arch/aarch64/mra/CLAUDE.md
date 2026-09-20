@@ -39,7 +39,7 @@ Typed access to the Arm Machine Readable Architecture XML.
 - **Constant-string conventions get typed markers.**
   Fixed XML labels become typed enum variants, not raw strings:
   `BitSetting` translates "0", "1", "(0)", "Z" and friends;
-  `Case::Reserved` captures the "RESERVED" label in valuetable rows.
+  `CaseSymbol::Reserved` captures the "RESERVED" label in valuetable rows.
   Open-set string columns stay as `String` for higher layers to classify.
 - **Defensive bails surface spec drift.**
   Conversion uses `anyhow::Context` and `bail!` to fail loudly on unexpected shapes.
