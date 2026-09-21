@@ -35,6 +35,7 @@
 /bidsl/example/src/mappings/*.json linguist-generated
 /bidsl/example/src/mappings/*.props linguist-generated
 /bidsl/example/src/mappings/*.uni linguist-generated
+/bidsl/tests/cases/*.bi.json linguist-generated
 
 # rulesync
 /.github/copilot-instructions.md linguist-generated

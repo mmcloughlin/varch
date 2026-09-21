@@ -1,4 +1,8 @@
 // A64 LDR (immediate), 64-bit, unsigned offset.
+//
+// The offset is always a multiple of eight, so the encoding stores it
+// divided by eight to fit in twelve bits. Writing that division here is
+// what tells the compiler how the two relate.
 
 struct LdrPos {
     rt: Gpr,
