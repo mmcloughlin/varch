@@ -174,6 +174,10 @@ impl<W: Write> Writer<W> {
 fn call_name(c: &uni::ExprCall) -> String {
     match &c.callee {
         uni::Callee::Mapping(name) => c.dir.function_name(name).to_string(),
-        uni::Callee::Repr(repr) => format!("{}::repr_{}", repr.value, c.dir.abbrev()),
+        uni::Callee::Arith(ends) => format!(
+            "({} -> {})",
+            ends.on(c.dir.input()),
+            ends.on(c.dir.output()),
+        ),
     }
 }

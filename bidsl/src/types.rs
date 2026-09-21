@@ -5,6 +5,96 @@ use serde::{Deserialize, Deserializer, Serialize, de};
 
 use crate::source::Ident;
 
+/// A `T` at each end of a mapping.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Ends<T> {
+    pub left: T,
+    pub right: T,
+}
+
+impl<T> Ends<T> {
+    pub fn on(&self, side: Side) -> &T {
+        match side {
+            Side::Left => &self.left,
+            Side::Right => &self.right,
+        }
+    }
+}
+
+/// Which end of a mapping.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Left,
+    Right,
+}
+
+impl Side {
+    /// Both ends, left first.
+    pub fn both() -> [Self; 2] {
+        [Self::Left, Self::Right]
+    }
+}
+
+impl fmt::Display for Side {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Left => "left",
+            Self::Right => "right",
+        })
+    }
+}
+
+/// Direction of mapping execution.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Dir {
+    Forward,
+    Backward,
+}
+
+impl Dir {
+    /// The end this direction reads.
+    pub fn input(self) -> Side {
+        match self {
+            Self::Forward => Side::Left,
+            Self::Backward => Side::Right,
+        }
+    }
+
+    /// The end this direction writes.
+    pub fn output(self) -> Side {
+        match self {
+            Self::Forward => Side::Right,
+            Self::Backward => Side::Left,
+        }
+    }
+
+    /// The other direction.
+    #[must_use]
+    pub fn other(self) -> Self {
+        match self {
+            Self::Forward => Self::Backward,
+            Self::Backward => Self::Forward,
+        }
+    }
+
+    /// The name `mapping` takes as a function running in this direction.
+    pub fn function_name(self, mapping: &Ident) -> Ident {
+        Ident::new(
+            format!("{mapping}_{dir}", dir = self.abbrev()),
+            mapping.pos(),
+        )
+    }
+
+    /// Short name for the direction.
+    pub fn abbrev(&self) -> &'static str {
+        match self {
+            Self::Forward => "fwd",
+            Self::Backward => "back",
+        }
+    }
+}
+
 /// Type representation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
@@ -336,23 +426,17 @@ impl fmt::Display for Progression {
 pub enum Callee {
     /// A mapping the program declares.
     Mapping(Ident),
-    /// The mapping between an integer and the index representing it.
-    Repr(Repr),
+    /// The map between the two integers a clause's arithmetic relates.
+    Arith(Ends<Int>),
 }
 
 impl fmt::Display for Callee {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Mapping(name) => write!(f, "{name}"),
-            Self::Repr(repr) => write!(f, "repr({})", repr.value),
+            Self::Arith(ends) => write!(f, "({} <-> {})", ends.left, ends.right),
         }
     }
-}
-
-/// An integer's representation mapping.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Repr {
-    pub value: Int,
 }
 
 /// Struct field declaration.

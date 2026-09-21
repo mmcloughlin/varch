@@ -11,7 +11,7 @@ use crate::bi::{
 };
 use crate::diag::{Error, diag, fail};
 use crate::program::Program;
-use crate::types::{BackingType, Callee, Int, Progression, Repr, Type};
+use crate::types::{Callee, Int, Progression, Type};
 
 /// One member of a value: a struct field or a tuple position.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,6 +78,26 @@ pub struct Step<'a> {
     pub arg: &'a Value,
 }
 
+impl Step<'_> {
+    /// The direction the callee runs when the clause runs `dir`.
+    pub fn callee_dir(&self, dir: Dir) -> Dir {
+        if self.side == dir.input() {
+            Dir::Backward
+        } else {
+            Dir::Forward
+        }
+    }
+
+    /// The callee's law that `law` of the enclosing mapping depends on.
+    pub fn callee_law(&self, law: Law) -> Law {
+        if self.side == Side::Right {
+            law
+        } else {
+            law.mirror()
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Literal {
     pub at: Path,
@@ -106,6 +126,17 @@ impl Law {
         match self {
             Self::RoundTripLeft | Self::LandsRight => Side::Left,
             Self::RoundTripRight | Self::LandsLeft => Side::Right,
+        }
+    }
+
+    /// The same law about the other end.
+    #[must_use]
+    pub fn mirror(self) -> Self {
+        match self {
+            Self::RoundTripLeft => Self::RoundTripRight,
+            Self::RoundTripRight => Self::RoundTripLeft,
+            Self::LandsRight => Self::LandsLeft,
+            Self::LandsLeft => Self::LandsRight,
         }
     }
 
@@ -151,6 +182,8 @@ pub enum Cite {
 #[derive(Debug, Clone)]
 pub struct CalleeLaw {
     pub callee: Callee,
+    /// Which of the callee's own laws this is.
+    pub law: Law,
     /// Where the value the call takes sits on each end.
     pub at: Ends<Path>,
 }
@@ -261,6 +294,7 @@ impl MappingSites<'_> {
             for call in sites.calls() {
                 cites.push(Cite::CalleeLaw(CalleeLaw {
                     callee: call.callee.clone(),
+                    law: call.callee_law(law),
                     at: Ends {
                         left: sites.call_path(call, Side::Left)?,
                         right: sites.call_path(call, Side::Right)?,
@@ -624,11 +658,12 @@ fn steps_of<'a>(
             _ => None,
         })
         .map(|(at, a)| {
+            let callee = match &a.callee {
+                CalleeSyntax::Mapping(name) => Callee::Mapping((*name).clone()),
+                CalleeSyntax::Arith(ops) => arith_callee(program, at, a, ops, other)?,
+            };
             Ok(Step {
-                callee: match &a.callee {
-                    CalleeSyntax::Mapping(name) => Callee::Mapping((*name).clone()),
-                    CalleeSyntax::Arith(ops) => arith_callee(program, at, a, ops, other)?,
-                },
+                callee,
                 side,
                 at: at.clone(),
                 binding: a.binding,
@@ -663,7 +698,7 @@ fn declared_int(program: &Program, decl: &StructField, name: &Ident) -> Result<I
     }
 }
 
-/// The representation mapping the arithmetic at `at` stands for.
+/// The map the arithmetic at `at` stands for.
 fn arith_callee(
     program: &Program,
     at: &Path,
@@ -712,31 +747,10 @@ fn arith_callee(
         );
     }
 
-    // Match the ends against the one mapping prim supplies, between an integer
-    // and its own indices. Either end may hold the indices: `/` and `-` reach
-    // them from the values, `*` and `+` go the other way.
-    let (value, index, indexed) = if position.refinement() == argument.refinement().indices() {
-        (argument, position.backing(), binding)
-    } else if argument.refinement() == position.refinement().indices() {
-        (position, argument.backing(), name)
-    } else {
-        fail!(
-            pos,
-            "neither {name} nor {binding} indexes the other, so bidsl cannot relate them yet"
-        );
-    };
-
-    // `prim` holds an index in the narrowest integer that fits it, so an end
-    // declared wider than that has no mapping to reach it by.
-    let held = BackingType::for_value(value.refinement().last_index);
-    if index != held {
-        fail!(
-            pos,
-            "{indexed} indexes {value}, so it is held in {held} and not {index}"
-        );
-    }
-
-    Ok(Callee::Repr(Repr { value }))
+    Ok(Callee::Arith(Ends {
+        left: argument,
+        right: position,
+    }))
 }
 
 #[cfg(test)]
@@ -1002,7 +1016,7 @@ mod tests {
 
         assert_eq!(
             steps_with(&program, defined(&program), Dir::Forward).unwrap(),
-            "repr(u16(0..32760 by 8)) right.imm12 imm12 pimm",
+            "(u16(0..32760 by 8) <-> bits(12)) right.imm12 imm12 pimm",
         );
     }
 
@@ -1016,11 +1030,11 @@ mod tests {
              }",
         );
 
-        // The same mapping as `imm12: pimm / 8`, written from the operand's
-        // side, so the callee is the one the index-end spelling resolves to.
+        // The same relation as `imm12: pimm / 8` with its ends the other way
+        // round, which the emitter runs the one prim mapping backwards for.
         assert_eq!(
             steps_with(&program, defined(&program), Dir::Forward).unwrap(),
-            "repr(u16(0..32760 by 8)) left.pimm pimm imm12",
+            "(bits(12) <-> u16(0..32760 by 8)) left.pimm pimm imm12",
         );
     }
 
@@ -1036,7 +1050,7 @@ mod tests {
 
         assert_eq!(
             steps_with(&program, defined(&program), Dir::Forward).unwrap(),
-            "repr(u16(1024..2044 by 4)) left.v v imm8",
+            "(bits(8) <-> u16(1024..2044 by 4)) left.v v imm8",
         );
     }
 
@@ -1052,7 +1066,7 @@ mod tests {
 
         assert_eq!(
             steps_with(&program, defined(&program), Dir::Forward).unwrap(),
-            "repr(u16(1024..2044 by 4)) right.imm8 imm8 v",
+            "(u16(1024..2044 by 4) <-> bits(8)) right.imm8 imm8 v",
         );
     }
 
@@ -1069,14 +1083,6 @@ mod tests {
         assert_eq!(
             refusal(&source("pimm / 8", "bits(11)")),
             "the expression gives 0..4095 by 1, and imm12 is declared bits(11)",
-        );
-    }
-
-    #[test]
-    fn test_rejects_composed_mappings() {
-        assert_eq!(
-            refusal(&source("pimm / 4", "u16(0..8190 by 2)")),
-            "neither pimm nor imm12 indexes the other, so bidsl cannot relate them yet",
         );
     }
 

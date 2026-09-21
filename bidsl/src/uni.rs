@@ -4,10 +4,10 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-pub use crate::bi::{BitsLit, Dir};
+pub use crate::bi::BitsLit;
 pub use crate::source::Ident;
 pub use crate::types::{
-    BackingType, Callee, DeclEnum, DeclStruct, Field, Int, Progression, Repr, Type,
+    BackingType, Callee, DeclEnum, DeclStruct, Dir, Field, Int, Progression, Type,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

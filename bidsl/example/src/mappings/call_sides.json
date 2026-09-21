@@ -1,0 +1,280 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "EncLdrPos32",
+      "fields": [
+        {
+          "name": "imm12",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 4095
+              }
+            }
+          }
+        },
+        {
+          "name": "rn",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        },
+        {
+          "name": "rt",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LdrPos32",
+      "fields": [
+        {
+          "name": "rt",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "rn",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "pimm",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 0,
+                "stride": 4,
+                "last_index": 4095
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_ldr_pos_32_enc_left",
+      "left": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncLdrPos32"
+        }
+      },
+      "right": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "LdrPos32"
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "EncLdrPos32",
+                "fields": [
+                  {
+                    "name": "imm12",
+                    "value": null
+                  },
+                  {
+                    "name": "rn",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "encdec_gpr",
+                        "arg": {
+                          "kind": "var",
+                          "value": "rn"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "rt",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "encdec_gpr",
+                        "arg": {
+                          "kind": "var",
+                          "value": "rt"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "right": {
+              "kind": "struct",
+              "value": {
+                "name": "LdrPos32",
+                "fields": [
+                  {
+                    "name": "rt",
+                    "value": null
+                  },
+                  {
+                    "name": "rn",
+                    "value": null
+                  },
+                  {
+                    "name": "pimm",
+                    "value": {
+                      "kind": "arith",
+                      "value": {
+                        "arg": {
+                          "kind": "var",
+                          "value": "imm12"
+                        },
+                        "ops": [
+                          {
+                            "operator": "mul",
+                            "operand": 4
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_ldr_pos_32_asm_left",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "LdrPos32"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncLdrPos32"
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "LdrPos32",
+                "fields": [
+                  {
+                    "name": "rt",
+                    "value": null
+                  },
+                  {
+                    "name": "rn",
+                    "value": null
+                  },
+                  {
+                    "name": "pimm",
+                    "value": {
+                      "kind": "arith",
+                      "value": {
+                        "arg": {
+                          "kind": "var",
+                          "value": "imm12"
+                        },
+                        "ops": [
+                          {
+                            "operator": "mul",
+                            "operand": 4
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "right": {
+              "kind": "struct",
+              "value": {
+                "name": "EncLdrPos32",
+                "fields": [
+                  {
+                    "name": "imm12",
+                    "value": null
+                  },
+                  {
+                    "name": "rn",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "encdec_gpr",
+                        "arg": {
+                          "kind": "var",
+                          "value": "rn"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "rt",
+                    "value": {
+                      "kind": "call",
+                      "value": {
+                        "mapping": "encdec_gpr",
+                        "arg": {
+                          "kind": "var",
+                          "value": "rt"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

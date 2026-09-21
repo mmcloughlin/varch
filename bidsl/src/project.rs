@@ -110,7 +110,7 @@ fn call(step: &Step<'_>, dir: Dir) -> uni::Let {
         pattern: bound,
         value: uni::Expr::Call(uni::ExprCall {
             callee: step.callee.clone(),
-            dir,
+            dir: step.callee_dir(dir),
             args: vec![applied],
         }),
     }

@@ -13,7 +13,7 @@ struct EncLdrPos {
 fn encdec_ldr_pos_fwd(asm: LdrPos) -> EncLdrPos {
     let enc = match asm {
         LdrPos { rt: rt, rn: rn, pimm: pimm } => {
-            let imm12 = u16(0..32760 by 8)::repr_fwd(pimm);
+            let imm12 = (u16(0..32760 by 8) -> bits(12))(pimm);
             let rn = encdec_gpr_fwd(rn);
             let rt = encdec_gpr_fwd(rt);
             EncLdrPos { imm12: imm12, rn: rn, rt: rt }
@@ -25,7 +25,7 @@ fn encdec_ldr_pos_fwd(asm: LdrPos) -> EncLdrPos {
 fn encdec_ldr_pos_back(enc: EncLdrPos) -> LdrPos {
     let asm = match enc {
         EncLdrPos { imm12: imm12, rn: rn, rt: rt } => {
-            let pimm = u16(0..32760 by 8)::repr_back(imm12);
+            let pimm = (bits(12) -> u16(0..32760 by 8))(imm12);
             let rn = encdec_gpr_back(rn);
             let rt = encdec_gpr_back(rt);
             LdrPos { rt: rt, rn: rn, pimm: pimm }

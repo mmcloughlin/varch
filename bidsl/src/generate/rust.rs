@@ -5,13 +5,13 @@ use std::fmt::{self, Write};
 use heck::ToUpperCamelCase;
 use strum::VariantArray;
 
-use crate::bi::{Dir, Side};
+use crate::bi::{Dir, Ends, Side};
 use crate::derive::{self, Cite, Law, RefinedFact};
-use crate::diag::Error;
+use crate::diag::{Error, fail};
 use crate::generate::{GENERATED_HEADER, Imports};
 use crate::print::Printer;
 use crate::program::Program;
-use crate::source::{FileId, Ident};
+use crate::source::{FileId, Ident, Pos};
 use crate::{bi, project, types, uni};
 
 /// The derives every generated type carries.
@@ -157,7 +157,7 @@ impl<'a, W: Write> Emitter<'a, W> {
         mapping: &bi::DeclMapping,
         properties: &derive::Properties,
         fns: &bi::Directions<uni::DeclFunc>,
-    ) -> fmt::Result {
+    ) -> Result<(), Error> {
         let name = mapping_type_name(&mapping.name);
         writeln!(self.out, "#[derive(Debug)]")?;
         writeln!(self.out, "pub struct {name};")?;
@@ -185,7 +185,8 @@ impl<'a, W: Write> Emitter<'a, W> {
         writeln!(self.out)?;
         self.trait_func(&name, &fns.backward, Dir::Backward, Mode::Exec)?;
         self.out.dedent();
-        writeln!(self.out, "}}")
+        writeln!(self.out, "}}")?;
+        Ok(())
     }
 
     /// What the values an end prefers satisfy, where its clauses fix
@@ -253,7 +254,7 @@ impl<'a, W: Write> Emitter<'a, W> {
         func: &uni::DeclFunc,
         dir: Dir,
         mode: Mode,
-    ) -> fmt::Result {
+    ) -> Result<(), Error> {
         if mode == Mode::Spec {
             writeln!(self.out, "#[verifier::opaque]")?;
         }
@@ -274,13 +275,18 @@ impl<'a, W: Write> Emitter<'a, W> {
         }
         self.body(&func.body, mode)?;
         self.out.dedent();
-        writeln!(self.out, "}}")
+        writeln!(self.out, "}}")?;
+        Ok(())
     }
 
     // Laws.
 
     /// The laws the mapping's type satisfies.
-    fn laws(&mut self, mapping: &bi::DeclMapping, properties: &derive::Properties) -> fmt::Result {
+    fn laws(
+        &mut self,
+        mapping: &bi::DeclMapping,
+        properties: &derive::Properties,
+    ) -> Result<(), Error> {
         for (index, law) in Law::VARIANTS.iter().enumerate() {
             if index > 0 {
                 writeln!(self.out)?;
@@ -296,7 +302,7 @@ impl<'a, W: Write> Emitter<'a, W> {
         mapping: &bi::DeclMapping,
         properties: &derive::Properties,
         law: Law,
-    ) -> fmt::Result {
+    ) -> Result<(), Error> {
         let subject = mapping.params.on(law.subject());
         writeln!(
             self.out,
@@ -321,7 +327,8 @@ impl<'a, W: Write> Emitter<'a, W> {
         self.out.dedent();
         writeln!(self.out, "}}")?;
         self.out.dedent();
-        writeln!(self.out, "}}")
+        writeln!(self.out, "}}")?;
+        Ok(())
     }
 
     /// Unfold one of the mapping's own directions for the body that follows.
@@ -338,31 +345,36 @@ impl<'a, W: Write> Emitter<'a, W> {
     }
 
     /// Emit a lemma call for a fact the law refers to.
-    fn cite(&mut self, mapping: &bi::DeclMapping, law: Law, cite: &Cite) -> fmt::Result {
+    fn cite(&mut self, mapping: &bi::DeclMapping, law: Law, cite: &Cite) -> Result<(), Error> {
         let subject = &mapping.params.on(law.subject()).name;
         match cite {
-            Cite::CalleeLaw(callee) => writeln!(
-                self.out,
-                "{}::{law}({subject}{});",
-                callee_type(&callee.callee),
-                callee.at.on(law.subject()),
-            ),
+            Cite::CalleeLaw(callee) => {
+                let run = CalleeImpl::new(&callee.callee)?;
+                writeln!(
+                    self.out,
+                    "{}::{}({subject}{});",
+                    run.ty,
+                    run.law(callee.law),
+                    callee.at.on(law.subject()),
+                )?;
+            }
             Cite::Refined(RefinedFact::ViewOfLiteral(literal)) => writeln!(
                 self.out,
                 "b{}::lemma_view_of_from_bits({});",
                 literal.lit.width(),
                 literal.lit,
-            ),
+            )?,
             Cite::Refined(RefinedFact::ValueOfView(at)) => {
-                writeln!(self.out, "{subject}{at}.lemma_from_bits_of_view();")
+                writeln!(self.out, "{subject}{at}.lemma_from_bits_of_view();")?;
             }
         }
+        Ok(())
     }
 
     // Function bodies.
 
     /// A block: its bindings, then the value it builds.
-    fn body(&mut self, block: &uni::Block, mode: Mode) -> fmt::Result {
+    fn body(&mut self, block: &uni::Block, mode: Mode) -> Result<(), Error> {
         match mode {
             Mode::Spec => self.spec_body(block),
             Mode::Exec => self.exec_body(block),
@@ -371,7 +383,7 @@ impl<'a, W: Write> Emitter<'a, W> {
 
     /// Spec mode: a fallible binding becomes a match on `Option` nested around
     /// everything after it, so the whole block is one expression.
-    fn spec_body(&mut self, block: &uni::Block) -> fmt::Result {
+    fn spec_body(&mut self, block: &uni::Block) -> Result<(), Error> {
         let mut open_matches: u32 = 0;
 
         for binding in &block.lets {
@@ -410,7 +422,7 @@ impl<'a, W: Write> Emitter<'a, W> {
         Ok(())
     }
 
-    fn exec_body(&mut self, block: &uni::Block) -> fmt::Result {
+    fn exec_body(&mut self, block: &uni::Block) -> Result<(), Error> {
         for binding in &block.lets {
             write!(self.out, "let ")?;
             self.pattern(&binding.pattern)?;
@@ -420,21 +432,22 @@ impl<'a, W: Write> Emitter<'a, W> {
         }
         write!(self.out, "Some(")?;
         self.expr(&block.value, Mode::Exec)?;
-        writeln!(self.out, ")")
+        writeln!(self.out, ")")?;
+        Ok(())
     }
 
     // Expressions and patterns.
 
-    fn expr(&mut self, expr: &uni::Expr, mode: Mode) -> fmt::Result {
+    fn expr(&mut self, expr: &uni::Expr, mode: Mode) -> Result<(), Error> {
         match expr {
-            uni::Expr::Var(name) => write!(self.out, "{name}"),
+            uni::Expr::Var(name) => write!(self.out, "{name}")?,
             uni::Expr::BitsLit(b) => match mode {
-                Mode::Spec => write!(self.out, "b{}::spec_from_bits({b})", b.width()),
-                Mode::Exec => write!(self.out, "b{}::new({b})?", b.width()),
+                Mode::Spec => write!(self.out, "b{}::spec_from_bits({b})", b.width())?,
+                Mode::Exec => write!(self.out, "b{}::new({b})?", b.width())?,
             },
-            uni::Expr::Variant(v) => write!(self.out, "{v}"),
+            uni::Expr::Variant(v) => write!(self.out, "{v}")?,
             uni::Expr::Call(c) => {
-                write!(self.out, "{}(", called(c, mode))?;
+                write!(self.out, "{}(", called(c, mode)?)?;
                 for (i, arg) in c.args.iter().enumerate() {
                     if i > 0 {
                         write!(self.out, ", ")?;
@@ -445,7 +458,6 @@ impl<'a, W: Write> Emitter<'a, W> {
                 if mode == Mode::Exec {
                     write!(self.out, "?")?;
                 }
-                Ok(())
             }
             uni::Expr::Struct(s) => {
                 write!(self.out, "{} {{ ", s.name)?;
@@ -464,13 +476,13 @@ impl<'a, W: Write> Emitter<'a, W> {
                         }
                     }
                 }
-                write!(self.out, " }}")
+                write!(self.out, " }}")?;
             }
             uni::Expr::Field(fa) => {
                 self.expr(&fa.expr, mode)?;
-                write!(self.out, ".{}", fa.name)
+                write!(self.out, ".{}", fa.name)?;
             }
-            uni::Expr::Match(m) => self.match_expr(m, mode),
+            uni::Expr::Match(m) => self.match_expr(m, mode)?,
             uni::Expr::Tuple(elems) => {
                 write!(self.out, "(")?;
                 for (i, elem) in elems.iter().enumerate() {
@@ -479,13 +491,14 @@ impl<'a, W: Write> Emitter<'a, W> {
                     }
                     self.expr(elem, mode)?;
                 }
-                write!(self.out, ")")
+                write!(self.out, ")")?;
             }
         }
+        Ok(())
     }
 
     /// A match: its arms, and a catch-all where every one of them can fail.
-    fn match_expr(&mut self, m: &uni::ExprMatch, mode: Mode) -> fmt::Result {
+    fn match_expr(&mut self, m: &uni::ExprMatch, mode: Mode) -> Result<(), Error> {
         write!(self.out, "match ")?;
         self.match_scrutinee(m, mode)?;
         writeln!(self.out, " {{")?;
@@ -509,7 +522,7 @@ impl<'a, W: Write> Emitter<'a, W> {
 
     /// A match scrutinee, read to its raw value where the arms test bit
     /// literals.
-    fn match_scrutinee(&mut self, m: &uni::ExprMatch, mode: Mode) -> fmt::Result {
+    fn match_scrutinee(&mut self, m: &uni::ExprMatch, mode: Mode) -> Result<(), Error> {
         self.expr(&m.scrutinee, mode)?;
         let scrutinee_is_bits = m
             .cases
@@ -522,7 +535,7 @@ impl<'a, W: Write> Emitter<'a, W> {
     }
 
     /// One arm: what it matches, then the block it runs.
-    fn match_case(&mut self, case: &uni::MatchCase, mode: Mode) -> fmt::Result {
+    fn match_case(&mut self, case: &uni::MatchCase, mode: Mode) -> Result<(), Error> {
         self.pattern(&case.pattern)?;
         write!(self.out, " => ")?;
 
@@ -530,14 +543,16 @@ impl<'a, W: Write> Emitter<'a, W> {
         if case.body.lets.is_empty() {
             write!(self.out, "Some(")?;
             self.expr(&case.body.value, mode)?;
-            return writeln!(self.out, "),");
+            writeln!(self.out, "),")?;
+            return Ok(());
         }
 
         writeln!(self.out, "{{")?;
         self.out.indent();
         self.body(&case.body, mode)?;
         self.out.dedent();
-        writeln!(self.out, "}},")
+        writeln!(self.out, "}},")?;
+        Ok(())
     }
 
     fn pattern(&mut self, pat: &uni::Pattern) -> fmt::Result {
@@ -628,22 +643,88 @@ fn trait_method(dir: Dir, mode: Mode) -> &'static str {
 ///
 /// The type is derived from the mapping's name, so a declaration bidsl does
 /// not define is called through one its consumer supplies.
-fn called(c: &uni::ExprCall, mode: Mode) -> String {
-    format!("{}::{}", callee_type(&c.callee), trait_method(c.dir, mode))
+fn called(c: &uni::ExprCall, mode: Mode) -> Result<String, Error> {
+    let run = CalleeImpl::new(&c.callee)?;
+    Ok(format!(
+        "{}::{}",
+        run.ty,
+        trait_method(run.dir(c.dir), mode)
+    ))
 }
 
-/// The Rust type standing for what a call runs.
-fn callee_type(callee: &types::Callee) -> String {
-    match callee {
-        types::Callee::Mapping(name) => mapping_type_name(name),
-        types::Callee::Repr(repr) => repr_ty(repr),
+/// The Rust mapping a call runs.
+struct CalleeImpl {
+    /// The type implementing the mapping.
+    ty: String,
+    /// Whether the call runs it from its right end to its left.
+    flipped: bool,
+}
+
+impl CalleeImpl {
+    /// What the call to `callee` runs.
+    fn new(callee: &types::Callee) -> Result<Self, Error> {
+        match callee {
+            types::Callee::Mapping(name) => Ok(Self {
+                ty: mapping_type_name(name),
+                flipped: false,
+            }),
+            types::Callee::Arith(ends) => Self::repr(ends),
+        }
+    }
+
+    /// The `prim` representation relating the ends of an arithmetic map.
+    fn repr(ends: &Ends<types::Int>) -> Result<Self, Error> {
+        let (left, right) = (ends.left, ends.right);
+
+        // Take the end holding the indices, which either of them may be.
+        let (value, index, flipped) = if right.refinement() == left.refinement().indices() {
+            (left, right, false)
+        } else if left.refinement() == right.refinement().indices() {
+            (right, left, true)
+        } else {
+            fail!(
+                Pos::Unknown,
+                "unsupported arithmetic map between {left} and {right}"
+            );
+        };
+
+        // Check that end is declared in the integer prim holds it in, which
+        // is the narrowest that fits.
+        if index.backing() != types::BackingType::for_value(value.refinement().last_index) {
+            fail!(
+                Pos::Unknown,
+                "unsupported arithmetic map between {left} and {right}"
+            );
+        }
+
+        // Take the type prim spells the other end as.
+        let Some(ty) = repr_ty(value) else {
+            fail!(
+                Pos::Unknown,
+                "unsupported arithmetic map between {left} and {right}"
+            );
+        };
+
+        Ok(Self { ty, flipped })
+    }
+
+    /// `dir` of the call, as a direction of the implementing type.
+    fn dir(&self, dir: Dir) -> Dir {
+        if self.flipped { dir.other() } else { dir }
+    }
+
+    /// `law` of the call, as a law of the implementing type.
+    fn law(&self, law: Law) -> Law {
+        if self.flipped { law.mirror() } else { law }
     }
 }
 
 /// The `prim` mapping between an integer and the index representing it.
-fn repr_ty(repr: &types::Repr) -> String {
-    let value = format!("U{}", repr.value.backing().bits());
-    match repr.value.kind() {
+///
+/// An integer that is already its own index has none.
+fn repr_ty(int: types::Int) -> Option<String> {
+    let value = format!("U{}", int.backing().bits());
+    Some(match int.kind() {
         types::IntKind::Scaled { stride, last_index } => format!(
             "Scaled{value}In{}Repr::<{stride}, {last_index}>",
             index_ty(last_index),
@@ -660,12 +741,8 @@ fn repr_ty(repr: &types::Repr) -> String {
             "Affine{value}In{}Repr::<{min}, {stride}, {last_index}>",
             index_ty(last_index),
         ),
-        // An integer already stepping by one from zero is its own index, so
-        // `sites` refuses the arithmetic before a callee is asked for.
-        types::IntKind::Bits(_) | types::IntKind::Bounded(_) => {
-            unreachable!("an integer that is its own representation is refused in `sites`")
-        }
-    }
+        types::IntKind::Bits(_) | types::IntKind::Bounded(_) => return None,
+    })
 }
 
 /// A bidsl type as its Rust representation.
