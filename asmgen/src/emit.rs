@@ -130,15 +130,6 @@ impl<'a> ModuleTree<'a> {
         writeln!(out, "{CODE_GENERATION_WARNING}")?;
         writeln!(out, "//! Modules emitted by asmgen.")?;
         writeln!(out)?;
-        writeln!(out, "#![allow(")?;
-        writeln!(out, "    clippy::match_single_binding,")?;
-        writeln!(out, "    unreachable_patterns,")?;
-        writeln!(
-            out,
-            "    reason = \"generated code rather than hand-written\""
-        )?;
-        writeln!(out, ")]")?;
-        writeln!(out)?;
         let mut modules: Vec<&Declaration> = self.modules.iter().collect();
         modules.sort_by(|a, b| a.name.cmp(&b.name));
         for module in modules {

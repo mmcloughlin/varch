@@ -46,6 +46,11 @@ impl<'a, W: Write> Emitter<'a, W> {
     pub(crate) fn module(&mut self, program: &Program, id: FileId) -> Result<(), Error> {
         let file = program.module(id);
         writeln!(self.out, "{GENERATED_HEADER}")?;
+        writeln!(self.out, "#![allow(")?;
+        writeln!(self.out, "    clippy::match_single_binding,")?;
+        writeln!(self.out, "    unreachable_patterns,")?;
+        writeln!(self.out, "    reason = \"bidsl-generated code\"")?;
+        writeln!(self.out, ")]")?;
         writeln!(self.out)?;
         writeln!(self.out, "use vstd::prelude::*;")?;
         let bidir = bidir_imports(file);
