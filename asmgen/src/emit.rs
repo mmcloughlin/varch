@@ -376,7 +376,7 @@ fn recommended_row(out: &mut String, entry: &Entry) -> Result<()> {
             continue;
         };
         let width = seg.value.width();
-        if should_be.mask != low_bits_mask(width)? {
+        let Some(value) = seg.value.recommended() else {
             bail!(
                 "encoding {}: field {:?} is should-be in only {} of its {} bits; \
                  the emitter writes one equality per should-be field",
@@ -385,12 +385,12 @@ fn recommended_row(out: &mut String, entry: &Entry) -> Result<()> {
                 should_be.mask.count_ones(),
                 width,
             );
-        }
+        };
         writeln!(
             out,
             "                ({}, 0b{:0width$b}),",
             field_name(seg),
-            should_be.value,
+            value,
             width = usize::from(width),
         )?;
     }

@@ -383,6 +383,16 @@ impl BitPattern {
         }
         Some(fixed)
     }
+
+    /// The value an encoder writes to a wholly should-be field.
+    ///
+    /// `None` where any bit is fixed or unconstrained: a field mixing
+    /// should-be bits with others has no one value to recommend.
+    pub fn recommended(&self) -> Option<u64> {
+        let fixed = self.should_be()?;
+        let whole = u64::MAX >> (64 - self.bits.len());
+        (fixed.mask == whole).then_some(fixed.value)
+    }
 }
 
 impl fmt::Display for BitPattern {
@@ -472,6 +482,14 @@ impl FieldType {
 
     pub fn bounded(width: u8, max: u32) -> Self {
         Self::Primitive(Primitive::bounded(width, max))
+    }
+
+    /// The name of the type this field refers to, none for a primitive.
+    pub fn as_named(&self) -> Option<&str> {
+        match self {
+            Self::Named(name) => Some(name),
+            Self::Primitive(_) => None,
+        }
     }
 }
 
