@@ -19,8 +19,8 @@ Bidirectional assembler/disassembler for AArch64.
 - `src/imm.rs` - handwritten logical-immediate decode/encode
   algorithm.
 - `src/regs.rs` - handwritten register operands.
-- `src/generated.rs` - declares the asmgen-emitted submodules
-  and carries the lint relaxations they need.
+- `src/generated.rs` - asmgen-emitted module list; do not edit by
+  hand.
 - `src/generated/` - asmgen-emitted source tree; do not edit by
   hand.
 - `src/spec_tests.rs` - specification tests of the assembler's
