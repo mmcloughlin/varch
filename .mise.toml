@@ -4,7 +4,7 @@ verus = "github:verus-lang/verus"
 verusdoc = "cargo:https://github.com/verus-lang/verus"
 
 [vars]
-verus_version = "0.2026.09.13.671956e"
+verus_version = "0.2026.09.20.aef82ed"
 
 [env]
 _.source = "build/lib/config.sh"
@@ -12,13 +12,13 @@ VERUS_VERSION = { value = "{{ tools.verus.version }}", tools = true }
 
 [tools]
 actionlint = "1.7.12"
-opam = "2.5.2"
+opam = "2.6.0"
 python = "3.13.13"
-rumdl = "0.2.73"
+rumdl = "0.2.75"
 shellcheck = "0.11.0"
 shfmt = "3.14.1"
 "cargo:pest_fmt" = "0.2.5"
-"github:dyoshikawa/rulesync" = "16.32.1"
+"github:dyoshikawa/rulesync" = "16.39.1"
 "github:EmbarkStudios/cargo-deny" = "0.20.2"
 "github:verus-lang/verusfmt" = "0.7.2"
 
