@@ -80,12 +80,10 @@ pub struct Step<'a> {
 
 impl Step<'_> {
     /// The direction the callee runs when the clause runs `dir`.
+    ///
+    /// A call runs in the mode of the end it is written on.
     pub fn callee_dir(&self, dir: Dir) -> Dir {
-        if self.side == dir.input() {
-            Dir::Backward
-        } else {
-            Dir::Forward
-        }
+        self.side.mode(dir).dir()
     }
 
     /// The callee's law that `law` of the enclosing mapping depends on.

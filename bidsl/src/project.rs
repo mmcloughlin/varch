@@ -6,6 +6,7 @@ use crate::bi::{self, Dir, Directions, Ident, ValueKind};
 use crate::derive::{self, Step};
 use crate::diag::Error;
 use crate::program::Program;
+use crate::types::Mode;
 use crate::uni;
 
 /// Lower every declaration of `file`.
@@ -44,8 +45,8 @@ fn function(
     mapping: &bi::DeclMapping,
     dir: Dir,
 ) -> Result<uni::DeclFunc, Error> {
-    let input = mapping.params.on(dir.input());
-    let output = mapping.params.on(dir.output());
+    let input = mapping.params.read_by(dir);
+    let output = mapping.params.built_by(dir);
     let cases = mapping
         .clauses()
         .iter()
@@ -85,25 +86,22 @@ fn case(program: &Program, clause: &bi::Clause, dir: Dir) -> Result<uni::MatchCa
         .collect();
 
     Ok(uni::MatchCase {
-        pattern: value_pattern(clause.x.on(dir.input())),
+        pattern: value_pattern(clause.x.read_by(dir)),
         body: uni::Block {
             lets,
-            value: value_expr(clause.x.on(dir.output())),
+            value: value_expr(clause.x.built_by(dir)),
         },
     })
 }
 
 /// One call, as the binding it becomes.
 fn call(step: &Step<'_>, dir: Dir) -> uni::Let {
-    // Determine the call's argument and return binding.
-    //
-    // In `Struct {..., x: func(y), ...}` when building, the argument is `y`
-    // binding `x`, and when reading, the argument is `x` binding `y`.
+    // In `Struct { x: func(y) }` building takes `y` and binds `x`, and
+    // reading takes `x` and binds `y`.
     let binding = step.binding.clone();
-    let (bound, applied) = if step.side == dir.input() {
-        (value_pattern(step.arg), uni::Expr::Var(binding))
-    } else {
-        (uni::Pattern::Var(binding), value_expr(step.arg))
+    let (bound, applied) = match step.side.mode(dir) {
+        Mode::Read => (value_pattern(step.arg), uni::Expr::Var(binding)),
+        Mode::Build => (uni::Pattern::Var(binding), value_expr(step.arg)),
     };
 
     uni::Let {

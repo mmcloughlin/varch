@@ -19,6 +19,16 @@ impl<T> Ends<T> {
             Side::Right => &self.right,
         }
     }
+
+    /// The end `dir` reads.
+    pub fn read_by(&self, dir: Dir) -> &T {
+        self.on(dir.input())
+    }
+
+    /// The end `dir` builds.
+    pub fn built_by(&self, dir: Dir) -> &T {
+        self.on(dir.output())
+    }
 }
 
 /// Which end of a mapping.
@@ -32,6 +42,15 @@ impl Side {
     /// Both ends, left first.
     pub fn both() -> [Self; 2] {
         [Self::Left, Self::Right]
+    }
+
+    /// What `dir` does with this end.
+    pub fn mode(self, dir: Dir) -> Mode {
+        if self == dir.input() {
+            Mode::Read
+        } else {
+            Mode::Build
+        }
     }
 }
 
@@ -61,7 +80,7 @@ impl Dir {
         }
     }
 
-    /// The end this direction writes.
+    /// The end this direction builds.
     pub fn output(self) -> Side {
         match self {
             Self::Forward => Side::Right,
@@ -91,6 +110,23 @@ impl Dir {
         match self {
             Self::Forward => "fwd",
             Self::Backward => "back",
+        }
+    }
+}
+
+/// What a direction does with one end of a clause.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Read,
+    Build,
+}
+
+impl Mode {
+    /// The direction a callee runs in this mode.
+    pub fn dir(self) -> Dir {
+        match self {
+            Self::Read => Dir::Backward,
+            Self::Build => Dir::Forward,
         }
     }
 }

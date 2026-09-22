@@ -176,8 +176,8 @@ fn call_name(c: &uni::ExprCall) -> String {
         uni::Callee::Mapping(name) => c.dir.function_name(name).to_string(),
         uni::Callee::Arith(ends) => format!(
             "({} -> {})",
-            ends.on(c.dir.input()),
-            ends.on(c.dir.output()),
+            ends.read_by(c.dir),
+            ends.built_by(c.dir),
         ),
     }
 }
