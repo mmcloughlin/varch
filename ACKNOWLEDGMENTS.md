@@ -19,7 +19,7 @@ running one program per encoding forwards or backwards.
 This project uses Arm's ASL reference implementation, developed in
 [herdtools7](https://github.com/herd/herdtools7) and distributed under
 BSD-3-Clause. We use its [ASL bundling
-tools](https://github.com/herd/herdtools7/tree/5b5976d5f04b798753ee4ff1705402c738a78234/herd/libdir/asl-pseudocode)
+tools](https://github.com/herd/herdtools7/tree/720cb982d6c04450a427245573af98e7f18f5054/herd/libdir/asl-pseudocode)
 alongside our own extraction of the per-instruction ASL, which follows
 the conventions its bundling script established.
 
