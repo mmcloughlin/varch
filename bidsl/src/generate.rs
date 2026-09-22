@@ -108,15 +108,15 @@ impl Crate {
         let mut buf = String::new();
         rust::Emitter::new(&mut buf, imports)
             .module(&self.program, self.id(name))
-            .reported(&self.program)
+            .reported(self.program.files())
             .with_context(|| format!("generating module {name}"))?;
         Ok(buf)
     }
 
     /// What the module `name`, written at `dest`, brings into scope.
     fn imports(&self, name: &str, dest: &Path) -> Result<Imports> {
-        let references =
-            refs::referenced_modules(&self.program, self.id(name)).reported(&self.program)?;
+        let references = refs::referenced_modules(&self.program, self.id(name))
+            .reported(self.program.files())?;
         Ok(Imports {
             modules: references
                 .iter()

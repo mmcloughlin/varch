@@ -6,16 +6,24 @@ use indexmap::IndexMap;
 use strum::{Display, VariantArray};
 
 use crate::bi::{
-    BitsLit, Call, Clause, DeclMapping, Dir, Ends, Expr, ExprKind, File, Ident, Side, Value,
-    ValueField, ValueKind,
+    ArithOp, BitsLit, Clause, DeclMapping, Dir, Ends, Expr, ExprKind, File, Ident, Operator, Side,
+    Value, ValueField, ValueKind,
 };
-use crate::diag::Error;
+use crate::diag::{Error, diag, fail};
+use crate::program::Program;
+use crate::types::{Callee, Int, Progression, Type};
 
-/// One member of a value: a named struct field, or a tuple position.
+/// One member of a value: a struct field or a tuple position.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Member {
-    Named(Ident),
+    Named(StructField),
     Index(usize),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StructField {
+    pub struct_name: Ident,
+    pub field: Ident,
 }
 
 /// Where a value sits in one end of a clause.
@@ -29,13 +37,21 @@ impl Path {
     pub fn members(&self) -> &[Member] {
         &self.0
     }
+
+    /// The struct field this position fills.
+    fn field(&self) -> Option<&StructField> {
+        match self.0.last()? {
+            Member::Named(field) => Some(field),
+            Member::Index(_) => None,
+        }
+    }
 }
 
 impl fmt::Display for Path {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for member in &self.0 {
             match member {
-                Member::Named(name) => write!(f, ".{name}")?,
+                Member::Named(field) => write!(f, ".{}", field.field)?,
                 Member::Index(index) => write!(f, ".{index}")?,
             }
         }
@@ -46,33 +62,46 @@ impl fmt::Display for Path {
 /// One call in a clause, and its two ends.
 ///
 /// In `Umulh { xd } <-> Enc { rd: encdec_gpr(xd) }` the call on the right end
-/// takes `xd` as its argument and fills the field `rd`. Building the right end
-/// starts from the argument `xd` and produces `rd`; reading the right end
-/// starts from `rd` and produces the argument `xd`.
+/// takes `xd` as its argument and fills the field `rd`.
 #[derive(Debug)]
 pub struct Step<'a> {
-    pub mapping: &'a Ident,
+    pub callee: Callee,
     /// The end of the clause the call is written on.
     pub side: Side,
     /// Where the call's value sits in that end.
     pub at: Path,
-    /// What the call's value is called, in the code that runs it.
+    /// What the call's value is called in the code that runs it.
     ///
-    /// The field's name, which is the last member of `at` and not the whole
-    /// of it: the call in `B { p: C { q: f(x) } }` binds `q`, at `.p.q`.
+    /// The call in `B { p: C { q: f(x) } }` binds `q`, at `.p.q`.
     pub binding: &'a Ident,
     /// The call's other end.
     pub arg: &'a Value,
 }
 
-/// A bit literal, and where it sits.
+impl Step<'_> {
+    /// The direction the callee runs when the clause runs `dir`.
+    ///
+    /// A call runs in the mode of the end it is written on.
+    pub fn callee_dir(&self, dir: Dir) -> Dir {
+        self.side.mode(dir).dir()
+    }
+
+    /// The callee's law that `law` of the enclosing mapping depends on.
+    pub fn callee_law(&self, law: Law) -> Law {
+        if self.side == Side::Right {
+            law
+        } else {
+            law.mirror()
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Literal {
     pub at: Path,
     pub lit: BitsLit,
 }
 
-/// A defaulted position, and what the clause writes there.
 #[derive(Debug, Clone)]
 pub struct Defaulted {
     pub at: Path,
@@ -98,6 +127,17 @@ impl Law {
         }
     }
 
+    /// The same law about the other end.
+    #[must_use]
+    pub fn mirror(self) -> Self {
+        match self {
+            Self::RoundTripLeft => Self::RoundTripRight,
+            Self::RoundTripRight => Self::RoundTripLeft,
+            Self::LandsRight => Self::LandsLeft,
+            Self::LandsLeft => Self::LandsRight,
+        }
+    }
+
     /// The end the law's body builds.
     pub fn builds(self) -> Side {
         match self {
@@ -116,8 +156,7 @@ impl Law {
 
     /// The directions the law's statement names.
     ///
-    /// A round trip names both, in the order it runs them. A landing law
-    /// names only the one that reaches the end it lands on.
+    /// A round trip names both, in the order it runs them.
     pub fn directions(self) -> &'static [Dir] {
         match self {
             Self::RoundTripLeft => &[Dir::Forward, Dir::Backward],
@@ -140,8 +179,10 @@ pub enum Cite {
 /// A law of a mapping a clause calls.
 #[derive(Debug, Clone)]
 pub struct CalleeLaw {
-    pub mapping: Ident,
-    /// Where the value the call takes sits, on each end.
+    pub callee: Callee,
+    /// Which of the callee's own laws this is.
+    pub law: Law,
+    /// Where the value the call takes sits on each end.
     pub at: Ends<Path>,
 }
 
@@ -161,7 +202,7 @@ pub enum Cond {
     Equals(Defaulted),
 }
 
-/// The properties a mapping is claimed to have, and what each one rests on.
+/// The properties a mapping is claimed to have.
 #[derive(Debug)]
 pub struct Properties {
     mapping: Ident,
@@ -187,24 +228,28 @@ impl Properties {
 }
 
 /// The properties of each mapping the file defines.
-pub fn module_properties(file: &File) -> Result<Vec<Properties>, Error> {
-    file.defined_mappings().map(properties).collect()
+pub fn module_properties(program: &Program, file: &File) -> Result<Vec<Properties>, Error> {
+    file.defined_mappings()
+        .map(|mapping| properties(program, mapping))
+        .collect()
 }
 
 /// The properties `mapping` is claimed to have.
-pub fn properties(mapping: &DeclMapping) -> Result<Properties, Error> {
-    let walked = MappingSites::of(mapping)?;
-    let mut cites = IndexMap::new();
-    for law in Law::VARIANTS {
-        cites.insert(*law, walked.law_cites(*law)?);
-    }
-    Ok(Properties {
-        mapping: mapping.name.clone(),
-        cites,
-        preferred: Ends {
-            left: walked.preferred(Side::Left),
-            right: walked.preferred(Side::Right),
-        },
+pub fn properties(program: &Program, mapping: &DeclMapping) -> Result<Properties, Error> {
+    clause_sites(program, mapping)?.laws(&mapping.name)
+}
+
+/// Where each part of every clause of `mapping` sits.
+fn clause_sites<'a>(
+    program: &'a Program,
+    mapping: &'a DeclMapping,
+) -> Result<MappingSites<'a>, Error> {
+    Ok(MappingSites {
+        clauses: mapping
+            .clauses()
+            .iter()
+            .map(|clause| sites(program, clause))
+            .collect::<Result<_, Error>>()?,
     })
 }
 
@@ -214,14 +259,20 @@ struct MappingSites<'a> {
     clauses: Vec<Sites<'a>>,
 }
 
-impl<'a> MappingSites<'a> {
-    fn of(mapping: &'a DeclMapping) -> Result<Self, Error> {
-        Ok(Self {
-            clauses: mapping
-                .clauses()
-                .iter()
-                .map(sites)
-                .collect::<Result<_, Error>>()?,
+impl MappingSites<'_> {
+    /// The properties the clauses establish for the mapping `name`.
+    fn laws(self, name: &Ident) -> Result<Properties, Error> {
+        let mut cites = IndexMap::new();
+        for law in Law::VARIANTS {
+            cites.insert(*law, self.law_cites(*law)?);
+        }
+        Ok(Properties {
+            mapping: name.clone(),
+            cites,
+            preferred: Ends {
+                left: self.preferred(Side::Left),
+                right: self.preferred(Side::Right),
+            },
         })
     }
 
@@ -230,18 +281,18 @@ impl<'a> MappingSites<'a> {
         self.clauses
             .iter()
             .flat_map(|sites| sites.defaults(side))
-            .cloned()
             .map(Cond::Equals)
             .collect()
     }
 
-    /// What one law's body refers to, over every clause it holds for.
+    /// What one law's body refers to over every clause it holds for.
     fn law_cites(&self, law: Law) -> Result<Vec<Cite>, Error> {
         let mut cites = Vec::new();
         for sites in &self.clauses {
             for call in sites.calls() {
                 cites.push(Cite::CalleeLaw(CalleeLaw {
-                    mapping: call.mapping.clone(),
+                    callee: call.callee.clone(),
+                    law: call.callee_law(law),
                     at: Ends {
                         left: sites.call_path(call, Side::Left)?,
                         right: sites.call_path(call, Side::Right)?,
@@ -251,7 +302,7 @@ impl<'a> MappingSites<'a> {
             // Law depends upon relating any literals to their refined type
             // wrappers.
             for literal in sites.literals(law.builds()) {
-                cites.push(Cite::Refined(RefinedFact::ViewOfLiteral(literal.clone())));
+                cites.push(Cite::Refined(RefinedFact::ViewOfLiteral(literal)));
             }
         }
         // A law that round-trips must establish the inverse relationship
@@ -270,7 +321,7 @@ impl<'a> MappingSites<'a> {
         for sites in &self.clauses {
             for literal in sites.literals(side) {
                 if !positions.contains(&literal.at) {
-                    positions.push(literal.at.clone());
+                    positions.push(literal.at);
                 }
             }
         }
@@ -278,27 +329,27 @@ impl<'a> MappingSites<'a> {
     }
 }
 
-/// Where each part of a clause sits, on both of its ends.
+/// Where each part of a clause sits on both of its ends.
 #[derive(Debug)]
 pub struct Sites<'a> {
     ends: Ends<EndSites<'a>>,
 }
 
-/// Walk both ends of `clause`, recording where each part of it sits.
-pub fn sites(clause: &Clause) -> Result<Sites<'_>, Error> {
-    Ok(Sites {
-        ends: Ends {
-            left: EndWalk::new(Side::Left).run(&clause.x.left)?,
-            right: EndWalk::new(Side::Right).run(&clause.x.right)?,
+/// Walk both ends of `clause`.
+pub fn sites<'a>(program: &'a Program, clause: &'a Clause) -> Result<Sites<'a>, Error> {
+    resolve(
+        program,
+        Ends {
+            left: scan(&clause.x.left)?,
+            right: scan(&clause.x.right)?,
         },
-    })
+    )
 }
 
 impl<'a> Sites<'a> {
-    /// The calls, in the order `dir` has to run them.
+    /// The calls in the order `dir` has to run them.
     ///
-    /// Calls on the end being read come first, since the end being built
-    /// depends on them.
+    /// Calls on the end being read come first.
     pub fn steps(&self, dir: Dir) -> impl Iterator<Item = &Step<'a>> {
         self.calls_on([dir.input(), dir.output()])
     }
@@ -311,27 +362,27 @@ impl<'a> Sites<'a> {
     fn calls_on(&self, sides: [Side; 2]) -> impl Iterator<Item = &Step<'a>> {
         sides
             .into_iter()
-            .flat_map(move |side| self.ends.on(side).calls.iter())
+            .flat_map(move |side| self.ends.on(side).steps.iter())
     }
 
     /// The bit literals the `side` end writes.
-    pub fn literals(&self, side: Side) -> &[Literal] {
-        &self.ends.on(side).literals
+    pub fn literals(&self, side: Side) -> impl Iterator<Item = Literal> {
+        self.ends.on(side).sites.iter().filter_map(Site::to_literal)
     }
 
     /// The defaulted positions of the `side` end.
-    pub fn defaults(&self, side: Side) -> &[Defaulted] {
-        &self.ends.on(side).defaults
+    pub fn defaults(&self, side: Side) -> impl Iterator<Item = Defaulted> {
+        self.ends
+            .on(side)
+            .sites
+            .iter()
+            .filter_map(Site::to_defaulted)
     }
 
     /// Where `var` sits in the `side` end.
     pub fn var_path(&self, var: &Ident, side: Side) -> Result<&Path, Error> {
-        self.ends.on(side).vars.get(var).ok_or_else(|| {
-            Error::new(
-                var.pos(),
-                format!("{var} is at no position of the {side} end"),
-            )
-        })
+        bound_at(&self.ends.on(side).sites, var)
+            .ok_or_else(|| diag!(var.pos(), "{var} is at no position of the {side} end"))
     }
 
     /// Where the value `call` takes sits in the `side` end.
@@ -340,134 +391,194 @@ impl<'a> Sites<'a> {
             return Ok(call.at.clone());
         }
         let ValueKind::Var(name) = &call.arg.x else {
-            return Err(Error::new(
+            fail!(
                 call.arg.pos,
-                "a call's argument must be a name the other end binds",
-            ));
+                "a call's argument must be a name the other end binds"
+            );
         };
         self.var_path(name, side).cloned()
     }
 }
 
-/// Where each part of one end sits.
-#[derive(Debug, Default)]
-struct EndSites<'a> {
-    calls: Vec<Step<'a>>,
-    vars: IndexMap<Ident, Path>,
-    literals: Vec<Literal>,
-    defaults: Vec<Defaulted>,
-}
-
-/// A walk over one end of a clause, at the position it has reached.
-struct EndWalk<'a> {
-    side: Side,
+/// One part of one end of a clause.
+#[derive(Debug)]
+struct Site<'a> {
     at: Path,
-    sites: EndSites<'a>,
+    x: SiteKind<'a>,
 }
 
-impl<'a> EndWalk<'a> {
-    fn new(side: Side) -> Self {
-        Self {
-            side,
-            at: Path::default(),
-            sites: EndSites::default(),
+impl Site<'_> {
+    /// This site as the literal written there.
+    fn to_literal(&self) -> Option<Literal> {
+        match &self.x {
+            SiteKind::Literal(lit) => Some(Literal {
+                at: self.at.clone(),
+                lit: lit.clone(),
+            }),
+            _ => None,
         }
     }
 
-    fn run(mut self, value: &'a Value) -> Result<EndSites<'a>, Error> {
-        self.value(value)?;
-        Ok(self.sites)
+    /// This site as the position defaulted there.
+    fn to_defaulted(&self) -> Option<Defaulted> {
+        match &self.x {
+            SiteKind::Default(value) => Some(Defaulted {
+                at: self.at.clone(),
+                value: value.clone(),
+            }),
+            _ => None,
+        }
     }
+}
 
-    /// Record what `value` holds, which is a whole end or a tuple element
-    /// rather than a struct field.
+/// What a clause writes at a position.
+#[derive(Debug)]
+enum SiteKind<'a> {
+    /// A name bound there: `rn`.
+    Var(&'a Ident),
+    /// A bit literal: `0b11111`.
+    Literal(BitsLit),
+    /// A position one direction fills and the other ignores: `default(0b0)`.
+    ///
+    /// A bit literal default sits here and as a literal both.
+    Default(Expr),
+    /// An enum variant: `ShiftType::Lsl`.
+    Variant,
+    /// A mapping run there.
+    Apply(Application<'a>),
+}
+
+/// A mapping a clause runs at a position.
+#[derive(Debug)]
+struct Application<'a> {
+    /// What the mapping's value is called: the field it fills.
+    binding: &'a Ident,
+    arg: &'a Value,
+    callee: CalleeSyntax<'a>,
+}
+
+/// How a clause names the mapping it runs.
+#[derive(Debug)]
+enum CalleeSyntax<'a> {
+    /// A mapping the source names: `encdec_gpr`.
+    Mapping(&'a Ident),
+    /// Arithmetic the source writes: `/ 8`.
+    Arith(&'a [ArithOp]),
+}
+
+/// Where each part of one end sits, and the mappings it runs.
+#[derive(Debug)]
+struct EndSites<'a> {
+    sites: Vec<Site<'a>>,
+    steps: Vec<Step<'a>>,
+}
+
+/// What the end `value` holds.
+fn scan(value: &Value) -> Result<Vec<Site<'_>>, Error> {
+    let mut walk = EndWalk {
+        at: Path::default(),
+        sites: Vec::new(),
+    };
+    walk.value(value)?;
+    Ok(walk.sites)
+}
+
+/// A walk over one end of a clause.
+struct EndWalk<'a> {
+    at: Path,
+    sites: Vec<Site<'a>>,
+}
+
+impl<'a> EndWalk<'a> {
+    /// Record what `value` holds.
     fn value(&mut self, value: &'a Value) -> Result<(), Error> {
         match &value.x {
             ValueKind::Var(name) => {
-                self.var(name);
+                self.site(SiteKind::Var(name));
                 Ok(())
             }
-            ValueKind::Struct(s) => s.fields.iter().try_for_each(|f| self.field(f)),
+            ValueKind::Struct(s) => s.fields.iter().try_for_each(|f| self.field(&s.name, f)),
             ValueKind::Tuple(elems) => elems
                 .iter()
                 .enumerate()
                 .try_for_each(|(index, e)| self.within(Member::Index(index), |walk| walk.value(e))),
-            ValueKind::Call(_) => Err(Error::new(
+            ValueKind::Call(_) | ValueKind::Arith(_) => Err(diag!(
                 value.pos,
-                "a call may only appear as a struct field's value",
+                "a call or arithmetic may only appear as a struct field's value"
             )),
             ValueKind::BitsLit(lit) => {
-                self.literal(lit);
+                self.site(SiteKind::Literal(lit.clone()));
                 Ok(())
             }
-            // A defaulted position fixes what one direction writes there, and
-            // a literal there is refined exactly as one written directly is.
             ValueKind::Default(e) => {
-                self.sites.defaults.push(Defaulted {
-                    at: self.at.clone(),
-                    value: e.clone(),
-                });
+                self.site(SiteKind::Default(e.clone()));
                 match &e.x {
-                    ExprKind::BitsLit(lit) => self.literal(lit),
+                    ExprKind::BitsLit(lit) => self.site(SiteKind::Literal(lit.clone())),
                     ExprKind::Var(_) | ExprKind::Variant(_) => {}
                 }
                 Ok(())
             }
-            ValueKind::Variant(_) => Ok(()),
+            ValueKind::Variant(_) => {
+                self.site(SiteKind::Variant);
+                Ok(())
+            }
         }
     }
 
-    /// Record what `field` holds. A call written as the field's value takes the
-    /// field's name.
-    fn field(&mut self, field: &'a ValueField) -> Result<(), Error> {
-        self.within(Member::Named(field.name.clone()), |walk| {
-            match &field.value {
-                // A field named alone carries a variable of that name.
-                None => {
-                    walk.var(&field.name);
-                    Ok(())
-                }
-                Some(value) => match &value.x {
-                    ValueKind::Call(call) => walk.step(call, &field.name),
-                    _ => walk.value(value),
-                },
+    /// Record what the field `field` of a `name` holds.
+    ///
+    /// Everything below sits at a path this field declares the type of.
+    fn field(&mut self, name: &'a Ident, field: &'a ValueField) -> Result<(), Error> {
+        let member = Member::Named(StructField {
+            struct_name: name.clone(),
+            field: field.name.clone(),
+        });
+        self.within(member, |walk| match &field.value {
+            // A field named alone carries a variable of that name.
+            None => {
+                walk.site(SiteKind::Var(&field.name));
+                Ok(())
             }
+            Some(value) => match &value.x {
+                ValueKind::Call(call) => {
+                    walk.apply(CalleeSyntax::Mapping(&call.mapping), &call.arg, &field.name)
+                }
+                ValueKind::Arith(arith) => {
+                    walk.apply(CalleeSyntax::Arith(&arith.ops), &arith.arg, &field.name)
+                }
+                _ => walk.value(value),
+            },
         })
     }
 
-    /// Record `call`, at the field it fills.
+    /// Record a mapping run at the field it fills.
     ///
-    /// The argument is left where it is written rather than descended into: a
-    /// name there sits at no position of this end, since the call occupies the
-    /// position it fills.
-    fn step(&mut self, call: &'a Call, binding: &'a Ident) -> Result<(), Error> {
-        reject_calls(&call.arg)?;
-        self.sites.calls.push(Step {
-            mapping: &call.mapping,
-            side: self.side,
-            at: self.at.clone(),
+    /// The argument is not descended into, so a name there sits at no
+    /// position of this end.
+    fn apply(
+        &mut self,
+        callee: CalleeSyntax<'a>,
+        arg: &'a Value,
+        binding: &'a Ident,
+    ) -> Result<(), Error> {
+        reject_steps(arg)?;
+        self.site(SiteKind::Apply(Application {
             binding,
-            arg: &call.arg,
-        });
+            arg,
+            callee,
+        }));
         Ok(())
     }
 
-    /// Record a bit literal at the current position.
-    fn literal(&mut self, lit: &BitsLit) {
-        self.sites.literals.push(Literal {
+    /// Record a part of the end at the current position.
+    fn site(&mut self, x: SiteKind<'a>) {
+        self.sites.push(Site {
             at: self.at.clone(),
-            lit: lit.clone(),
+            x,
         });
     }
 
-    /// Record a variable at the current position, keeping the first of a
-    /// repeated name.
-    fn var(&mut self, name: &Ident) {
-        let at = self.at.clone();
-        self.sites.vars.entry(name.clone()).or_insert(at);
-    }
-
-    /// Walk `under`, at the position `member` opens.
+    /// Walk `under` at the position `member` opens.
     fn within(
         &mut self,
         member: Member,
@@ -480,18 +591,18 @@ impl<'a> EndWalk<'a> {
     }
 }
 
-/// Reject a call anywhere in `value`.
-fn reject_calls(value: &Value) -> Result<(), Error> {
+/// Reject a call or arithmetic anywhere in `value`.
+fn reject_steps(value: &Value) -> Result<(), Error> {
     match &value.x {
-        ValueKind::Call(_) => Err(Error::new(
+        ValueKind::Call(_) | ValueKind::Arith(_) => Err(diag!(
             value.pos,
-            "a call may not appear in another call's argument",
+            "a call or arithmetic may not appear in another step's argument"
         )),
         ValueKind::Struct(s) => s
             .fields
             .iter()
-            .try_for_each(|f| f.value.as_ref().map_or(Ok(()), reject_calls)),
-        ValueKind::Tuple(elems) => elems.iter().try_for_each(reject_calls),
+            .try_for_each(|f| f.value.as_ref().map_or(Ok(()), reject_steps)),
+        ValueKind::Tuple(elems) => elems.iter().try_for_each(reject_steps),
         ValueKind::Var(_)
         | ValueKind::BitsLit(_)
         | ValueKind::Variant(_)
@@ -499,36 +610,206 @@ fn reject_calls(value: &Value) -> Result<(), Error> {
     }
 }
 
+/// Where each part of the scanned clause sits.
+fn resolve<'a>(program: &Program, scans: Ends<Vec<Site<'a>>>) -> Result<Sites<'a>, Error> {
+    let left = steps_of(program, &scans.left, &scans.right, Side::Left)?;
+    let right = steps_of(program, &scans.right, &scans.left, Side::Right)?;
+    Ok(Sites {
+        ends: Ends {
+            left: end_sites(scans.left, left),
+            right: end_sites(scans.right, right),
+        },
+    })
+}
+
+/// The end's sites, and the steps it runs.
+fn end_sites<'a>(sites: Vec<Site<'a>>, steps: Vec<Step<'a>>) -> EndSites<'a> {
+    EndSites {
+        sites: sites
+            .into_iter()
+            .filter(|site| !matches!(site.x, SiteKind::Apply(_)))
+            .collect(),
+        steps,
+    }
+}
+
+/// Where `name` is first bound among `sites`.
+fn bound_at<'a>(sites: &'a [Site<'_>], name: &Ident) -> Option<&'a Path> {
+    sites
+        .iter()
+        .find(|site| matches!(site.x, SiteKind::Var(bound) if bound == name))
+        .map(|site| &site.at)
+}
+
+/// The steps the applications of `end` stand for.
+///
+/// Each is typed against `other`, which binds its argument.
+fn steps_of<'a>(
+    program: &Program,
+    end: &[Site<'a>],
+    other: &[Site<'a>],
+    side: Side,
+) -> Result<Vec<Step<'a>>, Error> {
+    end.iter()
+        .filter_map(|site| match &site.x {
+            SiteKind::Apply(a) => Some((&site.at, a)),
+            _ => None,
+        })
+        .map(|(at, a)| {
+            let callee = match &a.callee {
+                CalleeSyntax::Mapping(name) => Callee::Mapping((*name).clone()),
+                CalleeSyntax::Arith(ops) => arith_callee(program, at, a, ops, other)?,
+            };
+            Ok(Step {
+                callee,
+                side,
+                at: at.clone(),
+                binding: a.binding,
+                arg: a.arg,
+            })
+        })
+        .collect()
+}
+
+/// `values` after every operation of `ops`, innermost first.
+fn apply_ops(values: Progression, ops: &[ArithOp]) -> anyhow::Result<Progression> {
+    ops.iter().try_fold(values, |values, op| match op.operator {
+        Operator::Div => values.divide(op.operand),
+        Operator::Sub => values.subtract(op.operand),
+        Operator::Mul => values.multiply(op.operand),
+        Operator::Add => values.offset(op.operand),
+    })
+}
+
+/// The integer the field `decl` declares.
+fn declared_int(program: &Program, decl: &StructField, name: &Ident) -> Result<Int, Error> {
+    match program.field_ty(&decl.struct_name, &decl.field) {
+        Some(Type::Int(int)) => Ok(*int),
+        Some(ty) => Err(diag!(
+            name.pos(),
+            "{name} is declared {ty}, but arithmetic applies to integers"
+        )),
+        None => Err(diag!(
+            name.pos(),
+            "nothing declares the type of {name}, so the arithmetic cannot be checked"
+        )),
+    }
+}
+
+/// The map the arithmetic at `at` stands for.
+fn arith_callee(
+    program: &Program,
+    at: &Path,
+    a: &Application<'_>,
+    ops: &[ArithOp],
+    other: &[Site<'_>],
+) -> Result<Callee, Error> {
+    let ValueKind::Var(name) = &a.arg.x else {
+        fail!(a.arg.pos, "arithmetic applies to a name");
+    };
+    let binding = a.binding;
+
+    // The integers the two ends declare, at the argument and at the position.
+    let Some(at_other) = bound_at(other, name) else {
+        fail!(name.pos(), "{name} is at no position of the other end");
+    };
+    let Some(bound) = at_other.field() else {
+        fail!(
+            name.pos(),
+            "{name} is bound at no struct field, so nothing declares its type"
+        );
+    };
+    let argument = declared_int(program, bound, name)?;
+    let Some(filled) = at.field() else {
+        fail!(
+            binding.pos(),
+            "{binding} is at no struct field, so nothing declares its type"
+        );
+    };
+    let position = declared_int(program, filled, binding)?;
+    let pos = binding.pos();
+
+    // What the expression does to the argument's values.
+    let got = apply_ops(argument.refinement(), ops).map_err(|e| diag!(pos, "{name}: {e}"))?;
+    if got != position.refinement() {
+        fail!(
+            pos,
+            "the expression gives {got}, and {binding} is declared {position}"
+        );
+    }
+
+    if argument.refinement() == position.refinement() {
+        fail!(
+            pos,
+            "no-op mapping: {name} and {binding} are both {argument}"
+        );
+    }
+
+    Ok(Callee::Arith(Ends {
+        left: argument,
+        right: position,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bi::{DeclKind, DeclMapping};
+    use crate::bi::{DeclKind, DeclMapping, FileId};
     use crate::program::Program;
 
     /// The one mapping declared in `src`.
     fn mapping(src: &str) -> DeclMapping {
         let mut program = Program::new();
         let id = program.add_text("test", src).unwrap();
-        match program.module(id).ast.decls[0].x.clone() {
+        match program.module(id).decls[0].x.clone() {
             DeclKind::Mapping(m) => m,
             other => panic!("expected a mapping, got {other:?}"),
         }
     }
 
+    /// The program `src` declares.
+    fn program_of(src: &str) -> Program {
+        let mut program = Program::new();
+        program.add_text("test", src).unwrap();
+        program
+    }
+
+    /// The first mapping the program defines.
+    fn defined(program: &Program) -> &DeclMapping {
+        program
+            .module(FileId::new(0))
+            .defined_mappings()
+            .next()
+            .unwrap()
+    }
+
     /// The steps of the one clause in `mapping`, one per line.
     fn steps_of(mapping: &DeclMapping, dir: Dir) -> Result<String, Error> {
-        Ok(sites(&mapping.clauses()[0])?
+        steps_with(&Program::new(), mapping, dir)
+    }
+
+    /// The steps of the one clause in `mapping`, typed against `program`.
+    fn steps_with(program: &Program, mapping: &DeclMapping, dir: Dir) -> Result<String, Error> {
+        Ok(sites(program, &mapping.clauses()[0])?
             .steps(dir)
             .map(render)
             .collect::<Vec<_>>()
             .join("\n"))
     }
 
-    /// One step as `<mapping> <side><at> <binding> <arg>`.
+    /// Why `src` is refused.
+    fn refusal(src: &str) -> String {
+        let program = program_of(src);
+        properties(&program, defined(&program))
+            .expect_err("the mapping should be refused")
+            .message
+    }
+
+    /// One step as `<callee> <side><at> <binding> <arg>`.
     fn render(step: &Step<'_>) -> String {
         format!(
             "{} {}{} {} {}",
-            step.mapping,
+            step.callee,
             step.side,
             step.at,
             step.binding,
@@ -538,7 +819,8 @@ mod tests {
 
     /// Where `var` sits in the `side` end of the one clause in `mapping`.
     fn path_of(mapping: &DeclMapping, var: &str, side: Side) -> Result<String, Error> {
-        Ok(sites(&mapping.clauses()[0])?
+        let program = Program::new();
+        Ok(sites(&program, &mapping.clauses()[0])?
             .var_path(&Ident::synthetic(var), side)?
             .to_string())
     }
@@ -617,7 +899,7 @@ mod tests {
 
         assert_eq!(
             steps_of(&m, Dir::Forward).unwrap_err().message,
-            "a call may only appear as a struct field's value",
+            "a call or arithmetic may only appear as a struct field's value",
         );
     }
 
@@ -631,7 +913,21 @@ mod tests {
 
         assert_eq!(
             steps_of(&m, Dir::Forward).unwrap_err().message,
-            "a call may not appear in another call's argument",
+            "a call or arithmetic may not appear in another step's argument",
+        );
+    }
+
+    #[test]
+    fn test_rejects_arith_in_call_argument() {
+        let m = mapping(
+            "mapping m (a: A) <-> (b: B) {
+                a <-> B { p: f(x / 8) },
+            }",
+        );
+
+        assert_eq!(
+            steps_of(&m, Dir::Forward).unwrap_err().message,
+            "a call or arithmetic may not appear in another step's argument",
         );
     }
 
@@ -644,7 +940,7 @@ mod tests {
         );
 
         assert_eq!(
-            properties(&m).unwrap_err().message,
+            properties(&Program::new(), &m).unwrap_err().message,
             "a call's argument must be a name the other end binds",
         );
     }
@@ -697,6 +993,115 @@ mod tests {
         assert_eq!(
             path_of(&m, "xn", Side::Right).unwrap_err().message,
             "xn is at no position of the right end",
+        );
+    }
+
+    /// A source declaring the operand, the field, and the mapping between
+    /// them, with `expr` written at the field and `field` its declared type.
+    fn source(expr: &str, field: &str) -> String {
+        format!(
+            "struct Asm {{ pimm: u16(0..32760 by 8) }}
+             struct Enc {{ imm12: {field} }}
+             mapping m (a: Asm) <-> (e: Enc) {{
+                 Asm {{ pimm }} <-> Enc {{ imm12: {expr} }},
+             }}"
+        )
+    }
+
+    #[test]
+    fn test_resolves_representation() {
+        let program = program_of(&source("pimm / 8", "bits(12)"));
+
+        assert_eq!(
+            steps_with(&program, defined(&program), Dir::Forward).unwrap(),
+            "(u16(0..32760 by 8) <-> bits(12)) right.imm12 imm12 pimm",
+        );
+    }
+
+    #[test]
+    fn test_resolves_value_end() {
+        let program = program_of(
+            "struct Asm { pimm: u16(0..32760 by 8) }
+             struct Enc { imm12: bits(12) }
+             mapping m (a: Asm) <-> (e: Enc) {
+                 Asm { pimm: imm12 * 8 } <-> Enc { imm12 },
+             }",
+        );
+
+        // The same relation as `imm12: pimm / 8` with its ends the other way
+        // round, which the emitter runs the one prim mapping backwards for.
+        assert_eq!(
+            steps_with(&program, defined(&program), Dir::Forward).unwrap(),
+            "(bits(12) <-> u16(0..32760 by 8)) left.pimm pimm imm12",
+        );
+    }
+
+    #[test]
+    fn test_folds_value_end_chain() {
+        let program = program_of(
+            "struct Asm { v: u16(1024..2044 by 4) }
+             struct Enc { imm8: bits(8) }
+             mapping m (a: Asm) <-> (e: Enc) {
+                 Asm { v: (imm8 * 4) + 1024 } <-> Enc { imm8 },
+             }",
+        );
+
+        assert_eq!(
+            steps_with(&program, defined(&program), Dir::Forward).unwrap(),
+            "(bits(8) <-> u16(1024..2044 by 4)) left.v v imm8",
+        );
+    }
+
+    #[test]
+    fn test_folds_chain() {
+        let program = program_of(
+            "struct Asm { v: u16(1024..2044 by 4) }
+             struct Enc { imm8: bits(8) }
+             mapping m (a: Asm) <-> (e: Enc) {
+                 Asm { v } <-> Enc { imm8: (v - 1024) / 4 },
+             }",
+        );
+
+        assert_eq!(
+            steps_with(&program, defined(&program), Dir::Forward).unwrap(),
+            "(u16(1024..2044 by 4) <-> bits(8)) right.imm8 imm8 v",
+        );
+    }
+
+    #[test]
+    fn test_rejects_inexact_divisor() {
+        assert_eq!(
+            refusal(&source("pimm / 3", "bits(12)")),
+            "pimm: 3 does not divide every value of 0..32760 by 8",
+        );
+    }
+
+    #[test]
+    fn test_rejects_mismatched_result() {
+        assert_eq!(
+            refusal(&source("pimm / 8", "bits(11)")),
+            "the expression gives 0..4095 by 1, and imm12 is declared bits(11)",
+        );
+    }
+
+    #[test]
+    fn test_rejects_identity() {
+        assert_eq!(
+            refusal(&source("pimm / 1", "u16(0..32760 by 8)")),
+            "no-op mapping: pimm and imm12 are both u16(0..32760 by 8)",
+        );
+    }
+
+    #[test]
+    fn test_rejects_arithmetic_outside_field() {
+        assert_eq!(
+            refusal(
+                "struct Asm { pimm: u16(0..32760 by 8) }
+                 mapping m (a: Asm) <-> (e: bits(12)) {
+                     Asm { pimm } <-> pimm / 8,
+                 }"
+            ),
+            "a call or arithmetic may only appear as a struct field's value",
         );
     }
 }

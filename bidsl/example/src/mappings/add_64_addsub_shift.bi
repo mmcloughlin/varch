@@ -1,4 +1,8 @@
 // A64 ADD (shifted register), 64-bit.
+//
+// The shift is one of three named cases, and a mapping of its own says
+// which two bits stand for each. The shift amount needs no mapping: it is
+// copied into the field as it is.
 
 enum AddAddsubShiftOp {
     Lsl,

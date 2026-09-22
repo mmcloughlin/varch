@@ -69,8 +69,8 @@ impl<W: Write> Writer<W> {
                 Cite::CalleeLaw(callee) => {
                     writeln!(
                         self.out,
-                        "callee {} left{} right{}",
-                        callee.mapping, callee.at.left, callee.at.right,
+                        "callee {} {} left{} right{}",
+                        callee.callee, callee.law, callee.at.left, callee.at.right,
                     )?;
                 }
                 Cite::Refined(RefinedFact::ViewOfLiteral(literal)) => {

@@ -4,8 +4,7 @@ use std::fmt;
 
 use anyhow::anyhow;
 
-use crate::program::{Origin, Program};
-use crate::source::Pos;
+use crate::source::{Files, Origin, Pos};
 
 /// A compiler error, at the position of the syntax that caused it.
 #[derive(Debug, Clone)]
@@ -23,11 +22,27 @@ impl Error {
         }
     }
 
-    /// This error as one line, named against `program`.
-    pub fn report(&self, program: &Program) -> String {
-        format!("{}: {}", location(program, self.pos), self.message)
+    /// This error as one line.
+    pub fn report(&self, files: &Files) -> String {
+        format!("{}: {}", location(files, self.pos), self.message)
     }
 }
+
+/// An error about the syntax at `pos`.
+macro_rules! diag {
+    ($pos:expr, $($arg:tt)*) => {
+        $crate::diag::Error::new($pos, format!($($arg)*))
+    };
+}
+
+/// Return an error about the syntax at `pos`.
+macro_rules! fail {
+    ($pos:expr, $($arg:tt)*) => {
+        return Err($crate::diag::diag!($pos, $($arg)*))
+    };
+}
+
+pub(crate) use {diag, fail};
 
 impl From<fmt::Error> for Error {
     fn from(_: fmt::Error) -> Self {
@@ -37,23 +52,23 @@ impl From<fmt::Error> for Error {
 
 /// A compiler result, ready to propagate as an `anyhow` error.
 pub trait Reported<T> {
-    /// This result with its error named against `program`.
-    fn reported(self, program: &Program) -> anyhow::Result<T>;
+    /// This result with its error reported against `files`.
+    fn reported(self, files: &Files) -> anyhow::Result<T>;
 }
 
 impl<T> Reported<T> for Result<T, Error> {
-    fn reported(self, program: &Program) -> anyhow::Result<T> {
-        self.map_err(|error| anyhow!("{}", error.report(program)))
+    fn reported(self, files: &Files) -> anyhow::Result<T> {
+        self.map_err(|error| anyhow!("{}", error.report(files)))
     }
 }
 
 /// Where a piece of syntax is, as it opens a reported line.
-fn location(program: &Program, pos: Pos) -> String {
+fn location(files: &Files, pos: Pos) -> String {
     match pos {
         Pos::Loc(loc) => {
-            let file = match &program.module(loc.file).origin {
+            let file = match files.origin(loc.file) {
                 Origin::Path(path) => path.display().to_string(),
-                Origin::Synthetic => program.name(loc.file).to_string(),
+                Origin::Synthetic => files.name(loc.file).to_string(),
             };
             format!("{file}:{}:{}", loc.line_col.line, loc.line_col.col)
         }
@@ -67,11 +82,12 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
+    use crate::program::Program;
     use crate::source::FileId;
 
     /// The position of the first declaration in `id`.
     fn first_decl(program: &Program, id: FileId) -> Pos {
-        program.module(id).ast.decls[0].pos
+        program.module(id).decls[0].pos
     }
 
     #[test]
@@ -83,7 +99,7 @@ mod tests {
         let error = Error::new(first_decl(&program, id), "nothing declares Pair");
 
         assert_eq!(
-            error.report(&program),
+            error.report(program.files()),
             "tests/cases/struct.bi:1:1: nothing declares Pair"
         );
     }
@@ -96,7 +112,10 @@ mod tests {
             .unwrap();
         let error = Error::new(first_decl(&program, id), "nothing declares Pair");
 
-        assert_eq!(error.report(&program), "pair:1:1: nothing declares Pair");
+        assert_eq!(
+            error.report(program.files()),
+            "pair:1:1: nothing declares Pair"
+        );
     }
 
     #[test]
@@ -104,11 +123,11 @@ mod tests {
         let program = Program::new();
 
         assert_eq!(
-            Error::new(Pos::Synthetic, "asmgen built this").report(&program),
+            Error::new(Pos::Synthetic, "asmgen built this").report(program.files()),
             "<generated>: asmgen built this"
         );
         assert_eq!(
-            Error::new(Pos::Unknown, "the json dropped it").report(&program),
+            Error::new(Pos::Unknown, "the json dropped it").report(program.files()),
             "<unknown>: the json dropped it"
         );
     }

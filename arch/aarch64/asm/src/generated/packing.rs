@@ -19,7 +19,7 @@ macro_rules! for_each_packing {
             and_32_log_shift And32LogShift (0xff200000u32, 0x0a000000u32) {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
-                (imm6, 10, U8Max<31>, u8, 0x3f),
+                (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }

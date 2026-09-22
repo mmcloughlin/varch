@@ -13,22 +13,22 @@ encdec_add_addsub_shift_op
 
 encdec_add_64_addsub_shift
     round_trip_left
-        callee encdec_add_addsub_shift_op left.shift right.shift
-        callee encdec_gpr left.xm right.rm
-        callee encdec_gpr left.xn right.rn
-        callee encdec_gpr left.xd right.rd
+        callee encdec_add_addsub_shift_op round_trip_left left.shift right.shift
+        callee encdec_gpr round_trip_left left.xm right.rm
+        callee encdec_gpr round_trip_left left.xn right.rn
+        callee encdec_gpr round_trip_left left.xd right.rd
     round_trip_right
-        callee encdec_add_addsub_shift_op left.shift right.shift
-        callee encdec_gpr left.xm right.rm
-        callee encdec_gpr left.xn right.rn
-        callee encdec_gpr left.xd right.rd
+        callee encdec_add_addsub_shift_op round_trip_right left.shift right.shift
+        callee encdec_gpr round_trip_right left.xm right.rm
+        callee encdec_gpr round_trip_right left.xn right.rn
+        callee encdec_gpr round_trip_right left.xd right.rd
     lands_right
-        callee encdec_add_addsub_shift_op left.shift right.shift
-        callee encdec_gpr left.xm right.rm
-        callee encdec_gpr left.xn right.rn
-        callee encdec_gpr left.xd right.rd
+        callee encdec_add_addsub_shift_op lands_right left.shift right.shift
+        callee encdec_gpr lands_right left.xm right.rm
+        callee encdec_gpr lands_right left.xn right.rn
+        callee encdec_gpr lands_right left.xd right.rd
     lands_left
-        callee encdec_add_addsub_shift_op left.shift right.shift
-        callee encdec_gpr left.xm right.rm
-        callee encdec_gpr left.xn right.rn
-        callee encdec_gpr left.xd right.rd
+        callee encdec_add_addsub_shift_op lands_left left.shift right.shift
+        callee encdec_gpr lands_left left.xm right.rm
+        callee encdec_gpr lands_left left.xn right.rn
+        callee encdec_gpr lands_left left.xd right.rd

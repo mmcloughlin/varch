@@ -1,0 +1,99 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Offsets",
+      "fields": [
+        {
+          "name": "scaled",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 0,
+                "stride": 8,
+                "last_index": 4095
+              }
+            }
+          }
+        },
+        {
+          "name": "shifted",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 1,
+                "stride": 1,
+                "last_index": 63
+              }
+            }
+          }
+        },
+        {
+          "name": "both",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 100,
+                "stride": 4,
+                "last_index": 63
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "with_offsets",
+      "left": {
+        "name": "v",
+        "ty": {
+          "kind": "int",
+          "value": {
+            "backing": "u16",
+            "refinement": {
+              "min": 0,
+              "stride": 8,
+              "last_index": 4095
+            }
+          }
+        }
+      },
+      "right": {
+        "name": "w",
+        "ty": {
+          "kind": "int",
+          "value": {
+            "backing": "u16",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 4095
+            }
+          }
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "var",
+              "value": "v"
+            },
+            "right": {
+              "kind": "var",
+              "value": "w"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

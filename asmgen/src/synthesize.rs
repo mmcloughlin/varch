@@ -3,7 +3,7 @@
 
 use anyhow::{Context, Result};
 use bidsl::bi::{Decl, DeclKind, File, Ident};
-use bidsl::types::{Bounded, DeclEnum, DeclStruct, Field, Type, Uint};
+use bidsl::types::{BackingType, DeclEnum, DeclStruct, Field, Int, Type};
 use heck::ToSnakeCase;
 
 /// Synthesise bidsl type declarations: named types, per-entry IR
@@ -61,11 +61,10 @@ fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
 
 pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type> {
     Ok(match primitive {
-        isaspec::Primitive::Bits(isaspec::Bits { width }) => Type::bits(*width)?,
-        isaspec::Primitive::Bounded(isaspec::Bounded { width, max }) => Type::Bounded(Bounded {
-            backing: Uint::holding(*width)?,
-            max: *max,
-        }),
+        isaspec::Primitive::Bits(isaspec::Bits { width }) => Type::Int(Int::bits(*width)?),
+        isaspec::Primitive::Bounded(isaspec::Bounded { width, max }) => {
+            Type::Int(Int::bounded(BackingType::for_bits(*width)?, *max)?)
+        }
     })
 }
 

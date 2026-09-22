@@ -1,0 +1,242 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Offsets",
+      "fields": [
+        {
+          "name": "scaled",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 0,
+                "stride": 8,
+                "last_index": 4095
+              }
+            }
+          }
+        },
+        {
+          "name": "shifted",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 1024,
+                "stride": 1,
+                "last_index": 1023
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Fields",
+      "fields": [
+        {
+          "name": "a",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 4095
+              }
+            }
+          }
+        },
+        {
+          "name": "b",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 1023
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "with_arith",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "Offsets"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "Fields"
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "Offsets",
+                "fields": [
+                  {
+                    "name": "scaled",
+                    "value": null
+                  },
+                  {
+                    "name": "shifted",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "right": {
+              "kind": "struct",
+              "value": {
+                "name": "Fields",
+                "fields": [
+                  {
+                    "name": "a",
+                    "value": {
+                      "kind": "arith",
+                      "value": {
+                        "arg": {
+                          "kind": "var",
+                          "value": "scaled"
+                        },
+                        "ops": [
+                          {
+                            "operator": "div",
+                            "operand": 8
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "b",
+                    "value": {
+                      "kind": "arith",
+                      "value": {
+                        "arg": {
+                          "kind": "var",
+                          "value": "shifted"
+                        },
+                        "ops": [
+                          {
+                            "operator": "sub",
+                            "operand": 1024
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "mapping",
+      "name": "from_index",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "Offsets"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "Fields"
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "Offsets",
+                "fields": [
+                  {
+                    "name": "scaled",
+                    "value": {
+                      "kind": "arith",
+                      "value": {
+                        "arg": {
+                          "kind": "var",
+                          "value": "a"
+                        },
+                        "ops": [
+                          {
+                            "operator": "mul",
+                            "operand": 8
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "shifted",
+                    "value": {
+                      "kind": "arith",
+                      "value": {
+                        "arg": {
+                          "kind": "var",
+                          "value": "b"
+                        },
+                        "ops": [
+                          {
+                            "operator": "add",
+                            "operand": 1024
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "right": {
+              "kind": "struct",
+              "value": {
+                "name": "Fields",
+                "fields": [
+                  {
+                    "name": "a",
+                    "value": null
+                  },
+                  {
+                    "name": "b",
+                    "value": null
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

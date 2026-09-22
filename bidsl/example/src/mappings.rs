@@ -2,5 +2,7 @@
 
 pub mod add_64_addsub_imm;
 pub mod add_64_addsub_shift;
+pub mod call_sides;
 pub mod default_right;
+pub mod ldr_pos;
 pub mod operands;

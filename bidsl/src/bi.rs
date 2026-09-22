@@ -6,7 +6,9 @@ use std::str::FromStr;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 pub use crate::source::{FileId, Ident, LineCol, Loc, Pos, Positioned};
-pub use crate::types::{Bounded, DeclEnum, DeclStruct, Field, Type, Uint};
+pub use crate::types::{
+    BackingType, DeclEnum, DeclStruct, Dir, Ends, Field, Int, Progression, Side, Type,
+};
 
 pub type Decl = Positioned<DeclKind>;
 
@@ -98,87 +100,6 @@ impl DeclMapping {
 
 /// One clause of a mapping: `Gpr { index: r } <-> r`.
 pub type Clause = Positioned<Ends<Value>>;
-
-/// A `T` at each end of a mapping.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Ends<T> {
-    pub left: T,
-    pub right: T,
-}
-
-impl<T> Ends<T> {
-    pub fn on(&self, side: Side) -> &T {
-        match side {
-            Side::Left => &self.left,
-            Side::Right => &self.right,
-        }
-    }
-}
-
-/// Which end of a mapping.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Side {
-    Left,
-    Right,
-}
-
-impl Side {
-    /// Both ends, left first.
-    pub fn both() -> [Self; 2] {
-        [Self::Left, Self::Right]
-    }
-}
-
-impl fmt::Display for Side {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Left => "left",
-            Self::Right => "right",
-        })
-    }
-}
-
-/// Direction of mapping execution.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Dir {
-    Forward,
-    Backward,
-}
-
-impl Dir {
-    /// The end this direction reads.
-    pub fn input(self) -> Side {
-        match self {
-            Self::Forward => Side::Left,
-            Self::Backward => Side::Right,
-        }
-    }
-
-    /// The end this direction writes.
-    pub fn output(self) -> Side {
-        match self {
-            Self::Forward => Side::Right,
-            Self::Backward => Side::Left,
-        }
-    }
-
-    /// The name `mapping` takes as a function running in this direction.
-    pub fn function_name(self, mapping: &Ident) -> Ident {
-        Ident::new(
-            format!("{mapping}_{dir}", dir = self.abbrev()),
-            mapping.pos(),
-        )
-    }
-
-    /// Short name for the direction.
-    pub fn abbrev(&self) -> &'static str {
-        match self {
-            Self::Forward => "fwd",
-            Self::Backward => "back",
-        }
-    }
-}
 
 /// A `T` for each direction of a mapping.
 #[derive(Debug)]
@@ -294,6 +215,15 @@ pub enum ValueKind {
     Default(Expr),
     /// A call to another mapping: `encdec_gpr(xd)`.
     Call(Box<Call>),
+    /// Arithmetic on a value: `pimm / 8`.
+    Arith(Box<Arith>),
+}
+
+impl ValueKind {
+    /// Reports whether this value is a mapping call.
+    pub fn calls_mapping(&self) -> bool {
+        matches!(self, Self::Call(_) | Self::Arith(_))
+    }
 }
 
 /// A call to another mapping: `encdec_gpr(xd)`.
@@ -301,6 +231,40 @@ pub enum ValueKind {
 pub struct Call {
     pub mapping: Ident,
     pub arg: Value,
+}
+
+/// A chain of arithmetic operations applied to a value: `pimm / 8`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Arith {
+    pub arg: Value,
+    pub ops: Vec<ArithOp>,
+}
+
+/// One operation of an arithmetic chain: `- 1024`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArithOp {
+    pub operator: Operator,
+    pub operand: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Operator {
+    Div,
+    Sub,
+    Mul,
+    Add,
+}
+
+impl fmt::Display for Operator {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Div => "/",
+            Self::Sub => "-",
+            Self::Mul => "*",
+            Self::Add => "+",
+        })
+    }
 }
 
 /// A struct value: `Gpr { index: r }`.

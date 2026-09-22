@@ -114,7 +114,23 @@ impl<W: Write> Writer<W> {
                 self.value(&call.arg)?;
                 write!(self.out, ")")
             }
+            bi::ValueKind::Arith(arith) => self.arith(&arith.arg, &arith.ops),
         }
+    }
+
+    /// `ops` applied to `arg`, parenthesised as the grammar requires.
+    fn arith(&mut self, arg: &bi::Value, ops: &[bi::ArithOp]) -> fmt::Result {
+        let Some((last, rest)) = ops.split_last() else {
+            return self.value(arg);
+        };
+        if rest.is_empty() {
+            self.value(arg)?;
+        } else {
+            write!(self.out, "(")?;
+            self.arith(arg, rest)?;
+            write!(self.out, ")")?;
+        }
+        write!(self.out, " {} {}", last.operator, last.operand)
     }
 
     fn expr(&mut self, e: &bi::Expr) -> fmt::Result {

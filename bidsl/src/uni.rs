@@ -4,9 +4,11 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-pub use crate::bi::{BitsLit, Dir};
+pub use crate::bi::BitsLit;
 pub use crate::source::Ident;
-pub use crate::types::{Bounded, DeclEnum, DeclStruct, Field, Type, Uint};
+pub use crate::types::{
+    BackingType, Callee, DeclEnum, DeclStruct, Dir, Field, Int, Progression, Type,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -155,7 +157,7 @@ pub struct MatchCase {
 /// A mapping run in one direction.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExprCall {
-    pub mapping: Ident,
+    pub callee: Callee,
     pub dir: Dir,
     pub args: Vec<Expr>,
 }

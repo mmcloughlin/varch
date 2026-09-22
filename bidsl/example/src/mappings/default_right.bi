@@ -1,5 +1,8 @@
-// A64 UMULH, whose encoding carries a register field the instruction does not
-// use and every assembler writes as 0b11111.
+// A64 UMULH, 64-bit.
+//
+// The encoding has a register field this instruction does not use. Writing
+// `default(0b11111)` puts that value in when building an encoding, and
+// ignores whatever is there when reading one.
 
 struct Umulh64Dp3src {
     xd: Gpr,

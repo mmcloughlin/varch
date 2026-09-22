@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::diag::Error;
+use crate::diag::{Error, fail};
 use crate::program::Program;
 use crate::source::{FileId, Ident};
 use crate::{bi, types};
@@ -28,7 +28,7 @@ impl<'a> ReferenceWalk<'a> {
 
     /// The modules the module `id` refers to, itself excluded.
     fn run(mut self, id: FileId) -> Result<BTreeSet<&'a str>, Error> {
-        for decl in &self.program.module(id).ast.decls {
+        for decl in &self.program.module(id).decls {
             self.decl(&decl.x)?;
         }
         self.modules.remove(self.program.name(id));
@@ -38,10 +38,7 @@ impl<'a> ReferenceWalk<'a> {
     /// Record the module declaring `name`.
     fn name(&mut self, name: &Ident) -> Result<(), Error> {
         let Some(module) = self.program.declaring_module(name.as_str()) else {
-            return Err(Error::new(
-                name.pos(),
-                format!("{name} names no declaration"),
-            ));
+            fail!(name.pos(), "{name} names no declaration");
         };
         self.modules.insert(module);
         Ok(())
@@ -73,7 +70,7 @@ impl<'a> ReferenceWalk<'a> {
     fn ty(&mut self, ty: &types::Type) -> Result<(), Error> {
         match ty {
             types::Type::Named(name) => self.name(name),
-            types::Type::Bits(_) | types::Type::Bounded(_) => {
+            types::Type::Int(_) => {
                 self.refined();
                 Ok(())
             }
@@ -101,6 +98,10 @@ impl<'a> ReferenceWalk<'a> {
             bi::ValueKind::Call(c) => {
                 self.name(&c.mapping)?;
                 self.value(&c.arg)
+            }
+            bi::ValueKind::Arith(arith) => {
+                self.refined();
+                self.value(&arith.arg)
             }
         }
     }

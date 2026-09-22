@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use bidsl::generate;
-use bidsl::types::Uint;
+use bidsl::types::BackingType;
 use heck::ToSnakeCase;
 use isaspec::store::Store;
 use isaspec::{Child, Discriminator, Edge, Entry, MappingRole, Module, Node, Segment, WordWidth};
@@ -162,7 +162,7 @@ fn packing_row(out: &mut String, entry: &Entry, width: WordWidth) -> Result<()> 
             field_name(seg),
             seg.lsb,
             ty,
-            Uint::holding(seg.value.width())?,
+            backing_type(seg.value.width())?,
             low_bits_mask(seg.value.width())?,
         )?;
     }
@@ -696,4 +696,9 @@ fn check_partition(
         );
     }
     Ok(())
+}
+
+/// The raw unsigned integer backing a field of the given bit width.
+fn backing_type(width: u8) -> Result<String> {
+    Ok(BackingType::for_bits(width)?.to_string())
 }

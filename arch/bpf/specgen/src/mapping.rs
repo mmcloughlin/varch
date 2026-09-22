@@ -6,7 +6,7 @@ use bidsl::bi::{
     ValueField, ValueKind, ValueStruct,
 };
 use bidsl::print;
-use bidsl::types::{Bounded, Type, Uint};
+use bidsl::types::{BackingType, Int, Type};
 use isaspec::{Entry, Mapping, MappingRole};
 
 use crate::layout::{self, FieldKind};
@@ -38,11 +38,11 @@ fn register_mapping() -> DeclMapping {
     // RFC 9669 Section 3.1: "the destination register number (0-10)". The
     // operand and the field share the bound, so the mapping is a rename:
     // `Reg { index: r } <-> r`.
-    let index = Type::Bounded(Bounded {
-        // The four-bit field is backed by a byte.
-        backing: Uint::U8,
-        max: layout::MAX_REGISTER,
-    });
+    // The four-bit field is backed by a byte.
+    let index = Type::Int(
+        Int::bounded(BackingType::U8, layout::MAX_REGISTER)
+            .expect("the register bound fits a byte"),
+    );
     DeclMapping {
         name: ident(REGISTER_MAPPING),
         params: Ends {

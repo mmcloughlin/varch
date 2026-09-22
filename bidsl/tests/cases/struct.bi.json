@@ -7,15 +7,29 @@
         {
           "name": "x",
           "ty": {
-            "kind": "bits",
-            "value": 8
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 255
+              }
+            }
           }
         },
         {
           "name": "y",
           "ty": {
-            "kind": "bits",
-            "value": 16
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 65535
+              }
+            }
           }
         }
       ]

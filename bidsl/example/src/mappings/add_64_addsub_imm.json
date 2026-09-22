@@ -7,8 +7,15 @@
         {
           "name": "value",
           "ty": {
-            "kind": "bits",
-            "value": 12
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 4095
+              }
+            }
           }
         }
       ]
@@ -62,29 +69,57 @@
         {
           "name": "sh",
           "ty": {
-            "kind": "bits",
-            "value": 1
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 1
+              }
+            }
           }
         },
         {
           "name": "imm12",
           "ty": {
-            "kind": "bits",
-            "value": 12
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 4095
+              }
+            }
           }
         },
         {
           "name": "rn",
           "ty": {
-            "kind": "bits",
-            "value": 5
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
           }
         },
         {
           "name": "rd",
           "ty": {
-            "kind": "bits",
-            "value": 5
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
           }
         }
       ]
@@ -102,8 +137,15 @@
       "right": {
         "name": "sh",
         "ty": {
-          "kind": "bits",
-          "value": 1
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 1
+            }
+          }
         }
       },
       "definition": {
