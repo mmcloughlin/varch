@@ -8,7 +8,7 @@ use anyhow::{Context as _, Result};
 use bpf_iana::spec::{Constraint, Instruction};
 use heck::ToUpperCamelCase;
 use isaspec::{
-    BitPattern, Encoding, Entry, FieldType, Module, Primitive, Segment, Specification, StructType,
+    BitPattern, Bounded, Encoding, Entry, FieldType, Module, Segment, Specification, StructType,
     Type, WordWidth,
 };
 
@@ -49,7 +49,7 @@ pub fn build(standards: &Standards) -> Result<Specification> {
     let decode_tree = build_decode_tree(&entries, &tables)?;
     let module = Module {
         word_width: WordWidth::try_from(layout::WORD_WIDTH)?,
-        types: vec![register_type()],
+        types: vec![register_type()?],
         entries,
         decode_tree,
     };
@@ -57,19 +57,19 @@ pub fn build(standards: &Standards) -> Result<Specification> {
 }
 
 /// The type a register operand takes.
-fn register_type() -> Type {
-    Type::Struct(StructType {
+fn register_type() -> Result<Type> {
+    Ok(Type::Struct(StructType {
         name: REGISTER_TYPE_NAME.to_string(),
         fields: vec![isaspec::Field {
             name: REGISTER_INDEX_NAME.to_string(),
-            ty: FieldType::Primitive(register_index_type()),
+            ty: FieldType::Primitive(register_index_type()?.into()),
         }],
-    })
+    }))
 }
 
 /// The type of a register index.
-fn register_index_type() -> Primitive {
-    Primitive::bounded(Field::SRC_REG.width, layout::MAX_REGISTER)
+fn register_index_type() -> Result<Bounded> {
+    Bounded::new(Field::SRC_REG.width, layout::MAX_REGISTER)
 }
 
 /// Compose the entry for one registry row.
@@ -179,7 +179,7 @@ fn variable_segment(field: &Field) -> Result<Segment> {
         name: Some(field.name.to_string()),
         value: BitPattern::any(field.width)?,
         declared_ty: match field.kind {
-            FieldKind::Register => Some(register_index_type()),
+            FieldKind::Register => Some(register_index_type()?.into()),
             FieldKind::Value => None,
         },
     })

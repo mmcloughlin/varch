@@ -8,7 +8,7 @@ use std::slice;
 
 use anyhow::{Context, Result, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
-use isaspec::{Encoding, Primitive, Segment};
+use isaspec::{Bounded, Encoding, Segment, SegmentType};
 use mra::encodedin::EncodedIn;
 use mra::spec::{
     CaseSymbol, Explanation, ExplanationKind, FieldSetting, FieldSettings, InstFormSect, Notation,
@@ -472,7 +472,9 @@ fn field_segment(field_setting: &FieldSetting, operands: &[Operand]) -> Result<S
     let value = setting_pattern(&field_setting.setting)
         .with_context(|| format!("field `{}`", name.unwrap_or("<unnamed>")))?;
     let bound = name.and_then(|name| field_bound(operands, name));
-    let declared_ty = bound.map(|max| Primitive::bounded(value.width(), max));
+    let declared_ty = bound
+        .map(|max| Bounded::new(value.width(), max).map(SegmentType::from))
+        .transpose()?;
     Ok(Segment {
         lsb: field_setting
             .field

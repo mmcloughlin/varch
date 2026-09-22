@@ -452,7 +452,7 @@ pub struct Segment {
     /// that can be expressed with a refined type. If absent, the type
     /// defaults to an unconstrained bits field.
     #[serde(rename = "ty", default, skip_serializing_if = "Option::is_none")]
-    pub declared_ty: Option<Primitive>,
+    pub declared_ty: Option<SegmentType>,
 }
 
 impl Segment {
@@ -463,9 +463,24 @@ impl Segment {
 
     /// The field's type, defaulting to the bits the pattern spans.
     pub fn ty(&self) -> Primitive {
-        self.declared_ty
-            .clone()
-            .unwrap_or_else(|| Primitive::bits(self.value.width()))
+        match &self.declared_ty {
+            Some(SegmentType::Bounded(bounded)) => bounded.clone().into(),
+            None => Primitive::bits(self.value.width()),
+        }
+    }
+}
+
+/// What an encoding field admits, where the architecture restricts it
+/// below the bits its pattern spans.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+pub enum SegmentType {
+    Bounded(Bounded),
+}
+
+impl From<Bounded> for SegmentType {
+    fn from(bounded: Bounded) -> Self {
+        Self::Bounded(bounded)
     }
 }
 
@@ -490,18 +505,26 @@ impl FieldType {
     pub fn bits(width: u8) -> Self {
         Self::Primitive(Primitive::bits(width))
     }
+}
 
-    pub fn bounded(width: u8, max: u32) -> Self {
-        Self::Primitive(Primitive::bounded(width, max))
+impl From<Primitive> for FieldType {
+    fn from(primitive: Primitive) -> Self {
+        Self::Primitive(primitive)
     }
 }
 
 /// An inline primitive field type.
+///
+/// The shapes partition the sets they hold, so one set has one shape:
+/// values spanning a field are its [`Bits`], values counting from zero
+/// by one are [`Bounded`], and values counting from zero by more are
+/// [`Scaled`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Primitive {
     Bits(Bits),
     Bounded(Bounded),
+    Scaled(Scaled),
 }
 
 impl Primitive {
@@ -509,9 +532,61 @@ impl Primitive {
         Self::Bits(Bits { width })
     }
 
-    pub fn bounded(width: u8, max: u32) -> Self {
-        Self::Bounded(Bounded { width, max })
+    /// The values from `min` to `max` in steps of `stride`, carried in a
+    /// field of `width` bits, in the one shape that holds them.
+    ///
+    /// A set counting from something other than zero has no shape yet,
+    /// and a stride has to divide the span, since a maximum the steps do
+    /// not reach is one no value takes.
+    pub fn from_range(min: u32, max: u32, stride: u32, width: u8) -> Result<Self> {
+        ensure!(
+            min == 0,
+            "the values count from {min}, and only a set counting from zero has a shape"
+        );
+        ensure!(stride != 0, "a stride of zero steps nowhere");
+        ensure!(
+            max.is_multiple_of(stride),
+            "a stride of {stride} does not divide the span from {min} to {max}"
+        );
+        // A single value has no stride.
+        if stride > 1 && max > 0 {
+            return Ok(Scaled::new(stride, max)?.into());
+        }
+        if u64::from(max) == bits_max(width)? {
+            return Ok(Self::bits(width));
+        }
+        Ok(Bounded::new(width, max)?.into())
     }
+
+    /// The largest position a value takes, one below the count.
+    pub fn last_index(&self) -> Result<u64> {
+        Ok(match self {
+            Self::Bits(Bits { width }) => bits_max(*width)?,
+            Self::Bounded(bounded) => u64::from(bounded.max),
+            Self::Scaled(scaled) => u64::from(scaled.max / scaled.stride),
+        })
+    }
+}
+
+impl From<Bounded> for Primitive {
+    fn from(bounded: Bounded) -> Self {
+        Self::Bounded(bounded)
+    }
+}
+
+impl From<Scaled> for Primitive {
+    fn from(scaled: Scaled) -> Self {
+        Self::Scaled(scaled)
+    }
+}
+
+/// The largest value `width` bits hold.
+fn bits_max(width: u8) -> Result<u64> {
+    ensure!(
+        width <= 64,
+        "a field of {width} bits is wider than the widest word, 64 bits"
+    );
+    Ok(1u64.unbounded_shl(u32::from(width)).wrapping_sub(1))
 }
 
 /// An unconstrained `width`-bit value.
@@ -523,11 +598,101 @@ pub struct Bits {
 
 /// A `width`-bit value constrained to `0..=max`; values above `max`
 /// are architecturally undefined and rejected on decode.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+///
+/// The maximum is below the field's own, since a bound the field
+/// reaches is its [`Bits`]. Deserialized through [`Bounded::new`].
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bounded {
-    pub width: u8,
-    pub max: u32,
+    width: u8,
+    max: u32,
+}
+
+impl Bounded {
+    /// The values `0..=max` in a field of `width` bits.
+    pub fn new(width: u8, max: u32) -> Result<Self> {
+        let full = bits_max(width)?;
+        ensure!(
+            u64::from(max) < full,
+            "a bound of {max} is not below the {full} a field of {width} bits holds"
+        );
+        Ok(Self { width, max })
+    }
+
+    /// The width of the field carrying the value.
+    pub fn width(&self) -> u8 {
+        self.width
+    }
+
+    /// The largest value.
+    pub fn max(&self) -> u32 {
+        self.max
+    }
+}
+
+impl<'de> Deserialize<'de> for Bounded {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Fields {
+            width: u8,
+            max: u32,
+        }
+
+        let Fields { width, max } = Fields::deserialize(deserializer)?;
+        Self::new(width, max).map_err(serde::de::Error::custom)
+    }
+}
+
+/// Values counting from zero in steps of `stride`, up to `max`.
+///
+/// The stride is above one and divides the maximum, and the maximum is
+/// above zero, so a set counting by one is a [`Bounded`] and nothing
+/// else. Deserialized through [`Scaled::new`].
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scaled {
+    stride: u32,
+    max: u32,
+}
+
+impl Scaled {
+    /// The multiples of `stride` from zero to `max`.
+    pub fn new(stride: u32, max: u32) -> Result<Self> {
+        ensure!(
+            stride > 1,
+            "a stride of {stride} is not above one, so the values are not scaled"
+        );
+        ensure!(
+            max > 0 && max.is_multiple_of(stride),
+            "a maximum of {max} is not a positive multiple of the stride {stride}"
+        );
+        Ok(Self { stride, max })
+    }
+
+    /// The spacing between consecutive values.
+    pub fn stride(&self) -> u32 {
+        self.stride
+    }
+
+    /// The largest value.
+    pub fn max(&self) -> u32 {
+        self.max
+    }
+}
+
+impl<'de> Deserialize<'de> for Scaled {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Fields {
+            stride: u32,
+            max: u32,
+        }
+
+        let Fields { stride, max } = Fields::deserialize(deserializer)?;
+        Self::new(stride, max).map_err(serde::de::Error::custom)
+    }
 }
 
 /// A guarded partition tree mapping an instruction word to its entry.

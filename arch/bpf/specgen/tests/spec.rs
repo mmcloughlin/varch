@@ -6,7 +6,7 @@ use bpf_iana::spec::Constraint;
 use bpf_specgen::naming::Tables;
 use bpf_specgen::spec::build;
 use bpf_specgen::standards::Standards;
-use isaspec::{Field, FieldType, Module, Primitive, StructType, Type};
+use isaspec::{Bounded, Field, FieldType, Module, StructType, Type};
 
 /// The pinned standards the build downloaded.
 fn standards() -> Standards {
@@ -125,12 +125,12 @@ fn test_derives_arithmetic_table() {
 
 #[test]
 fn test_register_fields_carry_bound() {
-    let bound = Primitive::bounded(4, 10);
+    let bound = Bounded::new(4, 10).unwrap();
     let module = module();
     for entry in &module.entries {
         for segment in entry.encoding.variable_named_segments() {
             let name = segment.name.as_deref().unwrap();
-            let expected = matches!(name, "dst_reg" | "src_reg").then(|| bound.clone());
+            let expected = matches!(name, "dst_reg" | "src_reg").then(|| bound.clone().into());
             assert_eq!(segment.declared_ty, expected, "{}: {name}", entry.name);
         }
     }
@@ -138,7 +138,7 @@ fn test_register_fields_carry_bound() {
         name: "Reg".to_string(),
         fields: vec![Field {
             name: "index".to_string(),
-            ty: FieldType::Primitive(bound),
+            ty: FieldType::Primitive(bound.into()),
         }],
     });
     assert_eq!(module.types, vec![register]);
