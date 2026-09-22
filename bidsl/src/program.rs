@@ -8,9 +8,8 @@ use indexmap::IndexMap;
 
 use crate::bi;
 use crate::diag::Reported;
-use crate::files::{Files, Origin};
 use crate::parse::Parser;
-use crate::source::FileId;
+use crate::source::{FileId, Files, Origin};
 use crate::types::Type;
 
 /// The modules compiled together.

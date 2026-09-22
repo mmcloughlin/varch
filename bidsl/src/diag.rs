@@ -4,8 +4,7 @@ use std::fmt;
 
 use anyhow::anyhow;
 
-use crate::files::{Files, Origin};
-use crate::source::Pos;
+use crate::source::{Files, Origin, Pos};
 
 /// A compiler error, at the position of the syntax that caused it.
 #[derive(Debug, Clone)]

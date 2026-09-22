@@ -3,7 +3,6 @@
 pub mod bi;
 pub mod derive;
 pub mod diag;
-pub mod files;
 pub mod generate;
 pub mod parse;
 pub mod print;

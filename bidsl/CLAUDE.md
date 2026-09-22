@@ -12,7 +12,6 @@ Rust code targeting Verus.
 - `src/bidsl.pest` - PEG grammar for the bidirectional DSL.
 - `src/derive.rs` - derivations over one clause.
 - `src/diag.rs` - compiler diagnostics: located errors, and how they report.
-- `src/files.rs` - the source files of a compilation.
 - `src/generate.rs` - the generated crate; `generate/rust.rs` renders a
   module as Verus Rust.
 - `src/parse.rs` - pest-driven parser producing `bi::File`.
