@@ -1,8 +1,7 @@
 // A64 ADD (immediate), 64-bit.
 //
-// The instruction holds its immediate inside a struct, which the mapping
-// takes apart to reach the value. The shift is one of two named cases, and
-// a mapping of its own says which bit stands for each.
+// Instruction immediate is itself a struct, demonstrating nested destructuring.
+// Shift is an enum implemented with its own variant-to-bits mapping.
 
 struct Imm12 {
     value: bits(12),

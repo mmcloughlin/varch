@@ -490,7 +490,7 @@ mod tests {
     }
 
     #[test]
-    fn test_counts_the_values() {
+    fn test_counts_values() {
         let scaled = Progression::from_range(0, 32760, 8).unwrap();
 
         assert_eq!(scaled.last_index, 4095);
@@ -562,7 +562,7 @@ mod tests {
     }
 
     #[test]
-    fn test_wider_carrier_is_not_bits() {
+    fn test_prints_wider_carrier() {
         // `u16(255)` and `bits(8)` admit the same values but are carried
         // differently, so only the narrower one has a width spelling.
         assert_eq!(int(BackingType::U16, 0, 255, 1).to_string(), "u16(255)");
@@ -598,7 +598,7 @@ mod tests {
     }
 
     #[test]
-    fn test_deserialize_validates() {
+    fn test_validates_on_deserialize() {
         let json = r#"{"backing":"u8","refinement":{"min":0,"stride":1,"last_index":300}}"#;
 
         let err = serde_json::from_str::<Int>(json).unwrap_err();

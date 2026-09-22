@@ -1,8 +1,7 @@
-// A64 LDR (immediate), 32-bit, unsigned offset, written twice.
+// A64 LDR (immediate), 32-bit, unsigned offset, written each way.
 //
 // The two mappings relate the same pair of types, but swap which one is on
-// the left of `<->`. That moves every call and the division to the other
-// side, which is what this example is here to check.
+// the left of `<->`.
 
 struct EncLdrPos32 {
     imm12: bits(12),

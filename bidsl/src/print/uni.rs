@@ -170,7 +170,7 @@ impl<W: Write> Writer<W> {
     }
 }
 
-/// What a call runs, in the direction it runs.
+/// The function being called in the given direction.
 fn call_name(c: &uni::ExprCall) -> String {
     match &c.callee {
         uni::Callee::Mapping(name) => c.dir.function_name(name).to_string(),

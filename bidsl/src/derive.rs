@@ -743,7 +743,7 @@ fn arith_callee(
     if argument.refinement() == position.refinement() {
         fail!(
             pos,
-            "{name} and {binding} are both {argument}, so nothing represents anything"
+            "no-op mapping: {name} and {binding} are both {argument}"
         );
     }
 
@@ -1090,7 +1090,7 @@ mod tests {
     fn test_rejects_identity() {
         assert_eq!(
             refusal(&source("pimm / 1", "u16(0..32760 by 8)")),
-            "pimm and imm12 are both u16(0..32760 by 8), so nothing represents anything",
+            "no-op mapping: pimm and imm12 are both u16(0..32760 by 8)",
         );
     }
 

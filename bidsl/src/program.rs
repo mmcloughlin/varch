@@ -55,7 +55,7 @@ impl Program {
 
     /// Parse `text` as the module `name`, read from `origin`.
     fn add_parsed(&mut self, name: &str, origin: Origin, text: &str) -> Result<FileId> {
-        // Register before parsing, so a parse error can name its file.
+        // Register before parsing, so a parse error can refer to the file.
         let id = self.files.add(name, origin)?;
         let ast = Parser::new(id).parse(text).reported(&self.files)?;
         self.insert(id, name, ast)?;

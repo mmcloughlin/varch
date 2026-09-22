@@ -220,8 +220,8 @@ pub enum ValueKind {
 }
 
 impl ValueKind {
-    /// Reports whether a call or arithmetic runs here.
-    pub fn runs_mapping(&self) -> bool {
+    /// Reports whether this value is a mapping call.
+    pub fn calls_mapping(&self) -> bool {
         matches!(self, Self::Call(_) | Self::Arith(_))
     }
 }
@@ -233,7 +233,7 @@ pub struct Call {
     pub arg: Value,
 }
 
-/// Arithmetic relating a value to the number representing it: `pimm / 8`.
+/// A chain of arithmetic operations applied to a value: `pimm / 8`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Arith {
     pub arg: Value,

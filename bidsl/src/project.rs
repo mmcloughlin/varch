@@ -153,7 +153,7 @@ impl PatternWalk {
         let pattern = match &field.value {
             // A step fills the field, so the field's own name is what the
             // step reads.
-            Some(value) if value.x.runs_mapping() => self.var(&field.name),
+            Some(value) if value.x.calls_mapping() => self.var(&field.name),
             Some(value) => self.pattern(value),
             None => self.var(&field.name),
         };
@@ -195,7 +195,7 @@ fn value_expr(value: &bi::Value) -> uni::Expr {
 fn value_expr_field(field: &bi::ValueField) -> uni::ExprStructField {
     let value = match &field.value {
         // The step bound the field's own name.
-        Some(value) if value.x.runs_mapping() => uni::Expr::Var(field.name.clone()),
+        Some(value) if value.x.calls_mapping() => uni::Expr::Var(field.name.clone()),
         Some(value) => value_expr(value),
         None => uni::Expr::Var(field.name.clone()),
     };
