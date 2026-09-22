@@ -65,6 +65,9 @@ pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
     }
     generated.write(output_dir)?;
 
+    // The integer type holding the word.
+    tree.write("word", Visibility::Crate, &word(&module)?)?;
+
     // The packing and dispatch tables.
     tree.write("table", Visibility::Super, &table(&module)?)?;
     tree.write("encodings", Visibility::Pub, &encodings(&module)?)?;
@@ -245,9 +248,8 @@ pub fn encodings(module: &Module) -> Result<String> {
     Ok(out)
 }
 
-/// Emit the per-encoding packing data table that the asm core stamps
-/// into the verified packing mapping. See `packing_row` for the row
-/// format.
+/// Emit the per-encoding packing data table `asmgen-macros` builds the
+/// verified packing mapping from. See `packing_row` for the row format.
 pub fn packing(module: &Module) -> Result<String> {
     let mut rows = String::new();
     for entry in &module.entries {
@@ -309,16 +311,33 @@ fn packing_row(out: &mut String, entry: &Entry, width: WordWidth) -> Result<()> 
     Ok(())
 }
 
+/// Emit the alias for the integer type that holds an instruction word.
+fn word(module: &Module) -> Result<String> {
+    let mut out = String::new();
+    writeln!(out, "{CODE_GENERATION_WARNING}")?;
+    writeln!(out)?;
+    writeln!(
+        out,
+        "/// The unsigned integer type that holds an instruction word."
+    )?;
+    writeln!(out, "pub type Uint = u{};", uint_bits(module.word_width))?;
+    Ok(out)
+}
+
+/// The width of the smallest unsigned integer holding a word of `width`.
+fn uint_bits(width: WordWidth) -> u8 {
+    width.bits().next_power_of_two()
+}
+
 /// An instruction-word literal.
 ///
 /// Formatted as hexadecimal padded to the word's width, with an explicit
 /// type suffix.
 fn word_literal(width: WordWidth, value: u64) -> String {
-    // The smallest unsigned integer holding the word.
-    let carrier = width.bits().next_power_of_two();
     format!(
-        "0x{value:0digits$x}u{carrier}",
+        "0x{value:0digits$x}u{uint_bits}",
         digits = usize::from(width.bits()) / 4,
+        uint_bits = uint_bits(width),
     )
 }
 
@@ -340,8 +359,8 @@ pub fn recommended(module: &Module) -> Result<String> {
 /// Emit one recommended-value table row.
 ///
 /// The row is the encoding's snake-case identifier, its field struct,
-/// its mapping type and the lemma name to stamp, then a braced list with
-/// a `(field, value)` pair per should-be field.
+/// its mapping type and the name of the lemma to define, then a braced
+/// list with a `(field, value)` pair per should-be field.
 ///
 /// Generation fails on a field marked should-be in only some of its
 /// bits, since a pair states an equality. No A64 diagram has one.
@@ -596,7 +615,7 @@ impl<'a> TreeEmitter<'a> {
             writeln!(edges, "                {} => {child};", guards[i].terms)?;
         }
 
-        // Head the row with its region children, so a consumer stamping one
+        // Head the row with its region children, so a consumer defining one
         // item per node can read them directly.
         let children = regions
             .iter()

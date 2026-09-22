@@ -10,3 +10,4 @@ pub(crate) mod recommended;
 mod semantics;
 pub(super) mod table;
 pub mod types;
+pub(crate) mod word;

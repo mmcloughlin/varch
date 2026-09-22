@@ -1,13 +1,30 @@
 //! The packing mapping between an encoding's fields and the instruction word.
-use crate::Word;
-use crate::generated::packing::for_each_packing;
-use crate::generated::types;
-#[cfg(verus_keep_ghost)]
-use bidir::WellFormed;
-use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
-use paste::paste;
-use prim::*;
-use vstd::prelude::*;
+
+/// Define the `packing` module from the packing table.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! packing_module {
+    () => {
+        /// The packing mapping between an encoding's fields and the instruction
+        /// word.
+        pub mod packing {
+            use crate::generated::types;
+            use crate::{Uint, Word};
+            #[cfg(verus_keep_ghost)]
+            use $crate::__private::bidir::WellFormed;
+            use $crate::__private::{
+                bidir::{
+                    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping,
+                },
+                paste::paste,
+                prim::*,
+                vstd::prelude::*,
+            };
+
+            crate::generated::packing::for_each_packing!($crate::packing_impl);
+        }
+    };
+}
 
 /// Implement the packing mapping between an encoding's field struct and
 /// the instruction word, for each row of the packing table.
@@ -15,7 +32,7 @@ use vstd::prelude::*;
 /// A row is an encoding's snake-case identifier and IR name, its fixed
 /// `(mask, value)`, and a `(field, lsb, ty, backing, mask)` tuple per
 /// variable field, where `ty` is the field's refined type and `backing`
-/// its raw unsigned integer. Each row stamps a module holding a marker
+/// its raw unsigned integer. Each row defines a module holding a marker
 /// type that carries the mapping, its executable halves, and the four
 /// laws that make it a bijection on canonical values, and re-exports the
 /// marker beside it.
@@ -24,6 +41,8 @@ use vstd::prelude::*;
 /// is always well defined. Unpacking rejects a word whose fixed bits do
 /// not match, and one holding a value the field's type excludes: a slot
 /// is as wide as the architecture's bound only where the two coincide.
+#[doc(hidden)]
+#[macro_export]
 macro_rules! packing_impl {
     (
         @build
@@ -51,7 +70,7 @@ macro_rules! packing_impl {
                     type Right = Word;
 
                     open spec fn spec_forward(enc: types::$enc) -> Option<Word> {
-                        Some(Word($value $( | ((enc.$field@ as u32) << $lsb) )+))
+                        Some(Word($value $( | ((enc.$field@ as Uint) << $lsb) )+))
                     }
 
                     closed spec fn spec_back(w: Word) -> Option<types::$enc> {
@@ -74,24 +93,24 @@ macro_rules! packing_impl {
                         ensures
                             Self::spec_forward(enc) matches Some(w) ==> (w.0 & $mask) == $value,
                     {
-                        broadcast use prim::group_umax_lemmas;
+                        broadcast use $crate::__private::prim::group_umax_lemmas;
                         $( let $field = enc.$field@; )+
-                        let w = $value $( | (($field as u32) << $lsb) )+;
+                        let w = $value $( | (($field as Uint) << $lsb) )+;
                         assert((w & $mask) == $value) by (bit_vector)
                             requires
-                                w == $value $( | (($field as u32) << $lsb) )+,
-                                $( ($field as u32) <= $fmask, )+
+                                w == $value $( | (($field as Uint) << $lsb) )+,
+                                $( ($field as Uint) <= $fmask, )+
                         ;
                     }
                 }
 
                 impl Mapping for $packing {
                     fn forward(enc: types::$enc) -> Option<Word> {
-                        Some(Word($value $( | (u32::from(enc.$field.value()) << $lsb) )+))
+                        Some(Word($value $( | (Uint::from(enc.$field.value()) << $lsb) )+))
                     }
 
                     fn back(w: Word) -> Option<types::$enc> {
-                        broadcast use prim::group_umax_lemmas;
+                        broadcast use $crate::__private::prim::group_umax_lemmas;
                         let bits = w.0;
                         if (bits & $mask) != $value {
                             None
@@ -106,27 +125,27 @@ macro_rules! packing_impl {
 
                 impl RoundTripLeft for $packing {
                     proof fn round_trip_left(enc: types::$enc) {
-                        broadcast use prim::group_umax_lemmas;
+                        broadcast use $crate::__private::prim::group_umax_lemmas;
                         $( let $field = enc.$field@; )+
-                        let w = $value $( | (($field as u32) << $lsb) )+;
+                        let w = $value $( | (($field as Uint) << $lsb) )+;
                         assert({
                             &&& (w & $mask) == $value
-                            $( &&& ((w >> $lsb) & $fmask) == $field as u32 )+
+                            $( &&& ((w >> $lsb) & $fmask) == $field as Uint )+
                         }) by (bit_vector)
                             requires
-                                w == $value $( | (($field as u32) << $lsb) )+,
-                                $( ($field as u32) <= $fmask, )+
+                                w == $value $( | (($field as Uint) << $lsb) )+,
+                                $( ($field as Uint) <= $fmask, )+
                         ;
                     }
                 }
 
                 impl RoundTripRight for $packing {
                     proof fn round_trip_right(w: Word) {
-                        broadcast use prim::group_umax_lemmas;
+                        broadcast use $crate::__private::prim::group_umax_lemmas;
                         let bits = w.0;
                         if (bits & $mask) == $value {
                             assert(
-                                $value $( | (((((bits >> $lsb) & $fmask) as $backing) as u32) << $lsb) )+
+                                $value $( | (((((bits >> $lsb) & $fmask) as $backing) as Uint) << $lsb) )+
                                     == bits
                             ) by (bit_vector)
                                 requires
@@ -160,7 +179,7 @@ macro_rules! packing_impl {
         // Paste the encoding and mapping type names so the core of the macro
         // can refer to them as plain identifiers.
         paste! {
-            packing_impl!(
+            $crate::packing_impl!(
                 @build
                 $(
                     $stem [< Enc $ir >] [< Packing $ir >] ( $mask, $value ) { $( $fields )+ }
@@ -169,5 +188,3 @@ macro_rules! packing_impl {
         }
     };
 }
-
-for_each_packing!(packing_impl);
