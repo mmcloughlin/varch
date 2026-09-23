@@ -4,13 +4,15 @@ Derives the AArch64 ISA specification from the MRA.
 
 ## Layout
 
+- `src/classify.rs` - heuristics that classify an encoding into our own
+  taxonomy.
 - `src/convert.rs` - convert MRA values into isaspec's types.
 - `src/decode_tree.rs` - derive the decode tree from MRA encoding index.
 - `src/generator.rs` - generate ISA specification from classified operands.
-- `src/operand.rs` - operand classification: heuristics that sort
-  operands into our own taxonomy.
+- `src/mapping.rs` - build the bidsl mappings from classified encodings.
 - `src/prose.pest` - grammar for the MRA prose that is read as data.
 - `src/prose.rs` - parser for the MRA prose that is read as data.
+- `mappings/` - hand-written mappings the generator includes in its own.
 - `tools/` - reference points for the IR's design: how other toolchains
   represent a decoded instruction.
 

@@ -17,6 +17,7 @@
 
 # specgen
 /arch/aarch64/spec/isa.json linguist-generated
+/arch/aarch64/spec/mappings/** linguist-generated
 
 # bpf-specgen
 /arch/bpf/spec/isa.json linguist-generated

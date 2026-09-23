@@ -3,6 +3,7 @@
 use std::fmt;
 use std::str::FromStr;
 
+use anyhow::{Result, ensure};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 pub use crate::source::{FileId, Ident, LineCol, Loc, Pos, Positioned};
@@ -129,6 +130,19 @@ pub struct BitsLit {
 }
 
 impl BitsLit {
+    /// The literal `value` written in `width` bits.
+    pub fn new(value: u32, width: usize) -> Result<Self> {
+        ensure!(
+            (1..=32).contains(&width),
+            "bits literal width {width} is not between 1 and 32"
+        );
+        ensure!(
+            u64::from(value) >> width == 0,
+            "bits literal {value} does not fit {width} bits"
+        );
+        Ok(Self { value, width })
+    }
+
     pub fn value(&self) -> u32 {
         self.value
     }
@@ -153,10 +167,7 @@ impl FromStr for BitsLit {
             .ok_or_else(|| format!("bits literal `{s}` lacks a 0b prefix"))?;
         let value =
             u32::from_str_radix(digits, 2).map_err(|e| format!("bits literal `{s}`: {e}"))?;
-        Ok(Self {
-            value,
-            width: digits.len(),
-        })
+        Self::new(value, digits.len()).map_err(|e| format!("`{s}`: {e}"))
     }
 }
 

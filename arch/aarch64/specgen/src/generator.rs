@@ -1,29 +1,29 @@
-//! Generator that composes isaspec entries from MRA spec data.
+//! Assembles the ISA specification from classified encodings.
 
 use anyhow::{Context, Result, bail};
-use heck::{ToSnakeCase, ToUpperCamelCase};
+use heck::ToUpperCamelCase;
 use isaspec::{
-    Encoding, Entry, EnumType, Field, FieldType, Module, Primitive, Segment, StructType, Type,
-    WordWidth,
+    Encoding, Entry, EnumType, Field, FieldType, Module, Specification, StructType, Type, WordWidth,
 };
-use mra::spec::{Class, FieldSetting, FieldSettings, InstFormSect, Spec};
+use mra::spec::{Class, FieldSettings, InstFormSect, Spec};
 
-use crate::convert::setting_pattern;
-use crate::decode_tree::build_decode_tree;
-use crate::operand::{
-    EnumOperand, ImmediateOperand, Operand, OperandKind, RegisterClass, RegisterOperand,
-    SplitImmediate, classify_encoding,
+use crate::classify::{
+    Classification, EnumOperand, EnumVariant, ImmediateOperand, Operand, OperandKind,
+    RegisterClass, RegisterOperand, SplitImmediate, classify_encoding, part_name, segment,
 };
+use crate::decode_tree::build_decode_tree;
+use crate::mapping::Mappings;
 
 /// AArch64 instructions are uniformly 32 bits.
 const WORD_WIDTH: WordWidth = WordWidth::new(32).expect("32 is a valid word width");
 
-/// Builds an [`isaspec::Module`] by composing entries from MRA data.
+/// Builds an [`isaspec::Specification`] from MRA data.
 #[derive(Debug)]
 pub struct Generator<'a> {
     spec: &'a Spec,
     types: Vec<Type>,
     entries: Vec<Entry>,
+    mappings: Mappings,
 }
 
 struct EncodingRef<'a> {
@@ -38,10 +38,11 @@ impl<'a> Generator<'a> {
             spec,
             types: Vec::new(),
             entries: Vec::new(),
+            mappings: Mappings::new(),
         }
     }
 
-    /// Compose the named encoding into a new entry.
+    /// Add the named encoding to the specification.
     pub fn add_encoding(&mut self, name: &str) -> Result<()> {
         let target = self.find_encoding(name)?;
         let field_settings = FieldSettings::merge(
@@ -54,27 +55,39 @@ impl<'a> Generator<'a> {
                 target.encoding.name, target.class.id
             )
         })?;
-        let operands = classify_encoding(target.inst_form_sect, target.encoding, &field_settings)?;
-        let encoding = encoding_layout(&field_settings, &operands)?;
-        let ir = self.compose_ir(target.encoding, target.inst_form_sect, &operands, &encoding)?;
-        self.entries.push(Entry {
+        let Classification {
+            operands,
+            layout,
+            fields,
+        } = classify_encoding(target.inst_form_sect, target.encoding, &field_settings)
+            .with_context(|| format!("classify encoding `{name}`"))?;
+        let ir = self
+            .compose_ir(target.encoding, &operands, &layout)
+            .with_context(|| format!("compose encoding `{name}`"))?;
+        let entry = Entry {
             name: target.encoding.name.clone(),
-            encoding,
+            encoding: layout,
             ir,
-        });
+        };
+        self.mappings
+            .add_encoding(&entry, &operands, &fields)
+            .with_context(|| format!("map encoding `{name}`"))?;
+        self.entries.push(entry);
         Ok(())
     }
 
-    /// Consume the generator and return the assembled module.
-    pub fn build(self) -> Result<Module> {
+    /// The derived specification of the added encodings.
+    pub fn build(self) -> Result<Specification> {
         let encoding_names: Vec<&str> = self.entries.iter().map(|e| e.name.as_str()).collect();
         let decode_tree = build_decode_tree(self.spec, &encoding_names)?;
-        Ok(Module {
+        let module = Module {
             word_width: WORD_WIDTH,
             types: self.types,
             entries: self.entries,
             decode_tree,
-        })
+        };
+        let mappings = self.mappings.build()?;
+        Ok(Specification { module, mappings })
     }
 
     fn find_encoding(&self, name: &str) -> Result<EncodingRef<'a>> {
@@ -101,13 +114,12 @@ impl<'a> Generator<'a> {
     fn compose_ir(
         &mut self,
         encoding: &mra::spec::Encoding,
-        inst_form_sect: &InstFormSect,
         operands: &[Operand],
         layout: &Encoding,
     ) -> Result<StructType> {
         let fields = operands
             .iter()
-            .map(|operand| self.compose_field(operand, inst_form_sect, layout))
+            .map(|operand| self.compose_field(operand, layout))
             .collect::<Result<_>>()?;
         Ok(StructType {
             name: ir_type_name(encoding),
@@ -115,34 +127,26 @@ impl<'a> Generator<'a> {
         })
     }
 
-    fn compose_field(
-        &mut self,
-        operand: &Operand,
-        inst_form_sect: &InstFormSect,
-        layout: &Encoding,
-    ) -> Result<Field> {
+    fn compose_field(&mut self, operand: &Operand, layout: &Encoding) -> Result<Field> {
         Ok(Field {
-            name: field_name(&operand.variable),
-            ty: self.type_for_operand(operand, inst_form_sect, layout)?,
+            name: operand.ir_name(),
+            ty: self.type_for_operand(operand, layout)?,
         })
     }
 
-    fn type_for_operand(
-        &mut self,
-        operand: &Operand,
-        inst_form_sect: &InstFormSect,
-        layout: &Encoding,
-    ) -> Result<FieldType> {
+    fn type_for_operand(&mut self, operand: &Operand, layout: &Encoding) -> Result<FieldType> {
         let ty = match &operand.kind {
             OperandKind::Register(RegisterOperand { class, field }) => {
                 register_type(*class, segment(layout, field)?.value.width())
             }
-            OperandKind::Enum(EnumOperand { variants, .. }) => {
-                enum_type(inst_form_sect, variants.clone())
-            }
-            OperandKind::SplitImmediate(SplitImmediate { name, fields }) => {
+            OperandKind::Enum(EnumOperand {
+                type_name,
+                variants,
+                ..
+            }) => enum_type(type_name, variants),
+            OperandKind::SplitImmediate(SplitImmediate { type_name, fields }) => {
                 Type::Struct(StructType {
-                    name: name.clone(),
+                    name: type_name.clone(),
                     fields: fields
                         .iter()
                         .map(|field| split_part(layout, field))
@@ -171,64 +175,17 @@ impl<'a> Generator<'a> {
     }
 }
 
-/// The instruction word's layout.
-fn encoding_layout(field_settings: &FieldSettings, operands: &[Operand]) -> Result<Encoding> {
-    let segments = field_settings
-        .fields
-        .iter()
-        .map(|field_setting| field_segment(field_setting, operands))
-        .collect::<Result<_>>()?;
-    Ok(Encoding { segments })
-}
-
-/// The run of bits one encoding field occupies.
-fn field_segment(field_setting: &FieldSetting, operands: &[Operand]) -> Result<Segment> {
-    let name = field_setting.field.name.as_deref();
-    let value = setting_pattern(&field_setting.setting)
-        .with_context(|| format!("field `{}`", name.unwrap_or("<unnamed>")))?;
-    let bound = name.and_then(|name| field_bound(operands, name));
-    let declared_ty = bound.map(|max| Primitive::bounded(value.width(), max));
-    Ok(Segment {
-        lsb: field_setting
-            .field
-            .shift()
-            .context("field position")?
-            .try_into()?,
-        name: name.map(str::to_string),
-        value,
-        declared_ty,
-    })
-}
-
-/// The maximum the operand occupying the named field is bounded to.
-fn field_bound(operands: &[Operand], field: &str) -> Option<u32> {
-    operands
-        .iter()
-        .find(|operand| operand.occupies(field))
-        .and_then(Operand::bound)
-}
-
-/// The named segment of the layout.
-fn segment<'a>(layout: &'a Encoding, field: &str) -> Result<&'a Segment> {
-    layout
-        .segment(field)
-        .with_context(|| format!("no segment named `{field}`"))
-}
-
 /// One part of a split immediate's struct.
 fn split_part(layout: &Encoding, field: &str) -> Result<Field> {
     Ok(Field {
-        name: field.to_snake_case(),
+        name: part_name(field),
         ty: FieldType::bits(segment(layout, field)?.value.width()),
     })
 }
 
 fn register_type(class: RegisterClass, index_bits: u8) -> Type {
     Type::Struct(StructType {
-        name: match class {
-            RegisterClass::Gpr => "Gpr".to_string(),
-            RegisterClass::GprSp => "GprSp".to_string(),
-        },
+        name: class.type_name().to_string(),
         fields: vec![Field {
             name: "index".to_string(),
             ty: FieldType::bits(index_bits),
@@ -236,27 +193,13 @@ fn register_type(class: RegisterClass, index_bits: u8) -> Type {
     })
 }
 
-fn enum_type(inst_form_sect: &InstFormSect, variants: Vec<String>) -> Type {
+fn enum_type(name: &str, variants: &[EnumVariant]) -> Type {
     Type::Enum(EnumType {
-        name: enum_type_name(inst_form_sect),
-        variants,
+        name: name.to_string(),
+        variants: variants.iter().map(|v| v.ident.clone()).collect(),
     })
-}
-
-fn enum_type_name(inst_form_sect: &InstFormSect) -> String {
-    let mut name = inst_form_sect.id.to_upper_camel_case();
-    name.push_str("Op");
-    name
 }
 
 fn ir_type_name(encoding: &mra::spec::Encoding) -> String {
     encoding.name.to_upper_camel_case()
-}
-
-fn field_name(variable: &str) -> String {
-    variable
-        .split('|')
-        .next()
-        .expect("non-empty split")
-        .to_ascii_lowercase()
 }

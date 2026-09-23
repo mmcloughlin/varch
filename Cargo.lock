@@ -26,8 +26,10 @@ name = "aarch64-specgen"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bidsl",
  "clap",
  "heck",
+ "indexmap",
  "isaspec",
  "mra",
  "pest",

@@ -254,6 +254,12 @@ impl Bit {
     fn is_unconstrained(self) -> bool {
         matches!(self, Bit::Any)
     }
+
+    /// Reports whether the bit has a value an encoder writes and a decoder
+    /// does not enforce.
+    fn is_should_be(self) -> bool {
+        matches!(self, Bit::ShouldBeZero | Bit::ShouldBeOne)
+    }
 }
 
 impl TryFrom<char> for Bit {
@@ -346,6 +352,11 @@ impl BitPattern {
         self.bits.iter().any(|b| b.is_unconstrained())
     }
 
+    /// Reports whether every bit is should-be.
+    pub fn is_should_be(&self) -> bool {
+        self.bits.iter().all(|b| b.is_should_be())
+    }
+
     /// Mask of fixed bits, LSB-aligned: `1` where `0`/`1`, `0` where
     /// `x` or a should-be bit.
     pub fn mask(&self) -> u64 {
@@ -382,6 +393,16 @@ impl BitPattern {
             return None;
         }
         Some(fixed)
+    }
+
+    /// The value an encoder writes to a wholly should-be field.
+    ///
+    /// `None` unless every bit is should-be.
+    pub fn recommended(&self) -> Option<u64> {
+        if !self.is_should_be() {
+            return None;
+        }
+        self.should_be().map(|fixed| fixed.value)
     }
 }
 

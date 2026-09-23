@@ -34,6 +34,6 @@ fn main() -> Result<()> {
     generator.add_encoding("UMULH_64_dp_3src")?;
     generator.add_encoding("MADD_64A_dp_3src")?;
     generator.add_encoding("CSEL_64_condsel")?;
-    let module = generator.build()?;
-    isaspec::store::Store::new(opts.spec_dir).write_module(&module)
+    let specification = generator.build()?;
+    isaspec::store::Store::new(opts.spec_dir).write(&specification)
 }

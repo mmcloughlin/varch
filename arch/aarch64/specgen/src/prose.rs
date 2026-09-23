@@ -10,7 +10,7 @@ use pest_derive::Parser;
 struct ProseParser;
 
 /// A recognised operand description, by prose shape. These are sentence
-/// shapes, distinct from the operand types in [`crate::operand`].
+/// shapes, distinct from the operand types in [`crate::classify`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Description {
     ShiftAmount(ShiftAmount),
