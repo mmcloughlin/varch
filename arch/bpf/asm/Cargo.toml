@@ -1,0 +1,18 @@
+[package]
+name = "bpf-asm"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[dependencies]
+asmgen-macros = { workspace = true }
+bidir = { workspace = true }
+prim = { workspace = true }
+vstd = { workspace = true }

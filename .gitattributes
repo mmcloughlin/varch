@@ -27,8 +27,8 @@
 /arch/aarch64/spec/semantics.json linguist-generated
 
 # asmgen
-/arch/aarch64/asm/src/generated.rs linguist-generated
-/arch/aarch64/asm/src/generated/** linguist-generated
+/arch/*/asm/src/generated.rs linguist-generated
+/arch/*/asm/src/generated/** linguist-generated
 
 # bidsl
 /bidsl/example/src/mappings.rs linguist-generated
