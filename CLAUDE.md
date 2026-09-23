@@ -1,15 +1,15 @@
 # biasm
 
-Verified bidirectional AArch64 assembler/disassembler, derived from
-Arm's Machine Readable Architecture (MRA).
+Verified bidirectional assemblers and disassemblers with instruction
+semantics, for high-assurance code generation.
 
 ## Layout
 
 - `arch/` - one directory per target architecture.
 - `asl/` - bridge from Arm's ASL reference implementation into
   Rust.
-- `asmgen/` - generates the verified assembler/disassembler
-  from isaspec data and bidsl mappings.
+- `asmgen/` - generates verified assemblers/disassemblers from
+  isaspec data and bidsl mappings.
 - `bidir/` - traits for verified bidirectional mapping properties.
 - `bidsl/` - compiler for a bidirectional DSL that describes
   encode/decode mappings. Generates verified Rust code targeting

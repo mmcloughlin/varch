@@ -1,7 +1,7 @@
 # bidsl
 
 A compiler for a bidirectional DSL that describes encode/decode mappings between IR
-representations and binary encodings of AArch64 instructions. The compiler generates verified
+representations and binary encodings of instructions. The compiler generates verified
 Rust code targeting Verus.
 
 ## Layout

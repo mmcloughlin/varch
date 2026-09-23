@@ -227,6 +227,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bpf-asm"
+version = "0.1.0"
+dependencies = [
+ "asmgen-macros",
+ "bidir",
+ "prim",
+ "vstd",
+]
+
+[[package]]
 name = "bpf-iana"
 version = "0.1.0"
 dependencies = [
