@@ -1,7 +1,10 @@
 //! Parser for the bidirectional DSL.
 
+use std::ffi::OsStr;
 use std::fmt;
+use std::path::Path;
 
+use anyhow::Context;
 use pest::Parser as _;
 use pest::iterators::Pair;
 use pest_derive::Parser;
@@ -11,8 +14,42 @@ use crate::bi::{
     Ends, Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, MappingParam, Operator, Pos,
     Positioned, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
-use crate::diag::Error;
+use crate::diag::{Error, Reported};
+use crate::source::{Files, Origin};
 use crate::types::{BackingType, Int, Progression, Type};
+
+/// A source file compiled into the binary, with the path it was read
+/// from.
+#[derive(Debug, Clone, Copy)]
+pub struct Embedded {
+    pub path: &'static str,
+    pub text: &'static str,
+}
+
+impl Embedded {
+    /// Parse the file.
+    pub fn parse(&self) -> anyhow::Result<File> {
+        let path = Path::new(self.path);
+        let name = path
+            .file_stem()
+            .and_then(OsStr::to_str)
+            .with_context(|| format!("no module name in {}", path.display()))?;
+        let mut files = Files::new();
+        let id = files.add(name, Origin::Path(path.to_path_buf()))?;
+        Parser::new(id).parse(self.text).reported(&files)
+    }
+}
+
+/// Embed the source file at `path`, relative to the calling crate's root.
+#[macro_export]
+macro_rules! embed {
+    ($path:literal) => {
+        $crate::parse::Embedded {
+            path: concat!(env!("CARGO_MANIFEST_DIR"), "/", $path),
+            text: include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/", $path)),
+        }
+    };
+}
 
 #[derive(Parser)]
 #[grammar = "src/bidsl.pest"]

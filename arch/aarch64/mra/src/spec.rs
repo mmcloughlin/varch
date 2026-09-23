@@ -805,24 +805,69 @@ impl TryFrom<&schema::A> for Placeholder {
 
 /// Assembly-source notation for an asmtemplate placeholder.
 ///
-/// [`Notation::Variable`] holds a bracketed parameter name (`<Xd>`
-/// in the XML becomes `Variable("Xd")`); [`Notation::Literal`]
-/// holds bare literal text (`PH` in the XML stays `Literal("PH")`).
+/// [`Notation::Symbol`] holds a bracketed assembler symbol (`<Xd>` in
+/// the XML); [`Notation::Literal`] holds bare literal text (`PH` in the
+/// XML stays `Literal("PH")`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notation {
-    Variable(String),
+    Symbol(Symbol),
     Literal(String),
+}
+
+/// The assembler symbol a bracketed placeholder names, such as `Xd` in
+/// `<Xd>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Symbol(String);
+
+impl Symbol {
+    /// The symbol's name, without the brackets.
+    pub fn name(&self) -> &str {
+        &self.0
+    }
+
+    /// The spellings the placeholder admits, in source order, such as
+    /// `Xd` and `SP` in `<Xd|SP>`.
+    pub fn alternatives(&self) -> impl Iterator<Item = &str> {
+        self.0.split('|')
+    }
+
+    /// The first spelling the placeholder admits, such as `Xd` in
+    /// `<Xd|SP>`.
+    pub fn first_alternative(&self) -> &str {
+        self.alternatives()
+            .next()
+            .expect("a split yields at least one piece")
+    }
+}
+
+impl FromStr for Symbol {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        let name = s
+            .strip_prefix('<')
+            .with_context(|| format!("placeholder notation missing opening bracket: {s:?}"))?
+            .strip_suffix('>')
+            .with_context(|| format!("placeholder notation missing closing bracket: {s:?}"))?;
+        if name.split('|').any(str::is_empty) {
+            bail!("placeholder notation has an empty alternative: {s:?}");
+        }
+        Ok(Self(name.to_string()))
+    }
+}
+
+impl fmt::Display for Symbol {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "<{}>", self.0)
+    }
 }
 
 impl FromStr for Notation {
     type Err = anyhow::Error;
 
     fn from_str(s: &str) -> Result<Self> {
-        if let Some(rest) = s.strip_prefix('<') {
-            let inner = rest
-                .strip_suffix('>')
-                .with_context(|| format!("placeholder notation missing closing bracket: {s:?}"))?;
-            return Ok(Self::Variable(inner.to_string()));
+        if s.starts_with('<') {
+            return Ok(Self::Symbol(s.parse()?));
         }
         if s.ends_with('>') {
             bail!("placeholder notation missing opening bracket: {s:?}");
@@ -834,7 +879,7 @@ impl FromStr for Notation {
 impl fmt::Display for Notation {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Variable(s) => write!(f, "<{s}>"),
+            Self::Symbol(symbol) => write!(f, "{symbol}"),
             Self::Literal(s) => write!(f, "{s}"),
         }
     }

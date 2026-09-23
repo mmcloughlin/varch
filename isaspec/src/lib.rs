@@ -254,6 +254,12 @@ impl Bit {
     fn is_unconstrained(self) -> bool {
         matches!(self, Bit::Any)
     }
+
+    /// Reports whether the bit is should-be: one an encoder writes and a
+    /// decoder tolerates either value of.
+    fn is_should_be(self) -> bool {
+        matches!(self, Bit::ShouldBeZero | Bit::ShouldBeOne)
+    }
 }
 
 impl TryFrom<char> for Bit {
@@ -346,6 +352,11 @@ impl BitPattern {
         self.bits.iter().any(|b| b.is_unconstrained())
     }
 
+    /// Reports whether every bit is should-be.
+    pub fn is_should_be(&self) -> bool {
+        self.bits.iter().all(|b| b.is_should_be())
+    }
+
     /// Mask of fixed bits, LSB-aligned: `1` where `0`/`1`, `0` where
     /// `x` or a should-be bit.
     pub fn mask(&self) -> u64 {
@@ -389,9 +400,10 @@ impl BitPattern {
     /// `None` where any bit is fixed or unconstrained: a field mixing
     /// should-be bits with others has no one value to recommend.
     pub fn recommended(&self) -> Option<u64> {
-        let fixed = self.should_be()?;
-        let whole = u64::MAX >> (64 - self.bits.len());
-        (fixed.mask == whole).then_some(fixed.value)
+        if !self.is_should_be() {
+            return None;
+        }
+        self.should_be().map(|fixed| fixed.value)
     }
 }
 
@@ -482,14 +494,6 @@ impl FieldType {
 
     pub fn bounded(width: u8, max: u32) -> Self {
         Self::Primitive(Primitive::bounded(width, max))
-    }
-
-    /// The name of the type this field refers to, none for a primitive.
-    pub fn as_named(&self) -> Option<&str> {
-        match self {
-            Self::Named(name) => Some(name),
-            Self::Primitive(_) => None,
-        }
     }
 }
 
