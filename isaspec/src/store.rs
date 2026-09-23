@@ -108,8 +108,14 @@ impl Store {
     }
 
     /// Load and parse the [`Semantics`] manifest from disk.
-    pub fn semantics(&self) -> Result<Semantics> {
-        read_json(&self.semantics_path())
+    ///
+    /// The manifest is optional: a tree without one reads as `None`.
+    pub fn semantics(&self) -> Result<Option<Semantics>> {
+        let path = self.semantics_path();
+        if !path.exists() {
+            return Ok(None);
+        }
+        read_json(&path).map(Some)
     }
 
     /// Write the semantics manifest.

@@ -140,6 +140,15 @@ impl<M: RoundTripLeft + RoundTripRight + LandsLeft + LandsRight> CanonicalBiject
 
 }
 
+/// A mapping with an executable implementation that is a bijection on its
+/// canonical values.
+///
+/// Captures the entire contract of a verified mapping under one trait.
+pub trait ExecutableCanonicalBijection:
+    Mapping + RoundTripLeft + RoundTripRight + LandsLeft + LandsRight + CanonicalBijection {
+
+}
+
 } // verus!
 /// Implement `WellFormed` for a tuple, given its field indices and its
 /// component type names in step.

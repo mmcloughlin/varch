@@ -7,9 +7,9 @@ name = "aarch64-asm"
 version = "0.1.0"
 dependencies = [
  "aarch64-sem",
+ "asmgen-macros",
  "bidir",
  "extasm",
- "paste",
  "prim",
  "vstd",
 ]
@@ -152,6 +152,16 @@ dependencies = [
  "clap",
  "heck",
  "isaspec",
+]
+
+[[package]]
+name = "asmgen-macros"
+version = "0.1.0"
+dependencies = [
+ "bidir",
+ "paste",
+ "prim",
+ "vstd",
 ]
 
 [[package]]

@@ -20,16 +20,23 @@ const CODE_GENERATION_WARNING: &str = concat!(
     "`. DO NOT EDIT.",
 );
 
-/// Write the asm crate's source tree to `output_dir`. The
-/// directory must not already exist.
+/// Write the asm crate's generated module tree, rooted at `output_dir`.
+///
+/// The directory must not already exist.  Its module file is written beside
+/// it, as `output_dir` with the extension `rs`.  The `semantics` module is
+/// written only where the specification has encodings with derived
+/// semantics.
 pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
     let module = store.module()?;
-    let specifications: BTreeSet<String> =
-        store.semantics()?.derived_encodings.into_iter().collect();
+    let specifications: BTreeSet<String> = store
+        .semantics()?
+        .map(|manifest| manifest.derived_encodings.into_iter().collect())
+        .unwrap_or_default();
 
     if output_dir.exists() {
         bail!("{} already exists", output_dir.display());
     }
+    let mut tree = ModuleTree::new(output_dir);
 
     // The bidsl-generated modules: the synthesized types and the parsed
     // mappings.
@@ -39,6 +46,7 @@ pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
         synthesize_types(&module)?,
         PathBuf::from("types.rs"),
     )?;
+    tree.declare("types", Visibility::Pub);
     for mapping in store.mapping_files()? {
         let name = mapping
             .path
@@ -50,44 +58,182 @@ pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
             MappingRole::Support => PathBuf::from(format!("{name}.rs")),
             MappingRole::Encoding => Path::new("encodings").join(format!("{name}.rs")),
         };
+        if mapping.role == MappingRole::Support {
+            tree.declare(&name, Visibility::Pub);
+        }
         generated.add_file(&name, mapping.path, dest)?;
     }
     generated.write(output_dir)?;
 
+    // The integer type holding the word.
+    tree.write("word", Visibility::Crate, &word(&module)?)?;
+
     // The packing and dispatch tables.
-    write(&output_dir.join("table.rs"), &table(&module)?)?;
-    write(&output_dir.join("encodings.rs"), &encodings(&module)?)?;
-    write(&output_dir.join("packing.rs"), &packing(&module)?)?;
-    write(&output_dir.join("recommended.rs"), &recommended(&module)?)?;
-    write(&output_dir.join("decode_tree.rs"), &decode_tree(&module)?)?;
-    write(
-        &output_dir.join("semantics.rs"),
-        &semantics(&module, &specifications)?,
-    )?;
+    tree.write("table", Visibility::Super, &table(&module)?)?;
+    tree.write("encodings", Visibility::Pub, &encodings(&module)?)?;
+    tree.write("packing", Visibility::Crate, &packing(&module)?)?;
+    tree.write("recommended", Visibility::Crate, &recommended(&module)?)?;
+    tree.write("decode_tree", Visibility::Crate, &decode_tree(&module)?)?;
+
+    // Write the semantics module if any encoding has derived semantics.
+    if !specifications.is_empty() {
+        tree.write_ghost("semantics", &semantics(&module, &specifications)?)?;
+    }
+
+    // Declare the modules written above.
+    tree.write_module_list()?;
 
     Ok(())
 }
 
-fn write(path: &Path, contents: &str) -> Result<()> {
+/// The module tree being written.
+struct ModuleTree<'a> {
+    root: &'a Path,
+    modules: Vec<Declaration>,
+}
+
+impl<'a> ModuleTree<'a> {
+    fn new(root: &'a Path) -> Self {
+        ModuleTree {
+            root,
+            modules: Vec::new(),
+        }
+    }
+
+    /// Write `contents` as the module `name` with `visibility`.
+    fn write(&mut self, name: &str, visibility: Visibility, contents: &str) -> Result<()> {
+        self.write_module(Declaration::new(name, visibility), contents)
+    }
+
+    /// Write `contents` as the private module `name` compiled only under
+    /// Verus.
+    fn write_ghost(&mut self, name: &str, contents: &str) -> Result<()> {
+        self.write_module(Declaration::ghost(name), contents)
+    }
+
+    /// Record a module another generator wrote as `name` with `visibility`.
+    fn declare(&mut self, name: &str, visibility: Visibility) {
+        self.modules.push(Declaration::new(name, visibility));
+    }
+
+    /// Write `contents` as the file `declaration` names and record the
+    /// declaration.
+    fn write_module(&mut self, declaration: Declaration, contents: &str) -> Result<()> {
+        write_file(
+            &self.root.join(format!("{}.rs", declaration.name)),
+            contents,
+        )?;
+        self.modules.push(declaration);
+        Ok(())
+    }
+
+    /// Write the module file declaring every module of the tree.
+    fn write_module_list(&self) -> Result<()> {
+        let mut out = String::new();
+        writeln!(out, "{CODE_GENERATION_WARNING}")?;
+        writeln!(out, "//! Modules emitted by asmgen.")?;
+        writeln!(out)?;
+        let mut modules: Vec<&Declaration> = self.modules.iter().collect();
+        modules.sort_by(|a, b| a.name.cmp(&b.name));
+        for module in modules {
+            write!(out, "{module}")?;
+        }
+        write_file(&self.root.with_extension("rs"), &out)
+    }
+}
+
+fn write_file(path: &Path, contents: &str) -> Result<()> {
     fs::write(path, contents).with_context(|| format!("writing {}", path.display()))
+}
+
+/// A module's declaration in the module list.
+struct Declaration {
+    name: String,
+    visibility: Visibility,
+    // Compiled only under Verus.
+    ghost: bool,
+}
+
+impl Declaration {
+    fn new(name: &str, visibility: Visibility) -> Self {
+        Declaration {
+            name: name.to_string(),
+            visibility,
+            ghost: false,
+        }
+    }
+
+    /// A private module compiled only under Verus.
+    fn ghost(name: &str) -> Self {
+        Declaration {
+            name: name.to_string(),
+            visibility: Visibility::Private,
+            ghost: true,
+        }
+    }
+}
+
+impl Display for Declaration {
+    /// The `mod` line under the `cfg` attribute a ghost module carries.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.ghost {
+            writeln!(f, "#[cfg(verus_keep_ghost)]")?;
+        }
+        if let Some(keyword) = self.visibility.keyword() {
+            write!(f, "{keyword} ")?;
+        }
+        writeln!(f, "mod {};", self.name)
+    }
+}
+
+/// The visibility a generated module is declared with.
+#[derive(Clone, Copy)]
+enum Visibility {
+    Private,
+    Pub,
+    Crate,
+    Super,
+}
+
+impl Visibility {
+    /// The keyword written before `mod`, where one is.
+    fn keyword(self) -> Option<&'static str> {
+        match self {
+            Visibility::Private => None,
+            Visibility::Pub => Some("pub"),
+            Visibility::Crate => Some("pub(crate)"),
+            Visibility::Super => Some("pub(super)"),
+        }
+    }
+}
+
+/// Wrap a rendered table body in a `for_each_*` macro that hands it to the
+/// macro named by its argument.
+fn table_macro(name: &str, body: &str) -> Result<String> {
+    let mut out = String::new();
+    writeln!(out, "macro_rules! {name} {{")?;
+    writeln!(out, "    ($mac:path) => {{")?;
+    writeln!(out, "        $mac! {{")?;
+    out.push_str(body);
+    writeln!(out, "        }}")?;
+    writeln!(out, "    }};")?;
+    writeln!(out, "}}")?;
+    writeln!(out, "pub(crate) use {name};")?;
+    Ok(out)
 }
 
 /// Define the per-entry table, carrying the IR type and its snake-case
 /// identifier. The packing and instruction macros derive the rest.
 pub fn table(module: &Module) -> Result<String> {
+    let mut rows = String::new();
+    for entry in &module.entries {
+        writeln!(rows, "            {} {};", entry.ir.name, entry.ident())?;
+    }
+
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
-    writeln!(out, "macro_rules! for_each_inst {{")?;
-    writeln!(out, "    ($mac:ident) => {{")?;
-    writeln!(out, "        $mac! {{")?;
-    for entry in &module.entries {
-        writeln!(out, "            {} {};", entry.ir.name, entry.ident())?;
-    }
-    writeln!(out, "        }}")?;
-    writeln!(out, "    }};")?;
-    writeln!(out, "}}")?;
-    writeln!(out, "pub(crate) use for_each_inst;")?;
+    out.push_str(&table_macro("for_each_inst", &rows)?);
     Ok(out)
 }
 
@@ -102,23 +248,18 @@ pub fn encodings(module: &Module) -> Result<String> {
     Ok(out)
 }
 
-/// Emit the per-encoding packing data table that the asm core stamps
-/// into the verified packing mapping. See `packing_row` for the row
-/// format.
+/// Emit the per-encoding packing data table `asmgen-macros` builds the
+/// verified packing mapping from. See `packing_row` for the row format.
 pub fn packing(module: &Module) -> Result<String> {
+    let mut rows = String::new();
+    for entry in &module.entries {
+        packing_row(&mut rows, entry, module.word_width)?;
+    }
+
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
-    writeln!(out, "macro_rules! for_each_packing {{")?;
-    writeln!(out, "    ($mac:ident) => {{")?;
-    writeln!(out, "        $mac! {{")?;
-    for entry in &module.entries {
-        packing_row(&mut out, entry, module.word_width)?;
-    }
-    writeln!(out, "        }}")?;
-    writeln!(out, "    }};")?;
-    writeln!(out, "}}")?;
-    writeln!(out, "pub(crate) use for_each_packing;")?;
+    out.push_str(&table_macro("for_each_packing", &rows)?);
     Ok(out)
 }
 
@@ -170,43 +311,56 @@ fn packing_row(out: &mut String, entry: &Entry, width: WordWidth) -> Result<()> 
     Ok(())
 }
 
+/// Emit the alias for the integer type that holds an instruction word.
+fn word(module: &Module) -> Result<String> {
+    let mut out = String::new();
+    writeln!(out, "{CODE_GENERATION_WARNING}")?;
+    writeln!(out)?;
+    writeln!(
+        out,
+        "/// The unsigned integer type that holds an instruction word."
+    )?;
+    writeln!(out, "pub type Uint = u{};", uint_bits(module.word_width))?;
+    Ok(out)
+}
+
+/// The width of the smallest unsigned integer holding a word of `width`.
+fn uint_bits(width: WordWidth) -> u8 {
+    width.bits().next_power_of_two()
+}
+
 /// An instruction-word literal.
 ///
 /// Formatted as hexadecimal padded to the word's width, with an explicit
 /// type suffix.
 fn word_literal(width: WordWidth, value: u64) -> String {
-    // The smallest unsigned integer holding the word.
-    let carrier = width.bits().next_power_of_two();
     format!(
-        "0x{value:0digits$x}u{carrier}",
+        "0x{value:0digits$x}u{uint_bits}",
         digits = usize::from(width.bits()) / 4,
+        uint_bits = uint_bits(width),
     )
 }
 
 /// Emit the table of values the register diagram recommends for each
 /// encoding's fields. See `recommended_row` for the row format.
 pub fn recommended(module: &Module) -> Result<String> {
+    let mut rows = String::new();
+    for entry in &module.entries {
+        recommended_row(&mut rows, entry)?;
+    }
+
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
-    writeln!(out, "macro_rules! for_each_recommended {{")?;
-    writeln!(out, "    ($mac:ident) => {{")?;
-    writeln!(out, "        $mac! {{")?;
-    for entry in &module.entries {
-        recommended_row(&mut out, entry)?;
-    }
-    writeln!(out, "        }}")?;
-    writeln!(out, "    }};")?;
-    writeln!(out, "}}")?;
-    writeln!(out, "pub(crate) use for_each_recommended;")?;
+    out.push_str(&table_macro("for_each_recommended", &rows)?);
     Ok(out)
 }
 
 /// Emit one recommended-value table row.
 ///
 /// The row is the encoding's snake-case identifier, its field struct,
-/// its mapping type and the lemma name to stamp, then a braced list with
-/// a `(field, value)` pair per should-be field.
+/// its mapping type and the name of the lemma to define, then a braced
+/// list with a `(field, value)` pair per should-be field.
 ///
 /// Generation fails on a field marked should-be in only some of its
 /// bits, since a pair states an equality. No A64 diagram has one.
@@ -317,9 +471,9 @@ pub fn decode_tree(module: &Module) -> Result<String> {
     let mut out = String::new();
     writeln!(out, "{CODE_GENERATION_WARNING}")?;
     writeln!(out)?;
-    out.push_str(&emitter.node_table()?);
+    out.push_str(&table_macro("for_each_route_node", &emitter.nodes)?);
     writeln!(out)?;
-    out.push_str(&emitter.leaf_table()?);
+    out.push_str(&table_macro("for_each_route_leaf", &emitter.leaves)?);
     Ok(out)
 }
 
@@ -461,7 +615,7 @@ impl<'a> TreeEmitter<'a> {
             writeln!(edges, "                {} => {child};", guards[i].terms)?;
         }
 
-        // Head the row with its region children, so a consumer stamping one
+        // Head the row with its region children, so a consumer defining one
         // item per node can read them directly.
         let children = regions
             .iter()
@@ -514,34 +668,6 @@ impl<'a> TreeEmitter<'a> {
         }
         writeln!(self.leaves, "            }}")?;
         Ok(())
-    }
-
-    /// Wrap the node rows in their `for_each_route_node` macro.
-    fn node_table(&self) -> Result<String> {
-        let mut out = String::new();
-        writeln!(out, "macro_rules! for_each_route_node {{")?;
-        writeln!(out, "    ($mac:ident) => {{")?;
-        writeln!(out, "        $mac! {{")?;
-        out.push_str(&self.nodes);
-        writeln!(out, "        }}")?;
-        writeln!(out, "    }};")?;
-        writeln!(out, "}}")?;
-        writeln!(out, "pub(crate) use for_each_route_node;")?;
-        Ok(out)
-    }
-
-    /// Wrap the leaf rows in their `for_each_route_leaf` macro.
-    fn leaf_table(&self) -> Result<String> {
-        let mut out = String::new();
-        writeln!(out, "macro_rules! for_each_route_leaf {{")?;
-        writeln!(out, "    ($mac:ident) => {{")?;
-        writeln!(out, "        $mac! {{")?;
-        out.push_str(&self.leaves);
-        writeln!(out, "        }}")?;
-        writeln!(out, "    }};")?;
-        writeln!(out, "}}")?;
-        writeln!(out, "pub(crate) use for_each_route_leaf;")?;
-        Ok(out)
     }
 }
 
