@@ -12,11 +12,11 @@ use bidsl::print;
 use bidsl::types::{Int, Type};
 use heck::ToSnakeCase;
 use indexmap::{IndexMap, map};
-use isaspec::{Encoding, Entry, Mapping, MappingRole, Segment};
+use isaspec::{Entry, Mapping, MappingRole};
 
 use crate::classify::{
-    EncodingField, EnumOperand, EnumVariant, Mapped, Operand, OperandKind, Source, part_name,
-    segment,
+    Classification, Direct, EncodingField, EnumOperand, EnumVariant, Mapped, Operand, OperandKind,
+    Source, part_name, segment,
 };
 
 const CODE_GENERATION_WARNING: &str = concat!(
@@ -56,19 +56,14 @@ impl Mappings {
     }
 
     /// Add the mappings an entry needs.
-    pub fn add_encoding(
-        &mut self,
-        entry: &Entry,
-        operands: &[Operand],
-        fields: &[EncodingField],
-    ) -> Result<()> {
-        for operand in operands {
+    pub fn add_encoding(&mut self, entry: &Entry, classification: &Classification) -> Result<()> {
+        for operand in &classification.operands {
             if let OperandKind::Enum(enumerable) = &operand.kind {
                 self.add_table(entry, enumerable)?;
             }
         }
         self.encodings
-            .push(encoding_mapping(entry, operands, fields)?);
+            .push(encoding_mapping(entry, classification)?);
         Ok(())
     }
 
@@ -164,11 +159,7 @@ fn value_table(type_name: &str, table: &ValueTable) -> Result<DeclMapping> {
 }
 
 /// One entry's mapping between its IR and its encoding.
-fn encoding_mapping(
-    entry: &Entry,
-    operands: &[Operand],
-    fields: &[EncodingField],
-) -> Result<Mapping> {
+fn encoding_mapping(entry: &Entry, classification: &Classification) -> Result<Mapping> {
     // The encoding struct and the mapping as asmgen names them.
     let asm = entry.ir.name.as_str();
     let enc = format!("Enc{asm}");
@@ -176,11 +167,11 @@ fn encoding_mapping(
 
     // The IR end in the operands' order, the encoding end most
     // significant first.
-    let ir_fields = operands.iter().map(ir_field).collect();
-    let mut enc_fields = Vec::new();
-    for field in fields {
-        enc_fields.push(enc_field(&entry.encoding, field)?);
-    }
+    let ir_fields = classification.operands.iter().map(ir_field).collect();
+    let enc_fields = classification
+        .fields()
+        .map(enc_field)
+        .collect::<Result<_>>()?;
 
     // Write the mapping as one clause, in a file of its own.
     let mapping = DeclMapping {
@@ -237,13 +228,18 @@ fn ir_field(operand: &Operand) -> ValueField {
 /// A field of the encoding struct.
 ///
 /// An IR field of the same name is written as the shorthand.
-fn enc_field(layout: &Encoding, field: &EncodingField) -> Result<ValueField> {
+fn enc_field(field: &EncodingField) -> Result<ValueField> {
     let name = field.name.to_snake_case();
     let value = match &field.source {
-        Source::Direct(ir) | Source::Part(ir) if *ir == name => None,
-        Source::Direct(ir) | Source::Part(ir) => Some(var(ir)),
+        Source::Direct(Direct { ir, .. }) | Source::Part(ir) => {
+            if *ir == name {
+                None
+            } else {
+                Some(var(ir))
+            }
+        }
         Source::Mapped(Mapped { type_name, ir }) => Some(call(&type_mapping(type_name), var(ir))),
-        Source::Recommended => Some(recommended(&field.name, segment(layout, &field.name)?)?),
+        Source::Recommended => Some(recommended(field)?),
     };
     Ok(ValueField {
         name: ident(&name),
@@ -295,14 +291,15 @@ fn literal(value: u32, width: u8) -> Result<BitsLit> {
 }
 
 /// A field's recommended value as a defaulted field.
-fn recommended(name: &str, segment: &Segment) -> Result<Value> {
-    let value = segment
+fn recommended(field: &EncodingField) -> Result<Value> {
+    let name = &field.name;
+    let value = field
         .value
         .recommended()
         .with_context(|| format!("field `{name}` has no recommended value"))?;
     let value = u32::try_from(value)
         .with_context(|| format!("field `{name}`'s recommended value exceeds 32 bits"))?;
     Ok(Value::synthetic(ValueKind::Default(Expr::synthetic(
-        ExprKind::BitsLit(literal(value, segment.value.width())?),
+        ExprKind::BitsLit(literal(value, field.value.width())?),
     ))))
 }

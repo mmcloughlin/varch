@@ -557,15 +557,6 @@ impl Primitive {
         }
         Ok(Bounded::new(width, max)?.into())
     }
-
-    /// The largest position a value takes, one below the count.
-    pub fn last_index(&self) -> Result<u64> {
-        Ok(match self {
-            Self::Bits(Bits { width }) => bits_max(*width)?,
-            Self::Bounded(bounded) => u64::from(bounded.max),
-            Self::Scaled(scaled) => u64::from(scaled.max / scaled.stride),
-        })
-    }
 }
 
 impl From<Bounded> for Primitive {
