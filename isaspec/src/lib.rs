@@ -255,8 +255,8 @@ impl Bit {
         matches!(self, Bit::Any)
     }
 
-    /// Reports whether the bit is should-be: one an encoder writes and a
-    /// decoder tolerates either value of.
+    /// Reports whether the bit has a value an encoder writes and a decoder
+    /// does not enforce.
     fn is_should_be(self) -> bool {
         matches!(self, Bit::ShouldBeZero | Bit::ShouldBeOne)
     }
@@ -397,8 +397,7 @@ impl BitPattern {
 
     /// The value an encoder writes to a wholly should-be field.
     ///
-    /// `None` where any bit is fixed or unconstrained: a field mixing
-    /// should-be bits with others has no one value to recommend.
+    /// `None` unless every bit is should-be.
     pub fn recommended(&self) -> Option<u64> {
         if !self.is_should_be() {
             return None;

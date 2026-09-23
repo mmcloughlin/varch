@@ -131,8 +131,6 @@ pub struct BitsLit {
 
 impl BitsLit {
     /// The literal `value` written in `width` bits.
-    ///
-    /// Errors unless `width` is between 1 and 32 bits and holds the value.
     pub fn new(value: u32, width: usize) -> Result<Self> {
         ensure!(
             (1..=32).contains(&width),

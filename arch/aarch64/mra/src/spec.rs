@@ -804,35 +804,34 @@ impl TryFrom<&schema::A> for Placeholder {
 }
 
 /// Assembly-source notation for an asmtemplate placeholder.
-///
-/// [`Notation::Symbol`] holds a bracketed assembler symbol (`<Xd>` in
-/// the XML); [`Notation::Literal`] holds bare literal text (`PH` in the
-/// XML stays `Literal("PH")`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notation {
+    /// A bracketed assembler symbol.
     Symbol(Symbol),
+    /// Bare literal text.
     Literal(String),
 }
 
-/// The assembler symbol a bracketed placeholder names, such as `Xd` in
-/// `<Xd>`.
+/// The assembler symbol a bracketed placeholder names.
+///
+/// For example: `<Xd>`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Symbol(String);
 
 impl Symbol {
-    /// The symbol's name, without the brackets.
+    /// The symbol's name.
     pub fn name(&self) -> &str {
         &self.0
     }
 
-    /// The spellings the placeholder admits, in source order, such as
-    /// `Xd` and `SP` in `<Xd|SP>`.
+    /// The spellings the symbol admits.
+    ///
+    /// Returned in source order: `<Xd|SP>` has alternatives `Xd` then `SP`.
     pub fn alternatives(&self) -> impl Iterator<Item = &str> {
         self.0.split('|')
     }
 
-    /// The first spelling the placeholder admits, such as `Xd` in
-    /// `<Xd|SP>`.
+    /// The first of the symbol's alternatives.
     pub fn first_alternative(&self) -> &str {
         self.alternatives()
             .next()

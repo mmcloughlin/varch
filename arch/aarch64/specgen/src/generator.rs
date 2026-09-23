@@ -1,4 +1,4 @@
-//! The ISA specification, composed from classified encodings.
+//! Assembles the ISA specification from classified encodings.
 
 use anyhow::{Context, Result, bail};
 use heck::ToUpperCamelCase;
@@ -17,8 +17,7 @@ use crate::mapping::Mappings;
 /// AArch64 instructions are uniformly 32 bits.
 const WORD_WIDTH: WordWidth = WordWidth::new(32).expect("32 is a valid word width");
 
-/// Builds an [`isaspec::Specification`] by composing entries from MRA
-/// data.
+/// Builds an [`isaspec::Specification`] from MRA data.
 #[derive(Debug)]
 pub struct Generator<'a> {
     spec: &'a Spec,
@@ -43,7 +42,7 @@ impl<'a> Generator<'a> {
         }
     }
 
-    /// Compose the named encoding into a new entry, with its mappings.
+    /// Add the named encoding to the specification.
     pub fn add_encoding(&mut self, name: &str) -> Result<()> {
         let target = self.find_encoding(name)?;
         let field_settings = FieldSettings::merge(
@@ -77,7 +76,7 @@ impl<'a> Generator<'a> {
         Ok(())
     }
 
-    /// Consume the generator and return the assembled specification.
+    /// The derived specification of the added encodings.
     pub fn build(self) -> Result<Specification> {
         let encoding_names: Vec<&str> = self.entries.iter().map(|e| e.name.as_str()).collect();
         let decode_tree = build_decode_tree(self.spec, &encoding_names)?;

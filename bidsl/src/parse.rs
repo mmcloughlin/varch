@@ -18,8 +18,7 @@ use crate::diag::{Error, Reported};
 use crate::source::{Files, Origin};
 use crate::types::{BackingType, Int, Progression, Type};
 
-/// A source file compiled into the binary, with the path it was read
-/// from.
+/// A source file compiled into the binary.
 #[derive(Debug, Clone, Copy)]
 pub struct Embedded {
     pub path: &'static str,
@@ -27,7 +26,6 @@ pub struct Embedded {
 }
 
 impl Embedded {
-    /// Parse the file.
     pub fn parse(&self) -> anyhow::Result<File> {
         let path = Path::new(self.path);
         let name = path
@@ -40,7 +38,9 @@ impl Embedded {
     }
 }
 
-/// Embed the source file at `path`, relative to the calling crate's root.
+/// Embed the source file at `path`.
+///
+/// The path is relative to the calling crate's root.
 #[macro_export]
 macro_rules! embed {
     ($path:literal) => {

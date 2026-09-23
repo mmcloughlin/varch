@@ -1,5 +1,7 @@
-//! Classification of an instruction encoding: its operands, the layout
-//! of its word, and what fills each field.
+//! Classification of an MRA encoding.
+//!
+//! The specification and its mappings are both built from a
+//! classification.
 
 use std::collections::BTreeSet;
 use std::slice;
@@ -19,7 +21,7 @@ use crate::prose;
 /// One operand of an encoding.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Operand {
-    /// The template's symbol, such as `<Xd>` or `<amount>`.
+    /// The template's symbol for the operand.
     pub symbol: Symbol,
     pub kind: OperandKind,
 }
@@ -126,40 +128,38 @@ impl Operand {
     }
 }
 
-/// The IR name of one part of a split immediate.
+/// The IR name of the split-immediate part occupying `field`.
 pub(crate) fn part_name(field: &str) -> String {
     field.to_snake_case()
 }
 
-/// One encoding, classified.
+/// A classified encoding.
 #[derive(Debug)]
 pub struct Classification {
-    /// One per IR field, in assembly-template order.
+    /// The operands in assembly-template order.
     pub operands: Vec<Operand>,
-    /// The instruction word's layout.
     pub layout: Encoding,
-    /// One per encoding field, most significant first.
+    /// What fills each varying field from the most significant down.
     pub fields: Vec<EncodingField>,
 }
 
-/// One field of the encoding, and what fills it.
+/// An encoding field and what fills it.
 #[derive(Debug)]
 pub struct EncodingField {
     pub name: String,
     pub source: Source,
 }
 
-/// How an encoding field relates to the IR.
+/// What fills an encoding field.
 #[derive(Debug)]
 pub enum Source {
-    /// The IR field, whole.
+    /// An IR field taken whole.
     Direct(String),
-    /// The IR field, through the mapping of its type.
+    /// An IR field passed through its type's mapping.
     Mapped(Mapped),
     /// One part of a split IR field.
     Part(String),
-    /// No operand occupies the field: the encoder writes its recommended
-    /// value.
+    /// The field's recommended value.
     Recommended,
 }
 
@@ -170,8 +170,9 @@ pub struct Mapped {
     pub ir: String,
 }
 
-/// The operands of an encoding, its word's layout, and how the two
-/// correspond.
+/// Classify `encoding`.
+///
+/// Its field settings are its own merged over its class's.
 pub fn classify_encoding(
     inst_form_sect: &InstFormSect,
     encoding: &mra::spec::Encoding,
@@ -180,7 +181,7 @@ pub fn classify_encoding(
     Classifier::new(inst_form_sect, encoding, field_settings).classify()
 }
 
-/// One encoding, and what its operands are classified against.
+/// One encoding and what its operands are classified against.
 struct Classifier<'a> {
     encoding: &'a mra::spec::Encoding,
     field_settings: &'a FieldSettings,
@@ -216,7 +217,7 @@ impl<'a> Classifier<'a> {
         })
     }
 
-    /// The operands the assembly template names, in its order.
+    /// The operands in the order the assembly template names them.
     fn operands(&self) -> Result<Vec<Operand>> {
         self.encoding
             .asmtemplate
@@ -459,7 +460,7 @@ impl<'a> Classifier<'a> {
     }
 }
 
-/// The named segment of a layout.
+/// The segment named `field`.
 pub(crate) fn segment<'a>(layout: &'a Encoding, field: &str) -> Result<&'a Segment> {
     layout
         .segment(field)
@@ -493,10 +494,10 @@ fn field_bound(operands: &[Operand], field: &str) -> Option<u32> {
         .and_then(Operand::bound)
 }
 
-/// What fills each field of the encoding, most significant first.
+/// What fills each field the encoding varies.
 ///
-/// Every field the encoding varies is accounted for: the one operand
-/// occupying it, or the value an encoder writes where none does.
+/// Fields come most significant first. Each is occupied by exactly one
+/// operand, except that a wholly should-be field may be unoccupied.
 fn correspondence(layout: &Encoding, operands: &[Operand]) -> Result<Vec<EncodingField>> {
     let mut fields = Vec::new();
     for segment in layout.variable_named_segments() {
@@ -527,7 +528,7 @@ fn correspondence(layout: &Encoding, operands: &[Operand]) -> Result<Vec<Encodin
     Ok(fields)
 }
 
-/// How the field an operand occupies reads it.
+/// What fills a field an operand occupies.
 fn operand_source(operand: &Operand, field: &str) -> Source {
     let ir = operand.ir_name();
     match &operand.kind {
@@ -546,9 +547,7 @@ fn operand_source(operand: &Operand, field: &str) -> Source {
 
 /// What fills a field no operand occupies.
 ///
-/// A free field with no occupant has no value on encode, and is an
-/// error. A wholly should-be field takes the value an encoder writes; a
-/// decoder accepts any value there.
+/// Only a wholly should-be field may go unoccupied.
 fn unoccupied_source(field: &str, segment: &Segment) -> Result<Source> {
     if segment.value.has_unconstrained_bit() {
         bail!("field `{field}` is free and no operand occupies it");
@@ -562,7 +561,9 @@ fn unoccupied_source(field: &str, segment: &Segment) -> Result<Source> {
     Ok(Source::Recommended)
 }
 
-/// The identifier for a row's symbol, none for a reserved row.
+/// The identifier for a row's symbol.
+///
+/// A reserved row has none.
 fn variant_ident(symbol: &CaseSymbol) -> Result<Option<String>> {
     let spelling = match symbol {
         CaseSymbol::Reserved => return Ok(None),

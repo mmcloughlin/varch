@@ -1,4 +1,4 @@
-//! The bidsl mappings between an entry's IR and its encoding.
+//! Builds the bidsl mappings between a specification's IR and its encodings.
 
 use std::fmt;
 
@@ -24,28 +24,26 @@ const CODE_GENERATION_WARNING: &str = concat!(
     "`. DO NOT EDIT.",
 );
 
-/// The register mappings, as written.
+/// The hand-written register mappings.
 const REGISTER_MAPPINGS: Embedded = bidsl::embed!("mappings/registers.bi");
 
-/// The mappings of a specification as they accumulate: one value table
-/// per enum type, and one mapping per entry.
+/// Builder for specification mappings.
 #[derive(Debug, Default)]
 pub struct Mappings {
-    /// In first-use order.
     tables: Vec<ValueTable>,
     encodings: Vec<Mapping>,
 }
 
-/// A value table: how an enum type is encoded, and the field of the
-/// operand it was first met on, which names the encoding end.
+/// An enum type's value table.
 #[derive(Debug)]
 struct ValueTable {
     field: String,
     encoding: EnumEncoding,
 }
 
-/// How an enum type is encoded: the field value of each variant, in a
-/// field of the given width.
+/// How an enum type is encoded.
+///
+/// Every encoding that uses the type must agree on it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct EnumEncoding {
     type_name: String,
@@ -58,8 +56,7 @@ impl Mappings {
         Self::default()
     }
 
-    /// Add an entry's mapping between its IR and its encoding, and the
-    /// value table of each enum type it uses.
+    /// Add the mappings an entry needs.
     pub fn add_encoding(
         &mut self,
         entry: &Entry,
@@ -76,8 +73,10 @@ impl Mappings {
         Ok(())
     }
 
-    /// Add an enum type's value table once, checking every encoding
-    /// agrees on how the type is encoded.
+    /// Add an enum type's value table.
+    ///
+    /// A type already added is not added again. An encoding that encodes
+    /// it differently is an error.
     fn add_table(&mut self, entry: &Entry, enumerable: &EnumOperand) -> Result<()> {
         let EnumOperand {
             type_name,
@@ -106,16 +105,16 @@ impl Mappings {
         Ok(())
     }
 
-    /// The mappings as the specification lists them: the support
-    /// mappings, then one per entry.
+    /// The mappings as the specification lists them.
+    ///
+    /// The shared mappings come first, then one per entry.
     pub fn build(self) -> Result<Vec<Mapping>> {
         let mut mappings = vec![self.support()?];
         mappings.extend(self.encodings);
         Ok(mappings)
     }
 
-    /// The mappings shared across every entry: the register mappings,
-    /// then the value tables.
+    /// The mappings every entry shares.
     fn support(&self) -> Result<Mapping> {
         // Read the register mappings as written.
         let mut file = REGISTER_MAPPINGS.parse()?;
@@ -215,8 +214,9 @@ fn encoding_mapping(
     })
 }
 
-/// An operand's field of the IR struct, a split immediate destructured
-/// to its parts.
+/// An operand's field of the IR struct.
+///
+/// A split immediate is destructured to its parts.
 fn ir_field(operand: &Operand) -> ValueField {
     let value = match &operand.kind {
         OperandKind::SplitImmediate(split) => {
@@ -238,9 +238,9 @@ fn ir_field(operand: &Operand) -> ValueField {
     }
 }
 
-/// A field of the encoding struct, written from what fills it.
+/// A field of the encoding struct.
 ///
-/// A source of the field's own name is written as the shorthand.
+/// An IR field of the same name is written as the shorthand.
 fn enc_field(layout: &Encoding, field: &EncodingField) -> Result<ValueField> {
     let name = field.name.to_snake_case();
     let value = match &field.source {
