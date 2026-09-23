@@ -13,6 +13,7 @@ anyhow = { workspace = true }
 bidsl = { workspace = true }
 clap = { workspace = true }
 heck = { workspace = true }
+indexmap = { workspace = true }
 isaspec = { workspace = true }
 mra = { workspace = true }
 pest = { workspace = true }

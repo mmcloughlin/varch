@@ -1,4 +1,4 @@
-//! Classification of an MRA encoding.
+//! Classification of MRA encodings.
 //!
 //! The specification and its mappings are both built from a
 //! classification.
@@ -21,7 +21,7 @@ use crate::prose;
 /// One operand of an encoding.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Operand {
-    /// The template's symbol for the operand.
+    /// The assembly template's symbol for the operand.
     pub symbol: Symbol,
     pub kind: OperandKind,
 }
@@ -67,7 +67,6 @@ impl RegisterClass {
 /// A value from a fixed variant list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnumOperand {
-    /// The name of the type the variants belong to.
     pub type_name: String,
     pub variants: Vec<EnumVariant>,
     pub field: String,
@@ -84,12 +83,13 @@ pub struct EnumVariant {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImmediateOperand {
     pub field: String,
-    /// The inclusive maximum the account states below the field's full
-    /// width.
+    /// Upper bound on the immediate value.
+    ///
+    /// Stated when the bound is less than the full width of the field.
     pub bound: Option<u32>,
 }
 
-/// A struct with one number per field.
+/// A struct grouping the parts of a split immediate.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SplitImmediate {
     /// The name of the struct type the parts belong to.
@@ -143,23 +143,23 @@ pub struct Classification {
     pub fields: Vec<EncodingField>,
 }
 
-/// An encoding field and what fills it.
+/// An encoding field and its corresponding source in the IR.
 #[derive(Debug)]
 pub struct EncodingField {
     pub name: String,
     pub source: Source,
 }
 
-/// What fills an encoding field.
+/// The source of an encoding field's value.
 #[derive(Debug)]
 pub enum Source {
-    /// An IR field taken whole.
+    /// An IR field taken directly.
     Direct(String),
     /// An IR field passed through its type's mapping.
     Mapped(Mapped),
     /// One part of a split IR field.
     Part(String),
-    /// The field's recommended value.
+    /// The field's recommended value according to should-be bits.
     Recommended,
 }
 
@@ -170,9 +170,7 @@ pub struct Mapped {
     pub ir: String,
 }
 
-/// Classify `encoding`.
-///
-/// Its field settings are its own merged over its class's.
+/// Classify `encoding`'s operands and encoding fields.
 pub fn classify_encoding(
     inst_form_sect: &InstFormSect,
     encoding: &mra::spec::Encoding,
@@ -181,7 +179,8 @@ pub fn classify_encoding(
     Classifier::new(inst_form_sect, encoding, field_settings).classify()
 }
 
-/// One encoding and what its operands are classified against.
+/// A classifier for determining an encoding's operands and their correspondence
+/// to the IR.
 struct Classifier<'a> {
     encoding: &'a mra::spec::Encoding,
     field_settings: &'a FieldSettings,
@@ -205,7 +204,7 @@ impl<'a> Classifier<'a> {
         }
     }
 
-    /// The encoding classified.
+    /// The encoding classification.
     fn classify(&self) -> Result<Classification> {
         let operands = self.operands()?;
         let layout = self.layout(&operands)?;

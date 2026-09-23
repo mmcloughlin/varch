@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, ensure};
 use bidsl::bi::{
     BitsLit, Call, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, Expr, ExprKind, File,
     Ident, MappingParam, Value, ValueField, ValueKind, ValueStruct, Variant,
@@ -11,6 +11,7 @@ use bidsl::parse::Embedded;
 use bidsl::print;
 use bidsl::types::{Int, Type};
 use heck::ToSnakeCase;
+use indexmap::{IndexMap, map};
 use isaspec::{Encoding, Entry, Mapping, MappingRole, Segment};
 
 use crate::classify::{
@@ -30,7 +31,8 @@ const REGISTER_MAPPINGS: Embedded = bidsl::embed!("mappings/registers.bi");
 /// Builder for specification mappings.
 #[derive(Debug, Default)]
 pub struct Mappings {
-    tables: Vec<ValueTable>,
+    /// Keyed by type name.
+    tables: IndexMap<String, ValueTable>,
     encodings: Vec<Mapping>,
 }
 
@@ -42,11 +44,8 @@ struct ValueTable {
 }
 
 /// How an enum type is encoded.
-///
-/// Every encoding that uses the type must agree on it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct EnumEncoding {
-    type_name: String,
     width: u8,
     variants: Vec<EnumVariant>,
 }
@@ -84,24 +83,21 @@ impl Mappings {
             field,
         } = enumerable;
         let encoding = EnumEncoding {
-            type_name: type_name.clone(),
             width: segment(&entry.encoding, field)?.value.width(),
             variants: variants.clone(),
         };
-        if let Some(existing) = self
-            .tables
-            .iter()
-            .find(|table| table.encoding.type_name == *type_name)
-        {
-            if existing.encoding != encoding {
-                bail!("value table of `{type_name}` differs between encodings");
+        match self.tables.entry(type_name.clone()) {
+            map::Entry::Occupied(existing) => ensure!(
+                existing.get().encoding == encoding,
+                "value table of `{type_name}` differs between encodings"
+            ),
+            map::Entry::Vacant(slot) => {
+                slot.insert(ValueTable {
+                    field: field.clone(),
+                    encoding,
+                });
             }
-            return Ok(());
         }
-        self.tables.push(ValueTable {
-            field: field.clone(),
-            encoding,
-        });
         Ok(())
     }
 
@@ -120,9 +116,9 @@ impl Mappings {
         let mut file = REGISTER_MAPPINGS.parse()?;
 
         // Append the value tables.
-        for table in &self.tables {
-            file.decls
-                .push(Decl::synthetic(DeclKind::Mapping(value_table(table)?)));
+        for (type_name, table) in &self.tables {
+            let mapping = value_table(type_name, table)?;
+            file.decls.push(Decl::synthetic(DeclKind::Mapping(mapping)));
         }
 
         // Print the whole as one file.
@@ -135,7 +131,7 @@ impl Mappings {
 }
 
 /// A value table as a mapping between its type and its field.
-fn value_table(table: &ValueTable) -> Result<DeclMapping> {
+fn value_table(type_name: &str, table: &ValueTable) -> Result<DeclMapping> {
     let encoding = &table.encoding;
 
     // Write one clause per variant.
@@ -143,7 +139,7 @@ fn value_table(table: &ValueTable) -> Result<DeclMapping> {
     for variant in &encoding.variants {
         clauses.push(Clause::synthetic(Ends {
             left: Value::synthetic(ValueKind::Variant(Variant {
-                enum_name: ident(&encoding.type_name),
+                enum_name: ident(type_name),
                 variant: ident(&variant.ident),
             })),
             right: Value::synthetic(ValueKind::BitsLit(literal(variant.value, encoding.width)?)),
@@ -152,11 +148,11 @@ fn value_table(table: &ValueTable) -> Result<DeclMapping> {
 
     // Name the ends for the type and the field.
     Ok(DeclMapping {
-        name: ident(&type_mapping(&encoding.type_name)),
+        name: ident(&type_mapping(type_name)),
         params: Ends {
             left: MappingParam {
                 name: ident("op"),
-                ty: Type::Named(ident(&encoding.type_name)),
+                ty: Type::Named(ident(type_name)),
             },
             right: MappingParam {
                 name: ident(&table.field.to_snake_case()),
