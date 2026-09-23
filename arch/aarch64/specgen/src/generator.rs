@@ -151,9 +151,9 @@ impl<'a> Generator<'a> {
                         .collect::<Result<_>>()?,
                 })
             }
-            // An immediate takes its field's type.
-            OperandKind::Immediate(ImmediateOperand { field, .. }) => {
-                return Ok(FieldType::Primitive(segment(layout, field)?.ty()));
+            // An immediate takes the values the architecture states for it.
+            OperandKind::Immediate(ImmediateOperand { values, .. }) => {
+                return Ok(FieldType::Primitive(values.clone()));
             }
         };
         let name = ty.name().to_string();

@@ -8,7 +8,7 @@ use std::slice;
 
 use anyhow::{Context, Result, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
-use isaspec::{BitPattern, Bounded, Encoding, SegmentType};
+use isaspec::{BitPattern, Bounded, Encoding, Primitive, SegmentType};
 use mra::encodedin::EncodedIn;
 use mra::spec::{
     CaseSymbol, Explanation, ExplanationKind, FieldSetting, FieldSettings, InstFormSect, Notation,
@@ -83,10 +83,8 @@ pub struct EnumVariant {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImmediateOperand {
     pub field: String,
-    /// Upper bound on the immediate value.
-    ///
-    /// Stated when the bound is less than the full width of the field.
-    pub bound: Option<u32>,
+    /// The values the assembly programmer may write.
+    pub values: Primitive,
 }
 
 /// A struct grouping the parts of a split immediate.
@@ -388,7 +386,7 @@ impl<'a> Classifier<'a> {
                 field,
             })),
             "amount" | "imm" => Ok(OperandKind::Immediate(ImmediateOperand {
-                bound: self.immediate_bound(explanation, &field)?,
+                values: self.immediate_values(explanation, &field)?,
                 field,
             })),
             // Everything else is explained by a value table.
@@ -486,34 +484,23 @@ impl<'a> Classifier<'a> {
         }))
     }
 
-    /// The inclusive maximum the account bounds an immediate to.
-    fn immediate_bound(&self, explanation: &Explanation, field: &str) -> Result<Option<u32>> {
-        // Read the range the account states, if any.
-        let ExplanationKind::Account(account) = &explanation.kind else {
-            return Ok(None);
-        };
-        let Some(range) = prose::parse(&account.prose.text())?.range() else {
-            return Ok(None);
-        };
-        if range.min != 0 {
-            bail!("range minimum is {}, not 0", range.min);
-        }
-
-        // Compare it with what the field can hold.
+    /// The values the account states an immediate takes.
+    ///
+    /// Without a stated range, an immediate takes every value its field holds.
+    fn immediate_values(&self, explanation: &Explanation, field: &str) -> Result<Primitive> {
         let width: u8 = self.free_field(field)?.setting.width().try_into()?;
-        let limit = (1u64 << width) - 1;
-        if u64::from(range.max) > limit {
-            bail!(
-                "range maximum {} exceeds the {limit} a {width}-bit field holds",
-                range.max
-            );
-        }
 
-        // Drop a range covering the whole field.
-        if u64::from(range.max) == limit {
-            return Ok(None);
+        // Read the range the account states, if any.
+        let range = match &explanation.kind {
+            ExplanationKind::Account(account) => prose::parse(&account.prose.text())?.range(),
+            ExplanationKind::Definition(_) => None,
+        };
+
+        // Shape the values the range holds.
+        match range {
+            Some(range) => Primitive::from_range(range.min, range.max, 1, width),
+            None => Ok(Primitive::bits(width)),
         }
-        Ok(Some(range.max))
     }
 }
 
@@ -571,7 +558,7 @@ fn field_source(field: &str, value: &BitPattern, operands: &[Operand]) -> Result
         .filter(|operand| operand.occupies(field))
         .collect();
     match occupants.as_slice() {
-        [operand] => operand_source(operand, field, value),
+        [operand] => operand_source(operand, field),
         [] => unoccupied_source(field, value),
         _ => {
             let names: Vec<String> = occupants
@@ -584,7 +571,7 @@ fn field_source(field: &str, value: &BitPattern, operands: &[Operand]) -> Result
 }
 
 /// The source of a field an operand occupies.
-fn operand_source(operand: &Operand, field: &str, value: &BitPattern) -> Result<Source> {
+fn operand_source(operand: &Operand, field: &str) -> Result<Source> {
     let ir = operand.ir_name();
     Ok(match &operand.kind {
         OperandKind::Register(register) => Source::Mapped(Mapped {
@@ -595,14 +582,17 @@ fn operand_source(operand: &Operand, field: &str, value: &BitPattern) -> Result<
             type_name: enumerable.type_name.clone(),
             ir,
         }),
-        // The field holds the value unchanged and shares its bound.
-        OperandKind::Immediate(ImmediateOperand { bound, .. }) => Source::Direct(Direct {
-            ir,
-            bound: bound
-                .map(|max| Bounded::new(value.width(), max))
-                .transpose()
-                .with_context(|| format!("field `{field}`"))?,
-        }),
+        OperandKind::Immediate(ImmediateOperand { values, .. }) => match values {
+            Primitive::Bits(_) => Source::Direct(Direct { ir, bound: None }),
+            // The field holds the value unchanged and shares its bound.
+            Primitive::Bounded(bounded) => Source::Direct(Direct {
+                ir,
+                bound: Some(bounded.clone()),
+            }),
+            Primitive::Scaled(_) => {
+                bail!("field `{field}` holds a scaled value, which is not yet supported")
+            }
+        },
         OperandKind::SplitImmediate(_) => Source::Part(part_name(field)),
     })
 }

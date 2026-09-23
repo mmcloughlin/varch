@@ -519,7 +519,7 @@ impl From<Primitive> for FieldType {
 /// values spanning a field are its [`Bits`], values counting from zero
 /// by one are [`Bounded`], and values counting from zero by more are
 /// [`Scaled`].
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Primitive {
     Bits(Bits),
@@ -581,7 +581,7 @@ fn bits_max(width: u8) -> Result<u64> {
 }
 
 /// An unconstrained `width`-bit value.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bits {
     pub width: u8,
@@ -592,7 +592,7 @@ pub struct Bits {
 ///
 /// The maximum is below the field's own, since a bound the field
 /// reaches is its [`Bits`]. Deserialized through [`Bounded::new`].
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bounded {
     width: u8,
@@ -640,7 +640,7 @@ impl<'de> Deserialize<'de> for Bounded {
 /// The stride is above one and divides the maximum, and the maximum is
 /// above zero, so a set counting by one is a [`Bounded`] and nothing
 /// else. Deserialized through [`Scaled::new`].
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scaled {
     stride: u32,
