@@ -1,0 +1,53 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Exit",
+      "fields": []
+    },
+    {
+      "kind": "struct",
+      "name": "EncExit",
+      "fields": []
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_exit",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "Exit"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncExit"
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "Exit",
+                "fields": []
+              }
+            },
+            "right": {
+              "kind": "struct",
+              "value": {
+                "name": "EncExit",
+                "fields": []
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Empty",
+      "fields": []
+    },
+    {
+      "kind": "mapping",
+      "name": "enc_empty",
+      "left": {
+        "name": "e",
+        "ty": {
+          "kind": "named",
+          "value": "Empty"
+        }
+      },
+      "right": {
+        "name": "b",
+        "ty": {
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 15
+            }
+          }
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "Empty",
+                "fields": []
+              }
+            },
+            "right": {
+              "kind": "bits_lit",
+              "value": "0b0000"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

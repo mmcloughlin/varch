@@ -1,0 +1,17 @@
+struct Exit {}
+
+struct EncExit {}
+
+fn encdec_exit_fwd(asm: Exit) -> EncExit {
+    let enc = match asm {
+        Exit {} => EncExit {},
+    };
+    return enc;
+}
+
+fn encdec_exit_back(enc: EncExit) -> Exit {
+    let asm = match enc {
+        EncExit {} => Exit {},
+    };
+    return asm;
+}

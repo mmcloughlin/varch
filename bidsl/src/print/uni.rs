@@ -72,6 +72,7 @@ impl<W: Write> Writer<W> {
             uni::Pattern::Var(name) => write!(self.out, "{name}"),
             uni::Pattern::BitsLit(lit) => write!(self.out, "{lit}"),
             uni::Pattern::Variant(v) => write!(self.out, "{v}"),
+            uni::Pattern::Struct(s) if s.fields.is_empty() => write!(self.out, "{} {{}}", s.name),
             uni::Pattern::Struct(s) => {
                 write!(self.out, "{} {{ ", s.name)?;
                 for (i, field) in s.fields.iter().enumerate() {
@@ -111,6 +112,7 @@ impl<W: Write> Writer<W> {
                 }
                 write!(self.out, ")")
             }
+            uni::Expr::Struct(s) if s.fields.is_empty() => write!(self.out, "{} {{}}", s.name),
             uni::Expr::Struct(s) => {
                 write!(self.out, "{} {{ ", s.name)?;
                 for (i, field) in s.fields.iter().enumerate() {

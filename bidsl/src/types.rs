@@ -491,9 +491,12 @@ pub struct DeclStruct {
 
 impl fmt::Display for DeclStruct {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        writeln!(f, "struct {} {{", self.name)?;
-        for field in &self.fields {
-            writeln!(f, "    {}: {},", field.name, field.ty)?;
+        write!(f, "struct {} {{", self.name)?;
+        if !self.fields.is_empty() {
+            writeln!(f)?;
+            for field in &self.fields {
+                writeln!(f, "    {}: {},", field.name, field.ty)?;
+            }
         }
         write!(f, "}}")
     }

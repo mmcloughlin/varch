@@ -334,9 +334,7 @@ impl Parser {
     fn parse_value_struct(&self, pair: Pair<'_, Rule>) -> Result<ValueStruct, Error> {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
-        let field_list = inner.next().unwrap();
-        let fields = field_list
-            .into_inner()
+        let fields = inner
             .map(|p| self.parse_value_field(p))
             .collect::<Result<_, _>>()?;
         Ok(ValueStruct { name, fields })

@@ -48,7 +48,7 @@ macro_rules! packing_impl {
         @build
         $(
             $stem:ident $enc:ident $packing:ident ( $mask:literal, $value:literal ) {
-                $( ( $field:ident, $lsb:literal, $ty:ty, $backing:ty, $fmask:literal ), )+
+                $( ( $field:ident, $lsb:literal, $ty:ty, $backing:ty, $fmask:literal ), )*
             }
         )+
     ) => {
@@ -70,7 +70,7 @@ macro_rules! packing_impl {
                     type Right = Word;
 
                     open spec fn spec_forward(enc: types::$enc) -> Option<Word> {
-                        Some(Word($value $( | ((enc.$field@ as Uint) << $lsb) )+))
+                        Some(Word($value $( | ((enc.$field@ as Uint) << $lsb) )*))
                     }
 
                     closed spec fn spec_back(w: Word) -> Option<types::$enc> {
@@ -78,7 +78,7 @@ macro_rules! packing_impl {
                             None
                         } else {
                             let enc = types::$enc {
-                                $( $field: <$ty>::spec_from_bits(((w.0 >> $lsb) & $fmask) as $backing), )+
+                                $( $field: <$ty>::spec_from_bits(((w.0 >> $lsb) & $fmask) as $backing), )*
                             };
                             if enc.wf() { Some(enc) } else { None }
                         }
@@ -94,19 +94,19 @@ macro_rules! packing_impl {
                             Self::spec_forward(enc) matches Some(w) ==> (w.0 & $mask) == $value,
                     {
                         broadcast use $crate::__private::prim::group_umax_lemmas;
-                        $( let $field = enc.$field@; )+
-                        let w = $value $( | (($field as Uint) << $lsb) )+;
+                        $( let $field = enc.$field@; )*
+                        let w = $value $( | (($field as Uint) << $lsb) )*;
                         assert((w & $mask) == $value) by (bit_vector)
                             requires
-                                w == $value $( | (($field as Uint) << $lsb) )+,
-                                $( ($field as Uint) <= $fmask, )+
+                                w == $value $( | (($field as Uint) << $lsb) )*,
+                                $( ($field as Uint) <= $fmask, )*
                         ;
                     }
                 }
 
                 impl Mapping for $packing {
                     fn forward(enc: types::$enc) -> Option<Word> {
-                        Some(Word($value $( | (Uint::from(enc.$field.value()) << $lsb) )+))
+                        Some(Word($value $( | (Uint::from(enc.$field.value()) << $lsb) )*))
                     }
 
                     fn back(w: Word) -> Option<types::$enc> {
@@ -115,9 +115,9 @@ macro_rules! packing_impl {
                         if (bits & $mask) != $value {
                             None
                         } else {
-                            $( assert(((bits >> $lsb) & $fmask) <= $fmask) by (bit_vector); )+
+                            $( assert(((bits >> $lsb) & $fmask) <= $fmask) by (bit_vector); )*
                             Some(types::$enc {
-                                $( $field: <$ty>::new(((bits >> $lsb) & $fmask) as $backing)?, )+
+                                $( $field: <$ty>::new(((bits >> $lsb) & $fmask) as $backing)?, )*
                             })
                         }
                     }
@@ -126,15 +126,15 @@ macro_rules! packing_impl {
                 impl RoundTripLeft for $packing {
                     proof fn round_trip_left(enc: types::$enc) {
                         broadcast use $crate::__private::prim::group_umax_lemmas;
-                        $( let $field = enc.$field@; )+
-                        let w = $value $( | (($field as Uint) << $lsb) )+;
+                        $( let $field = enc.$field@; )*
+                        let w = $value $( | (($field as Uint) << $lsb) )*;
                         assert({
                             &&& (w & $mask) == $value
-                            $( &&& ((w >> $lsb) & $fmask) == $field as Uint )+
+                            $( &&& ((w >> $lsb) & $fmask) == $field as Uint )*
                         }) by (bit_vector)
                             requires
-                                w == $value $( | (($field as Uint) << $lsb) )+,
-                                $( ($field as Uint) <= $fmask, )+
+                                w == $value $( | (($field as Uint) << $lsb) )*,
+                                $( ($field as Uint) <= $fmask, )*
                         ;
                     }
                 }
@@ -145,7 +145,7 @@ macro_rules! packing_impl {
                         let bits = w.0;
                         if (bits & $mask) == $value {
                             assert(
-                                $value $( | (((((bits >> $lsb) & $fmask) as $backing) as Uint) << $lsb) )+
+                                $value $( | (((((bits >> $lsb) & $fmask) as $backing) as Uint) << $lsb) )*
                                     == bits
                             ) by (bit_vector)
                                 requires
@@ -172,7 +172,7 @@ macro_rules! packing_impl {
     (
         $(
             $stem:ident $ir:ident ( $mask:literal, $value:literal ) {
-                $( $fields:tt )+
+                $( $fields:tt )*
             }
         )+
     ) => {
@@ -182,7 +182,7 @@ macro_rules! packing_impl {
             $crate::packing_impl!(
                 @build
                 $(
-                    $stem [< Enc $ir >] [< Packing $ir >] ( $mask, $value ) { $( $fields )+ }
+                    $stem [< Enc $ir >] [< Packing $ir >] ( $mask, $value ) { $( $fields )* }
                 )+
             );
         }

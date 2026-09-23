@@ -80,6 +80,7 @@ impl<W: Write> Writer<W> {
             bi::ValueKind::Var(name) => write!(self.out, "{name}"),
             bi::ValueKind::BitsLit(lit) => write!(self.out, "{lit}"),
             bi::ValueKind::Variant(v) => write!(self.out, "{}::{}", v.enum_name, v.variant),
+            bi::ValueKind::Struct(s) if s.fields.is_empty() => write!(self.out, "{} {{}}", s.name),
             bi::ValueKind::Struct(s) => {
                 write!(self.out, "{} {{ ", s.name)?;
                 for (i, field) in s.fields.iter().enumerate() {

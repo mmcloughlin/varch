@@ -271,21 +271,15 @@ pub fn packing(module: &Module) -> Result<String> {
 /// is the field's refined type, `backing` its raw unsigned integer and
 /// `mask` spans its bits.
 ///
-/// Generation fails unless the encoding has at least one field, every
-/// field has a supported width, and the fixed and field masks partition
-/// the whole instruction word with no overlap or gap.
+/// Generation fails unless every field has a supported width and the fixed
+/// and field masks partition the whole instruction word with no overlap or
+/// gap.
 fn packing_row(out: &mut String, entry: &Entry, width: WordWidth) -> Result<()> {
     let ident = entry.ident();
     let ir = &entry.ir.name;
     let fixed = entry.encoding.fixed()?;
     let variables: Vec<&Segment> = entry.encoding.variable_named_segments().collect();
 
-    if variables.is_empty() {
-        bail!(
-            "encoding {}: packing requires at least one variable field",
-            entry.name
-        );
-    }
     check_partition(entry, fixed.mask, &variables, width)?;
 
     writeln!(
