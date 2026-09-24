@@ -13,18 +13,8 @@ verus! {
 ///
 /// RFC 9669 Section 3.1 gives "the source register number (0-10)" and "the
 /// destination register number (0-10)".
-pub exec const NUM_REGS: u8
-    ensures
-        NUM_REGS as nat == num_regs(),
-{
-    11
-}
-
-/// The number of registers.
 #[verifier::inline]
 pub open spec fn num_regs() -> nat {
-    // A literal rather than `NUM_REGS`: proofs that depend on the value may
-    // fail with a constant reference instead.
     11
 }
 

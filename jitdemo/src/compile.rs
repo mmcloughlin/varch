@@ -2,8 +2,8 @@
 use vstd::prelude::*;
 
 use alloc::vec::Vec;
+use bpf_asm::Inst;
 
-use crate::inst::Inst;
 use crate::lower::lower;
 
 #[cfg(verus_keep_ghost)]

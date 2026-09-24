@@ -5,9 +5,9 @@ use vstd::prelude::*;
 use {
     crate::{
         execution::{Execution as BpfExecution, Outcome as BpfOutcome},
-        inst::{AddXAlu64, Inst, MulXAlu64, execute},
         lower::{embed_reg_num, spec_lower},
         machine::{Machine as BpfMachine, is_alu_width, num_regs},
+        semantics::execute,
     },
     aarch64_asm::encodings::{
         add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
@@ -20,6 +20,12 @@ use {
         semantics::Semantics,
     },
     bidir::{SpecMapping, WellFormed},
+    bpf_asm::{
+        Inst,
+        encodings::{add_x_alu64::EncdecAddXAlu64, mul_x_alu64::EncdecMulXAlu64},
+        operands::EncdecReg,
+        types::{AddXAlu64, MulXAlu64},
+    },
     vstd::arithmetic::power2::lemma2_to64,
 };
 
@@ -118,14 +124,16 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: Inst)
         i.wf(),
     ensures
         #![verifier::proof_note("simulation")]
-        spec_lower(i) matches Some(a) && step(a, aarch64) matches Some(r) && executions_match(
-            execute(i, bpf),
-            r,
-        ),
+        spec_lower(i) matches Some(a) ==> {
+            &&& execute(i, bpf) matches Some(b)
+            &&& step(a, aarch64) matches Some(r)
+            &&& executions_match(b, r)
+        },
 {
     match i {
         Inst::AddXAlu64(x) => step_simulation_add(bpf, aarch64, x),
         Inst::MulXAlu64(x) => step_simulation_mul(bpf, aarch64, x),
+        _ => {},
     }
 }
 
@@ -135,18 +143,22 @@ proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAl
         states_match(bpf, aarch64),
         x.wf(),
     ensures
-        spec_lower(Inst::AddXAlu64(x)) matches Some(a) && step(a, aarch64) matches Some(r)
-            && executions_match(execute(Inst::AddXAlu64(x), bpf), r),
+        spec_lower(Inst::AddXAlu64(x)) matches Some(a) && execute(
+            Inst::AddXAlu64(x),
+            bpf,
+        ) matches Some(b) && step(a, aarch64) matches Some(r) && executions_match(b, r),
 {
     broadcast use prim::group_umax_lemmas;
 
+    reveal(<EncdecAddXAlu64 as SpecMapping>::spec_forward);
+    reveal(<EncdecReg as SpecMapping>::spec_forward);
     reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
     reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_forward);
     reveal(<EncdecGpr as SpecMapping>::spec_forward);
 
     lemma2_to64();
-    let d = x.dst.num as nat;
-    let s = x.src.num as nat;
+    let d = x.dst.index@ as nat;
+    let s = x.src.index@ as nat;
 
     // The shifted source operand is the register itself.
     aarch64.lemma_x_wf::<64>(embed_reg_num(s));
@@ -168,17 +180,21 @@ proof fn step_simulation_mul(bpf: BpfMachine, aarch64: Aarch64Machine, x: MulXAl
         states_match(bpf, aarch64),
         x.wf(),
     ensures
-        spec_lower(Inst::MulXAlu64(x)) matches Some(a) && step(a, aarch64) matches Some(r)
-            && executions_match(execute(Inst::MulXAlu64(x), bpf), r),
+        spec_lower(Inst::MulXAlu64(x)) matches Some(a) && execute(
+            Inst::MulXAlu64(x),
+            bpf,
+        ) matches Some(b) && step(a, aarch64) matches Some(r) && executions_match(b, r),
 {
     broadcast use prim::group_umax_lemmas;
 
+    reveal(<EncdecMulXAlu64 as SpecMapping>::spec_forward);
+    reveal(<EncdecReg as SpecMapping>::spec_forward);
     reveal(<EncdecMadd64aDp3src as SpecMapping>::spec_forward);
     reveal(<EncdecGpr as SpecMapping>::spec_forward);
 
     lemma2_to64();
-    let d = x.dst.num as nat;
-    let s = x.src.num as nat;
+    let d = x.dst.index@ as nat;
+    let s = x.src.index@ as nat;
 
     // Both sides read the same operands.
     lemma_matched_read::<64>(bpf, aarch64, d);

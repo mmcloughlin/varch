@@ -7,7 +7,6 @@ A demonstration of a verified compiler from a small subset of BPF to AArch64.
 - `src/machine.rs` - BPF virtual machine state model.
 - `src/semantics.rs` - BPF instruction semantics.
 - `src/execution.rs` - result of instruction execution.
-- `src/inst.rs` - BPF instruction representation.
 - `src/lower.rs` - lowering a BPF instruction to AArch64.
 - `src/compile.rs` - compiling a BPF program to AArch64 machine code.
 - `src/simulation.rs` - the per-instruction simulation theorem.
@@ -19,5 +18,4 @@ A demonstration of a verified compiler from a small subset of BPF to AArch64.
   Limited to a subset of instructions, faithful to RFC 9669 within it.
 - **An encoding is named as the standard names it.**
   `{ADD, X, ALU64}` is `ADD_X_ALU64(state, src_reg, dst_reg)` for the
-  semantics function and `AddXAlu64` for the instruction struct.
-  Fields in encoding order.
+  semantics function. Fields in encoding order.
