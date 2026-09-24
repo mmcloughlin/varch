@@ -62,10 +62,14 @@ fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
 pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type> {
     Ok(match primitive {
         isaspec::Primitive::Bits(isaspec::Bits { width }) => Type::Int(Int::bits(*width)?),
+        // A bounded field's backing holds its whole width, since decoding reads
+        // every pattern of the field before checking the bound.
         isaspec::Primitive::Bounded(bounded) => Type::Int(Int::bounded(
-            BackingType::for_value(bounded.max()),
+            BackingType::for_bits(bounded.width())?,
             bounded.max(),
         )?),
+        // A scaled type is never a segment's, so its backing holds only its
+        // largest value.
         isaspec::Primitive::Scaled(scaled) => Type::Int(Int::new(
             BackingType::for_value(scaled.max()),
             Progression::from_range(0, scaled.max(), scaled.stride())?,
