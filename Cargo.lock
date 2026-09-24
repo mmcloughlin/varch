@@ -532,6 +532,7 @@ dependencies = [
  "aarch64-asm",
  "aarch64-sem",
  "bidir",
+ "bpf-asm",
  "prim",
  "vstd",
 ]

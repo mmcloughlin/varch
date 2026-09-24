@@ -1,18 +1,20 @@
 //! Test cases for compiling a BPF program to AArch64 machine code.
+use bpf_asm::Inst;
+use bpf_asm::types::{AddKAlu64, AddXAlu64, MulXAlu64, Reg};
 use jitdemo::compile::compile;
-use jitdemo::inst::{AddXAlu64, Inst, MulXAlu64, Reg};
+use prim::b32;
 
 /// `r0 = (r0 + r1) * r2`.
 #[test]
 fn test_compile() {
     let program = [
         Inst::AddXAlu64(AddXAlu64 {
-            dst: Reg { num: 0 },
-            src: Reg { num: 1 },
+            dst: Reg::R0,
+            src: Reg::R1,
         }),
         Inst::MulXAlu64(MulXAlu64 {
-            dst: Reg { num: 0 },
-            src: Reg { num: 2 },
+            dst: Reg::R0,
+            src: Reg::R2,
         }),
     ];
     assert_eq!(
@@ -21,11 +23,12 @@ fn test_compile() {
     );
 }
 
+/// `r0 += 1`, which the compiler does not cover.
 #[test]
-fn test_rejects_unknown_register() {
-    let program = [Inst::AddXAlu64(AddXAlu64 {
-        dst: Reg { num: 11 },
-        src: Reg { num: 0 },
+fn test_rejects_uncovered_instruction() {
+    let program = [Inst::AddKAlu64(AddKAlu64 {
+        dst: Reg::R0,
+        imm: b32::new(1).expect("immediate in range"),
     })];
     assert!(compile(&program).is_none());
 }

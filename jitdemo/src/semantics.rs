@@ -1,4 +1,4 @@
-//! BPF instruction semantics: how each encoding acts on virtual machine state.
+//! BPF instruction semantics: how an instruction acts on virtual machine state.
 // Lint relaxations for ghost code only the Verus build sees.
 #![cfg_attr(
     verus_keep_ghost,
@@ -10,7 +10,14 @@
 use vstd::prelude::*;
 
 #[cfg(verus_keep_ghost)]
-use aarch64_sem::bits::Bits;
+use {
+    aarch64_sem::bits::Bits,
+    bidir::SpecMapping,
+    bpf_asm::{
+        Inst,
+        encodings::{add_x_alu64::EncdecAddXAlu64, mul_x_alu64::EncdecMulXAlu64},
+    },
+};
 
 #[cfg(verus_keep_ghost)]
 use crate::{
@@ -19,6 +26,39 @@ use crate::{
 };
 
 verus! {
+
+/// The result of executing an instruction on `state`.
+///
+/// Nothing for an instruction outside the covered subset.
+pub open spec fn execute(i: Inst, state: Machine) -> Option<Execution> {
+    match i {
+        Inst::AddXAlu64(x) => {
+            match EncdecAddXAlu64::spec_forward(x) {
+                Some(e) => Some(
+                    ADD_X_ALU64(
+                        state,
+                        Bits::<4>::new(e.src_reg@ as nat),
+                        Bits::<4>::new(e.dst_reg@ as nat),
+                    ),
+                ),
+                None => None,
+            }
+        },
+        Inst::MulXAlu64(x) => {
+            match EncdecMulXAlu64::spec_forward(x) {
+                Some(e) => Some(
+                    MUL_X_ALU64(
+                        state,
+                        Bits::<4>::new(e.src_reg@ as nat),
+                        Bits::<4>::new(e.dst_reg@ as nat),
+                    ),
+                ),
+                None => None,
+            }
+        },
+        _ => None,
+    }
+}
 
 /// `{ADD, X, ALU64}`, 64-bit addition with a register source.
 ///

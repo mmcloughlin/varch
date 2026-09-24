@@ -13,6 +13,7 @@ workspace = true
 
 [dependencies]
 aarch64-asm = { workspace = true }
+bpf-asm = { workspace = true }
 bidir = { workspace = true }
 prim = { workspace = true }
 aarch64-sem = { workspace = true }

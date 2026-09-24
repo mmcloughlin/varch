@@ -6,7 +6,6 @@ extern crate alloc;
 
 pub mod compile;
 pub mod execution;
-pub mod inst;
 pub mod lower;
 pub mod machine;
 pub mod semantics;
