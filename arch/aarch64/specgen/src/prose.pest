@@ -8,12 +8,25 @@
 
 description = { SOI ~ variant_prefix? ~ (shift_amount | imm | positive_offset) }
 
+// `ADD_64_addsub_shift` states it as:
+// 
+// For the "64-bit" variant: is the shift amount, in the range 0 to 63,
+// defaulting to 0 and encoded in the "imm6" field.
 shift_amount = {
     "is the" ~ "left"? ~ "shift" ~ "amount" ~ "to be applied after extension"? ~ ","? ~ range ~ "," ~ defaulting ~ encoded_in ~ "."
 }
 
+// `ADD_64_addsub_imm` states it as:
+// 
+// Is an unsigned immediate, in the range 0 to 4095, encoded in the "imm12"
+// field.
 imm = { "is an unsigned immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." }
 
+// `LDR_64_ldst_pos` states it as:
+// 
+// For the "64-bit" variant: is the optional positive immediate byte offset,
+// a multiple of 8 in the range 0 to 32760, defaulting to 0 and encoded in
+// the "imm12" field as <pimm>/8.
 positive_offset = {
     "is the optional positive immediate byte offset" ~ "," ~ multiple_of? ~ range ~ "," ~ defaulting ~ encoded_in ~ divided_by? ~ "."
 }

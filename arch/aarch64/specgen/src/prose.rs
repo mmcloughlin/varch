@@ -91,13 +91,7 @@ pub fn parse(prose: &str) -> Result<Description> {
 
 /// The multiple a positive offset states.
 ///
-/// A scaled offset states it twice, as a multiple and as a divisor:
-///
-/// ```text
-/// Is the optional positive immediate byte offset, a multiple of 8 in the
-/// range 0 to 32760, defaulting to 0 and encoded in the "imm12" field as
-/// <pimm>/8.
-/// ```
+/// A scaled offset states it twice, as `a multiple of N` and as `<pimm>/N`.
 fn offset_multiple(category: Pair<'_, Rule>) -> Result<Option<u32>> {
     let stated: Vec<u32> = category
         .into_inner()
