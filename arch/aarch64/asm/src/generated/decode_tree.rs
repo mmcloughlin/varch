@@ -2,9 +2,10 @@
 macro_rules! for_each_route_node {
     ($mac:path) => {
         $mac! {
-            root regions [dpimm dpreg] {
+            root regions [dpimm dpreg ldst] {
                 [(op1, 25, 0b1110, 0b1000)] => (region dpimm);
                 [(op1, 25, 0b0111, 0b0101)] => (region dpreg);
+                [(op1, 25, 0b0101, 0b0100)] => (region ldst);
             }
             dpimm regions [addsub_imm log_imm] {
                 [(op1, 22, 0b1110, 0b0100)] => (region addsub_imm);
@@ -41,6 +42,13 @@ macro_rules! for_each_route_node {
                 [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)] => (leaf Madd64aDp3src);
                 [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)] => (leaf Umulh64Dp3src);
             }
+            ldst regions [ldst_pos] {
+                [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)] => (region ldst_pos);
+            }
+            ldst_pos regions [] {
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldrb32LdstPos);
+                [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldr64LdstPos);
+            }
         }
     };
 }
@@ -54,6 +62,7 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
                         [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
@@ -72,6 +81,7 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
                         [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
@@ -92,6 +102,7 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
                         [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
@@ -112,6 +123,7 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
@@ -133,6 +145,7 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
@@ -156,6 +169,7 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
@@ -179,6 +193,7 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
@@ -200,6 +215,7 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
@@ -221,6 +237,7 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
@@ -244,6 +261,7 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
@@ -259,6 +277,44 @@ macro_rules! for_each_route_leaf {
                     take [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)]
                     not [
                         [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                    ]
+                }
+            }
+            Ldrb32LdstPos lemma_route_ldrb_32_ldst_pos (0xffc00000u32, 0x39400000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not []
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Ldr64LdstPos lemma_route_ldr_64_ldst_pos (0xffc00000u32, 0xf9400000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not []
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }

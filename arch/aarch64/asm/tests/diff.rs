@@ -4,12 +4,12 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, LogicalImmediate32,
-    LogicalImmediate64, Madd64aDp3src, Umulh64Dp3src,
+    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, Ldr64LdstPos, Ldrb32LdstPos,
+    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Umulh64Dp3src,
 };
 use extasm::llvm::LlvmMc;
 use extasm::{Assembler, Target};
-use prim::{U8Max, U16Max};
+use prim::{ScaledU16InU16, U8Max, U16Max};
 
 /// A general-purpose register operand from a raw index.
 fn gpr(index: u8) -> Gpr {
@@ -154,6 +154,36 @@ fn diff_cases() -> Vec<Inst> {
             xn: gpr(31),
             xm: gpr(31),
             xa: gpr(31),
+        }),
+        Inst::Ldr64LdstPos(Ldr64LdstPos {
+            xt: gpr(1),
+            xn: gpr_sp(2),
+            pimm: ScaledU16InU16::new(16).expect("offset in range"),
+        }),
+        Inst::Ldr64LdstPos(Ldr64LdstPos {
+            xt: gpr(31),
+            xn: gpr_sp(31),
+            pimm: ScaledU16InU16::new(32760).expect("offset in range"),
+        }),
+        Inst::Ldr64LdstPos(Ldr64LdstPos {
+            xt: gpr(0),
+            xn: gpr_sp(0),
+            pimm: ScaledU16InU16::new(0).expect("offset in range"),
+        }),
+        Inst::Ldrb32LdstPos(Ldrb32LdstPos {
+            wt: gpr(1),
+            xn: gpr_sp(2),
+            pimm: U16Max::new(16).expect("offset in range"),
+        }),
+        Inst::Ldrb32LdstPos(Ldrb32LdstPos {
+            wt: gpr(31),
+            xn: gpr_sp(31),
+            pimm: U16Max::new(4095).expect("offset in range"),
+        }),
+        Inst::Ldrb32LdstPos(Ldrb32LdstPos {
+            wt: gpr(0),
+            xn: gpr_sp(0),
+            pimm: U16Max::new(0).expect("offset in range"),
         }),
     ];
     cases.extend(CselOp::ALL.map(|cond| {
@@ -333,6 +363,12 @@ fn format(inst: Inst) -> String {
                 xreg(i.xn),
                 xreg(i.xm),
             )
+        }
+        Inst::Ldr64LdstPos(i) => {
+            format!("ldr {}, [{}, #{}]", xreg(i.xt), xsp(i.xn), i.pimm.value())
+        }
+        Inst::Ldrb32LdstPos(i) => {
+            format!("ldrb {}, [{}, #{}]", wreg(i.wt), xsp(i.xn), i.pimm.value())
         }
     }
 }

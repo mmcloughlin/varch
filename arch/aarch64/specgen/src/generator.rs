@@ -8,8 +8,8 @@ use isaspec::{
 use mra::spec::{Class, FieldSettings, InstFormSect, Spec};
 
 use crate::classify::{
-    Classification, EnumOperand, EnumVariant, ImmediateOperand, Operand, OperandKind,
-    RegisterClass, RegisterOperand, SplitImmediate, classify_encoding, part_name, segment,
+    EnumOperand, EnumVariant, ImmediateOperand, Operand, OperandKind, RegisterClass,
+    RegisterOperand, SplitImmediate, classify_encoding, part_name, segment,
 };
 use crate::decode_tree::build_decode_tree;
 use crate::mapping::Mappings;
@@ -55,14 +55,12 @@ impl<'a> Generator<'a> {
                 target.encoding.name, target.class.id
             )
         })?;
-        let Classification {
-            operands,
-            layout,
-            fields,
-        } = classify_encoding(target.inst_form_sect, target.encoding, &field_settings)
-            .with_context(|| format!("classify encoding `{name}`"))?;
+        let classification =
+            classify_encoding(target.inst_form_sect, target.encoding, &field_settings)
+                .with_context(|| format!("classify encoding `{name}`"))?;
+        let layout = classification.layout();
         let ir = self
-            .compose_ir(target.encoding, &operands, &layout)
+            .compose_ir(target.encoding, &classification.operands, &layout)
             .with_context(|| format!("compose encoding `{name}`"))?;
         let entry = Entry {
             name: target.encoding.name.clone(),
@@ -70,7 +68,7 @@ impl<'a> Generator<'a> {
             ir,
         };
         self.mappings
-            .add_encoding(&entry, &operands, &fields)
+            .add_encoding(&entry, &classification)
             .with_context(|| format!("map encoding `{name}`"))?;
         self.entries.push(entry);
         Ok(())
@@ -153,9 +151,9 @@ impl<'a> Generator<'a> {
                         .collect::<Result<_>>()?,
                 })
             }
-            // An immediate takes its field's type.
-            OperandKind::Immediate(ImmediateOperand { field, .. }) => {
-                return Ok(FieldType::Primitive(segment(layout, field)?.ty()));
+            // An immediate takes the values the architecture states for it.
+            OperandKind::Immediate(ImmediateOperand { values, .. }) => {
+                return Ok(FieldType::Primitive(values.clone()));
             }
         };
         let name = ty.name().to_string();

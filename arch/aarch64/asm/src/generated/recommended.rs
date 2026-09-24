@@ -23,6 +23,10 @@ macro_rules! for_each_recommended {
             }
             csel_64_condsel EncCsel64Condsel EncdecCsel64Condsel lemma_recommended_csel_64_condsel {
             }
+            ldr_64_ldst_pos EncLdr64LdstPos EncdecLdr64LdstPos lemma_recommended_ldr_64_ldst_pos {
+            }
+            ldrb_32_ldst_pos EncLdrb32LdstPos EncdecLdrb32LdstPos lemma_recommended_ldrb_32_ldst_pos {
+            }
         }
     };
 }

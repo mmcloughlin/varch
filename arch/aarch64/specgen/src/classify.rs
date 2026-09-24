@@ -8,7 +8,7 @@ use std::slice;
 
 use anyhow::{Context, Result, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
-use isaspec::{Encoding, Primitive, Segment};
+use isaspec::{BitPattern, Bounded, Encoding, Primitive, SegmentType};
 use mra::encodedin::EncodedIn;
 use mra::spec::{
     CaseSymbol, Explanation, ExplanationKind, FieldSetting, FieldSettings, InstFormSect, Notation,
@@ -83,10 +83,8 @@ pub struct EnumVariant {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImmediateOperand {
     pub field: String,
-    /// Upper bound on the immediate value.
-    ///
-    /// Stated when the bound is less than the full width of the field.
-    pub bound: Option<u32>,
+    /// The values the assembly programmer may write.
+    pub values: Primitive,
 }
 
 /// A struct grouping the parts of a split immediate.
@@ -118,14 +116,6 @@ impl Operand {
         // Heuristic: the first spelling, lowercased.
         self.symbol.first_alternative().to_ascii_lowercase()
     }
-
-    /// The maximum the operand's value is bounded to.
-    pub fn bound(&self) -> Option<u32> {
-        match &self.kind {
-            OperandKind::Immediate(ImmediateOperand { bound, .. }) => *bound,
-            _ => None,
-        }
-    }
 }
 
 /// The IR name of the split-immediate part occupying `field`.
@@ -138,15 +128,66 @@ pub(crate) fn part_name(field: &str) -> String {
 pub struct Classification {
     /// The operands in assembly-template order.
     pub operands: Vec<Operand>,
-    pub layout: Encoding,
-    /// What fills each varying field from the most significant down.
-    pub fields: Vec<EncodingField>,
+    /// One per box of the register diagram, most significant first.
+    pub segments: Vec<Segment>,
 }
 
-/// An encoding field and its corresponding source in the IR.
+impl Classification {
+    /// The word's layout: each segment as the format states it.
+    pub fn layout(&self) -> Encoding {
+        Encoding {
+            segments: self.segments.iter().map(Segment::layout).collect(),
+        }
+    }
+
+    /// The fields the encoding varies, most significant first.
+    pub fn fields(&self) -> impl Iterator<Item = &EncodingField> {
+        self.segments.iter().filter_map(Segment::as_field)
+    }
+}
+
+/// A classified segment of the instruction word.
+#[derive(Debug)]
+pub enum Segment {
+    /// A segment the encoding varies.
+    Field(EncodingField),
+    /// A segment the encoding pins.
+    Fixed(isaspec::Segment),
+}
+
+impl Segment {
+    /// The segment as the format states it.
+    fn layout(&self) -> isaspec::Segment {
+        match self {
+            Self::Field(field) => isaspec::Segment {
+                lsb: field.lsb,
+                name: Some(field.name.clone()),
+                value: field.value.clone(),
+                declared_ty: field.source.bound().cloned().map(SegmentType::from),
+            },
+            Self::Fixed(segment) => segment.clone(),
+        }
+    }
+
+    /// The field of a segment the encoding varies.
+    fn as_field(&self) -> Option<&EncodingField> {
+        match self {
+            Self::Field(field) => Some(field),
+            Self::Fixed(_) => None,
+        }
+    }
+}
+
+/// A field the encoding varies.
+///
+/// Its bits are all free or all should-be.
 #[derive(Debug)]
 pub struct EncodingField {
     pub name: String,
+    /// LSB-based position of the field's least-significant bit.
+    pub lsb: u8,
+    /// MSB-first bit pattern. Its width is the field's.
+    pub value: BitPattern,
     pub source: Source,
 }
 
@@ -154,8 +195,8 @@ pub struct EncodingField {
 #[derive(Debug)]
 pub enum Source {
     /// An IR field taken directly.
-    Direct(String),
-    /// An IR field passed through its type's mapping.
+    Direct(Direct),
+    /// An IR field encoded by a mapping.
     Mapped(Mapped),
     /// One part of a split IR field.
     Part(String),
@@ -163,14 +204,45 @@ pub enum Source {
     Recommended,
 }
 
-/// An IR field and the type whose mapping it goes through.
-#[derive(Debug)]
-pub struct Mapped {
-    pub type_name: String,
-    pub ir: String,
+impl Source {
+    /// The bound the source places on its field.
+    ///
+    /// Only a value the field holds unchanged places one.
+    fn bound(&self) -> Option<&Bounded> {
+        match self {
+            Self::Direct(Direct { bound, .. }) => bound.as_ref(),
+            Self::Mapped(_) | Self::Part(_) | Self::Recommended => None,
+        }
+    }
 }
 
-/// Classify `encoding`'s operands and encoding fields.
+/// An IR field the encoding field holds unchanged.
+#[derive(Debug)]
+pub struct Direct {
+    pub ir: String,
+    /// The bound the value places on its field.
+    ///
+    /// Absent where the value takes every pattern of the field.
+    pub bound: Option<Bounded>,
+}
+
+/// An IR field and the mapping that encodes it.
+#[derive(Debug)]
+pub struct Mapped {
+    pub ir: String,
+    pub callee: Callee,
+}
+
+/// The mapping between an IR field and its encoding field.
+#[derive(Debug)]
+pub enum Callee {
+    /// The mapping of the named IR type.
+    Type(String),
+    /// Division by the values' stride.
+    Scale(u32),
+}
+
+/// Classify `encoding`'s operands and the segments of its word.
 pub fn classify_encoding(
     inst_form_sect: &InstFormSect,
     encoding: &mra::spec::Encoding,
@@ -207,13 +279,8 @@ impl<'a> Classifier<'a> {
     /// The encoding classification.
     fn classify(&self) -> Result<Classification> {
         let operands = self.operands()?;
-        let layout = self.layout(&operands)?;
-        let fields = correspondence(&layout, &operands)?;
-        Ok(Classification {
-            operands,
-            layout,
-            fields,
-        })
+        let segments = self.segments(&operands)?;
+        Ok(Classification { operands, segments })
     }
 
     /// The operands in the order the assembly template names them.
@@ -225,15 +292,13 @@ impl<'a> Classifier<'a> {
             .collect()
     }
 
-    /// The instruction word's layout.
-    fn layout(&self, operands: &[Operand]) -> Result<Encoding> {
-        let segments = self
-            .field_settings
+    /// The instruction word's segments, most significant first.
+    fn segments(&self, operands: &[Operand]) -> Result<Vec<Segment>> {
+        self.field_settings
             .fields
             .iter()
-            .map(|field_setting| field_segment(field_setting, operands))
-            .collect::<Result<_>>()?;
-        Ok(Encoding { segments })
+            .map(|field_setting| classify_segment(field_setting, operands))
+            .collect()
     }
 
     /// The operand a placeholder stands for.
@@ -319,7 +384,7 @@ impl<'a> Classifier<'a> {
 
     fn kind(&self, symbol: &str, explanation: &Explanation, field: String) -> Result<OperandKind> {
         match symbol {
-            "Xd" | "Xn" | "Xm" | "Xa" | "Wd" | "Wn" | "Wm" | "Wa" | "m" => {
+            "Xd" | "Xn" | "Xm" | "Xa" | "Xt" | "Wd" | "Wn" | "Wm" | "Wa" | "Wt" | "m" => {
                 Ok(OperandKind::Register(RegisterOperand {
                     class: RegisterClass::Gpr,
                     field,
@@ -329,8 +394,8 @@ impl<'a> Classifier<'a> {
                 class: RegisterClass::GprSp,
                 field,
             })),
-            "amount" | "imm" => Ok(OperandKind::Immediate(ImmediateOperand {
-                bound: self.immediate_bound(explanation, &field)?,
+            "amount" | "imm" | "pimm" => Ok(OperandKind::Immediate(ImmediateOperand {
+                values: self.immediate_values(explanation, &field)?,
                 field,
             })),
             // Everything else is explained by a value table.
@@ -428,133 +493,136 @@ impl<'a> Classifier<'a> {
         }))
     }
 
-    /// The inclusive maximum the account bounds an immediate to.
-    fn immediate_bound(&self, explanation: &Explanation, field: &str) -> Result<Option<u32>> {
-        // Read the range the account states, if any.
-        let ExplanationKind::Account(account) = &explanation.kind else {
-            return Ok(None);
-        };
-        let Some(range) = prose::parse(&account.prose.text())?.range() else {
-            return Ok(None);
-        };
-        if range.min != 0 {
-            bail!("range minimum is {}, not 0", range.min);
-        }
-
-        // Compare it with what the field can hold.
+    /// The values the account states an immediate takes.
+    ///
+    /// Without a stated range, an immediate takes every value its field holds.
+    fn immediate_values(&self, explanation: &Explanation, field: &str) -> Result<Primitive> {
         let width: u8 = self.free_field(field)?.setting.width().try_into()?;
-        let limit = (1u64 << width) - 1;
-        if u64::from(range.max) > limit {
-            bail!(
-                "range maximum {} exceeds the {limit} a {width}-bit field holds",
-                range.max
-            );
-        }
 
-        // Drop a range covering the whole field.
-        if u64::from(range.max) == limit {
-            return Ok(None);
+        // Read the range and multiple the account states.
+        let (range, multiple) = match &explanation.kind {
+            ExplanationKind::Account(account) => {
+                let description = prose::parse(&account.prose.text())?;
+                (description.range(), description.multiple())
+            }
+            ExplanationKind::Definition(_) => (None, None),
+        };
+
+        // Build the values from the range.
+        match range {
+            Some(range) => {
+                Primitive::from_range(range.min, range.max, multiple.unwrap_or(1), width)
+            }
+            None => Ok(Primitive::bits(width)),
         }
-        Ok(Some(range.max))
     }
 }
 
 /// The segment named `field`.
-pub(crate) fn segment<'a>(layout: &'a Encoding, field: &str) -> Result<&'a Segment> {
+pub(crate) fn segment<'a>(layout: &'a Encoding, field: &str) -> Result<&'a isaspec::Segment> {
     layout
         .segment(field)
         .with_context(|| format!("no segment named `{field}`"))
 }
 
-/// The run of bits one encoding field occupies.
-fn field_segment(field_setting: &FieldSetting, operands: &[Operand]) -> Result<Segment> {
+/// The segment for one box of the register diagram.
+///
+/// A named box the encoding varies is a field. Any other box is fixed.
+fn classify_segment(field_setting: &FieldSetting, operands: &[Operand]) -> Result<Segment> {
+    // Read the box's name, position and pattern.
     let name = field_setting.field.name.as_deref();
+    let lsb = field_setting
+        .field
+        .shift()
+        .context("field position")?
+        .try_into()?;
     let value = setting_pattern(&field_setting.setting)
         .with_context(|| format!("field `{}`", name.unwrap_or("<unnamed>")))?;
-    let bound = name.and_then(|name| field_bound(operands, name));
-    let declared_ty = bound.map(|max| Primitive::bounded(value.width(), max));
-    Ok(Segment {
-        lsb: field_setting
-            .field
-            .shift()
-            .context("field position")?
-            .try_into()?,
-        name: name.map(str::to_string),
-        value,
-        declared_ty,
-    })
-}
 
-/// The maximum the operand occupying the named field is bounded to.
-fn field_bound(operands: &[Operand], field: &str) -> Option<u32> {
-    operands
-        .iter()
-        .find(|operand| operand.occupies(field))
-        .and_then(Operand::bound)
-}
-
-/// What fills each field the encoding varies.
-///
-/// Fields come most significant first. Each is occupied by exactly one
-/// operand, except that a wholly should-be field may be unoccupied.
-fn correspondence(layout: &Encoding, operands: &[Operand]) -> Result<Vec<EncodingField>> {
-    let mut fields = Vec::new();
-    for segment in layout.variable_named_segments() {
-        let field = segment
-            .name
-            .as_deref()
-            .expect("a variable named segment has a name");
-        let occupants: Vec<&Operand> = operands
-            .iter()
-            .filter(|operand| operand.occupies(field))
-            .collect();
-        let source = match occupants.as_slice() {
-            [operand] => operand_source(operand, field),
-            [] => unoccupied_source(field, segment)?,
-            _ => {
-                let names: Vec<String> = occupants
-                    .iter()
-                    .map(|operand| format!("`{}`", operand.symbol))
-                    .collect();
-                bail!("field `{field}` is occupied by {}", names.join(" and "));
-            }
-        };
-        fields.push(EncodingField {
-            name: field.to_string(),
-            source,
-        });
+    // Take a box whose bits are all pinned as fixed.
+    if !value.is_variable() {
+        return Ok(Segment::Fixed(isaspec::Segment {
+            lsb,
+            name: name.map(str::to_string),
+            value,
+            declared_ty: None,
+        }));
     }
-    Ok(fields)
+
+    // Require a name for a box the encoding varies.
+    let Some(name) = name else {
+        bail!("the unnamed field at bit {lsb} is `{value}`, which the encoding varies");
+    };
+    let source = field_source(name, &value, operands)?;
+    Ok(Segment::Field(EncodingField {
+        name: name.to_string(),
+        lsb,
+        value,
+        source,
+    }))
 }
 
-/// What fills a field an operand occupies.
+/// The source of a field the encoding varies.
+///
+/// A field is occupied by exactly one operand, except that a wholly
+/// should-be field may be unoccupied.
+fn field_source(field: &str, value: &BitPattern, operands: &[Operand]) -> Result<Source> {
+    let occupants: Vec<&Operand> = operands
+        .iter()
+        .filter(|operand| operand.occupies(field))
+        .collect();
+    match occupants.as_slice() {
+        [operand] => Ok(operand_source(operand, field)),
+        [] => unoccupied_source(field, value),
+        _ => {
+            let names: Vec<String> = occupants
+                .iter()
+                .map(|operand| format!("`{}`", operand.symbol))
+                .collect();
+            bail!("field `{field}` is occupied by {}", names.join(" and "));
+        }
+    }
+}
+
+/// The source of a field an operand occupies.
 fn operand_source(operand: &Operand, field: &str) -> Source {
     let ir = operand.ir_name();
     match &operand.kind {
         OperandKind::Register(register) => Source::Mapped(Mapped {
-            type_name: register.class.type_name().to_string(),
             ir,
+            callee: Callee::Type(register.class.type_name().to_string()),
         }),
         OperandKind::Enum(enumerable) => Source::Mapped(Mapped {
-            type_name: enumerable.type_name.clone(),
             ir,
+            callee: Callee::Type(enumerable.type_name.clone()),
         }),
-        OperandKind::Immediate(_) => Source::Direct(ir),
+        OperandKind::Immediate(ImmediateOperand { values, .. }) => match values {
+            Primitive::Bits(_) => Source::Direct(Direct { ir, bound: None }),
+            // The field holds the value unchanged and shares its bound.
+            Primitive::Bounded(bounded) => Source::Direct(Direct {
+                ir,
+                bound: Some(bounded.clone()),
+            }),
+            // The field holds the value divided by the stride.
+            Primitive::Scaled(scaled) => Source::Mapped(Mapped {
+                ir,
+                callee: Callee::Scale(scaled.stride()),
+            }),
+        },
         OperandKind::SplitImmediate(_) => Source::Part(part_name(field)),
     }
 }
 
-/// What fills a field no operand occupies.
+/// The source of a field no operand occupies.
 ///
 /// Only a wholly should-be field may go unoccupied.
-fn unoccupied_source(field: &str, segment: &Segment) -> Result<Source> {
-    if segment.value.has_unconstrained_bit() {
+fn unoccupied_source(field: &str, value: &BitPattern) -> Result<Source> {
+    if value.has_unconstrained_bit() {
         bail!("field `{field}` is free and no operand occupies it");
     }
-    if segment.value.recommended().is_none() {
+    if value.recommended().is_none() {
         bail!(
-            "field `{field}` is `{}`, which no operand occupies and is not wholly should-be",
-            segment.value
+            "field `{field}` is `{value}`, which no operand occupies and is not wholly should-be"
         );
     }
     Ok(Source::Recommended)
