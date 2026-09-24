@@ -34,6 +34,8 @@ dependencies = [
  "mra",
  "pest",
  "pest_derive",
+ "serde",
+ "serde_json",
  "strum",
 ]
 

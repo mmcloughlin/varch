@@ -47,7 +47,7 @@ impl fmt::Display for Shape {
     }
 }
 
-/// Why classification declines an operand: the shape, and the instance of it.
+/// Why an operand is unsupported: the shape, and the instance of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reason {
     pub shape: Shape,

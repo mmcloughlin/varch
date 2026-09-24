@@ -14,6 +14,7 @@ Derives the AArch64 ISA specification from the MRA.
 - `src/prose.rs` - parser for the MRA prose that is read as data.
 - `src/support.rs` - taxonomy of the MRA source shapes classification
   does not support.
+- `src/triage.rs` - triage of every encoding in scope.
 - `mappings/` - hand-written mappings the generator includes in its own.
 - `tools/` - reference points for the IR's design: how other toolchains
   represent a decoded instruction.

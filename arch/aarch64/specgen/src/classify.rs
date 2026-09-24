@@ -252,6 +252,16 @@ pub enum Outcome {
     Unsupported(Unsupported),
 }
 
+impl Outcome {
+    /// The unsupported operand, if any.
+    pub fn as_unsupported(&self) -> Option<&Unsupported> {
+        match self {
+            Outcome::Classified(_) => None,
+            Outcome::Unsupported(unsupported) => Some(unsupported),
+        }
+    }
+}
+
 /// Classify `encoding`'s operands and the segments of its word.
 ///
 /// An encoding in a shape classification does not support is an outcome.
@@ -324,7 +334,7 @@ impl<'a> Classifier<'a> {
         }
     }
 
-    /// The encoding's classification, or the operand it declines.
+    /// The encoding's classification, or its unsupported operand.
     fn classify(&self) -> anyhow::Result<Outcome> {
         // Classify the operands in the order the assembly template names them.
         let mut operands = Vec::new();
