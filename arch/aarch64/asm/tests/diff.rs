@@ -229,8 +229,8 @@ fn wsp(r: GprSp) -> String {
     }
 }
 
-fn format(inst: Inst) -> String {
-    match inst {
+fn format(inst: Inst) -> Option<String> {
+    Some(match inst {
         Inst::Add64AddsubShift(i) => {
             let shift = match i.shift {
                 AddAddsubShiftOp::Lsl => "lsl",
@@ -370,7 +370,8 @@ fn format(inst: Inst) -> String {
         Inst::Ldrb32LdstPos(i) => {
             format!("ldrb {}, [{}, #{}]", wreg(i.wt), xsp(i.xn), i.pimm.value())
         }
-    }
+        _ => return None,
+    })
 }
 
 #[test]
@@ -378,7 +379,7 @@ fn diff_llvm() {
     let llvm = LlvmMc::new(Target::Aarch64).unwrap();
     for inst in diff_cases() {
         let our_bits = inst.encode().unwrap();
-        let text = format(inst);
+        let text = format(inst).expect("every differential case has assembly text");
         let llvm_bytes = llvm.assemble(&text).unwrap();
         assert_eq!(
             llvm_bytes,

@@ -8,28 +8,32 @@ mapping encdec_gpr_sp (reg: GprSp) <-> (r: bits(5)) {
     GprSp { index: r } <-> r,
 }
 
-mapping encdec_add_addsub_shift_op (op: AddAddsubShiftOp) <-> (shift: bits(2)) {
-    AddAddsubShiftOp::Lsl <-> 0b00,
-    AddAddsubShiftOp::Lsr <-> 0b01,
-    AddAddsubShiftOp::Asr <-> 0b10,
-}
-
 mapping encdec_adds_addsub_shift_op (op: AddsAddsubShiftOp) <-> (shift: bits(2)) {
     AddsAddsubShiftOp::Lsl <-> 0b00,
     AddsAddsubShiftOp::Lsr <-> 0b01,
     AddsAddsubShiftOp::Asr <-> 0b10,
 }
 
-mapping encdec_and_log_shift_op (op: AndLogShiftOp) <-> (shift: bits(2)) {
-    AndLogShiftOp::Lsl <-> 0b00,
-    AndLogShiftOp::Lsr <-> 0b01,
-    AndLogShiftOp::Asr <-> 0b10,
-    AndLogShiftOp::Ror <-> 0b11,
+mapping encdec_adds_addsub_ext_op (op: AddsAddsubExtOp) <-> (option: bits(3)) {
+    AddsAddsubExtOp::Uxtb <-> 0b000,
+    AddsAddsubExtOp::Uxth <-> 0b001,
+    AddsAddsubExtOp::Uxtw <-> 0b010,
+    AddsAddsubExtOp::Uxtx <-> 0b011,
+    AddsAddsubExtOp::Sxtb <-> 0b100,
+    AddsAddsubExtOp::Sxth <-> 0b101,
+    AddsAddsubExtOp::Sxtw <-> 0b110,
+    AddsAddsubExtOp::Sxtx <-> 0b111,
 }
 
-mapping encdec_add_addsub_imm_op (op: AddAddsubImmOp) <-> (sh: bits(1)) {
-    AddAddsubImmOp::Lsl0 <-> 0b0,
-    AddAddsubImmOp::Lsl12 <-> 0b1,
+mapping encdec_adds_addsub_imm_op (op: AddsAddsubImmOp) <-> (sh: bits(1)) {
+    AddsAddsubImmOp::Lsl0 <-> 0b0,
+    AddsAddsubImmOp::Lsl12 <-> 0b1,
+}
+
+mapping encdec_add_addsub_shift_op (op: AddAddsubShiftOp) <-> (shift: bits(2)) {
+    AddAddsubShiftOp::Lsl <-> 0b00,
+    AddAddsubShiftOp::Lsr <-> 0b01,
+    AddAddsubShiftOp::Asr <-> 0b10,
 }
 
 mapping encdec_add_addsub_ext_op (op: AddAddsubExtOp) <-> (option: bits(3)) {
@@ -41,6 +45,39 @@ mapping encdec_add_addsub_ext_op (op: AddAddsubExtOp) <-> (option: bits(3)) {
     AddAddsubExtOp::Sxth <-> 0b101,
     AddAddsubExtOp::Sxtw <-> 0b110,
     AddAddsubExtOp::Sxtx <-> 0b111,
+}
+
+mapping encdec_add_addsub_imm_op (op: AddAddsubImmOp) <-> (sh: bits(1)) {
+    AddAddsubImmOp::Lsl0 <-> 0b0,
+    AddAddsubImmOp::Lsl12 <-> 0b1,
+}
+
+mapping encdec_ands_log_shift_op (op: AndsLogShiftOp) <-> (shift: bits(2)) {
+    AndsLogShiftOp::Lsl <-> 0b00,
+    AndsLogShiftOp::Lsr <-> 0b01,
+    AndsLogShiftOp::Asr <-> 0b10,
+    AndsLogShiftOp::Ror <-> 0b11,
+}
+
+mapping encdec_and_log_shift_op (op: AndLogShiftOp) <-> (shift: bits(2)) {
+    AndLogShiftOp::Lsl <-> 0b00,
+    AndLogShiftOp::Lsr <-> 0b01,
+    AndLogShiftOp::Asr <-> 0b10,
+    AndLogShiftOp::Ror <-> 0b11,
+}
+
+mapping encdec_bics_op (op: BicsOp) <-> (shift: bits(2)) {
+    BicsOp::Lsl <-> 0b00,
+    BicsOp::Lsr <-> 0b01,
+    BicsOp::Asr <-> 0b10,
+    BicsOp::Ror <-> 0b11,
+}
+
+mapping encdec_bic_log_shift_op (op: BicLogShiftOp) <-> (shift: bits(2)) {
+    BicLogShiftOp::Lsl <-> 0b00,
+    BicLogShiftOp::Lsr <-> 0b01,
+    BicLogShiftOp::Asr <-> 0b10,
+    BicLogShiftOp::Ror <-> 0b11,
 }
 
 mapping encdec_csel_op (op: CselOp) <-> (cond: bits(4)) {
@@ -60,4 +97,133 @@ mapping encdec_csel_op (op: CselOp) <-> (cond: bits(4)) {
     CselOp::Le <-> 0b1101,
     CselOp::Al <-> 0b1110,
     CselOp::Nv <-> 0b1111,
+}
+
+mapping encdec_csinc_op (op: CsincOp) <-> (cond: bits(4)) {
+    CsincOp::Eq <-> 0b0000,
+    CsincOp::Ne <-> 0b0001,
+    CsincOp::Cs <-> 0b0010,
+    CsincOp::Cc <-> 0b0011,
+    CsincOp::Mi <-> 0b0100,
+    CsincOp::Pl <-> 0b0101,
+    CsincOp::Vs <-> 0b0110,
+    CsincOp::Vc <-> 0b0111,
+    CsincOp::Hi <-> 0b1000,
+    CsincOp::Ls <-> 0b1001,
+    CsincOp::Ge <-> 0b1010,
+    CsincOp::Lt <-> 0b1011,
+    CsincOp::Gt <-> 0b1100,
+    CsincOp::Le <-> 0b1101,
+    CsincOp::Al <-> 0b1110,
+    CsincOp::Nv <-> 0b1111,
+}
+
+mapping encdec_csinv_op (op: CsinvOp) <-> (cond: bits(4)) {
+    CsinvOp::Eq <-> 0b0000,
+    CsinvOp::Ne <-> 0b0001,
+    CsinvOp::Cs <-> 0b0010,
+    CsinvOp::Cc <-> 0b0011,
+    CsinvOp::Mi <-> 0b0100,
+    CsinvOp::Pl <-> 0b0101,
+    CsinvOp::Vs <-> 0b0110,
+    CsinvOp::Vc <-> 0b0111,
+    CsinvOp::Hi <-> 0b1000,
+    CsinvOp::Ls <-> 0b1001,
+    CsinvOp::Ge <-> 0b1010,
+    CsinvOp::Lt <-> 0b1011,
+    CsinvOp::Gt <-> 0b1100,
+    CsinvOp::Le <-> 0b1101,
+    CsinvOp::Al <-> 0b1110,
+    CsinvOp::Nv <-> 0b1111,
+}
+
+mapping encdec_csneg_op (op: CsnegOp) <-> (cond: bits(4)) {
+    CsnegOp::Eq <-> 0b0000,
+    CsnegOp::Ne <-> 0b0001,
+    CsnegOp::Cs <-> 0b0010,
+    CsnegOp::Cc <-> 0b0011,
+    CsnegOp::Mi <-> 0b0100,
+    CsnegOp::Pl <-> 0b0101,
+    CsnegOp::Vs <-> 0b0110,
+    CsnegOp::Vc <-> 0b0111,
+    CsnegOp::Hi <-> 0b1000,
+    CsnegOp::Ls <-> 0b1001,
+    CsnegOp::Ge <-> 0b1010,
+    CsnegOp::Lt <-> 0b1011,
+    CsnegOp::Gt <-> 0b1100,
+    CsnegOp::Le <-> 0b1101,
+    CsnegOp::Al <-> 0b1110,
+    CsnegOp::Nv <-> 0b1111,
+}
+
+mapping encdec_eon_op (op: EonOp) <-> (shift: bits(2)) {
+    EonOp::Lsl <-> 0b00,
+    EonOp::Lsr <-> 0b01,
+    EonOp::Asr <-> 0b10,
+    EonOp::Ror <-> 0b11,
+}
+
+mapping encdec_eor_log_shift_op (op: EorLogShiftOp) <-> (shift: bits(2)) {
+    EorLogShiftOp::Lsl <-> 0b00,
+    EorLogShiftOp::Lsr <-> 0b01,
+    EorLogShiftOp::Asr <-> 0b10,
+    EorLogShiftOp::Ror <-> 0b11,
+}
+
+mapping encdec_orn_log_shift_op (op: OrnLogShiftOp) <-> (shift: bits(2)) {
+    OrnLogShiftOp::Lsl <-> 0b00,
+    OrnLogShiftOp::Lsr <-> 0b01,
+    OrnLogShiftOp::Asr <-> 0b10,
+    OrnLogShiftOp::Ror <-> 0b11,
+}
+
+mapping encdec_orr_log_shift_op (op: OrrLogShiftOp) <-> (shift: bits(2)) {
+    OrrLogShiftOp::Lsl <-> 0b00,
+    OrrLogShiftOp::Lsr <-> 0b01,
+    OrrLogShiftOp::Asr <-> 0b10,
+    OrrLogShiftOp::Ror <-> 0b11,
+}
+
+mapping encdec_subs_addsub_shift_op (op: SubsAddsubShiftOp) <-> (shift: bits(2)) {
+    SubsAddsubShiftOp::Lsl <-> 0b00,
+    SubsAddsubShiftOp::Lsr <-> 0b01,
+    SubsAddsubShiftOp::Asr <-> 0b10,
+}
+
+mapping encdec_subs_addsub_ext_op (op: SubsAddsubExtOp) <-> (option: bits(3)) {
+    SubsAddsubExtOp::Uxtb <-> 0b000,
+    SubsAddsubExtOp::Uxth <-> 0b001,
+    SubsAddsubExtOp::Uxtw <-> 0b010,
+    SubsAddsubExtOp::Uxtx <-> 0b011,
+    SubsAddsubExtOp::Sxtb <-> 0b100,
+    SubsAddsubExtOp::Sxth <-> 0b101,
+    SubsAddsubExtOp::Sxtw <-> 0b110,
+    SubsAddsubExtOp::Sxtx <-> 0b111,
+}
+
+mapping encdec_subs_addsub_imm_op (op: SubsAddsubImmOp) <-> (sh: bits(1)) {
+    SubsAddsubImmOp::Lsl0 <-> 0b0,
+    SubsAddsubImmOp::Lsl12 <-> 0b1,
+}
+
+mapping encdec_sub_addsub_shift_op (op: SubAddsubShiftOp) <-> (shift: bits(2)) {
+    SubAddsubShiftOp::Lsl <-> 0b00,
+    SubAddsubShiftOp::Lsr <-> 0b01,
+    SubAddsubShiftOp::Asr <-> 0b10,
+}
+
+mapping encdec_sub_addsub_ext_op (op: SubAddsubExtOp) <-> (option: bits(3)) {
+    SubAddsubExtOp::Uxtb <-> 0b000,
+    SubAddsubExtOp::Uxth <-> 0b001,
+    SubAddsubExtOp::Uxtw <-> 0b010,
+    SubAddsubExtOp::Uxtx <-> 0b011,
+    SubAddsubExtOp::Sxtb <-> 0b100,
+    SubAddsubExtOp::Sxth <-> 0b101,
+    SubAddsubExtOp::Sxtw <-> 0b110,
+    SubAddsubExtOp::Sxtx <-> 0b111,
+}
+
+mapping encdec_sub_addsub_imm_op (op: SubAddsubImmOp) <-> (sh: bits(1)) {
+    SubAddsubImmOp::Lsl0 <-> 0b0,
+    SubAddsubImmOp::Lsl12 <-> 0b1,
 }

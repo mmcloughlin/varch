@@ -253,6 +253,14 @@ pub enum Outcome {
 }
 
 impl Outcome {
+    /// The classification, if any.
+    pub fn as_classification(&self) -> Option<&Classification> {
+        match self {
+            Outcome::Classified(classification) => Some(classification),
+            Outcome::Unsupported(_) => None,
+        }
+    }
+
     /// The unsupported operand, if any.
     pub fn as_unsupported(&self) -> Option<&Unsupported> {
         match self {

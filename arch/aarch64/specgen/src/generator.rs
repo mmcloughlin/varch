@@ -5,11 +5,11 @@ use heck::ToUpperCamelCase;
 use isaspec::{
     Encoding, Entry, EnumType, Field, FieldType, Module, Specification, StructType, Type, WordWidth,
 };
-use mra::spec::{Class, FieldSettings, InstFormSect, Spec};
+use mra::spec::Spec;
 
 use crate::classify::{
-    Classification, EnumOperand, EnumVariant, ImmediateOperand, Operand, OperandKind, Outcome,
-    RegisterClass, RegisterOperand, SplitImmediate, classify_encoding, part_name, segment,
+    Classification, EnumOperand, EnumVariant, ImmediateOperand, Operand, OperandKind,
+    RegisterClass, RegisterOperand, SplitImmediate, part_name, segment,
 };
 use crate::decode_tree::build_decode_tree;
 use crate::mapping::Mappings;
@@ -26,12 +26,6 @@ pub struct Generator<'a> {
     mappings: Mappings,
 }
 
-struct EncodingRef<'a> {
-    inst_form_sect: &'a InstFormSect,
-    class: &'a Class,
-    encoding: &'a mra::spec::Encoding,
-}
-
 impl<'a> Generator<'a> {
     pub fn new(spec: &'a Spec) -> Self {
         Self {
@@ -39,29 +33,6 @@ impl<'a> Generator<'a> {
             types: Vec::new(),
             entries: Vec::new(),
             mappings: Mappings::new(),
-        }
-    }
-
-    /// Add the named encoding to the specification.
-    pub fn add_encoding(&mut self, name: &str) -> Result<()> {
-        let target = self.find_encoding(name)?;
-        let field_settings = FieldSettings::merge(
-            &target.class.reg_diagram.field_settings,
-            &target.encoding.field_settings,
-        )
-        .with_context(|| {
-            format!(
-                "merge encoding `{}` in class `{}`",
-                target.encoding.name, target.class.id
-            )
-        })?;
-        let outcome = classify_encoding(target.inst_form_sect, target.encoding, &field_settings)
-            .with_context(|| format!("classify encoding `{name}`"))?;
-        match outcome {
-            Outcome::Classified(classification) => self.add(&classification),
-            Outcome::Unsupported(unsupported) => {
-                bail!("encoding `{name}` is unsupported: {unsupported}")
-            }
         }
     }
 
@@ -96,27 +67,6 @@ impl<'a> Generator<'a> {
         };
         let mappings = self.mappings.build()?;
         Ok(Specification { module, mappings })
-    }
-
-    fn find_encoding(&self, name: &str) -> Result<EncodingRef<'a>> {
-        let mut found = None;
-        for ifs in &self.spec.inst_form_sects {
-            for class in ifs.form.classes() {
-                for encoding in &class.encodings {
-                    if encoding.name == name {
-                        if found.is_some() {
-                            bail!("encoding `{name}` matched more than once");
-                        }
-                        found = Some(EncodingRef {
-                            inst_form_sect: ifs,
-                            class,
-                            encoding,
-                        });
-                    }
-                }
-            }
-        }
-        found.with_context(|| format!("encoding `{name}` not found"))
     }
 
     fn compose_ir(

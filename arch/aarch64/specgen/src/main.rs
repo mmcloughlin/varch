@@ -24,7 +24,7 @@ struct Options {
 
 #[derive(Subcommand, Debug)]
 enum Command {
-    /// Write the ISA specification.
+    /// Write the specification of every encoding in scope that classifies.
     Generate(GenerateOptions),
     /// Report what classification makes of every encoding in scope.
     #[command(subcommand)]
@@ -100,19 +100,11 @@ fn main() -> Result<()> {
 
 fn generate(options: &GenerateOptions) -> Result<()> {
     let spec = options.inputs.spec()?;
+    let triage = Triage::build(&spec)?;
     let mut generator = Generator::new(&spec);
-    generator.add_encoding("ADD_64_addsub_shift")?;
-    generator.add_encoding("ADDS_64_addsub_shift")?;
-    generator.add_encoding("AND_32_log_shift")?;
-    generator.add_encoding("ADD_64_addsub_imm")?;
-    generator.add_encoding("AND_64_log_imm")?;
-    generator.add_encoding("AND_32_log_imm")?;
-    generator.add_encoding("ADD_64_addsub_ext")?;
-    generator.add_encoding("UMULH_64_dp_3src")?;
-    generator.add_encoding("MADD_64A_dp_3src")?;
-    generator.add_encoding("CSEL_64_condsel")?;
-    generator.add_encoding("LDR_64_ldst_pos")?;
-    generator.add_encoding("LDRB_32_ldst_pos")?;
+    for classification in triage.classified() {
+        generator.add(classification)?;
+    }
     let specification = generator.build()?;
     isaspec::store::Store::new(options.spec_dir.clone()).write(&specification)
 }

@@ -6,7 +6,7 @@ use std::fmt;
 use anyhow::{Context, Result};
 use mra::spec::{Class, Encoding, FieldSettings, InstFormSect, InstructionClass, Spec};
 
-use crate::classify::{Outcome, classify_encoding};
+use crate::classify::{Classification, Outcome, classify_encoding};
 use crate::support::Shape;
 
 /// Reports whether an encoding on an instruction page is in scope.
@@ -120,6 +120,13 @@ impl<'a> Triage<'a> {
     /// The bucket counts over the scope.
     pub fn coverage(&self) -> Coverage {
         self.entries.iter().collect()
+    }
+
+    /// The classification of each encoding that classifies.
+    pub fn classified(&self) -> impl Iterator<Item = &Classification> {
+        self.entries
+            .iter()
+            .filter_map(|entry| entry.outcome.as_classification())
     }
 }
 
