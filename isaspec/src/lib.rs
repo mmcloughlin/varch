@@ -470,8 +470,7 @@ impl Segment {
     }
 }
 
-/// What an encoding field admits, where the architecture restricts it
-/// below the bits its pattern spans.
+/// The declared type of an encoding field.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum SegmentType {
@@ -515,10 +514,8 @@ impl From<Primitive> for FieldType {
 
 /// An inline primitive field type.
 ///
-/// The shapes partition the sets they hold, so one set has one shape:
-/// values spanning a field are its [`Bits`], values counting from zero
-/// by one are [`Bounded`], and values counting from zero by more are
-/// [`Scaled`].
+/// Each set of values has one shape: a whole field is [`Bits`], a range
+/// from zero is [`Bounded`], and multiples from zero are [`Scaled`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Primitive {
@@ -532,18 +529,13 @@ impl Primitive {
         Self::Bits(Bits { width })
     }
 
-    /// The values from `min` to `max` in steps of `stride`, carried in a
-    /// field of `width` bits, in the one shape that holds them.
+    /// The values from `min` to `max` in steps of `stride` for a field of
+    /// `width` bits.
     ///
-    /// A set counting from something other than zero has no shape yet,
-    /// and a stride has to divide the span, since a maximum the steps do
-    /// not reach is one no value takes.
+    /// The minimum has to be zero, and the stride has to divide `max`.
     pub fn from_range(min: u32, max: u32, stride: u32, width: u8) -> Result<Self> {
-        ensure!(
-            min == 0,
-            "the values count from {min}, and only a set counting from zero has a shape"
-        );
-        ensure!(stride != 0, "a stride of zero steps nowhere");
+        ensure!(min == 0, "the values start at {min}, not zero");
+        ensure!(stride != 0, "a stride has to be above zero");
         ensure!(
             max.is_multiple_of(stride),
             "a stride of {stride} does not divide the span from {min} to {max}"
@@ -589,9 +581,6 @@ pub struct Bits {
 
 /// A `width`-bit value constrained to `0..=max`; values above `max`
 /// are architecturally undefined and rejected on decode.
-///
-/// The maximum is below the field's own, since a bound the field
-/// reaches is its [`Bits`]. Deserialized through [`Bounded::new`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bounded {
@@ -636,10 +625,6 @@ impl<'de> Deserialize<'de> for Bounded {
 }
 
 /// Values counting from zero in steps of `stride`, up to `max`.
-///
-/// The stride is above one and divides the maximum, and the maximum is
-/// above zero, so a set counting by one is a [`Bounded`] and nothing
-/// else. Deserialized through [`Scaled::new`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scaled {

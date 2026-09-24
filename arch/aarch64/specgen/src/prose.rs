@@ -35,8 +35,6 @@ pub struct Immediate {
 pub struct PositiveOffset {
     pub range: Range,
     /// The number every value is a multiple of.
-    ///
-    /// Absent where the sentence states none.
     pub multiple: Option<u32>,
 }
 
@@ -100,8 +98,6 @@ pub fn parse(prose: &str) -> Result<Description> {
 /// range 0 to 32760, defaulting to 0 and encoded in the "imm12" field as
 /// <pimm>/8.
 /// ```
-///
-/// An unscaled offset states neither.
 fn offset_multiple(category: Pair<'_, Rule>) -> Result<Option<u32>> {
     let stated: Vec<u32> = category
         .into_inner()

@@ -20,14 +20,16 @@ positive_offset = {
 
 variant_prefix = _{ "for the" ~ "\"" ~ (ASCII_ALPHANUMERIC | "-")+ ~ "\"" ~ "variant" ~ ":" }
 range          =  { "in the range" ~ min ~ "to" ~ max }
-defaulting     = _{ "defaulting to" ~ ASCII_DIGIT+ ~ ("and" | ",") }
+defaulting     = _{ "defaulting to" ~ integer ~ ("and" | ",") }
 encoded_in     = _{ "encoded in the" ~ "\"" ~ ASCII_ALPHANUMERIC+ ~ "\"" ~ "field" }
 multiple_of    = _{ "a multiple of" ~ multiple }
 divided_by     = _{ "as <pimm>/" ~ divisor }
 
-min      = @{ ASCII_DIGIT+ }
-max      = @{ ASCII_DIGIT+ }
-multiple = @{ ASCII_DIGIT+ }
-divisor  = @{ ASCII_DIGIT+ }
+min      = { integer }
+max      = { integer }
+multiple = { integer }
+divisor  = { integer }
+
+integer = @{ ASCII_DIGIT+ }
 
 WHITESPACE = _{ " " }

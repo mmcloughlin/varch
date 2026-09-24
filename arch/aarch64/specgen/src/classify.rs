@@ -508,7 +508,7 @@ impl<'a> Classifier<'a> {
             ExplanationKind::Definition(_) => (None, None),
         };
 
-        // Shape the values the range holds.
+        // Build the values from the range.
         match range {
             Some(range) => {
                 Primitive::from_range(range.min, range.max, multiple.unwrap_or(1), width)

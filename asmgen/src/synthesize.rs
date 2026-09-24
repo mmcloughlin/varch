@@ -60,8 +60,6 @@ fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
 }
 
 pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type> {
-    // The backing integer is the narrowest that holds the largest value, for
-    // every shape.
     Ok(match primitive {
         isaspec::Primitive::Bits(isaspec::Bits { width }) => Type::Int(Int::bits(*width)?),
         isaspec::Primitive::Bounded(bounded) => Type::Int(Int::bounded(
