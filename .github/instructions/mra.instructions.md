@@ -30,3 +30,7 @@ All four are produced by the build.
   The MRA is the authoritative definition.
 - **Read the XML, not the `xhtml/` rendering beside it.**
   The XML contains structured data and attributes not rendered as HTML.
+- **Name things the way the DTD does.**
+  Most XML tags and attributes are explained in a comment in the DTD
+  beside the XML, such as `iform-p.dtd`. Check the XML itself for what a
+  value holds, since the DTD's examples are older than the data.
