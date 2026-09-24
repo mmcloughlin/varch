@@ -12,6 +12,8 @@ macro_rules! for_each_inst {
             Umulh64Dp3src umulh_64_dp_3src;
             Madd64aDp3src madd_64a_dp_3src;
             Csel64Condsel csel_64_condsel;
+            Ldr64LdstPos ldr_64_ldst_pos;
+            Ldrb32LdstPos ldrb_32_ldst_pos;
         }
     };
 }

@@ -547,4 +547,64 @@ impl WellFormed for EncCsel64Condsel {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ldr64LdstPos {
+    pub xt: Gpr,
+    pub xn: GprSp,
+    pub pimm: ScaledU16InU16<8, 4095>,
+}
+
+impl WellFormed for Ldr64LdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.xt.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdr64LdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdr64LdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ldrb32LdstPos {
+    pub wt: Gpr,
+    pub xn: GprSp,
+    pub pimm: b12,
+}
+
+impl WellFormed for Ldrb32LdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.wt.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrb32LdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrb32LdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
 } // verus!

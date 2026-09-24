@@ -1,6 +1,6 @@
 //! Parser for operand-account prose.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use pest::Parser as _;
 use pest::iterators::Pair;
 use pest_derive::Parser;
@@ -15,6 +15,7 @@ struct ProseParser;
 pub enum Description {
     ShiftAmount(ShiftAmount),
     Immediate(Immediate),
+    PositiveOffset(PositiveOffset),
 }
 
 /// A shift or rotate amount.
@@ -29,6 +30,16 @@ pub struct Immediate {
     pub range: Range,
 }
 
+/// A positive byte offset.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PositiveOffset {
+    pub range: Range,
+    /// The number every value is a multiple of.
+    ///
+    /// Absent where the sentence states none.
+    pub multiple: Option<u32>,
+}
+
 /// An inclusive `[min, max]` value range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Range {
@@ -37,11 +48,20 @@ pub struct Range {
 }
 
 impl Description {
-    /// The value range, for any shape that states one.
+    /// The range of values the sentence states.
     pub fn range(&self) -> Option<Range> {
         match self {
             Description::ShiftAmount(s) => Some(s.range),
             Description::Immediate(i) => Some(i.range),
+            Description::PositiveOffset(o) => Some(o.range),
+        }
+    }
+
+    /// The number the sentence states the values are multiples of.
+    pub fn multiple(&self) -> Option<u32> {
+        match self {
+            Description::ShiftAmount(_) | Description::Immediate(_) => None,
+            Description::PositiveOffset(o) => o.multiple,
         }
     }
 }
@@ -58,12 +78,40 @@ pub fn parse(prose: &str) -> Result<Description> {
         .into_inner()
         .next()
         .expect("description has a category");
-    let rule = category.as_rule();
-    let range = category_range(category)?;
-    match rule {
+    let range = category_range(category.clone())?;
+    match category.as_rule() {
         Rule::shift_amount => Ok(Description::ShiftAmount(ShiftAmount { range })),
         Rule::imm => Ok(Description::Immediate(Immediate { range })),
+        Rule::positive_offset => Ok(Description::PositiveOffset(PositiveOffset {
+            range,
+            multiple: offset_multiple(category)
+                .with_context(|| format!("operand prose {prose:?}"))?,
+        })),
         other => unreachable!("unexpected category rule: {other:?}"),
+    }
+}
+
+/// The multiple a positive offset states.
+///
+/// A scaled offset states it twice, as a multiple and as a divisor:
+///
+/// ```text
+/// Is the optional positive immediate byte offset, a multiple of 8 in the
+/// range 0 to 32760, defaulting to 0 and encoded in the "imm12" field as
+/// <pimm>/8.
+/// ```
+///
+/// An unscaled offset states neither.
+fn offset_multiple(category: Pair<'_, Rule>) -> Result<Option<u32>> {
+    let stated: Vec<u32> = category
+        .into_inner()
+        .filter(|pair| matches!(pair.as_rule(), Rule::multiple | Rule::divisor))
+        .map(|pair| pair.as_str().parse())
+        .collect::<Result<_, _>>()?;
+    match stated.as_slice() {
+        [] => Ok(None),
+        [multiple, divisor] if multiple == divisor => Ok(Some(*multiple)),
+        _ => bail!("expected an equal multiple and divisor, found {stated:?}"),
     }
 }
 

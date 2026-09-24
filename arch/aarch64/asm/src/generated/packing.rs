@@ -67,6 +67,16 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            ldr_64_ldst_pos Ldr64LdstPos (0xffc00000u32, 0xf9400000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrb_32_ldst_pos Ldrb32LdstPos (0xffc00000u32, 0x39400000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
         }
     };
 }

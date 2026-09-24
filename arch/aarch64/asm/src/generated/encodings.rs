@@ -7,5 +7,7 @@ pub mod and_32_log_imm;
 pub mod and_32_log_shift;
 pub mod and_64_log_imm;
 pub mod csel_64_condsel;
+pub mod ldr_64_ldst_pos;
+pub mod ldrb_32_ldst_pos;
 pub mod madd_64a_dp_3src;
 pub mod umulh_64_dp_3src;

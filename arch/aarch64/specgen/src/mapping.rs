@@ -4,8 +4,9 @@ use std::fmt;
 
 use anyhow::{Context, Result, ensure};
 use bidsl::bi::{
-    BitsLit, Call, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, Expr, ExprKind, File,
-    Ident, MappingParam, Value, ValueField, ValueKind, ValueStruct, Variant,
+    Arith, ArithOp, BitsLit, Call, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, Expr,
+    ExprKind, File, Ident, MappingParam, Operator, Value, ValueField, ValueKind, ValueStruct,
+    Variant,
 };
 use bidsl::parse::Embedded;
 use bidsl::print;
@@ -15,8 +16,8 @@ use indexmap::{IndexMap, map};
 use isaspec::{Entry, Mapping, MappingRole};
 
 use crate::classify::{
-    Classification, Direct, EncodingField, EnumOperand, EnumVariant, Mapped, Operand, OperandKind,
-    Source, part_name, segment,
+    Callee, Classification, Direct, EncodingField, EnumOperand, EnumVariant, Mapped, Operand,
+    OperandKind, Source, part_name, segment,
 };
 
 const CODE_GENERATION_WARNING: &str = concat!(
@@ -238,7 +239,10 @@ fn enc_field(field: &EncodingField) -> Result<ValueField> {
                 Some(var(ir))
             }
         }
-        Source::Mapped(Mapped { type_name, ir }) => Some(call(&type_mapping(type_name), var(ir))),
+        Source::Mapped(Mapped { ir, callee }) => Some(match callee {
+            Callee::Type(type_name) => call(&type_mapping(type_name), var(ir)),
+            Callee::Scale(stride) => arith(var(ir), Operator::Div, *stride),
+        }),
         Source::Recommended => Some(recommended(field)?),
     };
     Ok(ValueField {
@@ -276,6 +280,13 @@ fn call(mapping: &str, arg: Value) -> Value {
     Value::synthetic(ValueKind::Call(Box::new(Call {
         mapping: ident(mapping),
         arg,
+    })))
+}
+
+fn arith(arg: Value, operator: Operator, operand: u32) -> Value {
+    Value::synthetic(ValueKind::Arith(Box::new(Arith {
+        arg,
+        ops: vec![ArithOp { operator, operand }],
     })))
 }
 

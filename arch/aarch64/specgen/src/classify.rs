@@ -196,7 +196,7 @@ pub struct EncodingField {
 pub enum Source {
     /// An IR field taken directly.
     Direct(Direct),
-    /// An IR field passed through its type's mapping.
+    /// An IR field encoded by a mapping.
     Mapped(Mapped),
     /// One part of a split IR field.
     Part(String),
@@ -226,11 +226,20 @@ pub struct Direct {
     pub bound: Option<Bounded>,
 }
 
-/// An IR field and the type whose mapping it goes through.
+/// An IR field and the mapping that encodes it.
 #[derive(Debug)]
 pub struct Mapped {
-    pub type_name: String,
     pub ir: String,
+    pub callee: Callee,
+}
+
+/// The mapping between an IR field and its encoding field.
+#[derive(Debug)]
+pub enum Callee {
+    /// The mapping of the named IR type.
+    Type(String),
+    /// Division by the values' stride.
+    Scale(u32),
 }
 
 /// Classify `encoding`'s operands and the segments of its word.
@@ -375,7 +384,7 @@ impl<'a> Classifier<'a> {
 
     fn kind(&self, symbol: &str, explanation: &Explanation, field: String) -> Result<OperandKind> {
         match symbol {
-            "Xd" | "Xn" | "Xm" | "Xa" | "Wd" | "Wn" | "Wm" | "Wa" | "m" => {
+            "Xd" | "Xn" | "Xm" | "Xa" | "Xt" | "Wd" | "Wn" | "Wm" | "Wa" | "Wt" | "m" => {
                 Ok(OperandKind::Register(RegisterOperand {
                     class: RegisterClass::Gpr,
                     field,
@@ -385,7 +394,7 @@ impl<'a> Classifier<'a> {
                 class: RegisterClass::GprSp,
                 field,
             })),
-            "amount" | "imm" => Ok(OperandKind::Immediate(ImmediateOperand {
+            "amount" | "imm" | "pimm" => Ok(OperandKind::Immediate(ImmediateOperand {
                 values: self.immediate_values(explanation, &field)?,
                 field,
             })),
@@ -490,15 +499,20 @@ impl<'a> Classifier<'a> {
     fn immediate_values(&self, explanation: &Explanation, field: &str) -> Result<Primitive> {
         let width: u8 = self.free_field(field)?.setting.width().try_into()?;
 
-        // Read the range the account states, if any.
-        let range = match &explanation.kind {
-            ExplanationKind::Account(account) => prose::parse(&account.prose.text())?.range(),
-            ExplanationKind::Definition(_) => None,
+        // Read the range and multiple the account states.
+        let (range, multiple) = match &explanation.kind {
+            ExplanationKind::Account(account) => {
+                let description = prose::parse(&account.prose.text())?;
+                (description.range(), description.multiple())
+            }
+            ExplanationKind::Definition(_) => (None, None),
         };
 
         // Shape the values the range holds.
         match range {
-            Some(range) => Primitive::from_range(range.min, range.max, 1, width),
+            Some(range) => {
+                Primitive::from_range(range.min, range.max, multiple.unwrap_or(1), width)
+            }
             None => Ok(Primitive::bits(width)),
         }
     }
@@ -558,7 +572,7 @@ fn field_source(field: &str, value: &BitPattern, operands: &[Operand]) -> Result
         .filter(|operand| operand.occupies(field))
         .collect();
     match occupants.as_slice() {
-        [operand] => operand_source(operand, field),
+        [operand] => Ok(operand_source(operand, field)),
         [] => unoccupied_source(field, value),
         _ => {
             let names: Vec<String> = occupants
@@ -571,16 +585,16 @@ fn field_source(field: &str, value: &BitPattern, operands: &[Operand]) -> Result
 }
 
 /// The source of a field an operand occupies.
-fn operand_source(operand: &Operand, field: &str) -> Result<Source> {
+fn operand_source(operand: &Operand, field: &str) -> Source {
     let ir = operand.ir_name();
-    Ok(match &operand.kind {
+    match &operand.kind {
         OperandKind::Register(register) => Source::Mapped(Mapped {
-            type_name: register.class.type_name().to_string(),
             ir,
+            callee: Callee::Type(register.class.type_name().to_string()),
         }),
         OperandKind::Enum(enumerable) => Source::Mapped(Mapped {
-            type_name: enumerable.type_name.clone(),
             ir,
+            callee: Callee::Type(enumerable.type_name.clone()),
         }),
         OperandKind::Immediate(ImmediateOperand { values, .. }) => match values {
             Primitive::Bits(_) => Source::Direct(Direct { ir, bound: None }),
@@ -589,12 +603,14 @@ fn operand_source(operand: &Operand, field: &str) -> Result<Source> {
                 ir,
                 bound: Some(bounded.clone()),
             }),
-            Primitive::Scaled(_) => {
-                bail!("field `{field}` holds a scaled value, which is not yet supported")
-            }
+            // The field holds the value divided by the stride.
+            Primitive::Scaled(scaled) => Source::Mapped(Mapped {
+                ir,
+                callee: Callee::Scale(scaled.stride()),
+            }),
         },
         OperandKind::SplitImmediate(_) => Source::Part(part_name(field)),
-    })
+    }
 }
 
 /// The source of a field no operand occupies.
