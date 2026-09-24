@@ -62,15 +62,13 @@ pub(crate) fn setting_pattern(setting: &Setting) -> Result<BitPattern> {
                     BitSetting::ShouldBeZero => Ok(Bit::ShouldBeZero),
                     BitSetting::ShouldBeOne => Ok(Bit::ShouldBeOne),
                     BitSetting::Placeholder => bail!("unrefined placeholder bit"),
-                    BitSetting::NotZero | BitSetting::NotOne => {
-                        bail!("negated bits not yet supported")
-                    }
+                    BitSetting::NotZero | BitSetting::NotOne => bail!("negated bits"),
                 })
                 .collect::<Result<_>>()?,
         ),
         Setting::Variable { width, pattern } => match pattern {
             Pattern::Mask(m) => bit_pattern(m),
-            Pattern::Not(_) => bail!("!= constraints not yet supported"),
+            Pattern::Not(_) => bail!("`!=` constraint"),
             Pattern::Any => BitPattern::any((*width).try_into()?),
         },
     }

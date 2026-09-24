@@ -2,10 +2,43 @@
 macro_rules! for_each_packing {
     ($mac:path) => {
         $mac! {
-            add_64_addsub_shift Add64AddsubShift (0xff200000u32, 0x8b000000u32) {
+            adcs_32_addsub_carry Adcs32AddsubCarry (0xffe0fc00u32, 0x3a000000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            adcs_64_addsub_carry Adcs64AddsubCarry (0xffe0fc00u32, 0xba000000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            adc_32_addsub_carry Adc32AddsubCarry (0xffe0fc00u32, 0x1a000000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            adc_64_addsub_carry Adc64AddsubCarry (0xffe0fc00u32, 0x9a000000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            adds_32_addsub_shift Adds32AddsubShift (0xff200000u32, 0x2b000000u32) {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
-                (imm6, 10, b6, u8, 0x3f),
+                (imm6, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            adds_64s_addsub_ext Adds64sAddsubExt (0xffe00000u32, 0xab200000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (imm3, 10, U8Max<4>, u8, 0x7),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            adds_64s_addsub_imm Adds64sAddsubImm (0xff800000u32, 0xb1000000u32) {
+                (sh, 22, b1, u8, 0x1),
+                (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
@@ -16,29 +49,10 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            and_32_log_shift And32LogShift (0xff200000u32, 0x0a000000u32) {
+            add_32_addsub_shift Add32AddsubShift (0xff200000u32, 0x0b000000u32) {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
-                (rn, 5, b5, u8, 0x1f),
-                (rd, 0, b5, u8, 0x1f),
-            }
-            add_64_addsub_imm Add64AddsubImm (0xff800000u32, 0x91000000u32) {
-                (sh, 22, b1, u8, 0x1),
-                (imm12, 10, b12, u16, 0xfff),
-                (rn, 5, b5, u8, 0x1f),
-                (rd, 0, b5, u8, 0x1f),
-            }
-            and_64_log_imm And64LogImm (0xff800000u32, 0x92000000u32) {
-                (n, 22, b1, u8, 0x1),
-                (immr, 16, b6, u8, 0x3f),
-                (imms, 10, b6, u8, 0x3f),
-                (rn, 5, b5, u8, 0x1f),
-                (rd, 0, b5, u8, 0x1f),
-            }
-            and_32_log_imm And32LogImm (0xffc00000u32, 0x12000000u32) {
-                (immr, 16, b6, u8, 0x3f),
-                (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
@@ -49,7 +63,360 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            umulh_64_dp_3src Umulh64Dp3src (0xffe08000u32, 0x9bc00000u32) {
+            add_64_addsub_imm Add64AddsubImm (0xff800000u32, 0x91000000u32) {
+                (sh, 22, b1, u8, 0x1),
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            add_64_addsub_shift Add64AddsubShift (0xff200000u32, 0x8b000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            ands_32s_log_imm Ands32sLogImm (0xffc00000u32, 0x72000000u32) {
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            ands_32_log_shift Ands32LogShift (0xff200000u32, 0x6a000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            ands_64s_log_imm Ands64sLogImm (0xff800000u32, 0xf2000000u32) {
+                (n, 22, b1, u8, 0x1),
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            ands_64_log_shift Ands64LogShift (0xff200000u32, 0xea000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            and_32_log_imm And32LogImm (0xffc00000u32, 0x12000000u32) {
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            and_32_log_shift And32LogShift (0xff200000u32, 0x0a000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            and_64_log_imm And64LogImm (0xff800000u32, 0x92000000u32) {
+                (n, 22, b1, u8, 0x1),
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            and_64_log_shift And64LogShift (0xff200000u32, 0x8a000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            asrv_32_dp_2src Asrv32Dp2src (0xffe0fc00u32, 0x1ac02800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            asrv_64_dp_2src Asrv64Dp2src (0xffe0fc00u32, 0x9ac02800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            bics_32_log_shift Bics32LogShift (0xff200000u32, 0x6a200000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            bics_64_log_shift Bics64LogShift (0xff200000u32, 0xea200000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            bic_32_log_shift Bic32LogShift (0xff200000u32, 0x0a200000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            bic_64_log_shift Bic64LogShift (0xff200000u32, 0x8a200000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            blr_64_branch_reg Blr64BranchReg (0xfffffc1fu32, 0xd63f0000u32) {
+                (rn, 5, b5, u8, 0x1f),
+            }
+            br_64_branch_reg Br64BranchReg (0xfffffc1fu32, 0xd61f0000u32) {
+                (rn, 5, b5, u8, 0x1f),
+            }
+            cls_32_dp_1src Cls32Dp1src (0xfffffc00u32, 0x5ac01400u32) {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            cls_64_dp_1src Cls64Dp1src (0xfffffc00u32, 0xdac01400u32) {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            clz_32_dp_1src Clz32Dp1src (0xfffffc00u32, 0x5ac01000u32) {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            clz_64_dp_1src Clz64Dp1src (0xfffffc00u32, 0xdac01000u32) {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            csel_32_condsel Csel32Condsel (0xffe00c00u32, 0x1a800000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            csel_64_condsel Csel64Condsel (0xffe00c00u32, 0x9a800000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            csinc_32_condsel Csinc32Condsel (0xffe00c00u32, 0x1a800400u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            csinc_64_condsel Csinc64Condsel (0xffe00c00u32, 0x9a800400u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            csinv_32_condsel Csinv32Condsel (0xffe00c00u32, 0x5a800000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            csinv_64_condsel Csinv64Condsel (0xffe00c00u32, 0xda800000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            csneg_32_condsel Csneg32Condsel (0xffe00c00u32, 0x5a800400u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            csneg_64_condsel Csneg64Condsel (0xffe00c00u32, 0xda800400u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            eon_32_log_shift Eon32LogShift (0xff200000u32, 0x4a200000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            eon_64_log_shift Eon64LogShift (0xff200000u32, 0xca200000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            eor_32_log_imm Eor32LogImm (0xffc00000u32, 0x52000000u32) {
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            eor_32_log_shift Eor32LogShift (0xff200000u32, 0x4a000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            eor_64_log_imm Eor64LogImm (0xff800000u32, 0xd2000000u32) {
+                (n, 22, b1, u8, 0x1),
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            eor_64_log_shift Eor64LogShift (0xff200000u32, 0xca000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            ldarb_lr32_ldstord LdarbLr32Ldstord (0xffe08000u32, 0x08c08000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldarh_lr32_ldstord LdarhLr32Ldstord (0xffe08000u32, 0x48c08000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldar_lr32_ldstord LdarLr32Ldstord (0xffe08000u32, 0x88c08000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldar_lr64_ldstord LdarLr64Ldstord (0xffe08000u32, 0xc8c08000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldaxrb_lr32_ldstexclr LdaxrbLr32Ldstexclr (0xffe08000u32, 0x08408000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldaxrh_lr32_ldstexclr LdaxrhLr32Ldstexclr (0xffe08000u32, 0x48408000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldaxr_lr32_ldstexclr LdaxrLr32Ldstexclr (0xffe08000u32, 0x88408000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldaxr_lr64_ldstexclr LdaxrLr64Ldstexclr (0xffe08000u32, 0xc8408000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrb_32_ldst_pos Ldrb32LdstPos (0xffc00000u32, 0x39400000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrh_32_ldst_pos Ldrh32LdstPos (0xffc00000u32, 0x79400000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsb_32_ldst_pos Ldrsb32LdstPos (0xffc00000u32, 0x39c00000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsb_64_ldst_pos Ldrsb64LdstPos (0xffc00000u32, 0x39800000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsh_32_ldst_pos Ldrsh32LdstPos (0xffc00000u32, 0x79c00000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsh_64_ldst_pos Ldrsh64LdstPos (0xffc00000u32, 0x79800000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsw_64_ldst_pos Ldrsw64LdstPos (0xffc00000u32, 0xb9800000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldr_32_ldst_pos Ldr32LdstPos (0xffc00000u32, 0xb9400000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldr_64_ldst_pos Ldr64LdstPos (0xffc00000u32, 0xf9400000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldxrb_lr32_ldstexclr LdxrbLr32Ldstexclr (0xffe08000u32, 0x08400000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldxrh_lr32_ldstexclr LdxrhLr32Ldstexclr (0xffe08000u32, 0x48400000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldxr_lr32_ldstexclr LdxrLr32Ldstexclr (0xffe08000u32, 0x88400000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldxr_lr64_ldstexclr LdxrLr64Ldstexclr (0xffe08000u32, 0xc8400000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            lslv_32_dp_2src Lslv32Dp2src (0xffe0fc00u32, 0x1ac02000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            lslv_64_dp_2src Lslv64Dp2src (0xffe0fc00u32, 0x9ac02000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            lsrv_32_dp_2src Lsrv32Dp2src (0xffe0fc00u32, 0x1ac02400u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            lsrv_64_dp_2src Lsrv64Dp2src (0xffe0fc00u32, 0x9ac02400u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            madd_32a_dp_3src Madd32aDp3src (0xffe08000u32, 0x1b000000u32) {
                 (rm, 16, b5, u8, 0x1f),
                 (ra, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
@@ -61,21 +428,273 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            csel_64_condsel Csel64Condsel (0xffe00c00u32, 0x9a800000u32) {
+            msub_32a_dp_3src Msub32aDp3src (0xffe08000u32, 0x1b008000u32) {
                 (rm, 16, b5, u8, 0x1f),
-                (cond, 12, b4, u8, 0xf),
+                (ra, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            ldr_64_ldst_pos Ldr64LdstPos (0xffc00000u32, 0xf9400000u32) {
+            msub_64a_dp_3src Msub64aDp3src (0xffe08000u32, 0x9b008000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (ra, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            orn_32_log_shift Orn32LogShift (0xff200000u32, 0x2a200000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            orn_64_log_shift Orn64LogShift (0xff200000u32, 0xaa200000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            orr_32_log_imm Orr32LogImm (0xffc00000u32, 0x32000000u32) {
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            orr_32_log_shift Orr32LogShift (0xff200000u32, 0x2a000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            orr_64_log_imm Orr64LogImm (0xff800000u32, 0xb2000000u32) {
+                (n, 22, b1, u8, 0x1),
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            orr_64_log_shift Orr64LogShift (0xff200000u32, 0xaa000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            rbit_32_dp_1src Rbit32Dp1src (0xfffffc00u32, 0x5ac00000u32) {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            rbit_64_dp_1src Rbit64Dp1src (0xfffffc00u32, 0xdac00000u32) {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            ret_64r_branch_reg Ret64rBranchReg (0xfffffc1fu32, 0xd65f0000u32) {
+                (rn, 5, b5, u8, 0x1f),
+            }
+            rev16_32_dp_1src Rev1632Dp1src (0xfffffc00u32, 0x5ac00400u32) {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            rev16_64_dp_1src Rev1664Dp1src (0xfffffc00u32, 0xdac00400u32) {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            rev32_64_dp_1src Rev3264Dp1src (0xfffffc00u32, 0xdac00800u32) {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            rev_32_dp_1src Rev32Dp1src (0xfffffc00u32, 0x5ac00800u32) {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            rev_64_dp_1src Rev64Dp1src (0xfffffc00u32, 0xdac00c00u32) {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            rorv_32_dp_2src Rorv32Dp2src (0xffe0fc00u32, 0x1ac02c00u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            rorv_64_dp_2src Rorv64Dp2src (0xffe0fc00u32, 0x9ac02c00u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            sbcs_32_addsub_carry Sbcs32AddsubCarry (0xffe0fc00u32, 0x7a000000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            sbcs_64_addsub_carry Sbcs64AddsubCarry (0xffe0fc00u32, 0xfa000000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            sbc_32_addsub_carry Sbc32AddsubCarry (0xffe0fc00u32, 0x5a000000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            sbc_64_addsub_carry Sbc64AddsubCarry (0xffe0fc00u32, 0xda000000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            sdiv_32_dp_2src Sdiv32Dp2src (0xffe0fc00u32, 0x1ac00c00u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            sdiv_64_dp_2src Sdiv64Dp2src (0xffe0fc00u32, 0x9ac00c00u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            smaddl_64wa_dp_3src Smaddl64waDp3src (0xffe08000u32, 0x9b200000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (ra, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            smsubl_64wa_dp_3src Smsubl64waDp3src (0xffe08000u32, 0x9b208000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (ra, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            smulh_64_dp_3src Smulh64Dp3src (0xffe08000u32, 0x9b400000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (ra, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            stlrb_sl32_ldstord StlrbSl32Ldstord (0xffe08000u32, 0x08808000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            stlrh_sl32_ldstord StlrhSl32Ldstord (0xffe08000u32, 0x48808000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            stlr_sl32_ldstord StlrSl32Ldstord (0xffe08000u32, 0x88808000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            stlr_sl64_ldstord StlrSl64Ldstord (0xffe08000u32, 0xc8808000u32) {
+                (rs, 16, b5, u8, 0x1f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            strb_32_ldst_pos Strb32LdstPos (0xffc00000u32, 0x39000000u32) {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrb_32_ldst_pos Ldrb32LdstPos (0xffc00000u32, 0x39400000u32) {
+            strh_32_ldst_pos Strh32LdstPos (0xffc00000u32, 0x79000000u32) {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
+            }
+            str_32_ldst_pos Str32LdstPos (0xffc00000u32, 0xb9000000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            str_64_ldst_pos Str64LdstPos (0xffc00000u32, 0xf9000000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            subs_32_addsub_shift Subs32AddsubShift (0xff200000u32, 0x6b000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            subs_64s_addsub_ext Subs64sAddsubExt (0xffe00000u32, 0xeb200000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (imm3, 10, U8Max<4>, u8, 0x7),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            subs_64s_addsub_imm Subs64sAddsubImm (0xff800000u32, 0xf1000000u32) {
+                (sh, 22, b1, u8, 0x1),
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            subs_64_addsub_shift Subs64AddsubShift (0xff200000u32, 0xeb000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            sub_32_addsub_shift Sub32AddsubShift (0xff200000u32, 0x4b000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            sub_64_addsub_ext Sub64AddsubExt (0xffe00000u32, 0xcb200000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (imm3, 10, U8Max<4>, u8, 0x7),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            sub_64_addsub_imm Sub64AddsubImm (0xff800000u32, 0xd1000000u32) {
+                (sh, 22, b1, u8, 0x1),
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            sub_64_addsub_shift Sub64AddsubShift (0xff200000u32, 0xcb000000u32) {
+                (shift, 22, b2, u8, 0x3),
+                (rm, 16, b5, u8, 0x1f),
+                (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            udiv_32_dp_2src Udiv32Dp2src (0xffe0fc00u32, 0x1ac00800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            udiv_64_dp_2src Udiv64Dp2src (0xffe0fc00u32, 0x9ac00800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            umaddl_64wa_dp_3src Umaddl64waDp3src (0xffe08000u32, 0x9ba00000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (ra, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            umsubl_64wa_dp_3src Umsubl64waDp3src (0xffe08000u32, 0x9ba08000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (ra, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            umulh_64_dp_3src Umulh64Dp3src (0xffe08000u32, 0x9bc00000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (ra, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
             }
         }
     };

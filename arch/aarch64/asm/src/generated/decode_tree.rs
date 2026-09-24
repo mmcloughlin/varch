@@ -2,8 +2,9 @@
 macro_rules! for_each_route_node {
     ($mac:path) => {
         $mac! {
-            root regions [dpimm dpreg ldst] {
+            root regions [dpimm control dpreg ldst] {
                 [(op1, 25, 0b1110, 0b1000)] => (region dpimm);
+                [(op1, 25, 0b1110, 0b1010)] => (region control);
                 [(op1, 25, 0b0111, 0b0101)] => (region dpreg);
                 [(op1, 25, 0b0101, 0b0100)] => (region ldst);
             }
@@ -13,40 +14,169 @@ macro_rules! for_each_route_node {
             }
             addsub_imm regions [] {
                 [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)] => (leaf Add64AddsubImm);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)] => (leaf Adds64sAddsubImm);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)] => (leaf Sub64AddsubImm);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)] => (leaf Subs64sAddsubImm);
             }
             log_imm regions [] {
                 [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 22, 0b1, 0b0)] => (leaf And32LogImm);
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 22, 0b1, 0b0)] => (leaf Orr32LogImm);
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 22, 0b1, 0b0)] => (leaf Eor32LogImm);
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 22, 0b1, 0b0)] => (leaf Ands32sLogImm);
                 [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)] => (leaf And64LogImm);
+                [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01)] => (leaf Orr64LogImm);
+                [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)] => (leaf Eor64LogImm);
+                [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)] => (leaf Ands64sLogImm);
             }
-            dpreg regions [log_shift addsub_shift addsub_ext condsel dp_3src] {
+            control regions [branch_reg] {
+                [(op0, 29, 0b111, 0b110), (op1, 12, 0b10000000000000, 0b10000000000000)] => (region branch_reg);
+            }
+            branch_reg regions [] {
+                [(opc, 21, 0b1111, 0b0000), (op2, 16, 0b11111, 0b11111), (op3, 10, 0b111111, 0b000000), (op4, 0, 0b11111, 0b00000)] => (leaf Br64BranchReg);
+                [(opc, 21, 0b1111, 0b0001), (op2, 16, 0b11111, 0b11111), (op3, 10, 0b111111, 0b000000), (op4, 0, 0b11111, 0b00000)] => (leaf Blr64BranchReg);
+                [(opc, 21, 0b1111, 0b0010), (op2, 16, 0b11111, 0b11111), (op3, 10, 0b111111, 0b000000), (op4, 0, 0b11111, 0b00000)] => (leaf Ret64rBranchReg);
+            }
+            dpreg regions [dp_2src dp_1src log_shift addsub_shift addsub_ext addsub_carry condsel dp_3src] {
+                [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)] => (region dp_2src);
+                [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)] => (region dp_1src);
                 [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)] => (region log_shift);
                 [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)] => (region addsub_shift);
                 [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)] => (region addsub_ext);
+                [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)] => (region addsub_carry);
                 [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)] => (region condsel);
                 [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)] => (region dp_3src);
             }
+            dp_2src regions [] {
+                [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)] => (leaf Udiv32Dp2src);
+                [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)] => (leaf Sdiv32Dp2src);
+                [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)] => (leaf Lslv32Dp2src);
+                [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)] => (leaf Lsrv32Dp2src);
+                [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)] => (leaf Asrv32Dp2src);
+                [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)] => (leaf Rorv32Dp2src);
+                [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)] => (leaf Udiv64Dp2src);
+                [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)] => (leaf Sdiv64Dp2src);
+                [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)] => (leaf Lslv64Dp2src);
+                [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)] => (leaf Lsrv64Dp2src);
+                [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)] => (leaf Asrv64Dp2src);
+                [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)] => (leaf Rorv64Dp2src);
+            }
+            dp_1src regions [] {
+                [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)] => (leaf Rbit32Dp1src);
+                [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)] => (leaf Rev1632Dp1src);
+                [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)] => (leaf Rev32Dp1src);
+                [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)] => (leaf Clz32Dp1src);
+                [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)] => (leaf Cls32Dp1src);
+                [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)] => (leaf Rbit64Dp1src);
+                [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)] => (leaf Rev1664Dp1src);
+                [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)] => (leaf Rev3264Dp1src);
+                [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000011)] => (leaf Rev64Dp1src);
+                [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)] => (leaf Clz64Dp1src);
+                [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)] => (leaf Cls64Dp1src);
+            }
             log_shift regions [] {
                 [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)] => (leaf And32LogShift);
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)] => (leaf Bic32LogShift);
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)] => (leaf Orr32LogShift);
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)] => (leaf Orn32LogShift);
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)] => (leaf Eor32LogShift);
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)] => (leaf Eon32LogShift);
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)] => (leaf Ands32LogShift);
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)] => (leaf Bics32LogShift);
+                [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)] => (leaf And64LogShift);
+                [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)] => (leaf Bic64LogShift);
+                [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)] => (leaf Orr64LogShift);
+                [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)] => (leaf Orn64LogShift);
+                [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)] => (leaf Eor64LogShift);
+                [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)] => (leaf Eon64LogShift);
+                [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)] => (leaf Ands64LogShift);
+                [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)] => (leaf Bics64LogShift);
             }
             addsub_shift regions [] {
+                [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)] => (leaf Add32AddsubShift);
+                [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)] => (leaf Adds32AddsubShift);
+                [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)] => (leaf Sub32AddsubShift);
+                [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)] => (leaf Subs32AddsubShift);
                 [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)] => (leaf Add64AddsubShift);
                 [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)] => (leaf Adds64AddsubShift);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)] => (leaf Sub64AddsubShift);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)] => (leaf Subs64AddsubShift);
             }
             addsub_ext regions [] {
                 [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)] => (leaf Add64AddsubExt);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1), (opt, 22, 0b11, 0b00)] => (leaf Adds64sAddsubExt);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)] => (leaf Sub64AddsubExt);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1), (opt, 22, 0b11, 0b00)] => (leaf Subs64sAddsubExt);
+            }
+            addsub_carry regions [] {
+                [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)] => (leaf Adc32AddsubCarry);
+                [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)] => (leaf Adcs32AddsubCarry);
+                [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)] => (leaf Sbc32AddsubCarry);
+                [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)] => (leaf Sbcs32AddsubCarry);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)] => (leaf Adc64AddsubCarry);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)] => (leaf Adcs64AddsubCarry);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)] => (leaf Sbc64AddsubCarry);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)] => (leaf Sbcs64AddsubCarry);
             }
             condsel regions [] {
+                [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)] => (leaf Csel32Condsel);
+                [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)] => (leaf Csinc32Condsel);
+                [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)] => (leaf Csinv32Condsel);
+                [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)] => (leaf Csneg32Condsel);
                 [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)] => (leaf Csel64Condsel);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)] => (leaf Csinc64Condsel);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)] => (leaf Csinv64Condsel);
+                [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)] => (leaf Csneg64Condsel);
             }
             dp_3src regions [] {
+                [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)] => (leaf Madd32aDp3src);
+                [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)] => (leaf Msub32aDp3src);
                 [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)] => (leaf Madd64aDp3src);
+                [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)] => (leaf Msub64aDp3src);
+                [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b0)] => (leaf Smaddl64waDp3src);
+                [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b1)] => (leaf Smsubl64waDp3src);
+                [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b010), (o0, 15, 0b1, 0b0)] => (leaf Smulh64Dp3src);
+                [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b0)] => (leaf Umaddl64waDp3src);
+                [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b1)] => (leaf Umsubl64waDp3src);
                 [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)] => (leaf Umulh64Dp3src);
             }
-            ldst regions [ldst_pos] {
+            ldst regions [ldstexclr ldstord ldst_pos] {
+                [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)] => (region ldstexclr);
+                [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)] => (region ldstord);
                 [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)] => (region ldst_pos);
             }
+            ldstexclr regions [] {
+                [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)] => (leaf LdxrbLr32Ldstexclr);
+                [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)] => (leaf LdaxrbLr32Ldstexclr);
+                [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)] => (leaf LdxrhLr32Ldstexclr);
+                [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)] => (leaf LdaxrhLr32Ldstexclr);
+                [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)] => (leaf LdxrLr32Ldstexclr);
+                [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)] => (leaf LdaxrLr32Ldstexclr);
+                [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)] => (leaf LdxrLr64Ldstexclr);
+                [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)] => (leaf LdaxrLr64Ldstexclr);
+            }
+            ldstord regions [] {
+                [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)] => (leaf StlrbSl32Ldstord);
+                [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)] => (leaf LdarbLr32Ldstord);
+                [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)] => (leaf StlrhSl32Ldstord);
+                [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)] => (leaf LdarhLr32Ldstord);
+                [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)] => (leaf StlrSl32Ldstord);
+                [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)] => (leaf LdarLr32Ldstord);
+                [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)] => (leaf StlrSl64Ldstord);
+                [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)] => (leaf LdarLr64Ldstord);
+            }
             ldst_pos regions [] {
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Strb32LdstPos);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldrb32LdstPos);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsb64LdstPos);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldrsb32LdstPos);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Strh32LdstPos);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldrh32LdstPos);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsh64LdstPos);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldrsh32LdstPos);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Str32LdstPos);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldr32LdstPos);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsw64LdstPos);
+                [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Str64LdstPos);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldr64LdstPos);
             }
         }
@@ -61,6 +191,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
+                        [(op1, 25, 0b1110, 0b1010)],
                         [(op1, 25, 0b0111, 0b0101)],
                         [(op1, 25, 0b0101, 0b0100)],
                     ]
@@ -73,13 +204,90 @@ macro_rules! for_each_route_leaf {
                 }
                 {
                     take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)]
-                    not []
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Adds64sAddsubImm lemma_route_adds_64s_addsub_imm (0xff800000u32, 0xb1000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b0100)]
+                    not [
+                        [(op1, 22, 0b1110, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Sub64AddsubImm lemma_route_sub_64_addsub_imm (0xff800000u32, 0xd1000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b0100)]
+                    not [
+                        [(op1, 22, 0b1110, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Subs64sAddsubImm lemma_route_subs_64s_addsub_imm (0xff800000u32, 0xf1000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b0100)]
+                    not [
+                        [(op1, 22, 0b1110, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                    ]
                 }
             }
             And32LogImm lemma_route_and_32_log_imm (0xffc00000u32, 0x12000000u32) {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
+                        [(op1, 25, 0b1110, 0b1010)],
                         [(op1, 25, 0b0111, 0b0101)],
                         [(op1, 25, 0b0101, 0b0100)],
                     ]
@@ -93,7 +301,97 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 22, 0b1, 0b0)]
                     not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 22, 0b1, 0b0)],
                         [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)],
+                    ]
+                }
+            }
+            Orr32LogImm lemma_route_orr_32_log_imm (0xffc00000u32, 0x32000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 22, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)],
+                    ]
+                }
+            }
+            Eor32LogImm lemma_route_eor_32_log_imm (0xffc00000u32, 0x52000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 22, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)],
+                    ]
+                }
+            }
+            Ands32sLogImm lemma_route_ands_32s_log_imm (0xffc00000u32, 0x72000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 22, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)],
                     ]
                 }
             }
@@ -101,6 +399,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
+                        [(op1, 25, 0b1110, 0b1010)],
                         [(op1, 25, 0b0111, 0b0101)],
                         [(op1, 25, 0b0101, 0b0100)],
                     ]
@@ -115,6 +414,1022 @@ macro_rules! for_each_route_leaf {
                     take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)]
                     not [
                         [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)],
+                    ]
+                }
+            }
+            Orr64LogImm lemma_route_orr_64_log_imm (0xff800000u32, 0xb2000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)],
+                    ]
+                }
+            }
+            Eor64LogImm lemma_route_eor_64_log_imm (0xff800000u32, 0xd2000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)],
+                    ]
+                }
+            }
+            Ands64sLogImm lemma_route_ands_64s_log_imm (0xff800000u32, 0xf2000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b1000)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 22, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)],
+                    ]
+                }
+            }
+            Br64BranchReg lemma_route_br_64_branch_reg (0xfffffc1fu32, 0xd61f0000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1010)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 29, 0b111, 0b110), (op1, 12, 0b10000000000000, 0b10000000000000)]
+                    not []
+                }
+                {
+                    take [(opc, 21, 0b1111, 0b0000), (op2, 16, 0b11111, 0b11111), (op3, 10, 0b111111, 0b000000), (op4, 0, 0b11111, 0b00000)]
+                    not [
+                        [(opc, 21, 0b1111, 0b0001), (op2, 16, 0b11111, 0b11111), (op3, 10, 0b111111, 0b000000), (op4, 0, 0b11111, 0b00000)],
+                        [(opc, 21, 0b1111, 0b0010), (op2, 16, 0b11111, 0b11111), (op3, 10, 0b111111, 0b000000), (op4, 0, 0b11111, 0b00000)],
+                    ]
+                }
+            }
+            Blr64BranchReg lemma_route_blr_64_branch_reg (0xfffffc1fu32, 0xd63f0000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1010)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 29, 0b111, 0b110), (op1, 12, 0b10000000000000, 0b10000000000000)]
+                    not []
+                }
+                {
+                    take [(opc, 21, 0b1111, 0b0001), (op2, 16, 0b11111, 0b11111), (op3, 10, 0b111111, 0b000000), (op4, 0, 0b11111, 0b00000)]
+                    not [
+                        [(opc, 21, 0b1111, 0b0000), (op2, 16, 0b11111, 0b11111), (op3, 10, 0b111111, 0b000000), (op4, 0, 0b11111, 0b00000)],
+                        [(opc, 21, 0b1111, 0b0010), (op2, 16, 0b11111, 0b11111), (op3, 10, 0b111111, 0b000000), (op4, 0, 0b11111, 0b00000)],
+                    ]
+                }
+            }
+            Ret64rBranchReg lemma_route_ret_64r_branch_reg (0xfffffc1fu32, 0xd65f0000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1010)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 29, 0b111, 0b110), (op1, 12, 0b10000000000000, 0b10000000000000)]
+                    not []
+                }
+                {
+                    take [(opc, 21, 0b1111, 0b0010), (op2, 16, 0b11111, 0b11111), (op3, 10, 0b111111, 0b000000), (op4, 0, 0b11111, 0b00000)]
+                    not [
+                        [(opc, 21, 0b1111, 0b0000), (op2, 16, 0b11111, 0b11111), (op3, 10, 0b111111, 0b000000), (op4, 0, 0b11111, 0b00000)],
+                        [(opc, 21, 0b1111, 0b0001), (op2, 16, 0b11111, 0b11111), (op3, 10, 0b111111, 0b000000), (op4, 0, 0b11111, 0b00000)],
+                    ]
+                }
+            }
+            Udiv32Dp2src lemma_route_udiv_32_dp_2src (0xffe0fc00u32, 0x1ac00800u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                    ]
+                }
+            }
+            Sdiv32Dp2src lemma_route_sdiv_32_dp_2src (0xffe0fc00u32, 0x1ac00c00u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                    ]
+                }
+            }
+            Lslv32Dp2src lemma_route_lslv_32_dp_2src (0xffe0fc00u32, 0x1ac02000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                    ]
+                }
+            }
+            Lsrv32Dp2src lemma_route_lsrv_32_dp_2src (0xffe0fc00u32, 0x1ac02400u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                    ]
+                }
+            }
+            Asrv32Dp2src lemma_route_asrv_32_dp_2src (0xffe0fc00u32, 0x1ac02800u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                    ]
+                }
+            }
+            Rorv32Dp2src lemma_route_rorv_32_dp_2src (0xffe0fc00u32, 0x1ac02c00u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                    ]
+                }
+            }
+            Udiv64Dp2src lemma_route_udiv_64_dp_2src (0xffe0fc00u32, 0x9ac00800u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                    ]
+                }
+            }
+            Sdiv64Dp2src lemma_route_sdiv_64_dp_2src (0xffe0fc00u32, 0x9ac00c00u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                    ]
+                }
+            }
+            Lslv64Dp2src lemma_route_lslv_64_dp_2src (0xffe0fc00u32, 0x9ac02000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                    ]
+                }
+            }
+            Lsrv64Dp2src lemma_route_lsrv_64_dp_2src (0xffe0fc00u32, 0x9ac02400u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                    ]
+                }
+            }
+            Asrv64Dp2src lemma_route_asrv_64_dp_2src (0xffe0fc00u32, 0x9ac02800u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                    ]
+                }
+            }
+            Rorv64Dp2src lemma_route_rorv_64_dp_2src (0xffe0fc00u32, 0x9ac02c00u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode, 10, 0b111111, 0b001010)],
+                    ]
+                }
+            }
+            Rbit32Dp1src lemma_route_rbit_32_dp_1src (0xfffffc00u32, 0x5ac00000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                    ]
+                }
+            }
+            Rev1632Dp1src lemma_route_rev16_32_dp_1src (0xfffffc00u32, 0x5ac00400u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                    ]
+                }
+            }
+            Rev32Dp1src lemma_route_rev_32_dp_1src (0xfffffc00u32, 0x5ac00800u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                    ]
+                }
+            }
+            Clz32Dp1src lemma_route_clz_32_dp_1src (0xfffffc00u32, 0x5ac01000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                    ]
+                }
+            }
+            Cls32Dp1src lemma_route_cls_32_dp_1src (0xfffffc00u32, 0x5ac01400u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                    ]
+                }
+            }
+            Rbit64Dp1src lemma_route_rbit_64_dp_1src (0xfffffc00u32, 0xdac00000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                    ]
+                }
+            }
+            Rev1664Dp1src lemma_route_rev16_64_dp_1src (0xfffffc00u32, 0xdac00400u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                    ]
+                }
+            }
+            Rev3264Dp1src lemma_route_rev32_64_dp_1src (0xfffffc00u32, 0xdac00800u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                    ]
+                }
+            }
+            Rev64Dp1src lemma_route_rev_64_dp_1src (0xfffffc00u32, 0xdac00c00u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000011)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                    ]
+                }
+            }
+            Clz64Dp1src lemma_route_clz_64_dp_1src (0xfffffc00u32, 0xdac01000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                    ]
+                }
+            }
+            Cls64Dp1src lemma_route_cls_64_dp_1src (0xfffffc00u32, 0xdac01400u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
+                        [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000101)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000000)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000001)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000010)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000011)],
+                        [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (opcode2, 16, 0b11111, 0b00000), (opcode, 10, 0b111111, 0b000100)],
                     ]
                 }
             }
@@ -123,21 +1438,807 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
                         [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
                     take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
                     not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
                         [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
                         [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
                     ]
                 }
                 {
                     take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)]
-                    not []
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Bic32LogShift lemma_route_bic_32_log_shift (0xff200000u32, 0x0a200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Orr32LogShift lemma_route_orr_32_log_shift (0xff200000u32, 0x2a000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Orn32LogShift lemma_route_orn_32_log_shift (0xff200000u32, 0x2a200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Eor32LogShift lemma_route_eor_32_log_shift (0xff200000u32, 0x4a000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Eon32LogShift lemma_route_eon_32_log_shift (0xff200000u32, 0x4a200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Ands32LogShift lemma_route_ands_32_log_shift (0xff200000u32, 0x6a000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Bics32LogShift lemma_route_bics_32_log_shift (0xff200000u32, 0x6a200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            And64LogShift lemma_route_and_64_log_shift (0xff200000u32, 0x8a000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Bic64LogShift lemma_route_bic_64_log_shift (0xff200000u32, 0x8a200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Orr64LogShift lemma_route_orr_64_log_shift (0xff200000u32, 0xaa000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Orn64LogShift lemma_route_orn_64_log_shift (0xff200000u32, 0xaa200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Eor64LogShift lemma_route_eor_64_log_shift (0xff200000u32, 0xca000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Eon64LogShift lemma_route_eon_64_log_shift (0xff200000u32, 0xca200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Ands64LogShift lemma_route_ands_64_log_shift (0xff200000u32, 0xea000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Bics64LogShift lemma_route_bics_64_log_shift (0xff200000u32, 0xea200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b01), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10), (n, 21, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11), (n, 21, 0b1, 0b0)],
+                    ]
+                }
+            }
+            Add32AddsubShift lemma_route_add_32_addsub_shift (0xff200000u32, 0x0b000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Adds32AddsubShift lemma_route_adds_32_addsub_shift (0xff200000u32, 0x2b000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Sub32AddsubShift lemma_route_sub_32_addsub_shift (0xff200000u32, 0x4b000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Subs32AddsubShift lemma_route_subs_32_addsub_shift (0xff200000u32, 0x6b000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
                 }
             }
             Add64AddsubShift lemma_route_add_64_addsub_shift (0xff200000u32, 0x8b000000u32) {
@@ -145,14 +2246,18 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
                         [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
                     take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)]
                     not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
                         [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
                         [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
                     ]
@@ -160,7 +2265,13 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)]
                     not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
                         [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
                     ]
                 }
             }
@@ -169,14 +2280,18 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
                         [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
                     take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)]
                     not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
                         [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
                         [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
                     ]
@@ -184,7 +2299,81 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)]
                     not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
                         [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Sub64AddsubShift lemma_route_sub_64_addsub_shift (0xff200000u32, 0xcb000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Subs64AddsubShift lemma_route_subs_64_addsub_shift (0xff200000u32, 0xeb000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
                     ]
                 }
             }
@@ -193,21 +2382,527 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
                         [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
                     take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)]
                     not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
                         [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
                         [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
                     ]
                 }
                 {
                     take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)]
-                    not []
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1), (opt, 22, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1), (opt, 22, 0b11, 0b00)],
+                    ]
+                }
+            }
+            Adds64sAddsubExt lemma_route_adds_64s_addsub_ext (0xffe00000u32, 0xab200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1), (opt, 22, 0b11, 0b00)]
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1), (opt, 22, 0b11, 0b00)],
+                    ]
+                }
+            }
+            Sub64AddsubExt lemma_route_sub_64_addsub_ext (0xffe00000u32, 0xcb200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)]
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1), (opt, 22, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1), (opt, 22, 0b11, 0b00)],
+                    ]
+                }
+            }
+            Subs64sAddsubExt lemma_route_subs_64s_addsub_ext (0xffe00000u32, 0xeb200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1), (opt, 22, 0b11, 0b00)]
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1), (opt, 22, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (opt, 22, 0b11, 0b00)],
+                    ]
+                }
+            }
+            Adc32AddsubCarry lemma_route_adc_32_addsub_carry (0xffe0fc00u32, 0x1a000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Adcs32AddsubCarry lemma_route_adcs_32_addsub_carry (0xffe0fc00u32, 0x3a000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Sbc32AddsubCarry lemma_route_sbc_32_addsub_carry (0xffe0fc00u32, 0x5a000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Sbcs32AddsubCarry lemma_route_sbcs_32_addsub_carry (0xffe0fc00u32, 0x7a000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Adc64AddsubCarry lemma_route_adc_64_addsub_carry (0xffe0fc00u32, 0x9a000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Adcs64AddsubCarry lemma_route_adcs_64_addsub_carry (0xffe0fc00u32, 0xba000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Sbc64AddsubCarry lemma_route_sbc_64_addsub_carry (0xffe0fc00u32, 0xda000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Sbcs64AddsubCarry lemma_route_sbcs_64_addsub_carry (0xffe0fc00u32, 0xfa000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0)],
+                    ]
+                }
+            }
+            Csel32Condsel lemma_route_csel_32_condsel (0xffe00c00u32, 0x1a800000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Csinc32Condsel lemma_route_csinc_32_condsel (0xffe00c00u32, 0x1a800400u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Csinv32Condsel lemma_route_csinv_32_condsel (0xffe00c00u32, 0x5a800000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Csneg32Condsel lemma_route_csneg_32_condsel (0xffe00c00u32, 0x5a800400u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                    ]
                 }
             }
             Csel64Condsel lemma_route_csel_64_condsel (0xffe00c00u32, 0x9a800000u32) {
@@ -215,21 +2910,207 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
                         [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
                     take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)]
                     not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
                         [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
                     ]
                 }
                 {
                     take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)]
-                    not []
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Csinc64Condsel lemma_route_csinc_64_condsel (0xffe00c00u32, 0x9a800400u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Csinv64Condsel lemma_route_csinv_64_condsel (0xffe00c00u32, 0xda800000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Csneg64Condsel lemma_route_csneg_64_condsel (0xffe00c00u32, 0xda800400u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b01)],
+                        [(sf, 31, 0b1, 0b1), (op, 30, 0b1, 0b1), (s, 29, 0b1, 0b0), (op2, 10, 0b11, 0b00)],
+                    ]
+                }
+            }
+            Madd32aDp3src lemma_route_madd_32a_dp_3src (0xffe08000u32, 0x1b000000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b010), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)],
+                    ]
+                }
+            }
+            Msub32aDp3src lemma_route_msub_32a_dp_3src (0xffe08000u32, 0x1b008000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b010), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)],
+                    ]
                 }
             }
             Madd64aDp3src lemma_route_madd_64a_dp_3src (0xffe08000u32, 0x9b000000u32) {
@@ -237,21 +3118,249 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
                         [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
                     take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)]
                     not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
                         [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
                     ]
                 }
                 {
                     take [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)]
                     not [
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b010), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)],
+                    ]
+                }
+            }
+            Msub64aDp3src lemma_route_msub_64a_dp_3src (0xffe08000u32, 0x9b008000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b010), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)],
+                    ]
+                }
+            }
+            Smaddl64waDp3src lemma_route_smaddl_64wa_dp_3src (0xffe08000u32, 0x9b200000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b010), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)],
+                    ]
+                }
+            }
+            Smsubl64waDp3src lemma_route_smsubl_64wa_dp_3src (0xffe08000u32, 0x9b208000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b010), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)],
+                    ]
+                }
+            }
+            Smulh64Dp3src lemma_route_smulh_64_dp_3src (0xffe08000u32, 0x9b400000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b010), (o0, 15, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)],
+                    ]
+                }
+            }
+            Umaddl64waDp3src lemma_route_umaddl_64wa_dp_3src (0xffe08000u32, 0x9ba00000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b0)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b010), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)],
+                    ]
+                }
+            }
+            Umsubl64waDp3src lemma_route_umsubl_64wa_dp_3src (0xffe08000u32, 0x9ba08000u32) {
+                {
+                    take [(op1, 25, 0b0111, 0b0101)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)]
+                    not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
+                        [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b010), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b0)],
                         [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)],
                     ]
                 }
@@ -261,22 +3370,532 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
                         [(op1, 25, 0b0101, 0b0100)],
                     ]
                 }
                 {
                     take [(op1, 28, 0b1, 0b1), (op2, 21, 0b1000, 0b1000)]
                     not [
+                        [(op0, 30, 0b1, 0b0), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
+                        [(op0, 30, 0b1, 0b1), (op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0110)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1000, 0b0000)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1000)],
                         [(op1, 28, 0b1, 0b0), (op2, 21, 0b1001, 0b1001)],
+                        [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0000), (op3, 10, 0b111111, 0b000000)],
                         [(op1, 28, 0b1, 0b1), (op2, 21, 0b1111, 0b0100)],
                     ]
                 }
                 {
                     take [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)]
                     not [
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b0), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
                         [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b000), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b001), (o0, 15, 0b1, 0b1)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b010), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b0)],
+                        [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdxrbLr32Ldstexclr lemma_route_ldxrb_lr32_ldstexclr (0xffe08000u32, 0x08400000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdaxrbLr32Ldstexclr lemma_route_ldaxrb_lr32_ldstexclr (0xffe08000u32, 0x08408000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdxrhLr32Ldstexclr lemma_route_ldxrh_lr32_ldstexclr (0xffe08000u32, 0x48400000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdaxrhLr32Ldstexclr lemma_route_ldaxrh_lr32_ldstexclr (0xffe08000u32, 0x48408000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdxrLr32Ldstexclr lemma_route_ldxr_lr32_ldstexclr (0xffe08000u32, 0x88400000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdaxrLr32Ldstexclr lemma_route_ldaxr_lr32_ldstexclr (0xffe08000u32, 0x88408000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdxrLr64Ldstexclr lemma_route_ldxr_lr64_ldstexclr (0xffe08000u32, 0xc8400000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdaxrLr64Ldstexclr lemma_route_ldaxr_lr64_ldstexclr (0xffe08000u32, 0xc8408000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b0)],
+                    ]
+                }
+            }
+            StlrbSl32Ldstord lemma_route_stlrb_sl32_ldstord (0xffe08000u32, 0x08808000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdarbLr32Ldstord lemma_route_ldarb_lr32_ldstord (0xffe08000u32, 0x08c08000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            StlrhSl32Ldstord lemma_route_stlrh_sl32_ldstord (0xffe08000u32, 0x48808000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdarhLr32Ldstord lemma_route_ldarh_lr32_ldstord (0xffe08000u32, 0x48c08000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            StlrSl32Ldstord lemma_route_stlr_sl32_ldstord (0xffe08000u32, 0x88808000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdarLr32Ldstord lemma_route_ldar_lr32_ldstord (0xffe08000u32, 0x88c08000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            StlrSl64Ldstord lemma_route_stlr_sl64_ldstord (0xffe08000u32, 0xc8808000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdarLr64Ldstord lemma_route_ldar_lr64_ldstord (0xffe08000u32, 0xc8c08000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b00), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b01), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b10), (l, 22, 0b1, 0b1), (o0, 15, 0b1, 0b1)],
+                        [(size, 30, 0b11, 0b11), (l, 22, 0b1, 0b0), (o0, 15, 0b1, 0b1)],
+                    ]
+                }
+            }
+            Strb32LdstPos lemma_route_strb_32_ldst_pos (0xffc00000u32, 0x39000000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
@@ -285,16 +3904,371 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
                         [(op1, 25, 0b0111, 0b0101)],
                     ]
                 }
                 {
                     take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
-                    not []
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
                 }
                 {
                     take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)]
                     not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Ldrsb64LdstPos lemma_route_ldrsb_64_ldst_pos (0xffc00000u32, 0x39800000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Ldrsb32LdstPos lemma_route_ldrsb_32_ldst_pos (0xffc00000u32, 0x39c00000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Strh32LdstPos lemma_route_strh_32_ldst_pos (0xffc00000u32, 0x79000000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Ldrh32LdstPos lemma_route_ldrh_32_ldst_pos (0xffc00000u32, 0x79400000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Ldrsh64LdstPos lemma_route_ldrsh_64_ldst_pos (0xffc00000u32, 0x79800000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Ldrsh32LdstPos lemma_route_ldrsh_32_ldst_pos (0xffc00000u32, 0x79c00000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Str32LdstPos lemma_route_str_32_ldst_pos (0xffc00000u32, 0xb9000000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Ldr32LdstPos lemma_route_ldr_32_ldst_pos (0xffc00000u32, 0xb9400000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Ldrsw64LdstPos lemma_route_ldrsw_64_ldst_pos (0xffc00000u32, 0xb9800000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            Str64LdstPos lemma_route_str_64_ldst_pos (0xffc00000u32, 0xf9000000u32) {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                     ]
                 }
@@ -304,17 +4278,32 @@ macro_rules! for_each_route_leaf {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
                         [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
                         [(op1, 25, 0b0111, 0b0101)],
                     ]
                 }
                 {
                     take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
-                    not []
+                    not [
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
                 }
                 {
                     take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)]
                     not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }

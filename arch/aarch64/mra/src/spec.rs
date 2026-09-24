@@ -674,6 +674,7 @@ pub struct Class {
     pub name: String,
     pub id: String,
     pub doc_vars: DocVars,
+    pub arch_variant: Option<ArchVariant>,
     pub reg_diagram: RegDiagram,
     pub encodings: Vec<Encoding>,
 }
@@ -703,6 +704,11 @@ impl TryFrom<&schema::Iclass> for Class {
             name: iclass.name.clone(),
             id: iclass.id.clone(),
             doc_vars: (&iclass.docvars).into(),
+            arch_variant: iclass
+                .arch_variants
+                .as_ref()
+                .map(TryInto::try_into)
+                .transpose()?,
             reg_diagram: (&iclass.regdiagram).try_into()?,
             encodings: iclass
                 .encoding
@@ -719,6 +725,7 @@ pub struct Encoding {
     pub label: String,
     pub field_settings: FieldSettings,
     pub asmtemplate: Asmtemplate,
+    pub arch_variant: Option<ArchVariant>,
 }
 
 impl TryFrom<&schema::Encoding> for Encoding {
@@ -730,6 +737,37 @@ impl TryFrom<&schema::Encoding> for Encoding {
             label: encoding.label.clone(),
             field_settings: encoding.bit_field.as_slice().try_into()?,
             asmtemplate: (&encoding.asmtemplate).try_into()?,
+            arch_variant: encoding
+                .arch_variants
+                .as_ref()
+                .map(TryInto::try_into)
+                .transpose()?,
+        })
+    }
+}
+
+/// A variant of the Arm architecture a class or encoding is defined for.
+/// Lifted from the XML `<arch_variant>` element.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArchVariant {
+    /// The feature the variant requires: one such as `FEAT_LSE`, or a
+    /// condition such as `FEAT_SVE || FEAT_SME`.
+    pub feature: String,
+    /// Text describing the variant: a version such as `v8Ap1`, or a
+    /// condition such as `v8Ap2 && PROFILE_A`.
+    pub name: String,
+}
+
+impl TryFrom<&schema::ArchVariants> for ArchVariant {
+    type Error = anyhow::Error;
+
+    fn try_from(arch_variants: &schema::ArchVariants) -> Result<Self> {
+        let arch_variant = &arch_variants.arch_variant;
+        Ok(Self {
+            feature: arch_variant.feature.clone(),
+            name: arch_variant.name.clone().with_context(|| {
+                format!("arch variant `{}` has no `name`", arch_variant.feature)
+            })?,
         })
     }
 }

@@ -64,29 +64,30 @@ impl Description {
     }
 }
 
-/// Parse an operand-account description. Bails on prose the grammar does
-/// not recognise, surfacing forms it must grow to cover.
-pub fn parse(prose: &str) -> Result<Description> {
+/// Parse an operand-account description.
+///
+/// Returns `None` for prose the grammar does not recognise.
+pub fn parse(prose: &str) -> Result<Option<Description>> {
     let lowered = prose.to_lowercase();
-    let description = ProseParser::parse(Rule::description, &lowered)
-        .with_context(|| format!("unrecognised operand prose: {prose:?}"))?
-        .next()
-        .expect("description yields one pair");
+    let description = match ProseParser::parse(Rule::description, &lowered) {
+        Ok(mut pairs) => pairs.next().expect("description yields one pair"),
+        Err(_) => return Ok(None),
+    };
     let category = description
         .into_inner()
         .next()
         .expect("description has a category");
     let range = category_range(category.clone())?;
-    match category.as_rule() {
-        Rule::shift_amount => Ok(Description::ShiftAmount(ShiftAmount { range })),
-        Rule::imm => Ok(Description::Immediate(Immediate { range })),
-        Rule::positive_offset => Ok(Description::PositiveOffset(PositiveOffset {
+    Ok(Some(match category.as_rule() {
+        Rule::shift_amount => Description::ShiftAmount(ShiftAmount { range }),
+        Rule::imm => Description::Immediate(Immediate { range }),
+        Rule::positive_offset => Description::PositiveOffset(PositiveOffset {
             range,
             multiple: offset_multiple(category)
                 .with_context(|| format!("operand prose {prose:?}"))?,
-        })),
+        }),
         other => unreachable!("unexpected category rule: {other:?}"),
-    }
+    }))
 }
 
 /// The multiple a positive offset states.

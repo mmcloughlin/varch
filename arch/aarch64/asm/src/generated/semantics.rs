@@ -10,6 +10,113 @@ use crate::types::*;
 
 verus! {
 
+impl Semantics for EncAdcs32AddsubCarry {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::adcs_32_addsub_carry::ADCS_32_addsub_carry(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAdcs64AddsubCarry {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::adcs_64_addsub_carry::ADCS_64_addsub_carry(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAdc32AddsubCarry {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::adc_32_addsub_carry::ADC_32_addsub_carry(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAdc64AddsubCarry {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::adc_64_addsub_carry::ADC_64_addsub_carry(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAdds32AddsubShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::adds_32_addsub_shift::ADDS_32_addsub_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAdds64sAddsubImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::adds_64s_addsub_imm::ADDS_64S_addsub_imm(
+            state,
+            Bits::<1>::new(self.sh@ as nat),
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAdds64AddsubShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::adds_64_addsub_shift::ADDS_64_addsub_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAdd32AddsubShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::add_32_addsub_shift::ADD_32_addsub_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAdd64AddsubImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::add_64_addsub_imm::ADD_64_addsub_imm(
+            state,
+            Bits::<1>::new(self.sh@ as nat),
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncAdd64AddsubShift {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::add_64_addsub_shift::ADD_64_addsub_shift(
@@ -23,9 +130,22 @@ impl Semantics for EncAdd64AddsubShift {
     }
 }
 
-impl Semantics for EncAdds64AddsubShift {
+impl Semantics for EncAnds32LogShift {
     open spec fn execute(self, state: Machine) -> Execution {
-        aarch64_sem::encodings::adds_64_addsub_shift::ADDS_64_addsub_shift(
+        aarch64_sem::encodings::ands_32_log_shift::ANDS_32_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAnds64LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ands_64_log_shift::ANDS_64_log_shift(
             state,
             Bits::<2>::new(self.shift@ as nat),
             Bits::<5>::new(self.rm@ as nat),
@@ -49,21 +169,306 @@ impl Semantics for EncAnd32LogShift {
     }
 }
 
-impl Semantics for EncAdd64AddsubImm {
+impl Semantics for EncAnd64LogShift {
     open spec fn execute(self, state: Machine) -> Execution {
-        aarch64_sem::encodings::add_64_addsub_imm::ADD_64_addsub_imm(
+        aarch64_sem::encodings::and_64_log_shift::AND_64_log_shift(
             state,
-            Bits::<1>::new(self.sh@ as nat),
-            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
         )
     }
 }
 
-impl Semantics for EncUmulh64Dp3src {
+impl Semantics for EncAsrv32Dp2src {
     open spec fn execute(self, state: Machine) -> Execution {
-        aarch64_sem::encodings::umulh_64_dp_3src::UMULH_64_dp_3src(
+        aarch64_sem::encodings::asrv_32_dp_2src::ASRV_32_dp_2src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAsrv64Dp2src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::asrv_64_dp_2src::ASRV_64_dp_2src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncBics32LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::bics_32_log_shift::BICS_32_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncBics64LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::bics_64_log_shift::BICS_64_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncBic32LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::bic_32_log_shift::BIC_32_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncBic64LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::bic_64_log_shift::BIC_64_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncBlr64BranchReg {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::blr_64_branch_reg::BLR_64_branch_reg(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncBr64BranchReg {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::br_64_branch_reg::BR_64_branch_reg(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCsel32Condsel {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::csel_32_condsel::CSEL_32_condsel(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCsel64Condsel {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::csel_64_condsel::CSEL_64_condsel(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCsinc32Condsel {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::csinc_32_condsel::CSINC_32_condsel(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCsinc64Condsel {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::csinc_64_condsel::CSINC_64_condsel(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCsinv32Condsel {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::csinv_32_condsel::CSINV_32_condsel(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCsinv64Condsel {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::csinv_64_condsel::CSINV_64_condsel(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCsneg32Condsel {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::csneg_32_condsel::CSNEG_32_condsel(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCsneg64Condsel {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::csneg_64_condsel::CSNEG_64_condsel(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncEon32LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::eon_32_log_shift::EON_32_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncEon64LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::eon_64_log_shift::EON_64_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncEor32LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::eor_32_log_shift::EOR_32_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncEor64LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::eor_64_log_shift::EOR_64_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLslv32Dp2src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::lslv_32_dp_2src::LSLV_32_dp_2src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLslv64Dp2src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::lslv_64_dp_2src::LSLV_64_dp_2src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLsrv32Dp2src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::lsrv_32_dp_2src::LSRV_32_dp_2src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLsrv64Dp2src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::lsrv_64_dp_2src::LSRV_64_dp_2src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncMadd32aDp3src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::madd_32a_dp_3src::MADD_32A_dp_3src(
             state,
             Bits::<5>::new(self.rm@ as nat),
             Bits::<5>::new(self.ra@ as nat),
@@ -85,12 +490,363 @@ impl Semantics for EncMadd64aDp3src {
     }
 }
 
-impl Semantics for EncCsel64Condsel {
+impl Semantics for EncMsub32aDp3src {
     open spec fn execute(self, state: Machine) -> Execution {
-        aarch64_sem::encodings::csel_64_condsel::CSEL_64_condsel(
+        aarch64_sem::encodings::msub_32a_dp_3src::MSUB_32A_dp_3src(
             state,
             Bits::<5>::new(self.rm@ as nat),
-            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.ra@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncMsub64aDp3src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::msub_64a_dp_3src::MSUB_64A_dp_3src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.ra@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncOrn32LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::orn_32_log_shift::ORN_32_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncOrn64LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::orn_64_log_shift::ORN_64_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncOrr32LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::orr_32_log_shift::ORR_32_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncOrr64LogShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::orr_64_log_shift::ORR_64_log_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncRbit32Dp1src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::rbit_32_dp_1src::RBIT_32_dp_1src(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncRbit64Dp1src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::rbit_64_dp_1src::RBIT_64_dp_1src(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncRet64rBranchReg {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ret_64r_branch_reg::RET_64R_branch_reg(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncRorv32Dp2src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::rorv_32_dp_2src::RORV_32_dp_2src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncRorv64Dp2src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::rorv_64_dp_2src::RORV_64_dp_2src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSbcs32AddsubCarry {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sbcs_32_addsub_carry::SBCS_32_addsub_carry(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSbcs64AddsubCarry {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sbcs_64_addsub_carry::SBCS_64_addsub_carry(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSbc32AddsubCarry {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sbc_32_addsub_carry::SBC_32_addsub_carry(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSbc64AddsubCarry {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sbc_64_addsub_carry::SBC_64_addsub_carry(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSdiv32Dp2src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sdiv_32_dp_2src::SDIV_32_dp_2src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSdiv64Dp2src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sdiv_64_dp_2src::SDIV_64_dp_2src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSmaddl64waDp3src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::smaddl_64wa_dp_3src::SMADDL_64WA_dp_3src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.ra@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSmsubl64waDp3src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::smsubl_64wa_dp_3src::SMSUBL_64WA_dp_3src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.ra@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSmulh64Dp3src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::smulh_64_dp_3src::SMULH_64_dp_3src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.ra@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSubs32AddsubShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::subs_32_addsub_shift::SUBS_32_addsub_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSubs64sAddsubImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::subs_64s_addsub_imm::SUBS_64S_addsub_imm(
+            state,
+            Bits::<1>::new(self.sh@ as nat),
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSubs64AddsubShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::subs_64_addsub_shift::SUBS_64_addsub_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSub32AddsubShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sub_32_addsub_shift::SUB_32_addsub_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSub64AddsubImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sub_64_addsub_imm::SUB_64_addsub_imm(
+            state,
+            Bits::<1>::new(self.sh@ as nat),
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSub64AddsubShift {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sub_64_addsub_shift::SUB_64_addsub_shift(
+            state,
+            Bits::<2>::new(self.shift@ as nat),
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncUdiv32Dp2src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::udiv_32_dp_2src::UDIV_32_dp_2src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncUdiv64Dp2src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::udiv_64_dp_2src::UDIV_64_dp_2src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncUmaddl64waDp3src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::umaddl_64wa_dp_3src::UMADDL_64WA_dp_3src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.ra@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncUmsubl64waDp3src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::umsubl_64wa_dp_3src::UMSUBL_64WA_dp_3src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.ra@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncUmulh64Dp3src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::umulh_64_dp_3src::UMULH_64_dp_3src(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.ra@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
         )

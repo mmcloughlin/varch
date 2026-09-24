@@ -6,17 +6,18 @@
 use std::collections::BTreeSet;
 use std::slice;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
 use isaspec::{BitPattern, Bounded, Encoding, Primitive, SegmentType};
 use mra::encodedin::EncodedIn;
 use mra::spec::{
-    CaseSymbol, Explanation, ExplanationKind, FieldSetting, FieldSettings, InstFormSect, Notation,
-    Placeholder, Symbol,
+    Account, CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting, FieldSettings,
+    InstFormSect, Notation, Placeholder, Symbol,
 };
 
 use crate::convert::setting_pattern;
 use crate::prose;
+use crate::support::{Reason, Shape, Unsupported};
 
 /// One operand of an encoding.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -126,6 +127,8 @@ pub(crate) fn part_name(field: &str) -> String {
 /// A classified encoding.
 #[derive(Debug)]
 pub struct Classification {
+    /// The encoding's name, such as `ADD_64_addsub_shift`.
+    pub name: String,
     /// The operands in assembly-template order.
     pub operands: Vec<Operand>,
     /// One per box of the register diagram, most significant first.
@@ -242,13 +245,76 @@ pub enum Callee {
     Scale(u32),
 }
 
+/// The outcome of classifying one encoding.
+#[derive(Debug)]
+pub enum Outcome {
+    Classified(Classification),
+    Unsupported(Unsupported),
+}
+
+impl Outcome {
+    /// The classification, if any.
+    pub fn as_classification(&self) -> Option<&Classification> {
+        match self {
+            Outcome::Classified(classification) => Some(classification),
+            Outcome::Unsupported(_) => None,
+        }
+    }
+
+    /// The unsupported operand, if any.
+    pub fn as_unsupported(&self) -> Option<&Unsupported> {
+        match self {
+            Outcome::Classified(_) => None,
+            Outcome::Unsupported(unsupported) => Some(unsupported),
+        }
+    }
+}
+
 /// Classify `encoding`'s operands and the segments of its word.
+///
+/// An encoding in a shape classification does not support is an outcome.
+/// An error is a defensive check the MRA fails.
 pub fn classify_encoding(
     inst_form_sect: &InstFormSect,
     encoding: &mra::spec::Encoding,
     field_settings: &FieldSettings,
-) -> Result<Classification> {
+) -> anyhow::Result<Outcome> {
     Classifier::new(inst_form_sect, encoding, field_settings).classify()
+}
+
+/// Why an operand could not be classified.
+#[derive(Debug)]
+enum Error {
+    /// A shape classification does not support, met in the operand being
+    /// classified.
+    Unsupported(Reason),
+    /// A defensive check the MRA fails.
+    Failed(anyhow::Error),
+}
+
+impl From<anyhow::Error> for Error {
+    fn from(error: anyhow::Error) -> Error {
+        Error::Failed(error)
+    }
+}
+
+type Result<T> = std::result::Result<T, Error>;
+
+/// Return an unsupported shape from the enclosing function.
+macro_rules! unsupported {
+    ($shape:expr, $($arg:tt)*) => {
+        return ::std::result::Result::Err(Error::Unsupported(Reason {
+            shape: $shape,
+            detail: ::std::format!($($arg)*),
+        }))
+    };
+}
+
+/// Return a failed defensive check from the enclosing function.
+macro_rules! fail {
+    ($($arg:tt)*) => {
+        return ::std::result::Result::Err(Error::Failed(::anyhow::anyhow!($($arg)*)))
+    };
 }
 
 /// A classifier for determining an encoding's operands and their correspondence
@@ -276,24 +342,36 @@ impl<'a> Classifier<'a> {
         }
     }
 
-    /// The encoding classification.
-    fn classify(&self) -> Result<Classification> {
-        let operands = self.operands()?;
-        let segments = self.segments(&operands)?;
-        Ok(Classification { operands, segments })
-    }
+    /// The encoding's classification, or its unsupported operand.
+    fn classify(&self) -> anyhow::Result<Outcome> {
+        // Classify the operands in the order the assembly template names them.
+        let mut operands = Vec::new();
+        for placeholder in self.encoding.asmtemplate.placeholders() {
+            match self.operand(placeholder) {
+                Ok(operand) => operands.extend(operand),
+                Err(Error::Unsupported(reason)) => {
+                    return Ok(Outcome::Unsupported(Unsupported {
+                        operand: placeholder.notation.clone(),
+                        reason,
+                    }));
+                }
+                Err(Error::Failed(error)) => {
+                    return Err(error.context(format!("operand `{}`", placeholder.notation)));
+                }
+            }
+        }
 
-    /// The operands in the order the assembly template names them.
-    fn operands(&self) -> Result<Vec<Operand>> {
-        self.encoding
-            .asmtemplate
-            .placeholders()
-            .filter_map(|placeholder| self.operand(placeholder).transpose())
-            .collect()
+        // Classify the segments of the word.
+        let segments = self.segments(&operands)?;
+        Ok(Outcome::Classified(Classification {
+            name: self.encoding.name.clone(),
+            operands,
+            segments,
+        }))
     }
 
     /// The instruction word's segments, most significant first.
-    fn segments(&self, operands: &[Operand]) -> Result<Vec<Segment>> {
+    fn segments(&self, operands: &[Operand]) -> anyhow::Result<Vec<Segment>> {
         self.field_settings
             .fields
             .iter()
@@ -306,7 +384,7 @@ impl<'a> Classifier<'a> {
         // Find the placeholder's explanation and its symbol.
         let explanation = self.explanation(placeholder)?;
         let Notation::Symbol(symbol) = &placeholder.notation else {
-            bail!("unexpected placeholder: {}", placeholder.notation);
+            unsupported!(Shape::Placeholder, "literal text");
         };
 
         // Skip a width specifier.
@@ -315,18 +393,14 @@ impl<'a> Classifier<'a> {
         }
 
         // Classify from the curated link or the encoding expression.
-        let encodedin = explanation.encodedin.as_ref().with_context(|| {
-            format!(
-                "operand `{}` is not encoded in the word",
-                placeholder.notation
-            )
-        })?;
+        let Some(encodedin) = explanation.encodedin.as_ref() else {
+            unsupported!(Shape::Unencoded, "not encoded in the word");
+        };
         let kind = if placeholder.link == "imm__bitmask" {
-            self.logical_immediate(placeholder, encodedin)?
+            self.logical_immediate(encodedin)?
         } else {
-            let field = self.encoded_field(placeholder, encodedin)?;
-            self.kind(symbol.name(), explanation, field)
-                .with_context(|| format!("operand `{}`", placeholder.notation))?
+            let field = self.encoded_field(encodedin)?;
+            self.kind(symbol.name(), explanation, field)?
         };
         Ok(Some(Operand {
             symbol: symbol.clone(),
@@ -340,11 +414,11 @@ impl<'a> Classifier<'a> {
             .explanations
             .iter()
             .filter(|e| e.link == placeholder.link);
-        let explanation = matches
-            .next()
-            .with_context(|| format!("no explanation for placeholder `{}`", placeholder.link))?;
+        let Some(explanation) = matches.next() else {
+            fail!("no explanation for placeholder `{}`", placeholder.link);
+        };
         if matches.next().is_some() {
-            bail!(
+            fail!(
                 "multiple explanations for placeholder `{}`",
                 placeholder.link
             );
@@ -353,62 +427,59 @@ impl<'a> Classifier<'a> {
     }
 
     /// The field an operand's encoding expression names.
-    fn encoded_field(&self, placeholder: &Placeholder, encodedin: &EncodedIn) -> Result<String> {
+    fn encoded_field(&self, encodedin: &EncodedIn) -> Result<String> {
         // Read the expression as one whole field.
         let Some(field) = encodedin.as_field() else {
-            bail!(
-                "operand `{}` is encoded in `{encodedin}`, which is not yet supported",
-                placeholder.notation
-            );
+            unsupported!(Shape::FieldExpression, "encoded in `{encodedin}`");
         };
 
         // Check the encoding leaves it free.
-        self.free_field(field)
-            .with_context(|| format!("operand `{}`", placeholder.notation))?;
+        self.free_field(field)?;
         Ok(field.to_string())
     }
 
     /// The setting of a field the encoding leaves unconstrained.
     fn free_field(&self, name: &str) -> Result<&FieldSetting> {
-        let setting = self
-            .field_settings
-            .field(name)
-            .with_context(|| format!("field `{name}` is not in the register diagram"))?;
-        let pattern =
-            setting_pattern(&setting.setting).with_context(|| format!("field `{name}`"))?;
+        let Some(setting) = self.field_settings.field(name) else {
+            fail!("field `{name}` is not in the register diagram");
+        };
+        let pattern = match setting_pattern(&setting.setting) {
+            Ok(pattern) => pattern,
+            Err(error) => unsupported!(Shape::UnconvertedSetting, "field `{name}`: {error}"),
+        };
         if !pattern.is_unconstrained() {
-            bail!("field `{name}` is `{pattern}`, which the encoding does not leave wholly free");
+            unsupported!(Shape::PartlyFixedField, "field `{name}` is `{pattern}`");
         }
         Ok(setting)
     }
 
     fn kind(&self, symbol: &str, explanation: &Explanation, field: String) -> Result<OperandKind> {
-        match symbol {
-            "Xd" | "Xn" | "Xm" | "Xa" | "Xt" | "Wd" | "Wn" | "Wm" | "Wa" | "Wt" | "m" => {
-                Ok(OperandKind::Register(RegisterOperand {
-                    class: RegisterClass::Gpr,
+        match &explanation.kind {
+            ExplanationKind::Definition(definition) => self.enum_operand(definition, field),
+            ExplanationKind::Account(account) => match symbol {
+                "Xd" | "Xn" | "Xm" | "Xa" | "Xt" | "Wd" | "Wn" | "Wm" | "Wa" | "Wt" | "m" => {
+                    Ok(OperandKind::Register(RegisterOperand {
+                        class: RegisterClass::Gpr,
+                        field,
+                    }))
+                }
+                "Xd|SP" | "Xn|SP" | "Xm|SP" | "Wd|WSP" => {
+                    Ok(OperandKind::Register(RegisterOperand {
+                        class: RegisterClass::GprSp,
+                        field,
+                    }))
+                }
+                "amount" | "imm" | "pimm" => Ok(OperandKind::Immediate(ImmediateOperand {
+                    values: self.immediate_values(account, &field)?,
                     field,
-                }))
-            }
-            "Xd|SP" | "Xn|SP" | "Xm|SP" | "Wd|WSP" => Ok(OperandKind::Register(RegisterOperand {
-                class: RegisterClass::GprSp,
-                field,
-            })),
-            "amount" | "imm" | "pimm" => Ok(OperandKind::Immediate(ImmediateOperand {
-                values: self.immediate_values(explanation, &field)?,
-                field,
-            })),
-            // Everything else is explained by a value table.
-            _ => self.enum_operand(explanation, field),
+                })),
+                _ => unsupported!(Shape::UnknownOperand, "{}", account.prose.text()),
+            },
         }
     }
 
     /// An enumerable operand from its value-table definition.
-    fn enum_operand(&self, explanation: &Explanation, field: String) -> Result<OperandKind> {
-        let ExplanationKind::Definition(definition) = &explanation.kind else {
-            bail!("not explained by a value table");
-        };
-
+    fn enum_operand(&self, definition: &Definition, field: String) -> Result<OperandKind> {
         // Check the table is keyed on the operand's field.
         if definition.fields != [field.as_str()] {
             let keyed: Vec<String> = definition
@@ -416,7 +487,7 @@ impl<'a> Classifier<'a> {
                 .iter()
                 .map(|name| format!("`{name}`"))
                 .collect();
-            bail!(
+            fail!(
                 "value table is keyed on {}, not `{field}`",
                 keyed.join(" and ")
             );
@@ -431,13 +502,13 @@ impl<'a> Classifier<'a> {
                 unreachable!("a row has one pattern per keyed field");
             };
             if !pattern.concrete() {
-                bail!("pattern `{pattern}` is not concrete");
+                unsupported!(Shape::ValueTable, "pattern `{pattern}`");
             }
             if pattern.bits.len() != width {
-                bail!("pattern `{pattern}` is not the {width} bits of `{field}`");
+                fail!("pattern `{pattern}` is not the {width} bits of `{field}`");
             }
             if !values.insert(pattern.value()) {
-                bail!("pattern `{pattern}` appears twice");
+                fail!("pattern `{pattern}` appears twice");
             }
             // A reserved row is not a valid IR value and has no variant.
             if let Some(ident) = variant_ident(&case.symbol)? {
@@ -458,17 +529,10 @@ impl<'a> Classifier<'a> {
     ///
     /// Its encoding expression omits `N`. A variable `N` in the register
     /// diagram selects the 64-bit form.
-    fn logical_immediate(
-        &self,
-        placeholder: &Placeholder,
-        encodedin: &EncodedIn,
-    ) -> Result<OperandKind> {
+    fn logical_immediate(&self, encodedin: &EncodedIn) -> Result<OperandKind> {
         // Check the curated override is still needed.
         if encodedin.to_string() != "(imms :: immr)" {
-            bail!(
-                "operand `{}` is encoded in `{encodedin}`, not `(imms :: immr)`; the curated override needs revisiting",
-                placeholder.notation
-            );
+            fail!("found `{encodedin}` where the curated override expects `(imms :: immr)`");
         }
 
         // Select the form by `N`.
@@ -484,8 +548,7 @@ impl<'a> Classifier<'a> {
 
         // Check the fields are free.
         for field in fields {
-            self.free_field(field)
-                .with_context(|| format!("split immediate `{name}`"))?;
+            self.free_field(field)?;
         }
         Ok(OperandKind::SplitImmediate(SplitImmediate {
             type_name: name.to_string(),
@@ -496,30 +559,35 @@ impl<'a> Classifier<'a> {
     /// The values the account states an immediate takes.
     ///
     /// Without a stated range, an immediate takes every value its field holds.
-    fn immediate_values(&self, explanation: &Explanation, field: &str) -> Result<Primitive> {
-        let width: u8 = self.free_field(field)?.setting.width().try_into()?;
+    fn immediate_values(&self, account: &Account, field: &str) -> Result<Primitive> {
+        let width = u8::try_from(self.free_field(field)?.setting.width())
+            .with_context(|| format!("width of field `{field}`"))?;
 
         // Read the range and multiple the account states.
-        let (range, multiple) = match &explanation.kind {
-            ExplanationKind::Account(account) => {
-                let description = prose::parse(&account.prose.text())?;
-                (description.range(), description.multiple())
-            }
-            ExplanationKind::Definition(_) => (None, None),
+        let text = account.prose.text();
+        let Some(description) = prose::parse(&text)? else {
+            unsupported!(Shape::Prose, "{text}");
         };
+        let Some(range) = description.range() else {
+            return Ok(Primitive::bits(width));
+        };
+        if range.min != 0 {
+            unsupported!(Shape::RangeMinimum, "range from {}", range.min);
+        }
 
         // Build the values from the range.
-        match range {
-            Some(range) => {
-                Primitive::from_range(range.min, range.max, multiple.unwrap_or(1), width)
-            }
-            None => Ok(Primitive::bits(width)),
-        }
+        let multiple = description.multiple().unwrap_or(1);
+        Ok(Primitive::from_range(
+            range.min, range.max, multiple, width,
+        )?)
     }
 }
 
 /// The segment named `field`.
-pub(crate) fn segment<'a>(layout: &'a Encoding, field: &str) -> Result<&'a isaspec::Segment> {
+pub(crate) fn segment<'a>(
+    layout: &'a Encoding,
+    field: &str,
+) -> anyhow::Result<&'a isaspec::Segment> {
     layout
         .segment(field)
         .with_context(|| format!("no segment named `{field}`"))
@@ -528,7 +596,7 @@ pub(crate) fn segment<'a>(layout: &'a Encoding, field: &str) -> Result<&'a isasp
 /// The segment for one box of the register diagram.
 ///
 /// A named box the encoding varies is a field. Any other box is fixed.
-fn classify_segment(field_setting: &FieldSetting, operands: &[Operand]) -> Result<Segment> {
+fn classify_segment(field_setting: &FieldSetting, operands: &[Operand]) -> anyhow::Result<Segment> {
     // Read the box's name, position and pattern.
     let name = field_setting.field.name.as_deref();
     let lsb = field_setting
@@ -566,7 +634,7 @@ fn classify_segment(field_setting: &FieldSetting, operands: &[Operand]) -> Resul
 ///
 /// A field is occupied by exactly one operand, except that a wholly
 /// should-be field may be unoccupied.
-fn field_source(field: &str, value: &BitPattern, operands: &[Operand]) -> Result<Source> {
+fn field_source(field: &str, value: &BitPattern, operands: &[Operand]) -> anyhow::Result<Source> {
     let occupants: Vec<&Operand> = operands
         .iter()
         .filter(|operand| operand.occupies(field))
@@ -616,7 +684,7 @@ fn operand_source(operand: &Operand, field: &str) -> Source {
 /// The source of a field no operand occupies.
 ///
 /// Only a wholly should-be field may go unoccupied.
-fn unoccupied_source(field: &str, value: &BitPattern) -> Result<Source> {
+fn unoccupied_source(field: &str, value: &BitPattern) -> anyhow::Result<Source> {
     if value.has_unconstrained_bit() {
         bail!("field `{field}` is free and no operand occupies it");
     }
@@ -647,7 +715,7 @@ fn variant_ident(symbol: &CaseSymbol) -> Result<Option<String>> {
 fn sanitize_variant_ident(symbol: &str) -> Result<String> {
     let ident = symbol.to_upper_camel_case();
     if !ident.starts_with(|c: char| c.is_ascii_alphabetic()) {
-        bail!("value-table symbol `{symbol}` does not normalise to an identifier");
+        unsupported!(Shape::ValueTable, "symbol `{symbol}`");
     }
     Ok(ident)
 }
