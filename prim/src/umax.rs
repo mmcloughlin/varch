@@ -45,7 +45,7 @@ macro_rules! define_umax {
             }
 
             /// Construct from a raw value, rejecting out-of-range inputs.
-            pub fn new(v: $B) -> Option<Self>
+            pub const fn new(v: $B) -> Option<Self>
                 returns
                     Self::spec_new(v),
             {
