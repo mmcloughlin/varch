@@ -6,6 +6,12 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            ja_k_jmp JaKJmp (0xffffffff0000ffffu64, 0x0000000000000005u64) {
+                (offset, 16, b16, u16, 0xffff),
+            }
+            ja_k_jmp32 JaKJmp32 (0x00000000ffffffffu64, 0x0000000000000006u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+            }
             add_k_alu64 AddKAlu64 (0x00000000fffff0ffu64, 0x0000000000000007u64) {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -22,11 +28,31 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            jeq_k_jmp JeqKJmp (0x000000000000f0ffu64, 0x0000000000000015u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jeq_k_jmp32 JeqKJmp32 (0x000000000000f0ffu64, 0x0000000000000016u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             sub_k_alu64 SubKAlu64 (0x00000000fffff0ffu64, 0x0000000000000017u64) {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             sub_x_alu SubXAlu (0xffffffffffff00ffu64, 0x000000000000001cu64) {
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jeq_x_jmp JeqXJmp (0xffffffff000000ffu64, 0x000000000000001du64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jeq_x_jmp32 JeqXJmp32 (0xffffffff000000ffu64, 0x000000000000001eu64) {
+                (offset, 16, b16, u16, 0xffff),
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
@@ -38,11 +64,31 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            jgt_k_jmp JgtKJmp (0x000000000000f0ffu64, 0x0000000000000025u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jgt_k_jmp32 JgtKJmp32 (0x000000000000f0ffu64, 0x0000000000000026u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             mul_k_alu64 MulKAlu64 (0x00000000fffff0ffu64, 0x0000000000000027u64) {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             mul_x_alu MulXAlu (0xffffffffffff00ffu64, 0x000000000000002cu64) {
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jgt_x_jmp JgtXJmp (0xffffffff000000ffu64, 0x000000000000002du64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jgt_x_jmp32 JgtXJmp32 (0xffffffff000000ffu64, 0x000000000000002eu64) {
+                (offset, 16, b16, u16, 0xffff),
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
@@ -56,6 +102,16 @@ macro_rules! for_each_packing {
             }
             sdiv_k_alu SdivKAlu (0x00000000fffff0ffu64, 0x0000000000010034u64) {
                 (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jge_k_jmp JgeKJmp (0x000000000000f0ffu64, 0x0000000000000035u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jge_k_jmp32 JgeKJmp32 (0x000000000000f0ffu64, 0x0000000000000036u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             div_k_alu64 DivKAlu64 (0x00000000fffff0ffu64, 0x0000000000000037u64) {
@@ -74,6 +130,16 @@ macro_rules! for_each_packing {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            jge_x_jmp JgeXJmp (0xffffffff000000ffu64, 0x000000000000003du64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jge_x_jmp32 JgeXJmp32 (0xffffffff000000ffu64, 0x000000000000003eu64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             div_x_alu64 DivXAlu64 (0xffffffffffff00ffu64, 0x000000000000003fu64) {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -86,11 +152,31 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            jset_k_jmp JsetKJmp (0x000000000000f0ffu64, 0x0000000000000045u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jset_k_jmp32 JsetKJmp32 (0x000000000000f0ffu64, 0x0000000000000046u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             or_k_alu64 OrKAlu64 (0x00000000fffff0ffu64, 0x0000000000000047u64) {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             or_x_alu OrXAlu (0xffffffffffff00ffu64, 0x000000000000004cu64) {
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jset_x_jmp JsetXJmp (0xffffffff000000ffu64, 0x000000000000004du64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jset_x_jmp32 JsetXJmp32 (0xffffffff000000ffu64, 0x000000000000004eu64) {
+                (offset, 16, b16, u16, 0xffff),
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
@@ -102,11 +188,31 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            jne_k_jmp JneKJmp (0x000000000000f0ffu64, 0x0000000000000055u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jne_k_jmp32 JneKJmp32 (0x000000000000f0ffu64, 0x0000000000000056u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             and_k_alu64 AndKAlu64 (0x00000000fffff0ffu64, 0x0000000000000057u64) {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             and_x_alu AndXAlu (0xffffffffffff00ffu64, 0x000000000000005cu64) {
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jne_x_jmp JneXJmp (0xffffffff000000ffu64, 0x000000000000005du64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jne_x_jmp32 JneXJmp32 (0xffffffff000000ffu64, 0x000000000000005eu64) {
+                (offset, 16, b16, u16, 0xffff),
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
@@ -118,11 +224,31 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            jsgt_k_jmp JsgtKJmp (0x000000000000f0ffu64, 0x0000000000000065u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jsgt_k_jmp32 JsgtKJmp32 (0x000000000000f0ffu64, 0x0000000000000066u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             lsh_k_alu64 LshKAlu64 (0x00000000fffff0ffu64, 0x0000000000000067u64) {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             lsh_x_alu LshXAlu (0xffffffffffff00ffu64, 0x000000000000006cu64) {
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jsgt_x_jmp JsgtXJmp (0xffffffff000000ffu64, 0x000000000000006du64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jsgt_x_jmp32 JsgtXJmp32 (0xffffffff000000ffu64, 0x000000000000006eu64) {
+                (offset, 16, b16, u16, 0xffff),
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
@@ -134,11 +260,31 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            jsge_k_jmp JsgeKJmp (0x000000000000f0ffu64, 0x0000000000000075u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jsge_k_jmp32 JsgeKJmp32 (0x000000000000f0ffu64, 0x0000000000000076u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             rsh_k_alu64 RshKAlu64 (0x00000000fffff0ffu64, 0x0000000000000077u64) {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             rsh_x_alu RshXAlu (0xffffffffffff00ffu64, 0x000000000000007cu64) {
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jsge_x_jmp JsgeXJmp (0xffffffff000000ffu64, 0x000000000000007du64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jsge_x_jmp32 JsgeXJmp32 (0xffffffff000000ffu64, 0x000000000000007eu64) {
+                (offset, 16, b16, u16, 0xffff),
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
@@ -148,6 +294,15 @@ macro_rules! for_each_packing {
             }
             neg_k_alu NegKAlu (0xfffffffffffff0ffu64, 0x0000000000000084u64) {
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            call0_k_jmp Call0KJmp (0x00000000ffffffffu64, 0x0000000000000085u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+            }
+            call1_k_jmp Call1KJmp (0x00000000ffffffffu64, 0x0000000000001085u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+            }
+            call2_k_jmp Call2KJmp (0x00000000ffffffffu64, 0x0000000000002085u64) {
+                (imm, 32, b32, u32, 0xffffffff),
             }
             neg_k_alu64 NegKAlu64 (0xfffffffffffff0ffu64, 0x0000000000000087u64) {
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -159,6 +314,8 @@ macro_rules! for_each_packing {
             smod_k_alu SmodKAlu (0x00000000fffff0ffu64, 0x0000000000010094u64) {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            exit_k_jmp ExitKJmp (0xffffffffffffffffu64, 0x0000000000000095u64) {
             }
             mod_k_alu64 ModKAlu64 (0x00000000fffff0ffu64, 0x0000000000000097u64) {
                 (imm, 32, b32, u32, 0xffffffff),
@@ -188,11 +345,31 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            jlt_k_jmp JltKJmp (0x000000000000f0ffu64, 0x00000000000000a5u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jlt_k_jmp32 JltKJmp32 (0x000000000000f0ffu64, 0x00000000000000a6u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             xor_k_alu64 XorKAlu64 (0x00000000fffff0ffu64, 0x00000000000000a7u64) {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             xor_x_alu XorXAlu (0xffffffffffff00ffu64, 0x00000000000000acu64) {
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jlt_x_jmp JltXJmp (0xffffffff000000ffu64, 0x00000000000000adu64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jlt_x_jmp32 JltXJmp32 (0xffffffff000000ffu64, 0x00000000000000aeu64) {
+                (offset, 16, b16, u16, 0xffff),
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
@@ -202,6 +379,16 @@ macro_rules! for_each_packing {
             }
             mov_k_alu MovKAlu (0x00000000fffff0ffu64, 0x00000000000000b4u64) {
                 (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jle_k_jmp JleKJmp (0x000000000000f0ffu64, 0x00000000000000b5u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jle_k_jmp32 JleKJmp32 (0x000000000000f0ffu64, 0x00000000000000b6u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             mov_k_alu64 MovKAlu64 (0x00000000fffff0ffu64, 0x00000000000000b7u64) {
@@ -217,6 +404,16 @@ macro_rules! for_each_packing {
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             movsx16_x_alu Movsx16XAlu (0xffffffffffff00ffu64, 0x00000000001000bcu64) {
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jle_x_jmp JleXJmp (0xffffffff000000ffu64, 0x00000000000000bdu64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jle_x_jmp32 JleXJmp32 (0xffffffff000000ffu64, 0x00000000000000beu64) {
+                (offset, 16, b16, u16, 0xffff),
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
@@ -240,6 +437,16 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            jslt_k_jmp JsltKJmp (0x000000000000f0ffu64, 0x00000000000000c5u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jslt_k_jmp32 JsltKJmp32 (0x000000000000f0ffu64, 0x00000000000000c6u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             arsh_k_alu64 ArshKAlu64 (0x00000000fffff0ffu64, 0x00000000000000c7u64) {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -248,7 +455,37 @@ macro_rules! for_each_packing {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            jslt_x_jmp JsltXJmp (0xffffffff000000ffu64, 0x00000000000000cdu64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jslt_x_jmp32 JsltXJmp32 (0xffffffff000000ffu64, 0x00000000000000ceu64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             arsh_x_alu64 ArshXAlu64 (0xffffffffffff00ffu64, 0x00000000000000cfu64) {
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jsle_k_jmp JsleKJmp (0x000000000000f0ffu64, 0x00000000000000d5u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jsle_k_jmp32 JsleKJmp32 (0x000000000000f0ffu64, 0x00000000000000d6u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jsle_x_jmp JsleXJmp (0xffffffff000000ffu64, 0x00000000000000ddu64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            jsle_x_jmp32 JsleXJmp32 (0xffffffff000000ffu64, 0x00000000000000deu64) {
+                (offset, 16, b16, u16, 0xffff),
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }

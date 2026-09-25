@@ -34,6 +34,7 @@ fn module() -> Module {
 /// A registry row and the name it takes.
 struct NameCase {
     opcode: u8,
+    src_reg: Constraint,
     offset: u32,
     name: Option<&'static str>,
 }
@@ -42,56 +43,98 @@ const NAME_CASES: &[NameCase] = &[
     // The 32-bit class.
     NameCase {
         opcode: 0x0c,
+        src_reg: Constraint::Any,
         offset: 0,
         name: Some("ADD_X_ALU"),
     },
     // Two operations on one code, told apart by the offset.
     NameCase {
         opcode: 0x3f,
+        src_reg: Constraint::Any,
         offset: 0,
         name: Some("DIV_X_ALU64"),
     },
     NameCase {
         opcode: 0x3f,
+        src_reg: Constraint::Any,
         offset: 1,
         name: Some("SDIV_X_ALU64"),
     },
     // Source K.
     NameCase {
         opcode: 0x87,
+        src_reg: Constraint::Fixed(0),
         offset: 0,
         name: Some("NEG_K_ALU64"),
     },
     // MOV and MOVSX share a code; the offset selects, and the name carries it.
     NameCase {
         opcode: 0xbf,
+        src_reg: Constraint::Any,
         offset: 0,
         name: Some("MOV_X_ALU64"),
     },
     NameCase {
         opcode: 0xbf,
+        src_reg: Constraint::Any,
         offset: 16,
         name: Some("MOVSX16_X_ALU64"),
     },
     NameCase {
         opcode: 0xbf,
+        src_reg: Constraint::Any,
         offset: 32,
         name: Some("MOVSX32_X_ALU64"),
     },
     // The sign-extending moves of the 32-bit class.
     NameCase {
         opcode: 0xbc,
+        src_reg: Constraint::Any,
         offset: 8,
         name: Some("MOVSX8_X_ALU"),
     },
     NameCase {
         opcode: 0xbc,
+        src_reg: Constraint::Any,
         offset: 16,
         name: Some("MOVSX16_X_ALU"),
     },
-    // A row outside the arithmetic classes.
+    // The jump classes.
     NameCase {
         opcode: 0x95,
+        src_reg: Constraint::Fixed(0),
+        offset: 0,
+        name: Some("EXIT_K_JMP"),
+    },
+    NameCase {
+        opcode: 0x06,
+        src_reg: Constraint::Fixed(0),
+        offset: 0,
+        name: Some("JA_K_JMP32"),
+    },
+    // Three calls share a code and differ by source register.
+    NameCase {
+        opcode: 0x85,
+        src_reg: Constraint::Fixed(0),
+        offset: 0,
+        name: Some("CALL0_K_JMP"),
+    },
+    NameCase {
+        opcode: 0x85,
+        src_reg: Constraint::Fixed(1),
+        offset: 0,
+        name: Some("CALL1_K_JMP"),
+    },
+    NameCase {
+        opcode: 0x85,
+        src_reg: Constraint::Fixed(2),
+        offset: 0,
+        name: Some("CALL2_K_JMP"),
+    },
+    // A row outside the covered classes.
+    NameCase {
+        opcode: 0x18,
+        src_reg: Constraint::Fixed(0),
         offset: 0,
         name: None,
     },
@@ -105,7 +148,11 @@ fn test_name_cases() {
         let row = standards
             .registry
             .iter()
-            .find(|row| row.opcode == case.opcode && row.offset == Constraint::Fixed(case.offset))
+            .find(|row| {
+                row.opcode == case.opcode
+                    && row.src_reg == case.src_reg
+                    && row.offset == Constraint::Fixed(case.offset)
+            })
             .unwrap_or_else(|| panic!("no row at {:#04x}", case.opcode));
         assert_eq!(
             tables.encoding_name(row).unwrap().as_deref(),
@@ -117,10 +164,10 @@ fn test_name_cases() {
 }
 
 #[test]
-fn test_derives_arithmetic_table() {
+fn test_derives_arithmetic_and_jump_classes() {
     let module = module();
     assert_eq!(module.word_width.bits(), 64);
-    assert_eq!(module.entries.len(), 63);
+    assert_eq!(module.entries.len(), 113);
 }
 
 #[test]
@@ -204,6 +251,40 @@ fn entry_cases() -> Vec<EntryCase> {
             mask: 0xffff_ffff_ffff_00ff,
             value: 0x0000_0000_0001_003c,
             ir: ir("SdivXAlu", vec![register("dst"), register("src")]),
+        },
+        EntryCase {
+            name: "JEQ_K_JMP",
+            mask: 0x0000_0000_0000_f0ff,
+            value: 0x0000_0000_0000_0015,
+            ir: ir(
+                "JeqKJmp",
+                vec![register("dst"), bits("imm", 32), bits("offset", 16)],
+            ),
+        },
+        EntryCase {
+            name: "JA_K_JMP",
+            mask: 0xffff_ffff_0000_ffff,
+            value: 0x0000_0000_0000_0005,
+            ir: ir("JaKJmp", vec![bits("offset", 16)]),
+        },
+        // The operand of a call described in English is its one free field.
+        EntryCase {
+            name: "CALL0_K_JMP",
+            mask: 0x0000_0000_ffff_ffff,
+            value: 0x0000_0000_0000_0085,
+            ir: ir("Call0KJmp", vec![bits("imm", 32)]),
+        },
+        EntryCase {
+            name: "CALL1_K_JMP",
+            mask: 0x0000_0000_ffff_ffff,
+            value: 0x0000_0000_0000_1085,
+            ir: ir("Call1KJmp", vec![bits("imm", 32)]),
+        },
+        EntryCase {
+            name: "EXIT_K_JMP",
+            mask: u64::MAX,
+            value: 0x0000_0000_0000_0095,
+            ir: ir("ExitKJmp", vec![]),
         },
     ]
 }

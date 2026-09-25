@@ -4,6 +4,10 @@ macro_rules! for_each_recommended {
         $mac! {
             add_k_alu EncAddKAlu EncdecAddKAlu lemma_recommended_add_k_alu {
             }
+            ja_k_jmp EncJaKJmp EncdecJaKJmp lemma_recommended_ja_k_jmp {
+            }
+            ja_k_jmp32 EncJaKJmp32 EncdecJaKJmp32 lemma_recommended_ja_k_jmp32 {
+            }
             add_k_alu64 EncAddKAlu64 EncdecAddKAlu64 lemma_recommended_add_k_alu64 {
             }
             add_x_alu EncAddXAlu EncdecAddXAlu lemma_recommended_add_x_alu {
@@ -12,23 +16,43 @@ macro_rules! for_each_recommended {
             }
             sub_k_alu EncSubKAlu EncdecSubKAlu lemma_recommended_sub_k_alu {
             }
+            jeq_k_jmp EncJeqKJmp EncdecJeqKJmp lemma_recommended_jeq_k_jmp {
+            }
+            jeq_k_jmp32 EncJeqKJmp32 EncdecJeqKJmp32 lemma_recommended_jeq_k_jmp32 {
+            }
             sub_k_alu64 EncSubKAlu64 EncdecSubKAlu64 lemma_recommended_sub_k_alu64 {
             }
             sub_x_alu EncSubXAlu EncdecSubXAlu lemma_recommended_sub_x_alu {
+            }
+            jeq_x_jmp EncJeqXJmp EncdecJeqXJmp lemma_recommended_jeq_x_jmp {
+            }
+            jeq_x_jmp32 EncJeqXJmp32 EncdecJeqXJmp32 lemma_recommended_jeq_x_jmp32 {
             }
             sub_x_alu64 EncSubXAlu64 EncdecSubXAlu64 lemma_recommended_sub_x_alu64 {
             }
             mul_k_alu EncMulKAlu EncdecMulKAlu lemma_recommended_mul_k_alu {
             }
+            jgt_k_jmp EncJgtKJmp EncdecJgtKJmp lemma_recommended_jgt_k_jmp {
+            }
+            jgt_k_jmp32 EncJgtKJmp32 EncdecJgtKJmp32 lemma_recommended_jgt_k_jmp32 {
+            }
             mul_k_alu64 EncMulKAlu64 EncdecMulKAlu64 lemma_recommended_mul_k_alu64 {
             }
             mul_x_alu EncMulXAlu EncdecMulXAlu lemma_recommended_mul_x_alu {
+            }
+            jgt_x_jmp EncJgtXJmp EncdecJgtXJmp lemma_recommended_jgt_x_jmp {
+            }
+            jgt_x_jmp32 EncJgtXJmp32 EncdecJgtXJmp32 lemma_recommended_jgt_x_jmp32 {
             }
             mul_x_alu64 EncMulXAlu64 EncdecMulXAlu64 lemma_recommended_mul_x_alu64 {
             }
             div_k_alu EncDivKAlu EncdecDivKAlu lemma_recommended_div_k_alu {
             }
             sdiv_k_alu EncSdivKAlu EncdecSdivKAlu lemma_recommended_sdiv_k_alu {
+            }
+            jge_k_jmp EncJgeKJmp EncdecJgeKJmp lemma_recommended_jge_k_jmp {
+            }
+            jge_k_jmp32 EncJgeKJmp32 EncdecJgeKJmp32 lemma_recommended_jge_k_jmp32 {
             }
             div_k_alu64 EncDivKAlu64 EncdecDivKAlu64 lemma_recommended_div_k_alu64 {
             }
@@ -38,49 +62,93 @@ macro_rules! for_each_recommended {
             }
             sdiv_x_alu EncSdivXAlu EncdecSdivXAlu lemma_recommended_sdiv_x_alu {
             }
+            jge_x_jmp EncJgeXJmp EncdecJgeXJmp lemma_recommended_jge_x_jmp {
+            }
+            jge_x_jmp32 EncJgeXJmp32 EncdecJgeXJmp32 lemma_recommended_jge_x_jmp32 {
+            }
             div_x_alu64 EncDivXAlu64 EncdecDivXAlu64 lemma_recommended_div_x_alu64 {
             }
             sdiv_x_alu64 EncSdivXAlu64 EncdecSdivXAlu64 lemma_recommended_sdiv_x_alu64 {
             }
             or_k_alu EncOrKAlu EncdecOrKAlu lemma_recommended_or_k_alu {
             }
+            jset_k_jmp EncJsetKJmp EncdecJsetKJmp lemma_recommended_jset_k_jmp {
+            }
+            jset_k_jmp32 EncJsetKJmp32 EncdecJsetKJmp32 lemma_recommended_jset_k_jmp32 {
+            }
             or_k_alu64 EncOrKAlu64 EncdecOrKAlu64 lemma_recommended_or_k_alu64 {
             }
             or_x_alu EncOrXAlu EncdecOrXAlu lemma_recommended_or_x_alu {
+            }
+            jset_x_jmp EncJsetXJmp EncdecJsetXJmp lemma_recommended_jset_x_jmp {
+            }
+            jset_x_jmp32 EncJsetXJmp32 EncdecJsetXJmp32 lemma_recommended_jset_x_jmp32 {
             }
             or_x_alu64 EncOrXAlu64 EncdecOrXAlu64 lemma_recommended_or_x_alu64 {
             }
             and_k_alu EncAndKAlu EncdecAndKAlu lemma_recommended_and_k_alu {
             }
+            jne_k_jmp EncJneKJmp EncdecJneKJmp lemma_recommended_jne_k_jmp {
+            }
+            jne_k_jmp32 EncJneKJmp32 EncdecJneKJmp32 lemma_recommended_jne_k_jmp32 {
+            }
             and_k_alu64 EncAndKAlu64 EncdecAndKAlu64 lemma_recommended_and_k_alu64 {
             }
             and_x_alu EncAndXAlu EncdecAndXAlu lemma_recommended_and_x_alu {
+            }
+            jne_x_jmp EncJneXJmp EncdecJneXJmp lemma_recommended_jne_x_jmp {
+            }
+            jne_x_jmp32 EncJneXJmp32 EncdecJneXJmp32 lemma_recommended_jne_x_jmp32 {
             }
             and_x_alu64 EncAndXAlu64 EncdecAndXAlu64 lemma_recommended_and_x_alu64 {
             }
             lsh_k_alu EncLshKAlu EncdecLshKAlu lemma_recommended_lsh_k_alu {
             }
+            jsgt_k_jmp EncJsgtKJmp EncdecJsgtKJmp lemma_recommended_jsgt_k_jmp {
+            }
+            jsgt_k_jmp32 EncJsgtKJmp32 EncdecJsgtKJmp32 lemma_recommended_jsgt_k_jmp32 {
+            }
             lsh_k_alu64 EncLshKAlu64 EncdecLshKAlu64 lemma_recommended_lsh_k_alu64 {
             }
             lsh_x_alu EncLshXAlu EncdecLshXAlu lemma_recommended_lsh_x_alu {
+            }
+            jsgt_x_jmp EncJsgtXJmp EncdecJsgtXJmp lemma_recommended_jsgt_x_jmp {
+            }
+            jsgt_x_jmp32 EncJsgtXJmp32 EncdecJsgtXJmp32 lemma_recommended_jsgt_x_jmp32 {
             }
             lsh_x_alu64 EncLshXAlu64 EncdecLshXAlu64 lemma_recommended_lsh_x_alu64 {
             }
             rsh_k_alu EncRshKAlu EncdecRshKAlu lemma_recommended_rsh_k_alu {
             }
+            jsge_k_jmp EncJsgeKJmp EncdecJsgeKJmp lemma_recommended_jsge_k_jmp {
+            }
+            jsge_k_jmp32 EncJsgeKJmp32 EncdecJsgeKJmp32 lemma_recommended_jsge_k_jmp32 {
+            }
             rsh_k_alu64 EncRshKAlu64 EncdecRshKAlu64 lemma_recommended_rsh_k_alu64 {
             }
             rsh_x_alu EncRshXAlu EncdecRshXAlu lemma_recommended_rsh_x_alu {
             }
+            jsge_x_jmp EncJsgeXJmp EncdecJsgeXJmp lemma_recommended_jsge_x_jmp {
+            }
+            jsge_x_jmp32 EncJsgeXJmp32 EncdecJsgeXJmp32 lemma_recommended_jsge_x_jmp32 {
+            }
             rsh_x_alu64 EncRshXAlu64 EncdecRshXAlu64 lemma_recommended_rsh_x_alu64 {
             }
             neg_k_alu EncNegKAlu EncdecNegKAlu lemma_recommended_neg_k_alu {
+            }
+            call0_k_jmp EncCall0KJmp EncdecCall0KJmp lemma_recommended_call0_k_jmp {
+            }
+            call1_k_jmp EncCall1KJmp EncdecCall1KJmp lemma_recommended_call1_k_jmp {
+            }
+            call2_k_jmp EncCall2KJmp EncdecCall2KJmp lemma_recommended_call2_k_jmp {
             }
             neg_k_alu64 EncNegKAlu64 EncdecNegKAlu64 lemma_recommended_neg_k_alu64 {
             }
             mod_k_alu EncModKAlu EncdecModKAlu lemma_recommended_mod_k_alu {
             }
             smod_k_alu EncSmodKAlu EncdecSmodKAlu lemma_recommended_smod_k_alu {
+            }
+            exit_k_jmp EncExitKJmp EncdecExitKJmp lemma_recommended_exit_k_jmp {
             }
             mod_k_alu64 EncModKAlu64 EncdecModKAlu64 lemma_recommended_mod_k_alu64 {
             }
@@ -96,13 +164,25 @@ macro_rules! for_each_recommended {
             }
             xor_k_alu EncXorKAlu EncdecXorKAlu lemma_recommended_xor_k_alu {
             }
+            jlt_k_jmp EncJltKJmp EncdecJltKJmp lemma_recommended_jlt_k_jmp {
+            }
+            jlt_k_jmp32 EncJltKJmp32 EncdecJltKJmp32 lemma_recommended_jlt_k_jmp32 {
+            }
             xor_k_alu64 EncXorKAlu64 EncdecXorKAlu64 lemma_recommended_xor_k_alu64 {
             }
             xor_x_alu EncXorXAlu EncdecXorXAlu lemma_recommended_xor_x_alu {
             }
+            jlt_x_jmp EncJltXJmp EncdecJltXJmp lemma_recommended_jlt_x_jmp {
+            }
+            jlt_x_jmp32 EncJltXJmp32 EncdecJltXJmp32 lemma_recommended_jlt_x_jmp32 {
+            }
             xor_x_alu64 EncXorXAlu64 EncdecXorXAlu64 lemma_recommended_xor_x_alu64 {
             }
             mov_k_alu EncMovKAlu EncdecMovKAlu lemma_recommended_mov_k_alu {
+            }
+            jle_k_jmp EncJleKJmp EncdecJleKJmp lemma_recommended_jle_k_jmp {
+            }
+            jle_k_jmp32 EncJleKJmp32 EncdecJleKJmp32 lemma_recommended_jle_k_jmp32 {
             }
             mov_k_alu64 EncMovKAlu64 EncdecMovKAlu64 lemma_recommended_mov_k_alu64 {
             }
@@ -111,6 +191,10 @@ macro_rules! for_each_recommended {
             movsx8_x_alu EncMovsx8XAlu EncdecMovsx8XAlu lemma_recommended_movsx8_x_alu {
             }
             movsx16_x_alu EncMovsx16XAlu EncdecMovsx16XAlu lemma_recommended_movsx16_x_alu {
+            }
+            jle_x_jmp EncJleXJmp EncdecJleXJmp lemma_recommended_jle_x_jmp {
+            }
+            jle_x_jmp32 EncJleXJmp32 EncdecJleXJmp32 lemma_recommended_jle_x_jmp32 {
             }
             mov_x_alu64 EncMovXAlu64 EncdecMovXAlu64 lemma_recommended_mov_x_alu64 {
             }
@@ -122,11 +206,27 @@ macro_rules! for_each_recommended {
             }
             arsh_k_alu EncArshKAlu EncdecArshKAlu lemma_recommended_arsh_k_alu {
             }
+            jslt_k_jmp EncJsltKJmp EncdecJsltKJmp lemma_recommended_jslt_k_jmp {
+            }
+            jslt_k_jmp32 EncJsltKJmp32 EncdecJsltKJmp32 lemma_recommended_jslt_k_jmp32 {
+            }
             arsh_k_alu64 EncArshKAlu64 EncdecArshKAlu64 lemma_recommended_arsh_k_alu64 {
             }
             arsh_x_alu EncArshXAlu EncdecArshXAlu lemma_recommended_arsh_x_alu {
             }
+            jslt_x_jmp EncJsltXJmp EncdecJsltXJmp lemma_recommended_jslt_x_jmp {
+            }
+            jslt_x_jmp32 EncJsltXJmp32 EncdecJsltXJmp32 lemma_recommended_jslt_x_jmp32 {
+            }
             arsh_x_alu64 EncArshXAlu64 EncdecArshXAlu64 lemma_recommended_arsh_x_alu64 {
+            }
+            jsle_k_jmp EncJsleKJmp EncdecJsleKJmp lemma_recommended_jsle_k_jmp {
+            }
+            jsle_k_jmp32 EncJsleKJmp32 EncdecJsleKJmp32 lemma_recommended_jsle_k_jmp32 {
+            }
+            jsle_x_jmp EncJsleXJmp EncdecJsleXJmp lemma_recommended_jsle_x_jmp {
+            }
+            jsle_x_jmp32 EncJsleXJmp32 EncdecJsleXJmp32 lemma_recommended_jsle_x_jmp32 {
             }
         }
     };

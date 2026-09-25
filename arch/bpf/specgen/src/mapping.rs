@@ -1,5 +1,7 @@
 //! The bidsl mappings between an entry's IR and its encoding.
 
+use std::cmp::Reverse;
+
 use anyhow::{Context as _, Result};
 use bidsl::bi::{
     Call, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, File, Ident, MappingParam, Value,
@@ -8,6 +10,7 @@ use bidsl::bi::{
 use bidsl::print;
 use bidsl::types::{BackingType, Int, Type};
 use isaspec::{Entry, Mapping, MappingRole};
+use itertools::Itertools;
 
 use crate::layout::{self, FieldKind};
 use crate::spec::{Operand, REGISTER_INDEX_NAME, REGISTER_TYPE_NAME};
@@ -74,16 +77,14 @@ pub fn encoding_mapping(entry: &Entry, operands: &[Operand]) -> Result<Mapping> 
     let asm = entry.ir.name.as_str();
     let enc = format!("Enc{asm}");
 
-    // The IR end in the order the description writes the operands, the
-    // encoded end most significant first.
-    let mut ir_fields = Vec::new();
-    let mut enc_fields = Vec::new();
-    for operand in operands {
-        let fields = operand_fields(operand);
-        ir_fields.push(fields.left);
-        enc_fields.push(fields.right);
-    }
-    enc_fields.reverse();
+    // The IR end in the operands' order, the encoded end most significant
+    // first.
+    let ir_fields = operands.iter().map(ir_field).collect();
+    let enc_fields = operands
+        .iter()
+        .sorted_by_key(|operand| Reverse(operand.field.lsb))
+        .map(enc_field)
+        .collect();
 
     let mapping = DeclMapping {
         name: ident(&format!("encdec_{}", entry.ident())),
@@ -112,8 +113,16 @@ pub fn encoding_mapping(entry: &Entry, operands: &[Operand]) -> Result<Mapping> 
     })
 }
 
-/// One operand's field at each end of the clause.
-fn operand_fields(operand: &Operand) -> Ends<ValueField> {
+/// An operand's field in the IR end of the clause.
+fn ir_field(operand: &Operand) -> ValueField {
+    ValueField {
+        name: ident(&operand.name),
+        value: None,
+    }
+}
+
+/// An operand's field in the encoded end of the clause.
+fn enc_field(operand: &Operand) -> ValueField {
     let value = match operand.field.kind {
         // Through the register mapping.
         FieldKind::Register => Some(Value::synthetic(ValueKind::Call(Box::new(Call {
@@ -124,15 +133,9 @@ fn operand_fields(operand: &Operand) -> Ends<ValueField> {
         FieldKind::Value if operand.name == operand.field.name => None,
         FieldKind::Value => Some(var(&operand.name)),
     };
-    Ends {
-        left: ValueField {
-            name: ident(&operand.name),
-            value: None,
-        },
-        right: ValueField {
-            name: ident(operand.field.name),
-            value,
-        },
+    ValueField {
+        name: ident(operand.field.name),
+        value,
     }
 }
 
