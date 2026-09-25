@@ -4,6 +4,10 @@ Typed access to the IANA BPF Instructions registry.
 
 ## Layout
 
+- `src/notation.pest` - pest grammar for the descriptions.
+- `src/notation.rs` - syntax tree for the descriptions' pseudocode.
+- `src/notation/parse.rs` - parse a description into the syntax tree.
+- `src/notation/print.rs` - print the syntax tree as a description.
 - `src/schema.rs` - generated Rust types for deserializing the
   registry XML.
 - `src/spec.rs` - consumer-facing typed view of the registry contents.

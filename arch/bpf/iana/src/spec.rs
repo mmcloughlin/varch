@@ -2,6 +2,7 @@ use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
 
+use crate::notation::Description;
 use crate::schema;
 
 /// Identifier of the sub-registry holding the instruction records.
@@ -14,7 +15,7 @@ pub struct Instruction {
     pub src_reg: Constraint,
     pub offset: Constraint,
     pub imm: Constraint,
-    pub description: String,
+    pub description: Description,
     pub groups: Vec<String>,
     pub reference: Reference,
 }
@@ -92,21 +93,29 @@ impl TryFrom<&schema::Record> for Instruction {
             src_reg: src_reg.char_data.parse().context("src_reg")?,
             offset: offset.char_data.parse().context("offset")?,
             imm: imm.char_data.parse().context("imm")?,
-            description: record.description.char_data.clone(),
+            description: record
+                .description
+                .char_data
+                .parse()
+                .context("description")?,
             groups: parse_group_names(&groups.char_data),
             reference: (&record.xref).try_into()?,
         })
     }
 }
 
-/// Every instruction the registry registers.
-pub fn instructions(registry: &schema::Registry) -> Result<Vec<Instruction>> {
-    let instruction_set = registry
+/// The sub-registry holding the instruction records.
+pub fn instruction_set(registry: &schema::Registry) -> Result<&schema::Registry> {
+    registry
         .registry
         .iter()
         .find(|sub| sub.id == INSTRUCTION_SET_ID)
-        .with_context(|| format!("registry has no {INSTRUCTION_SET_ID} sub-registry"))?;
-    instruction_set
+        .with_context(|| format!("registry has no {INSTRUCTION_SET_ID} sub-registry"))
+}
+
+/// Every instruction the registry registers.
+pub fn instructions(registry: &schema::Registry) -> Result<Vec<Instruction>> {
+    instruction_set(registry)?
         .record
         .iter()
         .map(TryInto::try_into)

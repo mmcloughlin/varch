@@ -1,0 +1,67 @@
+// RFC 9669's pseudocode notation.
+// 
+// RFC 9669 Section 2: "this document refers to families of types using a
+// shorthand syntax and refers to several expository, mnemonic functions
+// when describing the semantics of instructions." The registry describes
+// each instruction in it, `0x0c` as `dst = (u32)((u32)dst + (u32)src)`.
+// 
+// Only supports syntax seen in the registry. All operations use parentheses, so
+// we do not handle precedence.
+
+WHITESPACE = _{ " " }
+
+text = { SOI ~ stmt ~ EOI }
+
+// Statements
+stmt        = _{ return_stmt | goto | branch | call | assign }
+return_stmt =  { "return" }
+goto        =  { "goto" ~ "+" ~ field }
+branch      =  { "if" ~ expr ~ "goto" ~ "+" ~ field }
+call        =  { "call" ~ "PC" ~ "+=" ~ expr }
+assign      =  { atomic? ~ place ~ assign_op ~ expr }
+atomic      =  { "lock" }
+place       =  { deref | field | ident }
+assign_op   = @{ "s>>=" | "<<=" | ">>=" | "+=" | "-=" | "*=" | "|=" | "&=" | "^=" | "=" }
+
+// Expressions
+expr        = _{ conditional | binary | term }
+conditional =  { term ~ "?" ~ expr ~ ":" ~ expr }
+binary      =  { term ~ binary_op ~ term }
+term        = _{ negate | deref | cast | "(" ~ expr ~ ")" | number | call_expr | field | ident }
+negate      =  { "-" ~ term }
+deref       =  { "*" ~ term }
+cast        =  { "(" ~ int_type ~ pointer? ~ ")" ~ term }
+pointer     =  { "*" }
+call_expr   =  { ident ~ "(" ~ expr ~ ("," ~ expr)* ~ ")" }
+binary_op   = @{
+    "s>>"
+  | "s>="
+  | "s<="
+  | "s>"
+  | "s<"
+  | "s/"
+  | "s%"
+  | "<<"
+  | ">>"
+  | "=="
+  | "!="
+  | ">="
+  | "<="
+  | ">"
+  | "<"
+  | "+"
+  | "-"
+  | "*"
+  | "/"
+  | "%"
+  | "|"
+  | "&"
+  | "^"
+}
+
+// Terminals
+field      = @{ ("dst" | "src" | "offset" | "imm") ~ !ident_char }
+ident      = @{ (ASCII_ALPHA | "_") ~ ident_char* }
+ident_char = _{ ASCII_ALPHANUMERIC | "_" }
+int_type   = @{ ("u" | "s") ~ ("8" | "16" | "32" | "64") ~ !ident_char }
+number     = @{ ASCII_DIGIT+ }

@@ -1,3 +1,4 @@
+use bpf_iana::notation::Description;
 use bpf_rfc::{
     spec::{Constraint, Document},
     xml,
@@ -112,7 +113,11 @@ fn test_appendix_matches_registry() {
             constraint_from_registry(registered.imm),
             "row {index}"
         );
-        assert_eq!(published.description, registered.description, "row {index}");
+        let description: Description = published
+            .description
+            .parse()
+            .expect("parse published description");
+        assert_eq!(description, registered.description, "row {index}");
         assert_eq!(published.groups, registered.groups, "row {index}");
     }
 }
