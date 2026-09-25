@@ -420,6 +420,7 @@ mod tests {
         for q in -modulus / 2..modulus / 2 {
             let v = i16::try_from(q * i32::from(SCALE)).unwrap();
             let element = SignedI16InU16::<SCALE, LAST_INDEX>::new(v).unwrap();
+            assert_eq!(element.value(), v);
             let bits = SignedI16InU16Repr::<SCALE, LAST_INDEX>::forward(element).unwrap();
             assert_eq!(i32::from(bits.value()), q.rem_euclid(modulus));
             assert_eq!(
