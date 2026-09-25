@@ -10,5 +10,6 @@ workspace = true
 
 [dependencies]
 anyhow = { workspace = true }
+bpf-notation = { workspace = true }
 quick-xml = { workspace = true }
 serde = { workspace = true }

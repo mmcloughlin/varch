@@ -1,6 +1,8 @@
+use std::fmt;
 use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
+use bpf_notation::Stmt;
 
 use crate::schema;
 
@@ -14,7 +16,7 @@ pub struct Instruction {
     pub src_reg: Constraint,
     pub offset: Constraint,
     pub imm: Constraint,
-    pub description: String,
+    pub description: Description,
     pub groups: Vec<String>,
     pub reference: Reference,
 }
@@ -66,6 +68,80 @@ impl FromStr for Constraint {
     }
 }
 
+/// An instruction's description.
+///
+/// RFC 9669 Section 7.2.1 defines it as a "Description of what the
+/// instruction does, typically in pseudocode".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Description {
+    /// A statement in RFC 9669's pseudocode.
+    Statement(Stmt),
+    /// A note in English, which names no field.
+    Note(Note),
+}
+
+impl FromStr for Description {
+    type Err = anyhow::Error;
+
+    fn from_str(text: &str) -> Result<Self> {
+        if let Ok(note) = text.parse() {
+            return Ok(Description::Note(note));
+        }
+        let stmt = text.parse().context("neither a note nor a statement")?;
+        Ok(Description::Statement(stmt))
+    }
+}
+
+impl fmt::Display for Description {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Description::Statement(stmt) => write!(f, "{stmt}"),
+            Description::Note(note) => f.write_str(note.text()),
+        }
+    }
+}
+
+/// A note in English the registry writes in place of a statement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Note {
+    /// The pseudo instruction carrying a wide instruction's second immediate:
+    /// `(additional immediate value)`.
+    AdditionalImmediate,
+    /// A legacy packet access instruction:
+    /// `(deprecated, implementation-specific)`.
+    Deprecated,
+    /// A helper function call by static ID: `call helper function by static ID`.
+    CallHelperByStaticId,
+    /// A helper function call by BTF ID: `call helper function by BTF ID`.
+    CallHelperByBtfId,
+}
+
+impl Note {
+    /// The note as the registry writes it.
+    pub fn text(self) -> &'static str {
+        match self {
+            Note::AdditionalImmediate => "(additional immediate value)",
+            Note::Deprecated => "(deprecated, implementation-specific)",
+            Note::CallHelperByStaticId => "call helper function by static ID",
+            Note::CallHelperByBtfId => "call helper function by BTF ID",
+        }
+    }
+}
+
+impl FromStr for Note {
+    type Err = anyhow::Error;
+
+    fn from_str(text: &str) -> Result<Self> {
+        Ok(match text {
+            "(additional immediate value)" => Note::AdditionalImmediate,
+            "(deprecated, implementation-specific)" => Note::Deprecated,
+            "call helper function by static ID" => Note::CallHelperByStaticId,
+            "call helper function by BTF ID" => Note::CallHelperByBtfId,
+            _ => bail!("unknown note {text:?}"),
+        })
+    }
+}
+
 impl TryFrom<&schema::Record> for Instruction {
     type Error = anyhow::Error;
 
@@ -92,21 +168,29 @@ impl TryFrom<&schema::Record> for Instruction {
             src_reg: src_reg.char_data.parse().context("src_reg")?,
             offset: offset.char_data.parse().context("offset")?,
             imm: imm.char_data.parse().context("imm")?,
-            description: record.description.char_data.clone(),
+            description: record
+                .description
+                .char_data
+                .parse()
+                .context("description")?,
             groups: parse_group_names(&groups.char_data),
             reference: (&record.xref).try_into()?,
         })
     }
 }
 
-/// Every instruction the registry registers.
-pub fn instructions(registry: &schema::Registry) -> Result<Vec<Instruction>> {
-    let instruction_set = registry
+/// The sub-registry holding the instruction records.
+pub fn instruction_set(registry: &schema::Registry) -> Result<&schema::Registry> {
+    registry
         .registry
         .iter()
         .find(|sub| sub.id == INSTRUCTION_SET_ID)
-        .with_context(|| format!("registry has no {INSTRUCTION_SET_ID} sub-registry"))?;
-    instruction_set
+        .with_context(|| format!("registry has no {INSTRUCTION_SET_ID} sub-registry"))
+}
+
+/// Every instruction the registry registers.
+pub fn instructions(registry: &schema::Registry) -> Result<Vec<Instruction>> {
+    instruction_set(registry)?
         .record
         .iter()
         .map(TryInto::try_into)

@@ -247,8 +247,19 @@ name = "bpf-iana"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bpf-notation",
  "quick-xml",
  "serde",
+]
+
+[[package]]
+name = "bpf-notation"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "pest",
+ "pest_derive",
+ "strum",
 ]
 
 [[package]]
