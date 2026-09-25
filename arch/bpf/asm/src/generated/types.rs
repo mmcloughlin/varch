@@ -49,6 +49,50 @@ impl WellFormed for EncAddKAlu {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JaKJmp {
+    pub offset: b16,
+}
+
+impl WellFormed for JaKJmp {
+    open spec fn wf(self) -> bool {
+        self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJaKJmp {
+    pub offset: b16,
+}
+
+impl WellFormed for EncJaKJmp {
+    open spec fn wf(self) -> bool {
+        self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JaKJmp32 {
+    pub imm: b32,
+}
+
+impl WellFormed for JaKJmp32 {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJaKJmp32 {
+    pub imm: b32,
+}
+
+impl WellFormed for EncJaKJmp32 {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AddKAlu64 {
     pub dst: Reg,
     pub imm: b32,
@@ -153,6 +197,66 @@ impl WellFormed for EncSubKAlu {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JeqKJmp {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JeqKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJeqKJmp {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJeqKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JeqKJmp32 {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JeqKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJeqKJmp32 {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJeqKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SubKAlu64 {
     pub dst: Reg,
     pub imm: b32,
@@ -199,6 +303,66 @@ pub struct EncSubXAlu {
 
 impl WellFormed for EncSubXAlu {
     open spec fn wf(self) -> bool {
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JeqXJmp {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JeqXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJeqXJmp {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJeqXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JeqXJmp32 {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JeqXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJeqXJmp32 {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJeqXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
         &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
     }
@@ -257,6 +421,66 @@ impl WellFormed for EncMulKAlu {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JgtKJmp {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JgtKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJgtKJmp {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJgtKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JgtKJmp32 {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JgtKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJgtKJmp32 {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJgtKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MulKAlu64 {
     pub dst: Reg,
     pub imm: b32,
@@ -303,6 +527,66 @@ pub struct EncMulXAlu {
 
 impl WellFormed for EncMulXAlu {
     open spec fn wf(self) -> bool {
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JgtXJmp {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JgtXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJgtXJmp {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJgtXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JgtXJmp32 {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JgtXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJgtXJmp32 {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJgtXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
         &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
     }
@@ -382,6 +666,66 @@ pub struct EncSdivKAlu {
 impl WellFormed for EncSdivKAlu {
     open spec fn wf(self) -> bool {
         &&& self.imm.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JgeKJmp {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JgeKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJgeKJmp {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJgeKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JgeKJmp32 {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JgeKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJgeKJmp32 {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJgeKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
         &&& self.dst_reg.wf()
     }
 }
@@ -491,6 +835,66 @@ impl WellFormed for EncSdivXAlu {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JgeXJmp {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JgeXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJgeXJmp {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJgeXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JgeXJmp32 {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JgeXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJgeXJmp32 {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJgeXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DivXAlu64 {
     pub dst: Reg,
     pub src: Reg,
@@ -569,6 +973,66 @@ impl WellFormed for EncOrKAlu {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsetKJmp {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JsetKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsetKJmp {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsetKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsetKJmp32 {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JsetKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsetKJmp32 {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsetKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OrKAlu64 {
     pub dst: Reg,
     pub imm: b32,
@@ -615,6 +1079,66 @@ pub struct EncOrXAlu {
 
 impl WellFormed for EncOrXAlu {
     open spec fn wf(self) -> bool {
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsetXJmp {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JsetXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsetXJmp {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsetXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsetXJmp32 {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JsetXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsetXJmp32 {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsetXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
         &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
     }
@@ -673,6 +1197,66 @@ impl WellFormed for EncAndKAlu {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JneKJmp {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JneKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJneKJmp {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJneKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JneKJmp32 {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JneKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJneKJmp32 {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJneKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AndKAlu64 {
     pub dst: Reg,
     pub imm: b32,
@@ -719,6 +1303,66 @@ pub struct EncAndXAlu {
 
 impl WellFormed for EncAndXAlu {
     open spec fn wf(self) -> bool {
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JneXJmp {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JneXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJneXJmp {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJneXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JneXJmp32 {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JneXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJneXJmp32 {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJneXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
         &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
     }
@@ -777,6 +1421,66 @@ impl WellFormed for EncLshKAlu {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsgtKJmp {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JsgtKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsgtKJmp {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsgtKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsgtKJmp32 {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JsgtKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsgtKJmp32 {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsgtKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LshKAlu64 {
     pub dst: Reg,
     pub imm: b32,
@@ -823,6 +1527,66 @@ pub struct EncLshXAlu {
 
 impl WellFormed for EncLshXAlu {
     open spec fn wf(self) -> bool {
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsgtXJmp {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JsgtXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsgtXJmp {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsgtXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsgtXJmp32 {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JsgtXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsgtXJmp32 {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsgtXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
         &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
     }
@@ -881,6 +1645,66 @@ impl WellFormed for EncRshKAlu {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsgeKJmp {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JsgeKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsgeKJmp {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsgeKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsgeKJmp32 {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JsgeKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsgeKJmp32 {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsgeKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RshKAlu64 {
     pub dst: Reg,
     pub imm: b32,
@@ -933,6 +1757,66 @@ impl WellFormed for EncRshXAlu {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsgeXJmp {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JsgeXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsgeXJmp {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsgeXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsgeXJmp32 {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JsgeXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsgeXJmp32 {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsgeXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RshXAlu64 {
     pub dst: Reg,
     pub src: Reg,
@@ -977,6 +1861,72 @@ pub struct EncNegKAlu {
 impl WellFormed for EncNegKAlu {
     open spec fn wf(self) -> bool {
         self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Call0KJmp {
+    pub imm: b32,
+}
+
+impl WellFormed for Call0KJmp {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCall0KJmp {
+    pub imm: b32,
+}
+
+impl WellFormed for EncCall0KJmp {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Call1KJmp {
+    pub imm: b32,
+}
+
+impl WellFormed for Call1KJmp {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCall1KJmp {
+    pub imm: b32,
+}
+
+impl WellFormed for EncCall1KJmp {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Call2KJmp {
+    pub imm: b32,
+}
+
+impl WellFormed for Call2KJmp {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCall2KJmp {
+    pub imm: b32,
+}
+
+impl WellFormed for EncCall2KJmp {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
     }
 }
 
@@ -1052,6 +2002,20 @@ impl WellFormed for EncSmodKAlu {
         &&& self.imm.wf()
         &&& self.dst_reg.wf()
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ExitKJmp {}
+
+impl WellFormed for ExitKJmp {
+
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncExitKJmp {}
+
+impl WellFormed for EncExitKJmp {
+
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1237,6 +2201,66 @@ impl WellFormed for EncXorKAlu {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JltKJmp {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JltKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJltKJmp {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJltKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JltKJmp32 {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JltKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJltKJmp32 {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJltKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct XorKAlu64 {
     pub dst: Reg,
     pub imm: b32,
@@ -1283,6 +2307,66 @@ pub struct EncXorXAlu {
 
 impl WellFormed for EncXorXAlu {
     open spec fn wf(self) -> bool {
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JltXJmp {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JltXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJltXJmp {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJltXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JltXJmp32 {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JltXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJltXJmp32 {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJltXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
         &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
     }
@@ -1336,6 +2420,66 @@ pub struct EncMovKAlu {
 impl WellFormed for EncMovKAlu {
     open spec fn wf(self) -> bool {
         &&& self.imm.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JleKJmp {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JleKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJleKJmp {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJleKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JleKJmp32 {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JleKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJleKJmp32 {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJleKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
         &&& self.dst_reg.wf()
     }
 }
@@ -1439,6 +2583,66 @@ pub struct EncMovsx16XAlu {
 
 impl WellFormed for EncMovsx16XAlu {
     open spec fn wf(self) -> bool {
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JleXJmp {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JleXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJleXJmp {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJleXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JleXJmp32 {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JleXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJleXJmp32 {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJleXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
         &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
     }
@@ -1575,6 +2779,66 @@ impl WellFormed for EncArshKAlu {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsltKJmp {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JsltKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsltKJmp {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsltKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsltKJmp32 {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JsltKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsltKJmp32 {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsltKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ArshKAlu64 {
     pub dst: Reg,
     pub imm: b32,
@@ -1627,6 +2891,66 @@ impl WellFormed for EncArshXAlu {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsltXJmp {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JsltXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsltXJmp {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsltXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsltXJmp32 {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JsltXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsltXJmp32 {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsltXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ArshXAlu64 {
     pub dst: Reg,
     pub src: Reg,
@@ -1647,6 +2971,126 @@ pub struct EncArshXAlu64 {
 
 impl WellFormed for EncArshXAlu64 {
     open spec fn wf(self) -> bool {
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsleKJmp {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JsleKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsleKJmp {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsleKJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsleKJmp32 {
+    pub dst: Reg,
+    pub imm: b32,
+    pub offset: b16,
+}
+
+impl WellFormed for JsleKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsleKJmp32 {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsleKJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsleXJmp {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JsleXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsleXJmp {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsleXJmp {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JsleXJmp32 {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for JsleXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncJsleXJmp32 {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncJsleXJmp32 {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
         &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
     }

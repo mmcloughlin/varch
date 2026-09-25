@@ -3,13 +3,13 @@
 //! The standards do not explicitly name instructions. RFC 9669 Section 4.1
 //! writes one as a triple, "{ADD, X, ALU}, where 'code' = ADD, 'source' = X,
 //! and 'class' = ALU". In the common case, an entry's name is that triple with
-//! the braces and commas turned into underscores: `ADD_X_ALU`. Where a row of
-//! the operation table lists several offsets, the name carries the one the
-//! registry fixes, fused to the operation: `MOVSX8_X_ALU64`.
+//! the braces and commas turned into underscores: `ADD_X_ALU`. Where rows
+//! share a triple, the operation carries the value that differs: the offset in
+//! `MOVSX8_X_ALU64`, the source register in `CALL1_K_JMP`.
 
 use anyhow::{Context as _, Result, bail};
 use bpf_iana::spec::{Constraint, Instruction};
-use bpf_rfc::spec::{ArithmeticOp, Class, Document, Source};
+use bpf_rfc::spec::{ArithmeticOp, Class, Document, JumpOp, Source};
 
 use crate::layout::Field;
 
@@ -69,8 +69,43 @@ pub struct Tables {
     /// ```
     ///
     /// Two pairs of operations share a code, and the sign-extending moves
-    /// share one with the move, so a lookup takes the offset too.
+    /// share one with the move, so finding a row takes the offset as well as
+    /// the code.
     arithmetic: Vec<ArithmeticOp>,
+    /// Table 7, "Jump Instructions".
+    ///
+    /// ```text
+    /// +======+=======+=========+======================+================+
+    /// | code | Value | src_reg | Description          | Notes          |
+    /// +======+=======+=========+======================+================+
+    /// | JA   | 0x0   | 0x0     | PC += offset         | {JA, K, JMP}   |
+    /// |      |       |         |                      | only           |
+    /// +------+-------+---------+----------------------+----------------+
+    /// | JA   | 0x0   | 0x0     | PC += imm            | {JA, K, JMP32} |
+    /// |      |       |         |                      | only           |
+    /// +------+-------+---------+----------------------+----------------+
+    /// | JEQ  | 0x1   | any     | PC += offset if dst  |                |
+    /// |      |       |         | == src               |                |
+    /// +------+-------+---------+----------------------+----------------+
+    ///   ...
+    /// +------+-------+---------+----------------------+----------------+
+    /// | CALL | 0x8   | 0x0     | call helper function | {CALL, K, JMP} |
+    /// |      |       |         | by static ID         | only, see      |
+    /// |      |       |         |                      | Section 4.3.1  |
+    /// +------+-------+---------+----------------------+----------------+
+    /// | CALL | 0x8   | 0x1     | call PC += imm       | {CALL, K, JMP} |
+    /// |      |       |         |                      | only, see      |
+    /// |      |       |         |                      | Section 4.3.2  |
+    /// +------+-------+---------+----------------------+----------------+
+    ///   ...
+    /// ```
+    ///
+    /// RFC 9669 Section 4.3: "The JMP class permits a 16-bit jump offset
+    /// specified by the 'offset' field, whereas the JMP32 class permits a
+    /// 32-bit jump offset specified by the 'imm' field." The three `CALL`
+    /// rows share a code and differ by source register, so finding a row takes
+    /// the register as well as the code.
+    jumps: Vec<JumpOp>,
 }
 
 impl Tables {
@@ -80,40 +115,67 @@ impl Tables {
             classes: document.classes()?,
             sources: document.sources()?,
             arithmetic: document.arithmetic()?,
+            jumps: document.jumps()?,
         })
     }
 
     /// Derive the name of an instruction from the tables.
     pub fn encoding_name(&self, instruction: &Instruction) -> Result<Option<String>> {
-        // Keep only the arithmetic classes.
+        // Find the operation in the table for its class.
         let opcode = u64::from(instruction.opcode);
+        let code = Field::CODE.extract(opcode);
         let class = self.find_class(Field::CLASS.extract(opcode))?;
-        if class.name != "ALU" && class.name != "ALU64" {
+        let operation = match class.name.as_str() {
+            "ALU" | "ALU64" => self.arithmetic_name(code, instruction)?,
+            "JMP" | "JMP32" => Some(self.jump_name(code, instruction.src_reg)?),
+            _ => None,
+        };
+        let Some(operation) = operation else {
             return Ok(None);
-        }
+        };
 
-        // Find the operation by its code and the offset the row fixes.
+        // Assemble the triple.
+        let source = self.find_source(Field::SOURCE.extract(opcode))?;
+        Ok(Some(format!("{operation}_{}_{}", source.name, class.name)))
+    }
+
+    /// The arithmetic operation a code selects, with the offset the row fixes
+    /// fused where the table lists several.
+    fn arithmetic_name(&self, code: u64, instruction: &Instruction) -> Result<Option<String>> {
         let Constraint::Fixed(offset) = instruction.offset else {
             bail!(
                 "arithmetic opcode {:#04x} leaves its offset free",
                 instruction.opcode
             );
         };
-        let operation = self.find_operation(Field::CODE.extract(opcode), offset)?;
+        let operation = self.find_operation(code, offset)?;
 
         // Arithmetic instructions `END` (endian, for byte swaps) are not handled.
         if operation.name == "END" {
             return Ok(None);
         }
 
-        // Assemble the triple.
-        let source = self.find_source(Field::SOURCE.extract(opcode))?;
-        let operation = if operation.offsets.len() > 1 {
+        Ok(Some(if operation.offsets.len() > 1 {
             format!("{}{offset}", operation.name)
         } else {
             operation.name.clone()
-        };
-        Ok(Some(format!("{operation}_{}_{}", source.name, class.name)))
+        }))
+    }
+
+    /// The jump operation a code selects, with the source register the row
+    /// fixes fused where the code's rows differ by it.
+    fn jump_name(&self, code: u64, src_reg: Constraint) -> Result<String> {
+        let jump = self.find_jump(code, src_reg)?;
+
+        // Add the register where another row of the code pins a different one.
+        let by_register = self
+            .jumps
+            .iter()
+            .any(|other| u64::from(other.code) == code && other.src_reg != jump.src_reg);
+        Ok(match src_reg {
+            Constraint::Fixed(value) if by_register => format!("{}{value}", jump.name),
+            Constraint::Fixed(_) | Constraint::Any => jump.name.clone(),
+        })
     }
 
     /// The RFC's name for a value of the field, where it gives one.
@@ -148,6 +210,25 @@ impl Tables {
             .find(|op| u64::from(op.code) == code && op.offsets.contains(&offset))
             .with_context(|| {
                 format!("no arithmetic operation has code {code:#x} at offset {offset}")
+            })
+    }
+
+    /// The jump operation a code selects for a source register.
+    fn find_jump(&self, code: u64, src_reg: Constraint) -> Result<&JumpOp> {
+        self.jumps
+            .iter()
+            .find(|op| {
+                // A row admits any register, or pins one.
+                u64::from(op.code) == code
+                    && match op.src_reg {
+                        bpf_rfc::spec::Constraint::Any => true,
+                        bpf_rfc::spec::Constraint::Fixed(pinned) => {
+                            src_reg == Constraint::Fixed(pinned)
+                        }
+                    }
+            })
+            .with_context(|| {
+                format!("no jump operation has code {code:#x} and source register {src_reg:?}")
             })
     }
 }

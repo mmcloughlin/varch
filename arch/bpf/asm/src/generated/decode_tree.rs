@@ -2,8 +2,10 @@
 macro_rules! for_each_route_node {
     ($mac:path) => {
         $mac! {
-            root regions [alu alu64] {
+            root regions [alu jmp jmp32 alu64] {
                 [(class, 0, 0b111, 0b100)] => (region alu);
+                [(class, 0, 0b111, 0b101)] => (region jmp);
+                [(class, 0, 0b111, 0b110)] => (region jmp32);
                 [(class, 0, 0b111, 0b111)] => (region alu64);
             }
             alu regions [alu_k alu_x] {
@@ -59,6 +61,75 @@ macro_rules! for_each_route_node {
                 [(offset, 16, 0b1111111111111111, 0b0000000000000000)] => (leaf MovXAlu);
                 [(offset, 16, 0b1111111111111111, 0b0000000000001000)] => (leaf Movsx8XAlu);
                 [(offset, 16, 0b1111111111111111, 0b0000000000010000)] => (leaf Movsx16XAlu);
+            }
+            jmp regions [jmp_k jmp_x] {
+                [(source, 3, 0b1, 0b0)] => (region jmp_k);
+                [(source, 3, 0b1, 0b1)] => (region jmp_x);
+            }
+            jmp_k regions [jmp_k_code_8] {
+                [(code, 4, 0b1111, 0b0000)] => (leaf JaKJmp);
+                [(code, 4, 0b1111, 0b0001)] => (leaf JeqKJmp);
+                [(code, 4, 0b1111, 0b0010)] => (leaf JgtKJmp);
+                [(code, 4, 0b1111, 0b0011)] => (leaf JgeKJmp);
+                [(code, 4, 0b1111, 0b0100)] => (leaf JsetKJmp);
+                [(code, 4, 0b1111, 0b0101)] => (leaf JneKJmp);
+                [(code, 4, 0b1111, 0b0110)] => (leaf JsgtKJmp);
+                [(code, 4, 0b1111, 0b0111)] => (leaf JsgeKJmp);
+                [(code, 4, 0b1111, 0b1000)] => (region jmp_k_code_8);
+                [(code, 4, 0b1111, 0b1001)] => (leaf ExitKJmp);
+                [(code, 4, 0b1111, 0b1010)] => (leaf JltKJmp);
+                [(code, 4, 0b1111, 0b1011)] => (leaf JleKJmp);
+                [(code, 4, 0b1111, 0b1100)] => (leaf JsltKJmp);
+                [(code, 4, 0b1111, 0b1101)] => (leaf JsleKJmp);
+            }
+            jmp_k_code_8 regions [] {
+                [(src_reg, 12, 0b1111, 0b0000)] => (leaf Call0KJmp);
+                [(src_reg, 12, 0b1111, 0b0001)] => (leaf Call1KJmp);
+                [(src_reg, 12, 0b1111, 0b0010)] => (leaf Call2KJmp);
+            }
+            jmp_x regions [] {
+                [(code, 4, 0b1111, 0b0001)] => (leaf JeqXJmp);
+                [(code, 4, 0b1111, 0b0010)] => (leaf JgtXJmp);
+                [(code, 4, 0b1111, 0b0011)] => (leaf JgeXJmp);
+                [(code, 4, 0b1111, 0b0100)] => (leaf JsetXJmp);
+                [(code, 4, 0b1111, 0b0101)] => (leaf JneXJmp);
+                [(code, 4, 0b1111, 0b0110)] => (leaf JsgtXJmp);
+                [(code, 4, 0b1111, 0b0111)] => (leaf JsgeXJmp);
+                [(code, 4, 0b1111, 0b1010)] => (leaf JltXJmp);
+                [(code, 4, 0b1111, 0b1011)] => (leaf JleXJmp);
+                [(code, 4, 0b1111, 0b1100)] => (leaf JsltXJmp);
+                [(code, 4, 0b1111, 0b1101)] => (leaf JsleXJmp);
+            }
+            jmp32 regions [jmp32_k jmp32_x] {
+                [(source, 3, 0b1, 0b0)] => (region jmp32_k);
+                [(source, 3, 0b1, 0b1)] => (region jmp32_x);
+            }
+            jmp32_k regions [] {
+                [(code, 4, 0b1111, 0b0000)] => (leaf JaKJmp32);
+                [(code, 4, 0b1111, 0b0001)] => (leaf JeqKJmp32);
+                [(code, 4, 0b1111, 0b0010)] => (leaf JgtKJmp32);
+                [(code, 4, 0b1111, 0b0011)] => (leaf JgeKJmp32);
+                [(code, 4, 0b1111, 0b0100)] => (leaf JsetKJmp32);
+                [(code, 4, 0b1111, 0b0101)] => (leaf JneKJmp32);
+                [(code, 4, 0b1111, 0b0110)] => (leaf JsgtKJmp32);
+                [(code, 4, 0b1111, 0b0111)] => (leaf JsgeKJmp32);
+                [(code, 4, 0b1111, 0b1010)] => (leaf JltKJmp32);
+                [(code, 4, 0b1111, 0b1011)] => (leaf JleKJmp32);
+                [(code, 4, 0b1111, 0b1100)] => (leaf JsltKJmp32);
+                [(code, 4, 0b1111, 0b1101)] => (leaf JsleKJmp32);
+            }
+            jmp32_x regions [] {
+                [(code, 4, 0b1111, 0b0001)] => (leaf JeqXJmp32);
+                [(code, 4, 0b1111, 0b0010)] => (leaf JgtXJmp32);
+                [(code, 4, 0b1111, 0b0011)] => (leaf JgeXJmp32);
+                [(code, 4, 0b1111, 0b0100)] => (leaf JsetXJmp32);
+                [(code, 4, 0b1111, 0b0101)] => (leaf JneXJmp32);
+                [(code, 4, 0b1111, 0b0110)] => (leaf JsgtXJmp32);
+                [(code, 4, 0b1111, 0b0111)] => (leaf JsgeXJmp32);
+                [(code, 4, 0b1111, 0b1010)] => (leaf JltXJmp32);
+                [(code, 4, 0b1111, 0b1011)] => (leaf JleXJmp32);
+                [(code, 4, 0b1111, 0b1100)] => (leaf JsltXJmp32);
+                [(code, 4, 0b1111, 0b1101)] => (leaf JsleXJmp32);
             }
             alu64 regions [alu64_k alu64_x] {
                 [(source, 3, 0b1, 0b0)] => (region alu64_k);
@@ -127,6 +198,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -158,6 +231,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -189,6 +264,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -220,6 +297,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -251,6 +330,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -282,6 +363,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -313,6 +396,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -344,6 +429,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -375,6 +462,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -406,6 +495,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -437,6 +528,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -468,6 +561,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -505,6 +600,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -542,6 +639,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -579,6 +678,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -616,6 +717,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -646,6 +749,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -676,6 +781,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -706,6 +813,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -736,6 +845,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -766,6 +877,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -796,6 +909,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -826,6 +941,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -856,6 +973,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -886,6 +1005,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -922,6 +1043,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -958,6 +1081,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -994,6 +1119,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -1030,6 +1157,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -1067,6 +1196,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -1104,6 +1235,8 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not [
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
                 }
@@ -1137,11 +1270,1644 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            JaKJmp lemma_route_ja_k_jmp (0xffffffff0000ffffu64, 0x0000000000000005u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0000)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JeqKJmp lemma_route_jeq_k_jmp (0x000000000000f0ffu64, 0x0000000000000015u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0001)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JgtKJmp lemma_route_jgt_k_jmp (0x000000000000f0ffu64, 0x0000000000000025u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0010)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JgeKJmp lemma_route_jge_k_jmp (0x000000000000f0ffu64, 0x0000000000000035u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0011)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsetKJmp lemma_route_jset_k_jmp (0x000000000000f0ffu64, 0x0000000000000045u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0100)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JneKJmp lemma_route_jne_k_jmp (0x000000000000f0ffu64, 0x0000000000000055u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsgtKJmp lemma_route_jsgt_k_jmp (0x000000000000f0ffu64, 0x0000000000000065u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0110)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsgeKJmp lemma_route_jsge_k_jmp (0x000000000000f0ffu64, 0x0000000000000075u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0111)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            ExitKJmp lemma_route_exit_k_jmp (0xffffffffffffffffu64, 0x0000000000000095u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1001)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JltKJmp lemma_route_jlt_k_jmp (0x000000000000f0ffu64, 0x00000000000000a5u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1010)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JleKJmp lemma_route_jle_k_jmp (0x000000000000f0ffu64, 0x00000000000000b5u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1011)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsltKJmp lemma_route_jslt_k_jmp (0x000000000000f0ffu64, 0x00000000000000c5u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1100)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsleKJmp lemma_route_jsle_k_jmp (0x000000000000f0ffu64, 0x00000000000000d5u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+            }
+            Call0KJmp lemma_route_call0_k_jmp (0x00000000ffffffffu64, 0x0000000000000085u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1000)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+                {
+                    take [(src_reg, 12, 0b1111, 0b0000)]
+                    not [
+                        [(src_reg, 12, 0b1111, 0b0001)],
+                        [(src_reg, 12, 0b1111, 0b0010)],
+                    ]
+                }
+            }
+            Call1KJmp lemma_route_call1_k_jmp (0x00000000ffffffffu64, 0x0000000000001085u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1000)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+                {
+                    take [(src_reg, 12, 0b1111, 0b0001)]
+                    not [
+                        [(src_reg, 12, 0b1111, 0b0000)],
+                        [(src_reg, 12, 0b1111, 0b0010)],
+                    ]
+                }
+            }
+            Call2KJmp lemma_route_call2_k_jmp (0x00000000ffffffffu64, 0x0000000000002085u64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1000)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+                {
+                    take [(src_reg, 12, 0b1111, 0b0010)]
+                    not [
+                        [(src_reg, 12, 0b1111, 0b0000)],
+                        [(src_reg, 12, 0b1111, 0b0001)],
+                    ]
+                }
+            }
+            JeqXJmp lemma_route_jeq_x_jmp (0xffffffff000000ffu64, 0x000000000000001du64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0001)]
+                    not [
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JgtXJmp lemma_route_jgt_x_jmp (0xffffffff000000ffu64, 0x000000000000002du64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0010)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JgeXJmp lemma_route_jge_x_jmp (0xffffffff000000ffu64, 0x000000000000003du64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0011)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsetXJmp lemma_route_jset_x_jmp (0xffffffff000000ffu64, 0x000000000000004du64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0100)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JneXJmp lemma_route_jne_x_jmp (0xffffffff000000ffu64, 0x000000000000005du64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsgtXJmp lemma_route_jsgt_x_jmp (0xffffffff000000ffu64, 0x000000000000006du64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0110)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsgeXJmp lemma_route_jsge_x_jmp (0xffffffff000000ffu64, 0x000000000000007du64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0111)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JltXJmp lemma_route_jlt_x_jmp (0xffffffff000000ffu64, 0x00000000000000adu64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1010)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JleXJmp lemma_route_jle_x_jmp (0xffffffff000000ffu64, 0x00000000000000bdu64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1011)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsltXJmp lemma_route_jslt_x_jmp (0xffffffff000000ffu64, 0x00000000000000cdu64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1100)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsleXJmp lemma_route_jsle_x_jmp (0xffffffff000000ffu64, 0x00000000000000ddu64) {
+                {
+                    take [(class, 0, 0b111, 0b101)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+            }
+            JaKJmp32 lemma_route_ja_k_jmp32 (0x00000000ffffffffu64, 0x0000000000000006u64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0000)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JeqKJmp32 lemma_route_jeq_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000016u64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0001)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JgtKJmp32 lemma_route_jgt_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000026u64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0010)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JgeKJmp32 lemma_route_jge_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000036u64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0011)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsetKJmp32 lemma_route_jset_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000046u64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0100)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JneKJmp32 lemma_route_jne_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000056u64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsgtKJmp32 lemma_route_jsgt_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000066u64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0110)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsgeKJmp32 lemma_route_jsge_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000076u64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0111)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JltKJmp32 lemma_route_jlt_k_jmp32 (0x000000000000f0ffu64, 0x00000000000000a6u64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1010)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JleKJmp32 lemma_route_jle_k_jmp32 (0x000000000000f0ffu64, 0x00000000000000b6u64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1011)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsltKJmp32 lemma_route_jslt_k_jmp32 (0x000000000000f0ffu64, 0x00000000000000c6u64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1100)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsleKJmp32 lemma_route_jsle_k_jmp32 (0x000000000000f0ffu64, 0x00000000000000d6u64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not [
+                        [(source, 3, 0b1, 0b1)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+            }
+            JeqXJmp32 lemma_route_jeq_x_jmp32 (0xffffffff000000ffu64, 0x000000000000001eu64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0001)]
+                    not [
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JgtXJmp32 lemma_route_jgt_x_jmp32 (0xffffffff000000ffu64, 0x000000000000002eu64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0010)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JgeXJmp32 lemma_route_jge_x_jmp32 (0xffffffff000000ffu64, 0x000000000000003eu64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0011)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsetXJmp32 lemma_route_jset_x_jmp32 (0xffffffff000000ffu64, 0x000000000000004eu64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0100)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JneXJmp32 lemma_route_jne_x_jmp32 (0xffffffff000000ffu64, 0x000000000000005eu64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsgtXJmp32 lemma_route_jsgt_x_jmp32 (0xffffffff000000ffu64, 0x000000000000006eu64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0110)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsgeXJmp32 lemma_route_jsge_x_jmp32 (0xffffffff000000ffu64, 0x000000000000007eu64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b0111)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JltXJmp32 lemma_route_jlt_x_jmp32 (0xffffffff000000ffu64, 0x00000000000000aeu64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1010)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JleXJmp32 lemma_route_jle_x_jmp32 (0xffffffff000000ffu64, 0x00000000000000beu64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1011)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1100)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsltXJmp32 lemma_route_jslt_x_jmp32 (0xffffffff000000ffu64, 0x00000000000000ceu64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1100)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1101)],
+                    ]
+                }
+            }
+            JsleXJmp32 lemma_route_jsle_x_jmp32 (0xffffffff000000ffu64, 0x00000000000000deu64) {
+                {
+                    take [(class, 0, 0b111, 0b110)]
+                    not [
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+            }
             AddKAlu64 lemma_route_add_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000007u64) {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1173,6 +2939,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1204,6 +2972,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1235,6 +3005,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1266,6 +3038,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1297,6 +3071,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1328,6 +3104,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1359,6 +3137,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1390,6 +3170,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1421,6 +3203,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1452,6 +3236,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1483,6 +3269,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1520,6 +3308,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1557,6 +3347,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1594,6 +3386,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1631,6 +3425,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1661,6 +3457,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1691,6 +3489,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1721,6 +3521,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1751,6 +3553,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1781,6 +3585,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1811,6 +3617,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1841,6 +3649,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1871,6 +3681,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1901,6 +3713,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1937,6 +3751,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -1973,6 +3789,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -2009,6 +3827,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -2045,6 +3865,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -2083,6 +3905,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -2121,6 +3945,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {
@@ -2159,6 +3985,8 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b111)]
                     not [
                         [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
                     ]
                 }
                 {

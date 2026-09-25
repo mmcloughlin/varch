@@ -2,10 +2,11 @@
 //!
 //! Each registry row the tables name becomes an entry. Its encoding has one
 //! segment per field, fixed where the row fixes the field and variable where
-//! it does not, and its IR has one operand per variable field.
+//! it does not, and its IR has one operand per variable field, in the order
+//! the row's description names them.
 
-use anyhow::{Context as _, Result};
-use bpf_iana::spec::{Constraint, Instruction};
+use anyhow::{Context as _, Result, bail};
+use bpf_iana::spec::{Constraint, Description, Instruction};
 use heck::ToUpperCamelCase;
 use isaspec::{
     BitPattern, Bounded, Encoding, Entry, FieldType, Module, Segment, Specification, StructType,
@@ -40,7 +41,7 @@ pub fn build(standards: &Standards) -> Result<Specification> {
     let mut mappings = vec![mapping::support_mappings()?];
     for instruction in &standards.registry {
         if let Some(name) = tables.encoding_name(instruction)? {
-            let operands = operands(instruction);
+            let operands = operands(instruction).with_context(|| format!("entry {name}"))?;
             let entry = compose_entry(name, instruction, &operands)?;
             mappings.push(mapping::encoding_mapping(&entry, &operands)?);
             entries.push(entry);
@@ -113,18 +114,24 @@ struct ConstrainedField {
     constraint: Constraint,
 }
 
-/// The four registry-constrained fields in the order the arithmetic
-/// descriptions write them.
+/// The four registry-constrained fields, least significant first.
 ///
-/// RFC 9669 Section 3.1: "the destination register number (0-10), unless
-/// otherwise specified (future instructions might reuse this field for other
-/// purposes)". The registry has no column for it, so it is free on every
-/// row.
+/// The registry has no column for `dst_reg`, so the row's description
+/// decides it: free where the statement names `dst`, and zero otherwise, as
+/// in `goto +offset`.
 fn constrained_fields(instruction: &Instruction) -> [ConstrainedField; 4] {
+    // RFC 9669 Section 3.1: "the destination register number (0-10), unless
+    // otherwise specified", and "Unused fields SHALL be cleared to zero."
+    let dst_reg = match &instruction.description {
+        Description::Statement(stmt) if stmt.fields().contains(&bpf_notation::Field::Dst) => {
+            Constraint::Any
+        }
+        _ => Constraint::Fixed(0),
+    };
     [
         ConstrainedField {
             field: Field::DST_REG,
-            constraint: Constraint::Any,
+            constraint: dst_reg,
         },
         ConstrainedField {
             field: Field::SRC_REG,
@@ -185,13 +192,52 @@ fn variable_segment(field: &Field) -> Result<Segment> {
     })
 }
 
-/// The operands of one registry row, one per variable field.
-fn operands(instruction: &Instruction) -> Vec<Operand> {
-    constrained_fields(instruction)
+/// The operands of one registry row, one per variable field, in the order
+/// its description names them.
+fn operands(instruction: &Instruction) -> Result<Vec<Operand>> {
+    // The fields the row leaves free, `dst` by its description.
+    let free: Vec<Field> = constrained_fields(instruction)
         .into_iter()
         .filter(|constrained| constrained.constraint == Constraint::Any)
-        .map(|constrained| field_operand(&constrained.field))
-        .collect()
+        .map(|constrained| constrained.field)
+        .collect();
+
+    // Order the free fields by the description.
+    //
+    // A statement must name every free field and no other. A note names none,
+    // so it can order at most one.
+    let ordered: Vec<Field> = match &instruction.description {
+        Description::Statement(stmt) => stmt.fields().into_iter().map(layout_field).collect(),
+        Description::Note(_) if free.len() <= 1 => free.clone(),
+        Description::Note(note) => bail!(
+            "the note {:?} names no field, so its free fields {:?} have no order",
+            note.text(),
+            field_names(&free)
+        ),
+    };
+    if ordered.len() != free.len() || ordered.iter().any(|field| !free.contains(field)) {
+        bail!(
+            "the description names {:?} where the row leaves {:?} free",
+            field_names(&ordered),
+            field_names(&free)
+        );
+    }
+    Ok(ordered.iter().map(field_operand).collect())
+}
+
+/// The layout field a notation field names.
+fn layout_field(field: bpf_notation::Field) -> Field {
+    match field {
+        bpf_notation::Field::Dst => Field::DST_REG,
+        bpf_notation::Field::Src => Field::SRC_REG,
+        bpf_notation::Field::Offset => Field::OFFSET,
+        bpf_notation::Field::Imm => Field::IMM,
+    }
+}
+
+/// The names of the fields, for a message.
+fn field_names(fields: &[Field]) -> Vec<&'static str> {
+    fields.iter().map(|field| field.name).collect()
 }
 
 /// The operand a free field carries.

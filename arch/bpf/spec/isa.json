@@ -81,6 +81,114 @@
       }
     },
     {
+      "name": "JA_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0000"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JaKJmp",
+        "fields": [
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JA_K_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0000"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JaKJmp32",
+        "fields": [
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "ADD_K_ALU64",
       "encoding": {
         "segments": [
@@ -337,6 +445,146 @@
       }
     },
     {
+      "name": "JEQ_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JeqKJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JEQ_K_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JeqKJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "SUB_K_ALU64",
       "encoding": {
         "segments": [
@@ -460,6 +708,150 @@
           {
             "name": "src",
             "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "JEQ_X_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JeqXJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JEQ_X_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JeqXJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
           }
         ]
       }
@@ -593,6 +985,146 @@
       }
     },
     {
+      "name": "JGT_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JgtKJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JGT_K_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JgtKJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "MUL_K_ALU64",
       "encoding": {
         "segments": [
@@ -716,6 +1248,150 @@
           {
             "name": "src",
             "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "JGT_X_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JgtXJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JGT_X_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JgtXJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
           }
         ]
       }
@@ -906,6 +1582,146 @@
             "type": {
               "kind": "bits",
               "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JGE_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JgeKJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JGE_K_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JgeKJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
             }
           }
         ]
@@ -1168,6 +1984,150 @@
       }
     },
     {
+      "name": "JGE_X_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JgeXJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JGE_X_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JgeXJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "DIV_X_ALU64",
       "encoding": {
         "segments": [
@@ -1361,6 +2321,146 @@
       }
     },
     {
+      "name": "JSET_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsetKJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSET_K_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsetKJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "OR_K_ALU64",
       "encoding": {
         "segments": [
@@ -1489,6 +2589,150 @@
       }
     },
     {
+      "name": "JSET_X_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsetXJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSET_X_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsetXJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "OR_X_ALU64",
       "encoding": {
         "segments": [
@@ -1611,6 +2855,146 @@
             "type": {
               "kind": "bits",
               "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JNE_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0101"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JneKJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JNE_K_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0101"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JneKJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
             }
           }
         ]
@@ -1745,6 +3129,150 @@
       }
     },
     {
+      "name": "JNE_X_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0101"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JneXJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JNE_X_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0101"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JneXJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "AND_X_ALU64",
       "encoding": {
         "segments": [
@@ -1867,6 +3395,146 @@
             "type": {
               "kind": "bits",
               "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSGT_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0110"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsgtKJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSGT_K_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0110"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsgtKJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
             }
           }
         ]
@@ -2001,6 +3669,150 @@
       }
     },
     {
+      "name": "JSGT_X_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0110"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsgtXJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSGT_X_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0110"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsgtXJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "LSH_X_ALU64",
       "encoding": {
         "segments": [
@@ -2123,6 +3935,146 @@
             "type": {
               "kind": "bits",
               "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSGE_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0111"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsgeKJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSGE_K_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0111"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsgeKJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
             }
           }
         ]
@@ -2257,6 +4209,150 @@
       }
     },
     {
+      "name": "JSGE_X_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0111"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsgeXJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSGE_X_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "0111"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsgeXJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "RSH_X_ALU64",
       "encoding": {
         "segments": [
@@ -2373,6 +4469,168 @@
           {
             "name": "dst",
             "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CALL0_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1000"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Call0KJmp",
+        "fields": [
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "CALL1_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0001"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1000"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Call1KJmp",
+        "fields": [
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "CALL2_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0010"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1000"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Call2KJmp",
+        "fields": [
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
           }
         ]
       }
@@ -2557,6 +4815,52 @@
             }
           }
         ]
+      }
+    },
+    {
+      "name": "EXIT_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1001"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "ExitKJmp",
+        "fields": []
       }
     },
     {
@@ -3009,6 +5313,146 @@
       }
     },
     {
+      "name": "JLT_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JltKJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JLT_K_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JltKJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "XOR_K_ALU64",
       "encoding": {
         "segments": [
@@ -3137,6 +5581,150 @@
       }
     },
     {
+      "name": "JLT_X_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JltXJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JLT_X_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1010"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JltXJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "XOR_X_ALU64",
       "encoding": {
         "segments": [
@@ -3259,6 +5847,146 @@
             "type": {
               "kind": "bits",
               "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JLE_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JleKJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JLE_K_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JleKJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
             }
           }
         ]
@@ -3518,6 +6246,150 @@
           {
             "name": "src",
             "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "JLE_X_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JleXJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JLE_X_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1011"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JleXJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
           }
         ]
       }
@@ -3846,6 +6718,146 @@
       }
     },
     {
+      "name": "JSLT_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsltKJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSLT_K_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsltKJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "ARSH_K_ALU64",
       "encoding": {
         "segments": [
@@ -3974,6 +6986,150 @@
       }
     },
     {
+      "name": "JSLT_X_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsltXJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSLT_X_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1100"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsltXJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "ARSH_X_ALU64",
       "encoding": {
         "segments": [
@@ -4034,6 +7190,290 @@
           {
             "name": "src",
             "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSLE_K_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1101"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsleKJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSLE_K_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1101"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "0"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsleKJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSLE_X_JMP",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1101"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "101"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsleXJmp",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSLE_X_JMP32",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 4,
+            "name": "code",
+            "value": "1101"
+          },
+          {
+            "lsb": 3,
+            "name": "source",
+            "value": "1"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "110"
+          }
+        ]
+      },
+      "ir": {
+        "name": "JsleXJmp32",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
           }
         ]
       }
@@ -4478,6 +7918,596 @@
                           "child": {
                             "kind": "leaf",
                             "entry": "ARSH_X_ALU"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "patterns": [
+            "101"
+          ],
+          "child": {
+            "kind": "region",
+            "name": "JMP",
+            "node": {
+              "fields": [
+                {
+                  "name": "source",
+                  "lsb": 3,
+                  "width": 1
+                }
+              ],
+              "edges": [
+                {
+                  "patterns": [
+                    "0"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "JMP_K",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "code",
+                          "lsb": 4,
+                          "width": 4
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0000"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JA_K_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0001"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JEQ_K_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JGT_K_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0011"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JGE_K_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSET_K_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0101"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JNE_K_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0110"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSGT_K_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0111"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSGE_K_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1000"
+                          ],
+                          "child": {
+                            "kind": "region",
+                            "name": "JMP_K_code_8",
+                            "node": {
+                              "fields": [
+                                {
+                                  "name": "src_reg",
+                                  "lsb": 12,
+                                  "width": 4
+                                }
+                              ],
+                              "edges": [
+                                {
+                                  "patterns": [
+                                    "0000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "CALL0_K_JMP"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0001"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "CALL1_K_JMP"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0010"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "CALL2_K_JMP"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1001"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "EXIT_K_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JLT_K_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1011"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JLE_K_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSLT_K_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1101"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSLE_K_JMP"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "1"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "JMP_X",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "code",
+                          "lsb": 4,
+                          "width": 4
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0001"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JEQ_X_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JGT_X_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0011"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JGE_X_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSET_X_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0101"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JNE_X_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0110"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSGT_X_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0111"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSGE_X_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JLT_X_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1011"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JLE_X_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSLT_X_JMP"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1101"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSLE_X_JMP"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "patterns": [
+            "110"
+          ],
+          "child": {
+            "kind": "region",
+            "name": "JMP32",
+            "node": {
+              "fields": [
+                {
+                  "name": "source",
+                  "lsb": 3,
+                  "width": 1
+                }
+              ],
+              "edges": [
+                {
+                  "patterns": [
+                    "0"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "JMP32_K",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "code",
+                          "lsb": 4,
+                          "width": 4
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0000"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JA_K_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0001"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JEQ_K_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JGT_K_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0011"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JGE_K_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSET_K_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0101"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JNE_K_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0110"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSGT_K_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0111"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSGE_K_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JLT_K_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1011"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JLE_K_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSLT_K_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1101"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSLE_K_JMP32"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "1"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "JMP32_X",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "code",
+                          "lsb": 4,
+                          "width": 4
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0001"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JEQ_X_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JGT_X_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0011"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JGE_X_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSET_X_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0101"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JNE_X_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0110"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSGT_X_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0111"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSGE_X_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1010"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JLT_X_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1011"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JLE_X_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1100"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSLT_X_JMP32"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1101"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "JSLE_X_JMP32"
                           }
                         }
                       ]

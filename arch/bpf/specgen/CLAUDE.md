@@ -20,9 +20,10 @@ and RFC 9669.
 
 ## Rules
 
-- **Names are the RFC's triple, plus the offset where that's not unique.**
-  `{ADD, X, ALU64}` is `ADD_X_ALU64`; the three `{MOVSX, X, ALU64}` differ
-  only by offset, so `MOVSX8_X_ALU64`.
+- **Names are the RFC's triple, made unique where rows share one.**
+  `{ADD, X, ALU64}` is `ADD_X_ALU64`. Where rows share a triple, the operation
+  carries the value that differs: the offset in `MOVSX8_X_ALU64`, the source
+  register in `CALL1_K_JMP`.
 - **Read everything from the standards; hand-write only the layout.**
   The registry lists the instructions, the RFC names them and places the
   fields. Nothing is copied from an assembler.
