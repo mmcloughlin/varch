@@ -1,20 +1,11 @@
-//! Printing the syntax tree as a description.
+//! Printing the syntax tree as pseudocode.
 
 // Apply strict enum matching to ensure all nodes are printed.
 #![deny(clippy::wildcard_enum_match_arm)]
 
 use std::fmt::{self, Display};
 
-use crate::notation::{Atomicity, Description, Expr, Place, Stmt, Type, UnOp};
-
-impl Display for Description {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Description::Statement(stmt) => stmt.fmt(f),
-            Description::Note(note) => f.write_str(note.text()),
-        }
-    }
-}
+use crate::{Atomicity, Expr, Place, Stmt, Type, UnOp};
 
 impl Display for Stmt {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

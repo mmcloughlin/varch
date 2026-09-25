@@ -14,12 +14,12 @@ text = { SOI ~ stmt ~ EOI }
 
 // Statements
 stmt        = _{ return_stmt | goto | branch | call | assign }
-return_stmt =  { "return" }
+return_stmt = @{ "return" ~ !ident_char }
 goto        =  { "goto" ~ "+" ~ field }
 branch      =  { "if" ~ expr ~ "goto" ~ "+" ~ field }
 call        =  { "call" ~ "PC" ~ "+=" ~ expr }
 assign      =  { atomic? ~ place ~ assign_op ~ expr }
-atomic      =  { "lock" }
+atomic      = @{ "lock" ~ !ident_char }
 place       =  { deref | field | ident }
 assign_op   = @{ "s>>=" | "<<=" | ">>=" | "+=" | "-=" | "*=" | "|=" | "&=" | "^=" | "=" }
 

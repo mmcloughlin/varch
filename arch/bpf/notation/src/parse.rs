@@ -1,32 +1,20 @@
-//! Parsing a description into the syntax tree.
+//! Parsing pseudocode into the syntax tree.
 
 use std::str::FromStr;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use pest::Parser as _;
 use pest::iterators::Pair;
 use pest_derive::Parser;
 
-use crate::notation::{
-    Atomicity, Description, Expr, ExprBinary, ExprCall, ExprCast, ExprConditional, ExprUnary,
-    Place, Stmt, StmtAssign, StmtBranch, Type, UnOp,
+use crate::{
+    Atomicity, Expr, ExprBinary, ExprCall, ExprCast, ExprConditional, ExprUnary, Place, Stmt,
+    StmtAssign, StmtBranch, Type, UnOp,
 };
 
 #[derive(Parser)]
 #[grammar = "src/notation.pest"]
 struct NotationParser;
-
-impl FromStr for Description {
-    type Err = anyhow::Error;
-
-    fn from_str(text: &str) -> Result<Self> {
-        if let Ok(note) = text.parse() {
-            return Ok(Description::Note(note));
-        }
-        let stmt = text.parse().context("neither a note nor a statement")?;
-        Ok(Description::Statement(stmt))
-    }
-}
 
 impl FromStr for Stmt {
     type Err = anyhow::Error;

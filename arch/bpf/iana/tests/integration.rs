@@ -1,9 +1,9 @@
 use bpf_iana::{
-    notation::{Description, Field, Stmt},
     schema::Registry,
-    spec::{self, Constraint, Instruction},
+    spec::{self, Constraint, Description, Instruction},
     xml,
 };
+use bpf_notation::{Field, Stmt};
 
 fn registry() -> Registry {
     let path = std::env::var("BIASM_BPF_REGISTRY_PATH").expect("BIASM_BPF_REGISTRY_PATH");

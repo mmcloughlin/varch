@@ -1,8 +1,4 @@
-//! A syntax tree for RFC 9669's pseudocode notation.
-//!
-//! RFC 9669 Section 7.2.1 defines a registration's description as a
-//! "Description of what the instruction does, typically in pseudocode", such
-//! as `dst += imm`.
+//! A syntax tree for RFC 9669's pseudocode notation, such as `dst += imm`.
 
 mod parse;
 mod print;
@@ -11,56 +7,6 @@ use std::str::FromStr;
 
 use anyhow::{Result, bail};
 use strum::{Display, EnumString};
-
-/// An instruction's description in the registry.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Description {
-    /// A statement in RFC 9669's pseudocode.
-    Statement(Stmt),
-    /// A note in English, which names no field.
-    Note(Note),
-}
-
-/// A note in English the registry writes in place of a statement.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Note {
-    /// The pseudo instruction carrying a wide instruction's second immediate:
-    /// `(additional immediate value)`.
-    AdditionalImmediate,
-    /// A legacy packet access instruction:
-    /// `(deprecated, implementation-specific)`.
-    Deprecated,
-    /// A helper function call by static ID: `call helper function by static ID`.
-    CallHelperByStaticId,
-    /// A helper function call by BTF ID: `call helper function by BTF ID`.
-    CallHelperByBtfId,
-}
-
-impl Note {
-    /// The note as the registry writes it.
-    pub fn text(self) -> &'static str {
-        match self {
-            Note::AdditionalImmediate => "(additional immediate value)",
-            Note::Deprecated => "(deprecated, implementation-specific)",
-            Note::CallHelperByStaticId => "call helper function by static ID",
-            Note::CallHelperByBtfId => "call helper function by BTF ID",
-        }
-    }
-}
-
-impl FromStr for Note {
-    type Err = anyhow::Error;
-
-    fn from_str(text: &str) -> Result<Self> {
-        Ok(match text {
-            "(additional immediate value)" => Note::AdditionalImmediate,
-            "(deprecated, implementation-specific)" => Note::Deprecated,
-            "call helper function by static ID" => Note::CallHelperByStaticId,
-            "call helper function by BTF ID" => Note::CallHelperByBtfId,
-            _ => bail!("unknown note {text:?}"),
-        })
-    }
-}
 
 /// A statement: `dst += imm`, `goto +offset`.
 #[derive(Debug, Clone, PartialEq, Eq)]

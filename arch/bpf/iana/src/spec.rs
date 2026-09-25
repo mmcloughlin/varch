@@ -1,8 +1,9 @@
+use std::fmt;
 use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
+use bpf_notation::Stmt;
 
-use crate::notation::Description;
 use crate::schema;
 
 /// Identifier of the sub-registry holding the instruction records.
@@ -64,6 +65,80 @@ impl FromStr for Constraint {
             return Ok(Self::Any);
         }
         Ok(Self::Fixed(parse_integer(s)?))
+    }
+}
+
+/// An instruction's description.
+///
+/// RFC 9669 Section 7.2.1 defines it as a "Description of what the
+/// instruction does, typically in pseudocode".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Description {
+    /// A statement in RFC 9669's pseudocode.
+    Statement(Stmt),
+    /// A note in English, which names no field.
+    Note(Note),
+}
+
+impl FromStr for Description {
+    type Err = anyhow::Error;
+
+    fn from_str(text: &str) -> Result<Self> {
+        if let Ok(note) = text.parse() {
+            return Ok(Description::Note(note));
+        }
+        let stmt = text.parse().context("neither a note nor a statement")?;
+        Ok(Description::Statement(stmt))
+    }
+}
+
+impl fmt::Display for Description {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Description::Statement(stmt) => write!(f, "{stmt}"),
+            Description::Note(note) => f.write_str(note.text()),
+        }
+    }
+}
+
+/// A note in English the registry writes in place of a statement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Note {
+    /// The pseudo instruction carrying a wide instruction's second immediate:
+    /// `(additional immediate value)`.
+    AdditionalImmediate,
+    /// A legacy packet access instruction:
+    /// `(deprecated, implementation-specific)`.
+    Deprecated,
+    /// A helper function call by static ID: `call helper function by static ID`.
+    CallHelperByStaticId,
+    /// A helper function call by BTF ID: `call helper function by BTF ID`.
+    CallHelperByBtfId,
+}
+
+impl Note {
+    /// The note as the registry writes it.
+    pub fn text(self) -> &'static str {
+        match self {
+            Note::AdditionalImmediate => "(additional immediate value)",
+            Note::Deprecated => "(deprecated, implementation-specific)",
+            Note::CallHelperByStaticId => "call helper function by static ID",
+            Note::CallHelperByBtfId => "call helper function by BTF ID",
+        }
+    }
+}
+
+impl FromStr for Note {
+    type Err = anyhow::Error;
+
+    fn from_str(text: &str) -> Result<Self> {
+        Ok(match text {
+            "(additional immediate value)" => Note::AdditionalImmediate,
+            "(deprecated, implementation-specific)" => Note::Deprecated,
+            "call helper function by static ID" => Note::CallHelperByStaticId,
+            "call helper function by BTF ID" => Note::CallHelperByBtfId,
+            _ => bail!("unknown note {text:?}"),
+        })
     }
 }
 

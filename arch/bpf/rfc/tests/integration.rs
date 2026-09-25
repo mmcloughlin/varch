@@ -1,4 +1,4 @@
-use bpf_iana::notation::Description;
+use bpf_iana::spec::Description;
 use bpf_rfc::{
     spec::{Constraint, Document},
     xml,
