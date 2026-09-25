@@ -162,12 +162,12 @@ impl Parser {
             }
             Rule::ty_int => {
                 let mut parts = inner.into_inner();
-                let backing = match parts.next().unwrap().as_str() {
-                    "u8" => BackingType::U8,
-                    "u16" => BackingType::U16,
-                    "u32" => BackingType::U32,
-                    _ => unreachable!(),
-                };
+                let backing: BackingType = parts
+                    .next()
+                    .unwrap()
+                    .as_str()
+                    .parse()
+                    .expect("grammar guarantees a backing type");
                 let refinement = self.parse_refinement(parts.next().unwrap())?;
                 Type::Int(Int::new(backing, refinement).map_err(|e| self.error_at(at, e))?)
             }
@@ -182,18 +182,24 @@ impl Parser {
         })
     }
 
-    /// The refinement written inside a type: `31`, `0..31`, or `0..32760 by 8`.
+    /// The refinement written inside a type: `31`, `0..31`, `0..32760 by 8`,
+    /// or `-256..255`.
     fn parse_refinement(&self, pair: Pair<'_, Rule>) -> Result<Progression, Error> {
         let at = pair.line_col();
-        let numbers = pair
-            .into_inner()
-            .map(|p| self.number(&p))
-            .collect::<Result<Vec<u32>, _>>()?;
-        let (min, max, stride) = match numbers[..] {
-            [max] => (0, max, 1),
-            [min, max] => (min, max, 1),
-            [min, max, stride] => (min, max, stride),
-            _ => unreachable!("the grammar admits one, two or three numbers"),
+        let mut parts = pair.into_inner();
+        let first = parts.next().unwrap();
+        let (min, max, stride) = match first.as_rule() {
+            Rule::number => (0, self.number(&first)?, 1),
+            Rule::signed_number => {
+                let min = self.number(&first)?;
+                let max = self.number(&parts.next().unwrap())?;
+                let stride = match parts.next() {
+                    Some(stride) => self.number(&stride)?,
+                    None => 1,
+                };
+                (min, max, stride)
+            }
+            _ => unreachable!(),
         };
         Progression::from_range(min, max, stride).map_err(|e| self.error_at(at, e))
     }

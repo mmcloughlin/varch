@@ -45,6 +45,7 @@ impl<'a, W: Write> Emitter<'a, W> {
     /// Emit one bidsl module as a complete Rust module.
     pub(crate) fn module(&mut self, program: &Program, id: FileId) -> Result<(), Error> {
         let file = program.module(id);
+        check_prim_types(file)?;
         writeln!(self.out, "{GENERATED_HEADER}")?;
         writeln!(self.out, "#![allow(")?;
         writeln!(self.out, "    clippy::match_single_binding,")?;
@@ -703,7 +704,7 @@ impl CalleeImpl {
         }
 
         // Take the type prim spells the other end as.
-        let Some(ty) = repr_ty(value) else {
+        let Some(ty) = repr_ty(&value) else {
             fail!(
                 Pos::Unknown,
                 "unsupported arithmetic map between {left} and {right}"
@@ -726,9 +727,13 @@ impl CalleeImpl {
 
 /// The `prim` mapping between an integer and the index representing it.
 ///
-/// An integer that is already its own index has none.
-fn repr_ty(int: types::Int) -> Option<String> {
-    let value = format!("U{}", int.backing().bits());
+/// An integer that is already its own index has none, and `prim` has none for
+/// a signed integer or one wider than sixteen bits.
+fn repr_ty(int: &types::Int) -> Option<String> {
+    if !has_prim_progressions(int.backing()) {
+        return None;
+    }
+    let value = int.backing().to_string().to_uppercase();
     Some(match int.kind() {
         types::IntKind::Scaled { stride, last_index } => format!(
             "Scaled{value}In{}Repr::<{stride}, {last_index}>",
@@ -746,14 +751,77 @@ fn repr_ty(int: types::Int) -> Option<String> {
             "Affine{value}In{}Repr::<{min}, {stride}, {last_index}>",
             index_ty(last_index),
         ),
-        types::IntKind::Bits(_) | types::IntKind::Bounded(_) => return None,
+        types::IntKind::Bits(_) | types::IntKind::Bounded(_) | types::IntKind::Signed { .. } => {
+            return None;
+        }
     })
 }
 
+/// Check that `prim` has a type for every integer `file` declares.
+fn check_prim_types(file: &bi::File) -> Result<(), Error> {
+    for decl in &file.decls {
+        match &decl.x {
+            bi::DeclKind::Struct(s) => {
+                for field in &s.fields {
+                    check_prim_type(&field.name, &field.ty)?;
+                }
+            }
+            bi::DeclKind::Mapping(m) => {
+                for side in Side::both() {
+                    let param = m.params.on(side);
+                    check_prim_type(&param.name, &param.ty)?;
+                }
+            }
+            bi::DeclKind::Enum(_) => {}
+        }
+    }
+    Ok(())
+}
+
+/// Check that `prim` has a type for every integer in `t`, which `name` is
+/// declared.
+fn check_prim_type(name: &Ident, t: &types::Type) -> Result<(), Error> {
+    match t {
+        types::Type::Int(int) => {
+            if !has_prim_type(int) {
+                fail!(name.pos(), "{name}: prim has no type for {int}");
+            }
+        }
+        types::Type::Named(_) => {}
+        types::Type::Tuple(elems) => {
+            for elem in elems {
+                check_prim_type(name, elem)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Reports whether `prim` has a type for `int`.
+fn has_prim_type(int: &types::Int) -> bool {
+    let backing = int.backing();
+    match int.kind() {
+        types::IntKind::Bits(_) => true,
+        types::IntKind::Bounded(_) => !backing.is_signed(),
+        types::IntKind::Scaled { .. }
+        | types::IntKind::Offset { .. }
+        | types::IntKind::Affine { .. } => has_prim_progressions(backing),
+        types::IntKind::Signed { .. } => backing == types::BackingType::I16,
+    }
+}
+
+/// Reports whether `prim` has the progressions of `backing`'s values.
+fn has_prim_progressions(backing: types::BackingType) -> bool {
+    matches!(backing, types::BackingType::U8 | types::BackingType::U16)
+}
+
 /// A bidsl type as its Rust representation.
+///
+/// An integer takes the name `prim` gives a type of its shape, whether or not
+/// `prim` has that type.
 pub fn ty(t: &types::Type) -> String {
     match t {
-        types::Type::Int(int) => int_ty(*int),
+        types::Type::Int(int) => int_ty(int),
         types::Type::Named(name) => name.to_string(),
         types::Type::Tuple(elems) => {
             let elems: Vec<String> = elems.iter().map(ty).collect();
@@ -762,12 +830,10 @@ pub fn ty(t: &types::Type) -> String {
     }
 }
 
-/// Rust representation of a refined integer type.
-///
-/// The primitives crate providing bidsl's builtin types provides backing types
-/// for each of the possible shapes of integers in arithmetic progressions.
-fn int_ty(int: types::Int) -> String {
-    let value = format!("U{}", int.backing().bits());
+/// Rust representation of a refined integer type, as `prim` names a type of
+/// its shape.
+fn int_ty(int: &types::Int) -> String {
+    let value = int.backing().to_string().to_uppercase();
     match int.kind() {
         types::IntKind::Bits(width) => format!("b{width}"),
         types::IntKind::Bounded(max) => format!("{value}Max<{max}>"),
@@ -785,6 +851,10 @@ fn int_ty(int: types::Int) -> String {
             last_index,
         } => format!(
             "Affine{value}In{}<{min}, {stride}, {last_index}>",
+            index_ty(last_index),
+        ),
+        types::IntKind::Signed { stride, last_index } => format!(
+            "Signed{value}In{}<{stride}, {last_index}>",
             index_ty(last_index),
         ),
     }

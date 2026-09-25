@@ -1,0 +1,38 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Offsets",
+      "fields": [
+        {
+          "name": "unscaled",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "i16",
+              "refinement": {
+                "min": -256,
+                "stride": 1,
+                "last_index": 511
+              }
+            }
+          }
+        },
+        {
+          "name": "scaled",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "i16",
+              "refinement": {
+                "min": -512,
+                "stride": 8,
+                "last_index": 127
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
