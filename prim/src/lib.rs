@@ -4,6 +4,7 @@
 
 mod affine;
 mod bits;
+mod signed;
 mod umax;
 
 pub use affine::{
@@ -15,5 +16,8 @@ pub use affine::{
 pub use bits::{
     b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21,
     b22, b23, b24, b25, b26, b27, b28, b29, b30, b31, b32,
+};
+pub use signed::{
+    SignedI16InU8, SignedI16InU8Repr, SignedI16InU16, SignedI16InU16Repr, group_signed_lemmas,
 };
 pub use umax::{U8Max, U16Max, U32Max, group_umax_lemmas};
