@@ -282,13 +282,12 @@ impl fmt::Display for Map {
     }
 }
 
-/// The built-in operation `name` names: `sint`.
+/// Look up a built-in operation by name. For example, `sint`.
 pub fn builtin_operation(name: &str) -> Option<Operation> {
     name.parse().ok().map(Operation::Cast)
 }
 
-/// Reports whether `name` is reserved, for a built-in operation, so no
-/// declaration may take it.
+/// Reports whether `name` is reserved.
 pub fn is_reserved(name: &str) -> bool {
     builtin_operation(name).is_some()
 }
