@@ -8,6 +8,10 @@ YELLOW=$'\033[33m'
 CYAN=$'\033[36m'
 RESET=$'\033[0m'
 
+function on_macos() {
+    [[ "${OSTYPE}" == darwin* ]]
+}
+
 function in_ci() {
     [[ -n "${CI:-}" ]]
 }
@@ -58,6 +62,23 @@ function log_notice() {
 
 function log_info() {
     echo "${BOLD}${GREEN}info:${RESET} ${1}" >&2
+}
+
+# Log an error and exit.
+function log_fatal() {
+    log_error "${1}"
+    exit 1
+}
+
+# Report an error under CI and a warning otherwise.
+function fail_in_ci() {
+    local message="${1}"
+
+    if in_ci; then
+        log_fatal "${message}"
+    fi
+    log_warning "${message}"
+    log_notice "this is an error under CI"
 }
 
 # Verify that a file matches an expected SHA256 hash.

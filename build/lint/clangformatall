@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+# Run clang-format over every tracked C++ source file.
+
+set -euo pipefail
+shopt -s inherit_errexit
+
+git ls-files -z -- '*.cc' '*.h' |
+    xargs --null --no-run-if-empty clang-format -i --style=LLVM

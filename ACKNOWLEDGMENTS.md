@@ -23,6 +23,13 @@ tools](https://github.com/herd/herdtools7/tree/720cb982d6c04450a427245573af98e7f
 alongside our own extraction of the per-instruction ASL, which follows
 the conventions its bundling script established.
 
+## BPF conformance suite
+
+The BPF target's conformance tests come from Alan Jowett's
+[bpf_conformance](https://github.com/Alan-Jowett/bpf_conformance) (MIT), read
+with its own parser and assembler. Many of the tests came from uBPF, Copyright
+Big Switch Networks, under Apache-2.0.
+
 ## MRA Tools
 
 Alastair Reid's [`mra_tools`](https://github.com/alastairreid/mra_tools)

@@ -36,8 +36,7 @@ exporter="${scratch}/build/default/aslexport.exe"
 
 bundle=("${BIASM_ASL_DIR}"/*.asl)
 if [[ "${#bundle[@]}" -eq 0 ]]; then
-    log_error "no ASL bundle in ${BIASM_ASL_DIR}"
-    exit 1
+    log_fatal "no ASL bundle in ${BIASM_ASL_DIR}"
 fi
 
 # Stamp file recording what produced the export.
@@ -82,20 +81,13 @@ OCAMLRUNPARAM="o=20,s=8M" "${exporter}" --output "${export_path}" \
 # Check the number of declarations exported.
 #
 # The export includes a header line, so subtract one to get the actual
-# declaration count. Raise an error under CI, but allow drift during local
-# development.
+# declaration count.
 lines="$(wc -l <"${export_path}")"
 decls=$((lines - 1))
 log_info "exported ${decls} declarations"
 
 if [[ "${decls}" -ne "${expected_decls}" ]]; then
-    message="asl export declarations changed: expected ${expected_decls}, got ${decls}"
-    if in_ci; then
-        log_error "${message}"
-        exit 1
-    fi
-
-    log_warning "${message}"
+    fail_in_ci "asl export declarations changed: expected ${expected_decls}, got ${decls}"
 fi
 
 # Move the export to its final location and record the stamp.

@@ -39,6 +39,7 @@ BIASM_TOOLS_DIR="${BIASM_SHARED_DIR}/tools"
 BIASM_BUILD_DIR="${BIASM_BUILD_DIR:-${BIASM_SHARED_DIR}/build/${BIASM_CHECKOUT_ID}}"
 
 BIASM_ASL_DIR="${BIASM_BUILD_DIR}/asl"
+BIASM_BPF_BUILD_DIR="${BIASM_BUILD_DIR}/bpf"
 BIASM_TMP_DIR="${BIASM_BUILD_DIR}/tmp"
 
 # Data configuration for AArch64 architecture.
@@ -99,6 +100,15 @@ BIASM_HERDTOOLS7_SRC="${BIASM_HERDTOOLS7_DIR}/src"
 BIASM_HERDTOOLS7_PREFIX="${BIASM_HERDTOOLS7_DIR}/prefix"
 BIASM_ASLREF_PATH="${BIASM_HERDTOOLS7_PREFIX}/bin/aslref"
 
+# bpf_conformance, the BPF conformance suite (main after release v0.0.7).
+BIASM_BPF_CONFORMANCE_SHA="5feac6e60e177e543524344c381f70ee1e4169d0"
+BIASM_BPF_CONFORMANCE_SHA256="37eb32d159789e7c55f44caf98e21714028c13c649f51804ea6e696a8edf507a"
+BIASM_BPF_CONFORMANCE_DIR="${BIASM_TOOLS_DIR}/bpf-conformance-${BIASM_BPF_CONFORMANCE_SHA}"
+BIASM_BPF_CONFORMANCE_SRC="${BIASM_BPF_CONFORMANCE_DIR}/src"
+
+# The tests exported from the BPF conformance suite.
+BIASM_BPF_CONFORMANCE_PATH="${BIASM_BPF_BUILD_DIR}/conformance.jsonl"
+
 # Arm's ASL documents, from the Arm documentation service.
 #
 # A resource id names one file of one document version, and comes from the
@@ -139,6 +149,7 @@ export BIASM_BPF_DATA_DIR
 export BIASM_BPF_REGISTRY_PATH
 export BIASM_BPF_RFC_XML_PATH
 export BIASM_BPF_RFC_TEXT_PATH
+export BIASM_BPF_CONFORMANCE_PATH
 export BIASM_ASL_DIR
 export BIASM_ASL_EXPORT_PATH
 export BIASM_ASL_PROFILE_PROCESSOR_PATH
