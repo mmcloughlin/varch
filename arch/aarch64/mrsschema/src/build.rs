@@ -733,6 +733,10 @@ fn rust_field_name(key: &str) -> (String, Option<String>) {
         // Keyword or other invalid ident: append underscore.
         Err(_) => format!("{snake}_"),
     };
-    let rename = (name != key).then(|| key.to_string());
+    let rename = if name == key {
+        None
+    } else {
+        Some(key.to_string())
+    };
     (name, rename)
 }

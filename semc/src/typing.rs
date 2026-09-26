@@ -151,7 +151,8 @@ pub(crate) fn operation(op: Binop, left: &Ty, right: &Ty) -> Result<Operation> {
 
 fn resolve(op: Binop, left: &Ty, right: &Ty) -> Option<Operation> {
     match Signature::of(op) {
-        Signature::Mono(operation) => operation.accepts(left, right).then_some(operation),
+        Signature::Mono(operation) if operation.accepts(left, right) => Some(operation),
+        Signature::Mono(_) => None,
         Signature::Additive { int, bits } => match (left, right) {
             (Ty::Int(_), Ty::Int(_)) => Some(Operation::Int(int)),
             (Ty::Bits(left), Ty::Bits(right)) if left == right => Some(Operation::Bits(bits)),

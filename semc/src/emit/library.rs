@@ -154,9 +154,10 @@ impl Target {
     /// How the library spells a write through an accessor, or nothing where
     /// the machine defines none.
     pub fn setter(callee: &str) -> Option<Target> {
-        ACCESSORS
-            .contains(&callee)
-            .then(|| Target::Machine(format!("set_{}", subprogram_name(callee))))
+        if !ACCESSORS.contains(&callee) {
+            return None;
+        }
+        Some(Target::Machine(format!("set_{}", subprogram_name(callee))))
     }
 
     /// The name it is called by.
