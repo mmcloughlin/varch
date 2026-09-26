@@ -66,7 +66,11 @@ impl<'a> Generator<'a> {
             decode_tree,
         };
         let mappings = self.mappings.build()?;
-        Ok(Specification { module, mappings })
+        Ok(Specification {
+            module,
+            mappings,
+            syntax: None,
+        })
     }
 
     fn compose_ir(

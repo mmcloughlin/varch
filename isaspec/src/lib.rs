@@ -15,6 +15,7 @@ use strum::{EnumString, IntoStaticStr};
 pub struct Specification {
     pub module: Module,
     pub mappings: Vec<Mapping>,
+    pub syntax: Option<Syntax>,
 }
 
 /// A mapping as bidsl text.
@@ -753,4 +754,133 @@ pub struct Discriminator {
     pub name: String,
     pub lsb: u8,
     pub width: u8,
+}
+
+/// The assembly syntax of a module's entries.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Syntax {
+    pub templates: Vec<Template>,
+}
+
+/// An entry's assembly template.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Template {
+    /// The entry's name.
+    pub name: String,
+    pub terms: Vec<Term>,
+}
+
+/// A term of an assembly template.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+pub enum Term {
+    Text(Text),
+    Placeholder(Placeholder),
+    Optional(Optional),
+}
+
+/// Literal text.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Text {
+    pub text: String,
+}
+
+/// A group of terms the template marks optional.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Optional {
+    pub terms: Vec<Term>,
+}
+
+/// A placeholder for an IR field.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Placeholder {
+    /// The symbol the placeholder names, such as AArch64's `Xd|SP`.
+    pub symbol: String,
+    /// The IR field the placeholder prints.
+    pub field: String,
+    pub spelling: Spelling,
+}
+
+/// How a placeholder's field is spelled.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+pub enum Spelling {
+    /// A register.
+    Register(RegisterSpelling),
+    /// An enum variant.
+    Table(SpellingTable),
+    /// The value itself.
+    Value,
+}
+
+/// The spelling of a register.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegisterSpelling {
+    pub file: FileChoice,
+}
+
+/// The choice of a register's file.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+pub enum FileChoice {
+    /// One file for every value, such as AArch64's `x`.
+    Fixed(RegisterFile),
+    /// A file for each variant of another field, such as AArch64's extend.
+    Table(FileTable),
+}
+
+/// The spelling of a register file's indices.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegisterFile {
+    /// Written before the index, as `r` in BPF's `r3`.
+    pub prefix: String,
+    /// Indices written by name instead.
+    pub names: Vec<RegisterName>,
+}
+
+/// An index written by name, such as AArch64's 31 as `sp`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegisterName {
+    pub index: u8,
+    pub name: String,
+}
+
+/// The register file for each variant of an enum field.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FileTable {
+    /// The IR field that chooses the file.
+    pub field: String,
+    pub rows: Vec<FileRow>,
+}
+
+/// One variant's register file.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FileRow {
+    pub variant: String,
+    pub file: RegisterFile,
+}
+
+/// The spelling of an enum's variants.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpellingTable {
+    pub rows: Vec<SpellingRow>,
+}
+
+/// One variant's text.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpellingRow {
+    pub variant: String,
+    pub text: String,
 }
