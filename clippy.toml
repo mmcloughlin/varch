@@ -21,6 +21,16 @@ doc-valid-idents = ["AArch64", "ASLv1", "CommonMark", "UpperCamelCase", ".."]
 # reason.
 max-fn-params-bools = 0
 
+# Disallow the boolean methods.
+#
+# Plain control flow states intent explicitly, and is easier to follow.
+disallowed-methods = [
+    { path = "bool::then", reason = "use plain control flow instead" },
+    { path = "bool::then_some", reason = "use plain control flow instead" },
+    { path = "bool::ok_or", reason = "use plain control flow instead" },
+    { path = "bool::ok_or_else", reason = "use plain control flow instead" },
+]
+
 # Take a Copy argument by value only while it still travels in registers.
 #
 # The Rust ABI passes an aggregate in registers only up to two pointer

@@ -177,7 +177,10 @@ fn test_register_fields_carry_bound() {
     for entry in &module.entries {
         for segment in entry.encoding.variable_named_segments() {
             let name = segment.name.as_deref().unwrap();
-            let expected = matches!(name, "dst_reg" | "src_reg").then(|| bound.clone().into());
+            let expected = match name {
+                "dst_reg" | "src_reg" => Some(bound.clone().into()),
+                _ => None,
+            };
             assert_eq!(segment.declared_ty, expected, "{}: {name}", entry.name);
         }
     }

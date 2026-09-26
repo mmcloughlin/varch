@@ -237,7 +237,10 @@ impl BitValue {
         if value == BigUint::ZERO {
             return Some(Fill::Zeros);
         }
-        (value == all_ones(self.width())).then_some(Fill::Ones)
+        if value == all_ones(self.width()) {
+            return Some(Fill::Ones);
+        }
+        None
     }
 
     /// The bitwise complement, when every bit is known.
@@ -266,7 +269,10 @@ impl BitValue {
                 _ => certain = false,
             }
         }
-        certain.then_some(true)
+        if !certain {
+            return None;
+        }
+        Some(true)
     }
 
     /// Substitute variable segments with the given bits.
