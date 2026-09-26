@@ -31,6 +31,8 @@ paths:
 - **Recover the invariant in exec with `use_type_invariant`.**
   An exec method that relies on it calls `use_type_invariant(self)` in a
   `proof` block.
+- **Prefer `vstd::arithmetic` lemmas to `nonlinear_arith`.**
+  Lemmas are more explicit, and typically produce more stable proofs.
 - **Public exec APIs carry no `requires`.**
   A `pub` `requires` binds only verified callers, so it is unsound from
   unverified safe Rust; keep it `pub(crate)` behind a checked or total
