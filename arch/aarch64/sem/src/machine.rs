@@ -1,7 +1,7 @@
 //! Machine state acted on by encoding semantics.
 use vstd::prelude::*;
 
-use crate::bits::Bits;
+use aslstd::bits::Bits;
 
 verus! {
 

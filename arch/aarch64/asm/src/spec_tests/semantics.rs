@@ -1,8 +1,8 @@
 //! Tests of the specification attached to an encoding.
-use aarch64_sem::bits::Bits;
 use aarch64_sem::execution::{Execution, Outcome};
 use aarch64_sem::machine::Machine;
 use aarch64_sem::semantics::Semantics;
+use aslstd::bits::Bits;
 use bidir::SpecMapping;
 use vstd::prelude::*;
 

@@ -11,7 +11,7 @@ use vstd::prelude::*;
 
 #[cfg(verus_keep_ghost)]
 use {
-    aarch64_sem::bits::Bits,
+    aslstd::bits::Bits,
     bidir::SpecMapping,
     bpf_asm::{
         Inst,

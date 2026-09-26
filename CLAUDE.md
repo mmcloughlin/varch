@@ -8,6 +8,8 @@ semantics, for high-assurance code generation.
 - `arch/` - one directory per target architecture.
 - `asl/` - bridge from Arm's ASL reference implementation into
   Rust.
+- `aslstd/` - ASL's standard library for instruction semantics written in
+  Verus.
 - `asmgen/` - generates verified assemblers/disassemblers from
   isaspec data and bidsl mappings.
 - `bidir/` - traits for verified bidirectional mapping properties.

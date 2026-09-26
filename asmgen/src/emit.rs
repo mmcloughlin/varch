@@ -400,7 +400,7 @@ pub fn semantics(module: &Module, specifications: &BTreeSet<String>) -> Result<S
     writeln!(out)?;
     writeln!(out, "use vstd::prelude::*;")?;
     writeln!(out)?;
-    writeln!(out, "use aarch64_sem::bits::Bits;")?;
+    writeln!(out, "use aslstd::bits::Bits;")?;
     writeln!(out, "use aarch64_sem::execution::Execution;")?;
     writeln!(out, "use aarch64_sem::machine::Machine;")?;
     writeln!(out, "use aarch64_sem::semantics::Semantics;")?;

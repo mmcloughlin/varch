@@ -15,6 +15,7 @@ members = [
     "arch/bpf/rfc",
     "arch/bpf/specgen",
     "asl",
+    "aslstd",
     "asmgen",
     "asmgen/macros",
     "bidir",
@@ -64,6 +65,7 @@ aarch64-specgen = { path = "arch/aarch64/specgen" }
 aarchmrs = { path = "arch/aarch64/aarchmrs" }
 asl = { path = "asl" }
 aslgen = { path = "arch/aarch64/aslgen" }
+aslstd = { path = "aslstd" }
 asmgen = { path = "asmgen" }
 asmgen-macros = { path = "asmgen/macros" }
 bidir = { path = "bidir" }
