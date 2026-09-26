@@ -4,8 +4,8 @@ use std::cmp::Reverse;
 
 use anyhow::{Context as _, Result};
 use bidsl::bi::{
-    Call, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, File, Ident, MappingParam, Value,
-    ValueField, ValueKind, ValueStruct,
+    Apply, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, File, Ident, Map, MappingParam,
+    Value, ValueField, ValueKind, ValueStruct,
 };
 use bidsl::print;
 use bidsl::types::{BackingType, Int, Type};
@@ -125,10 +125,10 @@ fn ir_field(operand: &Operand) -> ValueField {
 fn enc_field(operand: &Operand) -> ValueField {
     let value = match operand.field.kind {
         // Through the register mapping.
-        FieldKind::Register => Some(Value::synthetic(ValueKind::Call(Box::new(Call {
-            mapping: ident(REGISTER_MAPPING),
-            arg: var(&operand.name),
-        })))),
+        FieldKind::Register => Some(Value::synthetic(ValueKind::Apply(Apply {
+            map: Map::Declared(ident(REGISTER_MAPPING)),
+            arg: Box::new(var(&operand.name)),
+        }))),
         // The shorthand writes the operand of the same name.
         FieldKind::Value if operand.name == operand.field.name => None,
         FieldKind::Value => Some(var(&operand.name)),

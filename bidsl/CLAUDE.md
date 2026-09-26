@@ -75,7 +75,7 @@ it.
   one end and builds the other, so each clause becomes a match arm: the read end as the
   pattern, the calls the clause runs, and the built end as the value.
 - **Derivations**: The steps one clause runs in one direction, read end first. An
-  operator resolves to a `prim` mapping between an integer and its index, so no
+  operator resolves to a `prim` mapping between the integers it relates, so no
   arithmetic reaches the generated code.
 - **Code generation**: Produces a type per mapping, carrying both directions and a proof lemma
   stub per law, and a well-formedness impl for each declared type.

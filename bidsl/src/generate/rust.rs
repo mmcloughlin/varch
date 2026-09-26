@@ -5,7 +5,7 @@ use std::fmt::{self, Write};
 use heck::ToUpperCamelCase;
 use strum::VariantArray;
 
-use crate::bi::{Dir, Ends, Side};
+use crate::bi::{Dir, Side};
 use crate::derive::{self, Cite, Law, RefinedFact};
 use crate::diag::{Error, fail};
 use crate::generate::{GENERATED_HEADER, Imports};
@@ -45,6 +45,8 @@ impl<'a, W: Write> Emitter<'a, W> {
     /// Emit one bidsl module as a complete Rust module.
     pub(crate) fn module(&mut self, program: &Program, id: FileId) -> Result<(), Error> {
         let file = program.module(id);
+        check_prim_types(file)?;
+        check_prim_maps(program, file)?;
         writeln!(self.out, "{GENERATED_HEADER}")?;
         writeln!(self.out, "#![allow(")?;
         writeln!(self.out, "    clippy::match_single_binding,")?;
@@ -673,44 +675,56 @@ impl CalleeImpl {
                 ty: mapping_type_name(name),
                 flipped: false,
             }),
-            types::Callee::Arith(ends) => Self::repr(ends),
+            types::Callee::Arith(map) => {
+                let Some(run) = Self::arith(map) else {
+                    fail!(Pos::Unknown, "prim has no mapping for {map}");
+                };
+                Ok(run)
+            }
         }
     }
 
-    /// The `prim` representation relating the ends of an arithmetic map.
-    fn repr(ends: &Ends<types::Int>) -> Result<Self, Error> {
-        let (left, right) = (ends.left, ends.right);
+    /// The `prim` mapping implementing an arithmetic map, if it has one.
+    ///
+    /// The call runs the map from its argument to its result, so the `prim`
+    /// mapping is flipped where its value is the result.
+    fn arith(map: &types::ArithMap) -> Option<Self> {
+        let (argument, result) = (map.argument, map.result);
 
-        // Take the end holding the indices, which either of them may be.
-        let (value, index, flipped) = if right.refinement() == left.refinement().indices() {
-            (left, right, false)
-        } else if left.refinement() == right.refinement().indices() {
-            (right, left, true)
+        // Take the end holding the value, the one holding its index or field,
+        // and the type prim spells the mapping between them as.
+        let (value, index, flipped, ty) = if let Some((
+            types::Operation::Cast(types::Cast::Signed),
+            rest,
+        )) = map.ops.split_first()
+            && preserve_order(rest)
+        {
+            // A field cast to signed, then operations keeping the order.
+            (result, argument, true, signed_repr_ty(&result)?)
+        } else if !preserve_order(&map.ops) {
+            return None;
+        } else if result.refinement() == argument.refinement().indices() {
+            // Operations keeping the order, from an integer to its index.
+            (argument, result, false, repr_ty(&argument)?)
+        } else if argument.refinement() == result.refinement().indices() {
+            // Operations keeping the order, from an index to its integer.
+            (result, argument, true, repr_ty(&result)?)
         } else {
-            fail!(
-                Pos::Unknown,
-                "unsupported arithmetic map between {left} and {right}"
-            );
+            return None;
         };
 
         // Check that end is declared in the integer prim holds it in, which
         // is the narrowest that fits.
         if index.backing() != types::BackingType::for_value(value.refinement().last_index) {
-            fail!(
-                Pos::Unknown,
-                "unsupported arithmetic map between {left} and {right}"
-            );
+            return None;
         }
 
-        // Take the type prim spells the other end as.
-        let Some(ty) = repr_ty(value) else {
-            fail!(
-                Pos::Unknown,
-                "unsupported arithmetic map between {left} and {right}"
-            );
-        };
+        // Check prim has a type for the value end.
+        if !has_prim_type(&value) {
+            return None;
+        }
 
-        Ok(Self { ty, flipped })
+        Some(Self { ty, flipped })
     }
 
     /// `dir` of the call, as a direction of the implementing type.
@@ -726,9 +740,10 @@ impl CalleeImpl {
 
 /// The `prim` mapping between an integer and the index representing it.
 ///
-/// An integer that is already its own index has none.
-fn repr_ty(int: types::Int) -> Option<String> {
-    let value = format!("U{}", int.backing().bits());
+/// An integer that is already its own index has none, and neither has a
+/// signed one, which `prim` relates only to the field it is cast from.
+fn repr_ty(int: &types::Int) -> Option<String> {
+    let value = int.backing().to_string().to_uppercase();
     Some(match int.kind() {
         types::IntKind::Scaled { stride, last_index } => format!(
             "Scaled{value}In{}Repr::<{stride}, {last_index}>",
@@ -746,14 +761,115 @@ fn repr_ty(int: types::Int) -> Option<String> {
             "Affine{value}In{}Repr::<{min}, {stride}, {last_index}>",
             index_ty(last_index),
         ),
-        types::IntKind::Bits(_) | types::IntKind::Bounded(_) => return None,
+        types::IntKind::Bits(_) | types::IntKind::Bounded(_) | types::IntKind::Signed { .. } => {
+            return None;
+        }
     })
 }
 
+/// Reports whether every operation of `ops` keeps the values in their order.
+fn preserve_order(ops: &[types::Operation]) -> bool {
+    ops.iter().all(types::Operation::preserves_order)
+}
+
+/// The `prim` mapping between a signed integer and the field it is cast from.
+fn signed_repr_ty(int: &types::Int) -> Option<String> {
+    let types::IntKind::Signed { stride, last_index } = int.kind() else {
+        return None;
+    };
+    let value = int.backing().to_string().to_uppercase();
+    Some(format!(
+        "Signed{value}In{}Repr::<{stride}, {last_index}>",
+        index_ty(last_index),
+    ))
+}
+
+/// Check that `prim` has a mapping for the arithmetic of every clause `file`
+/// defines.
+fn check_prim_maps(program: &Program, file: &bi::File) -> Result<(), Error> {
+    for mapping in file.defined_mappings() {
+        for clause in mapping.clauses() {
+            for step in derive::sites(program, clause)?.calls() {
+                if let types::Callee::Arith(map) = &step.callee
+                    && CalleeImpl::arith(map).is_none()
+                {
+                    fail!(
+                        step.binding.pos(),
+                        "{}: prim has no mapping for {map}",
+                        step.binding
+                    );
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Check that `prim` has a type for every integer `file` declares.
+fn check_prim_types(file: &bi::File) -> Result<(), Error> {
+    for decl in &file.decls {
+        match &decl.x {
+            bi::DeclKind::Struct(s) => {
+                for field in &s.fields {
+                    check_prim_type(&field.name, &field.ty)?;
+                }
+            }
+            bi::DeclKind::Mapping(m) => {
+                for side in Side::both() {
+                    let param = m.params.on(side);
+                    check_prim_type(&param.name, &param.ty)?;
+                }
+            }
+            bi::DeclKind::Enum(_) => {}
+        }
+    }
+    Ok(())
+}
+
+/// Check that `prim` has a type for every integer in `t`, which `name` is
+/// declared.
+fn check_prim_type(name: &Ident, t: &types::Type) -> Result<(), Error> {
+    match t {
+        types::Type::Int(int) => {
+            if !has_prim_type(int) {
+                fail!(name.pos(), "{name}: prim has no type for {int}");
+            }
+        }
+        types::Type::Named(_) => {}
+        types::Type::Tuple(elems) => {
+            for elem in elems {
+                check_prim_type(name, elem)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Reports whether `prim` has a type for `int`.
+fn has_prim_type(int: &types::Int) -> bool {
+    let backing = int.backing();
+    match int.kind() {
+        types::IntKind::Bits(_) => true,
+        types::IntKind::Bounded(_) => !backing.is_signed(),
+        types::IntKind::Scaled { .. }
+        | types::IntKind::Offset { .. }
+        | types::IntKind::Affine { .. } => has_prim_progressions(backing),
+        types::IntKind::Signed { .. } => backing == types::BackingType::I16,
+    }
+}
+
+/// Reports whether `prim` has the progressions of `backing`'s values.
+fn has_prim_progressions(backing: types::BackingType) -> bool {
+    matches!(backing, types::BackingType::U8 | types::BackingType::U16)
+}
+
 /// A bidsl type as its Rust representation.
+///
+/// An integer takes the name `prim` gives a type of its shape, whether or not
+/// `prim` has that type.
 pub fn ty(t: &types::Type) -> String {
     match t {
-        types::Type::Int(int) => int_ty(*int),
+        types::Type::Int(int) => int_ty(int),
         types::Type::Named(name) => name.to_string(),
         types::Type::Tuple(elems) => {
             let elems: Vec<String> = elems.iter().map(ty).collect();
@@ -762,12 +878,10 @@ pub fn ty(t: &types::Type) -> String {
     }
 }
 
-/// Rust representation of a refined integer type.
-///
-/// The primitives crate providing bidsl's builtin types provides backing types
-/// for each of the possible shapes of integers in arithmetic progressions.
-fn int_ty(int: types::Int) -> String {
-    let value = format!("U{}", int.backing().bits());
+/// Rust representation of a refined integer type, as `prim` names a type of
+/// its shape.
+fn int_ty(int: &types::Int) -> String {
+    let value = int.backing().to_string().to_uppercase();
     match int.kind() {
         types::IntKind::Bits(width) => format!("b{width}"),
         types::IntKind::Bounded(max) => format!("{value}Max<{max}>"),
@@ -785,6 +899,10 @@ fn int_ty(int: types::Int) -> String {
             last_index,
         } => format!(
             "Affine{value}In{}<{min}, {stride}, {last_index}>",
+            index_ty(last_index),
+        ),
+        types::IntKind::Signed { stride, last_index } => format!(
+            "Signed{value}In{}<{stride}, {last_index}>",
             index_ty(last_index),
         ),
     }

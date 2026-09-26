@@ -1,0 +1,39 @@
+struct LdpOff {
+    rt: Gpr,
+    rt2: Gpr,
+    rn: Gpr,
+    imm: i16(-512..504 by 8),
+}
+
+struct EncLdpOff {
+    imm7: bits(7),
+    rt2: bits(5),
+    rn: bits(5),
+    rt: bits(5),
+}
+
+fn encdec_ldp_off_fwd(asm: LdpOff) -> EncLdpOff {
+    let enc = match asm {
+        LdpOff { rt: rt, rt2: rt2, rn: rn, imm: imm } => {
+            let imm7 = (sint(bits(7)) * 8 <- i16(-512..504 by 8))(imm);
+            let rt2 = encdec_gpr_fwd(rt2);
+            let rn = encdec_gpr_fwd(rn);
+            let rt = encdec_gpr_fwd(rt);
+            EncLdpOff { imm7: imm7, rt2: rt2, rn: rn, rt: rt }
+        },
+    };
+    return enc;
+}
+
+fn encdec_ldp_off_back(enc: EncLdpOff) -> LdpOff {
+    let asm = match enc {
+        EncLdpOff { imm7: imm7, rt2: rt2, rn: rn, rt: rt } => {
+            let rt2 = encdec_gpr_back(rt2);
+            let rn = encdec_gpr_back(rn);
+            let rt = encdec_gpr_back(rt);
+            let imm = (sint(bits(7)) * 8 -> i16(-512..504 by 8))(imm7);
+            LdpOff { rt: rt, rt2: rt2, rn: rn, imm: imm }
+        },
+    };
+    return asm;
+}

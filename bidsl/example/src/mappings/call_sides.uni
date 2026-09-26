@@ -15,7 +15,7 @@ fn encdec_ldr_pos_32_enc_left_fwd(enc: EncLdrPos32) -> LdrPos32 {
         EncLdrPos32 { imm12: imm12, rn: rn, rt: rt } => {
             let rn = encdec_gpr_back(rn);
             let rt = encdec_gpr_back(rt);
-            let pimm = (bits(12) -> u16(0..16380 by 4))(imm12);
+            let pimm = (bits(12) * 4 -> u16(0..16380 by 4))(imm12);
             LdrPos32 { rt: rt, rn: rn, pimm: pimm }
         },
     };
@@ -25,7 +25,7 @@ fn encdec_ldr_pos_32_enc_left_fwd(enc: EncLdrPos32) -> LdrPos32 {
 fn encdec_ldr_pos_32_enc_left_back(asm: LdrPos32) -> EncLdrPos32 {
     let enc = match asm {
         LdrPos32 { rt: rt, rn: rn, pimm: pimm } => {
-            let imm12 = (u16(0..16380 by 4) -> bits(12))(pimm);
+            let imm12 = (bits(12) * 4 <- u16(0..16380 by 4))(pimm);
             let rn = encdec_gpr_fwd(rn);
             let rt = encdec_gpr_fwd(rt);
             EncLdrPos32 { imm12: imm12, rn: rn, rt: rt }
@@ -37,7 +37,7 @@ fn encdec_ldr_pos_32_enc_left_back(asm: LdrPos32) -> EncLdrPos32 {
 fn encdec_ldr_pos_32_asm_left_fwd(asm: LdrPos32) -> EncLdrPos32 {
     let enc = match asm {
         LdrPos32 { rt: rt, rn: rn, pimm: pimm } => {
-            let imm12 = (u16(0..16380 by 4) -> bits(12))(pimm);
+            let imm12 = (bits(12) * 4 <- u16(0..16380 by 4))(pimm);
             let rn = encdec_gpr_fwd(rn);
             let rt = encdec_gpr_fwd(rt);
             EncLdrPos32 { imm12: imm12, rn: rn, rt: rt }
@@ -51,7 +51,7 @@ fn encdec_ldr_pos_32_asm_left_back(enc: EncLdrPos32) -> LdrPos32 {
         EncLdrPos32 { imm12: imm12, rn: rn, rt: rt } => {
             let rn = encdec_gpr_back(rn);
             let rt = encdec_gpr_back(rt);
-            let pimm = (bits(12) -> u16(0..16380 by 4))(imm12);
+            let pimm = (bits(12) * 4 -> u16(0..16380 by 4))(imm12);
             LdrPos32 { rt: rt, rn: rn, pimm: pimm }
         },
     };

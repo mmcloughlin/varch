@@ -8,7 +8,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 pub use crate::source::{FileId, Ident, LineCol, Loc, Pos, Positioned};
 pub use crate::types::{
-    BackingType, DeclEnum, DeclStruct, Dir, Ends, Field, Int, Progression, Side, Type,
+    BackingType, Cast, DeclEnum, DeclStruct, Dir, Ends, Field, Int, Operation, Progression, Side,
+    Type,
 };
 
 pub type Decl = Positioned<DeclKind>;
@@ -224,58 +225,71 @@ pub enum ValueKind {
     ///
     /// Builds the expression, reads any value.
     Default(Expr),
-    /// A call to another mapping: `encdec_gpr(xd)`.
-    Call(Box<Call>),
-    /// Arithmetic on a value: `pimm / 8`.
-    Arith(Box<Arith>),
+    /// A map applied to a value: `encdec_gpr(xd)`, `pimm / 8`, `sint(imm9)`.
+    Apply(Apply),
 }
 
 impl ValueKind {
-    /// Reports whether this value is a mapping call.
-    pub fn calls_mapping(&self) -> bool {
-        matches!(self, Self::Call(_) | Self::Arith(_))
+    /// Reports whether this value applies a map.
+    pub fn applies_map(&self) -> bool {
+        matches!(self, Self::Apply(_))
+    }
+
+    /// Reports whether the source writes this value as an operator after its
+    /// argument: `pimm / 8`.
+    pub fn is_infix(&self) -> bool {
+        match self {
+            Self::Apply(apply) => apply.map.is_infix(),
+            _ => false,
+        }
     }
 }
 
-/// A call to another mapping: `encdec_gpr(xd)`.
+/// A map applied to a value: `encdec_gpr(xd)`, `pimm / 8`, `sint(imm9)`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Call {
-    pub mapping: Ident,
-    pub arg: Value,
+pub struct Apply {
+    pub map: Map,
+    pub arg: Box<Value>,
 }
 
-/// A chain of arithmetic operations applied to a value: `pimm / 8`.
+/// A map a value may be applied to.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Arith {
-    pub arg: Value,
-    pub ops: Vec<ArithOp>,
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+pub enum Map {
+    /// A mapping the program declares: `encdec_gpr`.
+    Declared(Ident),
+    /// An operation the language defines: `/ 8`, `sint`.
+    Operation(Operation),
 }
 
-/// One operation of an arithmetic chain: `- 1024`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ArithOp {
-    pub operator: Operator,
-    pub operand: u32,
+impl Map {
+    /// Reports whether the source writes it after the value it applies to:
+    /// `/ 8`.
+    pub fn is_infix(&self) -> bool {
+        match self {
+            Self::Declared(_) => false,
+            Self::Operation(op) => op.is_infix(),
+        }
+    }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Operator {
-    Div,
-    Sub,
-    Mul,
-    Add,
-}
-
-impl fmt::Display for Operator {
+impl fmt::Display for Map {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Div => "/",
-            Self::Sub => "-",
-            Self::Mul => "*",
-            Self::Add => "+",
-        })
+        match self {
+            Self::Declared(name) => write!(f, "{name}"),
+            Self::Operation(op) => write!(f, "{op}"),
+        }
     }
+}
+
+/// Look up a built-in operation by name. For example, `sint`.
+pub fn builtin_operation(name: &str) -> Option<Operation> {
+    name.parse().ok().map(Operation::Cast)
+}
+
+/// Reports whether `name` is reserved.
+pub fn is_reserved(name: &str) -> bool {
+    builtin_operation(name).is_some()
 }
 
 /// A struct value: `Gpr { index: r }`.

@@ -1,0 +1,21 @@
+encdec_ldp_off
+    round_trip_left
+        callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) round_trip_right left.imm right.imm7
+        callee encdec_gpr round_trip_left left.rt2 right.rt2
+        callee encdec_gpr round_trip_left left.rn right.rn
+        callee encdec_gpr round_trip_left left.rt right.rt
+    round_trip_right
+        callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) round_trip_left left.imm right.imm7
+        callee encdec_gpr round_trip_right left.rt2 right.rt2
+        callee encdec_gpr round_trip_right left.rn right.rn
+        callee encdec_gpr round_trip_right left.rt right.rt
+    lands_right
+        callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) lands_left left.imm right.imm7
+        callee encdec_gpr lands_right left.rt2 right.rt2
+        callee encdec_gpr lands_right left.rn right.rn
+        callee encdec_gpr lands_right left.rt right.rt
+    lands_left
+        callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) lands_right left.imm right.imm7
+        callee encdec_gpr lands_left left.rt2 right.rt2
+        callee encdec_gpr lands_left left.rn right.rn
+        callee encdec_gpr lands_left left.rt right.rt

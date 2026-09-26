@@ -141,7 +141,7 @@ impl PatternWalk {
             // The direction reading this end ignores what the other one writes
             // here.
             ValueKind::Default(_) => uni::Pattern::Wildcard,
-            ValueKind::Call(_) | ValueKind::Arith(_) => {
+            ValueKind::Apply(_) => {
                 unreachable!("a step outside a struct field is refused in `sites`")
             }
         }
@@ -151,7 +151,7 @@ impl PatternWalk {
         let pattern = match &field.value {
             // A step fills the field, so the field's own name is what the
             // step reads.
-            Some(value) if value.x.calls_mapping() => self.var(&field.name),
+            Some(value) if value.x.applies_map() => self.var(&field.name),
             Some(value) => self.pattern(value),
             None => self.var(&field.name),
         };
@@ -184,7 +184,7 @@ fn value_expr(value: &bi::Value) -> uni::Expr {
         ValueKind::Tuple(elems) => uni::Expr::Tuple(elems.iter().map(value_expr).collect()),
         ValueKind::Default(e) => expr(e),
         // The step ran before this, binding the field it fills.
-        ValueKind::Call(_) | ValueKind::Arith(_) => {
+        ValueKind::Apply(_) => {
             unreachable!("a step outside a struct field is refused in `sites`")
         }
     }
@@ -193,7 +193,7 @@ fn value_expr(value: &bi::Value) -> uni::Expr {
 fn value_expr_field(field: &bi::ValueField) -> uni::ExprStructField {
     let value = match &field.value {
         // The step bound the field's own name.
-        Some(value) if value.x.calls_mapping() => uni::Expr::Var(field.name.clone()),
+        Some(value) if value.x.applies_map() => uni::Expr::Var(field.name.clone()),
         Some(value) => value_expr(value),
         None => uni::Expr::Var(field.name.clone()),
     };

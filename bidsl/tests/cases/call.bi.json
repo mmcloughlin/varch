@@ -41,9 +41,12 @@
                   {
                     "name": "y",
                     "value": {
-                      "kind": "call",
+                      "kind": "apply",
                       "value": {
-                        "mapping": "inner",
+                        "map": {
+                          "kind": "declared",
+                          "value": "inner"
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "x"

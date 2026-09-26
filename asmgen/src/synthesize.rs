@@ -72,7 +72,7 @@ pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type
         // largest value.
         isaspec::Primitive::Scaled(scaled) => Type::Int(Int::new(
             BackingType::for_value(scaled.max()),
-            Progression::from_range(0, scaled.max(), scaled.stride())?,
+            Progression::from_range(0, i64::from(scaled.max()), scaled.stride())?,
         )?),
     })
 }

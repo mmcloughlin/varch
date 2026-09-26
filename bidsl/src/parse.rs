@@ -10,8 +10,8 @@ use pest::iterators::Pair;
 use pest_derive::Parser;
 
 use crate::bi::{
-    Arith, ArithOp, Call, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Definition,
-    Ends, Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, MappingParam, Operator, Pos,
+    self, Apply, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Definition, Ends, Expr,
+    ExprKind, Field, File, FileId, Ident, LineCol, Loc, Map, MappingParam, Operation, Pos,
     Positioned, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::diag::{Error, Reported};
@@ -162,12 +162,12 @@ impl Parser {
             }
             Rule::ty_int => {
                 let mut parts = inner.into_inner();
-                let backing = match parts.next().unwrap().as_str() {
-                    "u8" => BackingType::U8,
-                    "u16" => BackingType::U16,
-                    "u32" => BackingType::U32,
-                    _ => unreachable!(),
-                };
+                let backing: BackingType = parts
+                    .next()
+                    .unwrap()
+                    .as_str()
+                    .parse()
+                    .expect("grammar guarantees a backing type");
                 let refinement = self.parse_refinement(parts.next().unwrap())?;
                 Type::Int(Int::new(backing, refinement).map_err(|e| self.error_at(at, e))?)
             }
@@ -182,18 +182,24 @@ impl Parser {
         })
     }
 
-    /// The refinement written inside a type: `31`, `0..31`, or `0..32760 by 8`.
+    /// The refinement written inside a type: `31`, `0..31`, `0..32760 by 8`,
+    /// or `-256..255`.
     fn parse_refinement(&self, pair: Pair<'_, Rule>) -> Result<Progression, Error> {
         let at = pair.line_col();
-        let numbers = pair
-            .into_inner()
-            .map(|p| self.number(&p))
-            .collect::<Result<Vec<u32>, _>>()?;
-        let (min, max, stride) = match numbers[..] {
-            [max] => (0, max, 1),
-            [min, max] => (min, max, 1),
-            [min, max, stride] => (min, max, stride),
-            _ => unreachable!("the grammar admits one, two or three numbers"),
+        let mut parts = pair.into_inner();
+        let first = parts.next().unwrap();
+        let (min, max, stride) = match first.as_rule() {
+            Rule::number => (0, self.number(&first)?, 1),
+            Rule::signed_number => {
+                let min = self.number(&first)?;
+                let max = self.number(&parts.next().unwrap())?;
+                let stride = match parts.next() {
+                    Some(stride) => self.number(&stride)?,
+                    None => 1,
+                };
+                (min, max, stride)
+            }
+            _ => unreachable!(),
         };
         Progression::from_range(min, max, stride).map_err(|e| self.error_at(at, e))
     }
@@ -282,53 +288,62 @@ impl Parser {
             Rule::value_default => {
                 ValueKind::Default(self.parse_expr(inner.into_inner().next().unwrap()))
             }
-            Rule::value_call => {
-                let mut parts = inner.into_inner();
-                let mapping = self.ident(&parts.next().unwrap());
-                let arg = self.parse_value(parts.next().unwrap())?;
-                ValueKind::Call(Box::new(Call { mapping, arg }))
-            }
+            Rule::value_call => return self.parse_call(inner),
             Rule::value_arith => return self.parse_arith(inner),
             _ => unreachable!(),
         };
         Ok(Positioned::new(pos, kind))
     }
 
-    fn parse_arith(&self, pair: Pair<'_, Rule>) -> Result<Value, Error> {
+    /// A call, as the builtin operation or declared mapping it names applied
+    /// to its argument.
+    fn parse_call(&self, pair: Pair<'_, Rule>) -> Result<Value, Error> {
         let pos = self.pos(&pair);
-        let (arg, ops) = self.arith_chain(pair)?;
+        let mut parts = pair.into_inner();
+        let name = self.ident(&parts.next().unwrap());
+        let arg = self.parse_value(parts.next().unwrap())?;
+        let map = match bi::builtin_operation(name.as_str()) {
+            Some(op) => Map::Operation(op),
+            None => Map::Declared(name),
+        };
         Ok(Positioned::new(
             pos,
-            ValueKind::Arith(Box::new(Arith { arg, ops })),
+            ValueKind::Apply(Apply {
+                map,
+                arg: Box::new(arg),
+            }),
         ))
     }
 
-    /// An arithmetic chain as its name and its operations in order.
-    fn arith_chain(&self, pair: Pair<'_, Rule>) -> Result<(Value, Vec<ArithOp>), Error> {
+    /// An operator, as the operation applied to its argument.
+    fn parse_arith(&self, pair: Pair<'_, Rule>) -> Result<Value, Error> {
+        let pos = self.pos(&pair);
         let mut parts = pair.into_inner();
 
         let atom = parts.next().unwrap().into_inner().next().unwrap();
-        let (arg, mut ops) = match atom.as_rule() {
-            Rule::value_arith => self.arith_chain(atom)?,
-            Rule::value_var => (
-                Positioned::new(self.pos(&atom), ValueKind::Var(self.ident(&atom))),
-                Vec::new(),
-            ),
+        let arg = match atom.as_rule() {
+            Rule::value_arith => self.parse_arith(atom)?,
+            Rule::value_call => self.parse_call(atom)?,
+            Rule::value_var => Positioned::new(self.pos(&atom), ValueKind::Var(self.ident(&atom))),
             _ => unreachable!(),
         };
 
-        let operator = match parts.next().unwrap().as_str() {
-            "/" => Operator::Div,
-            "-" => Operator::Sub,
-            "*" => Operator::Mul,
-            "+" => Operator::Add,
+        let operator = parts.next().unwrap();
+        let operand = self.number(&parts.next().unwrap())?;
+        let op = match operator.as_str() {
+            "/" => Operation::Divide(operand),
+            "-" => Operation::Subtract(operand),
+            "*" => Operation::Multiply(operand),
+            "+" => Operation::Offset(operand),
             _ => unreachable!(),
         };
-        ops.push(ArithOp {
-            operator,
-            operand: self.number(&parts.next().unwrap())?,
-        });
-        Ok((arg, ops))
+        Ok(Positioned::new(
+            pos,
+            ValueKind::Apply(Apply {
+                map: Map::Operation(op),
+                arg: Box::new(arg),
+            }),
+        ))
     }
 
     fn parse_value_struct(&self, pair: Pair<'_, Rule>) -> Result<ValueStruct, Error> {

@@ -1,0 +1,171 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Offsets",
+      "fields": [
+        {
+          "name": "unscaled",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "i16",
+              "refinement": {
+                "min": -256,
+                "stride": 1,
+                "last_index": 511
+              }
+            }
+          }
+        },
+        {
+          "name": "scaled",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "i16",
+              "refinement": {
+                "min": -512,
+                "stride": 8,
+                "last_index": 127
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Fields",
+      "fields": [
+        {
+          "name": "a",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 511
+              }
+            }
+          }
+        },
+        {
+          "name": "b",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 127
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "signed_offsets",
+      "left": {
+        "name": "o",
+        "ty": {
+          "kind": "named",
+          "value": "Offsets"
+        }
+      },
+      "right": {
+        "name": "f",
+        "ty": {
+          "kind": "named",
+          "value": "Fields"
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "Offsets",
+                "fields": [
+                  {
+                    "name": "unscaled",
+                    "value": {
+                      "kind": "apply",
+                      "value": {
+                        "map": {
+                          "kind": "operation",
+                          "value": {
+                            "kind": "cast",
+                            "value": "signed"
+                          }
+                        },
+                        "arg": {
+                          "kind": "var",
+                          "value": "a"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "scaled",
+                    "value": {
+                      "kind": "apply",
+                      "value": {
+                        "map": {
+                          "kind": "operation",
+                          "value": {
+                            "kind": "multiply",
+                            "value": 8
+                          }
+                        },
+                        "arg": {
+                          "kind": "apply",
+                          "value": {
+                            "map": {
+                              "kind": "operation",
+                              "value": {
+                                "kind": "cast",
+                                "value": "signed"
+                              }
+                            },
+                            "arg": {
+                              "kind": "var",
+                              "value": "b"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "right": {
+              "kind": "struct",
+              "value": {
+                "name": "Fields",
+                "fields": [
+                  {
+                    "name": "a",
+                    "value": null
+                  },
+                  {
+                    "name": "b",
+                    "value": null
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

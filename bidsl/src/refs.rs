@@ -95,13 +95,12 @@ impl<'a> ReferenceWalk<'a> {
             }
             bi::ValueKind::Tuple(elems) => elems.iter().try_for_each(|e| self.value(e)),
             bi::ValueKind::Default(e) => self.expr(e),
-            bi::ValueKind::Call(c) => {
-                self.name(&c.mapping)?;
-                self.value(&c.arg)
-            }
-            bi::ValueKind::Arith(arith) => {
-                self.refined();
-                self.value(&arith.arg)
+            bi::ValueKind::Apply(apply) => {
+                match &apply.map {
+                    bi::Map::Declared(name) => self.name(name)?,
+                    bi::Map::Operation(_) => self.refined(),
+                }
+                self.value(&apply.arg)
             }
         }
     }

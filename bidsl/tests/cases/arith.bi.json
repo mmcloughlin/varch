@@ -113,36 +113,38 @@
                   {
                     "name": "a",
                     "value": {
-                      "kind": "arith",
+                      "kind": "apply",
                       "value": {
+                        "map": {
+                          "kind": "operation",
+                          "value": {
+                            "kind": "divide",
+                            "value": 8
+                          }
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "scaled"
-                        },
-                        "ops": [
-                          {
-                            "operator": "div",
-                            "operand": 8
-                          }
-                        ]
+                        }
                       }
                     }
                   },
                   {
                     "name": "b",
                     "value": {
-                      "kind": "arith",
+                      "kind": "apply",
                       "value": {
+                        "map": {
+                          "kind": "operation",
+                          "value": {
+                            "kind": "subtract",
+                            "value": 1024
+                          }
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "shifted"
-                        },
-                        "ops": [
-                          {
-                            "operator": "sub",
-                            "operand": 1024
-                          }
-                        ]
+                        }
                       }
                     }
                   }
@@ -182,36 +184,38 @@
                   {
                     "name": "scaled",
                     "value": {
-                      "kind": "arith",
+                      "kind": "apply",
                       "value": {
+                        "map": {
+                          "kind": "operation",
+                          "value": {
+                            "kind": "multiply",
+                            "value": 8
+                          }
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "a"
-                        },
-                        "ops": [
-                          {
-                            "operator": "mul",
-                            "operand": 8
-                          }
-                        ]
+                        }
                       }
                     }
                   },
                   {
                     "name": "shifted",
                     "value": {
-                      "kind": "arith",
+                      "kind": "apply",
                       "value": {
+                        "map": {
+                          "kind": "operation",
+                          "value": {
+                            "kind": "offset",
+                            "value": 1024
+                          }
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "b"
-                        },
-                        "ops": [
-                          {
-                            "operator": "add",
-                            "operand": 1024
-                          }
-                        ]
+                        }
                       }
                     }
                   }

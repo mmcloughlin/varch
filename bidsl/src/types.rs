@@ -2,6 +2,7 @@ use std::fmt;
 
 use anyhow::{Result, bail};
 use serde::{Deserialize, Deserializer, Serialize, de};
+use strum::{Display, EnumString};
 
 use crate::source::Ident;
 
@@ -159,7 +160,7 @@ impl fmt::Display for Type {
     }
 }
 
-/// An unsigned integer refined to the values of an arithmetic progression.
+/// An integer refined to the values of an arithmetic progression.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Int {
     backing: BackingType,
@@ -172,15 +173,8 @@ impl Int {
         if refinement.stride == 0 {
             bail!("a stride of zero steps nowhere");
         }
-        if refinement.largest() > backing.largest() {
+        if refinement.min < backing.smallest() || refinement.largest() > backing.largest() {
             bail!("{refinement} does not fit {backing}");
-        }
-        // `prim` relates an integer to its index for eight- and sixteen-bit
-        // values only, so a wider one has nothing but its bound.
-        if backing == BackingType::U32 && (refinement.min != 0 || refinement.stride != 1) {
-            bail!(
-                "{backing} carries only a refinement counting from zero by one, and {refinement} does not"
-            );
         }
         Ok(Self {
             backing,
@@ -212,14 +206,17 @@ impl Int {
 
     /// Classifies the integer refinement into a common shape.
     pub fn kind(self) -> IntKind {
-        if let Some(width) = self.as_bits_width() {
-            return IntKind::Bits(width);
-        }
         let Progression {
             min,
             stride,
             last_index,
         } = self.refinement;
+        if let Some(width) = self.as_bits_width() {
+            return IntKind::Bits(width);
+        }
+        if self.backing.is_signed() && self.refinement.is_twos_complement() {
+            return IntKind::Signed { stride, last_index };
+        }
         match (min, stride) {
             (0, 1) => IntKind::Bounded(last_index),
             (0, _) => IntKind::Scaled { stride, last_index },
@@ -254,9 +251,10 @@ impl fmt::Display for Int {
         match self.kind() {
             IntKind::Bits(width) => write!(f, "bits({width})"),
             IntKind::Bounded(max) => write!(f, "{}({max})", self.backing),
-            IntKind::Scaled { .. } | IntKind::Offset { .. } | IntKind::Affine { .. } => {
-                write!(f, "{}({})", self.backing, self.refinement)
-            }
+            IntKind::Scaled { .. }
+            | IntKind::Offset { .. }
+            | IntKind::Affine { .. }
+            | IntKind::Signed { .. } => write!(f, "{}({})", self.backing, self.refinement),
         }
     }
 }
@@ -280,46 +278,73 @@ impl<'de> Deserialize<'de> for Int {
 pub enum IntKind {
     /// Unsigned integer of the given bit width: `0..=2^n-1`
     Bits(u8),
-    /// Bounded unsigned integer: `0..=max`
+    /// Bounded integer: `0..=max`
     Bounded(u32),
-    /// Scaled unsigned integer: `0..=stride*last_index` in steps of `stride`.
+    /// Scaled integer: `0..=stride*last_index` in steps of `stride`.
     Scaled { stride: u32, last_index: u32 },
-    /// Offset unsigned integer: `min..=min+last_index` in steps of one.
-    Offset { min: u32, last_index: u32 },
-    /// Affine unsigned integer: `min..=min+stride*last_index` in steps of
-    /// `stride`.
+    /// Offset integer: `min..=min+last_index` in steps of one.
+    Offset { min: i64, last_index: u32 },
+    /// Affine integer: `min..=min+stride*last_index` in steps of `stride`.
     Affine {
-        min: u32,
+        min: i64,
         stride: u32,
         last_index: u32,
     },
+    /// Signed integer: `-2^(n-1)..=2^(n-1)-1` times `stride`, where
+    /// `last_index` is `2^n-1`.
+    Signed { stride: u32, last_index: u32 },
 }
 
-/// The raw unsigned integer type carrying a refined one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// The raw integer type carrying a refined one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString)]
 #[serde(rename_all = "lowercase")]
+#[strum(serialize_all = "lowercase")]
 pub enum BackingType {
     U8,
     U16,
     U32,
+    I8,
+    I16,
+    I32,
 }
 
 impl BackingType {
     /// How many bits it holds.
     pub fn bits(self) -> u8 {
         match self {
-            Self::U8 => 8,
-            Self::U16 => 16,
-            Self::U32 => 32,
+            Self::U8 | Self::I8 => 8,
+            Self::U16 | Self::I16 => 16,
+            Self::U32 | Self::I32 => 32,
+        }
+    }
+
+    /// Reports whether it holds values below zero.
+    pub fn is_signed(self) -> bool {
+        match self {
+            Self::U8 | Self::U16 | Self::U32 => false,
+            Self::I8 | Self::I16 | Self::I32 => true,
+        }
+    }
+
+    /// The smallest value it holds.
+    pub fn smallest(self) -> i64 {
+        match self {
+            Self::U8 | Self::U16 | Self::U32 => 0,
+            Self::I8 => i64::from(i8::MIN),
+            Self::I16 => i64::from(i16::MIN),
+            Self::I32 => i64::from(i32::MIN),
         }
     }
 
     /// The largest value it holds.
-    pub fn largest(self) -> u64 {
+    pub fn largest(self) -> i128 {
         match self {
-            Self::U8 => u64::from(u8::MAX),
-            Self::U16 => u64::from(u16::MAX),
-            Self::U32 => u64::from(u32::MAX),
+            Self::U8 => i128::from(u8::MAX),
+            Self::U16 => i128::from(u16::MAX),
+            Self::U32 => i128::from(u32::MAX),
+            Self::I8 => i128::from(i8::MAX),
+            Self::I16 => i128::from(i16::MAX),
+            Self::I32 => i128::from(i32::MAX),
         }
     }
 
@@ -345,16 +370,10 @@ impl BackingType {
     }
 }
 
-impl fmt::Display for BackingType {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "u{}", self.bits())
-    }
-}
-
 /// An arithmetic progression.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Progression {
-    pub min: u32,
+    pub min: i64,
     pub stride: u32,
     pub last_index: u32,
 }
@@ -362,16 +381,20 @@ pub struct Progression {
 impl Progression {
     /// The arithmetic progression of values between `min` and `max` separated
     /// by `stride`.
-    pub fn from_range(min: u32, max: u32, stride: u32) -> Result<Self> {
-        let Some(span) = max.checked_sub(min) else {
+    pub fn from_range(min: i64, max: i64, stride: u32) -> Result<Self> {
+        if min > max {
             bail!("the minimum {min} is above the maximum {max}");
-        };
-        let Some(last_index) = span.checked_div(stride) else {
+        }
+        let span = max.abs_diff(min);
+        let Some(count) = span.checked_div(u64::from(stride)) else {
             bail!("a stride of zero steps nowhere");
         };
-        if !span.is_multiple_of(stride) {
+        if !span.is_multiple_of(u64::from(stride)) {
             bail!("a stride of {stride} does not divide the span from {min} to {max}");
         }
+        let Ok(last_index) = u32::try_from(count) else {
+            bail!("the span from {min} to {max} has too many steps of {stride} to count");
+        };
         Ok(Self {
             min,
             stride,
@@ -389,8 +412,21 @@ impl Progression {
     }
 
     /// The largest value.
-    pub fn largest(self) -> u64 {
-        u64::from(self.min) + u64::from(self.stride) * u64::from(self.last_index)
+    pub fn largest(self) -> i128 {
+        i128::from(self.min) + i128::from(self.stride) * i128::from(self.last_index)
+    }
+
+    /// Reports whether these are the values of a two's complement field,
+    /// times the stride.
+    ///
+    /// A field of `n` bits holds `2^n` of them, from `-2^(n-1)` to
+    /// `2^(n-1) - 1`.
+    pub fn is_twos_complement(self) -> bool {
+        let count = u64::from(self.last_index) + 1;
+        let half = i128::from(count / 2);
+        count.is_power_of_two()
+            && count > 1
+            && i128::from(self.min) == -i128::from(self.stride) * half
     }
 
     /// The positions of the values, counting from zero.
@@ -407,11 +443,11 @@ impl Progression {
         if k == 0 {
             bail!("dividing by zero");
         }
-        if !self.min.is_multiple_of(k) || !self.stride.is_multiple_of(k) {
+        if self.min % i64::from(k) != 0 || !self.stride.is_multiple_of(k) {
             bail!("{k} does not divide every value of {self}");
         }
         Ok(Self {
-            min: self.min / k,
+            min: self.min / i64::from(k),
             stride: self.stride / k,
             last_index: self.last_index,
         })
@@ -419,8 +455,8 @@ impl Progression {
 
     /// Every value less `m`.
     pub fn subtract(self, m: u32) -> Result<Self> {
-        let Some(min) = self.min.checked_sub(m) else {
-            bail!("{m} is above the minimum of {self}");
+        let Some(min) = self.min.checked_sub(i64::from(m)) else {
+            bail!("{self} less {m} is too small to represent");
         };
         Ok(Self { min, ..self })
     }
@@ -430,8 +466,10 @@ impl Progression {
         if k == 0 {
             bail!("multiplying by zero");
         }
-        let (Some(min), Some(stride)) = (self.min.checked_mul(k), self.stride.checked_mul(k))
-        else {
+        let (Some(min), Some(stride)) = (
+            self.min.checked_mul(i64::from(k)),
+            self.stride.checked_mul(k),
+        ) else {
             bail!("{self} times {k} is too large to represent");
         };
         Ok(Self {
@@ -443,10 +481,39 @@ impl Progression {
 
     /// Every value offset by `m`.
     pub fn offset(self, m: u32) -> Result<Self> {
-        let Some(min) = self.min.checked_add(m) else {
+        let Some(min) = self.min.checked_add(i64::from(m)) else {
             bail!("{self} plus {m} is too large to represent");
         };
         Ok(Self { min, ..self })
+    }
+
+    /// Every value of a whole field, cast to signed.
+    ///
+    /// A field of `n` bits holds `0..2^n-1`, which cast to signed are
+    /// `-2^(n-1)..2^(n-1)-1`.
+    pub fn cast_signed(self) -> Result<Self> {
+        let count = u64::from(self.last_index) + 1;
+        if self.min != 0 || self.stride != 1 || !count.is_power_of_two() {
+            bail!(
+                "{} casts a whole field, and {self} is not one",
+                Cast::Signed
+            );
+        }
+        Ok(Self {
+            min: -(i64::from(self.last_index) + 1) / 2,
+            ..self
+        })
+    }
+
+    /// These values after `op`.
+    pub fn apply(self, op: Operation) -> Result<Self> {
+        match op {
+            Operation::Divide(k) => self.divide(k),
+            Operation::Subtract(m) => self.subtract(m),
+            Operation::Multiply(k) => self.multiply(k),
+            Operation::Offset(m) => self.offset(m),
+            Operation::Cast(Cast::Signed) => self.cast_signed(),
+        }
     }
 }
 
@@ -462,17 +529,113 @@ impl fmt::Display for Progression {
 pub enum Callee {
     /// A mapping the program declares.
     Mapping(Ident),
-    /// The map between the two integers a clause's arithmetic relates.
-    Arith(Ends<Int>),
+    /// The map a clause's arithmetic denotes.
+    Arith(ArithMap),
 }
 
 impl fmt::Display for Callee {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Mapping(name) => write!(f, "{name}"),
-            Self::Arith(ends) => write!(f, "({} <-> {})", ends.left, ends.right),
+            Self::Arith(map) => write!(f, "{map}"),
         }
     }
+}
+
+/// The map a clause's arithmetic denotes.
+///
+/// Its operations take the argument's values to the result's.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ArithMap {
+    /// The integer the operations apply to.
+    pub argument: Int,
+    /// The operations, innermost first.
+    pub ops: Vec<Operation>,
+    /// The integer they give, at the position it fills.
+    pub result: Int,
+}
+
+impl ArithMap {
+    /// The argument's integer with the operations applied, written as the
+    /// source writes them: `sint(bits(7)) * 8`.
+    pub fn argument_expression(&self) -> String {
+        let mut spelled = self.argument.to_string();
+        // Whether `spelled` ends in an operator, so another takes parentheses.
+        let mut nested = false;
+        for op in &self.ops {
+            spelled = if !op.is_infix() {
+                format!("{op}({spelled})")
+            } else if nested {
+                format!("({spelled}) {op}")
+            } else {
+                format!("{spelled} {op}")
+            };
+            nested = op.is_infix();
+        }
+        spelled
+    }
+}
+
+impl fmt::Display for ArithMap {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "({} <-> {})", self.argument_expression(), self.result)
+    }
+}
+
+/// One operation of an arithmetic map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+pub enum Operation {
+    /// Every value divided by a constant: `/ 8`.
+    Divide(u32),
+    /// Every value less a constant: `- 1024`.
+    Subtract(u32),
+    /// Every value times a constant: `* 8`.
+    Multiply(u32),
+    /// Every value offset by a constant: `+ 1024`.
+    Offset(u32),
+    /// Every value cast: `sint(imm9)`.
+    Cast(Cast),
+}
+
+impl Operation {
+    /// Reports whether it keeps the values in their order.
+    pub fn preserves_order(&self) -> bool {
+        match self {
+            Self::Divide(_) | Self::Subtract(_) | Self::Multiply(_) | Self::Offset(_) => true,
+            Self::Cast(_) => false,
+        }
+    }
+
+    /// Reports whether the source writes it after the value it applies to:
+    /// `/ 8`.
+    pub fn is_infix(&self) -> bool {
+        match self {
+            Self::Divide(_) | Self::Subtract(_) | Self::Multiply(_) | Self::Offset(_) => true,
+            Self::Cast(_) => false,
+        }
+    }
+}
+
+impl fmt::Display for Operation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Divide(k) => write!(f, "/ {k}"),
+            Self::Subtract(m) => write!(f, "- {m}"),
+            Self::Multiply(k) => write!(f, "* {k}"),
+            Self::Offset(m) => write!(f, "+ {m}"),
+            Self::Cast(cast) => write!(f, "{cast}"),
+        }
+    }
+}
+
+/// A cast an arithmetic map applies, spelled as the call that applies it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString)]
+#[serde(rename_all = "snake_case")]
+pub enum Cast {
+    /// To the signed integer of the field's width: `sint(imm9)`.
+    #[strum(serialize = "sint")]
+    Signed,
 }
 
 /// Struct field declaration.
@@ -524,7 +687,7 @@ mod tests {
     use super::*;
 
     /// The integer carried in `backing` admitting `min` to `max` by `stride`.
-    fn int(backing: BackingType, min: u32, max: u32, stride: u32) -> Int {
+    fn int(backing: BackingType, min: i64, max: i64, stride: u32) -> Int {
         Int::new(backing, Progression::from_range(min, max, stride).unwrap()).unwrap()
     }
 
@@ -580,10 +743,6 @@ mod tests {
             "3 does not divide every value of 0..32760 by 8",
         );
         assert_eq!(
-            scaled.subtract(8).unwrap_err().to_string(),
-            "8 is above the minimum of 0..32760 by 8",
-        );
-        assert_eq!(
             scaled.divide(0).unwrap_err().to_string(),
             "dividing by zero"
         );
@@ -598,6 +757,10 @@ mod tests {
             "u16(0..32760 by 8)",
         );
         assert_eq!(int(BackingType::U8, 1, 64, 1).to_string(), "u8(1..64 by 1)");
+        assert_eq!(
+            int(BackingType::I16, -512, 504, 8).to_string(),
+            "i16(-512..504 by 8)",
+        );
     }
 
     #[test]
@@ -634,6 +797,64 @@ mod tests {
                 last_index: 63,
             },
         );
+    }
+
+    #[test]
+    fn test_classifies_signed() {
+        // Only the values of a two's complement field times a stride are
+        // `Signed`; any other signed integer takes the shape of its minimum
+        // and stride.
+        assert_eq!(
+            int(BackingType::I16, -512, 504, 8).kind(),
+            IntKind::Signed {
+                stride: 8,
+                last_index: 127,
+            },
+        );
+        assert_eq!(
+            int(BackingType::I16, -255, 256, 1).kind(),
+            IntKind::Offset {
+                min: -255,
+                last_index: 511,
+            },
+        );
+        assert_eq!(
+            int(BackingType::I16, -6, 5, 1).kind(),
+            IntKind::Offset {
+                min: -6,
+                last_index: 11,
+            },
+        );
+        assert_eq!(
+            int(BackingType::I16, -4, 8, 4).kind(),
+            IntKind::Affine {
+                min: -4,
+                stride: 4,
+                last_index: 3,
+            },
+        );
+    }
+
+    #[test]
+    fn test_casts_signed() {
+        let field = Progression::bounded(127);
+        let offsets = Progression::from_range(-512, 504, 8).unwrap();
+        let scaled = Progression::from_range(0, 32760, 8).unwrap();
+
+        assert_eq!(field.cast_signed().unwrap(), offsets.divide(8).unwrap());
+        assert_eq!(
+            scaled.cast_signed().unwrap_err().to_string(),
+            "sint casts a whole field, and 0..32760 by 8 is not one",
+        );
+    }
+
+    #[test]
+    fn test_rejects_negative_unsigned() {
+        let refinement = Progression::from_range(-4, 3, 1).unwrap();
+
+        let err = Int::new(BackingType::U8, refinement).unwrap_err();
+
+        assert_eq!(err.to_string(), "-4..3 by 1 does not fit u8");
     }
 
     #[test]

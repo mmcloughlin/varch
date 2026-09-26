@@ -18,8 +18,8 @@ field = { ident ~ ":" ~ ty }
 ty         =  { ty_bits | ty_int | ty_tuple | ty_named }
 ty_bits    =  { "bits" ~ "(" ~ number ~ ")" }
 ty_int     =  { backing ~ "(" ~ refinement ~ ")" }
-refinement =  { number ~ ".." ~ number ~ ("by" ~ number)? | number }
-backing    = @{ "u8" | "u16" | "u32" }
+refinement =  { signed_number ~ ".." ~ signed_number ~ ("by" ~ number)? | number }
+backing    = @{ "u8" | "u16" | "u32" | "i8" | "i16" | "i32" }
 ty_tuple   =  { "(" ~ ty ~ ("," ~ ty)+ ~ ","? ~ ")" }
 ty_named   = @{ ident }
 
@@ -40,7 +40,7 @@ clause = { value ~ "<->" ~ value }
 
 // Values
 
-value         =  { value_tuple | value_struct | value_default | value_call | value_arith | value_variant | value_lit | value_var }
+value         =  { value_tuple | value_struct | value_default | value_arith | value_call | value_variant | value_lit | value_var }
 value_variant =  { ident ~ "::" ~ ident }
 value_var     = @{ ident }
 value_lit     = @{ bits_lit }
@@ -50,7 +50,7 @@ value_default =  { "default" ~ "(" ~ expr ~ ")" }
 value_call    =  { ident ~ "(" ~ value ~ ")" }
 
 value_arith =  { arith_atom ~ arith_op ~ number }
-arith_atom  =  { "(" ~ value_arith ~ ")" | value_var }
+arith_atom  =  { "(" ~ value_arith ~ ")" | value_call | value_var }
 arith_op    = @{ "/" | "-" | "*" | "+" }
 
 value_field = { ident ~ (":" ~ value)? }
@@ -65,6 +65,7 @@ expr_variant =  { ident ~ "::" ~ ident }
 
 // Terminals
 
-ident    = @{ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_")* }
-number   = @{ ASCII_DIGIT+ }
-bits_lit = @{ "0b" ~ ASCII_BIN_DIGIT+ }
+ident         = @{ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_")* }
+number        = @{ ASCII_DIGIT+ }
+signed_number = @{ "-"? ~ number }
+bits_lit      = @{ "0b" ~ ASCII_BIN_DIGIT+ }

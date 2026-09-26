@@ -194,9 +194,12 @@
                   {
                     "name": "rn",
                     "value": {
-                      "kind": "call",
+                      "kind": "apply",
                       "value": {
-                        "mapping": "encdec_gpr",
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_gpr"
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "xn"
@@ -207,9 +210,12 @@
                   {
                     "name": "rd",
                     "value": {
-                      "kind": "call",
+                      "kind": "apply",
                       "value": {
-                        "mapping": "encdec_gpr",
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_gpr"
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "xd"

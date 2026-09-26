@@ -4,9 +4,8 @@ use std::fmt;
 
 use anyhow::{Context, Result, ensure};
 use bidsl::bi::{
-    Arith, ArithOp, BitsLit, Call, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, Expr,
-    ExprKind, File, Ident, MappingParam, Operator, Value, ValueField, ValueKind, ValueStruct,
-    Variant,
+    Apply, BitsLit, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, Expr, ExprKind, File,
+    Ident, Map, MappingParam, Operation, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use bidsl::parse::Embedded;
 use bidsl::print;
@@ -241,7 +240,7 @@ fn enc_field(field: &EncodingField) -> Result<ValueField> {
         }
         Source::Mapped(Mapped { ir, callee }) => Some(match callee {
             Callee::Type(type_name) => call(&type_mapping(type_name), var(ir)),
-            Callee::Scale(stride) => arith(var(ir), Operator::Div, *stride),
+            Callee::Scale(stride) => apply(Map::Operation(Operation::Divide(*stride)), var(ir)),
         }),
         Source::Recommended => Some(recommended(field)?),
     };
@@ -277,17 +276,14 @@ fn var(name: &str) -> Value {
 }
 
 fn call(mapping: &str, arg: Value) -> Value {
-    Value::synthetic(ValueKind::Call(Box::new(Call {
-        mapping: ident(mapping),
-        arg,
-    })))
+    apply(Map::Declared(ident(mapping)), arg)
 }
 
-fn arith(arg: Value, operator: Operator, operand: u32) -> Value {
-    Value::synthetic(ValueKind::Arith(Box::new(Arith {
-        arg,
-        ops: vec![ArithOp { operator, operand }],
-    })))
+fn apply(map: Map, arg: Value) -> Value {
+    Value::synthetic(ValueKind::Apply(Apply {
+        map,
+        arg: Box::new(arg),
+    }))
 }
 
 fn structure(name: &str, fields: Vec<ValueField>) -> Value {
