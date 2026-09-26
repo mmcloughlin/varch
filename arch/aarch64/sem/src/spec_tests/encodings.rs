@@ -2,10 +2,10 @@
 use vstd::arithmetic::power2::lemma2_to64;
 use vstd::prelude::*;
 
-use crate::bits::Bits;
 use crate::encodings::b_only_branch_imm::B_only_branch_imm;
 use crate::execution::{Execution, Outcome};
 use crate::machine::Machine;
+use aslstd::bits::Bits;
 
 verus! {
 

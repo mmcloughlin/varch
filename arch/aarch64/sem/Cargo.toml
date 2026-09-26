@@ -12,4 +12,5 @@ verify = true
 workspace = true
 
 [dependencies]
+aslstd = { workspace = true }
 vstd = { workspace = true }

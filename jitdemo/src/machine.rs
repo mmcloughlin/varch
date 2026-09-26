@@ -5,7 +5,7 @@
 )]
 use vstd::prelude::*;
 
-use aarch64_sem::bits::Bits;
+use aslstd::bits::Bits;
 
 verus! {
 

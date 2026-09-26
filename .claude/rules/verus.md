@@ -2,6 +2,7 @@
 paths:
   - "arch/*/asm/**/*.rs"
   - "arch/*/sem/**/*.rs"
+  - "aslstd/**/*.rs"
   - "asmgen/macros/**/*.rs"
   - "bidir/**/*.rs"
   - "jitdemo/**/*.rs"

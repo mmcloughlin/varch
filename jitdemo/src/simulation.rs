@@ -14,11 +14,11 @@ use {
     },
     aarch64_asm::operands::{EncdecAddAddsubShiftOp, EncdecGpr},
     aarch64_sem::{
-        bits::Bits,
         execution::{Execution as Aarch64Execution, Outcome as Aarch64Outcome},
         machine::Machine as Aarch64Machine,
         semantics::Semantics,
     },
+    aslstd::bits::Bits,
     bidir::{SpecMapping, WellFormed},
     bpf_asm::{
         Inst,

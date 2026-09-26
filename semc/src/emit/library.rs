@@ -1,9 +1,9 @@
 //! The library defined by the `sem` crate.
 //!
-//! The semantics crate includes manually defined primitives for the machine's
-//! state, ASL's types, and operations on them. This module describes to the
-//! emitter which parts of the architecture are provided by the `sem` crate, and
-//! how to refer to them.
+//! A derived specification imports `sem`'s prelude. The prelude carries the
+//! machine's state and re-exports ASL's standard library from `aslstd`. This
+//! module describes to the emitter which parts of the architecture the prelude
+//! provides, and how to refer to them.
 
 // Apply strict enum matching, so the inventory must decide on every primitive.
 #![deny(clippy::wildcard_enum_match_arm)]

@@ -19,6 +19,7 @@ asmgen-macros = { workspace = true }
 bidir = { workspace = true }
 prim = { workspace = true }
 aarch64-sem = { workspace = true }
+aslstd = { workspace = true }
 vstd = { workspace = true }
 
 [dev-dependencies]
