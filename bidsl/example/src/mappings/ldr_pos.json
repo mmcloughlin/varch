@@ -131,27 +131,31 @@
                   {
                     "name": "imm12",
                     "value": {
-                      "kind": "arith",
+                      "kind": "apply",
                       "value": {
+                        "map": {
+                          "kind": "operation",
+                          "value": {
+                            "kind": "divide",
+                            "value": 8
+                          }
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "pimm"
-                        },
-                        "ops": [
-                          {
-                            "operator": "div",
-                            "operand": 8
-                          }
-                        ]
+                        }
                       }
                     }
                   },
                   {
                     "name": "rn",
                     "value": {
-                      "kind": "call",
+                      "kind": "apply",
                       "value": {
-                        "mapping": "encdec_gpr",
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_gpr"
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "rn"
@@ -162,9 +166,12 @@
                   {
                     "name": "rt",
                     "value": {
-                      "kind": "call",
+                      "kind": "apply",
                       "value": {
-                        "mapping": "encdec_gpr",
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_gpr"
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "rt"

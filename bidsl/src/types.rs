@@ -454,15 +454,10 @@ impl Progression {
     }
 
     /// Every value less `m`.
-    ///
-    /// A progression starting at or above zero has to stay there.
     pub fn subtract(self, m: u32) -> Result<Self> {
         let Some(min) = self.min.checked_sub(i64::from(m)) else {
             bail!("{self} less {m} is too small to represent");
         };
-        if self.min >= 0 && min < 0 {
-            bail!("{m} is above the minimum of {self}");
-        }
         Ok(Self { min, ..self })
     }
 
@@ -491,6 +486,35 @@ impl Progression {
         };
         Ok(Self { min, ..self })
     }
+
+    /// Every value of a whole field, cast to signed.
+    ///
+    /// A field of `n` bits holds `0..2^n-1`, which cast to signed are
+    /// `-2^(n-1)..2^(n-1)-1`.
+    pub fn cast_signed(self) -> Result<Self> {
+        let count = u64::from(self.last_index) + 1;
+        if self.min != 0 || self.stride != 1 || !count.is_power_of_two() {
+            bail!(
+                "{} casts a whole field, and {self} is not one",
+                Cast::Signed
+            );
+        }
+        Ok(Self {
+            min: -(i64::from(self.last_index) + 1) / 2,
+            ..self
+        })
+    }
+
+    /// These values after `op`.
+    pub fn apply(self, op: Operation) -> Result<Self> {
+        match op {
+            Operation::Divide(k) => self.divide(k),
+            Operation::Subtract(m) => self.subtract(m),
+            Operation::Multiply(k) => self.multiply(k),
+            Operation::Offset(m) => self.offset(m),
+            Operation::Cast(Cast::Signed) => self.cast_signed(),
+        }
+    }
 }
 
 impl fmt::Display for Progression {
@@ -505,17 +529,113 @@ impl fmt::Display for Progression {
 pub enum Callee {
     /// A mapping the program declares.
     Mapping(Ident),
-    /// The map between the two integers a clause's arithmetic relates.
-    Arith(Ends<Int>),
+    /// The map a clause's arithmetic denotes.
+    Arith(ArithMap),
 }
 
 impl fmt::Display for Callee {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Mapping(name) => write!(f, "{name}"),
-            Self::Arith(ends) => write!(f, "({} <-> {})", ends.left, ends.right),
+            Self::Arith(map) => write!(f, "{map}"),
         }
     }
+}
+
+/// The map a clause's arithmetic denotes.
+///
+/// Its operations take the argument's values to the result's.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ArithMap {
+    /// The integer the operations apply to.
+    pub argument: Int,
+    /// The operations, innermost first.
+    pub ops: Vec<Operation>,
+    /// The integer they give, at the position it fills.
+    pub result: Int,
+}
+
+impl ArithMap {
+    /// The argument's integer with the operations applied, written as the
+    /// source writes them: `sint(bits(7)) * 8`.
+    pub fn argument_expression(&self) -> String {
+        let mut spelled = self.argument.to_string();
+        // Whether `spelled` ends in an operator, so another takes parentheses.
+        let mut nested = false;
+        for op in &self.ops {
+            spelled = if !op.is_infix() {
+                format!("{op}({spelled})")
+            } else if nested {
+                format!("({spelled}) {op}")
+            } else {
+                format!("{spelled} {op}")
+            };
+            nested = op.is_infix();
+        }
+        spelled
+    }
+}
+
+impl fmt::Display for ArithMap {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "({} <-> {})", self.argument_expression(), self.result)
+    }
+}
+
+/// One operation of an arithmetic map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+pub enum Operation {
+    /// Every value divided by a constant: `/ 8`.
+    Divide(u32),
+    /// Every value less a constant: `- 1024`.
+    Subtract(u32),
+    /// Every value times a constant: `* 8`.
+    Multiply(u32),
+    /// Every value offset by a constant: `+ 1024`.
+    Offset(u32),
+    /// Every value cast: `sint(imm9)`.
+    Cast(Cast),
+}
+
+impl Operation {
+    /// Reports whether it keeps the values in their order.
+    pub fn preserves_order(&self) -> bool {
+        match self {
+            Self::Divide(_) | Self::Subtract(_) | Self::Multiply(_) | Self::Offset(_) => true,
+            Self::Cast(_) => false,
+        }
+    }
+
+    /// Reports whether the source writes it after the value it applies to:
+    /// `/ 8`.
+    pub fn is_infix(&self) -> bool {
+        match self {
+            Self::Divide(_) | Self::Subtract(_) | Self::Multiply(_) | Self::Offset(_) => true,
+            Self::Cast(_) => false,
+        }
+    }
+}
+
+impl fmt::Display for Operation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Divide(k) => write!(f, "/ {k}"),
+            Self::Subtract(m) => write!(f, "- {m}"),
+            Self::Multiply(k) => write!(f, "* {k}"),
+            Self::Offset(m) => write!(f, "+ {m}"),
+            Self::Cast(cast) => write!(f, "{cast}"),
+        }
+    }
+}
+
+/// A cast an arithmetic map applies, spelled as the call that applies it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString)]
+#[serde(rename_all = "snake_case")]
+pub enum Cast {
+    /// To the signed integer of the field's width: `sint(imm9)`.
+    #[strum(serialize = "sint")]
+    Signed,
 }
 
 /// Struct field declaration.
@@ -623,10 +743,6 @@ mod tests {
             "3 does not divide every value of 0..32760 by 8",
         );
         assert_eq!(
-            scaled.subtract(8).unwrap_err().to_string(),
-            "8 is above the minimum of 0..32760 by 8",
-        );
-        assert_eq!(
             scaled.divide(0).unwrap_err().to_string(),
             "dividing by zero"
         );
@@ -716,6 +832,19 @@ mod tests {
                 stride: 4,
                 last_index: 3,
             },
+        );
+    }
+
+    #[test]
+    fn test_casts_signed() {
+        let field = Progression::bounded(127);
+        let offsets = Progression::from_range(-512, 504, 8).unwrap();
+        let scaled = Progression::from_range(0, 32760, 8).unwrap();
+
+        assert_eq!(field.cast_signed().unwrap(), offsets.divide(8).unwrap());
+        assert_eq!(
+            scaled.cast_signed().unwrap_err().to_string(),
+            "sint casts a whole field, and 0..32760 by 8 is not one",
         );
     }
 

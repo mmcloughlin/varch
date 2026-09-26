@@ -6,12 +6,12 @@ use indexmap::IndexMap;
 use strum::{Display, VariantArray};
 
 use crate::bi::{
-    ArithOp, BitsLit, Clause, DeclMapping, Dir, Ends, Expr, ExprKind, File, Ident, Operator, Side,
-    Value, ValueField, ValueKind,
+    Apply, BitsLit, Clause, DeclMapping, Dir, Ends, Expr, ExprKind, File, Ident, Map, Side, Value,
+    ValueField, ValueKind,
 };
 use crate::diag::{Error, diag, fail};
 use crate::program::Program;
-use crate::types::{Callee, Int, Progression, Type};
+use crate::types::{ArithMap, Callee, Int, Operation, Progression, Type};
 
 /// One member of a value: a struct field or a tuple position.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -448,22 +448,39 @@ enum SiteKind<'a> {
     Apply(Application<'a>),
 }
 
-/// A mapping a clause runs at a position.
+/// The maps a clause applies at a position, which run as one mapping.
 #[derive(Debug)]
 struct Application<'a> {
     /// What the mapping's value is called: the field it fills.
     binding: &'a Ident,
     arg: &'a Value,
-    callee: CalleeSyntax<'a>,
+    /// The maps, innermost first.
+    maps: Vec<&'a Map>,
 }
 
-/// How a clause names the mapping it runs.
-#[derive(Debug)]
-enum CalleeSyntax<'a> {
-    /// A mapping the source names: `encdec_gpr`.
-    Mapping(&'a Ident),
-    /// Arithmetic the source writes: `/ 8`.
-    Arith(&'a [ArithOp]),
+impl<'a> Application<'a> {
+    /// The mapping it runs, where it applies one declared mapping alone.
+    fn declared(&self) -> Option<&'a Ident> {
+        match self.maps[..] {
+            [Map::Declared(name)] => Some(name),
+            _ => None,
+        }
+    }
+
+    /// The operations it applies, where it applies operations alone.
+    fn operations(&self) -> Result<Vec<Operation>, Error> {
+        let mut ops = Vec::new();
+        for map in &self.maps {
+            match map {
+                Map::Operation(op) => ops.push(*op),
+                Map::Declared(name) => fail!(
+                    name.pos(),
+                    "composing {name} with other maps is unsupported"
+                ),
+            }
+        }
+        Ok(ops)
+    }
 }
 
 /// Where each part of one end sits, and the mappings it runs.
@@ -502,9 +519,9 @@ impl<'a> EndWalk<'a> {
                 .iter()
                 .enumerate()
                 .try_for_each(|(index, e)| self.within(Member::Index(index), |walk| walk.value(e))),
-            ValueKind::Call(_) | ValueKind::Arith(_) => Err(diag!(
+            ValueKind::Apply(_) => Err(diag!(
                 value.pos,
-                "a call or arithmetic may only appear as a struct field's value"
+                "a call or arithmetic anywhere but a struct field's value is unsupported"
             )),
             ValueKind::BitsLit(lit) => {
                 self.site(SiteKind::Literal(lit.clone()));
@@ -540,33 +557,29 @@ impl<'a> EndWalk<'a> {
                 Ok(())
             }
             Some(value) => match &value.x {
-                ValueKind::Call(call) => {
-                    walk.apply(CalleeSyntax::Mapping(&call.mapping), &call.arg, &field.name)
-                }
-                ValueKind::Arith(arith) => {
-                    walk.apply(CalleeSyntax::Arith(&arith.ops), &arith.arg, &field.name)
-                }
+                ValueKind::Apply(apply) => walk.step(apply, &field.name),
                 _ => walk.value(value),
             },
         })
     }
 
-    /// Record a mapping run at the field it fills.
+    /// Record the maps applied at the field they fill.
     ///
     /// The argument is not descended into, so a name there sits at no
     /// position of this end.
-    fn apply(
-        &mut self,
-        callee: CalleeSyntax<'a>,
-        arg: &'a Value,
-        binding: &'a Ident,
-    ) -> Result<(), Error> {
+    fn step(&mut self, apply: &'a Apply, binding: &'a Ident) -> Result<(), Error> {
+        // The maps applied in turn, innermost first, and the value they apply
+        // to.
+        let mut maps = vec![&apply.map];
+        let mut arg: &'a Value = &apply.arg;
+        while let ValueKind::Apply(inner) = &arg.x {
+            maps.push(&inner.map);
+            arg = &inner.arg;
+        }
+        maps.reverse();
+
         reject_steps(arg)?;
-        self.site(SiteKind::Apply(Application {
-            binding,
-            arg,
-            callee,
-        }));
+        self.site(SiteKind::Apply(Application { binding, arg, maps }));
         Ok(())
     }
 
@@ -594,9 +607,9 @@ impl<'a> EndWalk<'a> {
 /// Reject a call or arithmetic anywhere in `value`.
 fn reject_steps(value: &Value) -> Result<(), Error> {
     match &value.x {
-        ValueKind::Call(_) | ValueKind::Arith(_) => Err(diag!(
+        ValueKind::Apply(_) => Err(diag!(
             value.pos,
-            "a call or arithmetic may not appear in another step's argument"
+            "a call or arithmetic in another step's argument is unsupported"
         )),
         ValueKind::Struct(s) => s
             .fields
@@ -656,9 +669,10 @@ fn steps_of<'a>(
             _ => None,
         })
         .map(|(at, a)| {
-            let callee = match &a.callee {
-                CalleeSyntax::Mapping(name) => Callee::Mapping((*name).clone()),
-                CalleeSyntax::Arith(ops) => arith_callee(program, at, a, ops, other)?,
+            let callee = if let Some(name) = a.declared() {
+                Callee::Mapping(name.clone())
+            } else {
+                arith_callee(program, at, a, other)?
             };
             Ok(Step {
                 callee,
@@ -672,13 +686,8 @@ fn steps_of<'a>(
 }
 
 /// `values` after every operation of `ops`, innermost first.
-fn apply_ops(values: Progression, ops: &[ArithOp]) -> anyhow::Result<Progression> {
-    ops.iter().try_fold(values, |values, op| match op.operator {
-        Operator::Div => values.divide(op.operand),
-        Operator::Sub => values.subtract(op.operand),
-        Operator::Mul => values.multiply(op.operand),
-        Operator::Add => values.offset(op.operand),
-    })
+fn apply_ops(values: Progression, ops: &[Operation]) -> anyhow::Result<Progression> {
+    ops.iter().try_fold(values, |values, op| values.apply(*op))
 }
 
 /// The integer the field `decl` declares.
@@ -701,9 +710,9 @@ fn arith_callee(
     program: &Program,
     at: &Path,
     a: &Application<'_>,
-    ops: &[ArithOp],
     other: &[Site<'_>],
 ) -> Result<Callee, Error> {
+    let ops = a.operations()?;
     let ValueKind::Var(name) = &a.arg.x else {
         fail!(a.arg.pos, "arithmetic applies to a name");
     };
@@ -729,8 +738,8 @@ fn arith_callee(
     let position = declared_int(program, filled, binding)?;
     let pos = binding.pos();
 
-    // What the expression does to the argument's values.
-    let got = apply_ops(argument.refinement(), ops).map_err(|e| diag!(pos, "{name}: {e}"))?;
+    // What the operations do to the argument's values.
+    let got = apply_ops(argument.refinement(), &ops).map_err(|e| diag!(pos, "{name}: {e}"))?;
     if got != position.refinement() {
         fail!(
             pos,
@@ -738,16 +747,10 @@ fn arith_callee(
         );
     }
 
-    if argument.refinement() == position.refinement() {
-        fail!(
-            pos,
-            "no-op mapping: {name} and {binding} are both {argument}"
-        );
-    }
-
-    Ok(Callee::Arith(Ends {
-        left: argument,
-        right: position,
+    Ok(Callee::Arith(ArithMap {
+        argument,
+        ops,
+        result: position,
     }))
 }
 
@@ -899,7 +902,7 @@ mod tests {
 
         assert_eq!(
             steps_of(&m, Dir::Forward).unwrap_err().message,
-            "a call or arithmetic may only appear as a struct field's value",
+            "a call or arithmetic anywhere but a struct field's value is unsupported",
         );
     }
 
@@ -913,7 +916,7 @@ mod tests {
 
         assert_eq!(
             steps_of(&m, Dir::Forward).unwrap_err().message,
-            "a call or arithmetic may not appear in another step's argument",
+            "composing g with other maps is unsupported",
         );
     }
 
@@ -927,7 +930,7 @@ mod tests {
 
         assert_eq!(
             steps_of(&m, Dir::Forward).unwrap_err().message,
-            "a call or arithmetic may not appear in another step's argument",
+            "composing f with other maps is unsupported",
         );
     }
 
@@ -1014,7 +1017,7 @@ mod tests {
 
         assert_eq!(
             steps_with(&program, defined(&program), Dir::Forward).unwrap(),
-            "(u16(0..32760 by 8) <-> bits(12)) right.imm12 imm12 pimm",
+            "(u16(0..32760 by 8) / 8 <-> bits(12)) right.imm12 imm12 pimm",
         );
     }
 
@@ -1032,7 +1035,7 @@ mod tests {
         // round, which the emitter runs the one prim mapping backwards for.
         assert_eq!(
             steps_with(&program, defined(&program), Dir::Forward).unwrap(),
-            "(bits(12) <-> u16(0..32760 by 8)) left.pimm pimm imm12",
+            "(bits(12) * 8 <-> u16(0..32760 by 8)) left.pimm pimm imm12",
         );
     }
 
@@ -1048,7 +1051,7 @@ mod tests {
 
         assert_eq!(
             steps_with(&program, defined(&program), Dir::Forward).unwrap(),
-            "(bits(8) <-> u16(1024..2044 by 4)) left.v v imm8",
+            "((bits(8) * 4) + 1024 <-> u16(1024..2044 by 4)) left.v v imm8",
         );
     }
 
@@ -1064,7 +1067,7 @@ mod tests {
 
         assert_eq!(
             steps_with(&program, defined(&program), Dir::Forward).unwrap(),
-            "(u16(1024..2044 by 4) <-> bits(8)) right.imm8 imm8 v",
+            "((u16(1024..2044 by 4) - 1024) / 4 <-> bits(8)) right.imm8 imm8 v",
         );
     }
 
@@ -1085,14 +1088,6 @@ mod tests {
     }
 
     #[test]
-    fn test_rejects_identity() {
-        assert_eq!(
-            refusal(&source("pimm / 1", "u16(0..32760 by 8)")),
-            "no-op mapping: pimm and imm12 are both u16(0..32760 by 8)",
-        );
-    }
-
-    #[test]
     fn test_rejects_arithmetic_outside_field() {
         assert_eq!(
             refusal(
@@ -1101,7 +1096,129 @@ mod tests {
                      Asm { pimm } <-> pimm / 8,
                  }"
             ),
-            "a call or arithmetic may only appear as a struct field's value",
+            "a call or arithmetic anywhere but a struct field's value is unsupported",
+        );
+    }
+
+    /// A source declaring a signed operand, the field holding it, and the
+    /// mapping between them, with `expr` written at the operand and `ty` its
+    /// declared type.
+    fn signed(expr: &str, ty: &str) -> String {
+        format!(
+            "struct Asm {{ imm: {ty} }}
+             struct Enc {{ imm7: bits(7) }}
+             mapping m (a: Asm) <-> (e: Enc) {{
+                 Asm {{ imm: {expr} }} <-> Enc {{ imm7 }},
+             }}"
+        )
+    }
+
+    #[test]
+    fn test_resolves_sint() {
+        let whole = program_of(&signed("sint(imm7)", "i16(-64..63)"));
+        let scaled = program_of(&signed("sint(imm7) * 8", "i16(-512..504 by 8)"));
+
+        assert_eq!(
+            steps_with(&whole, defined(&whole), Dir::Forward).unwrap(),
+            "(sint(bits(7)) <-> i16(-64..63 by 1)) left.imm imm imm7",
+        );
+        assert_eq!(
+            steps_with(&scaled, defined(&scaled), Dir::Forward).unwrap(),
+            "(sint(bits(7)) * 8 <-> i16(-512..504 by 8)) left.imm imm imm7",
+        );
+    }
+
+    #[test]
+    fn test_rejects_sint_outside_field() {
+        assert_eq!(
+            refusal(
+                "struct Enc { imm7: bits(7) }
+                 mapping m (a: i16(-64..63)) <-> (e: Enc) {
+                     sint(imm7) <-> Enc { imm7 },
+                 }"
+            ),
+            "a call or arithmetic anywhere but a struct field's value is unsupported",
+        );
+        assert_eq!(
+            refusal(&signed("f(sint(imm7))", "i16(-64..63)")),
+            "composing f with other maps is unsupported",
+        );
+    }
+
+    #[test]
+    fn test_rejects_composition() {
+        assert_eq!(
+            refusal(&signed("f(imm7) * 8", "i16(-512..504 by 8)")),
+            "composing f with other maps is unsupported",
+        );
+    }
+
+    #[test]
+    fn test_rejects_partial_cast() {
+        assert_eq!(
+            refusal(
+                "struct Asm { imm: i16(-64..63) }
+                 struct Enc { imm7: u8(100) }
+                 mapping m (a: Asm) <-> (e: Enc) {
+                     Asm { imm: sint(imm7) } <-> Enc { imm7 },
+                 }"
+            ),
+            "imm7: sint casts a whole field, and 0..100 by 1 is not one",
+        );
+    }
+
+    #[test]
+    fn test_resolves_unfused() {
+        // Each is a map `prim` has no type for, which generation reports.
+        let uncast = program_of(&signed("imm7 - 64", "i16(-64..63)"));
+        let cast = program_of(
+            "struct Asm { raw: bits(7) }
+             struct Enc { imm7: bits(7) }
+             mapping m (a: Asm) <-> (e: Enc) {
+                 Asm { raw } <-> Enc { imm7: sint(raw) + 64 },
+             }",
+        );
+        let composed = program_of(
+            "struct Asm { imm: i16(-64..63) }
+             struct Enc { v: u16(0..1016 by 8) }
+             mapping m (a: Asm) <-> (e: Enc) {
+                 Asm { imm: sint(v / 8) } <-> Enc { v },
+             }",
+        );
+
+        assert_eq!(
+            steps_with(&uncast, defined(&uncast), Dir::Forward).unwrap(),
+            "(bits(7) - 64 <-> i16(-64..63 by 1)) left.imm imm imm7",
+        );
+        assert_eq!(
+            steps_with(&cast, defined(&cast), Dir::Forward).unwrap(),
+            "(sint(bits(7)) + 64 <-> bits(7)) right.imm7 imm7 raw",
+        );
+        assert_eq!(
+            steps_with(&composed, defined(&composed), Dir::Forward).unwrap(),
+            "(sint(u16(0..1016 by 8) / 8) <-> i16(-64..63 by 1)) left.imm imm v",
+        );
+    }
+
+    #[test]
+    fn test_rejects_signed_into_field() {
+        assert_eq!(
+            refusal(
+                "struct Asm { imm: i16(-512..504 by 8) }
+                 struct Enc { imm7: bits(7) }
+                 mapping m (a: Asm) <-> (e: Enc) {
+                     Asm { imm } <-> Enc { imm7: imm / 8 },
+                 }"
+            ),
+            "the expression gives -64..63 by 1, and imm7 is declared bits(7)",
+        );
+    }
+
+    #[test]
+    fn test_rejects_mismatched_sint() {
+        assert_eq!(
+            refusal(&signed("sint(imm7) * 4", "i16(-512..504 by 8)")),
+            "the expression gives -256..252 by 4, and imm is declared i16(-512..504 by 8)",
         );
     }
 }

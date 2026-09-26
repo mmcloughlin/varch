@@ -110,28 +110,27 @@ impl<W: Write> Writer<W> {
                 self.expr(e)?;
                 write!(self.out, ")")
             }
-            bi::ValueKind::Call(call) => {
-                write!(self.out, "{}(", call.mapping)?;
-                self.value(&call.arg)?;
-                write!(self.out, ")")
-            }
-            bi::ValueKind::Arith(arith) => self.arith(&arith.arg, &arith.ops),
+            bi::ValueKind::Apply(apply) => self.apply(apply),
         }
     }
 
-    /// `ops` applied to `arg`, parenthesised as the grammar requires.
-    fn arith(&mut self, arg: &bi::Value, ops: &[bi::ArithOp]) -> fmt::Result {
-        let Some((last, rest)) = ops.split_last() else {
-            return self.value(arg);
-        };
-        if rest.is_empty() {
-            self.value(arg)?;
-        } else {
-            write!(self.out, "(")?;
-            self.arith(arg, rest)?;
-            write!(self.out, ")")?;
+    /// A map applied to its argument, parenthesised as the grammar requires.
+    fn apply(&mut self, apply: &bi::Apply) -> fmt::Result {
+        if !apply.map.is_infix() {
+            write!(self.out, "{}(", apply.map)?;
+            self.value(&apply.arg)?;
+            return write!(self.out, ")");
         }
-        write!(self.out, " {} {}", last.operator, last.operand)
+
+        // An operator after another takes parentheses.
+        if apply.arg.x.is_infix() {
+            write!(self.out, "(")?;
+            self.value(&apply.arg)?;
+            write!(self.out, ")")?;
+        } else {
+            self.value(&apply.arg)?;
+        }
+        write!(self.out, " {}", apply.map)
     }
 
     fn expr(&mut self, e: &bi::Expr) -> fmt::Result {

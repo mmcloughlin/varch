@@ -1,0 +1,243 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "LdpOff",
+      "fields": [
+        {
+          "name": "rt",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "rt2",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "rn",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "imm",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "i16",
+              "refinement": {
+                "min": -512,
+                "stride": 8,
+                "last_index": 127
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EncLdpOff",
+      "fields": [
+        {
+          "name": "imm7",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 127
+              }
+            }
+          }
+        },
+        {
+          "name": "rt2",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        },
+        {
+          "name": "rn",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        },
+        {
+          "name": "rt",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_ldp_off",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "LdpOff"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncLdpOff"
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "LdpOff",
+                "fields": [
+                  {
+                    "name": "rt",
+                    "value": null
+                  },
+                  {
+                    "name": "rt2",
+                    "value": null
+                  },
+                  {
+                    "name": "rn",
+                    "value": null
+                  },
+                  {
+                    "name": "imm",
+                    "value": {
+                      "kind": "apply",
+                      "value": {
+                        "map": {
+                          "kind": "operation",
+                          "value": {
+                            "kind": "multiply",
+                            "value": 8
+                          }
+                        },
+                        "arg": {
+                          "kind": "apply",
+                          "value": {
+                            "map": {
+                              "kind": "operation",
+                              "value": {
+                                "kind": "cast",
+                                "value": "signed"
+                              }
+                            },
+                            "arg": {
+                              "kind": "var",
+                              "value": "imm7"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "right": {
+              "kind": "struct",
+              "value": {
+                "name": "EncLdpOff",
+                "fields": [
+                  {
+                    "name": "imm7",
+                    "value": null
+                  },
+                  {
+                    "name": "rt2",
+                    "value": {
+                      "kind": "apply",
+                      "value": {
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_gpr"
+                        },
+                        "arg": {
+                          "kind": "var",
+                          "value": "rt2"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "rn",
+                    "value": {
+                      "kind": "apply",
+                      "value": {
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_gpr"
+                        },
+                        "arg": {
+                          "kind": "var",
+                          "value": "rn"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "rt",
+                    "value": {
+                      "kind": "apply",
+                      "value": {
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_gpr"
+                        },
+                        "arg": {
+                          "kind": "var",
+                          "value": "rt"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

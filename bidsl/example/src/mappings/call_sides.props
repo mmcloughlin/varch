@@ -2,34 +2,34 @@ encdec_ldr_pos_32_enc_left
     round_trip_left
         callee encdec_gpr round_trip_right left.rn right.rn
         callee encdec_gpr round_trip_right left.rt right.rt
-        callee (bits(12) <-> u16(0..16380 by 4)) round_trip_left left.imm12 right.pimm
+        callee (bits(12) * 4 <-> u16(0..16380 by 4)) round_trip_left left.imm12 right.pimm
     round_trip_right
         callee encdec_gpr round_trip_left left.rn right.rn
         callee encdec_gpr round_trip_left left.rt right.rt
-        callee (bits(12) <-> u16(0..16380 by 4)) round_trip_right left.imm12 right.pimm
+        callee (bits(12) * 4 <-> u16(0..16380 by 4)) round_trip_right left.imm12 right.pimm
     lands_right
         callee encdec_gpr lands_left left.rn right.rn
         callee encdec_gpr lands_left left.rt right.rt
-        callee (bits(12) <-> u16(0..16380 by 4)) lands_right left.imm12 right.pimm
+        callee (bits(12) * 4 <-> u16(0..16380 by 4)) lands_right left.imm12 right.pimm
     lands_left
         callee encdec_gpr lands_right left.rn right.rn
         callee encdec_gpr lands_right left.rt right.rt
-        callee (bits(12) <-> u16(0..16380 by 4)) lands_left left.imm12 right.pimm
+        callee (bits(12) * 4 <-> u16(0..16380 by 4)) lands_left left.imm12 right.pimm
 
 encdec_ldr_pos_32_asm_left
     round_trip_left
-        callee (bits(12) <-> u16(0..16380 by 4)) round_trip_right left.pimm right.imm12
+        callee (bits(12) * 4 <-> u16(0..16380 by 4)) round_trip_right left.pimm right.imm12
         callee encdec_gpr round_trip_left left.rn right.rn
         callee encdec_gpr round_trip_left left.rt right.rt
     round_trip_right
-        callee (bits(12) <-> u16(0..16380 by 4)) round_trip_left left.pimm right.imm12
+        callee (bits(12) * 4 <-> u16(0..16380 by 4)) round_trip_left left.pimm right.imm12
         callee encdec_gpr round_trip_right left.rn right.rn
         callee encdec_gpr round_trip_right left.rt right.rt
     lands_right
-        callee (bits(12) <-> u16(0..16380 by 4)) lands_left left.pimm right.imm12
+        callee (bits(12) * 4 <-> u16(0..16380 by 4)) lands_left left.pimm right.imm12
         callee encdec_gpr lands_right left.rn right.rn
         callee encdec_gpr lands_right left.rt right.rt
     lands_left
-        callee (bits(12) <-> u16(0..16380 by 4)) lands_right left.pimm right.imm12
+        callee (bits(12) * 4 <-> u16(0..16380 by 4)) lands_right left.pimm right.imm12
         callee encdec_gpr lands_left left.rn right.rn
         callee encdec_gpr lands_left left.rt right.rt

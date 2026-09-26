@@ -40,7 +40,7 @@ clause = { value ~ "<->" ~ value }
 
 // Values
 
-value         =  { value_tuple | value_struct | value_default | value_call | value_arith | value_variant | value_lit | value_var }
+value         =  { value_tuple | value_struct | value_default | value_arith | value_call | value_variant | value_lit | value_var }
 value_variant =  { ident ~ "::" ~ ident }
 value_var     = @{ ident }
 value_lit     = @{ bits_lit }
@@ -50,7 +50,7 @@ value_default =  { "default" ~ "(" ~ expr ~ ")" }
 value_call    =  { ident ~ "(" ~ value ~ ")" }
 
 value_arith =  { arith_atom ~ arith_op ~ number }
-arith_atom  =  { "(" ~ value_arith ~ ")" | value_var }
+arith_atom  =  { "(" ~ value_arith ~ ")" | value_call | value_var }
 arith_op    = @{ "/" | "-" | "*" | "+" }
 
 value_field = { ident ~ (":" ~ value)? }

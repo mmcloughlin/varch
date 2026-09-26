@@ -1,0 +1,35 @@
+struct Ldur {
+    rt: Gpr,
+    rn: Gpr,
+    simm: i16(-256..255 by 1),
+}
+
+struct EncLdur {
+    imm9: bits(9),
+    rn: bits(5),
+    rt: bits(5),
+}
+
+fn encdec_ldur_fwd(asm: Ldur) -> EncLdur {
+    let enc = match asm {
+        Ldur { rt: rt, rn: rn, simm: simm } => {
+            let imm9 = (sint(bits(9)) <- i16(-256..255 by 1))(simm);
+            let rn = encdec_gpr_fwd(rn);
+            let rt = encdec_gpr_fwd(rt);
+            EncLdur { imm9: imm9, rn: rn, rt: rt }
+        },
+    };
+    return enc;
+}
+
+fn encdec_ldur_back(enc: EncLdur) -> Ldur {
+    let asm = match enc {
+        EncLdur { imm9: imm9, rn: rn, rt: rt } => {
+            let rn = encdec_gpr_back(rn);
+            let rt = encdec_gpr_back(rt);
+            let simm = (sint(bits(9)) -> i16(-256..255 by 1))(imm9);
+            Ldur { rt: rt, rn: rn, simm: simm }
+        },
+    };
+    return asm;
+}

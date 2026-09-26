@@ -259,9 +259,12 @@
                   {
                     "name": "shift",
                     "value": {
-                      "kind": "call",
+                      "kind": "apply",
                       "value": {
-                        "mapping": "encdec_add_addsub_shift_op",
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_add_addsub_shift_op"
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "shift"
@@ -272,9 +275,12 @@
                   {
                     "name": "rm",
                     "value": {
-                      "kind": "call",
+                      "kind": "apply",
                       "value": {
-                        "mapping": "encdec_gpr",
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_gpr"
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "xm"
@@ -292,9 +298,12 @@
                   {
                     "name": "rn",
                     "value": {
-                      "kind": "call",
+                      "kind": "apply",
                       "value": {
-                        "mapping": "encdec_gpr",
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_gpr"
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "xn"
@@ -305,9 +314,12 @@
                   {
                     "name": "rd",
                     "value": {
-                      "kind": "call",
+                      "kind": "apply",
                       "value": {
-                        "mapping": "encdec_gpr",
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_gpr"
+                        },
                         "arg": {
                           "kind": "var",
                           "value": "xd"

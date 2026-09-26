@@ -68,6 +68,9 @@ impl Program {
     fn insert(&mut self, id: FileId, name: &str, ast: bi::File) -> Result<()> {
         for decl in &ast.decls {
             let declared = decl.x.name();
+            if bi::is_reserved(declared.as_str()) {
+                bail!("{name}: {declared} is reserved");
+            }
             if let Some(prior) = self.decls.get(declared.as_str()) {
                 if *prior == id {
                     bail!("{declared} is declared twice by {name}");
@@ -180,5 +183,16 @@ mod tests {
             .unwrap_err();
 
         assert_eq!(err.to_string(), "Gpr is declared twice by a");
+    }
+
+    #[test]
+    fn test_reports_reserved_name() {
+        let mut program = Program::new();
+
+        let err = program
+            .add_text("a", "mapping sint (b: bits(8)) <-> (i: i16(-128..127)) {}")
+            .unwrap_err();
+
+        assert_eq!(err.to_string(), "a: sint is reserved");
     }
 }
