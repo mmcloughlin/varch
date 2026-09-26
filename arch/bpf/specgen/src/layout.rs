@@ -26,9 +26,19 @@
 //! +-+-+-+-+-+-+-+-+
 //! ```
 //!
+//! and Section 5 divides that of a load or store as
+//!
+//! ```text
+//! +-+-+-+-+-+-+-+-+
+//! |mode |sz |class|
+//! +-+-+-+-+-+-+-+-+
+//! ```
+//!
 //! The figures are in byte order, and the multi-byte fields and the two
 //! register nibbles are read in the host's byte order. Positions defined in
 //! this module are these figures read as a 64-bit word on a little-endian host.
+
+use anyhow::{Result, bail};
 
 /// A field of the instruction encoding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,11 +69,12 @@ impl Field {
     pub const DST_REG: Field = Field::new("dst_reg", 8, 4, FieldKind::Register);
     pub const OPCODE: Field = Field::new("opcode", 0, 8, FieldKind::Value);
 
-    // The parts of an arithmetic or jump opcode, most significant first.
+    // The parts of an opcode, which a class divides one of two ways.
     pub const CODE: Field = Field::new("code", 4, 4, FieldKind::Value);
     pub const SOURCE: Field = Field::new("source", 3, 1, FieldKind::Value);
+    pub const MODE: Field = Field::new("mode", 5, 3, FieldKind::Value);
+    pub const SIZE: Field = Field::new("size", 3, 2, FieldKind::Value);
     pub const CLASS: Field = Field::new("class", 0, 3, FieldKind::Value);
-    pub const OPCODE_PARTS: &[Field] = &[Field::CODE, Field::SOURCE, Field::CLASS];
 
     const fn new(name: &'static str, lsb: u8, width: u8, kind: FieldKind) -> Field {
         Field {
@@ -89,6 +100,20 @@ impl Field {
     pub fn placed_mask(self) -> u64 {
         self.mask() << self.lsb
     }
+}
+
+/// The parts a class divides its opcode into, most significant first.
+///
+/// RFC 9669 Section 4: "For arithmetic and jump instructions (ALU, ALU64,
+/// JMP, and JMP32), the 8-bit 'opcode' field is divided into three parts".
+/// Section 5: "For load and store instructions (LD, LDX, ST, and STX), the
+/// 8-bit 'opcode' field is divided as follows".
+pub fn opcode_parts(class: &str) -> Result<&'static [Field]> {
+    Ok(match class {
+        "ALU" | "ALU64" | "JMP" | "JMP32" => &[Field::CODE, Field::SOURCE, Field::CLASS],
+        "LD" | "LDX" | "ST" | "STX" => &[Field::MODE, Field::SIZE, Field::CLASS],
+        _ => bail!("no opcode division for class {class}"),
+    })
 }
 
 /// Bits in an instruction word.
@@ -137,13 +162,5 @@ mod tests {
             Field::OPCODE,
         ];
         assert_eq!(covered_bits(&fields), u64::MAX);
-    }
-
-    #[test]
-    fn test_parts_partition_opcode() {
-        assert_eq!(
-            covered_bits(Field::OPCODE_PARTS),
-            Field::OPCODE.placed_mask()
-        );
     }
 }

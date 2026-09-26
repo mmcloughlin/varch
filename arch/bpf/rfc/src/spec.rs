@@ -426,6 +426,30 @@ tables! {
         fn jumps;
     }
 
+    "Mode Modifier" {
+        /// One row of the mode modifier table.
+        struct Mode {
+            name: String = text("mode"),
+            value: u8 = parse("Value"),
+            description: String = text("Description"),
+        }
+
+        /// The modes of the LD, LDX, ST and STX classes.
+        fn modes;
+    }
+
+    "Size Modifier" {
+        /// One row of the size modifier table.
+        struct Size {
+            name: String = text("size"),
+            value: u8 = parse("Value"),
+            description: String = text("Description"),
+        }
+
+        /// The access sizes of the LD, LDX, ST and STX classes.
+        fn sizes;
+    }
+
     "Initial BPF Instruction Set Values" {
         /// One row of the appendix table of initial instruction set values.
         ///

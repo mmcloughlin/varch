@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use bpf_iana::spec::Constraint;
+use bpf_specgen::layout;
 use bpf_specgen::naming::Tables;
 use bpf_specgen::spec::build;
 use bpf_specgen::standards::Standards;
@@ -35,7 +36,7 @@ fn module() -> Module {
 struct NameCase {
     opcode: u8,
     src_reg: Constraint,
-    offset: u32,
+    offset: Constraint,
     name: Option<&'static str>,
 }
 
@@ -44,98 +45,123 @@ const NAME_CASES: &[NameCase] = &[
     NameCase {
         opcode: 0x0c,
         src_reg: Constraint::Any,
-        offset: 0,
+        offset: Constraint::Fixed(0),
         name: Some("ADD_X_ALU"),
     },
     // Two operations on one code, told apart by the offset.
     NameCase {
         opcode: 0x3f,
         src_reg: Constraint::Any,
-        offset: 0,
+        offset: Constraint::Fixed(0),
         name: Some("DIV_X_ALU64"),
     },
     NameCase {
         opcode: 0x3f,
         src_reg: Constraint::Any,
-        offset: 1,
+        offset: Constraint::Fixed(1),
         name: Some("SDIV_X_ALU64"),
     },
     // Source K.
     NameCase {
         opcode: 0x87,
         src_reg: Constraint::Fixed(0),
-        offset: 0,
+        offset: Constraint::Fixed(0),
         name: Some("NEG_K_ALU64"),
     },
     // MOV and MOVSX share a code; the offset selects, and the name carries it.
     NameCase {
         opcode: 0xbf,
         src_reg: Constraint::Any,
-        offset: 0,
+        offset: Constraint::Fixed(0),
         name: Some("MOV_X_ALU64"),
     },
     NameCase {
         opcode: 0xbf,
         src_reg: Constraint::Any,
-        offset: 16,
+        offset: Constraint::Fixed(16),
         name: Some("MOVSX16_X_ALU64"),
     },
     NameCase {
         opcode: 0xbf,
         src_reg: Constraint::Any,
-        offset: 32,
+        offset: Constraint::Fixed(32),
         name: Some("MOVSX32_X_ALU64"),
     },
     // The sign-extending moves of the 32-bit class.
     NameCase {
         opcode: 0xbc,
         src_reg: Constraint::Any,
-        offset: 8,
+        offset: Constraint::Fixed(8),
         name: Some("MOVSX8_X_ALU"),
     },
     NameCase {
         opcode: 0xbc,
         src_reg: Constraint::Any,
-        offset: 16,
+        offset: Constraint::Fixed(16),
         name: Some("MOVSX16_X_ALU"),
     },
     // The jump classes.
     NameCase {
         opcode: 0x95,
         src_reg: Constraint::Fixed(0),
-        offset: 0,
+        offset: Constraint::Fixed(0),
         name: Some("EXIT_K_JMP"),
     },
     NameCase {
         opcode: 0x06,
         src_reg: Constraint::Fixed(0),
-        offset: 0,
+        offset: Constraint::Fixed(0),
         name: Some("JA_K_JMP32"),
     },
     // Three calls share a code and differ by source register.
     NameCase {
         opcode: 0x85,
         src_reg: Constraint::Fixed(0),
-        offset: 0,
+        offset: Constraint::Fixed(0),
         name: Some("CALL0_K_JMP"),
     },
     NameCase {
         opcode: 0x85,
         src_reg: Constraint::Fixed(1),
-        offset: 0,
+        offset: Constraint::Fixed(0),
         name: Some("CALL1_K_JMP"),
     },
     NameCase {
         opcode: 0x85,
         src_reg: Constraint::Fixed(2),
-        offset: 0,
+        offset: Constraint::Fixed(0),
         name: Some("CALL2_K_JMP"),
     },
-    // A row outside the covered classes.
+    // The load and store classes, named by mode and size.
+    NameCase {
+        opcode: 0x61,
+        src_reg: Constraint::Any,
+        offset: Constraint::Any,
+        name: Some("MEM_W_LDX"),
+    },
+    NameCase {
+        opcode: 0x72,
+        src_reg: Constraint::Fixed(0),
+        offset: Constraint::Any,
+        name: Some("MEM_B_ST"),
+    },
+    NameCase {
+        opcode: 0x7b,
+        src_reg: Constraint::Any,
+        offset: Constraint::Any,
+        name: Some("MEM_DW_STX"),
+    },
+    // Rows outside the covered modes: a wide load and an atomic.
     NameCase {
         opcode: 0x18,
         src_reg: Constraint::Fixed(0),
-        offset: 0,
+        offset: Constraint::Fixed(0),
+        name: None,
+    },
+    NameCase {
+        opcode: 0xc3,
+        src_reg: Constraint::Any,
+        offset: Constraint::Any,
         name: None,
     },
 ];
@@ -151,7 +177,7 @@ fn test_name_cases() {
             .find(|row| {
                 row.opcode == case.opcode
                     && row.src_reg == case.src_reg
-                    && row.offset == Constraint::Fixed(case.offset)
+                    && row.offset == case.offset
             })
             .unwrap_or_else(|| panic!("no row at {:#04x}", case.opcode));
         assert_eq!(
@@ -164,10 +190,34 @@ fn test_name_cases() {
 }
 
 #[test]
-fn test_derives_arithmetic_and_jump_classes() {
+fn test_derives_covered_classes() {
     let module = module();
     assert_eq!(module.word_width.bits(), 64);
-    assert_eq!(module.entries.len(), 113);
+    assert_eq!(module.entries.len(), 125);
+}
+
+#[test]
+fn test_classes_partition_opcode() {
+    for class in standards().document.classes().unwrap() {
+        let parts = layout::opcode_parts(&class.name).unwrap_or_else(|err| panic!("{err:#}"));
+        let mut covered = 0;
+        for part in parts {
+            assert_eq!(
+                covered & part.placed_mask(),
+                0,
+                "{}: {}",
+                class.name,
+                part.name
+            );
+            covered |= part.placed_mask();
+        }
+        assert_eq!(
+            covered,
+            layout::Field::OPCODE.placed_mask(),
+            "{}",
+            class.name
+        );
+    }
 }
 
 #[test]
@@ -285,6 +335,34 @@ fn entry_cases() -> Vec<EntryCase> {
             mask: u64::MAX,
             value: 0x0000_0000_0000_0095,
             ir: ir("ExitKJmp", vec![]),
+        },
+        EntryCase {
+            name: "MEM_W_LDX",
+            mask: 0xffff_ffff_0000_00ff,
+            value: 0x0000_0000_0000_0061,
+            ir: ir(
+                "MemWLdx",
+                vec![register("dst"), register("src"), bits("offset", 16)],
+            ),
+        },
+        // A store names the address before the value it writes.
+        EntryCase {
+            name: "MEM_W_STX",
+            mask: 0xffff_ffff_0000_00ff,
+            value: 0x0000_0000_0000_0063,
+            ir: ir(
+                "MemWStx",
+                vec![register("dst"), bits("offset", 16), register("src")],
+            ),
+        },
+        EntryCase {
+            name: "MEM_B_ST",
+            mask: 0x0000_0000_0000_f0ff,
+            value: 0x0000_0000_0000_0072,
+            ir: ir(
+                "MemBSt",
+                vec![register("dst"), bits("offset", 16), bits("imm", 32)],
+            ),
         },
     ]
 }

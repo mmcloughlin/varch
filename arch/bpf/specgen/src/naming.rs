@@ -3,15 +3,16 @@
 //! The standards do not explicitly name instructions. RFC 9669 Section 4.1
 //! writes one as a triple, "{ADD, X, ALU}, where 'code' = ADD, 'source' = X,
 //! and 'class' = ALU". In the common case, an entry's name is that triple with
-//! the braces and commas turned into underscores: `ADD_X_ALU`. Where rows
-//! share a triple, the operation carries the value that differs: the offset in
-//! `MOVSX8_X_ALU64`, the source register in `CALL1_K_JMP`.
+//! the braces and commas turned into underscores: `ADD_X_ALU`. Section 5.1
+//! writes a load or store the same way, `{MEM, <size>, STX}`, so `MEM_W_STX`.
+//! Where rows share a triple, the operation carries the value that differs: the
+//! offset in `MOVSX8_X_ALU64`, the source register in `CALL1_K_JMP`.
 
 use anyhow::{Context as _, Result, bail};
 use bpf_iana::spec::{Constraint, Instruction};
-use bpf_rfc::spec::{ArithmeticOp, Class, Document, JumpOp, Source};
+use bpf_rfc::spec::{ArithmeticOp, Class, Document, JumpOp, Mode, Size, Source};
 
-use crate::layout::Field;
+use crate::layout::{self, Field};
 
 /// The tables naming what an opcode's parts select.
 #[derive(Debug)]
@@ -106,6 +107,31 @@ pub struct Tables {
     /// rows share a code and differ by source register, so finding a row takes
     /// the register as well as the code.
     jumps: Vec<JumpOp>,
+    /// Table 8, "Mode Modifier".
+    ///
+    /// ```text
+    /// +========+=======+===============================+=============+
+    /// | mode   | Value | Description                   | Reference   |
+    /// +========+=======+===============================+=============+
+    ///   ...
+    /// +--------+-------+-------------------------------+-------------+
+    /// | MEM    | 3     | regular load and store        | Section 5.1 |
+    /// |        |       | operations                    |             |
+    /// +--------+-------+-------------------------------+-------------+
+    ///   ...
+    /// ```
+    modes: Vec<Mode>,
+    /// Table 9, "Size Modifier".
+    ///
+    /// ```text
+    /// +======+=======+=======================+
+    /// | size | Value | Description           |
+    /// +======+=======+=======================+
+    /// | W    | 0     | word (4 bytes)        |
+    /// +------+-------+-----------------------+
+    ///   ...
+    /// ```
+    sizes: Vec<Size>,
 }
 
 impl Tables {
@@ -116,27 +142,49 @@ impl Tables {
             sources: document.sources()?,
             arithmetic: document.arithmetic()?,
             jumps: document.jumps()?,
+            modes: document.modes()?,
+            sizes: document.sizes()?,
         })
     }
 
     /// Derive the name of an instruction from the tables.
     pub fn encoding_name(&self, instruction: &Instruction) -> Result<Option<String>> {
-        // Find the operation in the table for its class.
-        let opcode = u64::from(instruction.opcode);
-        let code = Field::CODE.extract(opcode);
-        let class = self.find_class(Field::CLASS.extract(opcode))?;
-        let operation = match class.name.as_str() {
-            "ALU" | "ALU64" => self.arithmetic_name(code, instruction)?,
-            "JMP" | "JMP32" => Some(self.jump_name(code, instruction.src_reg)?),
-            _ => None,
-        };
-        let Some(operation) = operation else {
-            return Ok(None);
-        };
+        // Name each part of the opcode, most significant first, by the RFC's
+        // table for it.
+        let class = self.class_of(instruction)?;
+        let mut names = Vec::new();
+        for part in layout::opcode_parts(&class.name)? {
+            let Some(name) = self.part_name(&class.name, part, instruction)? else {
+                return Ok(None);
+            };
+            names.push(name);
+        }
+        Ok(Some(names.join("_")))
+    }
 
-        // Assemble the triple.
-        let source = self.find_source(Field::SOURCE.extract(opcode))?;
-        Ok(Some(format!("{operation}_{}_{}", source.name, class.name)))
+    /// The class an instruction's opcode selects.
+    pub fn class_of(&self, instruction: &Instruction) -> Result<&Class> {
+        self.find_class(Field::CLASS.extract(u64::from(instruction.opcode)))
+    }
+
+    /// The RFC's name for the value an instruction's opcode gives a part.
+    ///
+    /// Nothing where the specification leaves the value out.
+    fn part_name(
+        &self,
+        class: &str,
+        part: &Field,
+        instruction: &Instruction,
+    ) -> Result<Option<String>> {
+        let value = part.extract(u64::from(instruction.opcode));
+        Ok(match *part {
+            Field::CODE if matches!(class, "JMP" | "JMP32") => {
+                Some(self.jump_name(value, instruction.src_reg)?)
+            }
+            Field::CODE => self.arithmetic_name(value, instruction)?,
+            Field::MODE => self.mode_name(value)?,
+            _ => self.field_value_name(part, value)?.map(str::to_string),
+        })
     }
 
     /// The arithmetic operation a code selects, with the offset the row fixes
@@ -178,11 +226,25 @@ impl Tables {
         })
     }
 
+    /// The name of a load or store mode, where the specification covers it.
+    fn mode_name(&self, value: u64) -> Result<Option<String>> {
+        let mode = self.find_mode(value)?;
+
+        // Load and store modes other than `MEM` (regular loads and stores) are not handled.
+        if mode.name != "MEM" {
+            return Ok(None);
+        }
+
+        Ok(Some(mode.name.clone()))
+    }
+
     /// The RFC's name for a value of the field, where it gives one.
     pub fn field_value_name(&self, field: &Field, value: u64) -> Result<Option<&str>> {
         Ok(match *field {
             Field::CLASS => Some(self.find_class(value)?.name.as_str()),
             Field::SOURCE => Some(self.find_source(value)?.name.as_str()),
+            Field::MODE => Some(self.find_mode(value)?.name.as_str()),
+            Field::SIZE => Some(self.find_size(value)?.name.as_str()),
             _ => None,
         })
     }
@@ -201,6 +263,22 @@ impl Tables {
             .iter()
             .find(|source| u64::from(source.value) == value)
             .with_context(|| format!("source {value} selects nothing"))
+    }
+
+    /// The mode the opcode's mode part selects.
+    fn find_mode(&self, value: u64) -> Result<&Mode> {
+        self.modes
+            .iter()
+            .find(|mode| u64::from(mode.value) == value)
+            .with_context(|| format!("mode {value} selects nothing"))
+    }
+
+    /// The access size the opcode's size part selects.
+    fn find_size(&self, value: u64) -> Result<&Size> {
+        self.sizes
+            .iter()
+            .find(|size| u64::from(size.value) == value)
+            .with_context(|| format!("size {value} selects nothing"))
     }
 
     /// The arithmetic operation a code selects at an offset.

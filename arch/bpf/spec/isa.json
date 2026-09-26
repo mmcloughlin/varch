@@ -3338,6 +3338,220 @@
       }
     },
     {
+      "name": "MEM_W_LDX",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "mode",
+            "value": "011"
+          },
+          {
+            "lsb": 3,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "001"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemWLdx",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MEM_W_ST",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "mode",
+            "value": "011"
+          },
+          {
+            "lsb": 3,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "010"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemWSt",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MEM_W_STX",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "mode",
+            "value": "011"
+          },
+          {
+            "lsb": 3,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "011"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemWStx",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
       "name": "LSH_K_ALU",
       "encoding": {
         "segments": [
@@ -3599,6 +3813,220 @@
               "kind": "bits",
               "width": 32
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MEM_H_LDX",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "mode",
+            "value": "011"
+          },
+          {
+            "lsb": 3,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "001"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemHLdx",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MEM_H_ST",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "mode",
+            "value": "011"
+          },
+          {
+            "lsb": 3,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "010"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemHSt",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MEM_H_STX",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "mode",
+            "value": "011"
+          },
+          {
+            "lsb": 3,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "011"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemHStx",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          },
+          {
+            "name": "src",
+            "type": "Reg"
           }
         ]
       }
@@ -3878,6 +4306,220 @@
       }
     },
     {
+      "name": "MEM_B_LDX",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "mode",
+            "value": "011"
+          },
+          {
+            "lsb": 3,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "001"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemBLdx",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MEM_B_ST",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "mode",
+            "value": "011"
+          },
+          {
+            "lsb": 3,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "010"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemBSt",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MEM_B_STX",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "mode",
+            "value": "011"
+          },
+          {
+            "lsb": 3,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "011"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemBStx",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
       "name": "RSH_K_ALU",
       "encoding": {
         "segments": [
@@ -4139,6 +4781,220 @@
               "kind": "bits",
               "width": 32
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MEM_DW_LDX",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "mode",
+            "value": "011"
+          },
+          {
+            "lsb": 3,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "001"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemDwLdx",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MEM_DW_ST",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "mode",
+            "value": "011"
+          },
+          {
+            "lsb": 3,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "010"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemDwSt",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MEM_DW_STX",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "mode",
+            "value": "011"
+          },
+          {
+            "lsb": 3,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "lsb": 0,
+            "name": "class",
+            "value": "011"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemDwStx",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          },
+          {
+            "name": "src",
+            "type": "Reg"
           }
         ]
       }
@@ -8960,6 +9816,174 @@
                         }
                       ]
                     }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "patterns": [
+            "001"
+          ],
+          "child": {
+            "kind": "region",
+            "name": "LDX",
+            "node": {
+              "fields": [
+                {
+                  "name": "size",
+                  "lsb": 3,
+                  "width": 2
+                }
+              ],
+              "edges": [
+                {
+                  "patterns": [
+                    "00"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "MEM_W_LDX"
+                  }
+                },
+                {
+                  "patterns": [
+                    "01"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "MEM_H_LDX"
+                  }
+                },
+                {
+                  "patterns": [
+                    "10"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "MEM_B_LDX"
+                  }
+                },
+                {
+                  "patterns": [
+                    "11"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "MEM_DW_LDX"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "patterns": [
+            "010"
+          ],
+          "child": {
+            "kind": "region",
+            "name": "ST",
+            "node": {
+              "fields": [
+                {
+                  "name": "size",
+                  "lsb": 3,
+                  "width": 2
+                }
+              ],
+              "edges": [
+                {
+                  "patterns": [
+                    "00"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "MEM_W_ST"
+                  }
+                },
+                {
+                  "patterns": [
+                    "01"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "MEM_H_ST"
+                  }
+                },
+                {
+                  "patterns": [
+                    "10"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "MEM_B_ST"
+                  }
+                },
+                {
+                  "patterns": [
+                    "11"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "MEM_DW_ST"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "patterns": [
+            "011"
+          ],
+          "child": {
+            "kind": "region",
+            "name": "STX",
+            "node": {
+              "fields": [
+                {
+                  "name": "size",
+                  "lsb": 3,
+                  "width": 2
+                }
+              ],
+              "edges": [
+                {
+                  "patterns": [
+                    "00"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "MEM_W_STX"
+                  }
+                },
+                {
+                  "patterns": [
+                    "01"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "MEM_H_STX"
+                  }
+                },
+                {
+                  "patterns": [
+                    "10"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "MEM_B_STX"
+                  }
+                },
+                {
+                  "patterns": [
+                    "11"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "MEM_DW_STX"
                   }
                 }
               ]

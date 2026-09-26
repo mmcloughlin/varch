@@ -31,6 +31,8 @@ fn test_read_all_tables() {
     assert_eq!(document.sources().expect("sources").len(), 2);
     assert_eq!(document.arithmetic().expect("arithmetic").len(), 17);
     assert_eq!(document.jumps().expect("jumps").len(), 17);
+    assert_eq!(document.modes().expect("modes").len(), 6);
+    assert_eq!(document.sizes().expect("sizes").len(), 4);
     assert_eq!(
         document.initial_instructions().expect("appendix").len(),
         168
@@ -86,6 +88,22 @@ fn test_read_jump() {
     assert_eq!(jeq.src_reg, Constraint::Any);
     assert_eq!(jeq.description, "PC += offset if dst == src");
     assert_eq!(jeq.notes, "");
+}
+
+#[test]
+fn test_read_mode() {
+    let modes = document().modes().expect("modes");
+    let mem = modes.iter().find(|m| m.name == "MEM").expect("MEM");
+    assert_eq!(mem.value, 3);
+    assert_eq!(mem.description, "regular load and store operations");
+}
+
+#[test]
+fn test_read_size() {
+    let sizes = document().sizes().expect("sizes");
+    let dw = sizes.iter().find(|s| s.name == "DW").expect("DW");
+    assert_eq!(dw.value, 3);
+    assert_eq!(dw.description, "double word (8 bytes)");
 }
 
 #[test]
