@@ -220,6 +220,21 @@ macro_rules! for_each_packing {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            mem_w_ldx MemWLdx (0xffffffff000000ffu64, 0x0000000000000061u64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            mem_w_st MemWSt (0x000000000000f0ffu64, 0x0000000000000062u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            mem_w_stx MemWStx (0xffffffff000000ffu64, 0x0000000000000063u64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             lsh_k_alu LshKAlu (0x00000000fffff0ffu64, 0x0000000000000064u64) {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -236,6 +251,21 @@ macro_rules! for_each_packing {
             }
             lsh_k_alu64 LshKAlu64 (0x00000000fffff0ffu64, 0x0000000000000067u64) {
                 (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            mem_h_ldx MemHLdx (0xffffffff000000ffu64, 0x0000000000000069u64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            mem_h_st MemHSt (0x000000000000f0ffu64, 0x000000000000006au64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            mem_h_stx MemHStx (0xffffffff000000ffu64, 0x000000000000006bu64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             lsh_x_alu LshXAlu (0xffffffffffff00ffu64, 0x000000000000006cu64) {
@@ -256,6 +286,21 @@ macro_rules! for_each_packing {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            mem_b_ldx MemBLdx (0xffffffff000000ffu64, 0x0000000000000071u64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            mem_b_st MemBSt (0x000000000000f0ffu64, 0x0000000000000072u64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            mem_b_stx MemBStx (0xffffffff000000ffu64, 0x0000000000000073u64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             rsh_k_alu RshKAlu (0x00000000fffff0ffu64, 0x0000000000000074u64) {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -272,6 +317,21 @@ macro_rules! for_each_packing {
             }
             rsh_k_alu64 RshKAlu64 (0x00000000fffff0ffu64, 0x0000000000000077u64) {
                 (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            mem_dw_ldx MemDwLdx (0xffffffff000000ffu64, 0x0000000000000079u64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            mem_dw_st MemDwSt (0x000000000000f0ffu64, 0x000000000000007au64) {
+                (imm, 32, b32, u32, 0xffffffff),
+                (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            mem_dw_stx MemDwStx (0xffffffff000000ffu64, 0x000000000000007bu64) {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             rsh_x_alu RshXAlu (0xffffffffffff00ffu64, 0x000000000000007cu64) {

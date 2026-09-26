@@ -42,7 +42,8 @@ pub fn build(standards: &Standards) -> Result<Specification> {
     for instruction in &standards.registry {
         if let Some(name) = tables.encoding_name(instruction)? {
             let operands = operands(instruction).with_context(|| format!("entry {name}"))?;
-            let entry = compose_entry(name, instruction, &operands)?;
+            let class = &tables.class_of(instruction)?.name;
+            let entry = compose_entry(name, instruction, class, &operands)?;
             mappings.push(mapping::encoding_mapping(&entry, &operands)?);
             entries.push(entry);
         }
@@ -74,8 +75,13 @@ fn register_index_type() -> Result<Bounded> {
 }
 
 /// Compose the entry for one registry row.
-fn compose_entry(name: String, instruction: &Instruction, operands: &[Operand]) -> Result<Entry> {
-    let encoding = encoding_layout(instruction).with_context(|| format!("entry {name}"))?;
+fn compose_entry(
+    name: String,
+    instruction: &Instruction,
+    class: &str,
+    operands: &[Operand],
+) -> Result<Entry> {
+    let encoding = encoding_layout(instruction, class).with_context(|| format!("entry {name}"))?;
     let ir = compose_ir(&name, operands);
     Ok(Entry { name, encoding, ir })
 }
@@ -150,8 +156,9 @@ fn constrained_fields(instruction: &Instruction) -> [ConstrainedField; 4] {
 
 /// The instruction word's layout for one registry row.
 ///
-/// Most significant first: the four fields, then the opcode's parts.
-fn encoding_layout(instruction: &Instruction) -> Result<Encoding> {
+/// Most significant first: the four fields, then the opcode's parts as its
+/// class divides them.
+fn encoding_layout(instruction: &Instruction, class: &str) -> Result<Encoding> {
     let opcode = u64::from(instruction.opcode);
     let mut segments = Vec::new();
     for constrained in constrained_fields(instruction).into_iter().rev() {
@@ -160,7 +167,7 @@ fn encoding_layout(instruction: &Instruction) -> Result<Encoding> {
             Constraint::Any => variable_segment(&constrained.field)?,
         });
     }
-    for part in Field::OPCODE_PARTS {
+    for part in layout::opcode_parts(class)? {
         segments.push(fixed_segment(part, part.extract(opcode))?);
     }
     Ok(Encoding { segments })

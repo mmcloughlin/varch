@@ -102,6 +102,12 @@ macro_rules! for_each_recommended {
             }
             and_x_alu64 EncAndXAlu64 EncdecAndXAlu64 lemma_recommended_and_x_alu64 {
             }
+            mem_w_ldx EncMemWLdx EncdecMemWLdx lemma_recommended_mem_w_ldx {
+            }
+            mem_w_st EncMemWSt EncdecMemWSt lemma_recommended_mem_w_st {
+            }
+            mem_w_stx EncMemWStx EncdecMemWStx lemma_recommended_mem_w_stx {
+            }
             lsh_k_alu EncLshKAlu EncdecLshKAlu lemma_recommended_lsh_k_alu {
             }
             jsgt_k_jmp EncJsgtKJmp EncdecJsgtKJmp lemma_recommended_jsgt_k_jmp {
@@ -109,6 +115,12 @@ macro_rules! for_each_recommended {
             jsgt_k_jmp32 EncJsgtKJmp32 EncdecJsgtKJmp32 lemma_recommended_jsgt_k_jmp32 {
             }
             lsh_k_alu64 EncLshKAlu64 EncdecLshKAlu64 lemma_recommended_lsh_k_alu64 {
+            }
+            mem_h_ldx EncMemHLdx EncdecMemHLdx lemma_recommended_mem_h_ldx {
+            }
+            mem_h_st EncMemHSt EncdecMemHSt lemma_recommended_mem_h_st {
+            }
+            mem_h_stx EncMemHStx EncdecMemHStx lemma_recommended_mem_h_stx {
             }
             lsh_x_alu EncLshXAlu EncdecLshXAlu lemma_recommended_lsh_x_alu {
             }
@@ -118,6 +130,12 @@ macro_rules! for_each_recommended {
             }
             lsh_x_alu64 EncLshXAlu64 EncdecLshXAlu64 lemma_recommended_lsh_x_alu64 {
             }
+            mem_b_ldx EncMemBLdx EncdecMemBLdx lemma_recommended_mem_b_ldx {
+            }
+            mem_b_st EncMemBSt EncdecMemBSt lemma_recommended_mem_b_st {
+            }
+            mem_b_stx EncMemBStx EncdecMemBStx lemma_recommended_mem_b_stx {
+            }
             rsh_k_alu EncRshKAlu EncdecRshKAlu lemma_recommended_rsh_k_alu {
             }
             jsge_k_jmp EncJsgeKJmp EncdecJsgeKJmp lemma_recommended_jsge_k_jmp {
@@ -125,6 +143,12 @@ macro_rules! for_each_recommended {
             jsge_k_jmp32 EncJsgeKJmp32 EncdecJsgeKJmp32 lemma_recommended_jsge_k_jmp32 {
             }
             rsh_k_alu64 EncRshKAlu64 EncdecRshKAlu64 lemma_recommended_rsh_k_alu64 {
+            }
+            mem_dw_ldx EncMemDwLdx EncdecMemDwLdx lemma_recommended_mem_dw_ldx {
+            }
+            mem_dw_st EncMemDwSt EncdecMemDwSt lemma_recommended_mem_dw_st {
+            }
+            mem_dw_stx EncMemDwStx EncdecMemDwStx lemma_recommended_mem_dw_stx {
             }
             rsh_x_alu EncRshXAlu EncdecRshXAlu lemma_recommended_rsh_x_alu {
             }

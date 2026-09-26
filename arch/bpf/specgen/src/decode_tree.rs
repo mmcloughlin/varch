@@ -4,10 +4,10 @@
 //! says of the first, "The format of these bits varies by instruction class".
 //! This module builds a decode tree that routes on the fields of the
 //! instruction, taken one by one starting with class. At each level of the
-//! tree, a field is chosen for splitting when every entry has a fixed value,
-//! and not all values are the same.
+//! tree, a field is chosen for splitting when every entry fixes it, and not all
+//! values are the same.
 
-use anyhow::{Context as _, Result, bail};
+use anyhow::{Result, bail};
 use indexmap::IndexMap;
 use isaspec::{BitPattern, Child, DecodeTree, Discriminator, Edge, Entry, Leaf, Node, Region};
 
@@ -15,10 +15,17 @@ use crate::layout::Field;
 use crate::naming::Tables;
 
 /// The fields a level of the tree may route on, in order.
-const LEVELS: [Field; 7] = [
+///
+/// This list includes different divisions of the opcode into parts. For
+/// example, arithmetic instructions and memory instructions differ on their
+/// opcode layout. Since the tree splits on class at its root, each path
+/// through the tree encounters only one division of the opcode.
+const LEVELS: [Field; 9] = [
     Field::CLASS,
     Field::SOURCE,
     Field::CODE,
+    Field::MODE,
+    Field::SIZE,
     Field::OFFSET,
     Field::SRC_REG,
     Field::IMM,
@@ -58,7 +65,7 @@ impl TreeBuilder<'_> {
 
         // Attempt to split the group by the current field. If this field does
         // not distinguish the entries, move on to the rest of the fields.
-        let Some(members_by_value) = split_by_field(group, field)? else {
+        let Some(members_by_value) = split_by_field(group, field) else {
             return self.build_node(group, rest);
         };
 
@@ -107,31 +114,24 @@ impl TreeBuilder<'_> {
 
 /// Split the group by the field's value.
 ///
-/// Returns the partitioned entries only when every entry of the group has a
-/// fixed value for the field, and not all values are the same.
-fn split_by_field<'a>(
-    group: &[&'a Entry],
-    field: &Field,
-) -> Result<Option<IndexMap<u64, Vec<&'a Entry>>>> {
+/// Returns the partitioned entries only when every entry of the group fixes
+/// the field, and not all values are the same.
+fn split_by_field<'a>(group: &[&'a Entry], field: &Field) -> Option<IndexMap<u64, Vec<&'a Entry>>> {
     let mut members_by_value = IndexMap::new();
     for entry in group {
-        let segment = entry
-            .encoding
-            .segment(field.name)
-            .with_context(|| format!("{} has no segment {}", entry.name, field.name))?;
+        let segment = entry.encoding.segment(field.name)?;
         if segment.is_variable() {
-            return Ok(None);
+            return None;
         }
         members_by_value
             .entry(segment.value.value())
             .or_insert_with(Vec::new)
             .push(*entry);
     }
-    Ok(if members_by_value.len() > 1 {
-        Some(members_by_value)
-    } else {
-        None
-    })
+    if members_by_value.len() < 2 {
+        return None;
+    }
+    Some(members_by_value)
 }
 
 /// The discriminator routing on a field.

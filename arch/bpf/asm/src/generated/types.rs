@@ -1395,6 +1395,96 @@ impl WellFormed for EncAndXAlu64 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemWLdx {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for MemWLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemWLdx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemWLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemWSt {
+    pub dst: Reg,
+    pub offset: b16,
+    pub imm: b32,
+}
+
+impl WellFormed for MemWSt {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemWSt {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemWSt {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemWStx {
+    pub dst: Reg,
+    pub offset: b16,
+    pub src: Reg,
+}
+
+impl WellFormed for MemWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemWStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LshKAlu {
     pub dst: Reg,
     pub imm: b32,
@@ -1502,6 +1592,96 @@ pub struct EncLshKAlu64 {
 impl WellFormed for EncLshKAlu64 {
     open spec fn wf(self) -> bool {
         &&& self.imm.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemHLdx {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for MemHLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemHLdx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemHLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemHSt {
+    pub dst: Reg,
+    pub offset: b16,
+    pub imm: b32,
+}
+
+impl WellFormed for MemHSt {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemHSt {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemHSt {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemHStx {
+    pub dst: Reg,
+    pub offset: b16,
+    pub src: Reg,
+}
+
+impl WellFormed for MemHStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemHStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemHStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
     }
 }
@@ -1619,6 +1799,96 @@ impl WellFormed for EncLshXAlu64 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemBLdx {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for MemBLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemBLdx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemBLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemBSt {
+    pub dst: Reg,
+    pub offset: b16,
+    pub imm: b32,
+}
+
+impl WellFormed for MemBSt {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemBSt {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemBSt {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemBStx {
+    pub dst: Reg,
+    pub offset: b16,
+    pub src: Reg,
+}
+
+impl WellFormed for MemBStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemBStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemBStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RshKAlu {
     pub dst: Reg,
     pub imm: b32,
@@ -1726,6 +1996,96 @@ pub struct EncRshKAlu64 {
 impl WellFormed for EncRshKAlu64 {
     open spec fn wf(self) -> bool {
         &&& self.imm.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemDwLdx {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: b16,
+}
+
+impl WellFormed for MemDwLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemDwLdx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemDwLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemDwSt {
+    pub dst: Reg,
+    pub offset: b16,
+    pub imm: b32,
+}
+
+impl WellFormed for MemDwSt {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemDwSt {
+    pub imm: b32,
+    pub offset: b16,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemDwSt {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.offset.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemDwStx {
+    pub dst: Reg,
+    pub offset: b16,
+    pub src: Reg,
+}
+
+impl WellFormed for MemDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemDwStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
     }
 }
