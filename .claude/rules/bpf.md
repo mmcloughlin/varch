@@ -8,7 +8,7 @@ paths:
 
 ## Resources
 
-All three are produced by the build.
+All four are produced by the build.
 
 - **RFC 9669, at `BIASM_BPF_RFC_XML_PATH`.**
   The BPF instruction set specification, as the XML the RFC Editor
@@ -19,6 +19,10 @@ All three are produced by the build.
 - **The IANA BPF Instructions registry, at `BIASM_BPF_REGISTRY_PATH`.**
   The assigned instructions and conformance groups, as the XML the
   registry publishes. Parsed by `bpf-iana`.
+- **The BPF conformance suite's tests, at `BIASM_BPF_CONFORMANCE_PATH`.**
+  The suite's tests as JSON Lines: each program as instruction words,
+  its initial memory and the value it must leave in `r0`. Read by
+  `bpf-conformance`.
 
 ## Rules
 
