@@ -63,6 +63,13 @@ macro_rules! fields_impl {
             }
 
             impl WellFormed for Fields {
+                /// Reports whether this set of fields is well-formed.
+                ///
+                /// Well-formedness is defined as a match over all variants,
+                /// which risks case explosion in proofs. It is therefore
+                /// declared opaque, so proofs that need it must unfold the
+                /// large match explicitly.
+                #[verifier::opaque]
                 open spec fn wf(self) -> bool {
                     match self {
                         $( Self::$ir(e) => e.wf(), )+
@@ -143,7 +150,10 @@ macro_rules! inst_impl {
 macro_rules! encoding_impl {
     (
         @build
-        $( $ir:ident $stem:ident $encdec:ident $packing:ident $recommended:ident ; )+
+        $(
+            $ir:ident $stem:ident $encdec:ident $packing:ident $recommended:ident $enc:ident
+                $fields_wf:ident ;
+        )+
     ) => {
         verus! {
 
@@ -217,6 +227,7 @@ macro_rules! encoding_impl {
 
         impl RoundTripRight for Embedding {
             proof fn round_trip_right(f: Fields) {
+                reveal(<Fields as WellFormed>::wf);
                 match f {
                     $(
                         Fields::$ir(e) => {
@@ -228,6 +239,17 @@ macro_rules! encoding_impl {
             }
         }
 
+        $(
+            /// Well-formedness of the `Fields` variant is identical to
+            /// well-formedness of the corresponding encoding's fields.
+            proof fn $fields_wf(e: types::$enc)
+                ensures
+                    Fields::$ir(e).wf() == e.wf(),
+            {
+                reveal(<Fields as WellFormed>::wf);
+            }
+        )+
+
         impl LandsRight for Embedding {
             proof fn lands_right(inst: Inst) {
                 match inst {
@@ -235,7 +257,10 @@ macro_rules! encoding_impl {
                         Inst::$ir(x) => {
                             crate::generated::encodings::$stem::$encdec::lands_right(x);
                             match crate::generated::encodings::$stem::$encdec::spec_forward(x) {
-                                Some(e) => crate::recommended::$recommended(e),
+                                Some(e) => {
+                                    crate::recommended::$recommended(e);
+                                    $fields_wf(e);
+                                },
                                 None => {},
                             }
                         },
@@ -246,6 +271,7 @@ macro_rules! encoding_impl {
 
         impl LandsLeft for Embedding {
             proof fn lands_left(f: Fields) {
+                reveal(<Fields as WellFormed>::wf);
                 match f {
                     $(
                         Fields::$ir(e) => crate::generated::encodings::$stem::$encdec::lands_left(e),
@@ -288,6 +314,7 @@ macro_rules! encoding_impl {
 
         impl RoundTripLeft for Packing {
             proof fn round_trip_left(f: Fields) {
+                reveal(<Fields as WellFormed>::wf);
                 match f {
                     $(
                         Fields::$ir(e) => {
@@ -322,6 +349,7 @@ macro_rules! encoding_impl {
 
         impl LandsLeft for Packing {
             proof fn lands_left(w: Word) {
+                reveal(<Fields as WellFormed>::wf);
                 lemma_unpacks_to(w.0);
                 match spec_unpack(w.0) {
                     Some(f) => match f {
@@ -422,7 +450,7 @@ macro_rules! encoding_impl {
                 @build
                 $(
                     $ir $stem [< Encdec $ir >] [< Packing $ir >]
-                        [< lemma_recommended_ $stem >] ;
+                        [< lemma_recommended_ $stem >] [< Enc $ir >] [< lemma_fields_wf_ $stem >] ;
                 )+
             );
         }
