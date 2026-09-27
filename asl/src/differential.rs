@@ -227,7 +227,10 @@ impl Runner {
     ///
     /// Groups are never split, so a group larger than this becomes a batch
     /// of its own.
-    const BATCH_COMPARISONS: usize = 500;
+    ///
+    /// Each batch begins with the interpreter type checking the whole
+    /// machine, so larger batches mean fewer type checks.
+    const BATCH_COMPARISONS: usize = 4096;
 
     // The files a run shares.
     const STATE_FILE: &'static str = "state.asl";
