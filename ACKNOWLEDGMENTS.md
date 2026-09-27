@@ -27,8 +27,9 @@ the conventions its bundling script established.
 
 The BPF target's conformance tests come from Alan Jowett's
 [bpf_conformance](https://github.com/Alan-Jowett/bpf_conformance) (MIT), read
-with its own parser and assembler. Many of the tests came from uBPF, Copyright
-Big Switch Networks, under Apache-2.0.
+with its own parser and assembler. Many of the tests came from
+[uBPF](https://github.com/iovisor/ubpf), Copyright Big Switch Networks, under
+Apache-2.0.
 
 ## MRA Tools
 

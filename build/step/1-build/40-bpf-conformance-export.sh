@@ -46,7 +46,7 @@ clang++ "${flags[@]}" -I "${suite_lib}/include" -o "${exporter}" \
 # List the tests in byte order.
 #
 # Sorting by the locale would make the export vary between machines.
-LC_COLLATE="C"
+LC_ALL="C"
 tests=("${BIASM_BPF_CONFORMANCE_SRC}/tests"/*.data)
 if [[ "${#tests[@]}" -eq 0 ]]; then
     log_fatal "no conformance tests in ${BIASM_BPF_CONFORMANCE_SRC}/tests"
