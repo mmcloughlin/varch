@@ -7,7 +7,6 @@
 #include <cctype>
 #include <cstdint>
 #include <cstdlib>
-#include <cstring>
 #include <exception>
 #include <filesystem>
 #include <format>
@@ -25,7 +24,7 @@
 
 #include <bpf_conformance_core/bpf_test_parser.h>
 
-static_assert(sizeof(ebpf_inst) == sizeof(std::uint64_t),
+static_assert(sizeof(ebpf_inst) == sizeof(uint64_t),
               "an instruction is one 64-bit word");
 static_assert(std::endian::native == std::endian::little,
               "a word is the instruction's bytes read little-endian");
@@ -33,10 +32,8 @@ static_assert(std::endian::native == std::endian::little,
 namespace {
 
 // Encode an instruction as a little-endian 64-bit word.
-std::uint64_t instruction_word(const ebpf_inst &inst) {
-  std::uint64_t value;
-  std::memcpy(&value, &inst, sizeof value);
-  return value;
+uint64_t instruction_word(const ebpf_inst &inst) {
+  return std::bit_cast<uint64_t>(inst);
 }
 
 // Write a JSON array of values rendered by format.
@@ -54,9 +51,9 @@ void write_json_array(std::ostream &out, const Values &values, Format format) {
 // An exported conformance test.
 struct Test {
   std::string name;
-  std::vector<std::uint64_t> program;
-  std::vector<std::uint8_t> memory;
-  std::uint64_t result;
+  std::vector<uint64_t> program;
+  std::vector<uint8_t> memory;
+  uint64_t result;
 
   // Read a BPF conformance test from a data file.
   static Test parse(const std::filesystem::path &data_file) {
@@ -80,7 +77,7 @@ struct Test {
     }
 
     // Encode each instruction as a 64-bit word.
-    std::vector<std::uint64_t> program;
+    std::vector<uint64_t> program;
     program.reserve(instructions.size());
     std::ranges::transform(instructions, std::back_inserter(program),
                            instruction_word);
@@ -100,14 +97,13 @@ struct Test {
 
     // Program instructions as hexadecimal strings.
     out << R"(,"program":)";
-    write_json_array(out, program, [](std::uint64_t word) {
+    write_json_array(out, program, [](uint64_t word) {
       return std::format(R"("{:#018x}")", word);
     });
 
     // Memory as an array of bytes.
     out << R"(,"memory":)";
-    write_json_array(out, memory,
-                     [](std::uint8_t byte) { return unsigned{byte}; });
+    write_json_array(out, memory, [](uint8_t byte) { return unsigned{byte}; });
 
     // Result as a hexadecimal string.
     out << R"(,"result":)" << std::format(R"("{:#x}")", result);
