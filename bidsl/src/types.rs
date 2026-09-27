@@ -2,7 +2,7 @@ use std::fmt;
 
 use anyhow::{Result, bail};
 use serde::{Deserialize, Deserializer, Serialize, de};
-use strum::{Display, EnumString};
+use strum::{Display, EnumString, VariantArray};
 
 use crate::source::Ident;
 
@@ -296,7 +296,9 @@ pub enum IntKind {
 }
 
 /// The raw integer type carrying a refined one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, VariantArray,
+)]
 #[serde(rename_all = "lowercase")]
 #[strum(serialize_all = "lowercase")]
 pub enum BackingType {
@@ -360,13 +362,23 @@ impl BackingType {
 
     /// The narrowest backing type holding `value`.
     pub fn for_value(value: u32) -> Self {
-        if u8::try_from(value).is_ok() {
-            Self::U8
-        } else if u16::try_from(value).is_ok() {
-            Self::U16
-        } else {
-            Self::U32
-        }
+        Self::for_range(0, value.into()).expect("`U32` holds every `u32`")
+    }
+
+    /// The narrowest backing type holding every value from `min` to `max`.
+    ///
+    /// Of two the same width, the unsigned one is taken, so it is signed
+    /// exactly when `min` is below zero.
+    pub fn for_range(min: i64, max: i64) -> Result<Self> {
+        let Some(backing) = Self::VARIANTS
+            .iter()
+            .copied()
+            .filter(|backing| backing.smallest() <= min && i128::from(max) <= backing.largest())
+            .min_by_key(|backing| (backing.bits(), backing.is_signed()))
+        else {
+            bail!("no backing type holds {min} to {max}");
+        };
+        Ok(backing)
     }
 }
 

@@ -4487,7 +4487,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 2,
               "max": 8190
             }
@@ -4683,7 +4684,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 2,
               "max": 8190
             }
@@ -4749,7 +4751,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 2,
               "max": 8190
             }
@@ -4823,7 +4826,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 4,
               "max": 16380
             }
@@ -4889,7 +4893,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 4,
               "max": 16380
             }
@@ -4955,7 +4960,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 8,
               "max": 32760
             }
@@ -7941,7 +7947,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 2,
               "max": 8190
             }
@@ -8007,7 +8014,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 4,
               "max": 16380
             }
@@ -8073,7 +8081,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 8,
               "max": 32760
             }

@@ -578,7 +578,10 @@ impl<'a> Classifier<'a> {
         // Build the values from the range.
         let multiple = description.multiple().unwrap_or(1);
         Ok(Primitive::from_range(
-            range.min, range.max, multiple, width,
+            range.min.into(),
+            range.max.into(),
+            multiple,
+            width,
         )?)
     }
 }
@@ -672,9 +675,9 @@ fn operand_source(operand: &Operand, field: &str) -> Source {
                 bound: Some(bounded.clone()),
             }),
             // The field holds the value divided by the stride.
-            Primitive::Scaled(scaled) => Source::Mapped(Mapped {
+            Primitive::Progression(progression) => Source::Mapped(Mapped {
                 ir,
-                callee: Callee::Scale(scaled.stride()),
+                callee: Callee::Scale(progression.stride()),
             }),
         },
         OperandKind::SplitImmediate(_) => Source::Part(part_name(field)),
