@@ -9,3 +9,4 @@ build/lint/verusfmtall
 cargo fmt
 shfmt --indent 4 --write .
 build/lint/pestfmtall
+build/lint/clangformatall

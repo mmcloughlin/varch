@@ -10,6 +10,7 @@ members = [
     "arch/aarch64/specgen",
     "arch/aarch64/sysreg",
     "arch/bpf/asm",
+    "arch/bpf/conformance",
     "arch/bpf/iana",
     "arch/bpf/notation",
     "arch/bpf/rfc",
@@ -71,6 +72,7 @@ asmgen-macros = { path = "asmgen/macros" }
 bidir = { path = "bidir" }
 bidsl = { path = "bidsl" }
 bpf-asm = { path = "arch/bpf/asm" }
+bpf-conformance = { path = "arch/bpf/conformance" }
 bpf-iana = { path = "arch/bpf/iana" }
 bpf-notation = { path = "arch/bpf/notation" }
 bpf-rfc = { path = "arch/bpf/rfc" }

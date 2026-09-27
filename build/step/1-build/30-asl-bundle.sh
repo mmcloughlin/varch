@@ -115,8 +115,7 @@ pseudocode_dir="${BIASM_HERDTOOLS7_SRC}/herd/libdir/asl-pseudocode"
 # The bundler hardcodes its release, and downloads that release itself when the
 # data is absent.
 if ! grep -Fxq "ARCHITECTURE_RELEASE = ${BIASM_SPEC_RELEASE}" "${pseudocode_dir}/Makefile"; then
-    log_error "bundler does not target ${BIASM_SPEC_RELEASE}: ${pseudocode_dir}/Makefile"
-    exit 1
+    log_fatal "bundler does not target ${BIASM_SPEC_RELEASE}: ${pseudocode_dir}/Makefile"
 fi
 
 # The bundler's build tree, and our file where it would have written its own.
@@ -143,8 +142,7 @@ ln -sfn "${BIASM_FEATURES_DATA_PATH}" "${build_dir}/${BIASM_FEATURES_SPEC_NAME}"
 # Verify that all staged inputs are present.
 for name in "${staged[@]}"; do
     if [[ ! -e "${build_dir}/${name}" ]]; then
-        log_error "staged bundling input missing: ${name}"
-        exit 1
+        log_fatal "staged bundling input missing: ${name}"
     fi
 done
 
