@@ -6,7 +6,7 @@
 // to parse, so coverage is grown as new forms appear. Pins the operand
 // clause and leaves any trailing sentence unparsed (no EOI).
 
-description = { SOI ~ variant_prefix? ~ (shift_amount | imm | positive_offset) }
+description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset) }
 
 // `ADD_64_addsub_shift` states it as:
 // 
@@ -27,10 +27,16 @@ imm = { "is an unsigned immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." }
 // For the "64-bit" variant: is the optional positive immediate byte offset,
 // a multiple of 8 in the range 0 to 32760, defaulting to 0 and encoded in
 // the "imm12" field as <pimm>/8.
-positive_offset = {
-    "is the optional positive immediate byte offset" ~ "," ~ multiple_of? ~ range ~ "," ~ defaulting ~ encoded_in ~ divided_by? ~ "."
+// 
+// `LDUR_64_ldst_unscaled` states the signed form as:
+// 
+// Is the optional signed immediate byte offset, in the range -256 to 255,
+// defaulting to 0 and encoded in the "imm9" field.
+byte_offset = {
+    "is the optional" ~ ("positive" | signed) ~ "immediate byte offset" ~ "," ~ multiple_of? ~ range ~ "," ~ defaulting ~ encoded_in ~ divided_by? ~ "."
 }
 
+signed         =  { "signed" }
 variant_prefix = _{ "for the" ~ "\"" ~ (ASCII_ALPHANUMERIC | "-")+ ~ "\"" ~ "variant" ~ ":" }
 range          =  { "in the range" ~ min ~ "to" ~ max }
 defaulting     = _{ "defaulting to" ~ integer ~ ("and" | ",") }
@@ -43,6 +49,6 @@ max      = { integer }
 multiple = { integer }
 divisor  = { integer }
 
-integer = @{ ASCII_DIGIT+ }
+integer = @{ "-"? ~ ASCII_DIGIT+ }
 
 WHITESPACE = _{ " " }

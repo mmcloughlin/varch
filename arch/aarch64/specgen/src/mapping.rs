@@ -4,8 +4,8 @@ use std::fmt;
 
 use anyhow::{Context, Result, ensure};
 use bidsl::bi::{
-    Apply, BitsLit, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, Expr, ExprKind, File,
-    Ident, Map, MappingParam, Operation, Value, ValueField, ValueKind, ValueStruct, Variant,
+    Apply, BitsLit, Cast, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, Expr, ExprKind,
+    File, Ident, Map, MappingParam, Operation, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use bidsl::parse::Embedded;
 use bidsl::print;
@@ -15,8 +15,8 @@ use indexmap::{IndexMap, map};
 use isaspec::{Entry, Mapping, MappingRole};
 
 use crate::classify::{
-    Callee, Classification, Direct, EncodingField, EnumOperand, EnumVariant, Mapped, Operand,
-    OperandKind, Source, part_name, segment,
+    Callee, Classification, Direct, EncodingField, EnumOperand, EnumVariant, ImmediateOperand,
+    Mapped, Operand, OperandKind, RegisterOperand, Source, part_name, segment,
 };
 
 const CODE_GENERATION_WARNING: &str = concat!(
@@ -167,7 +167,11 @@ fn encoding_mapping(entry: &Entry, classification: &Classification) -> Result<Ma
 
     // The IR end in the operands' order, the encoding end most
     // significant first.
-    let ir_fields = classification.operands.iter().map(ir_field).collect();
+    let ir_fields = classification
+        .operands
+        .iter()
+        .map(|operand| ir_field(operand, classification))
+        .collect::<Result<_>>()?;
     let enc_fields = classification
         .fields()
         .map(enc_field)
@@ -201,11 +205,81 @@ fn encoding_mapping(entry: &Entry, classification: &Classification) -> Result<Ma
     })
 }
 
+/// A field's relation to its IR field as a clause writes it.
+enum Relation {
+    /// Written on neither end: both are the shorthand.
+    Shorthand,
+    /// Written on the encoding's end, applied to the IR field.
+    EncodingEnd(Value),
+    /// Written on the instruction's end, applied to the field.
+    InstructionEnd(Value),
+}
+
+impl Relation {
+    /// A field's relation to its IR field.
+    fn new(field: &EncodingField) -> Result<Self> {
+        let name = field.name.to_snake_case();
+        Ok(match &field.source {
+            Source::Direct(Direct { ir, .. }) | Source::Part(ir) if *ir == name => Self::Shorthand,
+            Source::Direct(Direct { ir, .. }) | Source::Part(ir) => Self::EncodingEnd(var(ir)),
+            Source::Mapped(Mapped {
+                ir,
+                callee: Callee::Type(type_name),
+            }) => Self::EncodingEnd(call(&type_mapping(type_name), var(ir))),
+            Source::Mapped(Mapped {
+                ir,
+                callee: Callee::Scale(stride),
+            }) => Self::EncodingEnd(apply(Map::Operation(Operation::Divide(*stride)), var(ir))),
+            Source::Mapped(Mapped {
+                callee: Callee::Signed(stride),
+                ..
+            }) => Self::InstructionEnd(signed_cast(&name, *stride)),
+            Source::Recommended => Self::EncodingEnd(recommended(field)?),
+        })
+    }
+
+    /// What the instruction's end writes, if anything.
+    fn instruction_end(self) -> Option<Value> {
+        match self {
+            Self::InstructionEnd(value) => Some(value),
+            Self::Shorthand | Self::EncodingEnd(_) => None,
+        }
+    }
+
+    /// What the encoding's end writes, if anything.
+    fn encoding_end(self) -> Option<Value> {
+        match self {
+            Self::EncodingEnd(value) => Some(value),
+            Self::Shorthand | Self::InstructionEnd(_) => None,
+        }
+    }
+}
+
+/// A field cast to signed, times `stride`: `sint(imm7) * 8`.
+fn signed_cast(field: &str, stride: u32) -> Value {
+    let cast = apply(Map::Operation(Operation::Cast(Cast::Signed)), var(field));
+    if stride == 1 {
+        cast
+    } else {
+        apply(Map::Operation(Operation::Multiply(stride)), cast)
+    }
+}
+
 /// An operand's field of the IR struct.
 ///
-/// A split immediate is destructured to its parts.
-fn ir_field(operand: &Operand) -> ValueField {
+/// A split immediate is destructured to its parts. Any other operand
+/// occupies one field, and writes that field's relation if it is written on
+/// this end.
+fn ir_field(operand: &Operand, classification: &Classification) -> Result<ValueField> {
     let value = match &operand.kind {
+        OperandKind::Register(RegisterOperand { field, .. })
+        | OperandKind::Enum(EnumOperand { field, .. })
+        | OperandKind::Immediate(ImmediateOperand { field, .. }) => {
+            let field = classification
+                .field(field)
+                .with_context(|| format!("no field `{field}`"))?;
+            Relation::new(field)?.instruction_end()
+        }
         OperandKind::SplitImmediate(split) => {
             let parts = split
                 .fields
@@ -217,36 +291,20 @@ fn ir_field(operand: &Operand) -> ValueField {
                 .collect();
             Some(structure(&split.type_name, parts))
         }
-        _ => None,
     };
-    ValueField {
+    Ok(ValueField {
         name: ident(&operand.ir_name()),
         value,
-    }
+    })
 }
 
 /// A field of the encoding struct.
 ///
-/// An IR field of the same name is written as the shorthand.
+/// It writes the field's relation if it is written on this end.
 fn enc_field(field: &EncodingField) -> Result<ValueField> {
-    let name = field.name.to_snake_case();
-    let value = match &field.source {
-        Source::Direct(Direct { ir, .. }) | Source::Part(ir) => {
-            if *ir == name {
-                None
-            } else {
-                Some(var(ir))
-            }
-        }
-        Source::Mapped(Mapped { ir, callee }) => Some(match callee {
-            Callee::Type(type_name) => call(&type_mapping(type_name), var(ir)),
-            Callee::Scale(stride) => apply(Map::Operation(Operation::Divide(*stride)), var(ir)),
-        }),
-        Source::Recommended => Some(recommended(field)?),
-    };
     Ok(ValueField {
-        name: ident(&name),
-        value,
+        name: ident(&field.name.to_snake_case()),
+        value: Relation::new(field)?.encoding_end(),
     })
 }
 

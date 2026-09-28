@@ -5,11 +5,11 @@ use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
     And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, Ldr64LdstPos, Ldrb32LdstPos,
-    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Umulh64Dp3src,
+    Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Umulh64Dp3src,
 };
 use extasm::llvm::LlvmMc;
 use extasm::{Assembler, Target};
-use prim::{ScaledU16InU16, U8Max, U16Max};
+use prim::{ScaledU16InU16, SignedI16InU16, U8Max, U16Max};
 
 /// A general-purpose register operand from a raw index.
 fn gpr(index: u8) -> Gpr {
@@ -184,6 +184,26 @@ fn diff_cases() -> Vec<Inst> {
             wt: gpr(0),
             xn: gpr_sp(0),
             pimm: U16Max::new(0).expect("offset in range"),
+        }),
+        Inst::Ldur64LdstUnscaled(Ldur64LdstUnscaled {
+            xt: gpr(1),
+            xn: gpr_sp(2),
+            simm: SignedI16InU16::new(-8).expect("offset in range"),
+        }),
+        Inst::Ldur64LdstUnscaled(Ldur64LdstUnscaled {
+            xt: gpr(31),
+            xn: gpr_sp(31),
+            simm: SignedI16InU16::new(-256).expect("offset in range"),
+        }),
+        Inst::Ldur64LdstUnscaled(Ldur64LdstUnscaled {
+            xt: gpr(0),
+            xn: gpr_sp(0),
+            simm: SignedI16InU16::new(255).expect("offset in range"),
+        }),
+        Inst::Ldur64LdstUnscaled(Ldur64LdstUnscaled {
+            xt: gpr(1),
+            xn: gpr_sp(2),
+            simm: SignedI16InU16::new(0).expect("offset in range"),
         }),
     ];
     cases.extend(CselOp::ALL.map(|cond| {
@@ -369,6 +389,9 @@ fn format(inst: Inst) -> Option<String> {
         }
         Inst::Ldrb32LdstPos(i) => {
             format!("ldrb {}, [{}, #{}]", wreg(i.wt), xsp(i.xn), i.pimm.value())
+        }
+        Inst::Ldur64LdstUnscaled(i) => {
+            format!("ldur {}, [{}, #{}]", xreg(i.xt), xsp(i.xn), i.simm.value())
         }
         _ => return None,
     })

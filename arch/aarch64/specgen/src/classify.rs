@@ -147,6 +147,11 @@ impl Classification {
     pub fn fields(&self) -> impl Iterator<Item = &EncodingField> {
         self.segments.iter().filter_map(Segment::as_field)
     }
+
+    /// The field named `name`, if the encoding varies it.
+    pub fn field(&self, name: &str) -> Option<&EncodingField> {
+        self.fields().find(|field| field.name == name)
+    }
 }
 
 /// A classified segment of the instruction word.
@@ -243,6 +248,8 @@ pub enum Callee {
     Type(String),
     /// Division by the values' stride.
     Scale(u32),
+    /// The field's signed cast, times the values' stride.
+    Signed(u32),
 }
 
 /// The outcome of classifying one encoding.
@@ -469,10 +476,12 @@ impl<'a> Classifier<'a> {
                         field,
                     }))
                 }
-                "amount" | "imm" | "pimm" => Ok(OperandKind::Immediate(ImmediateOperand {
-                    values: self.immediate_values(account, &field)?,
-                    field,
-                })),
+                "amount" | "imm" | "pimm" | "simm" => {
+                    Ok(OperandKind::Immediate(ImmediateOperand {
+                        values: self.immediate_values(account, &field)?,
+                        field,
+                    }))
+                }
                 _ => unsupported!(Shape::UnknownOperand, "{}", account.prose.text()),
             },
         }
@@ -571,17 +580,14 @@ impl<'a> Classifier<'a> {
         let Some(range) = description.range() else {
             return Ok(Primitive::bits(width));
         };
-        if range.min != 0 {
-            unsupported!(Shape::RangeMinimum, "range from {}", range.min);
+        if range.min > 0 {
+            unsupported!(Shape::PositiveMinimum, "range from {}", range.min);
         }
 
         // Build the values from the range.
         let multiple = description.multiple().unwrap_or(1);
         Ok(Primitive::from_range(
-            range.min.into(),
-            range.max.into(),
-            multiple,
-            width,
+            range.min, range.max, multiple, width,
         )?)
     }
 }
@@ -674,11 +680,17 @@ fn operand_source(operand: &Operand, field: &str) -> Source {
                 ir,
                 bound: Some(bounded.clone()),
             }),
-            // The field holds the value divided by the stride.
-            Primitive::Progression(progression) => Source::Mapped(Mapped {
-                ir,
-                callee: Callee::Scale(progression.stride()),
-            }),
+            // The field holds the value's quotient by the stride, as two's
+            // complement where the minimum is negative.
+            Primitive::Progression(progression) => {
+                let stride = progression.stride();
+                let callee = if progression.min() < 0 {
+                    Callee::Signed(stride)
+                } else {
+                    Callee::Scale(stride)
+                };
+                Source::Mapped(Mapped { ir, callee })
+            }
         },
         OperandKind::SplitImmediate(_) => Source::Part(part_name(field)),
     }
