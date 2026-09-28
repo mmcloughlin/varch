@@ -787,6 +787,19 @@ impl Asmtemplate {
     }
 }
 
+/// Render the template as it appears in the MRA.
+impl fmt::Display for Asmtemplate {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for item in &self.items {
+            match item {
+                AsmtemplateItem::Text(text) => f.write_str(text)?,
+                AsmtemplateItem::Placeholder(placeholder) => write!(f, "{}", placeholder.notation)?,
+            }
+        }
+        Ok(())
+    }
+}
+
 impl TryFrom<&schema::Asmtemplate> for Asmtemplate {
     type Error = anyhow::Error;
 
