@@ -515,13 +515,14 @@ impl From<Primitive> for FieldType {
 /// An inline primitive field type.
 ///
 /// Each set of values has one shape: a whole field is [`Bits`], a range
-/// from zero is [`Bounded`], and multiples from zero are [`Scaled`].
+/// from zero is [`Bounded`], and any other arithmetic progression is a
+/// [`Progression`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Primitive {
     Bits(Bits),
     Bounded(Bounded),
-    Scaled(Scaled),
+    Progression(Progression),
 }
 
 impl Primitive {
@@ -529,21 +530,18 @@ impl Primitive {
         Self::Bits(Bits { width })
     }
 
-    /// The values from `min` to `max` in steps of `stride` for a field of
-    /// `width` bits.
+    /// The primitive type of the values from `min` to `max` in steps of
+    /// `stride`.
     ///
-    /// The minimum has to be zero, and the stride has to divide `max`.
-    pub fn from_range(min: u32, max: u32, stride: u32, width: u8) -> Result<Self> {
-        ensure!(min == 0, "the values start at {min}, not zero");
-        ensure!(stride != 0, "a stride has to be above zero");
-        ensure!(
-            max.is_multiple_of(stride),
-            "a stride of {stride} does not divide the span from {min} to {max}"
-        );
-        // A single value has no stride.
-        if stride > 1 && max > 0 {
-            return Ok(Scaled::new(stride, max)?.into());
+    /// Values from zero in steps of one are [`Bits`] when they fill `width`
+    /// bits, and otherwise [`Bounded`]. Any other values are a
+    /// [`Progression`].
+    pub fn from_range(min: i64, max: i64, stride: u32, width: u8) -> Result<Self> {
+        if min != 0 || stride != 1 {
+            return Ok(Progression::new(min, stride, max)?.into());
         }
+        let max = u32::try_from(max)
+            .with_context(|| format!("a maximum of {max} for a field of {width} bits"))?;
         if u64::from(max) == bits_max(width)? {
             return Ok(Self::bits(width));
         }
@@ -557,9 +555,9 @@ impl From<Bounded> for Primitive {
     }
 }
 
-impl From<Scaled> for Primitive {
-    fn from(scaled: Scaled) -> Self {
-        Self::Scaled(scaled)
+impl From<Progression> for Primitive {
+    fn from(progression: Progression) -> Self {
+        Self::Progression(progression)
     }
 }
 
@@ -624,26 +622,40 @@ impl<'de> Deserialize<'de> for Bounded {
     }
 }
 
-/// Values counting from zero in steps of `stride`, up to `max`.
+/// Values from `min` to `max` in steps of `stride`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct Scaled {
+pub struct Progression {
+    min: i64,
     stride: u32,
-    max: u32,
+    max: i64,
 }
 
-impl Scaled {
-    /// The multiples of `stride` from zero to `max`.
-    pub fn new(stride: u32, max: u32) -> Result<Self> {
+impl Progression {
+    /// The values from `min` to `max` in steps of `stride`.
+    pub fn new(min: i64, stride: u32, max: i64) -> Result<Self> {
+        ensure!(stride > 0, "a stride has to be above zero");
+        ensure!(min <= max, "the minimum {min} is above the maximum {max}");
         ensure!(
-            stride > 1,
-            "a stride of {stride} is not above one, so the values are not scaled"
+            max.abs_diff(min).is_multiple_of(u64::from(stride)),
+            "a stride of {stride} does not divide the span from {min} to {max}"
+        );
+
+        // Check the set has no other shape.
+        ensure!(
+            min < max || stride == 1,
+            "a single value has no stride, so not {stride}"
         );
         ensure!(
-            max > 0 && max.is_multiple_of(stride),
-            "a maximum of {max} is not a positive multiple of the stride {stride}"
+            min != 0 || stride != 1,
+            "the values from zero in steps of one are a field's own, up to {max}"
         );
-        Ok(Self { stride, max })
+        Ok(Self { min, stride, max })
+    }
+
+    /// The smallest value.
+    pub fn min(&self) -> i64 {
+        self.min
     }
 
     /// The spacing between consecutive values.
@@ -652,22 +664,23 @@ impl Scaled {
     }
 
     /// The largest value.
-    pub fn max(&self) -> u32 {
+    pub fn max(&self) -> i64 {
         self.max
     }
 }
 
-impl<'de> Deserialize<'de> for Scaled {
+impl<'de> Deserialize<'de> for Progression {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Fields {
+            min: i64,
             stride: u32,
-            max: u32,
+            max: i64,
         }
 
-        let Fields { stride, max } = Fields::deserialize(deserializer)?;
-        Self::new(stride, max).map_err(serde::de::Error::custom)
+        let Fields { min, stride, max } = Fields::deserialize(deserializer)?;
+        Self::new(min, stride, max).map_err(serde::de::Error::custom)
     }
 }
 

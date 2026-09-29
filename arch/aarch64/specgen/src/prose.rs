@@ -1,6 +1,6 @@
 //! Parser for operand-account prose.
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use pest::Parser as _;
 use pest::iterators::Pair;
 use pest_derive::Parser;
@@ -15,7 +15,7 @@ struct ProseParser;
 pub enum Description {
     ShiftAmount(ShiftAmount),
     Immediate(Immediate),
-    PositiveOffset(PositiveOffset),
+    ByteOffset(ByteOffset),
 }
 
 /// A shift or rotate amount.
@@ -30,9 +30,9 @@ pub struct Immediate {
     pub range: Range,
 }
 
-/// A positive byte offset.
+/// An immediate byte offset.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PositiveOffset {
+pub struct ByteOffset {
     pub range: Range,
     /// The number every value is a multiple of.
     pub multiple: Option<u32>,
@@ -41,8 +41,8 @@ pub struct PositiveOffset {
 /// An inclusive `[min, max]` value range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Range {
-    pub min: u32,
-    pub max: u32,
+    pub min: i64,
+    pub max: i64,
 }
 
 impl Description {
@@ -51,7 +51,7 @@ impl Description {
         match self {
             Description::ShiftAmount(s) => Some(s.range),
             Description::Immediate(i) => Some(i.range),
-            Description::PositiveOffset(o) => Some(o.range),
+            Description::ByteOffset(o) => Some(o.range),
         }
     }
 
@@ -59,7 +59,7 @@ impl Description {
     pub fn multiple(&self) -> Option<u32> {
         match self {
             Description::ShiftAmount(_) | Description::Immediate(_) => None,
-            Description::PositiveOffset(o) => o.multiple,
+            Description::ByteOffset(o) => o.multiple,
         }
     }
 }
@@ -78,10 +78,22 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
         .next()
         .expect("description has a category");
     let range = category_range(category.clone())?;
+
+    // Check the sentence says "signed" exactly when the minimum is negative.
+    let signed = category
+        .clone()
+        .into_inner()
+        .any(|pair| pair.as_rule() == Rule::signed);
+    ensure!(
+        signed == (range.min < 0),
+        "operand prose {prose:?}: its word disagrees with a range from {}",
+        range.min
+    );
+
     Ok(Some(match category.as_rule() {
         Rule::shift_amount => Description::ShiftAmount(ShiftAmount { range }),
         Rule::imm => Description::Immediate(Immediate { range }),
-        Rule::positive_offset => Description::PositiveOffset(PositiveOffset {
+        Rule::byte_offset => Description::ByteOffset(ByteOffset {
             range,
             multiple: offset_multiple(category)
                 .with_context(|| format!("operand prose {prose:?}"))?,
@@ -90,7 +102,7 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
     }))
 }
 
-/// The multiple a positive offset states.
+/// The multiple a byte offset states.
 ///
 /// A scaled offset states it twice, as `a multiple of N` and as `<pimm>/N`.
 fn offset_multiple(category: Pair<'_, Rule>) -> Result<Option<u32>> {

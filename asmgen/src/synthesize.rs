@@ -68,11 +68,9 @@ pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type
             BackingType::for_bits(bounded.width())?,
             bounded.max(),
         )?),
-        // A scaled type is never a segment's, so its backing holds only its
-        // largest value.
-        isaspec::Primitive::Scaled(scaled) => Type::Int(Int::new(
-            BackingType::for_value(scaled.max()),
-            Progression::from_range(0, i64::from(scaled.max()), scaled.stride())?,
+        isaspec::Primitive::Progression(progression) => Type::Int(Int::new(
+            BackingType::for_range(progression.min(), progression.max())?,
+            Progression::from_range(progression.min(), progression.max(), progression.stride())?,
         )?),
     })
 }

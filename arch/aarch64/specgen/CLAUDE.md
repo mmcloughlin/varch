@@ -29,6 +29,6 @@ Derives the AArch64 ISA specification from the MRA.
 - **Validate at the most general level possible.**
   A check any target could use goes in `isaspec`, `bidsl` or `asmgen`;
   one specific to the MRA is made here, under the rule above.
-- **Quote the sentence a prose rule parses.**
-  Each rule in `prose.pest` quotes one sentence it matches, verbatim,
-  and names its encoding.
+- **Quote the sentences a prose rule parses.**
+  Each rule in `prose.pest` quotes a sentence it matches, verbatim, and
+  names its encoding. A rule with alternatives quotes one for each.

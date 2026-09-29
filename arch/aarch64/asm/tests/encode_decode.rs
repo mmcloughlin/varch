@@ -3,9 +3,9 @@ use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
     And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, Ldr64LdstPos, Ldrb32LdstPos,
-    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Umulh64Dp3src,
+    Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Umulh64Dp3src,
 };
-use prim::{ScaledU16InU16, U8Max, U16Max};
+use prim::{ScaledU16InU16, SignedI16InU16, U8Max, U16Max};
 
 /// A general-purpose register operand from a raw index.
 fn gpr(index: u8) -> Gpr {
@@ -274,6 +274,19 @@ fn ldrb_32_ldst_pos() {
         pimm: U16Max::new(16).expect("offset in range"),
     });
     let bits = 0x39404041u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn ldur_64_ldst_unscaled() {
+    // LDUR X1, [X2, #-8]
+    let inst = Inst::Ldur64LdstUnscaled(Ldur64LdstUnscaled {
+        xt: gpr(1),
+        xn: gpr_sp(2),
+        simm: SignedI16InU16::new(-8).expect("offset in range"),
+    });
+    let bits = 0xf85f8041u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
 }

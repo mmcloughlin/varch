@@ -4,8 +4,8 @@ use std::fmt;
 
 use anyhow::{Context, Result, ensure};
 use bidsl::bi::{
-    Apply, BitsLit, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, Expr, ExprKind, File,
-    Ident, Map, MappingParam, Operation, Value, ValueField, ValueKind, ValueStruct, Variant,
+    Apply, BitsLit, Cast, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, Expr, ExprKind,
+    File, Ident, Map, MappingParam, Operation, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use bidsl::parse::Embedded;
 use bidsl::print;
@@ -15,8 +15,8 @@ use indexmap::{IndexMap, map};
 use isaspec::{Entry, Mapping, MappingRole};
 
 use crate::classify::{
-    Callee, Classification, Direct, EncodingField, EnumOperand, EnumVariant, Mapped, Operand,
-    OperandKind, Source, part_name, segment,
+    Callee, Classification, Direct, EncodingField, EnumOperand, EnumVariant, ImmediateOperand,
+    Mapped, Operand, OperandKind, RegisterOperand, Source, part_name, segment,
 };
 
 const CODE_GENERATION_WARNING: &str = concat!(
@@ -167,7 +167,11 @@ fn encoding_mapping(entry: &Entry, classification: &Classification) -> Result<Ma
 
     // The IR end in the operands' order, the encoding end most
     // significant first.
-    let ir_fields = classification.operands.iter().map(ir_field).collect();
+    let ir_fields = classification
+        .operands
+        .iter()
+        .map(|operand| ir_field(operand, classification))
+        .collect::<Result<_>>()?;
     let enc_fields = classification
         .fields()
         .map(enc_field)
@@ -203,51 +207,66 @@ fn encoding_mapping(entry: &Entry, classification: &Classification) -> Result<Ma
 
 /// An operand's field of the IR struct.
 ///
-/// A split immediate is destructured to its parts.
-fn ir_field(operand: &Operand) -> ValueField {
+/// A split immediate is destructured to its parts, and a signed immediate is
+/// its field's cast.
+fn ir_field(operand: &Operand, classification: &Classification) -> Result<ValueField> {
+    let name = operand.ir_name();
     let value = match &operand.kind {
+        OperandKind::Register(RegisterOperand { field, .. })
+        | OperandKind::Enum(EnumOperand { field, .. })
+        | OperandKind::Immediate(ImmediateOperand { field, .. }) => {
+            let field = classification
+                .field(field)
+                .with_context(|| format!("no field `{field}`"))?;
+            match &field.source {
+                // bidsl applies a cast only to a field, so the instruction's
+                // end writes it.
+                Source::Mapped(Mapped {
+                    callee: Callee::Signed(stride),
+                    ..
+                }) => signed_cast(&field.name.to_snake_case(), *stride),
+                _ => var(&name),
+            }
+        }
         OperandKind::SplitImmediate(split) => {
             let parts = split
                 .fields
                 .iter()
-                .map(|field| ValueField {
-                    name: ident(&part_name(field)),
-                    value: None,
+                .map(|field| {
+                    let part = part_name(field);
+                    struct_field(&part, var(&part))
                 })
                 .collect();
-            Some(structure(&split.type_name, parts))
+            structure(&split.type_name, parts)
         }
-        _ => None,
     };
-    ValueField {
-        name: ident(&operand.ir_name()),
-        value,
+    Ok(struct_field(&name, value))
+}
+
+/// A field cast to signed, times `stride`: `sint(imm7) * 8`.
+fn signed_cast(field: &str, stride: u32) -> Value {
+    let cast = apply(Map::Operation(Operation::Cast(Cast::Signed)), var(field));
+    if stride == 1 {
+        cast
+    } else {
+        apply(Map::Operation(Operation::Multiply(stride)), cast)
     }
 }
 
 /// A field of the encoding struct.
-///
-/// An IR field of the same name is written as the shorthand.
 fn enc_field(field: &EncodingField) -> Result<ValueField> {
     let name = field.name.to_snake_case();
     let value = match &field.source {
-        Source::Direct(Direct { ir, .. }) | Source::Part(ir) => {
-            if *ir == name {
-                None
-            } else {
-                Some(var(ir))
-            }
-        }
-        Source::Mapped(Mapped { ir, callee }) => Some(match callee {
+        Source::Direct(Direct { ir, .. }) | Source::Part(ir) => var(ir),
+        Source::Mapped(Mapped { ir, callee }) => match callee {
             Callee::Type(type_name) => call(&type_mapping(type_name), var(ir)),
             Callee::Scale(stride) => apply(Map::Operation(Operation::Divide(*stride)), var(ir)),
-        }),
-        Source::Recommended => Some(recommended(field)?),
+            // The instruction's end casts the field.
+            Callee::Signed(_) => var(&name),
+        },
+        Source::Recommended => recommended(field)?,
     };
-    Ok(ValueField {
-        name: ident(&name),
-        value,
-    })
+    Ok(struct_field(&name, value))
 }
 
 /// The name of a mapping between an IR value and its encoding.
@@ -291,6 +310,20 @@ fn structure(name: &str, fields: Vec<ValueField>) -> Value {
         name: ident(name),
         fields,
     }))
+}
+
+/// A field of a struct value.
+///
+/// A field holding the variable of its own name is written as the shorthand.
+fn struct_field(name: &str, value: Value) -> ValueField {
+    ValueField {
+        name: ident(name),
+        value: if value == var(name) {
+            None
+        } else {
+            Some(value)
+        },
+    }
 }
 
 fn literal(value: u32, width: u8) -> Result<BitsLit> {

@@ -4487,7 +4487,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 2,
               "max": 8190
             }
@@ -4683,7 +4684,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 2,
               "max": 8190
             }
@@ -4749,7 +4751,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 2,
               "max": 8190
             }
@@ -4823,7 +4826,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 4,
               "max": 16380
             }
@@ -4889,7 +4893,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 4,
               "max": 16380
             }
@@ -4955,9 +4960,1408 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 8,
               "max": 32760
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDTRB_32_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 28,
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "0"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "01"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldtrb32LdstUnpriv",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDTRH_32_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 28,
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "0"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "01"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldtrh32LdstUnpriv",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDTRSB_32_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "11"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldtrsb32LdstUnpriv",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDTRSB_64_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldtrsb64LdstUnpriv",
+        "fields": [
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDTRSH_32_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "11"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldtrsh32LdstUnpriv",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDTRSH_64_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldtrsh64LdstUnpriv",
+        "fields": [
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDTRSW_64_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "lsb": 28,
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "0"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldtrsw64LdstUnpriv",
+        "fields": [
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDTR_32_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "01"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldtr32LdstUnpriv",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDTR_64_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "01"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldtr64LdstUnpriv",
+        "fields": [
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDURB_32_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 28,
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "0"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "01"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldurb32LdstUnscaled",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDURH_32_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 28,
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "0"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "01"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldurh32LdstUnscaled",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDURSB_32_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "11"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldursb32LdstUnscaled",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDURSB_64_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldursb64LdstUnscaled",
+        "fields": [
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDURSH_32_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "11"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldursh32LdstUnscaled",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDURSH_64_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldursh64LdstUnscaled",
+        "fields": [
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDURSW_64_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "lsb": 28,
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "0"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldursw64LdstUnscaled",
+        "fields": [
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDUR_32_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "01"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldur32LdstUnscaled",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDUR_64_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "01"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldur64LdstUnscaled",
+        "fields": [
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
             }
           }
         ]
@@ -7941,7 +9345,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 2,
               "max": 8190
             }
@@ -8007,7 +9412,8 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 4,
               "max": 16380
             }
@@ -8073,9 +9479,642 @@
           {
             "name": "pimm",
             "type": {
-              "kind": "scaled",
+              "kind": "progression",
+              "min": 0,
               "stride": 8,
               "max": 32760
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "STTRB_32_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 28,
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "0"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Sttrb32LdstUnpriv",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "STTRH_32_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 28,
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "0"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Sttrh32LdstUnpriv",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "STTR_32_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Sttr32LdstUnpriv",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "STTR_64_ldst_unpriv",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Sttr64LdstUnpriv",
+        "fields": [
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "STURB_32_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 28,
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "0"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Sturb32LdstUnscaled",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "STURH_32_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 28,
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "0"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Sturh32LdstUnscaled",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "STUR_32_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Stur32LdstUnscaled",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "STUR_64_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Stur64LdstUnscaled",
+        "fields": [
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
             }
           }
         ]
@@ -10974,6 +13013,356 @@
                           "child": {
                             "kind": "leaf",
                             "entry": "LDAR_LR64_ldstord"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "xx11",
+                    "x",
+                    "0xx0xxxxxxxxx00"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "ldst_unscaled",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "size",
+                          "lsb": 30,
+                          "width": 2
+                        },
+                        {
+                          "name": "VR",
+                          "lsb": 26,
+                          "width": 1
+                        },
+                        {
+                          "name": "opc",
+                          "lsb": 22,
+                          "width": 2
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STURB_32_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "01"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDURB_32_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "10"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDURSB_64_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "11"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDURSB_32_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01",
+                            "0",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STURH_32_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01",
+                            "0",
+                            "01"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDURH_32_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01",
+                            "0",
+                            "10"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDURSH_64_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01",
+                            "0",
+                            "11"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDURSH_32_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10",
+                            "0",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STUR_32_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10",
+                            "0",
+                            "01"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDUR_32_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10",
+                            "0",
+                            "10"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDURSW_64_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "11",
+                            "0",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STUR_64_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "11",
+                            "0",
+                            "01"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDUR_64_ldst_unscaled"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "xx11",
+                    "x",
+                    "0xx0xxxxxxxxx10"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "ldst_unpriv",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "size",
+                          "lsb": 30,
+                          "width": 2
+                        },
+                        {
+                          "name": "VR",
+                          "lsb": 26,
+                          "width": 1
+                        },
+                        {
+                          "name": "opc",
+                          "lsb": 22,
+                          "width": 2
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STTRB_32_ldst_unpriv"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "01"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDTRB_32_ldst_unpriv"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "10"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDTRSB_64_ldst_unpriv"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "11"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDTRSB_32_ldst_unpriv"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01",
+                            "0",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STTRH_32_ldst_unpriv"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01",
+                            "0",
+                            "01"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDTRH_32_ldst_unpriv"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01",
+                            "0",
+                            "10"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDTRSH_64_ldst_unpriv"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01",
+                            "0",
+                            "11"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDTRSH_32_ldst_unpriv"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10",
+                            "0",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STTR_32_ldst_unpriv"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10",
+                            "0",
+                            "01"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDTR_32_ldst_unpriv"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10",
+                            "0",
+                            "10"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDTRSW_64_ldst_unpriv"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "11",
+                            "0",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STTR_64_ldst_unpriv"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "11",
+                            "0",
+                            "01"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDTR_64_ldst_unpriv"
                           }
                         }
                       ]

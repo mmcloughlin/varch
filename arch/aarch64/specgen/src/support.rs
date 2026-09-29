@@ -30,8 +30,8 @@ pub enum Shape {
     ValueTable,
     /// Operand prose the grammar does not recognise.
     Prose,
-    /// A stated range that does not start at zero.
-    RangeMinimum,
+    /// A stated range from above zero.
+    PositiveMinimum,
     /// A text run left blank by XML parsing, such as one of only whitespace.
     BlankText,
     /// A choice between spellings in braces with no parentheses, such as
