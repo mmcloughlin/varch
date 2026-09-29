@@ -17,7 +17,7 @@ use mra::spec::{
 
 use crate::convert::setting_pattern;
 use crate::prose;
-use crate::support::{Reason, Shape, Unsupported};
+use crate::support::{Error, Shape, Unsupported, fail, unsupported};
 
 /// One operand of an encoding.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -289,40 +289,7 @@ pub fn classify_encoding(
     Classifier::new(inst_form_sect, encoding, field_settings).classify()
 }
 
-/// Why an operand could not be classified.
-#[derive(Debug)]
-enum Error {
-    /// A shape classification does not support, met in the operand being
-    /// classified.
-    Unsupported(Reason),
-    /// A defensive check the MRA fails.
-    Failed(anyhow::Error),
-}
-
-impl From<anyhow::Error> for Error {
-    fn from(error: anyhow::Error) -> Error {
-        Error::Failed(error)
-    }
-}
-
 type Result<T> = std::result::Result<T, Error>;
-
-/// Return an unsupported shape from the enclosing function.
-macro_rules! unsupported {
-    ($shape:expr, $($arg:tt)*) => {
-        return ::std::result::Result::Err(Error::Unsupported(Reason {
-            shape: $shape,
-            detail: ::std::format!($($arg)*),
-        }))
-    };
-}
-
-/// Return a failed defensive check from the enclosing function.
-macro_rules! fail {
-    ($($arg:tt)*) => {
-        return ::std::result::Result::Err(Error::Failed(::anyhow::anyhow!($($arg)*)))
-    };
-}
 
 /// A classifier for determining an encoding's operands and their correspondence
 /// to the IR.

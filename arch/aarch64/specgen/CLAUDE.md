@@ -4,6 +4,7 @@ Derives the AArch64 ISA specification from the MRA.
 
 ## Layout
 
+- `src/asmtemplate.rs` - parser for MRA assembly template notation.
 - `src/classify.rs` - heuristics that classify an encoding into our own
   taxonomy.
 - `src/convert.rs` - convert MRA values into isaspec's types.
@@ -15,6 +16,7 @@ Derives the AArch64 ISA specification from the MRA.
 - `src/support.rs` - taxonomy of the MRA source shapes classification
   does not support.
 - `src/triage.rs` - triage of every encoding in scope.
+- `tests/asmtemplate.rs` - checks the parser against the real MRA data.
 - `mappings/` - hand-written mappings the generator includes in its own.
 - `tools/` - reference points for the IR's design: how other toolchains
   represent a decoded instruction.

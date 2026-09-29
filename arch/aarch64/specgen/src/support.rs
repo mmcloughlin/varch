@@ -32,6 +32,11 @@ pub enum Shape {
     Prose,
     /// A stated range from above zero.
     PositiveMinimum,
+    /// A text run left blank by XML parsing, such as one of only whitespace.
+    BlankText,
+    /// A choice between spellings in braces with no parentheses, such as
+    /// ISB's `{<option>|#<imm>}`.
+    BracedChoice,
 }
 
 impl Shape {
@@ -53,6 +58,42 @@ pub struct Reason {
     pub shape: Shape,
     pub detail: String,
 }
+
+/// Why the MRA source could not be read.
+#[derive(Debug)]
+pub enum Error {
+    /// A shape classification does not support.
+    Unsupported(Reason),
+    /// A defensive check the MRA fails.
+    Failed(anyhow::Error),
+}
+
+impl From<anyhow::Error> for Error {
+    fn from(error: anyhow::Error) -> Error {
+        Error::Failed(error)
+    }
+}
+
+/// Return an unsupported shape from the enclosing function.
+macro_rules! unsupported {
+    ($shape:expr, $($arg:tt)*) => {
+        return ::std::result::Result::Err($crate::support::Error::Unsupported(
+            $crate::support::Reason {
+                shape: $shape,
+                detail: ::std::format!($($arg)*),
+            },
+        ))
+    };
+}
+
+/// Return a failed defensive check from the enclosing function.
+macro_rules! fail {
+    ($($arg:tt)*) => {
+        return ::std::result::Result::Err($crate::support::Error::Failed(::anyhow::anyhow!($($arg)*)))
+    };
+}
+
+pub(crate) use {fail, unsupported};
 
 /// An operand in a shape classification does not support.
 #[derive(Debug, Clone, PartialEq, Eq)]

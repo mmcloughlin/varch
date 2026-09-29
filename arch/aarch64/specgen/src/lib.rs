@@ -1,5 +1,6 @@
 //! Derive `isaspec` building blocks from the MRA data.
 
+pub mod asmtemplate;
 pub mod classify;
 pub mod convert;
 pub mod decode_tree;
