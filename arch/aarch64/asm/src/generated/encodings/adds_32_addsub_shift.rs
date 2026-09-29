@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -129,10 +133,14 @@ impl RoundTripLeft for EncdecAdds32AddsubShift {
     proof fn round_trip_left(asm: Adds32AddsubShift) {
         reveal(<EncdecAdds32AddsubShift as SpecMapping>::spec_forward);
         reveal(<EncdecAdds32AddsubShift as SpecMapping>::spec_back);
-        EncdecAddsAddsubShiftOp::round_trip_left(asm.shift);
-        EncdecGpr::round_trip_left(asm.wm);
-        EncdecGpr::round_trip_left(asm.wn);
-        EncdecGpr::round_trip_left(asm.wd);
+        match asm {
+            Adds32AddsubShift { wd, wn, wm, shift, amount } => {
+                EncdecAddsAddsubShiftOp::round_trip_left(shift);
+                EncdecGpr::round_trip_left(wm);
+                EncdecGpr::round_trip_left(wn);
+                EncdecGpr::round_trip_left(wd);
+            },
+        }
     }
 }
 
@@ -140,30 +148,42 @@ impl RoundTripRight for EncdecAdds32AddsubShift {
     proof fn round_trip_right(enc: EncAdds32AddsubShift) {
         reveal(<EncdecAdds32AddsubShift as SpecMapping>::spec_back);
         reveal(<EncdecAdds32AddsubShift as SpecMapping>::spec_forward);
-        EncdecAddsAddsubShiftOp::round_trip_right(enc.shift);
-        EncdecGpr::round_trip_right(enc.rm);
-        EncdecGpr::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rd);
+        match enc {
+            EncAdds32AddsubShift { shift, rm, imm6: amount, rn, rd } => {
+                EncdecAddsAddsubShiftOp::round_trip_right(shift);
+                EncdecGpr::round_trip_right(rm);
+                EncdecGpr::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rd);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecAdds32AddsubShift {
     proof fn lands_right(asm: Adds32AddsubShift) {
         reveal(<EncdecAdds32AddsubShift as SpecMapping>::spec_forward);
-        EncdecAddsAddsubShiftOp::lands_right(asm.shift);
-        EncdecGpr::lands_right(asm.wm);
-        EncdecGpr::lands_right(asm.wn);
-        EncdecGpr::lands_right(asm.wd);
+        match asm {
+            Adds32AddsubShift { wd, wn, wm, shift, amount } => {
+                EncdecAddsAddsubShiftOp::lands_right(shift);
+                EncdecGpr::lands_right(wm);
+                EncdecGpr::lands_right(wn);
+                EncdecGpr::lands_right(wd);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecAdds32AddsubShift {
     proof fn lands_left(enc: EncAdds32AddsubShift) {
         reveal(<EncdecAdds32AddsubShift as SpecMapping>::spec_back);
-        EncdecAddsAddsubShiftOp::lands_left(enc.shift);
-        EncdecGpr::lands_left(enc.rm);
-        EncdecGpr::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rd);
+        match enc {
+            EncAdds32AddsubShift { shift, rm, imm6: amount, rn, rd } => {
+                EncdecAddsAddsubShiftOp::lands_left(shift);
+                EncdecGpr::lands_left(rm);
+                EncdecGpr::lands_left(rn);
+                EncdecGpr::lands_left(rd);
+            },
+        }
     }
 }
 

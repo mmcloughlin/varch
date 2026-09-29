@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -79,7 +83,11 @@ impl RoundTripLeft for EncdecBlr64BranchReg {
     proof fn round_trip_left(asm: Blr64BranchReg) {
         reveal(<EncdecBlr64BranchReg as SpecMapping>::spec_forward);
         reveal(<EncdecBlr64BranchReg as SpecMapping>::spec_back);
-        EncdecGpr::round_trip_left(asm.xn);
+        match asm {
+            Blr64BranchReg { xn } => {
+                EncdecGpr::round_trip_left(xn);
+            },
+        }
     }
 }
 
@@ -87,21 +95,33 @@ impl RoundTripRight for EncdecBlr64BranchReg {
     proof fn round_trip_right(enc: EncBlr64BranchReg) {
         reveal(<EncdecBlr64BranchReg as SpecMapping>::spec_back);
         reveal(<EncdecBlr64BranchReg as SpecMapping>::spec_forward);
-        EncdecGpr::round_trip_right(enc.rn);
+        match enc {
+            EncBlr64BranchReg { rn } => {
+                EncdecGpr::round_trip_right(rn);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecBlr64BranchReg {
     proof fn lands_right(asm: Blr64BranchReg) {
         reveal(<EncdecBlr64BranchReg as SpecMapping>::spec_forward);
-        EncdecGpr::lands_right(asm.xn);
+        match asm {
+            Blr64BranchReg { xn } => {
+                EncdecGpr::lands_right(xn);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecBlr64BranchReg {
     proof fn lands_left(enc: EncBlr64BranchReg) {
         reveal(<EncdecBlr64BranchReg as SpecMapping>::spec_back);
-        EncdecGpr::lands_left(enc.rn);
+        match enc {
+            EncBlr64BranchReg { rn } => {
+                EncdecGpr::lands_left(rn);
+            },
+        }
     }
 }
 

@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -127,10 +131,14 @@ impl RoundTripLeft for EncdecAnds64LogShift {
     proof fn round_trip_left(asm: Ands64LogShift) {
         reveal(<EncdecAnds64LogShift as SpecMapping>::spec_forward);
         reveal(<EncdecAnds64LogShift as SpecMapping>::spec_back);
-        EncdecAndsLogShiftOp::round_trip_left(asm.shift);
-        EncdecGpr::round_trip_left(asm.xm);
-        EncdecGpr::round_trip_left(asm.xn);
-        EncdecGpr::round_trip_left(asm.xd);
+        match asm {
+            Ands64LogShift { xd, xn, xm, shift, amount } => {
+                EncdecAndsLogShiftOp::round_trip_left(shift);
+                EncdecGpr::round_trip_left(xm);
+                EncdecGpr::round_trip_left(xn);
+                EncdecGpr::round_trip_left(xd);
+            },
+        }
     }
 }
 
@@ -138,30 +146,42 @@ impl RoundTripRight for EncdecAnds64LogShift {
     proof fn round_trip_right(enc: EncAnds64LogShift) {
         reveal(<EncdecAnds64LogShift as SpecMapping>::spec_back);
         reveal(<EncdecAnds64LogShift as SpecMapping>::spec_forward);
-        EncdecAndsLogShiftOp::round_trip_right(enc.shift);
-        EncdecGpr::round_trip_right(enc.rm);
-        EncdecGpr::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rd);
+        match enc {
+            EncAnds64LogShift { shift, rm, imm6: amount, rn, rd } => {
+                EncdecAndsLogShiftOp::round_trip_right(shift);
+                EncdecGpr::round_trip_right(rm);
+                EncdecGpr::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rd);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecAnds64LogShift {
     proof fn lands_right(asm: Ands64LogShift) {
         reveal(<EncdecAnds64LogShift as SpecMapping>::spec_forward);
-        EncdecAndsLogShiftOp::lands_right(asm.shift);
-        EncdecGpr::lands_right(asm.xm);
-        EncdecGpr::lands_right(asm.xn);
-        EncdecGpr::lands_right(asm.xd);
+        match asm {
+            Ands64LogShift { xd, xn, xm, shift, amount } => {
+                EncdecAndsLogShiftOp::lands_right(shift);
+                EncdecGpr::lands_right(xm);
+                EncdecGpr::lands_right(xn);
+                EncdecGpr::lands_right(xd);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecAnds64LogShift {
     proof fn lands_left(enc: EncAnds64LogShift) {
         reveal(<EncdecAnds64LogShift as SpecMapping>::spec_back);
-        EncdecAndsLogShiftOp::lands_left(enc.shift);
-        EncdecGpr::lands_left(enc.rm);
-        EncdecGpr::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rd);
+        match enc {
+            EncAnds64LogShift { shift, rm, imm6: amount, rn, rd } => {
+                EncdecAndsLogShiftOp::lands_left(shift);
+                EncdecGpr::lands_left(rm);
+                EncdecGpr::lands_left(rn);
+                EncdecGpr::lands_left(rd);
+            },
+        }
     }
 }
 

@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -103,9 +107,13 @@ impl RoundTripLeft for EncdecSbc64AddsubCarry {
     proof fn round_trip_left(asm: Sbc64AddsubCarry) {
         reveal(<EncdecSbc64AddsubCarry as SpecMapping>::spec_forward);
         reveal(<EncdecSbc64AddsubCarry as SpecMapping>::spec_back);
-        EncdecGpr::round_trip_left(asm.xm);
-        EncdecGpr::round_trip_left(asm.xn);
-        EncdecGpr::round_trip_left(asm.xd);
+        match asm {
+            Sbc64AddsubCarry { xd, xn, xm } => {
+                EncdecGpr::round_trip_left(xm);
+                EncdecGpr::round_trip_left(xn);
+                EncdecGpr::round_trip_left(xd);
+            },
+        }
     }
 }
 
@@ -113,27 +121,39 @@ impl RoundTripRight for EncdecSbc64AddsubCarry {
     proof fn round_trip_right(enc: EncSbc64AddsubCarry) {
         reveal(<EncdecSbc64AddsubCarry as SpecMapping>::spec_back);
         reveal(<EncdecSbc64AddsubCarry as SpecMapping>::spec_forward);
-        EncdecGpr::round_trip_right(enc.rm);
-        EncdecGpr::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rd);
+        match enc {
+            EncSbc64AddsubCarry { rm, rn, rd } => {
+                EncdecGpr::round_trip_right(rm);
+                EncdecGpr::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rd);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecSbc64AddsubCarry {
     proof fn lands_right(asm: Sbc64AddsubCarry) {
         reveal(<EncdecSbc64AddsubCarry as SpecMapping>::spec_forward);
-        EncdecGpr::lands_right(asm.xm);
-        EncdecGpr::lands_right(asm.xn);
-        EncdecGpr::lands_right(asm.xd);
+        match asm {
+            Sbc64AddsubCarry { xd, xn, xm } => {
+                EncdecGpr::lands_right(xm);
+                EncdecGpr::lands_right(xn);
+                EncdecGpr::lands_right(xd);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecSbc64AddsubCarry {
     proof fn lands_left(enc: EncSbc64AddsubCarry) {
         reveal(<EncdecSbc64AddsubCarry as SpecMapping>::spec_back);
-        EncdecGpr::lands_left(enc.rm);
-        EncdecGpr::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rd);
+        match enc {
+            EncSbc64AddsubCarry { rm, rn, rd } => {
+                EncdecGpr::lands_left(rm);
+                EncdecGpr::lands_left(rn);
+                EncdecGpr::lands_left(rd);
+            },
+        }
     }
 }
 

@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -93,8 +97,12 @@ impl RoundTripLeft for EncdecOrr32LogImm {
     proof fn round_trip_left(asm: Orr32LogImm) {
         reveal(<EncdecOrr32LogImm as SpecMapping>::spec_forward);
         reveal(<EncdecOrr32LogImm as SpecMapping>::spec_back);
-        EncdecGpr::round_trip_left(asm.wn);
-        EncdecGprSp::round_trip_left(asm.wd);
+        match asm {
+            Orr32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
+                EncdecGpr::round_trip_left(wn);
+                EncdecGprSp::round_trip_left(wd);
+            },
+        }
     }
 }
 
@@ -102,24 +110,36 @@ impl RoundTripRight for EncdecOrr32LogImm {
     proof fn round_trip_right(enc: EncOrr32LogImm) {
         reveal(<EncdecOrr32LogImm as SpecMapping>::spec_back);
         reveal(<EncdecOrr32LogImm as SpecMapping>::spec_forward);
-        EncdecGpr::round_trip_right(enc.rn);
-        EncdecGprSp::round_trip_right(enc.rd);
+        match enc {
+            EncOrr32LogImm { immr, imms, rn, rd } => {
+                EncdecGpr::round_trip_right(rn);
+                EncdecGprSp::round_trip_right(rd);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecOrr32LogImm {
     proof fn lands_right(asm: Orr32LogImm) {
         reveal(<EncdecOrr32LogImm as SpecMapping>::spec_forward);
-        EncdecGpr::lands_right(asm.wn);
-        EncdecGprSp::lands_right(asm.wd);
+        match asm {
+            Orr32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
+                EncdecGpr::lands_right(wn);
+                EncdecGprSp::lands_right(wd);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecOrr32LogImm {
     proof fn lands_left(enc: EncOrr32LogImm) {
         reveal(<EncdecOrr32LogImm as SpecMapping>::spec_back);
-        EncdecGpr::lands_left(enc.rn);
-        EncdecGprSp::lands_left(enc.rd);
+        match enc {
+            EncOrr32LogImm { immr, imms, rn, rd } => {
+                EncdecGpr::lands_left(rn);
+                EncdecGprSp::lands_left(rd);
+            },
+        }
     }
 }
 

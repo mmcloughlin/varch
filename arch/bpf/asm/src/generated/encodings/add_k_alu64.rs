@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -79,7 +83,11 @@ impl RoundTripLeft for EncdecAddKAlu64 {
     proof fn round_trip_left(asm: AddKAlu64) {
         reveal(<EncdecAddKAlu64 as SpecMapping>::spec_forward);
         reveal(<EncdecAddKAlu64 as SpecMapping>::spec_back);
-        EncdecReg::round_trip_left(asm.dst);
+        match asm {
+            AddKAlu64 { dst, imm } => {
+                EncdecReg::round_trip_left(dst);
+            },
+        }
     }
 }
 
@@ -87,21 +95,33 @@ impl RoundTripRight for EncdecAddKAlu64 {
     proof fn round_trip_right(enc: EncAddKAlu64) {
         reveal(<EncdecAddKAlu64 as SpecMapping>::spec_back);
         reveal(<EncdecAddKAlu64 as SpecMapping>::spec_forward);
-        EncdecReg::round_trip_right(enc.dst_reg);
+        match enc {
+            EncAddKAlu64 { imm, dst_reg } => {
+                EncdecReg::round_trip_right(dst_reg);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecAddKAlu64 {
     proof fn lands_right(asm: AddKAlu64) {
         reveal(<EncdecAddKAlu64 as SpecMapping>::spec_forward);
-        EncdecReg::lands_right(asm.dst);
+        match asm {
+            AddKAlu64 { dst, imm } => {
+                EncdecReg::lands_right(dst);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecAddKAlu64 {
     proof fn lands_left(enc: EncAddKAlu64) {
         reveal(<EncdecAddKAlu64 as SpecMapping>::spec_back);
-        EncdecReg::lands_left(enc.dst_reg);
+        match enc {
+            EncAddKAlu64 { imm, dst_reg } => {
+                EncdecReg::lands_left(dst_reg);
+            },
+        }
     }
 }
 

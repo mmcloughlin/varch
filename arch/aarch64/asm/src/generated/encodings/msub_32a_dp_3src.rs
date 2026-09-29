@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -116,10 +120,14 @@ impl RoundTripLeft for EncdecMsub32aDp3src {
     proof fn round_trip_left(asm: Msub32aDp3src) {
         reveal(<EncdecMsub32aDp3src as SpecMapping>::spec_forward);
         reveal(<EncdecMsub32aDp3src as SpecMapping>::spec_back);
-        EncdecGpr::round_trip_left(asm.wm);
-        EncdecGpr::round_trip_left(asm.wa);
-        EncdecGpr::round_trip_left(asm.wn);
-        EncdecGpr::round_trip_left(asm.wd);
+        match asm {
+            Msub32aDp3src { wd, wn, wm, wa } => {
+                EncdecGpr::round_trip_left(wm);
+                EncdecGpr::round_trip_left(wa);
+                EncdecGpr::round_trip_left(wn);
+                EncdecGpr::round_trip_left(wd);
+            },
+        }
     }
 }
 
@@ -127,30 +135,42 @@ impl RoundTripRight for EncdecMsub32aDp3src {
     proof fn round_trip_right(enc: EncMsub32aDp3src) {
         reveal(<EncdecMsub32aDp3src as SpecMapping>::spec_back);
         reveal(<EncdecMsub32aDp3src as SpecMapping>::spec_forward);
-        EncdecGpr::round_trip_right(enc.rm);
-        EncdecGpr::round_trip_right(enc.ra);
-        EncdecGpr::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rd);
+        match enc {
+            EncMsub32aDp3src { rm, ra, rn, rd } => {
+                EncdecGpr::round_trip_right(rm);
+                EncdecGpr::round_trip_right(ra);
+                EncdecGpr::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rd);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecMsub32aDp3src {
     proof fn lands_right(asm: Msub32aDp3src) {
         reveal(<EncdecMsub32aDp3src as SpecMapping>::spec_forward);
-        EncdecGpr::lands_right(asm.wm);
-        EncdecGpr::lands_right(asm.wa);
-        EncdecGpr::lands_right(asm.wn);
-        EncdecGpr::lands_right(asm.wd);
+        match asm {
+            Msub32aDp3src { wd, wn, wm, wa } => {
+                EncdecGpr::lands_right(wm);
+                EncdecGpr::lands_right(wa);
+                EncdecGpr::lands_right(wn);
+                EncdecGpr::lands_right(wd);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecMsub32aDp3src {
     proof fn lands_left(enc: EncMsub32aDp3src) {
         reveal(<EncdecMsub32aDp3src as SpecMapping>::spec_back);
-        EncdecGpr::lands_left(enc.rm);
-        EncdecGpr::lands_left(enc.ra);
-        EncdecGpr::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rd);
+        match enc {
+            EncMsub32aDp3src { rm, ra, rn, rd } => {
+                EncdecGpr::lands_left(rm);
+                EncdecGpr::lands_left(ra);
+                EncdecGpr::lands_left(rn);
+                EncdecGpr::lands_left(rd);
+            },
+        }
     }
 }
 

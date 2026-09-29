@@ -2,10 +2,8 @@
 
 use std::fmt::{self, Write};
 
-use strum::VariantArray;
-
 use crate::bi::Side;
-use crate::derive::{Cite, Cond, Law, Properties, RefinedFact};
+use crate::derive::{Cond, LawBody, Properties, RefinedFact};
 use crate::print::Printer;
 
 /// Writes what a module's mappings claim, for inspection.
@@ -36,8 +34,8 @@ impl<W: Write> Writer<W> {
         writeln!(self.out, "{}", properties.mapping())?;
         self.out.indent();
         self.prefers(properties)?;
-        for law in Law::VARIANTS {
-            self.law(properties, *law)?;
+        for body in properties.bodies() {
+            self.law(body)?;
         }
         self.out.dedent();
         Ok(())
@@ -60,20 +58,14 @@ impl<W: Write> Writer<W> {
         Ok(())
     }
 
-    /// One law, and a line per fact its body leans on.
-    fn law(&mut self, properties: &Properties, law: Law) -> fmt::Result {
+    /// One law and what its proof cites.
+    fn law(&mut self, body: &LawBody) -> fmt::Result {
+        let law = body.law;
         writeln!(self.out, "{law}")?;
         self.out.indent();
-        for cite in properties.cites(law) {
-            match cite {
-                Cite::CalleeLaw(callee) => {
-                    writeln!(
-                        self.out,
-                        "callee {} {} left{} right{}",
-                        callee.callee, callee.law, callee.at.left, callee.at.right,
-                    )?;
-                }
-                Cite::Refined(RefinedFact::ViewOfLiteral(literal)) => {
+        for fact in &body.facts {
+            match fact {
+                RefinedFact::ViewOfLiteral(literal) => {
                     writeln!(
                         self.out,
                         "literal {}{} {}",
@@ -82,10 +74,22 @@ impl<W: Write> Writer<W> {
                         literal.lit,
                     )?;
                 }
-                Cite::Refined(RefinedFact::ValueOfView(at)) => {
+                RefinedFact::ValueOfView(at) => {
                     writeln!(self.out, "refined {}{at}", law.subject())?;
                 }
             }
+        }
+        for arm in &body.arms {
+            writeln!(self.out, "{}", arm.pattern.x)?;
+            self.out.indent();
+            for cite in &arm.cites {
+                writeln!(
+                    self.out,
+                    "callee {} {} {}",
+                    cite.callee, cite.law, cite.value.x,
+                )?;
+            }
+            self.out.dedent();
         }
         self.out.dedent();
         Ok(())

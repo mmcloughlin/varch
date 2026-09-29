@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -106,10 +110,14 @@ impl RoundTripLeft for EncdecStlrhSl32Ldstord {
     proof fn round_trip_left(asm: StlrhSl32Ldstord) {
         reveal(<EncdecStlrhSl32Ldstord as SpecMapping>::spec_forward);
         reveal(<EncdecStlrhSl32Ldstord as SpecMapping>::spec_back);
-        EncdecGprSp::round_trip_left(asm.xn);
-        EncdecGpr::round_trip_left(asm.wt);
         b5::lemma_view_of_from_bits(0b11111);
         b5::lemma_view_of_from_bits(0b11111);
+        match asm {
+            StlrhSl32Ldstord { wt, xn } => {
+                EncdecGprSp::round_trip_left(xn);
+                EncdecGpr::round_trip_left(wt);
+            },
+        }
     }
 }
 
@@ -117,28 +125,40 @@ impl RoundTripRight for EncdecStlrhSl32Ldstord {
     proof fn round_trip_right(enc: EncStlrhSl32Ldstord) {
         reveal(<EncdecStlrhSl32Ldstord as SpecMapping>::spec_back);
         reveal(<EncdecStlrhSl32Ldstord as SpecMapping>::spec_forward);
-        EncdecGprSp::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rt);
         enc.rs.lemma_from_bits_of_view();
         enc.rt2.lemma_from_bits_of_view();
+        match enc {
+            EncStlrhSl32Ldstord { rs: _, rt2: _, rn, rt } => {
+                EncdecGprSp::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rt);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecStlrhSl32Ldstord {
     proof fn lands_right(asm: StlrhSl32Ldstord) {
         reveal(<EncdecStlrhSl32Ldstord as SpecMapping>::spec_forward);
-        EncdecGprSp::lands_right(asm.xn);
-        EncdecGpr::lands_right(asm.wt);
         b5::lemma_view_of_from_bits(0b11111);
         b5::lemma_view_of_from_bits(0b11111);
+        match asm {
+            StlrhSl32Ldstord { wt, xn } => {
+                EncdecGprSp::lands_right(xn);
+                EncdecGpr::lands_right(wt);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecStlrhSl32Ldstord {
     proof fn lands_left(enc: EncStlrhSl32Ldstord) {
         reveal(<EncdecStlrhSl32Ldstord as SpecMapping>::spec_back);
-        EncdecGprSp::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rt);
+        match enc {
+            EncStlrhSl32Ldstord { rs: _, rt2: _, rn, rt } => {
+                EncdecGprSp::lands_left(rn);
+                EncdecGpr::lands_left(rt);
+            },
+        }
     }
 }
 

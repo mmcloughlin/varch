@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -91,8 +95,12 @@ impl RoundTripLeft for EncdecRev64Dp1src {
     proof fn round_trip_left(asm: Rev64Dp1src) {
         reveal(<EncdecRev64Dp1src as SpecMapping>::spec_forward);
         reveal(<EncdecRev64Dp1src as SpecMapping>::spec_back);
-        EncdecGpr::round_trip_left(asm.xn);
-        EncdecGpr::round_trip_left(asm.xd);
+        match asm {
+            Rev64Dp1src { xd, xn } => {
+                EncdecGpr::round_trip_left(xn);
+                EncdecGpr::round_trip_left(xd);
+            },
+        }
     }
 }
 
@@ -100,24 +108,36 @@ impl RoundTripRight for EncdecRev64Dp1src {
     proof fn round_trip_right(enc: EncRev64Dp1src) {
         reveal(<EncdecRev64Dp1src as SpecMapping>::spec_back);
         reveal(<EncdecRev64Dp1src as SpecMapping>::spec_forward);
-        EncdecGpr::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rd);
+        match enc {
+            EncRev64Dp1src { rn, rd } => {
+                EncdecGpr::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rd);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecRev64Dp1src {
     proof fn lands_right(asm: Rev64Dp1src) {
         reveal(<EncdecRev64Dp1src as SpecMapping>::spec_forward);
-        EncdecGpr::lands_right(asm.xn);
-        EncdecGpr::lands_right(asm.xd);
+        match asm {
+            Rev64Dp1src { xd, xn } => {
+                EncdecGpr::lands_right(xn);
+                EncdecGpr::lands_right(xd);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecRev64Dp1src {
     proof fn lands_left(enc: EncRev64Dp1src) {
         reveal(<EncdecRev64Dp1src as SpecMapping>::spec_back);
-        EncdecGpr::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rd);
+        match enc {
+            EncRev64Dp1src { rn, rd } => {
+                EncdecGpr::lands_left(rn);
+                EncdecGpr::lands_left(rd);
+            },
+        }
     }
 }
 

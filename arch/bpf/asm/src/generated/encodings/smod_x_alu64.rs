@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -91,8 +95,12 @@ impl RoundTripLeft for EncdecSmodXAlu64 {
     proof fn round_trip_left(asm: SmodXAlu64) {
         reveal(<EncdecSmodXAlu64 as SpecMapping>::spec_forward);
         reveal(<EncdecSmodXAlu64 as SpecMapping>::spec_back);
-        EncdecReg::round_trip_left(asm.src);
-        EncdecReg::round_trip_left(asm.dst);
+        match asm {
+            SmodXAlu64 { dst, src } => {
+                EncdecReg::round_trip_left(src);
+                EncdecReg::round_trip_left(dst);
+            },
+        }
     }
 }
 
@@ -100,24 +108,36 @@ impl RoundTripRight for EncdecSmodXAlu64 {
     proof fn round_trip_right(enc: EncSmodXAlu64) {
         reveal(<EncdecSmodXAlu64 as SpecMapping>::spec_back);
         reveal(<EncdecSmodXAlu64 as SpecMapping>::spec_forward);
-        EncdecReg::round_trip_right(enc.src_reg);
-        EncdecReg::round_trip_right(enc.dst_reg);
+        match enc {
+            EncSmodXAlu64 { src_reg, dst_reg } => {
+                EncdecReg::round_trip_right(src_reg);
+                EncdecReg::round_trip_right(dst_reg);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecSmodXAlu64 {
     proof fn lands_right(asm: SmodXAlu64) {
         reveal(<EncdecSmodXAlu64 as SpecMapping>::spec_forward);
-        EncdecReg::lands_right(asm.src);
-        EncdecReg::lands_right(asm.dst);
+        match asm {
+            SmodXAlu64 { dst, src } => {
+                EncdecReg::lands_right(src);
+                EncdecReg::lands_right(dst);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecSmodXAlu64 {
     proof fn lands_left(enc: EncSmodXAlu64) {
         reveal(<EncdecSmodXAlu64 as SpecMapping>::spec_back);
-        EncdecReg::lands_left(enc.src_reg);
-        EncdecReg::lands_left(enc.dst_reg);
+        match enc {
+            EncSmodXAlu64 { src_reg, dst_reg } => {
+                EncdecReg::lands_left(src_reg);
+                EncdecReg::lands_left(dst_reg);
+            },
+        }
     }
 }
 
