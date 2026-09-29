@@ -530,8 +530,12 @@ impl Primitive {
         Self::Bits(Bits { width })
     }
 
-    /// The values from `min` to `max` in steps of `stride`, for a field of
-    /// `width` bits, in the one shape that holds them.
+    /// The primitive type of the values from `min` to `max` in steps of
+    /// `stride`.
+    ///
+    /// Values from zero in steps of one are [`Bits`] when they fill `width`
+    /// bits, and otherwise [`Bounded`]. Any other values are a
+    /// [`Progression`].
     pub fn from_range(min: i64, max: i64, stride: u32, width: u8) -> Result<Self> {
         if min != 0 || stride != 1 {
             return Ok(Progression::new(min, stride, max)?.into());
@@ -619,8 +623,6 @@ impl<'de> Deserialize<'de> for Bounded {
 }
 
 /// Values from `min` to `max` in steps of `stride`.
-///
-/// Its values need not be a field's, so it carries no width.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Progression {

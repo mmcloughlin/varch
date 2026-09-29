@@ -647,7 +647,7 @@ fn operand_source(operand: &Operand, field: &str) -> Source {
                 ir,
                 bound: Some(bounded.clone()),
             }),
-            // The field holds the value's quotient by the stride, as two's
+            // The field holds the value divided by the stride.  Two's
             // complement where the minimum is negative.
             Primitive::Progression(progression) => {
                 let stride = progression.stride();

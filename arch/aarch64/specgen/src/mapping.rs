@@ -205,54 +205,42 @@ fn encoding_mapping(entry: &Entry, classification: &Classification) -> Result<Ma
     })
 }
 
-/// A field's relation to its IR field as a clause writes it.
-enum Relation {
-    /// Written on neither end: both are the shorthand.
-    Shorthand,
-    /// Written on the encoding's end, applied to the IR field.
-    EncodingEnd(Value),
-    /// Written on the instruction's end, applied to the field.
-    InstructionEnd(Value),
-}
-
-impl Relation {
-    /// A field's relation to its IR field.
-    fn new(field: &EncodingField) -> Result<Self> {
-        let name = field.name.to_snake_case();
-        Ok(match &field.source {
-            Source::Direct(Direct { ir, .. }) | Source::Part(ir) if *ir == name => Self::Shorthand,
-            Source::Direct(Direct { ir, .. }) | Source::Part(ir) => Self::EncodingEnd(var(ir)),
-            Source::Mapped(Mapped {
-                ir,
-                callee: Callee::Type(type_name),
-            }) => Self::EncodingEnd(call(&type_mapping(type_name), var(ir))),
-            Source::Mapped(Mapped {
-                ir,
-                callee: Callee::Scale(stride),
-            }) => Self::EncodingEnd(apply(Map::Operation(Operation::Divide(*stride)), var(ir))),
-            Source::Mapped(Mapped {
-                callee: Callee::Signed(stride),
-                ..
-            }) => Self::InstructionEnd(signed_cast(&name, *stride)),
-            Source::Recommended => Self::EncodingEnd(recommended(field)?),
-        })
-    }
-
-    /// What the instruction's end writes, if anything.
-    fn instruction_end(self) -> Option<Value> {
-        match self {
-            Self::InstructionEnd(value) => Some(value),
-            Self::Shorthand | Self::EncodingEnd(_) => None,
+/// An operand's field of the IR struct.
+///
+/// A split immediate is destructured to its parts, and a signed immediate is
+/// its field's cast.
+fn ir_field(operand: &Operand, classification: &Classification) -> Result<ValueField> {
+    let name = operand.ir_name();
+    let value = match &operand.kind {
+        OperandKind::Register(RegisterOperand { field, .. })
+        | OperandKind::Enum(EnumOperand { field, .. })
+        | OperandKind::Immediate(ImmediateOperand { field, .. }) => {
+            let field = classification
+                .field(field)
+                .with_context(|| format!("no field `{field}`"))?;
+            match &field.source {
+                // bidsl applies a cast only to a field, so the instruction's
+                // end writes it.
+                Source::Mapped(Mapped {
+                    callee: Callee::Signed(stride),
+                    ..
+                }) => signed_cast(&field.name.to_snake_case(), *stride),
+                _ => var(&name),
+            }
         }
-    }
-
-    /// What the encoding's end writes, if anything.
-    fn encoding_end(self) -> Option<Value> {
-        match self {
-            Self::EncodingEnd(value) => Some(value),
-            Self::Shorthand | Self::InstructionEnd(_) => None,
+        OperandKind::SplitImmediate(split) => {
+            let parts = split
+                .fields
+                .iter()
+                .map(|field| {
+                    let part = part_name(field);
+                    struct_field(&part, var(&part))
+                })
+                .collect();
+            structure(&split.type_name, parts)
         }
-    }
+    };
+    Ok(struct_field(&name, value))
 }
 
 /// A field cast to signed, times `stride`: `sint(imm7) * 8`.
@@ -265,47 +253,20 @@ fn signed_cast(field: &str, stride: u32) -> Value {
     }
 }
 
-/// An operand's field of the IR struct.
-///
-/// A split immediate is destructured to its parts. Any other operand
-/// occupies one field, and writes that field's relation if it is written on
-/// this end.
-fn ir_field(operand: &Operand, classification: &Classification) -> Result<ValueField> {
-    let value = match &operand.kind {
-        OperandKind::Register(RegisterOperand { field, .. })
-        | OperandKind::Enum(EnumOperand { field, .. })
-        | OperandKind::Immediate(ImmediateOperand { field, .. }) => {
-            let field = classification
-                .field(field)
-                .with_context(|| format!("no field `{field}`"))?;
-            Relation::new(field)?.instruction_end()
-        }
-        OperandKind::SplitImmediate(split) => {
-            let parts = split
-                .fields
-                .iter()
-                .map(|field| ValueField {
-                    name: ident(&part_name(field)),
-                    value: None,
-                })
-                .collect();
-            Some(structure(&split.type_name, parts))
-        }
-    };
-    Ok(ValueField {
-        name: ident(&operand.ir_name()),
-        value,
-    })
-}
-
 /// A field of the encoding struct.
-///
-/// It writes the field's relation if it is written on this end.
 fn enc_field(field: &EncodingField) -> Result<ValueField> {
-    Ok(ValueField {
-        name: ident(&field.name.to_snake_case()),
-        value: Relation::new(field)?.encoding_end(),
-    })
+    let name = field.name.to_snake_case();
+    let value = match &field.source {
+        Source::Direct(Direct { ir, .. }) | Source::Part(ir) => var(ir),
+        Source::Mapped(Mapped { ir, callee }) => match callee {
+            Callee::Type(type_name) => call(&type_mapping(type_name), var(ir)),
+            Callee::Scale(stride) => apply(Map::Operation(Operation::Divide(*stride)), var(ir)),
+            // The instruction's end casts the field.
+            Callee::Signed(_) => var(&name),
+        },
+        Source::Recommended => recommended(field)?,
+    };
+    Ok(struct_field(&name, value))
 }
 
 /// The name of a mapping between an IR value and its encoding.
@@ -349,6 +310,20 @@ fn structure(name: &str, fields: Vec<ValueField>) -> Value {
         name: ident(name),
         fields,
     }))
+}
+
+/// A field of a struct value.
+///
+/// A field holding the variable of its own name is written as the shorthand.
+fn struct_field(name: &str, value: Value) -> ValueField {
+    ValueField {
+        name: ident(name),
+        value: if value == var(name) {
+            None
+        } else {
+            Some(value)
+        },
+    }
 }
 
 fn literal(value: u32, width: u8) -> Result<BitsLit> {
