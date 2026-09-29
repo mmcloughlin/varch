@@ -18,4 +18,6 @@ allow = [
 multiple-versions = "deny"
 wildcards = "deny"
 allow-wildcard-paths = true
-skip = []
+skip = [
+    { crate = "syn@2", reason = "waiting on verus_builtin_macros and many other crates to update" },
+]
