@@ -3,12 +3,13 @@
 use anyhow::{Context, Result, bail};
 use heck::ToUpperCamelCase;
 use isaspec::{
-    Encoding, Entry, EnumType, Field, FieldType, Module, Specification, StructType, Type, WordWidth,
+    Encoding, Entry, EnumType, Field, FieldType, Module, Specification, StructType, Syntax, Type,
+    WordWidth,
 };
 use mra::spec::Spec;
 
 use crate::classify::{
-    Classification, EnumOperand, EnumVariant, ImmediateOperand, Operand, OperandKind,
+    Classification, EnumOperand, EnumVariant, ImmediateOperand, Operand, OperandKind, Operands,
     RegisterClass, RegisterOperand, SplitImmediate, part_name, segment,
 };
 use crate::decode_tree::build_decode_tree;
@@ -24,6 +25,7 @@ pub struct Generator<'a> {
     types: Vec<Type>,
     entries: Vec<Entry>,
     mappings: Mappings,
+    templates: Vec<isaspec::Template>,
 }
 
 impl<'a> Generator<'a> {
@@ -33,6 +35,7 @@ impl<'a> Generator<'a> {
             types: Vec::new(),
             entries: Vec::new(),
             mappings: Mappings::new(),
+            templates: Vec::new(),
         }
     }
 
@@ -52,6 +55,10 @@ impl<'a> Generator<'a> {
             .add_encoding(&entry, classification)
             .with_context(|| format!("map encoding `{name}`"))?;
         self.entries.push(entry);
+        self.templates.push(isaspec::Template {
+            name: name.clone(),
+            terms: classification.terms.clone(),
+        });
         Ok(())
     }
 
@@ -66,17 +73,20 @@ impl<'a> Generator<'a> {
             decode_tree,
         };
         let mappings = self.mappings.build()?;
+        let syntax = Syntax {
+            templates: self.templates,
+        };
         Ok(Specification {
             module,
             mappings,
-            syntax: None,
+            syntax: Some(syntax),
         })
     }
 
     fn compose_ir(
         &mut self,
         name: &str,
-        operands: &[Operand],
+        operands: &Operands,
         layout: &Encoding,
     ) -> Result<StructType> {
         let fields = operands
@@ -98,13 +108,15 @@ impl<'a> Generator<'a> {
 
     fn type_for_operand(&mut self, operand: &Operand, layout: &Encoding) -> Result<FieldType> {
         let ty = match &operand.kind {
-            OperandKind::Register(RegisterOperand { class, field }) => {
-                register_type(*class, segment(layout, field)?.value.width())
-            }
+            OperandKind::Register(RegisterOperand {
+                class,
+                field,
+                form: _,
+            }) => register_type(*class, segment(layout, field)?.value.width()),
             OperandKind::Enum(EnumOperand {
                 type_name,
                 variants,
-                ..
+                field: _,
             }) => enum_type(type_name, variants),
             OperandKind::SplitImmediate(SplitImmediate { type_name, fields }) => {
                 Type::Struct(StructType {

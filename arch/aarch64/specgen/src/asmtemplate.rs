@@ -4,7 +4,7 @@ use std::fmt;
 
 use mra::spec::{Asmtemplate, AsmtemplateItem, Placeholder};
 
-use crate::support::{Error, Shape, fail, unsupported};
+use crate::support::{Result, Shape, fail, unsupported};
 
 /// An MRA assembly template.
 ///
@@ -99,7 +99,7 @@ impl fmt::Debug for Term<'_> {
 /// parentheses hold a choice between `<prfop>` and `#<imm5>`, and the
 /// braces the optional `, #<pimm>`. Braces set off by spaces are a
 /// register list's, and stay text, as in `LD1  { <Vt>.<T> }, [<Xn|SP>]`.
-pub fn parse(template: &Asmtemplate) -> Result<Template<'_>, Error> {
+pub fn parse(template: &Asmtemplate) -> Result<Template<'_>> {
     let mut parser = Parser::default();
     for item in &template.items {
         match item {
@@ -174,7 +174,7 @@ enum Group<'a> {
 
 impl<'a> Parser<'a> {
     /// Read a text run, whose delimiters open and close groups.
-    fn text(&mut self, text: &'a str) -> Result<(), Error> {
+    fn text(&mut self, text: &'a str) -> Result<()> {
         if text.is_empty() {
             unsupported!(
                 Shape::BlankText,
@@ -229,7 +229,7 @@ impl<'a> Parser<'a> {
     }
 
     /// The template, once every item is read.
-    fn finish(self) -> Result<Template<'a>, Error> {
+    fn finish(self) -> Result<Template<'a>> {
         match self.open.last() {
             None => Ok(self.template),
             Some(Group::Optional(_)) => fail!("brace left open"),

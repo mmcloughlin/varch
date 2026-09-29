@@ -170,6 +170,11 @@ impl Mask {
             (value << 1) | u32::from(bit.value().unwrap_or(false))
         })
     }
+
+    /// Reports whether `value` has the mask's pinned bits.
+    pub fn matches(&self, value: u32) -> bool {
+        value & self.mask() == self.value()
+    }
 }
 
 impl FromStr for Mask {

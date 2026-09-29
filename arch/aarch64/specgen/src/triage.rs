@@ -46,7 +46,7 @@ impl From<&Outcome> for Bucket {
     fn from(outcome: &Outcome) -> Bucket {
         match outcome {
             Outcome::Classified(_) => Bucket::Classified,
-            Outcome::Unsupported(unsupported) => Bucket::Unsupported(unsupported.reason.shape),
+            Outcome::Unsupported(unsupported) => Bucket::Unsupported(unsupported.shape),
         }
     }
 }

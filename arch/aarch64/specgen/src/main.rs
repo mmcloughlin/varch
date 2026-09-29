@@ -70,8 +70,8 @@ struct Row<'a> {
     page: &'a str,
     class: &'a str,
     bucket: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    operand: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    within: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     detail: Option<&'a str>,
 }
@@ -84,8 +84,10 @@ impl<'a> Row<'a> {
             page: &entry.page.id,
             class: &entry.class.id,
             bucket: entry.bucket().label(),
-            operand: unsupported.map(|unsupported| unsupported.operand.to_string()),
-            detail: unsupported.map(|unsupported| unsupported.reason.detail.as_str()),
+            within: unsupported
+                .map(|unsupported| unsupported.within.iter().map(ToString::to_string).collect())
+                .unwrap_or_default(),
+            detail: unsupported.map(|unsupported| unsupported.detail.as_str()),
         }
     }
 }
