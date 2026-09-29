@@ -1,17 +1,21 @@
 encdec_ldr_pos
     round_trip_left
-        callee (u16(0..32760 by 8) / 8 <-> bits(12)) round_trip_left left.pimm right.imm12
-        callee encdec_gpr round_trip_left left.rn right.rn
-        callee encdec_gpr round_trip_left left.rt right.rt
+        LdrPos { rt, rn, pimm }
+            callee (u16(0..32760 by 8) / 8 <-> bits(12)) round_trip_left pimm
+            callee encdec_gpr round_trip_left rn
+            callee encdec_gpr round_trip_left rt
     round_trip_right
-        callee (u16(0..32760 by 8) / 8 <-> bits(12)) round_trip_right left.pimm right.imm12
-        callee encdec_gpr round_trip_right left.rn right.rn
-        callee encdec_gpr round_trip_right left.rt right.rt
+        EncLdrPos { imm12: pimm / 8, rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
+            callee (u16(0..32760 by 8) / 8 <-> bits(12)) round_trip_right imm12
+            callee encdec_gpr round_trip_right rn
+            callee encdec_gpr round_trip_right rt
     lands_right
-        callee (u16(0..32760 by 8) / 8 <-> bits(12)) lands_right left.pimm right.imm12
-        callee encdec_gpr lands_right left.rn right.rn
-        callee encdec_gpr lands_right left.rt right.rt
+        LdrPos { rt, rn, pimm }
+            callee (u16(0..32760 by 8) / 8 <-> bits(12)) lands_right pimm
+            callee encdec_gpr lands_right rn
+            callee encdec_gpr lands_right rt
     lands_left
-        callee (u16(0..32760 by 8) / 8 <-> bits(12)) lands_left left.pimm right.imm12
-        callee encdec_gpr lands_left left.rn right.rn
-        callee encdec_gpr lands_left left.rt right.rt
+        EncLdrPos { imm12: pimm / 8, rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
+            callee (u16(0..32760 by 8) / 8 <-> bits(12)) lands_left imm12
+            callee encdec_gpr lands_left rn
+            callee encdec_gpr lands_left rt

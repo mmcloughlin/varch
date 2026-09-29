@@ -115,7 +115,7 @@ fn call(step: &Step<'_>, dir: Dir) -> uni::Let {
 }
 
 /// `value` as the pattern the direction reading its end matches.
-fn value_pattern(value: &bi::Value) -> uni::Pattern {
+pub(crate) fn value_pattern(value: &bi::Value) -> uni::Pattern {
     PatternWalk::default().pattern(value)
 }
 
@@ -172,7 +172,7 @@ impl PatternWalk {
 }
 
 /// `value` as the expression the direction building its end writes.
-fn value_expr(value: &bi::Value) -> uni::Expr {
+pub(crate) fn value_expr(value: &bi::Value) -> uni::Expr {
     match &value.x {
         ValueKind::Var(name) => uni::Expr::Var(name.clone()),
         ValueKind::BitsLit(lit) => uni::Expr::BitsLit(lit.clone()),

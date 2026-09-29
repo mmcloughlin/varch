@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::operands::*;
 use bidir::{
@@ -135,9 +139,13 @@ impl RoundTripLeft for EncdecLdrPos32EncLeft {
     proof fn round_trip_left(enc: EncLdrPos32) {
         reveal(<EncdecLdrPos32EncLeft as SpecMapping>::spec_forward);
         reveal(<EncdecLdrPos32EncLeft as SpecMapping>::spec_back);
-        EncdecGpr::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rt);
-        ScaledU16InU16Repr::<4, 4095>::round_trip_right(enc.imm12);
+        match enc {
+            EncLdrPos32 { imm12, rn, rt } => {
+                EncdecGpr::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rt);
+                ScaledU16InU16Repr::<4, 4095>::round_trip_right(imm12);
+            },
+        }
     }
 }
 
@@ -145,27 +153,39 @@ impl RoundTripRight for EncdecLdrPos32EncLeft {
     proof fn round_trip_right(asm: LdrPos32) {
         reveal(<EncdecLdrPos32EncLeft as SpecMapping>::spec_back);
         reveal(<EncdecLdrPos32EncLeft as SpecMapping>::spec_forward);
-        EncdecGpr::round_trip_left(asm.rn);
-        EncdecGpr::round_trip_left(asm.rt);
-        ScaledU16InU16Repr::<4, 4095>::round_trip_left(asm.pimm);
+        match asm {
+            LdrPos32 { rt, rn, pimm } => {
+                EncdecGpr::round_trip_left(rn);
+                EncdecGpr::round_trip_left(rt);
+                ScaledU16InU16Repr::<4, 4095>::round_trip_left(pimm);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecLdrPos32EncLeft {
     proof fn lands_right(enc: EncLdrPos32) {
         reveal(<EncdecLdrPos32EncLeft as SpecMapping>::spec_forward);
-        EncdecGpr::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rt);
-        ScaledU16InU16Repr::<4, 4095>::lands_left(enc.imm12);
+        match enc {
+            EncLdrPos32 { imm12, rn, rt } => {
+                EncdecGpr::lands_left(rn);
+                EncdecGpr::lands_left(rt);
+                ScaledU16InU16Repr::<4, 4095>::lands_left(imm12);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecLdrPos32EncLeft {
     proof fn lands_left(asm: LdrPos32) {
         reveal(<EncdecLdrPos32EncLeft as SpecMapping>::spec_back);
-        EncdecGpr::lands_right(asm.rn);
-        EncdecGpr::lands_right(asm.rt);
-        ScaledU16InU16Repr::<4, 4095>::lands_right(asm.pimm);
+        match asm {
+            LdrPos32 { rt, rn, pimm } => {
+                EncdecGpr::lands_right(rn);
+                EncdecGpr::lands_right(rt);
+                ScaledU16InU16Repr::<4, 4095>::lands_right(pimm);
+            },
+        }
     }
 }
 
@@ -260,9 +280,13 @@ impl RoundTripLeft for EncdecLdrPos32AsmLeft {
     proof fn round_trip_left(asm: LdrPos32) {
         reveal(<EncdecLdrPos32AsmLeft as SpecMapping>::spec_forward);
         reveal(<EncdecLdrPos32AsmLeft as SpecMapping>::spec_back);
-        ScaledU16InU16Repr::<4, 4095>::round_trip_left(asm.pimm);
-        EncdecGpr::round_trip_left(asm.rn);
-        EncdecGpr::round_trip_left(asm.rt);
+        match asm {
+            LdrPos32 { rt, rn, pimm } => {
+                ScaledU16InU16Repr::<4, 4095>::round_trip_left(pimm);
+                EncdecGpr::round_trip_left(rn);
+                EncdecGpr::round_trip_left(rt);
+            },
+        }
     }
 }
 
@@ -270,27 +294,39 @@ impl RoundTripRight for EncdecLdrPos32AsmLeft {
     proof fn round_trip_right(enc: EncLdrPos32) {
         reveal(<EncdecLdrPos32AsmLeft as SpecMapping>::spec_back);
         reveal(<EncdecLdrPos32AsmLeft as SpecMapping>::spec_forward);
-        ScaledU16InU16Repr::<4, 4095>::round_trip_right(enc.imm12);
-        EncdecGpr::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rt);
+        match enc {
+            EncLdrPos32 { imm12, rn, rt } => {
+                ScaledU16InU16Repr::<4, 4095>::round_trip_right(imm12);
+                EncdecGpr::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rt);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecLdrPos32AsmLeft {
     proof fn lands_right(asm: LdrPos32) {
         reveal(<EncdecLdrPos32AsmLeft as SpecMapping>::spec_forward);
-        ScaledU16InU16Repr::<4, 4095>::lands_right(asm.pimm);
-        EncdecGpr::lands_right(asm.rn);
-        EncdecGpr::lands_right(asm.rt);
+        match asm {
+            LdrPos32 { rt, rn, pimm } => {
+                ScaledU16InU16Repr::<4, 4095>::lands_right(pimm);
+                EncdecGpr::lands_right(rn);
+                EncdecGpr::lands_right(rt);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecLdrPos32AsmLeft {
     proof fn lands_left(enc: EncLdrPos32) {
         reveal(<EncdecLdrPos32AsmLeft as SpecMapping>::spec_back);
-        ScaledU16InU16Repr::<4, 4095>::lands_left(enc.imm12);
-        EncdecGpr::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rt);
+        match enc {
+            EncLdrPos32 { imm12, rn, rt } => {
+                ScaledU16InU16Repr::<4, 4095>::lands_left(imm12);
+                EncdecGpr::lands_left(rn);
+                EncdecGpr::lands_left(rt);
+            },
+        }
     }
 }
 

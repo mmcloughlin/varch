@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -104,9 +108,13 @@ impl RoundTripLeft for EncdecLdrsh64LdstPos {
     proof fn round_trip_left(asm: Ldrsh64LdstPos) {
         reveal(<EncdecLdrsh64LdstPos as SpecMapping>::spec_forward);
         reveal(<EncdecLdrsh64LdstPos as SpecMapping>::spec_back);
-        ScaledU16InU16Repr::<2, 4095>::round_trip_left(asm.pimm);
-        EncdecGprSp::round_trip_left(asm.xn);
-        EncdecGpr::round_trip_left(asm.xt);
+        match asm {
+            Ldrsh64LdstPos { xt, xn, pimm } => {
+                ScaledU16InU16Repr::<2, 4095>::round_trip_left(pimm);
+                EncdecGprSp::round_trip_left(xn);
+                EncdecGpr::round_trip_left(xt);
+            },
+        }
     }
 }
 
@@ -114,27 +122,39 @@ impl RoundTripRight for EncdecLdrsh64LdstPos {
     proof fn round_trip_right(enc: EncLdrsh64LdstPos) {
         reveal(<EncdecLdrsh64LdstPos as SpecMapping>::spec_back);
         reveal(<EncdecLdrsh64LdstPos as SpecMapping>::spec_forward);
-        ScaledU16InU16Repr::<2, 4095>::round_trip_right(enc.imm12);
-        EncdecGprSp::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rt);
+        match enc {
+            EncLdrsh64LdstPos { imm12, rn, rt } => {
+                ScaledU16InU16Repr::<2, 4095>::round_trip_right(imm12);
+                EncdecGprSp::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rt);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecLdrsh64LdstPos {
     proof fn lands_right(asm: Ldrsh64LdstPos) {
         reveal(<EncdecLdrsh64LdstPos as SpecMapping>::spec_forward);
-        ScaledU16InU16Repr::<2, 4095>::lands_right(asm.pimm);
-        EncdecGprSp::lands_right(asm.xn);
-        EncdecGpr::lands_right(asm.xt);
+        match asm {
+            Ldrsh64LdstPos { xt, xn, pimm } => {
+                ScaledU16InU16Repr::<2, 4095>::lands_right(pimm);
+                EncdecGprSp::lands_right(xn);
+                EncdecGpr::lands_right(xt);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecLdrsh64LdstPos {
     proof fn lands_left(enc: EncLdrsh64LdstPos) {
         reveal(<EncdecLdrsh64LdstPos as SpecMapping>::spec_back);
-        ScaledU16InU16Repr::<2, 4095>::lands_left(enc.imm12);
-        EncdecGprSp::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rt);
+        match enc {
+            EncLdrsh64LdstPos { imm12, rn, rt } => {
+                ScaledU16InU16Repr::<2, 4095>::lands_left(imm12);
+                EncdecGprSp::lands_left(rn);
+                EncdecGpr::lands_left(rt);
+            },
+        }
     }
 }
 

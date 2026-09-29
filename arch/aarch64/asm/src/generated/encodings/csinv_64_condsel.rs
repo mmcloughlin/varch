@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -118,10 +122,14 @@ impl RoundTripLeft for EncdecCsinv64Condsel {
     proof fn round_trip_left(asm: Csinv64Condsel) {
         reveal(<EncdecCsinv64Condsel as SpecMapping>::spec_forward);
         reveal(<EncdecCsinv64Condsel as SpecMapping>::spec_back);
-        EncdecGpr::round_trip_left(asm.xm);
-        EncdecCsinvOp::round_trip_left(asm.cond);
-        EncdecGpr::round_trip_left(asm.xn);
-        EncdecGpr::round_trip_left(asm.xd);
+        match asm {
+            Csinv64Condsel { xd, xn, xm, cond } => {
+                EncdecGpr::round_trip_left(xm);
+                EncdecCsinvOp::round_trip_left(cond);
+                EncdecGpr::round_trip_left(xn);
+                EncdecGpr::round_trip_left(xd);
+            },
+        }
     }
 }
 
@@ -129,30 +137,42 @@ impl RoundTripRight for EncdecCsinv64Condsel {
     proof fn round_trip_right(enc: EncCsinv64Condsel) {
         reveal(<EncdecCsinv64Condsel as SpecMapping>::spec_back);
         reveal(<EncdecCsinv64Condsel as SpecMapping>::spec_forward);
-        EncdecGpr::round_trip_right(enc.rm);
-        EncdecCsinvOp::round_trip_right(enc.cond);
-        EncdecGpr::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rd);
+        match enc {
+            EncCsinv64Condsel { rm, cond, rn, rd } => {
+                EncdecGpr::round_trip_right(rm);
+                EncdecCsinvOp::round_trip_right(cond);
+                EncdecGpr::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rd);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecCsinv64Condsel {
     proof fn lands_right(asm: Csinv64Condsel) {
         reveal(<EncdecCsinv64Condsel as SpecMapping>::spec_forward);
-        EncdecGpr::lands_right(asm.xm);
-        EncdecCsinvOp::lands_right(asm.cond);
-        EncdecGpr::lands_right(asm.xn);
-        EncdecGpr::lands_right(asm.xd);
+        match asm {
+            Csinv64Condsel { xd, xn, xm, cond } => {
+                EncdecGpr::lands_right(xm);
+                EncdecCsinvOp::lands_right(cond);
+                EncdecGpr::lands_right(xn);
+                EncdecGpr::lands_right(xd);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecCsinv64Condsel {
     proof fn lands_left(enc: EncCsinv64Condsel) {
         reveal(<EncdecCsinv64Condsel as SpecMapping>::spec_back);
-        EncdecGpr::lands_left(enc.rm);
-        EncdecCsinvOp::lands_left(enc.cond);
-        EncdecGpr::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rd);
+        match enc {
+            EncCsinv64Condsel { rm, cond, rn, rd } => {
+                EncdecGpr::lands_left(rm);
+                EncdecCsinvOp::lands_left(cond);
+                EncdecGpr::lands_left(rn);
+                EncdecGpr::lands_left(rd);
+            },
+        }
     }
 }
 

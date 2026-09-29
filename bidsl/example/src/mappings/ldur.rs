@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::operands::*;
 use bidir::{
@@ -135,9 +139,13 @@ impl RoundTripLeft for EncdecLdur {
     proof fn round_trip_left(asm: Ldur) {
         reveal(<EncdecLdur as SpecMapping>::spec_forward);
         reveal(<EncdecLdur as SpecMapping>::spec_back);
-        SignedI16InU16Repr::<1, 511>::round_trip_left(asm.simm);
-        EncdecGpr::round_trip_left(asm.rn);
-        EncdecGpr::round_trip_left(asm.rt);
+        match asm {
+            Ldur { rt, rn, simm } => {
+                SignedI16InU16Repr::<1, 511>::round_trip_left(simm);
+                EncdecGpr::round_trip_left(rn);
+                EncdecGpr::round_trip_left(rt);
+            },
+        }
     }
 }
 
@@ -145,27 +153,39 @@ impl RoundTripRight for EncdecLdur {
     proof fn round_trip_right(enc: EncLdur) {
         reveal(<EncdecLdur as SpecMapping>::spec_back);
         reveal(<EncdecLdur as SpecMapping>::spec_forward);
-        SignedI16InU16Repr::<1, 511>::round_trip_right(enc.imm9);
-        EncdecGpr::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rt);
+        match enc {
+            EncLdur { imm9, rn, rt } => {
+                SignedI16InU16Repr::<1, 511>::round_trip_right(imm9);
+                EncdecGpr::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rt);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecLdur {
     proof fn lands_right(asm: Ldur) {
         reveal(<EncdecLdur as SpecMapping>::spec_forward);
-        SignedI16InU16Repr::<1, 511>::lands_right(asm.simm);
-        EncdecGpr::lands_right(asm.rn);
-        EncdecGpr::lands_right(asm.rt);
+        match asm {
+            Ldur { rt, rn, simm } => {
+                SignedI16InU16Repr::<1, 511>::lands_right(simm);
+                EncdecGpr::lands_right(rn);
+                EncdecGpr::lands_right(rt);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecLdur {
     proof fn lands_left(enc: EncLdur) {
         reveal(<EncdecLdur as SpecMapping>::spec_back);
-        SignedI16InU16Repr::<1, 511>::lands_left(enc.imm9);
-        EncdecGpr::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rt);
+        match enc {
+            EncLdur { imm9, rn, rt } => {
+                SignedI16InU16Repr::<1, 511>::lands_left(imm9);
+                EncdecGpr::lands_left(rn);
+                EncdecGpr::lands_left(rt);
+            },
+        }
     }
 }
 

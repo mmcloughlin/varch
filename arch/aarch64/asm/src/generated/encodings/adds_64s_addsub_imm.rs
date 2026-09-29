@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -105,9 +109,13 @@ impl RoundTripLeft for EncdecAdds64sAddsubImm {
     proof fn round_trip_left(asm: Adds64sAddsubImm) {
         reveal(<EncdecAdds64sAddsubImm as SpecMapping>::spec_forward);
         reveal(<EncdecAdds64sAddsubImm as SpecMapping>::spec_back);
-        EncdecAddsAddsubImmOp::round_trip_left(asm.shift);
-        EncdecGprSp::round_trip_left(asm.xn);
-        EncdecGpr::round_trip_left(asm.xd);
+        match asm {
+            Adds64sAddsubImm { xd, xn, imm, shift } => {
+                EncdecAddsAddsubImmOp::round_trip_left(shift);
+                EncdecGprSp::round_trip_left(xn);
+                EncdecGpr::round_trip_left(xd);
+            },
+        }
     }
 }
 
@@ -115,27 +123,39 @@ impl RoundTripRight for EncdecAdds64sAddsubImm {
     proof fn round_trip_right(enc: EncAdds64sAddsubImm) {
         reveal(<EncdecAdds64sAddsubImm as SpecMapping>::spec_back);
         reveal(<EncdecAdds64sAddsubImm as SpecMapping>::spec_forward);
-        EncdecAddsAddsubImmOp::round_trip_right(enc.sh);
-        EncdecGprSp::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rd);
+        match enc {
+            EncAdds64sAddsubImm { sh, imm12: imm, rn, rd } => {
+                EncdecAddsAddsubImmOp::round_trip_right(sh);
+                EncdecGprSp::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rd);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecAdds64sAddsubImm {
     proof fn lands_right(asm: Adds64sAddsubImm) {
         reveal(<EncdecAdds64sAddsubImm as SpecMapping>::spec_forward);
-        EncdecAddsAddsubImmOp::lands_right(asm.shift);
-        EncdecGprSp::lands_right(asm.xn);
-        EncdecGpr::lands_right(asm.xd);
+        match asm {
+            Adds64sAddsubImm { xd, xn, imm, shift } => {
+                EncdecAddsAddsubImmOp::lands_right(shift);
+                EncdecGprSp::lands_right(xn);
+                EncdecGpr::lands_right(xd);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecAdds64sAddsubImm {
     proof fn lands_left(enc: EncAdds64sAddsubImm) {
         reveal(<EncdecAdds64sAddsubImm as SpecMapping>::spec_back);
-        EncdecAddsAddsubImmOp::lands_left(enc.sh);
-        EncdecGprSp::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rd);
+        match enc {
+            EncAdds64sAddsubImm { sh, imm12: imm, rn, rd } => {
+                EncdecAddsAddsubImmOp::lands_left(sh);
+                EncdecGprSp::lands_left(rn);
+                EncdecGpr::lands_left(rd);
+            },
+        }
     }
 }
 

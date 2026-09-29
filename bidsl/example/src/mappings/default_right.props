@@ -2,21 +2,25 @@ encdec_umulh_64_dp_3src
     prefers
         right.ra == 0b11111
     round_trip_left
-        callee encdec_gpr round_trip_left left.xm right.rm
-        callee encdec_gpr round_trip_left left.xn right.rn
-        callee encdec_gpr round_trip_left left.xd right.rd
         literal right.ra 0b11111
+        Umulh64Dp3src { xd, xn, xm }
+            callee encdec_gpr round_trip_left xm
+            callee encdec_gpr round_trip_left xn
+            callee encdec_gpr round_trip_left xd
     round_trip_right
-        callee encdec_gpr round_trip_right left.xm right.rm
-        callee encdec_gpr round_trip_right left.xn right.rn
-        callee encdec_gpr round_trip_right left.xd right.rd
         refined right.ra
+        EncUmulh64Dp3src { rm: encdec_gpr(xm), ra: default(0b11111), rn: encdec_gpr(xn), rd: encdec_gpr(xd) }
+            callee encdec_gpr round_trip_right rm
+            callee encdec_gpr round_trip_right rn
+            callee encdec_gpr round_trip_right rd
     lands_right
-        callee encdec_gpr lands_right left.xm right.rm
-        callee encdec_gpr lands_right left.xn right.rn
-        callee encdec_gpr lands_right left.xd right.rd
         literal right.ra 0b11111
+        Umulh64Dp3src { xd, xn, xm }
+            callee encdec_gpr lands_right xm
+            callee encdec_gpr lands_right xn
+            callee encdec_gpr lands_right xd
     lands_left
-        callee encdec_gpr lands_left left.xm right.rm
-        callee encdec_gpr lands_left left.xn right.rn
-        callee encdec_gpr lands_left left.xd right.rd
+        EncUmulh64Dp3src { rm: encdec_gpr(xm), ra: default(0b11111), rn: encdec_gpr(xn), rd: encdec_gpr(xd) }
+            callee encdec_gpr lands_left rm
+            callee encdec_gpr lands_left rn
+            callee encdec_gpr lands_left rd

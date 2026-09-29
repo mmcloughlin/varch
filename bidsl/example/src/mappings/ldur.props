@@ -1,17 +1,21 @@
 encdec_ldur
     round_trip_left
-        callee (sint(bits(9)) <-> i16(-256..255 by 1)) round_trip_right left.simm right.imm9
-        callee encdec_gpr round_trip_left left.rn right.rn
-        callee encdec_gpr round_trip_left left.rt right.rt
+        Ldur { rt, rn, simm: sint(imm9) }
+            callee (sint(bits(9)) <-> i16(-256..255 by 1)) round_trip_right simm
+            callee encdec_gpr round_trip_left rn
+            callee encdec_gpr round_trip_left rt
     round_trip_right
-        callee (sint(bits(9)) <-> i16(-256..255 by 1)) round_trip_left left.simm right.imm9
-        callee encdec_gpr round_trip_right left.rn right.rn
-        callee encdec_gpr round_trip_right left.rt right.rt
+        EncLdur { imm9, rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
+            callee (sint(bits(9)) <-> i16(-256..255 by 1)) round_trip_left imm9
+            callee encdec_gpr round_trip_right rn
+            callee encdec_gpr round_trip_right rt
     lands_right
-        callee (sint(bits(9)) <-> i16(-256..255 by 1)) lands_left left.simm right.imm9
-        callee encdec_gpr lands_right left.rn right.rn
-        callee encdec_gpr lands_right left.rt right.rt
+        Ldur { rt, rn, simm: sint(imm9) }
+            callee (sint(bits(9)) <-> i16(-256..255 by 1)) lands_left simm
+            callee encdec_gpr lands_right rn
+            callee encdec_gpr lands_right rt
     lands_left
-        callee (sint(bits(9)) <-> i16(-256..255 by 1)) lands_right left.simm right.imm9
-        callee encdec_gpr lands_left left.rn right.rn
-        callee encdec_gpr lands_left left.rt right.rt
+        EncLdur { imm9, rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
+            callee (sint(bits(9)) <-> i16(-256..255 by 1)) lands_right imm9
+            callee encdec_gpr lands_left rn
+            callee encdec_gpr lands_left rt

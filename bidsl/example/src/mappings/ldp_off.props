@@ -1,21 +1,25 @@
 encdec_ldp_off
     round_trip_left
-        callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) round_trip_right left.imm right.imm7
-        callee encdec_gpr round_trip_left left.rt2 right.rt2
-        callee encdec_gpr round_trip_left left.rn right.rn
-        callee encdec_gpr round_trip_left left.rt right.rt
+        LdpOff { rt, rt2, rn, imm: sint(imm7) * 8 }
+            callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) round_trip_right imm
+            callee encdec_gpr round_trip_left rt2
+            callee encdec_gpr round_trip_left rn
+            callee encdec_gpr round_trip_left rt
     round_trip_right
-        callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) round_trip_left left.imm right.imm7
-        callee encdec_gpr round_trip_right left.rt2 right.rt2
-        callee encdec_gpr round_trip_right left.rn right.rn
-        callee encdec_gpr round_trip_right left.rt right.rt
+        EncLdpOff { imm7, rt2: encdec_gpr(rt2), rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
+            callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) round_trip_left imm7
+            callee encdec_gpr round_trip_right rt2
+            callee encdec_gpr round_trip_right rn
+            callee encdec_gpr round_trip_right rt
     lands_right
-        callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) lands_left left.imm right.imm7
-        callee encdec_gpr lands_right left.rt2 right.rt2
-        callee encdec_gpr lands_right left.rn right.rn
-        callee encdec_gpr lands_right left.rt right.rt
+        LdpOff { rt, rt2, rn, imm: sint(imm7) * 8 }
+            callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) lands_left imm
+            callee encdec_gpr lands_right rt2
+            callee encdec_gpr lands_right rn
+            callee encdec_gpr lands_right rt
     lands_left
-        callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) lands_right left.imm right.imm7
-        callee encdec_gpr lands_left left.rt2 right.rt2
-        callee encdec_gpr lands_left left.rn right.rn
-        callee encdec_gpr lands_left left.rt right.rt
+        EncLdpOff { imm7, rt2: encdec_gpr(rt2), rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
+            callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) lands_right imm7
+            callee encdec_gpr lands_left rt2
+            callee encdec_gpr lands_left rn
+            callee encdec_gpr lands_left rt

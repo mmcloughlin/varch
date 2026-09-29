@@ -6,7 +6,7 @@ use heck::ToUpperCamelCase;
 use strum::VariantArray;
 
 use crate::bi::{Dir, Side};
-use crate::derive::{self, Cite, Law, RefinedFact};
+use crate::derive::{self, Law, RefinedFact};
 use crate::diag::{Error, fail};
 use crate::generate::{GENERATED_HEADER, Imports};
 use crate::print::Printer;
@@ -52,6 +52,13 @@ impl<'a, W: Write> Emitter<'a, W> {
         writeln!(self.out, "    clippy::match_single_binding,")?;
         writeln!(self.out, "    unreachable_patterns,")?;
         writeln!(self.out, "    reason = \"bidsl-generated code\"")?;
+        writeln!(self.out, ")]")?;
+        writeln!(self.out, "#![allow(")?;
+        writeln!(self.out, "    non_shorthand_field_patterns,")?;
+        writeln!(
+            self.out,
+            "    reason = \"verus! writes out each shorthand field of a let pattern\""
+        )?;
         writeln!(self.out, ")]")?;
         writeln!(self.out)?;
         writeln!(self.out, "use vstd::prelude::*;")?;
@@ -294,22 +301,18 @@ impl<'a, W: Write> Emitter<'a, W> {
         mapping: &bi::DeclMapping,
         properties: &derive::Properties,
     ) -> Result<(), Error> {
-        for (index, law) in Law::VARIANTS.iter().enumerate() {
+        for (index, body) in properties.bodies().iter().enumerate() {
             if index > 0 {
                 writeln!(self.out)?;
             }
-            self.law(mapping, properties, *law)?;
+            self.law(mapping, body)?;
         }
         Ok(())
     }
 
-    /// One law, and the facts its body leans on.
-    fn law(
-        &mut self,
-        mapping: &bi::DeclMapping,
-        properties: &derive::Properties,
-        law: Law,
-    ) -> Result<(), Error> {
+    /// The impl proving the mapping's type satisfies one law.
+    fn law(&mut self, mapping: &bi::DeclMapping, body: &derive::LawBody) -> Result<(), Error> {
+        let law = body.law;
         let subject = mapping.params.on(law.subject());
         writeln!(
             self.out,
@@ -328,8 +331,11 @@ impl<'a, W: Write> Emitter<'a, W> {
         for dir in law.directions() {
             self.reveal(&mapping_type_name(&mapping.name), *dir)?;
         }
-        for cite in properties.cites(law) {
-            self.cite(mapping, law, cite)?;
+        for fact in &body.facts {
+            self.fact(&subject.name, fact)?;
+        }
+        if !body.arms.is_empty() {
+            self.arms(&subject.name, &body.arms)?;
         }
         self.out.dedent();
         writeln!(self.out, "}}")?;
@@ -351,30 +357,64 @@ impl<'a, W: Write> Emitter<'a, W> {
         )
     }
 
-    /// Emit a lemma call for a fact the law refers to.
-    fn cite(&mut self, mapping: &bi::DeclMapping, law: Law, cite: &Cite) -> Result<(), Error> {
-        let subject = &mapping.params.on(law.subject()).name;
-        match cite {
-            Cite::CalleeLaw(callee) => {
-                let run = CalleeImpl::new(&callee.callee)?;
-                writeln!(
-                    self.out,
-                    "{}::{}({subject}{});",
-                    run.ty,
-                    run.law(callee.law),
-                    callee.at.on(law.subject()),
-                )?;
-            }
-            Cite::Refined(RefinedFact::ViewOfLiteral(literal)) => writeln!(
+    /// Cite a fact about a refined value.
+    fn fact(&mut self, subject: &Ident, fact: &RefinedFact) -> fmt::Result {
+        match fact {
+            RefinedFact::ViewOfLiteral(literal) => writeln!(
                 self.out,
                 "b{}::lemma_view_of_from_bits({});",
                 literal.lit.width(),
                 literal.lit,
-            )?,
-            Cite::Refined(RefinedFact::ValueOfView(at)) => {
-                writeln!(self.out, "{subject}{at}.lemma_from_bits_of_view();")?;
+            ),
+            RefinedFact::ValueOfView(at) => {
+                writeln!(self.out, "{subject}{at}.lemma_from_bits_of_view();")
             }
         }
+    }
+
+    /// Cite each clause's callees, in a match that binds the clause's names.
+    fn arms(&mut self, subject: &Ident, arms: &[derive::Arm]) -> Result<(), Error> {
+        let patterns: Vec<uni::Pattern> = arms
+            .iter()
+            .map(|arm| project::value_pattern(&arm.pattern))
+            .collect();
+
+        write!(self.out, "match {subject}")?;
+        if patterns
+            .iter()
+            .any(|pattern| matches!(pattern, uni::Pattern::BitsLit(_)))
+        {
+            write!(self.out, "{}", value_read(Mode::Spec))?;
+        }
+        writeln!(self.out, " {{")?;
+        self.out.indent();
+        for (pattern, arm) in patterns.iter().zip(arms) {
+            self.pattern(pattern)?;
+            writeln!(self.out, " => {{")?;
+            self.out.indent();
+            for cite in &arm.cites {
+                self.callee_law(cite)?;
+            }
+            self.out.dedent();
+            writeln!(self.out, "}},")?;
+        }
+
+        // A catch-all no value can reach is one rustc warns on.
+        if patterns.iter().all(uni::Pattern::refutable) {
+            writeln!(self.out, "_ => {{}},")?;
+        }
+
+        self.out.dedent();
+        writeln!(self.out, "}}")?;
+        Ok(())
+    }
+
+    /// Cite a callee's law.
+    fn callee_law(&mut self, cite: &derive::CalleeLaw) -> Result<(), Error> {
+        let run = CalleeImpl::new(&cite.callee)?;
+        write!(self.out, "{}::{}(", run.ty, run.law(cite.law))?;
+        self.expr(&project::value_expr(&cite.value), Mode::Spec)?;
+        writeln!(self.out, ");")?;
         Ok(())
     }
 

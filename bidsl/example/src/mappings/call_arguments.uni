@@ -1,0 +1,101 @@
+struct EncAnd64LogImm {
+    n: bits(1),
+    immr: bits(6),
+    imms: bits(6),
+    rn: bits(5),
+    rd: bits(5),
+}
+
+struct Bitmask {
+    n: bits(1),
+    immr: bits(6),
+    imms: bits(6),
+}
+
+struct And64LogImm {
+    xd: Gpr,
+    xn: Gpr,
+    imm: Bitmask,
+}
+
+fn encdec_bitmask_tuple_fwd(fields: (bits(1), bits(6), bits(6))) -> Bitmask {
+    let imm = match fields {
+        (n, immr, imms) => Bitmask { n: n, immr: immr, imms: imms },
+    };
+    return imm;
+}
+
+fn encdec_bitmask_tuple_back(imm: Bitmask) -> (bits(1), bits(6), bits(6)) {
+    let fields = match imm {
+        Bitmask { n: n, immr: immr, imms: imms } => (n, immr, imms),
+    };
+    return fields;
+}
+
+fn encdec_and_64_log_imm_tuple_fwd(asm: And64LogImm) -> EncAnd64LogImm {
+    let enc = match asm {
+        And64LogImm { xd: xd, xn: xn, imm: imm } => {
+            let (n, immr, imms) = encdec_bitmask_tuple_back(imm);
+            let rn = encdec_gpr_fwd(xn);
+            let rd = encdec_gpr_fwd(xd);
+            EncAnd64LogImm { n: n, immr: immr, imms: imms, rn: rn, rd: rd }
+        },
+    };
+    return enc;
+}
+
+fn encdec_and_64_log_imm_tuple_back(enc: EncAnd64LogImm) -> And64LogImm {
+    let asm = match enc {
+        EncAnd64LogImm { n: n, immr: immr, imms: imms, rn: rn, rd: rd } => {
+            let xn = encdec_gpr_back(rn);
+            let xd = encdec_gpr_back(rd);
+            let imm = encdec_bitmask_tuple_fwd((n, immr, imms));
+            And64LogImm { xd: xd, xn: xn, imm: imm }
+        },
+    };
+    return asm;
+}
+
+struct BitmaskFields {
+    n: bits(1),
+    immr: bits(6),
+    imms: bits(6),
+}
+
+fn encdec_bitmask_struct_fwd(fields: BitmaskFields) -> Bitmask {
+    let imm = match fields {
+        BitmaskFields { n: n, immr: immr, imms: imms } => Bitmask { n: n, immr: immr, imms: imms },
+    };
+    return imm;
+}
+
+fn encdec_bitmask_struct_back(imm: Bitmask) -> BitmaskFields {
+    let fields = match imm {
+        Bitmask { n: n, immr: immr, imms: imms } => BitmaskFields { n: n, immr: immr, imms: imms },
+    };
+    return fields;
+}
+
+fn encdec_and_64_log_imm_struct_fwd(asm: And64LogImm) -> EncAnd64LogImm {
+    let enc = match asm {
+        And64LogImm { xd: xd, xn: xn, imm: imm } => {
+            let BitmaskFields { n: n, immr: immr, imms: imms } = encdec_bitmask_struct_back(imm);
+            let rn = encdec_gpr_fwd(xn);
+            let rd = encdec_gpr_fwd(xd);
+            EncAnd64LogImm { n: n, immr: immr, imms: imms, rn: rn, rd: rd }
+        },
+    };
+    return enc;
+}
+
+fn encdec_and_64_log_imm_struct_back(enc: EncAnd64LogImm) -> And64LogImm {
+    let asm = match enc {
+        EncAnd64LogImm { n: n, immr: immr, imms: imms, rn: rn, rd: rd } => {
+            let xn = encdec_gpr_back(rn);
+            let xd = encdec_gpr_back(rd);
+            let imm = encdec_bitmask_struct_fwd(BitmaskFields { n: n, immr: immr, imms: imms });
+            And64LogImm { xd: xd, xn: xn, imm: imm }
+        },
+    };
+    return asm;
+}

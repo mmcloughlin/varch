@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -91,8 +95,12 @@ impl RoundTripLeft for EncdecMovsx8XAlu {
     proof fn round_trip_left(asm: Movsx8XAlu) {
         reveal(<EncdecMovsx8XAlu as SpecMapping>::spec_forward);
         reveal(<EncdecMovsx8XAlu as SpecMapping>::spec_back);
-        EncdecReg::round_trip_left(asm.src);
-        EncdecReg::round_trip_left(asm.dst);
+        match asm {
+            Movsx8XAlu { dst, src } => {
+                EncdecReg::round_trip_left(src);
+                EncdecReg::round_trip_left(dst);
+            },
+        }
     }
 }
 
@@ -100,24 +108,36 @@ impl RoundTripRight for EncdecMovsx8XAlu {
     proof fn round_trip_right(enc: EncMovsx8XAlu) {
         reveal(<EncdecMovsx8XAlu as SpecMapping>::spec_back);
         reveal(<EncdecMovsx8XAlu as SpecMapping>::spec_forward);
-        EncdecReg::round_trip_right(enc.src_reg);
-        EncdecReg::round_trip_right(enc.dst_reg);
+        match enc {
+            EncMovsx8XAlu { src_reg, dst_reg } => {
+                EncdecReg::round_trip_right(src_reg);
+                EncdecReg::round_trip_right(dst_reg);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecMovsx8XAlu {
     proof fn lands_right(asm: Movsx8XAlu) {
         reveal(<EncdecMovsx8XAlu as SpecMapping>::spec_forward);
-        EncdecReg::lands_right(asm.src);
-        EncdecReg::lands_right(asm.dst);
+        match asm {
+            Movsx8XAlu { dst, src } => {
+                EncdecReg::lands_right(src);
+                EncdecReg::lands_right(dst);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecMovsx8XAlu {
     proof fn lands_left(enc: EncMovsx8XAlu) {
         reveal(<EncdecMovsx8XAlu as SpecMapping>::spec_back);
-        EncdecReg::lands_left(enc.src_reg);
-        EncdecReg::lands_left(enc.dst_reg);
+        match enc {
+            EncMovsx8XAlu { src_reg, dst_reg } => {
+                EncdecReg::lands_left(src_reg);
+                EncdecReg::lands_left(dst_reg);
+            },
+        }
     }
 }
 

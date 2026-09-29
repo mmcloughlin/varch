@@ -2,12 +2,11 @@
 
 use std::fmt;
 
-use indexmap::IndexMap;
 use strum::{Display, VariantArray};
 
 use crate::bi::{
-    Apply, BitsLit, Clause, DeclMapping, Dir, Ends, Expr, ExprKind, File, Ident, Map, Side, Value,
-    ValueField, ValueKind,
+    Apply, BitsLit, Clause, DeclMapping, Dir, Ends, Expr, ExprKind, File, Ident, Map, Positioned,
+    Side, Value, ValueField, ValueKind,
 };
 use crate::diag::{Error, diag, fail};
 use crate::program::Program;
@@ -94,6 +93,18 @@ impl Step<'_> {
             law.mirror()
         }
     }
+
+    /// How the clause writes the call's value on the `side` end.
+    ///
+    /// On the end the call is written on, it is the name of the field the
+    /// call fills. On the other end, it is the call's argument.
+    pub fn value_on(&self, side: Side) -> Value {
+        if side == self.side {
+            Positioned::new(self.binding.pos(), ValueKind::Var(self.binding.clone()))
+        } else {
+            self.arg.clone()
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -167,13 +178,27 @@ impl Law {
     }
 }
 
-/// What a law body proof references.
+/// The body of one law's proof.
 #[derive(Debug, Clone)]
-pub enum Cite {
-    /// The callee's same law, run on the value the call takes.
-    CalleeLaw(CalleeLaw),
-    /// A fact the refinement establishes and nothing else does.
-    Refined(RefinedFact),
+pub struct LawBody {
+    /// The law the body proves.
+    pub law: Law,
+    /// Facts about refined values that hold for every clause.
+    pub facts: Vec<RefinedFact>,
+    /// Each clause's callee citations, in clause order.
+    ///
+    /// Empty where no clause calls anything.
+    pub arms: Vec<Arm>,
+}
+
+/// The arm of a law's proof that cites one clause's callees.
+#[derive(Debug, Clone)]
+pub struct Arm {
+    /// The clause's end on the law's subject side.
+    ///
+    /// It binds the names the citations take.
+    pub pattern: Value,
+    pub cites: Vec<CalleeLaw>,
 }
 
 /// A law of a mapping a clause calls.
@@ -182,8 +207,8 @@ pub struct CalleeLaw {
     pub callee: Callee,
     /// Which of the callee's own laws this is.
     pub law: Law,
-    /// Where the value the call takes sits on each end.
-    pub at: Ends<Path>,
+    /// What the clause writes on the subject end for the law's value.
+    pub value: Value,
 }
 
 /// A fact about a refinement type value.
@@ -206,7 +231,7 @@ pub enum Cond {
 #[derive(Debug)]
 pub struct Properties {
     mapping: Ident,
-    cites: IndexMap<Law, Vec<Cite>>,
+    bodies: Vec<LawBody>,
     preferred: Ends<Vec<Cond>>,
 }
 
@@ -216,9 +241,9 @@ impl Properties {
         &self.mapping
     }
 
-    /// What `law`'s body proof references.
-    pub fn cites(&self, law: Law) -> &[Cite] {
-        self.cites.get(&law).map_or(&[], Vec::as_slice)
+    /// The body of each law's proof.
+    pub fn bodies(&self) -> &[LawBody] {
+        &self.bodies
     }
 
     /// What the values the `side` end prefers satisfy.
@@ -236,7 +261,7 @@ pub fn module_properties(program: &Program, file: &File) -> Result<Vec<Propertie
 
 /// The properties `mapping` is claimed to have.
 pub fn properties(program: &Program, mapping: &DeclMapping) -> Result<Properties, Error> {
-    clause_sites(program, mapping)?.laws(&mapping.name)
+    Ok(clause_sites(program, mapping)?.laws(&mapping.name))
 }
 
 /// Where each part of every clause of `mapping` sits.
@@ -261,19 +286,18 @@ struct MappingSites<'a> {
 
 impl MappingSites<'_> {
     /// The properties the clauses establish for the mapping `name`.
-    fn laws(self, name: &Ident) -> Result<Properties, Error> {
-        let mut cites = IndexMap::new();
-        for law in Law::VARIANTS {
-            cites.insert(*law, self.law_cites(*law)?);
-        }
-        Ok(Properties {
+    fn laws(self, name: &Ident) -> Properties {
+        Properties {
             mapping: name.clone(),
-            cites,
+            bodies: Law::VARIANTS
+                .iter()
+                .map(|law| self.law_body(*law))
+                .collect(),
             preferred: Ends {
                 left: self.preferred(Side::Left),
                 right: self.preferred(Side::Right),
             },
-        })
+        }
     }
 
     /// What the values the `side` end prefers satisfy.
@@ -285,34 +309,44 @@ impl MappingSites<'_> {
             .collect()
     }
 
-    /// What one law's body refers to over every clause it holds for.
-    fn law_cites(&self, law: Law) -> Result<Vec<Cite>, Error> {
-        let mut cites = Vec::new();
+    /// The body of `law`'s proof.
+    fn law_body(&self, law: Law) -> LawBody {
+        let mut facts = Vec::new();
+        let mut arms = Vec::new();
         for sites in &self.clauses {
-            for call in sites.calls() {
-                cites.push(Cite::CalleeLaw(CalleeLaw {
-                    callee: call.callee.clone(),
-                    law: call.callee_law(law),
-                    at: Ends {
-                        left: sites.call_path(call, Side::Left)?,
-                        right: sites.call_path(call, Side::Right)?,
-                    },
-                }));
-            }
             // Law depends upon relating any literals to their refined type
             // wrappers.
-            for literal in sites.literals(law.builds()) {
-                cites.push(Cite::Refined(RefinedFact::ViewOfLiteral(literal)));
-            }
+            facts.extend(sites.literals(law.builds()).map(RefinedFact::ViewOfLiteral));
+
+            // Cite the clause's callees in an arm matching its end.
+            arms.push(Arm {
+                pattern: sites.clause.x.on(law.subject()).clone(),
+                cites: sites
+                    .calls()
+                    .map(|call| CalleeLaw {
+                        callee: call.callee.clone(),
+                        law: call.callee_law(law),
+                        value: call.value_on(law.subject()),
+                    })
+                    .collect(),
+            });
         }
+
+        // Drop the arms where no clause calls anything.
+        if arms.iter().all(|arm| arm.cites.is_empty()) {
+            arms.clear();
+        }
+
         // A law that round-trips must establish the inverse relationship
         // between literals and their refined views.
         if law.round_trips() {
-            for at in self.literal_positions(law.subject()) {
-                cites.push(Cite::Refined(RefinedFact::ValueOfView(at)));
-            }
+            facts.extend(
+                self.literal_positions(law.subject())
+                    .into_iter()
+                    .map(RefinedFact::ValueOfView),
+            );
         }
-        Ok(cites)
+        LawBody { law, facts, arms }
     }
 
     /// The distinct positions of the `side` end a clause writes a literal into.
@@ -332,18 +366,22 @@ impl MappingSites<'_> {
 /// Where each part of a clause sits on both of its ends.
 #[derive(Debug)]
 pub struct Sites<'a> {
+    clause: &'a Clause,
     ends: Ends<EndSites<'a>>,
 }
 
 /// Walk both ends of `clause`.
 pub fn sites<'a>(program: &'a Program, clause: &'a Clause) -> Result<Sites<'a>, Error> {
-    resolve(
-        program,
-        Ends {
-            left: scan(&clause.x.left)?,
-            right: scan(&clause.x.right)?,
-        },
-    )
+    Ok(Sites {
+        clause,
+        ends: resolve(
+            program,
+            Ends {
+                left: scan(&clause.x.left)?,
+                right: scan(&clause.x.right)?,
+            },
+        )?,
+    })
 }
 
 impl<'a> Sites<'a> {
@@ -377,26 +415,6 @@ impl<'a> Sites<'a> {
             .sites
             .iter()
             .filter_map(Site::to_defaulted)
-    }
-
-    /// Where `var` sits in the `side` end.
-    pub fn var_path(&self, var: &Ident, side: Side) -> Result<&Path, Error> {
-        bound_at(&self.ends.on(side).sites, var)
-            .ok_or_else(|| diag!(var.pos(), "{var} is at no position of the {side} end"))
-    }
-
-    /// Where the value `call` takes sits in the `side` end.
-    pub fn call_path(&self, call: &Step<'_>, side: Side) -> Result<Path, Error> {
-        if call.side == side {
-            return Ok(call.at.clone());
-        }
-        let ValueKind::Var(name) = &call.arg.x else {
-            fail!(
-                call.arg.pos,
-                "a call's argument must be a name the other end binds"
-            );
-        };
-        self.var_path(name, side).cloned()
     }
 }
 
@@ -578,7 +596,6 @@ impl<'a> EndWalk<'a> {
         }
         maps.reverse();
 
-        reject_steps(arg)?;
         self.site(SiteKind::Apply(Application { binding, arg, maps }));
         Ok(())
     }
@@ -604,34 +621,41 @@ impl<'a> EndWalk<'a> {
     }
 }
 
-/// Reject a call or arithmetic anywhere in `value`.
-fn reject_steps(value: &Value) -> Result<(), Error> {
-    match &value.x {
-        ValueKind::Apply(_) => Err(diag!(
-            value.pos,
-            "a call or arithmetic in another step's argument is unsupported"
-        )),
+/// Check that a call's argument is built from names `other` binds.
+///
+/// The direction reading the call's end binds the argument with a pattern
+/// that always matches: a name, or a tuple or struct of names.
+fn check_arg(arg: &Value, other: &[Site<'_>]) -> Result<(), Error> {
+    match &arg.x {
+        ValueKind::Var(name) => {
+            if bound_at(other, name).is_none() {
+                fail!(name.pos(), "{name} is at no position of the other end");
+            }
+            Ok(())
+        }
+        ValueKind::Tuple(elems) => elems.iter().try_for_each(|e| check_arg(e, other)),
         ValueKind::Struct(s) => s
             .fields
             .iter()
-            .try_for_each(|f| f.value.as_ref().map_or(Ok(()), reject_steps)),
-        ValueKind::Tuple(elems) => elems.iter().try_for_each(reject_steps),
-        ValueKind::Var(_)
-        | ValueKind::BitsLit(_)
-        | ValueKind::Variant(_)
-        | ValueKind::Default(_) => Ok(()),
+            .try_for_each(|f| check_arg(&f.to_value(), other)),
+        ValueKind::Apply(_) => Err(diag!(
+            arg.pos,
+            "a call or arithmetic in another step's argument is unsupported"
+        )),
+        ValueKind::BitsLit(_) | ValueKind::Variant(_) | ValueKind::Default(_) => Err(diag!(
+            arg.pos,
+            "a call's argument is built from names alone"
+        )),
     }
 }
 
 /// Where each part of the scanned clause sits.
-fn resolve<'a>(program: &Program, scans: Ends<Vec<Site<'a>>>) -> Result<Sites<'a>, Error> {
+fn resolve<'a>(program: &Program, scans: Ends<Vec<Site<'a>>>) -> Result<Ends<EndSites<'a>>, Error> {
     let left = steps_of(program, &scans.left, &scans.right, Side::Left)?;
     let right = steps_of(program, &scans.right, &scans.left, Side::Right)?;
-    Ok(Sites {
-        ends: Ends {
-            left: end_sites(scans.left, left),
-            right: end_sites(scans.right, right),
-        },
+    Ok(Ends {
+        left: end_sites(scans.left, left),
+        right: end_sites(scans.right, right),
     })
 }
 
@@ -674,6 +698,7 @@ fn steps_of<'a>(
             } else {
                 arith_callee(program, at, a, other)?
             };
+            check_arg(a.arg, other)?;
             Ok(Step {
                 callee,
                 side,
@@ -821,11 +846,30 @@ mod tests {
     }
 
     /// Where `var` sits in the `side` end of the one clause in `mapping`.
-    fn path_of(mapping: &DeclMapping, var: &str, side: Side) -> Result<String, Error> {
+    fn path_of(mapping: &DeclMapping, var: &str, side: Side) -> Option<String> {
         let program = Program::new();
-        Ok(sites(&program, &mapping.clauses()[0])?
-            .var_path(&Ident::synthetic(var), side)?
-            .to_string())
+        let sites = sites(&program, &mapping.clauses()[0]).unwrap();
+        bound_at(&sites.ends.on(side).sites, &Ident::synthetic(var)).map(ToString::to_string)
+    }
+
+    /// The arms of `law`'s body in `mapping`.
+    ///
+    /// Each is its pattern, then a line per callee it cites.
+    fn arms_of(mapping: &DeclMapping, law: Law) -> String {
+        let properties = properties(&Program::new(), mapping).unwrap();
+        let body = properties
+            .bodies()
+            .iter()
+            .find(|body| body.law == law)
+            .unwrap();
+        let mut lines = Vec::new();
+        for arm in &body.arms {
+            lines.push(arm.pattern.x.to_string());
+            for cite in &arm.cites {
+                lines.push(format!("  {} {} {}", cite.callee, cite.law, cite.value.x));
+            }
+        }
+        lines.join("\n")
     }
 
     /// A value, in enough detail to tell the cases apart.
@@ -856,7 +900,7 @@ mod tests {
     fn test_read_end_precedes_built_end() {
         let m = mapping(
             "mapping m (a: A) <-> (b: B) {
-                A { p: f(x) } <-> B { q: g(y) },
+                A { p: f(x), y } <-> B { q: g(y), x },
             }",
         );
 
@@ -874,7 +918,7 @@ mod tests {
     fn test_nested_call_takes_inner_field_name() {
         let m = mapping(
             "mapping m (a: A) <-> (b: B) {
-                a <-> B { p: C { q: f(x) } },
+                A { x } <-> B { p: C { q: f(x) } },
             }",
         );
 
@@ -885,7 +929,7 @@ mod tests {
     fn test_call_argument_may_be_struct() {
         let m = mapping(
             "mapping m (a: A) <-> (b: B) {
-                a <-> B { p: f(C { u, v }) },
+                A { u, v } <-> B { p: f(C { u, v }) },
             }",
         );
 
@@ -935,16 +979,71 @@ mod tests {
     }
 
     #[test]
-    fn test_rejects_struct_call_argument() {
+    fn test_rejects_argument_value() {
+        for value in ["(0b1, a)", "S::Lsl", "default(0b0)"] {
+            let m = mapping(&format!(
+                "mapping m (a: A) <-> (b: B) {{
+                    a <-> B {{ p: f({value}) }},
+                }}"
+            ));
+
+            assert_eq!(
+                steps_of(&m, Dir::Forward).unwrap_err().message,
+                "a call's argument is built from names alone",
+            );
+        }
+    }
+
+    #[test]
+    fn test_rejects_unbound_argument_name() {
         let m = mapping(
             "mapping m (a: A) <-> (b: B) {
-                a <-> B { p: f(C { u, v }) },
+                A { p: f((x, y)) } <-> B { x },
             }",
         );
 
         assert_eq!(
-            properties(&Program::new(), &m).unwrap_err().message,
-            "a call's argument must be a name the other end binds",
+            steps_of(&m, Dir::Forward).unwrap_err().message,
+            "y is at no position of the other end",
+        );
+    }
+
+    #[test]
+    fn test_cites_at_names() {
+        let m = mapping(WIRING);
+
+        // The left end names each call's value by the call's argument, and the
+        // right end by the field the call fills.
+        assert_eq!(
+            arms_of(&m, Law::RoundTripLeft),
+            "A { xd, xn }\n  f round_trip_left xn\n  f round_trip_left xd",
+        );
+        assert_eq!(
+            arms_of(&m, Law::RoundTripRight),
+            "E { rn: f(xn), rd: f(xd) }\n  f round_trip_right rn\n  f round_trip_right rd",
+        );
+    }
+
+    #[test]
+    fn test_cites_compound_argument() {
+        let tuple = mapping(
+            "mapping m (a: A) <-> (b: B) {
+                A { p: f((x, y)) } <-> B { x, q: Q { y } },
+            }",
+        );
+        let structured = mapping(
+            "mapping m (a: A) <-> (b: B) {
+                A { u, w } <-> B { p: f(C { u, v: w }) },
+            }",
+        );
+
+        assert_eq!(
+            arms_of(&tuple, Law::RoundTripRight),
+            "B { x, q: Q { y } }\n  f round_trip_left (x, y)",
+        );
+        assert_eq!(
+            arms_of(&structured, Law::RoundTripLeft),
+            "A { u, w }\n  f round_trip_left C { u, v: w }",
         );
     }
 
@@ -989,14 +1088,11 @@ mod tests {
     }
 
     #[test]
-    fn test_rejects_unplaced_name() {
+    fn test_unplaced_name() {
         let m = mapping(WIRING);
 
         // The call at `rn` occupies that position, not its argument.
-        assert_eq!(
-            path_of(&m, "xn", Side::Right).unwrap_err().message,
-            "xn is at no position of the right end",
-        );
+        assert_eq!(path_of(&m, "xn", Side::Right), None);
     }
 
     /// A source declaring the operand, the field, and the mapping between

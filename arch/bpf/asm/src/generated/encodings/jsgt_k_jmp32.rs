@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -79,7 +83,11 @@ impl RoundTripLeft for EncdecJsgtKJmp32 {
     proof fn round_trip_left(asm: JsgtKJmp32) {
         reveal(<EncdecJsgtKJmp32 as SpecMapping>::spec_forward);
         reveal(<EncdecJsgtKJmp32 as SpecMapping>::spec_back);
-        EncdecReg::round_trip_left(asm.dst);
+        match asm {
+            JsgtKJmp32 { dst, imm, offset } => {
+                EncdecReg::round_trip_left(dst);
+            },
+        }
     }
 }
 
@@ -87,21 +95,33 @@ impl RoundTripRight for EncdecJsgtKJmp32 {
     proof fn round_trip_right(enc: EncJsgtKJmp32) {
         reveal(<EncdecJsgtKJmp32 as SpecMapping>::spec_back);
         reveal(<EncdecJsgtKJmp32 as SpecMapping>::spec_forward);
-        EncdecReg::round_trip_right(enc.dst_reg);
+        match enc {
+            EncJsgtKJmp32 { imm, offset, dst_reg } => {
+                EncdecReg::round_trip_right(dst_reg);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecJsgtKJmp32 {
     proof fn lands_right(asm: JsgtKJmp32) {
         reveal(<EncdecJsgtKJmp32 as SpecMapping>::spec_forward);
-        EncdecReg::lands_right(asm.dst);
+        match asm {
+            JsgtKJmp32 { dst, imm, offset } => {
+                EncdecReg::lands_right(dst);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecJsgtKJmp32 {
     proof fn lands_left(enc: EncJsgtKJmp32) {
         reveal(<EncdecJsgtKJmp32 as SpecMapping>::spec_back);
-        EncdecReg::lands_left(enc.dst_reg);
+        match enc {
+            EncJsgtKJmp32 { imm, offset, dst_reg } => {
+                EncdecReg::lands_left(dst_reg);
+            },
+        }
     }
 }
 

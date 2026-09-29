@@ -12,6 +12,13 @@ pub fn source(file: &bi::File) -> Result<String, fmt::Error> {
     Ok(text)
 }
 
+/// The value as bidsl source.
+impl fmt::Display for bi::ValueKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        Writer::new(f).value(self)
+    }
+}
+
 /// Writes bidsl source.
 #[derive(Debug)]
 pub struct Writer<W: Write> {
@@ -70,13 +77,13 @@ impl<W: Write> Writer<W> {
     }
 
     fn clause(&mut self, c: &bi::Clause) -> fmt::Result {
-        self.value(&c.x.left)?;
+        self.value(&c.x.left.x)?;
         write!(self.out, " <-> ")?;
-        self.value(&c.x.right)
+        self.value(&c.x.right.x)
     }
 
-    fn value(&mut self, v: &bi::Value) -> fmt::Result {
-        match &v.x {
+    fn value(&mut self, v: &bi::ValueKind) -> fmt::Result {
+        match v {
             bi::ValueKind::Var(name) => write!(self.out, "{name}"),
             bi::ValueKind::BitsLit(lit) => write!(self.out, "{lit}"),
             bi::ValueKind::Variant(v) => write!(self.out, "{}::{}", v.enum_name, v.variant),
@@ -90,7 +97,7 @@ impl<W: Write> Writer<W> {
                     write!(self.out, "{}", field.name)?;
                     if let Some(v) = &field.value {
                         write!(self.out, ": ")?;
-                        self.value(v)?;
+                        self.value(&v.x)?;
                     }
                 }
                 write!(self.out, " }}")
@@ -101,7 +108,7 @@ impl<W: Write> Writer<W> {
                     if i > 0 {
                         write!(self.out, ", ")?;
                     }
-                    self.value(elem)?;
+                    self.value(&elem.x)?;
                 }
                 write!(self.out, ")")
             }
@@ -118,17 +125,17 @@ impl<W: Write> Writer<W> {
     fn apply(&mut self, apply: &bi::Apply) -> fmt::Result {
         if !apply.map.is_infix() {
             write!(self.out, "{}(", apply.map)?;
-            self.value(&apply.arg)?;
+            self.value(&apply.arg.x)?;
             return write!(self.out, ")");
         }
 
         // An operator after another takes parentheses.
         if apply.arg.x.is_infix() {
             write!(self.out, "(")?;
-            self.value(&apply.arg)?;
+            self.value(&apply.arg.x)?;
             write!(self.out, ")")?;
         } else {
-            self.value(&apply.arg)?;
+            self.value(&apply.arg.x)?;
         }
         write!(self.out, " {}", apply.map)
     }

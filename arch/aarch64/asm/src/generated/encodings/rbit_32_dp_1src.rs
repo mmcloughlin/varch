@@ -4,6 +4,10 @@
     unreachable_patterns,
     reason = "bidsl-generated code"
 )]
+#![allow(
+    non_shorthand_field_patterns,
+    reason = "verus! writes out each shorthand field of a let pattern"
+)]
 
 use super::super::operands::*;
 use super::super::types::*;
@@ -91,8 +95,12 @@ impl RoundTripLeft for EncdecRbit32Dp1src {
     proof fn round_trip_left(asm: Rbit32Dp1src) {
         reveal(<EncdecRbit32Dp1src as SpecMapping>::spec_forward);
         reveal(<EncdecRbit32Dp1src as SpecMapping>::spec_back);
-        EncdecGpr::round_trip_left(asm.wn);
-        EncdecGpr::round_trip_left(asm.wd);
+        match asm {
+            Rbit32Dp1src { wd, wn } => {
+                EncdecGpr::round_trip_left(wn);
+                EncdecGpr::round_trip_left(wd);
+            },
+        }
     }
 }
 
@@ -100,24 +108,36 @@ impl RoundTripRight for EncdecRbit32Dp1src {
     proof fn round_trip_right(enc: EncRbit32Dp1src) {
         reveal(<EncdecRbit32Dp1src as SpecMapping>::spec_back);
         reveal(<EncdecRbit32Dp1src as SpecMapping>::spec_forward);
-        EncdecGpr::round_trip_right(enc.rn);
-        EncdecGpr::round_trip_right(enc.rd);
+        match enc {
+            EncRbit32Dp1src { rn, rd } => {
+                EncdecGpr::round_trip_right(rn);
+                EncdecGpr::round_trip_right(rd);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecRbit32Dp1src {
     proof fn lands_right(asm: Rbit32Dp1src) {
         reveal(<EncdecRbit32Dp1src as SpecMapping>::spec_forward);
-        EncdecGpr::lands_right(asm.wn);
-        EncdecGpr::lands_right(asm.wd);
+        match asm {
+            Rbit32Dp1src { wd, wn } => {
+                EncdecGpr::lands_right(wn);
+                EncdecGpr::lands_right(wd);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecRbit32Dp1src {
     proof fn lands_left(enc: EncRbit32Dp1src) {
         reveal(<EncdecRbit32Dp1src as SpecMapping>::spec_back);
-        EncdecGpr::lands_left(enc.rn);
-        EncdecGpr::lands_left(enc.rd);
+        match enc {
+            EncRbit32Dp1src { rn, rd } => {
+                EncdecGpr::lands_left(rn);
+                EncdecGpr::lands_left(rd);
+            },
+        }
     }
 }
 

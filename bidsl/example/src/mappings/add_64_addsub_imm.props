@@ -11,18 +11,22 @@ encdec_add_addsub_imm_shift_op
 
 encdec_add_64_addsub_imm
     round_trip_left
-        callee encdec_add_addsub_imm_shift_op round_trip_left left.shift right.sh
-        callee encdec_gpr round_trip_left left.xn right.rn
-        callee encdec_gpr round_trip_left left.xd right.rd
+        Add64AddsubImm { xd, xn, imm: Imm12 { value: imm12 }, shift }
+            callee encdec_add_addsub_imm_shift_op round_trip_left shift
+            callee encdec_gpr round_trip_left xn
+            callee encdec_gpr round_trip_left xd
     round_trip_right
-        callee encdec_add_addsub_imm_shift_op round_trip_right left.shift right.sh
-        callee encdec_gpr round_trip_right left.xn right.rn
-        callee encdec_gpr round_trip_right left.xd right.rd
+        EncAdd64AddsubImm { sh: encdec_add_addsub_imm_shift_op(shift), imm12, rn: encdec_gpr(xn), rd: encdec_gpr(xd) }
+            callee encdec_add_addsub_imm_shift_op round_trip_right sh
+            callee encdec_gpr round_trip_right rn
+            callee encdec_gpr round_trip_right rd
     lands_right
-        callee encdec_add_addsub_imm_shift_op lands_right left.shift right.sh
-        callee encdec_gpr lands_right left.xn right.rn
-        callee encdec_gpr lands_right left.xd right.rd
+        Add64AddsubImm { xd, xn, imm: Imm12 { value: imm12 }, shift }
+            callee encdec_add_addsub_imm_shift_op lands_right shift
+            callee encdec_gpr lands_right xn
+            callee encdec_gpr lands_right xd
     lands_left
-        callee encdec_add_addsub_imm_shift_op lands_left left.shift right.sh
-        callee encdec_gpr lands_left left.xn right.rn
-        callee encdec_gpr lands_left left.xd right.rd
+        EncAdd64AddsubImm { sh: encdec_add_addsub_imm_shift_op(shift), imm12, rn: encdec_gpr(xn), rd: encdec_gpr(xd) }
+            callee encdec_add_addsub_imm_shift_op lands_left sh
+            callee encdec_gpr lands_left rn
+            callee encdec_gpr lands_left rd
