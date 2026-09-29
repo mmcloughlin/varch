@@ -1,0 +1,55 @@
+encdec_bitmask_tuple
+    round_trip_left
+    round_trip_right
+    lands_right
+    lands_left
+
+encdec_and_64_log_imm_tuple
+    round_trip_left
+        And64LogImm { xd, xn, imm: encdec_bitmask_tuple((n, immr, imms)) }
+            callee encdec_bitmask_tuple round_trip_right imm
+            callee encdec_gpr round_trip_left xn
+            callee encdec_gpr round_trip_left xd
+    round_trip_right
+        EncAnd64LogImm { n, immr, imms, rn: encdec_gpr(xn), rd: encdec_gpr(xd) }
+            callee encdec_bitmask_tuple round_trip_left (n, immr, imms)
+            callee encdec_gpr round_trip_right rn
+            callee encdec_gpr round_trip_right rd
+    lands_right
+        And64LogImm { xd, xn, imm: encdec_bitmask_tuple((n, immr, imms)) }
+            callee encdec_bitmask_tuple lands_left imm
+            callee encdec_gpr lands_right xn
+            callee encdec_gpr lands_right xd
+    lands_left
+        EncAnd64LogImm { n, immr, imms, rn: encdec_gpr(xn), rd: encdec_gpr(xd) }
+            callee encdec_bitmask_tuple lands_right (n, immr, imms)
+            callee encdec_gpr lands_left rn
+            callee encdec_gpr lands_left rd
+
+encdec_bitmask_struct
+    round_trip_left
+    round_trip_right
+    lands_right
+    lands_left
+
+encdec_and_64_log_imm_struct
+    round_trip_left
+        And64LogImm { xd, xn, imm: encdec_bitmask_struct(BitmaskFields { n, immr, imms }) }
+            callee encdec_bitmask_struct round_trip_right imm
+            callee encdec_gpr round_trip_left xn
+            callee encdec_gpr round_trip_left xd
+    round_trip_right
+        EncAnd64LogImm { n, immr, imms, rn: encdec_gpr(xn), rd: encdec_gpr(xd) }
+            callee encdec_bitmask_struct round_trip_left BitmaskFields { n, immr, imms }
+            callee encdec_gpr round_trip_right rn
+            callee encdec_gpr round_trip_right rd
+    lands_right
+        And64LogImm { xd, xn, imm: encdec_bitmask_struct(BitmaskFields { n, immr, imms }) }
+            callee encdec_bitmask_struct lands_left imm
+            callee encdec_gpr lands_right xn
+            callee encdec_gpr lands_right xd
+    lands_left
+        EncAnd64LogImm { n, immr, imms, rn: encdec_gpr(xn), rd: encdec_gpr(xd) }
+            callee encdec_bitmask_struct lands_right BitmaskFields { n, immr, imms }
+            callee encdec_gpr lands_left rn
+            callee encdec_gpr lands_left rd
