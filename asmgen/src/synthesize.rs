@@ -68,8 +68,6 @@ pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type
             BackingType::for_bits(bounded.width())?,
             bounded.max(),
         )?),
-        // A progression is never a field's type, so decoding never reads a
-        // whole field into it, and its backing need hold only its own values.
         isaspec::Primitive::Progression(progression) => Type::Int(Int::new(
             BackingType::for_range(progression.min(), progression.max())?,
             Progression::from_range(progression.min(), progression.max(), progression.stride())?,
