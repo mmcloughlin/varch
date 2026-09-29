@@ -46,11 +46,51 @@ macro_rules! word_impl {
     };
 }
 
+/// Implement opaque well-formedness for a sum over the encodings.
+///
+/// Each variant has a lemma unfolding it at that variant.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! sum_wf_impl {
+    ( $sum:ident { $( $variant:ident $payload:ident $lemma:ident ; )+ } ) => {
+        verus! {
+            impl WellFormed for $sum {
+                /// Reports whether the value this variant holds is
+                /// well-formed.
+                ///
+                /// Well-formedness is defined as a match over all variants,
+                /// which risks case explosion in proofs. It is therefore
+                /// declared opaque, so proofs that need it must unfold the
+                /// large match explicitly.
+                #[verifier::opaque]
+                open spec fn wf(self) -> bool {
+                    match self {
+                        $( Self::$variant(x) => x.wf(), )+
+                    }
+                }
+            }
+
+            impl $sum {
+                $(
+                    /// A variant is well-formed exactly when the value it
+                    /// holds is.
+                    proof fn $lemma(x: types::$payload)
+                        ensures
+                            Self::$variant(x).wf() == x.wf(),
+                    {
+                        reveal(<$sum as WellFormed>::wf);
+                    }
+                )+
+            }
+        }
+    };
+}
+
 /// Build the `Fields` sum over the encodings.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! fields_impl {
-    ( $( $ir:ident $_stem:ident ; )+ ) => {
+    ( $( $ir:ident $stem:ident ; )+ ) => {
         verus! {
             /// The bit fields of any supported instruction, tagged by encoding.
             ///
@@ -60,21 +100,6 @@ macro_rules! fields_impl {
             #[derive(Debug, Clone, Copy, PartialEq, Eq)]
             pub enum Fields {
                 $( $ir(paste!(types::[< Enc $ir >])), )+
-            }
-
-            impl WellFormed for Fields {
-                /// Reports whether this set of fields is well-formed.
-                ///
-                /// Well-formedness is defined as a match over all variants,
-                /// which risks case explosion in proofs. It is therefore
-                /// declared opaque, so proofs that need it must unfold the
-                /// large match explicitly.
-                #[verifier::opaque]
-                open spec fn wf(self) -> bool {
-                    match self {
-                        $( Self::$ir(e) => e.wf(), )+
-                    }
-                }
             }
 
             impl Fields {
@@ -87,6 +112,10 @@ macro_rules! fields_impl {
                 }
             }
         }
+
+        paste! {
+            $crate::sum_wf_impl!(Fields { $( $ir [< Enc $ir >] [< lemma_wf_ $stem >] ; )+ });
+        }
     };
 }
 
@@ -94,20 +123,12 @@ macro_rules! fields_impl {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! inst_impl {
-    ( $( $name:ident $_stem:ident ; )+ ) => {
+    ( $( $name:ident $stem:ident ; )+ ) => {
         verus! {
             /// An assembled instruction in its IR form.
             #[derive(Debug, Clone, Copy, PartialEq, Eq)]
             pub enum Inst {
                 $( $name(types::$name), )+
-            }
-
-            impl WellFormed for Inst {
-                open spec fn wf(self) -> bool {
-                    match self {
-                        $( Self::$name(x) => x.wf(), )+
-                    }
-                }
             }
 
             impl Inst {
@@ -135,6 +156,10 @@ macro_rules! inst_impl {
                 }
             }
         }
+
+        paste! {
+            $crate::sum_wf_impl!(Inst { $( $name $name [< lemma_wf_ $stem >] ; )+ });
+        }
     };
 }
 
@@ -151,8 +176,7 @@ macro_rules! encoding_impl {
     (
         @build
         $(
-            $ir:ident $stem:ident $encdec:ident $packing:ident $recommended:ident $enc:ident
-                $fields_wf:ident ;
+            $ir:ident $stem:ident $encdec:ident $packing:ident $recommended:ident $wf:ident ;
         )+
     ) => {
         verus! {
@@ -219,7 +243,10 @@ macro_rules! encoding_impl {
             proof fn round_trip_left(inst: Inst) {
                 match inst {
                     $(
-                        Inst::$ir(x) => crate::generated::encodings::$stem::$encdec::round_trip_left(x),
+                        Inst::$ir(x) => {
+                            Inst::$wf(x);
+                            crate::generated::encodings::$stem::$encdec::round_trip_left(x);
+                        },
                     )+
                 }
             }
@@ -239,27 +266,17 @@ macro_rules! encoding_impl {
             }
         }
 
-        $(
-            /// Well-formedness of the `Fields` variant is identical to
-            /// well-formedness of the corresponding encoding's fields.
-            proof fn $fields_wf(e: types::$enc)
-                ensures
-                    Fields::$ir(e).wf() == e.wf(),
-            {
-                reveal(<Fields as WellFormed>::wf);
-            }
-        )+
-
         impl LandsRight for Embedding {
             proof fn lands_right(inst: Inst) {
                 match inst {
                     $(
                         Inst::$ir(x) => {
+                            Inst::$wf(x);
                             crate::generated::encodings::$stem::$encdec::lands_right(x);
                             match crate::generated::encodings::$stem::$encdec::spec_forward(x) {
                                 Some(e) => {
                                     crate::recommended::$recommended(e);
-                                    $fields_wf(e);
+                                    Fields::$wf(e);
                                 },
                                 None => {},
                             }
@@ -274,7 +291,13 @@ macro_rules! encoding_impl {
                 reveal(<Fields as WellFormed>::wf);
                 match f {
                     $(
-                        Fields::$ir(e) => crate::generated::encodings::$stem::$encdec::lands_left(e),
+                        Fields::$ir(e) => {
+                            crate::generated::encodings::$stem::$encdec::lands_left(e);
+                            match crate::generated::encodings::$stem::$encdec::spec_back(e) {
+                                Some(x) => Inst::$wf(x),
+                                None => {},
+                            }
+                        },
                     )+
                 }
             }
@@ -450,7 +473,7 @@ macro_rules! encoding_impl {
                 @build
                 $(
                     $ir $stem [< Encdec $ir >] [< Packing $ir >]
-                        [< lemma_recommended_ $stem >] [< Enc $ir >] [< lemma_fields_wf_ $stem >] ;
+                        [< lemma_recommended_ $stem >] [< lemma_wf_ $stem >] ;
                 )+
             );
         }

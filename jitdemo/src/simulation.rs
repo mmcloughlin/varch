@@ -130,6 +130,7 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: Inst)
             &&& executions_match(b, r)
         },
 {
+    reveal(<Inst as WellFormed>::wf);
     match i {
         Inst::AddXAlu64(x) => step_simulation_add(bpf, aarch64, x),
         Inst::MulXAlu64(x) => step_simulation_mul(bpf, aarch64, x),
