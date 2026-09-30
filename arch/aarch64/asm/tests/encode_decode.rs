@@ -2,10 +2,11 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, Ldr64LdstPos, Ldrb32LdstPos,
-    Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Umulh64Dp3src,
+    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, Ldp64LdstpairOff, Ldr64LdstPos,
+    Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
+    StxrSr64Ldstexclr, Umulh64Dp3src,
 };
-use prim::{ScaledU16InU16, SignedI16InU16, U8Max, U16Max};
+use prim::{ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max};
 
 /// A general-purpose register operand from a raw index.
 fn gpr(index: u8) -> Gpr {
@@ -289,6 +290,58 @@ fn ldur_64_ldst_unscaled() {
     let bits = 0xf85f8041u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn ldp_64_ldstpair_off() {
+    // LDP X1, X2, [X3, #-512]
+    let inst = Inst::Ldp64LdstpairOff(Ldp64LdstpairOff {
+        xt1: gpr(1),
+        xt2: gpr(2),
+        xn: gpr_sp(3),
+        imm: SignedI16InU8::new(-512).expect("offset in range"),
+    });
+    let bits = 0xa9600861u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn admits_register_overlap() {
+    // These instructions trigger "CONSTRAINED UNPREDICTABLE" behavior in the
+    // architecture due to register overlaps. Toolchains differ on how to handle
+    // these cases: for example, GNU `as` assembles them with a warning, while
+    // `llvm-mc` refuses them. Our policy considers these valid encodings, and
+    // unpredictable behavior is determined by their attached semantics. This
+    // test checks that policy: each case with a register overlap round-trips.
+
+    // LDP X1, X1, [X3] loads one register twice.
+    let ldp = Inst::Ldp64LdstpairOff(Ldp64LdstpairOff {
+        xt1: gpr(1),
+        xt2: gpr(1),
+        xn: gpr_sp(3),
+        imm: SignedI16InU8::new(0).expect("offset in range"),
+    });
+    assert_eq!(ldp.encode(), Some(0xa9400461));
+    assert_eq!(Inst::decode(0xa9400461), Some(ldp));
+
+    // STXR W1, X1, [X3] writes its status over its data.
+    let data = Inst::StxrSr64Ldstexclr(StxrSr64Ldstexclr {
+        ws: gpr(1),
+        xt: gpr(1),
+        xn: gpr_sp(3),
+    });
+    assert_eq!(data.encode(), Some(0xc8017c61));
+    assert_eq!(Inst::decode(0xc8017c61), Some(data));
+
+    // STXR W1, X2, [X1] writes its status over its base.
+    let base = Inst::StxrSr64Ldstexclr(StxrSr64Ldstexclr {
+        ws: gpr(1),
+        xt: gpr(2),
+        xn: gpr_sp(1),
+    });
+    assert_eq!(base.encode(), Some(0xc8017c22));
+    assert_eq!(Inst::decode(0xc8017c22), Some(base));
 }
 
 #[test]

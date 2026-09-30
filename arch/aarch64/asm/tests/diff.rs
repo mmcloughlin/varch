@@ -2,14 +2,17 @@
 
 use aarch64_asm::Inst;
 use aarch64_asm::types::{
-    Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
-    AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, Ldr64LdstPos, Ldrb32LdstPos,
-    Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Umulh64Dp3src,
+    Add32AddsubExt, Add32AddsubImm, Add64AddsubExt, Add64AddsubImm, Add64AddsubShift,
+    AddAddsubExtOp, AddAddsubImmOp, AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp,
+    And32LogImm, And32LogShift, And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp,
+    Ldnp64LdstnapairOffs, Ldp32LdstpairOff, Ldp64LdstpairOff, Ldpsw64LdstpairOff, Ldr64LdstPos,
+    Ldrb32LdstPos, Ldur64LdstUnscaled, LdxpLp64Ldstexclp, LogicalImmediate32, LogicalImmediate64,
+    Madd64aDp3src, StlxpSp32Ldstexclp, Stp64LdstpairOff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr,
+    Subs32sAddsubImm, SubsAddsubImmOp, Umulh64Dp3src,
 };
 use extasm::llvm::LlvmMc;
 use extasm::{Assembler, Target};
-use prim::{ScaledU16InU16, SignedI16InU16, U8Max, U16Max};
+use prim::{ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max};
 
 /// A general-purpose register operand from a raw index.
 fn gpr(index: u8) -> Gpr {
@@ -63,6 +66,18 @@ fn data_processing_cases() -> Vec<Inst> {
             xn: gpr_sp(31),
             imm: U16Max::new(0x123).expect("imm12 in range"),
             shift: AddAddsubImmOp::Lsl12,
+        }),
+        Inst::Add32AddsubImm(Add32AddsubImm {
+            wd: gpr_sp(31),
+            wn: gpr_sp(31),
+            imm: U16Max::new(0xfff).expect("imm12 in range"),
+            shift: AddAddsubImmOp::Lsl12,
+        }),
+        Inst::Subs32sAddsubImm(Subs32sAddsubImm {
+            wd: gpr(1),
+            wn: gpr_sp(31),
+            imm: U16Max::new(1).expect("imm12 in range"),
+            shift: SubsAddsubImmOp::Lsl0,
         }),
         Inst::And64LogImm(And64LogImm {
             xd: gpr_sp(31),
@@ -131,6 +146,20 @@ fn data_processing_cases() -> Vec<Inst> {
             extend: AddAddsubExtOp::Sxtx,
             amount: U8Max::new(1).expect("in range"),
         }),
+        Inst::Add32AddsubExt(Add32AddsubExt {
+            wd: gpr_sp(1),
+            wn: gpr_sp(31),
+            wm: gpr(2),
+            extend: AddAddsubExtOp::Uxtw,
+            amount: U8Max::new(0).expect("in range"),
+        }),
+        Inst::Add32AddsubExt(Add32AddsubExt {
+            wd: gpr_sp(31),
+            wn: gpr_sp(3),
+            wm: gpr(31),
+            extend: AddAddsubExtOp::Sxth,
+            amount: U8Max::new(4).expect("in range"),
+        }),
         Inst::Umulh64Dp3src(Umulh64Dp3src {
             xd: gpr(3),
             xn: gpr(5),
@@ -172,7 +201,7 @@ fn data_processing_cases() -> Vec<Inst> {
 }
 
 fn load_store_cases() -> Vec<Inst> {
-    vec![
+    let mut cases = vec![
         Inst::Ldr64LdstPos(Ldr64LdstPos {
             xt: gpr(1),
             xn: gpr_sp(2),
@@ -223,7 +252,75 @@ fn load_store_cases() -> Vec<Inst> {
             xn: gpr_sp(2),
             simm: SignedI16InU16::new(0).expect("offset in range"),
         }),
-    ]
+        Inst::LdxpLp64Ldstexclp(LdxpLp64Ldstexclp {
+            xt1: gpr(1),
+            xt2: gpr(2),
+            xn: gpr_sp(3),
+        }),
+        Inst::LdxpLp64Ldstexclp(LdxpLp64Ldstexclp {
+            xt1: gpr(31),
+            xt2: gpr(0),
+            xn: gpr_sp(31),
+        }),
+        Inst::StxrSr64Ldstexclr(StxrSr64Ldstexclr {
+            ws: gpr(1),
+            xt: gpr(2),
+            xn: gpr_sp(3),
+        }),
+        Inst::StxrSr64Ldstexclr(StxrSr64Ldstexclr {
+            ws: gpr(31),
+            xt: gpr(30),
+            xn: gpr_sp(31),
+        }),
+        Inst::StxrbSr32Ldstexclr(StxrbSr32Ldstexclr {
+            ws: gpr(4),
+            wt: gpr(5),
+            xn: gpr_sp(6),
+        }),
+        Inst::StlxpSp32Ldstexclp(StlxpSp32Ldstexclp {
+            ws: gpr(1),
+            wt1: gpr(2),
+            wt2: gpr(3),
+            xn: gpr_sp(4),
+        }),
+    ];
+
+    // 64-bit LDP, STP and LDNP: Rt, Rt2, Rn and an offset, a multiple of 8 from -512 to 504.
+    for (t1, t2, n, imm) in [
+        (1, 2, 3, -512),
+        (1, 2, 3, 504),
+        (31, 0, 31, 0),
+        (5, 6, 7, -8),
+    ] {
+        let (xt1, xt2, xn) = (gpr(t1), gpr(t2), gpr_sp(n));
+        let imm = SignedI16InU8::new(imm).expect("offset in range");
+        cases.extend([
+            Inst::Ldp64LdstpairOff(Ldp64LdstpairOff { xt1, xt2, xn, imm }),
+            Inst::Stp64LdstpairOff(Stp64LdstpairOff { xt1, xt2, xn, imm }),
+            Inst::Ldnp64LdstnapairOffs(Ldnp64LdstnapairOffs { xt1, xt2, xn, imm }),
+        ]);
+    }
+
+    // 32-bit LDP and LDPSW: Rt, Rt2, Rn and an offset, a multiple of 4 from -256 to 252.
+    for (t1, t2, n, imm) in [(1, 2, 31, -256), (1, 2, 3, 252), (31, 0, 0, 4)] {
+        let (t1, t2, xn) = (gpr(t1), gpr(t2), gpr_sp(n));
+        let imm = SignedI16InU8::new(imm).expect("offset in range");
+        cases.extend([
+            Inst::Ldp32LdstpairOff(Ldp32LdstpairOff {
+                wt1: t1,
+                wt2: t2,
+                xn,
+                imm,
+            }),
+            Inst::Ldpsw64LdstpairOff(Ldpsw64LdstpairOff {
+                xt1: t1,
+                xt2: t2,
+                xn,
+                imm,
+            }),
+        ]);
+    }
+    cases
 }
 
 fn xreg(r: Gpr) -> String {
@@ -287,6 +384,13 @@ fn add_imm_shift(op: AddAddsubImmOp) -> u8 {
     match op {
         AddAddsubImmOp::Lsl0 => 0,
         AddAddsubImmOp::Lsl12 => 12,
+    }
+}
+
+fn subs_imm_shift(op: SubsAddsubImmOp) -> u8 {
+    match op {
+        SubsAddsubImmOp::Lsl0 => 0,
+        SubsAddsubImmOp::Lsl12 => 12,
     }
 }
 
@@ -365,6 +469,24 @@ fn format(inst: Inst) -> Option<String> {
                 add_imm_shift(i.shift),
             )
         }
+        Inst::Add32AddsubImm(i) => {
+            format!(
+                "add {}, {}, #{}, lsl #{}",
+                wsp(i.wd),
+                wsp(i.wn),
+                i.imm.value(),
+                add_imm_shift(i.shift),
+            )
+        }
+        Inst::Subs32sAddsubImm(i) => {
+            format!(
+                "subs {}, {}, #{}, lsl #{}",
+                wreg(i.wd),
+                wsp(i.wn),
+                i.imm.value(),
+                subs_imm_shift(i.shift),
+            )
+        }
         Inst::And64LogImm(i) => {
             format!(
                 "and {}, {}, #0x{:x}",
@@ -392,6 +514,16 @@ fn format(inst: Inst) -> Option<String> {
                 "add {}, {}, {m}, {} #{}",
                 xsp(i.xd),
                 xsp(i.xn),
+                extend(i.extend),
+                i.amount.value()
+            )
+        }
+        Inst::Add32AddsubExt(i) => {
+            format!(
+                "add {}, {}, {}, {} #{}",
+                wsp(i.wd),
+                wsp(i.wn),
+                wreg(i.wm),
                 extend(i.extend),
                 i.amount.value()
             )
@@ -425,6 +557,69 @@ fn format(inst: Inst) -> Option<String> {
         }
         Inst::Ldur64LdstUnscaled(i) => {
             format!("ldur {}, [{}, #{}]", xreg(i.xt), xsp(i.xn), i.simm.value())
+        }
+        Inst::LdxpLp64Ldstexclp(i) => {
+            format!("ldxp {}, {}, [{}]", xreg(i.xt1), xreg(i.xt2), xsp(i.xn))
+        }
+        Inst::StxrSr64Ldstexclr(i) => {
+            format!("stxr {}, {}, [{}]", wreg(i.ws), xreg(i.xt), xsp(i.xn))
+        }
+        Inst::StxrbSr32Ldstexclr(i) => {
+            format!("stxrb {}, {}, [{}]", wreg(i.ws), wreg(i.wt), xsp(i.xn))
+        }
+        Inst::StlxpSp32Ldstexclp(i) => {
+            format!(
+                "stlxp {}, {}, {}, [{}]",
+                wreg(i.ws),
+                wreg(i.wt1),
+                wreg(i.wt2),
+                xsp(i.xn),
+            )
+        }
+        Inst::Ldp64LdstpairOff(i) => {
+            format!(
+                "ldp {}, {}, [{}, #{}]",
+                xreg(i.xt1),
+                xreg(i.xt2),
+                xsp(i.xn),
+                i.imm.value(),
+            )
+        }
+        Inst::Stp64LdstpairOff(i) => {
+            format!(
+                "stp {}, {}, [{}, #{}]",
+                xreg(i.xt1),
+                xreg(i.xt2),
+                xsp(i.xn),
+                i.imm.value(),
+            )
+        }
+        Inst::Ldnp64LdstnapairOffs(i) => {
+            format!(
+                "ldnp {}, {}, [{}, #{}]",
+                xreg(i.xt1),
+                xreg(i.xt2),
+                xsp(i.xn),
+                i.imm.value(),
+            )
+        }
+        Inst::Ldp32LdstpairOff(i) => {
+            format!(
+                "ldp {}, {}, [{}, #{}]",
+                wreg(i.wt1),
+                wreg(i.wt2),
+                xsp(i.xn),
+                i.imm.value(),
+            )
+        }
+        Inst::Ldpsw64LdstpairOff(i) => {
+            format!(
+                "ldpsw {}, {}, [{}, #{}]",
+                xreg(i.xt1),
+                xreg(i.xt2),
+                xsp(i.xn),
+                i.imm.value(),
+            )
         }
         _ => return None,
     })

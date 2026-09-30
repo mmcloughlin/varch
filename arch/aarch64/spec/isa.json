@@ -15,15 +15,6 @@
       ]
     },
     {
-      "kind": "enum",
-      "name": "AddsAddsubShiftOp",
-      "variants": [
-        "Lsl",
-        "Lsr",
-        "Asr"
-      ]
-    },
-    {
       "kind": "struct",
       "name": "GprSp",
       "fields": [
@@ -60,7 +51,7 @@
     },
     {
       "kind": "enum",
-      "name": "AddAddsubShiftOp",
+      "name": "AddsAddsubShiftOp",
       "variants": [
         "Lsl",
         "Lsr",
@@ -87,6 +78,15 @@
       "variants": [
         "Lsl0",
         "Lsl12"
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "AddAddsubShiftOp",
+      "variants": [
+        "Lsl",
+        "Lsr",
+        "Asr"
       ]
     },
     {
@@ -306,15 +306,6 @@
     },
     {
       "kind": "enum",
-      "name": "SubsAddsubShiftOp",
-      "variants": [
-        "Lsl",
-        "Lsr",
-        "Asr"
-      ]
-    },
-    {
-      "kind": "enum",
       "name": "SubsAddsubExtOp",
       "variants": [
         "Uxtb",
@@ -337,7 +328,7 @@
     },
     {
       "kind": "enum",
-      "name": "SubAddsubShiftOp",
+      "name": "SubsAddsubShiftOp",
       "variants": [
         "Lsl",
         "Lsr",
@@ -364,6 +355,15 @@
       "variants": [
         "Lsl0",
         "Lsl12"
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "SubAddsubShiftOp",
+      "variants": [
+        "Lsl",
+        "Lsr",
+        "Asr"
       ]
     }
   ],
@@ -612,6 +612,170 @@
           {
             "name": "xm",
             "type": "Gpr"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ADDS_32S_addsub_ext",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "lsb": 30,
+            "name": "op",
+            "value": "0"
+          },
+          {
+            "lsb": 29,
+            "name": "S",
+            "value": "1"
+          },
+          {
+            "lsb": 24,
+            "value": "01011"
+          },
+          {
+            "lsb": 22,
+            "name": "opt",
+            "value": "00"
+          },
+          {
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "lsb": 16,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 13,
+            "name": "option",
+            "value": "xxx"
+          },
+          {
+            "lsb": 10,
+            "name": "imm3",
+            "value": "xxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 3,
+              "max": 4
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Adds32sAddsubExt",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "Gpr"
+          },
+          {
+            "name": "wn",
+            "type": "GprSp"
+          },
+          {
+            "name": "wm",
+            "type": "Gpr"
+          },
+          {
+            "name": "extend",
+            "type": "AddsAddsubExtOp"
+          },
+          {
+            "name": "amount",
+            "type": {
+              "kind": "bounded",
+              "width": 3,
+              "max": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ADDS_32S_addsub_imm",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "lsb": 30,
+            "name": "op",
+            "value": "0"
+          },
+          {
+            "lsb": 29,
+            "name": "S",
+            "value": "1"
+          },
+          {
+            "lsb": 23,
+            "value": "100010"
+          },
+          {
+            "lsb": 22,
+            "name": "sh",
+            "value": "x"
+          },
+          {
+            "lsb": 10,
+            "name": "imm12",
+            "value": "xxxxxxxxxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Adds32sAddsubImm",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "Gpr"
+          },
+          {
+            "name": "wn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 12
+            }
+          },
+          {
+            "name": "shift",
+            "type": "AddsAddsubImmOp"
           }
         ]
       }
@@ -948,6 +1112,170 @@
               "kind": "bits",
               "width": 6
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ADD_32_addsub_ext",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "lsb": 30,
+            "name": "op",
+            "value": "0"
+          },
+          {
+            "lsb": 29,
+            "name": "S",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "01011"
+          },
+          {
+            "lsb": 22,
+            "name": "opt",
+            "value": "00"
+          },
+          {
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "lsb": 16,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 13,
+            "name": "option",
+            "value": "xxx"
+          },
+          {
+            "lsb": 10,
+            "name": "imm3",
+            "value": "xxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 3,
+              "max": 4
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Add32AddsubExt",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "GprSp"
+          },
+          {
+            "name": "wn",
+            "type": "GprSp"
+          },
+          {
+            "name": "wm",
+            "type": "Gpr"
+          },
+          {
+            "name": "extend",
+            "type": "AddAddsubExtOp"
+          },
+          {
+            "name": "amount",
+            "type": {
+              "kind": "bounded",
+              "width": 3,
+              "max": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ADD_32_addsub_imm",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "lsb": 30,
+            "name": "op",
+            "value": "0"
+          },
+          {
+            "lsb": 29,
+            "name": "S",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "100010"
+          },
+          {
+            "lsb": 22,
+            "name": "sh",
+            "value": "x"
+          },
+          {
+            "lsb": 10,
+            "name": "imm12",
+            "value": "xxxxxxxxxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Add32AddsubImm",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "GprSp"
+          },
+          {
+            "name": "wn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 12
+            }
+          },
+          {
+            "name": "shift",
+            "type": "AddAddsubImmOp"
           }
         ]
       }
@@ -4065,6 +4393,148 @@
       }
     },
     {
+      "name": "LDAXP_LP32_ldstexclp",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "value": "1"
+          },
+          {
+            "lsb": 30,
+            "name": "sz",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "0010000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "1"
+          },
+          {
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "1"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "LdaxpLp32Ldstexclp",
+        "fields": [
+          {
+            "name": "wt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDAXP_LP64_ldstexclp",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "value": "1"
+          },
+          {
+            "lsb": 30,
+            "name": "sz",
+            "value": "1"
+          },
+          {
+            "lsb": 23,
+            "value": "0010000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "1"
+          },
+          {
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "1"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "LdaxpLp64Ldstexclp",
+        "fields": [
+          {
+            "name": "xt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
       "name": "LDAXRB_LR32_ldstexclr",
       "encoding": {
         "segments": [
@@ -4344,6 +4814,394 @@
           {
             "name": "xn",
             "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDNP_32_ldstnapair_offs",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 27,
+            "value": "101"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "1"
+          },
+          {
+            "lsb": 15,
+            "name": "imm7",
+            "value": "xxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldnp32LdstnapairOffs",
+        "fields": [
+          {
+            "name": "wt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 4,
+              "max": 252
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDNP_64_ldstnapair_offs",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "lsb": 27,
+            "value": "101"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "1"
+          },
+          {
+            "lsb": 15,
+            "name": "imm7",
+            "value": "xxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldnp64LdstnapairOffs",
+        "fields": [
+          {
+            "name": "xt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "progression",
+              "min": -512,
+              "stride": 8,
+              "max": 504
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDPSW_64_ldstpair_off",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "opc",
+            "value": "01"
+          },
+          {
+            "lsb": 28,
+            "value": "10"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "10"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "1"
+          },
+          {
+            "lsb": 15,
+            "name": "imm7",
+            "value": "xxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldpsw64LdstpairOff",
+        "fields": [
+          {
+            "name": "xt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 4,
+              "max": 252
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDP_32_ldstpair_off",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 27,
+            "value": "101"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "010"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "1"
+          },
+          {
+            "lsb": 15,
+            "name": "imm7",
+            "value": "xxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldp32LdstpairOff",
+        "fields": [
+          {
+            "name": "wt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 4,
+              "max": 252
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDP_64_ldstpair_off",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "lsb": 27,
+            "value": "101"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "010"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "1"
+          },
+          {
+            "lsb": 15,
+            "name": "imm7",
+            "value": "xxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldp64LdstpairOff",
+        "fields": [
+          {
+            "name": "xt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "progression",
+              "min": -512,
+              "stride": 8,
+              "max": 504
+            }
           }
         ]
       }
@@ -6363,6 +7221,148 @@
               "stride": 1,
               "max": 255
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDXP_LP32_ldstexclp",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "value": "1"
+          },
+          {
+            "lsb": 30,
+            "name": "sz",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "0010000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "1"
+          },
+          {
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "0"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "LdxpLp32Ldstexclp",
+        "fields": [
+          {
+            "name": "wt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDXP_LP64_ldstexclp",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "value": "1"
+          },
+          {
+            "lsb": 30,
+            "name": "sz",
+            "value": "1"
+          },
+          {
+            "lsb": 23,
+            "value": "0010000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "1"
+          },
+          {
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "0"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "LdxpLp64Ldstexclp",
+        "fields": [
+          {
+            "name": "xt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
           }
         ]
       }
@@ -9207,6 +10207,760 @@
       }
     },
     {
+      "name": "STLXP_SP32_ldstexclp",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "value": "1"
+          },
+          {
+            "lsb": 30,
+            "name": "sz",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "0010000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "1"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "StlxpSp32Ldstexclp",
+        "fields": [
+          {
+            "name": "ws",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STLXP_SP64_ldstexclp",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "value": "1"
+          },
+          {
+            "lsb": 30,
+            "name": "sz",
+            "value": "1"
+          },
+          {
+            "lsb": 23,
+            "value": "0010000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "1"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "StlxpSp64Ldstexclp",
+        "fields": [
+          {
+            "name": "ws",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STLXRB_SR32_ldstexclr",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 28,
+            "value": "00"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "1"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "StlxrbSr32Ldstexclr",
+        "fields": [
+          {
+            "name": "ws",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STLXRH_SR32_ldstexclr",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 28,
+            "value": "00"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "1"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "StlxrhSr32Ldstexclr",
+        "fields": [
+          {
+            "name": "ws",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STLXR_SR32_ldstexclr",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "lsb": 23,
+            "value": "0010000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "1"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "StlxrSr32Ldstexclr",
+        "fields": [
+          {
+            "name": "ws",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STLXR_SR64_ldstexclr",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "lsb": 23,
+            "value": "0010000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "1"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "StlxrSr64Ldstexclr",
+        "fields": [
+          {
+            "name": "ws",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STNP_32_ldstnapair_offs",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 27,
+            "value": "101"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 15,
+            "name": "imm7",
+            "value": "xxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Stnp32LdstnapairOffs",
+        "fields": [
+          {
+            "name": "wt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 4,
+              "max": 252
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "STNP_64_ldstnapair_offs",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "lsb": 27,
+            "value": "101"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 15,
+            "name": "imm7",
+            "value": "xxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Stnp64LdstnapairOffs",
+        "fields": [
+          {
+            "name": "xt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "progression",
+              "min": -512,
+              "stride": 8,
+              "max": 504
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "STP_32_ldstpair_off",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 27,
+            "value": "101"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "010"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 15,
+            "name": "imm7",
+            "value": "xxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Stp32LdstpairOff",
+        "fields": [
+          {
+            "name": "wt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 4,
+              "max": 252
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "STP_64_ldstpair_off",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "lsb": 27,
+            "value": "101"
+          },
+          {
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "010"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 15,
+            "name": "imm7",
+            "value": "xxxxxxx"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Stp64LdstpairOff",
+        "fields": [
+          {
+            "name": "xt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "progression",
+              "min": -512,
+              "stride": 8,
+              "max": 504
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "STRB_32_ldst_pos",
       "encoding": {
         "segments": [
@@ -10121,6 +11875,620 @@
       }
     },
     {
+      "name": "STXP_SP32_ldstexclp",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "value": "1"
+          },
+          {
+            "lsb": 30,
+            "name": "sz",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "0010000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "0"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "StxpSp32Ldstexclp",
+        "fields": [
+          {
+            "name": "ws",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STXP_SP64_ldstexclp",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "value": "1"
+          },
+          {
+            "lsb": 30,
+            "name": "sz",
+            "value": "1"
+          },
+          {
+            "lsb": 23,
+            "value": "0010000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "0"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "StxpSp64Ldstexclp",
+        "fields": [
+          {
+            "name": "ws",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt1",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt2",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STXRB_SR32_ldstexclr",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "lsb": 28,
+            "value": "00"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "0"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "StxrbSr32Ldstexclr",
+        "fields": [
+          {
+            "name": "ws",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STXRH_SR32_ldstexclr",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "lsb": 28,
+            "value": "00"
+          },
+          {
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "lsb": 26,
+            "value": "0"
+          },
+          {
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "00"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "0"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "StxrhSr32Ldstexclr",
+        "fields": [
+          {
+            "name": "ws",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STXR_SR32_ldstexclr",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "lsb": 23,
+            "value": "0010000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "0"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "StxrSr32Ldstexclr",
+        "fields": [
+          {
+            "name": "ws",
+            "type": "Gpr"
+          },
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STXR_SR64_ldstexclr",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 30,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "lsb": 23,
+            "value": "0010000"
+          },
+          {
+            "lsb": 22,
+            "name": "L",
+            "value": "0"
+          },
+          {
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "lsb": 16,
+            "name": "Rs",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 15,
+            "name": "o0",
+            "value": "0"
+          },
+          {
+            "lsb": 10,
+            "name": "Rt2",
+            "value": "uuuuu"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "StxrSr64Ldstexclr",
+        "fields": [
+          {
+            "name": "ws",
+            "type": "Gpr"
+          },
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SUBS_32S_addsub_ext",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "lsb": 30,
+            "name": "op",
+            "value": "1"
+          },
+          {
+            "lsb": 29,
+            "name": "S",
+            "value": "1"
+          },
+          {
+            "lsb": 24,
+            "value": "01011"
+          },
+          {
+            "lsb": 22,
+            "name": "opt",
+            "value": "00"
+          },
+          {
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "lsb": 16,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 13,
+            "name": "option",
+            "value": "xxx"
+          },
+          {
+            "lsb": 10,
+            "name": "imm3",
+            "value": "xxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 3,
+              "max": 4
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Subs32sAddsubExt",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "Gpr"
+          },
+          {
+            "name": "wn",
+            "type": "GprSp"
+          },
+          {
+            "name": "wm",
+            "type": "Gpr"
+          },
+          {
+            "name": "extend",
+            "type": "SubsAddsubExtOp"
+          },
+          {
+            "name": "amount",
+            "type": {
+              "kind": "bounded",
+              "width": 3,
+              "max": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SUBS_32S_addsub_imm",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "lsb": 30,
+            "name": "op",
+            "value": "1"
+          },
+          {
+            "lsb": 29,
+            "name": "S",
+            "value": "1"
+          },
+          {
+            "lsb": 23,
+            "value": "100010"
+          },
+          {
+            "lsb": 22,
+            "name": "sh",
+            "value": "x"
+          },
+          {
+            "lsb": 10,
+            "name": "imm12",
+            "value": "xxxxxxxxxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Subs32sAddsubImm",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "Gpr"
+          },
+          {
+            "name": "wn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 12
+            }
+          },
+          {
+            "name": "shift",
+            "type": "SubsAddsubImmOp"
+          }
+        ]
+      }
+    },
+    {
       "name": "SUBS_32_addsub_shift",
       "encoding": {
         "segments": [
@@ -10452,6 +12820,170 @@
               "kind": "bits",
               "width": 6
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SUB_32_addsub_ext",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "lsb": 30,
+            "name": "op",
+            "value": "1"
+          },
+          {
+            "lsb": 29,
+            "name": "S",
+            "value": "0"
+          },
+          {
+            "lsb": 24,
+            "value": "01011"
+          },
+          {
+            "lsb": 22,
+            "name": "opt",
+            "value": "00"
+          },
+          {
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "lsb": 16,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 13,
+            "name": "option",
+            "value": "xxx"
+          },
+          {
+            "lsb": 10,
+            "name": "imm3",
+            "value": "xxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 3,
+              "max": 4
+            }
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Sub32AddsubExt",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "GprSp"
+          },
+          {
+            "name": "wn",
+            "type": "GprSp"
+          },
+          {
+            "name": "wm",
+            "type": "Gpr"
+          },
+          {
+            "name": "extend",
+            "type": "SubAddsubExtOp"
+          },
+          {
+            "name": "amount",
+            "type": {
+              "kind": "bounded",
+              "width": 3,
+              "max": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SUB_32_addsub_imm",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "lsb": 30,
+            "name": "op",
+            "value": "1"
+          },
+          {
+            "lsb": 29,
+            "name": "S",
+            "value": "0"
+          },
+          {
+            "lsb": 23,
+            "value": "100010"
+          },
+          {
+            "lsb": 22,
+            "name": "sh",
+            "value": "x"
+          },
+          {
+            "lsb": 10,
+            "name": "imm12",
+            "value": "xxxxxxxxxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Sub32AddsubImm",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "GprSp"
+          },
+          {
+            "name": "wn",
+            "type": "GprSp"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 12
+            }
+          },
+          {
+            "name": "shift",
+            "type": "SubAddsubImmOp"
           }
         ]
       }
@@ -11237,6 +13769,50 @@
                         }
                       ],
                       "edges": [
+                        {
+                          "patterns": [
+                            "0",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADD_32_addsub_imm"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADDS_32S_addsub_imm"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0",
+                            "1",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "SUB_32_addsub_imm"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0",
+                            "1",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "SUBS_32S_addsub_imm"
+                          }
+                        },
                         {
                           "patterns": [
                             "1",
@@ -12285,6 +14861,54 @@
                       "edges": [
                         {
                           "patterns": [
+                            "0",
+                            "0",
+                            "0",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADD_32_addsub_ext"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0",
+                            "0",
+                            "1",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADDS_32S_addsub_ext"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0",
+                            "1",
+                            "0",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "SUB_32_addsub_ext"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0",
+                            "1",
+                            "1",
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "SUBS_32S_addsub_ext"
+                          }
+                        },
+                        {
+                          "patterns": [
                             "1",
                             "0",
                             "0",
@@ -12781,6 +15405,126 @@
               "edges": [
                 {
                   "patterns": [
+                    "1x00",
+                    "0",
+                    "00x1xxxxxxxxxxx"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "ldstexclp",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "sz",
+                          "lsb": 30,
+                          "width": 1
+                        },
+                        {
+                          "name": "L",
+                          "lsb": 22,
+                          "width": 1
+                        },
+                        {
+                          "name": "o0",
+                          "lsb": 15,
+                          "width": 1
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STXP_SP32_ldstexclp"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STLXP_SP32_ldstexclp"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0",
+                            "1",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDXP_LP32_ldstexclp"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0",
+                            "1",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDAXP_LP32_ldstexclp"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STXP_SP64_ldstexclp"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STLXP_SP64_ldstexclp"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1",
+                            "1",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDXP_LP64_ldstexclp"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1",
+                            "1",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDAXP_LP64_ldstexclp"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
                     "xx00",
                     "0",
                     "00x0xxxxxxxxxxx"
@@ -12810,6 +15554,28 @@
                         {
                           "patterns": [
                             "00",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STXRB_SR32_ldstexclr"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STLXRB_SR32_ldstexclr"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
                             "1",
                             "0"
                           ],
@@ -12827,6 +15593,28 @@
                           "child": {
                             "kind": "leaf",
                             "entry": "LDAXRB_LR32_ldstexclr"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STXRH_SR32_ldstexclr"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STLXRH_SR32_ldstexclr"
                           }
                         },
                         {
@@ -12854,6 +15642,28 @@
                         {
                           "patterns": [
                             "10",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STXR_SR32_ldstexclr"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STLXR_SR32_ldstexclr"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10",
                             "1",
                             "0"
                           ],
@@ -12871,6 +15681,28 @@
                           "child": {
                             "kind": "leaf",
                             "entry": "LDAXR_LR32_ldstexclr"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "11",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STXR_SR64_ldstexclr"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "11",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STLXR_SR64_ldstexclr"
                           }
                         },
                         {
@@ -13013,6 +15845,169 @@
                           "child": {
                             "kind": "leaf",
                             "entry": "LDAR_LR64_ldstord"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "xx10",
+                    "x",
+                    "00xxxxxxxxxxxxx"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "ldstnapair_offs",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "opc",
+                          "lsb": 30,
+                          "width": 2
+                        },
+                        {
+                          "name": "VR",
+                          "lsb": 26,
+                          "width": 1
+                        },
+                        {
+                          "name": "L",
+                          "lsb": 22,
+                          "width": 1
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STNP_32_ldstnapair_offs"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDNP_32_ldstnapair_offs"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STNP_64_ldstnapair_offs"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDNP_64_ldstnapair_offs"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "xx10",
+                    "x",
+                    "10xxxxxxxxxxxxx"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "ldstpair_off",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "opc",
+                          "lsb": 30,
+                          "width": 2
+                        },
+                        {
+                          "name": "VR",
+                          "lsb": 26,
+                          "width": 1
+                        },
+                        {
+                          "name": "L",
+                          "lsb": 22,
+                          "width": 1
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STP_32_ldstpair_off"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDP_32_ldstpair_off"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDPSW_64_ldstpair_off"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10",
+                            "0",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STP_64_ldstpair_off"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10",
+                            "0",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDP_64_ldstpair_off"
                           }
                         }
                       ]

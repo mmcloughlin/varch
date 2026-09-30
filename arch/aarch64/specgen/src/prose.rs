@@ -104,7 +104,8 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
 
 /// The multiple a byte offset states.
 ///
-/// A scaled offset states it twice, as `a multiple of N` and as `<pimm>/N`.
+/// A scaled offset states it twice, as `a multiple of N` and as
+/// `<pimm>/N` or `<imm>/N`.
 fn offset_multiple(category: Pair<'_, Rule>) -> Result<Option<u32>> {
     let stated: Vec<u32> = category
         .into_inner()

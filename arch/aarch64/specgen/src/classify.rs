@@ -495,16 +495,20 @@ impl<'a> Classifier<'a> {
         match &explanation.kind {
             ExplanationKind::Definition(definition) => self.enum_operand(definition, field),
             ExplanationKind::Account(account) => match symbol {
-                "Xd" | "Xn" | "Xm" | "Xa" | "Xt" => Ok(OperandKind::Register(RegisterOperand {
-                    class: RegisterClass::Gpr,
-                    field,
-                    form: RegisterForm::Name(RegisterWidth::X),
-                })),
-                "Wd" | "Wn" | "Wm" | "Wa" | "Wt" => Ok(OperandKind::Register(RegisterOperand {
-                    class: RegisterClass::Gpr,
-                    field,
-                    form: RegisterForm::Name(RegisterWidth::W),
-                })),
+                "Xd" | "Xn" | "Xm" | "Xa" | "Xt" | "Xt1" | "Xt2" => {
+                    Ok(OperandKind::Register(RegisterOperand {
+                        class: RegisterClass::Gpr,
+                        field,
+                        form: RegisterForm::Name(RegisterWidth::X),
+                    }))
+                }
+                "Wd" | "Wn" | "Wm" | "Wa" | "Wt" | "Wt1" | "Wt2" | "Ws" => {
+                    Ok(OperandKind::Register(RegisterOperand {
+                        class: RegisterClass::Gpr,
+                        field,
+                        form: RegisterForm::Name(RegisterWidth::W),
+                    }))
+                }
                 "m" => Ok(OperandKind::Register(RegisterOperand {
                     class: RegisterClass::Gpr,
                     field,
@@ -515,7 +519,7 @@ impl<'a> Classifier<'a> {
                     field,
                     form: RegisterForm::Name(RegisterWidth::X),
                 })),
-                "Wd|WSP" => Ok(OperandKind::Register(RegisterOperand {
+                "Wd|WSP" | "Wn|WSP" => Ok(OperandKind::Register(RegisterOperand {
                     class: RegisterClass::GprSp,
                     field,
                     form: RegisterForm::Name(RegisterWidth::W),

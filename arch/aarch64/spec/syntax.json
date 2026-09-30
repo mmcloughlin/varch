@@ -285,6 +285,237 @@
       ]
     },
     {
+      "name": "ADDS_32S_addsub_ext",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "adds "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn|WSP",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wsp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wm",
+          "field": "wm",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", "
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "extend",
+              "field": "extend",
+              "spelling": {
+                "kind": "table",
+                "rows": [
+                  {
+                    "variant": "Uxtb",
+                    "text": "uxtb"
+                  },
+                  {
+                    "variant": "Uxth",
+                    "text": "uxth"
+                  },
+                  {
+                    "variant": "Uxtw",
+                    "text": "uxtw"
+                  },
+                  {
+                    "variant": "Uxtx",
+                    "text": "uxtx"
+                  },
+                  {
+                    "variant": "Sxtb",
+                    "text": "sxtb"
+                  },
+                  {
+                    "variant": "Sxth",
+                    "text": "sxth"
+                  },
+                  {
+                    "variant": "Sxtw",
+                    "text": "sxtw"
+                  },
+                  {
+                    "variant": "Sxtx",
+                    "text": "sxtx"
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "text",
+              "text": " "
+            },
+            {
+              "kind": "optional",
+              "terms": [
+                {
+                  "kind": "text",
+                  "text": "#"
+                },
+                {
+                  "kind": "placeholder",
+                  "symbol": "amount",
+                  "field": "amount",
+                  "spelling": {
+                    "kind": "value"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ADDS_32S_addsub_imm",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "adds "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn|WSP",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wsp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", "
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "shift",
+              "field": "shift",
+              "spelling": {
+                "kind": "table",
+                "rows": [
+                  {
+                    "variant": "Lsl0",
+                    "text": "lsl #0"
+                  },
+                  {
+                    "variant": "Lsl12",
+                    "text": "lsl #12"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "ADDS_32_addsub_shift",
       "terms": [
         {
@@ -829,6 +1060,237 @@
               "field": "amount",
               "spelling": {
                 "kind": "value"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ADD_32_addsub_ext",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "add "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd|WSP",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wsp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn|WSP",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wsp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wm",
+          "field": "wm",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", "
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "extend",
+              "field": "extend",
+              "spelling": {
+                "kind": "table",
+                "rows": [
+                  {
+                    "variant": "Uxtb",
+                    "text": "uxtb"
+                  },
+                  {
+                    "variant": "Uxth",
+                    "text": "uxth"
+                  },
+                  {
+                    "variant": "Uxtw",
+                    "text": "uxtw"
+                  },
+                  {
+                    "variant": "Uxtx",
+                    "text": "uxtx"
+                  },
+                  {
+                    "variant": "Sxtb",
+                    "text": "sxtb"
+                  },
+                  {
+                    "variant": "Sxth",
+                    "text": "sxth"
+                  },
+                  {
+                    "variant": "Sxtw",
+                    "text": "sxtw"
+                  },
+                  {
+                    "variant": "Sxtx",
+                    "text": "sxtx"
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "text",
+              "text": " "
+            },
+            {
+              "kind": "optional",
+              "terms": [
+                {
+                  "kind": "text",
+                  "text": "#"
+                },
+                {
+                  "kind": "placeholder",
+                  "symbol": "amount",
+                  "field": "amount",
+                  "spelling": {
+                    "kind": "value"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ADD_32_addsub_imm",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "add "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd|WSP",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wsp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn|WSP",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wsp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", "
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "shift",
+              "field": "shift",
+              "spelling": {
+                "kind": "table",
+                "rows": [
+                  {
+                    "variant": "Lsl0",
+                    "text": "lsl #0"
+                  },
+                  {
+                    "variant": "Lsl12",
+                    "text": "lsl #12"
+                  }
+                ]
               }
             }
           ]
@@ -5001,6 +5463,174 @@
       ]
     },
     {
+      "name": "LDAXP_LP32_ldstexclp",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldaxp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt1",
+          "field": "wt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt2",
+          "field": "wt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDAXP_LP64_ldstexclp",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldaxp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
       "name": "LDAXRB_LR32_ldstexclr",
       "terms": [
         {
@@ -5239,6 +5869,466 @@
             {
               "kind": "text",
               "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDNP_32_ldstnapair_offs",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldnp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt1",
+          "field": "wt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt2",
+          "field": "wt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "imm",
+              "field": "imm",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDNP_64_ldstnapair_offs",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldnp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "imm",
+              "field": "imm",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDPSW_64_ldstpair_off",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldpsw "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "imm",
+              "field": "imm",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDP_32_ldstpair_off",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt1",
+          "field": "wt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt2",
+          "field": "wt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "imm",
+              "field": "imm",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDP_64_ldstpair_off",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "imm",
+              "field": "imm",
+              "spelling": {
+                "kind": "value"
+              }
             }
           ]
         },
@@ -7129,6 +8219,174 @@
               "spelling": {
                 "kind": "value"
               }
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDXP_LP32_ldstexclp",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldxp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt1",
+          "field": "wt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt2",
+          "field": "wt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDXP_LP64_ldstexclp",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldxp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
             }
           ]
         },
@@ -10085,6 +11343,922 @@
       ]
     },
     {
+      "name": "STLXP_SP32_ldstexclp",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stlxp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ws",
+          "field": "ws",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt1",
+          "field": "wt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt2",
+          "field": "wt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STLXP_SP64_ldstexclp",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stlxp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ws",
+          "field": "ws",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STLXRB_SR32_ldstexclr",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stlxrb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ws",
+          "field": "ws",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STLXRH_SR32_ldstexclr",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stlxrh "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ws",
+          "field": "ws",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STLXR_SR32_ldstexclr",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stlxr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ws",
+          "field": "ws",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STLXR_SR64_ldstexclr",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stlxr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ws",
+          "field": "ws",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STNP_32_ldstnapair_offs",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stnp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt1",
+          "field": "wt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt2",
+          "field": "wt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "imm",
+              "field": "imm",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STNP_64_ldstnapair_offs",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stnp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "imm",
+              "field": "imm",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STP_32_ldstpair_off",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt1",
+          "field": "wt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt2",
+          "field": "wt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "imm",
+              "field": "imm",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STP_64_ldstpair_off",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "imm",
+              "field": "imm",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
       "name": "STRB_32_ldst_pos",
       "terms": [
         {
@@ -10925,6 +13099,785 @@
       ]
     },
     {
+      "name": "STXP_SP32_ldstexclp",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stxp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ws",
+          "field": "ws",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt1",
+          "field": "wt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt2",
+          "field": "wt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STXP_SP64_ldstexclp",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stxp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ws",
+          "field": "ws",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STXRB_SR32_ldstexclr",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stxrb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ws",
+          "field": "ws",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STXRH_SR32_ldstexclr",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stxrh "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ws",
+          "field": "ws",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STXR_SR32_ldstexclr",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stxr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ws",
+          "field": "ws",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STXR_SR64_ldstexclr",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stxr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ws",
+          "field": "ws",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "xzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "x",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "sp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #0"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "SUBS_32S_addsub_ext",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "subs "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn|WSP",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wsp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wm",
+          "field": "wm",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", "
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "extend",
+              "field": "extend",
+              "spelling": {
+                "kind": "table",
+                "rows": [
+                  {
+                    "variant": "Uxtb",
+                    "text": "uxtb"
+                  },
+                  {
+                    "variant": "Uxth",
+                    "text": "uxth"
+                  },
+                  {
+                    "variant": "Uxtw",
+                    "text": "uxtw"
+                  },
+                  {
+                    "variant": "Uxtx",
+                    "text": "uxtx"
+                  },
+                  {
+                    "variant": "Sxtb",
+                    "text": "sxtb"
+                  },
+                  {
+                    "variant": "Sxth",
+                    "text": "sxth"
+                  },
+                  {
+                    "variant": "Sxtw",
+                    "text": "sxtw"
+                  },
+                  {
+                    "variant": "Sxtx",
+                    "text": "sxtx"
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "text",
+              "text": " "
+            },
+            {
+              "kind": "optional",
+              "terms": [
+                {
+                  "kind": "text",
+                  "text": "#"
+                },
+                {
+                  "kind": "placeholder",
+                  "symbol": "amount",
+                  "field": "amount",
+                  "spelling": {
+                    "kind": "value"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SUBS_32S_addsub_imm",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "subs "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn|WSP",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wsp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", "
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "shift",
+              "field": "shift",
+              "spelling": {
+                "kind": "table",
+                "rows": [
+                  {
+                    "variant": "Lsl0",
+                    "text": "lsl #0"
+                  },
+                  {
+                    "variant": "Lsl12",
+                    "text": "lsl #12"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "SUBS_32_addsub_shift",
       "terms": [
         {
@@ -11469,6 +14422,237 @@
               "field": "amount",
               "spelling": {
                 "kind": "value"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SUB_32_addsub_ext",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "sub "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd|WSP",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wsp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn|WSP",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wsp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wm",
+          "field": "wm",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wzr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", "
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "extend",
+              "field": "extend",
+              "spelling": {
+                "kind": "table",
+                "rows": [
+                  {
+                    "variant": "Uxtb",
+                    "text": "uxtb"
+                  },
+                  {
+                    "variant": "Uxth",
+                    "text": "uxth"
+                  },
+                  {
+                    "variant": "Uxtw",
+                    "text": "uxtw"
+                  },
+                  {
+                    "variant": "Uxtx",
+                    "text": "uxtx"
+                  },
+                  {
+                    "variant": "Sxtb",
+                    "text": "sxtb"
+                  },
+                  {
+                    "variant": "Sxth",
+                    "text": "sxth"
+                  },
+                  {
+                    "variant": "Sxtw",
+                    "text": "sxtw"
+                  },
+                  {
+                    "variant": "Sxtx",
+                    "text": "sxtx"
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "text",
+              "text": " "
+            },
+            {
+              "kind": "optional",
+              "terms": [
+                {
+                  "kind": "text",
+                  "text": "#"
+                },
+                {
+                  "kind": "placeholder",
+                  "symbol": "amount",
+                  "field": "amount",
+                  "spelling": {
+                    "kind": "value"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SUB_32_addsub_imm",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "sub "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd|WSP",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wsp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn|WSP",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "prefix": "w",
+              "names": [
+                {
+                  "index": 31,
+                  "name": "wsp"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", "
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "shift",
+              "field": "shift",
+              "spelling": {
+                "kind": "table",
+                "rows": [
+                  {
+                    "variant": "Lsl0",
+                    "text": "lsl #0"
+                  },
+                  {
+                    "variant": "Lsl12",
+                    "text": "lsl #12"
+                  }
+                ]
               }
             }
           ]

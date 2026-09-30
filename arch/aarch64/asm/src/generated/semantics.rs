@@ -54,6 +54,18 @@ impl Semantics for EncAdc64AddsubCarry {
     }
 }
 
+impl Semantics for EncAdds32sAddsubImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::adds_32s_addsub_imm::ADDS_32S_addsub_imm(
+            state,
+            Bits::<1>::new(self.sh@ as nat),
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncAdds32AddsubShift {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::adds_32_addsub_shift::ADDS_32_addsub_shift(
@@ -86,6 +98,18 @@ impl Semantics for EncAdds64AddsubShift {
             Bits::<2>::new(self.shift@ as nat),
             Bits::<5>::new(self.rm@ as nat),
             Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAdd32AddsubImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::add_32_addsub_imm::ADD_32_addsub_imm(
+            state,
+            Bits::<1>::new(self.sh@ as nat),
+            Bits::<12>::new(self.imm12@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
         )
@@ -719,6 +743,18 @@ impl Semantics for EncSmulh64Dp3src {
     }
 }
 
+impl Semantics for EncSubs32sAddsubImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::subs_32s_addsub_imm::SUBS_32S_addsub_imm(
+            state,
+            Bits::<1>::new(self.sh@ as nat),
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncSubs32AddsubShift {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::subs_32_addsub_shift::SUBS_32_addsub_shift(
@@ -751,6 +787,18 @@ impl Semantics for EncSubs64AddsubShift {
             Bits::<2>::new(self.shift@ as nat),
             Bits::<5>::new(self.rm@ as nat),
             Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSub32AddsubImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sub_32_addsub_imm::SUB_32_addsub_imm(
+            state,
+            Bits::<1>::new(self.sh@ as nat),
+            Bits::<12>::new(self.imm12@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
         )
