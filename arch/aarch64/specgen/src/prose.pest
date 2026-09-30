@@ -32,6 +32,12 @@ imm = { "is an unsigned immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." }
 // 
 // Is the optional signed immediate byte offset, in the range -256 to 255,
 // defaulting to 0 and encoded in the "imm9" field.
+// 
+// `LDP_64_ldstpair_off` states the signed scaled form as:
+// 
+// For the "Signed offset 64-bit" variant: is the optional signed immediate
+// byte offset, a multiple of 8 in the range -512 to 504, defaulting to 0
+// and encoded in the "imm7" field as <imm>/8.
 byte_offset = {
     "is the optional" ~ ("positive" | signed) ~ "immediate byte offset" ~ "," ~ multiple_of? ~ range ~ "," ~ defaulting ~ encoded_in ~ divided_by? ~ "."
 }
@@ -42,7 +48,7 @@ range          =  { "in the range" ~ min ~ "to" ~ max }
 defaulting     = _{ "defaulting to" ~ integer ~ ("and" | ",") }
 encoded_in     = _{ "encoded in the" ~ "\"" ~ ASCII_ALPHANUMERIC+ ~ "\"" ~ "field" }
 multiple_of    = _{ "a multiple of" ~ multiple }
-divided_by     = _{ "as <pimm>/" ~ divisor }
+divided_by     = _{ "as" ~ ("<pimm>/" | "<imm>/") ~ divisor }
 
 min      = { integer }
 max      = { integer }

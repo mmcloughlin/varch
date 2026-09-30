@@ -8,12 +8,6 @@ mapping encdec_gpr_sp (reg: GprSp) <-> (r: bits(5)) {
     GprSp { index: r } <-> r,
 }
 
-mapping encdec_adds_addsub_shift_op (op: AddsAddsubShiftOp) <-> (shift: bits(2)) {
-    AddsAddsubShiftOp::Lsl <-> 0b00,
-    AddsAddsubShiftOp::Lsr <-> 0b01,
-    AddsAddsubShiftOp::Asr <-> 0b10,
-}
-
 mapping encdec_adds_addsub_ext_op (op: AddsAddsubExtOp) <-> (option: bits(3)) {
     AddsAddsubExtOp::Uxtb <-> 0b000,
     AddsAddsubExtOp::Uxth <-> 0b001,
@@ -30,10 +24,10 @@ mapping encdec_adds_addsub_imm_op (op: AddsAddsubImmOp) <-> (sh: bits(1)) {
     AddsAddsubImmOp::Lsl12 <-> 0b1,
 }
 
-mapping encdec_add_addsub_shift_op (op: AddAddsubShiftOp) <-> (shift: bits(2)) {
-    AddAddsubShiftOp::Lsl <-> 0b00,
-    AddAddsubShiftOp::Lsr <-> 0b01,
-    AddAddsubShiftOp::Asr <-> 0b10,
+mapping encdec_adds_addsub_shift_op (op: AddsAddsubShiftOp) <-> (shift: bits(2)) {
+    AddsAddsubShiftOp::Lsl <-> 0b00,
+    AddsAddsubShiftOp::Lsr <-> 0b01,
+    AddsAddsubShiftOp::Asr <-> 0b10,
 }
 
 mapping encdec_add_addsub_ext_op (op: AddAddsubExtOp) <-> (option: bits(3)) {
@@ -50,6 +44,12 @@ mapping encdec_add_addsub_ext_op (op: AddAddsubExtOp) <-> (option: bits(3)) {
 mapping encdec_add_addsub_imm_op (op: AddAddsubImmOp) <-> (sh: bits(1)) {
     AddAddsubImmOp::Lsl0 <-> 0b0,
     AddAddsubImmOp::Lsl12 <-> 0b1,
+}
+
+mapping encdec_add_addsub_shift_op (op: AddAddsubShiftOp) <-> (shift: bits(2)) {
+    AddAddsubShiftOp::Lsl <-> 0b00,
+    AddAddsubShiftOp::Lsr <-> 0b01,
+    AddAddsubShiftOp::Asr <-> 0b10,
 }
 
 mapping encdec_ands_log_shift_op (op: AndsLogShiftOp) <-> (shift: bits(2)) {
@@ -184,12 +184,6 @@ mapping encdec_orr_log_shift_op (op: OrrLogShiftOp) <-> (shift: bits(2)) {
     OrrLogShiftOp::Ror <-> 0b11,
 }
 
-mapping encdec_subs_addsub_shift_op (op: SubsAddsubShiftOp) <-> (shift: bits(2)) {
-    SubsAddsubShiftOp::Lsl <-> 0b00,
-    SubsAddsubShiftOp::Lsr <-> 0b01,
-    SubsAddsubShiftOp::Asr <-> 0b10,
-}
-
 mapping encdec_subs_addsub_ext_op (op: SubsAddsubExtOp) <-> (option: bits(3)) {
     SubsAddsubExtOp::Uxtb <-> 0b000,
     SubsAddsubExtOp::Uxth <-> 0b001,
@@ -206,10 +200,10 @@ mapping encdec_subs_addsub_imm_op (op: SubsAddsubImmOp) <-> (sh: bits(1)) {
     SubsAddsubImmOp::Lsl12 <-> 0b1,
 }
 
-mapping encdec_sub_addsub_shift_op (op: SubAddsubShiftOp) <-> (shift: bits(2)) {
-    SubAddsubShiftOp::Lsl <-> 0b00,
-    SubAddsubShiftOp::Lsr <-> 0b01,
-    SubAddsubShiftOp::Asr <-> 0b10,
+mapping encdec_subs_addsub_shift_op (op: SubsAddsubShiftOp) <-> (shift: bits(2)) {
+    SubsAddsubShiftOp::Lsl <-> 0b00,
+    SubsAddsubShiftOp::Lsr <-> 0b01,
+    SubsAddsubShiftOp::Asr <-> 0b10,
 }
 
 mapping encdec_sub_addsub_ext_op (op: SubAddsubExtOp) <-> (option: bits(3)) {
@@ -226,4 +220,10 @@ mapping encdec_sub_addsub_ext_op (op: SubAddsubExtOp) <-> (option: bits(3)) {
 mapping encdec_sub_addsub_imm_op (op: SubAddsubImmOp) <-> (sh: bits(1)) {
     SubAddsubImmOp::Lsl0 <-> 0b0,
     SubAddsubImmOp::Lsl12 <-> 0b1,
+}
+
+mapping encdec_sub_addsub_shift_op (op: SubAddsubShiftOp) <-> (shift: bits(2)) {
+    SubAddsubShiftOp::Lsl <-> 0b00,
+    SubAddsubShiftOp::Lsr <-> 0b01,
+    SubAddsubShiftOp::Asr <-> 0b10,
 }
