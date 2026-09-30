@@ -26,6 +26,10 @@ fn gpr_sp(index: u8) -> GprSp {
 }
 
 fn diff_cases() -> Vec<Inst> {
+    [data_processing_cases(), load_store_cases()].concat()
+}
+
+fn data_processing_cases() -> Vec<Inst> {
     let mut cases = vec![
         Inst::Add64AddsubShift(Add64AddsubShift {
             xd: gpr(1),
@@ -155,6 +159,20 @@ fn diff_cases() -> Vec<Inst> {
             xm: gpr(31),
             xa: gpr(31),
         }),
+    ];
+    cases.extend(CselOp::ALL.map(|cond| {
+        Inst::Csel64Condsel(Csel64Condsel {
+            xd: gpr(1),
+            xn: gpr(2),
+            xm: gpr(31),
+            cond,
+        })
+    }));
+    cases
+}
+
+fn load_store_cases() -> Vec<Inst> {
+    vec![
         Inst::Ldr64LdstPos(Ldr64LdstPos {
             xt: gpr(1),
             xn: gpr_sp(2),
@@ -205,16 +223,7 @@ fn diff_cases() -> Vec<Inst> {
             xn: gpr_sp(2),
             simm: SignedI16InU16::new(0).expect("offset in range"),
         }),
-    ];
-    cases.extend(CselOp::ALL.map(|cond| {
-        Inst::Csel64Condsel(Csel64Condsel {
-            xd: gpr(1),
-            xn: gpr(2),
-            xm: gpr(31),
-            cond,
-        })
-    }));
-    cases
+    ]
 }
 
 fn xreg(r: Gpr) -> String {
@@ -249,61 +258,111 @@ fn wsp(r: GprSp) -> String {
     }
 }
 
+fn add_shift(op: AddAddsubShiftOp) -> &'static str {
+    match op {
+        AddAddsubShiftOp::Lsl => "lsl",
+        AddAddsubShiftOp::Lsr => "lsr",
+        AddAddsubShiftOp::Asr => "asr",
+    }
+}
+
+fn adds_shift(op: AddsAddsubShiftOp) -> &'static str {
+    match op {
+        AddsAddsubShiftOp::Lsl => "lsl",
+        AddsAddsubShiftOp::Lsr => "lsr",
+        AddsAddsubShiftOp::Asr => "asr",
+    }
+}
+
+fn and_shift(op: AndLogShiftOp) -> &'static str {
+    match op {
+        AndLogShiftOp::Lsl => "lsl",
+        AndLogShiftOp::Lsr => "lsr",
+        AndLogShiftOp::Asr => "asr",
+        AndLogShiftOp::Ror => "ror",
+    }
+}
+
+fn add_imm_shift(op: AddAddsubImmOp) -> u8 {
+    match op {
+        AddAddsubImmOp::Lsl0 => 0,
+        AddAddsubImmOp::Lsl12 => 12,
+    }
+}
+
+fn extend(op: AddAddsubExtOp) -> &'static str {
+    match op {
+        AddAddsubExtOp::Uxtb => "uxtb",
+        AddAddsubExtOp::Uxth => "uxth",
+        AddAddsubExtOp::Uxtw => "uxtw",
+        AddAddsubExtOp::Uxtx => "uxtx",
+        AddAddsubExtOp::Sxtb => "sxtb",
+        AddAddsubExtOp::Sxth => "sxth",
+        AddAddsubExtOp::Sxtw => "sxtw",
+        AddAddsubExtOp::Sxtx => "sxtx",
+    }
+}
+
+fn cond(op: CselOp) -> &'static str {
+    match op {
+        CselOp::Eq => "eq",
+        CselOp::Ne => "ne",
+        CselOp::Cs => "cs",
+        CselOp::Cc => "cc",
+        CselOp::Mi => "mi",
+        CselOp::Pl => "pl",
+        CselOp::Vs => "vs",
+        CselOp::Vc => "vc",
+        CselOp::Hi => "hi",
+        CselOp::Ls => "ls",
+        CselOp::Ge => "ge",
+        CselOp::Lt => "lt",
+        CselOp::Gt => "gt",
+        CselOp::Le => "le",
+        CselOp::Al => "al",
+        CselOp::Nv => "nv",
+    }
+}
+
 fn format(inst: Inst) -> Option<String> {
     Some(match inst {
         Inst::Add64AddsubShift(i) => {
-            let shift = match i.shift {
-                AddAddsubShiftOp::Lsl => "lsl",
-                AddAddsubShiftOp::Lsr => "lsr",
-                AddAddsubShiftOp::Asr => "asr",
-            };
             format!(
-                "add {}, {}, {}, {shift} #{}",
+                "add {}, {}, {}, {} #{}",
                 xreg(i.xd),
                 xreg(i.xn),
                 xreg(i.xm),
+                add_shift(i.shift),
                 i.amount.value(),
             )
         }
         Inst::Adds64AddsubShift(i) => {
-            let shift = match i.shift {
-                AddsAddsubShiftOp::Lsl => "lsl",
-                AddsAddsubShiftOp::Lsr => "lsr",
-                AddsAddsubShiftOp::Asr => "asr",
-            };
             format!(
-                "adds {}, {}, {}, {shift} #{}",
+                "adds {}, {}, {}, {} #{}",
                 xreg(i.xd),
                 xreg(i.xn),
                 xreg(i.xm),
+                adds_shift(i.shift),
                 i.amount.value(),
             )
         }
         Inst::And32LogShift(i) => {
-            let shift = match i.shift {
-                AndLogShiftOp::Lsl => "lsl",
-                AndLogShiftOp::Lsr => "lsr",
-                AndLogShiftOp::Asr => "asr",
-                AndLogShiftOp::Ror => "ror",
-            };
             format!(
-                "and {}, {}, {}, {shift} #{}",
+                "and {}, {}, {}, {} #{}",
                 wreg(i.wd),
                 wreg(i.wn),
                 wreg(i.wm),
+                and_shift(i.shift),
                 i.amount.value(),
             )
         }
         Inst::Add64AddsubImm(i) => {
-            let shift = match i.shift {
-                AddAddsubImmOp::Lsl0 => 0,
-                AddAddsubImmOp::Lsl12 => 12,
-            };
             format!(
-                "add {}, {}, #{}, lsl #{shift}",
+                "add {}, {}, #{}, lsl #{}",
                 xsp(i.xd),
                 xsp(i.xn),
                 i.imm.value(),
+                add_imm_shift(i.shift),
             )
         }
         Inst::And64LogImm(i) => {
@@ -323,16 +382,6 @@ fn format(inst: Inst) -> Option<String> {
             )
         }
         Inst::Add64AddsubExt(i) => {
-            let extend = match i.extend {
-                AddAddsubExtOp::Uxtb => "uxtb",
-                AddAddsubExtOp::Uxth => "uxth",
-                AddAddsubExtOp::Uxtw => "uxtw",
-                AddAddsubExtOp::Uxtx => "uxtx",
-                AddAddsubExtOp::Sxtb => "sxtb",
-                AddAddsubExtOp::Sxth => "sxth",
-                AddAddsubExtOp::Sxtw => "sxtw",
-                AddAddsubExtOp::Sxtx => "sxtx",
-            };
             // Rm prints as X for the doubleword extends (UXTX, SXTX)
             // and as W for all others.
             let m = match i.extend {
@@ -340,9 +389,10 @@ fn format(inst: Inst) -> Option<String> {
                 _ => wreg(i.m),
             };
             format!(
-                "add {}, {}, {m}, {extend} #{}",
+                "add {}, {}, {m}, {} #{}",
                 xsp(i.xd),
                 xsp(i.xn),
+                extend(i.extend),
                 i.amount.value()
             )
         }
@@ -359,29 +409,12 @@ fn format(inst: Inst) -> Option<String> {
             )
         }
         Inst::Csel64Condsel(i) => {
-            let cond = match i.cond {
-                CselOp::Eq => "eq",
-                CselOp::Ne => "ne",
-                CselOp::Cs => "cs",
-                CselOp::Cc => "cc",
-                CselOp::Mi => "mi",
-                CselOp::Pl => "pl",
-                CselOp::Vs => "vs",
-                CselOp::Vc => "vc",
-                CselOp::Hi => "hi",
-                CselOp::Ls => "ls",
-                CselOp::Ge => "ge",
-                CselOp::Lt => "lt",
-                CselOp::Gt => "gt",
-                CselOp::Le => "le",
-                CselOp::Al => "al",
-                CselOp::Nv => "nv",
-            };
             format!(
-                "csel {}, {}, {}, {cond}",
+                "csel {}, {}, {}, {}",
                 xreg(i.xd),
                 xreg(i.xn),
                 xreg(i.xm),
+                cond(i.cond),
             )
         }
         Inst::Ldr64LdstPos(i) => {
