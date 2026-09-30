@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::{Mapping, MappingRole, Module, Semantics, Specification};
+use crate::{Mapping, MappingRole, Module, Semantics, Specification, Syntax};
 
 /// One target's specification as stored on disk.
 #[derive(Debug, Clone)]
@@ -108,14 +108,8 @@ impl Store {
     }
 
     /// Load and parse the [`Semantics`] manifest from disk.
-    ///
-    /// The manifest is optional: a tree without one reads as `None`.
     pub fn semantics(&self) -> Result<Option<Semantics>> {
-        let path = self.semantics_path();
-        if !path.exists() {
-            return Ok(None);
-        }
-        read_json(&path).map(Some)
+        read_optional_json(&self.semantics_path())
     }
 
     /// Write the semantics manifest.
@@ -124,10 +118,29 @@ impl Store {
         write_json(&self.semantics_path(), semantics)
     }
 
-    /// Write the specification, replacing every mapping in the store.
+    /// Path to the assembly syntax.
+    fn syntax_path(&self) -> PathBuf {
+        self.dir.join("syntax.json")
+    }
+
+    /// Load and parse the [`Syntax`] from disk.
+    pub fn syntax(&self) -> Result<Option<Syntax>> {
+        read_optional_json(&self.syntax_path())
+    }
+
+    /// Write the syntax, or remove it where there is none.
+    fn write_syntax(&self, syntax: Option<&Syntax>) -> Result<()> {
+        self.create_dir()?;
+        write_optional_json(&self.syntax_path(), syntax)
+    }
+
+    /// Write the specification.
+    ///
+    /// Replaces any existing specification in the store.
     pub fn write(&self, specification: &Specification) -> Result<()> {
         self.write_module(&specification.module)?;
-        self.write_mappings(&specification.mappings)
+        self.write_mappings(&specification.mappings)?;
+        self.write_syntax(specification.syntax.as_ref())
     }
 }
 
@@ -137,12 +150,31 @@ fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
     serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))
 }
 
+/// Read and parse a JSON file that may be absent.
+fn read_optional_json<T: DeserializeOwned>(path: &Path) -> Result<Option<T>> {
+    if !path.exists() {
+        return Ok(None);
+    }
+    read_json(path).map(Some)
+}
+
 /// Write a value as pretty-printed JSON ending in a newline.
 fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
     let mut text = serde_json::to_string_pretty(value)
         .with_context(|| format!("serializing {}", path.display()))?;
     text.push('\n');
     fs::write(path, text).with_context(|| format!("writing {}", path.display()))
+}
+
+/// Write a value as JSON, or remove the file where there is none.
+fn write_optional_json<T: Serialize>(path: &Path, value: Option<&T>) -> Result<()> {
+    match value {
+        Some(value) => write_json(path, value),
+        None if path.exists() => {
+            fs::remove_file(path).with_context(|| format!("removing {}", path.display()))
+        }
+        None => Ok(()),
+    }
 }
 
 /// A `.bi` mapping file alongside its [`MappingRole`].

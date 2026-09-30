@@ -8,16 +8,22 @@ use std::slice;
 
 use anyhow::{Context, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
-use isaspec::{BitPattern, Bounded, Encoding, Primitive, SegmentType};
+use isaspec::{
+    BitPattern, Bounded, Encoding, FileChoice, FileRow, FileTable, Optional, Primitive,
+    RegisterFile, RegisterName, RegisterSpelling, SegmentType, Spelling, SpellingRow,
+    SpellingTable, Text,
+};
 use mra::encodedin::EncodedIn;
 use mra::spec::{
-    Account, CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting, FieldSettings,
-    InstFormSect, Notation, Placeholder, Symbol,
+    Account, Case, CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting,
+    FieldSettings, InstFormSect, Notation, Placeholder, Symbol,
 };
+use strum::EnumString;
 
+use crate::asmtemplate;
 use crate::convert::setting_pattern;
 use crate::prose;
-use crate::support::{Error, Shape, Unsupported, fail, unsupported};
+use crate::support::{Error, Result, Shape, Unsupported, Within, fail, unsupported};
 
 /// One operand of an encoding.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,12 +47,10 @@ pub enum OperandKind {
 pub struct RegisterOperand {
     pub class: RegisterClass,
     pub field: String,
+    pub form: RegisterForm,
 }
 
-/// The register file an operand draws from.
-///
-/// Width is not part of the classification: it is determined by the instruction
-/// encoding.
+/// A register operand's IR type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RegisterClass {
     /// General-purpose register, ZR-encoded at index 31.
@@ -65,6 +69,24 @@ impl RegisterClass {
     }
 }
 
+/// The form a register operand's symbol takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RegisterForm {
+    /// Its name, such as `<Xn|SP>`.
+    Name(RegisterWidth),
+    /// Its number, such as `<m>`.
+    Number,
+}
+
+/// A general-purpose register's width.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString)]
+pub enum RegisterWidth {
+    /// 32 bits, as `w0`.
+    W,
+    /// 64 bits, as `x0`.
+    X,
+}
+
 /// A value from a fixed variant list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnumOperand {
@@ -73,11 +95,14 @@ pub struct EnumOperand {
     pub field: String,
 }
 
-/// One variant and the field value that encodes it.
+/// One variant of an enum operand.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnumVariant {
     pub ident: String,
+    /// The field value that encodes it.
     pub value: u32,
+    /// The text it prints as.
+    pub text: String,
 }
 
 /// An immediate.
@@ -119,6 +144,44 @@ impl Operand {
     }
 }
 
+/// An encoding's operands in assembly-template order.
+#[derive(Debug)]
+pub struct Operands(Vec<Operand>);
+
+impl Operands {
+    pub fn iter(&self) -> slice::Iter<'_, Operand> {
+        self.0.iter()
+    }
+
+    /// The single operand a placeholder corresponds to.
+    fn named_by(&self, placeholder: &Placeholder) -> Result<&Operand> {
+        let Notation::Symbol(symbol) = &placeholder.notation else {
+            fail!("literal placeholder");
+        };
+        let matching: Vec<&Operand> = self
+            .iter()
+            .filter(|operand| operand.symbol == *symbol)
+            .collect();
+        let [operand] = matching.as_slice() else {
+            fail!("{} operands have the symbol `{symbol}`", matching.len());
+        };
+        Ok(operand)
+    }
+
+    fn occupying<'s>(&'s self, field: &'s str) -> impl Iterator<Item = &'s Operand> {
+        self.iter().filter(move |operand| operand.occupies(field))
+    }
+}
+
+impl<'a> IntoIterator for &'a Operands {
+    type Item = &'a Operand;
+    type IntoIter = slice::Iter<'a, Operand>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+
 /// The IR name of the split-immediate part occupying `field`.
 pub(crate) fn part_name(field: &str) -> String {
     field.to_snake_case()
@@ -129,10 +192,11 @@ pub(crate) fn part_name(field: &str) -> String {
 pub struct Classification {
     /// The encoding's name, such as `ADD_64_addsub_shift`.
     pub name: String,
-    /// The operands in assembly-template order.
-    pub operands: Vec<Operand>,
+    pub operands: Operands,
     /// One per box of the register diagram, most significant first.
     pub segments: Vec<Segment>,
+    /// The assembly template's syntax terms.
+    pub terms: Vec<isaspec::Term>,
 }
 
 impl Classification {
@@ -277,7 +341,7 @@ impl Outcome {
     }
 }
 
-/// Classify `encoding`'s operands and the segments of its word.
+/// Classify `encoding`.
 ///
 /// An encoding in a shape classification does not support is an outcome.
 /// An error is a defensive check the MRA fails.
@@ -286,10 +350,12 @@ pub fn classify_encoding(
     encoding: &mra::spec::Encoding,
     field_settings: &FieldSettings,
 ) -> anyhow::Result<Outcome> {
-    Classifier::new(inst_form_sect, encoding, field_settings).classify()
+    match Classifier::new(inst_form_sect, encoding, field_settings).classify() {
+        Ok(classification) => Ok(Outcome::Classified(classification)),
+        Err(Error::Unsupported(unsupported)) => Ok(Outcome::Unsupported(unsupported)),
+        Err(Error::Failed(error)) => Err(error),
+    }
 }
-
-type Result<T> = std::result::Result<T, Error>;
 
 /// A classifier for determining an encoding's operands and their correspondence
 /// to the IR.
@@ -316,36 +382,34 @@ impl<'a> Classifier<'a> {
         }
     }
 
-    /// The encoding's classification, or its unsupported operand.
-    fn classify(&self) -> anyhow::Result<Outcome> {
+    /// The encoding's classification, or why it does not classify.
+    fn classify(&self) -> Result<Classification> {
         // Classify the operands in the order the assembly template names them.
+        let template = &self.encoding.asmtemplate;
         let mut operands = Vec::new();
-        for placeholder in self.encoding.asmtemplate.placeholders() {
-            match self.operand(placeholder) {
-                Ok(operand) => operands.extend(operand),
-                Err(Error::Unsupported(reason)) => {
-                    return Ok(Outcome::Unsupported(Unsupported {
-                        operand: placeholder.notation.clone(),
-                        reason,
-                    }));
-                }
-                Err(Error::Failed(error)) => {
-                    return Err(error.context(format!("operand `{}`", placeholder.notation)));
-                }
-            }
+        for placeholder in template.placeholders() {
+            operands.extend(self.operand(placeholder).within(placeholder)?);
         }
+        let operands = Operands(operands);
+
+        // Classify the assembly template's terms.
+        let parsed = asmtemplate::parse(template).within(template)?;
+        let terms = self
+            .syntax_terms(&parsed.terms, &operands)
+            .within(template)?;
 
         // Classify the segments of the word.
         let segments = self.segments(&operands)?;
-        Ok(Outcome::Classified(Classification {
+        Ok(Classification {
             name: self.encoding.name.clone(),
             operands,
             segments,
-        }))
+            terms,
+        })
     }
 
     /// The instruction word's segments, most significant first.
-    fn segments(&self, operands: &[Operand]) -> anyhow::Result<Vec<Segment>> {
+    fn segments(&self, operands: &Operands) -> anyhow::Result<Vec<Segment>> {
         self.field_settings
             .fields
             .iter()
@@ -362,7 +426,7 @@ impl<'a> Classifier<'a> {
         };
 
         // Skip a width specifier.
-        if symbol.name() == "R" {
+        if is_width_specifier(placeholder) {
             return Ok(None);
         }
 
@@ -431,18 +495,31 @@ impl<'a> Classifier<'a> {
         match &explanation.kind {
             ExplanationKind::Definition(definition) => self.enum_operand(definition, field),
             ExplanationKind::Account(account) => match symbol {
-                "Xd" | "Xn" | "Xm" | "Xa" | "Xt" | "Wd" | "Wn" | "Wm" | "Wa" | "Wt" | "m" => {
-                    Ok(OperandKind::Register(RegisterOperand {
-                        class: RegisterClass::Gpr,
-                        field,
-                    }))
-                }
-                "Xd|SP" | "Xn|SP" | "Xm|SP" | "Wd|WSP" => {
-                    Ok(OperandKind::Register(RegisterOperand {
-                        class: RegisterClass::GprSp,
-                        field,
-                    }))
-                }
+                "Xd" | "Xn" | "Xm" | "Xa" | "Xt" => Ok(OperandKind::Register(RegisterOperand {
+                    class: RegisterClass::Gpr,
+                    field,
+                    form: RegisterForm::Name(RegisterWidth::X),
+                })),
+                "Wd" | "Wn" | "Wm" | "Wa" | "Wt" => Ok(OperandKind::Register(RegisterOperand {
+                    class: RegisterClass::Gpr,
+                    field,
+                    form: RegisterForm::Name(RegisterWidth::W),
+                })),
+                "m" => Ok(OperandKind::Register(RegisterOperand {
+                    class: RegisterClass::Gpr,
+                    field,
+                    form: RegisterForm::Number,
+                })),
+                "Xd|SP" | "Xn|SP" | "Xm|SP" => Ok(OperandKind::Register(RegisterOperand {
+                    class: RegisterClass::GprSp,
+                    field,
+                    form: RegisterForm::Name(RegisterWidth::X),
+                })),
+                "Wd|WSP" => Ok(OperandKind::Register(RegisterOperand {
+                    class: RegisterClass::GprSp,
+                    field,
+                    form: RegisterForm::Name(RegisterWidth::W),
+                })),
                 "amount" | "imm" | "pimm" | "simm" => {
                     Ok(OperandKind::Immediate(ImmediateOperand {
                         values: self.immediate_values(account, &field)?,
@@ -470,7 +547,7 @@ impl<'a> Classifier<'a> {
         }
         let width = self.free_field(&field)?.setting.width();
 
-        // Read each row as a variant with its value.
+        // Read each row as a variant with its value and its text.
         let mut variants = Vec::new();
         let mut values = BTreeSet::new();
         for case in &definition.cases {
@@ -487,10 +564,11 @@ impl<'a> Classifier<'a> {
                 fail!("pattern `{pattern}` appears twice");
             }
             // A reserved row is not a valid IR value and has no variant.
-            if let Some(ident) = variant_ident(&case.symbol)? {
+            if let Some(spelling) = row_spelling(&case.symbol) {
                 variants.push(EnumVariant {
-                    ident,
+                    ident: sanitize_variant_ident(spelling)?,
                     value: pattern.value(),
+                    text: normalize_text(spelling),
                 });
             }
         }
@@ -557,6 +635,171 @@ impl<'a> Classifier<'a> {
             range.min, range.max, multiple, width,
         )?)
     }
+
+    /// The syntax of a template's terms.
+    fn syntax_terms(
+        &self,
+        terms: &[asmtemplate::Term],
+        operands: &Operands,
+    ) -> Result<Vec<isaspec::Term>> {
+        let mut syntax = Vec::new();
+        let mut rest = terms.iter();
+        while let Some(term) = rest.next() {
+            syntax.push(match term {
+                asmtemplate::Term::Text(text) => isaspec::Term::Text(Text {
+                    text: normalize_text(text),
+                }),
+                asmtemplate::Term::Placeholder(specifier) if is_width_specifier(specifier) => {
+                    let Some(asmtemplate::Term::Placeholder(number)) = rest.next() else {
+                        fail!(
+                            "no register number follows the width specifier `{}`",
+                            specifier.notation
+                        );
+                    };
+                    isaspec::Term::Placeholder(
+                        self.syntax_register_number(specifier, number, operands)
+                            .within(*specifier)?,
+                    )
+                }
+                asmtemplate::Term::Placeholder(placeholder) => isaspec::Term::Placeholder(
+                    self.syntax_placeholder(placeholder, operands)
+                        .within(*placeholder)?,
+                ),
+                asmtemplate::Term::Optional(template) => isaspec::Term::Optional(Optional {
+                    terms: self.syntax_terms(&template.terms, operands)?,
+                }),
+                asmtemplate::Term::Alternation(_) => {
+                    unsupported!(Shape::Alternation, "`{term}`");
+                }
+            });
+        }
+        Ok(syntax)
+    }
+
+    /// The syntax of a placeholder.
+    fn syntax_placeholder(
+        &self,
+        placeholder: &Placeholder,
+        operands: &Operands,
+    ) -> Result<isaspec::Placeholder> {
+        let operand = operands.named_by(placeholder)?;
+        let spelling = match &operand.kind {
+            OperandKind::Register(register) => {
+                let RegisterForm::Name(width) = register.form else {
+                    fail!("register number with no width specifier before it");
+                };
+                let file = register_file(width, register.class);
+                Spelling::Register(RegisterSpelling {
+                    file: FileChoice::Fixed(file),
+                })
+            }
+            OperandKind::Enum(enumerable) => Spelling::Table(SpellingTable {
+                rows: enumerable
+                    .variants
+                    .iter()
+                    .map(|variant| SpellingRow {
+                        variant: variant.ident.clone(),
+                        text: variant.text.clone(),
+                    })
+                    .collect(),
+            }),
+            OperandKind::Immediate(_) | OperandKind::SplitImmediate(_) => Spelling::Value,
+        };
+        Ok(isaspec::Placeholder {
+            symbol: operand.symbol.name().to_string(),
+            field: operand.ir_name(),
+            spelling,
+        })
+    }
+
+    /// The syntax of the register number after a width specifier.
+    fn syntax_register_number(
+        &self,
+        specifier: &Placeholder,
+        number: &Placeholder,
+        operands: &Operands,
+    ) -> Result<isaspec::Placeholder> {
+        // Find the register operand.
+        let operand = operands.named_by(number)?;
+        let OperandKind::Register(register) = &operand.kind else {
+            fail!(
+                "`{}` after the width specifier is not a register",
+                operand.symbol
+            );
+        };
+        if let RegisterForm::Name(_) = register.form {
+            fail!(
+                "`{}` after the width specifier is not a register number",
+                operand.symbol
+            );
+        }
+
+        // Choose its register file by the enum operand.
+        let file = FileChoice::Table(self.file_table(specifier, register, operands)?);
+        Ok(isaspec::Placeholder {
+            symbol: operand.symbol.name().to_string(),
+            field: operand.ir_name(),
+            spelling: Spelling::Register(RegisterSpelling { file }),
+        })
+    }
+
+    /// The register file for each variant of the enum operand a width
+    /// specifier is keyed on.
+    fn file_table(
+        &self,
+        specifier: &Placeholder,
+        register: &RegisterOperand,
+        operands: &Operands,
+    ) -> Result<FileTable> {
+        // Find the enum operand occupying the field the specifier is keyed on.
+        let table = self.value_table(specifier)?;
+        let [key] = table.fields.as_slice() else {
+            fail!("value table keyed on {} fields", table.fields.len());
+        };
+        let Some(owner) = operands.occupying(key).next() else {
+            unsupported!(
+                Shape::WidthSpecifier,
+                "keyed on `{key}`, which no operand occupies"
+            );
+        };
+        let OperandKind::Enum(enumerable) = &owner.kind else {
+            unsupported!(
+                Shape::WidthSpecifier,
+                "keyed on `{key}`, which `{}` occupies",
+                owner.symbol
+            );
+        };
+
+        // Give each variant the file its row's width letter names.
+        let mut rows = Vec::new();
+        for variant in &enumerable.variants {
+            let CaseSymbol::Symbol(letter) = &variant_row(table, variant)?.symbol else {
+                fail!(
+                    "the row matching variant `{}` has no one symbol",
+                    variant.ident
+                );
+            };
+            let width = letter
+                .parse()
+                .with_context(|| format!("width `{letter}` of variant `{}`", variant.ident))?;
+            rows.push(FileRow {
+                variant: variant.ident.clone(),
+                file: register_file(width, register.class),
+            });
+        }
+        Ok(FileTable {
+            field: owner.ir_name(),
+            rows,
+        })
+    }
+
+    /// The value table a placeholder's explanation defines.
+    fn value_table(&self, placeholder: &Placeholder) -> Result<&Definition> {
+        let ExplanationKind::Definition(definition) = &self.explanation(placeholder)?.kind else {
+            fail!("explanation has no value table");
+        };
+        Ok(definition)
+    }
 }
 
 /// The segment named `field`.
@@ -572,7 +815,7 @@ pub(crate) fn segment<'a>(
 /// The segment for one box of the register diagram.
 ///
 /// A named box the encoding varies is a field. Any other box is fixed.
-fn classify_segment(field_setting: &FieldSetting, operands: &[Operand]) -> anyhow::Result<Segment> {
+fn classify_segment(field_setting: &FieldSetting, operands: &Operands) -> anyhow::Result<Segment> {
     // Read the box's name, position and pattern.
     let name = field_setting.field.name.as_deref();
     let lsb = field_setting
@@ -610,11 +853,8 @@ fn classify_segment(field_setting: &FieldSetting, operands: &[Operand]) -> anyho
 ///
 /// A field is occupied by exactly one operand, except that a wholly
 /// should-be field may be unoccupied.
-fn field_source(field: &str, value: &BitPattern, operands: &[Operand]) -> anyhow::Result<Source> {
-    let occupants: Vec<&Operand> = operands
-        .iter()
-        .filter(|operand| operand.occupies(field))
-        .collect();
+fn field_source(field: &str, value: &BitPattern, operands: &Operands) -> anyhow::Result<Source> {
+    let occupants: Vec<&Operand> = operands.occupying(field).collect();
     match occupants.as_slice() {
         [operand] => Ok(operand_source(operand, field)),
         [] => unoccupied_source(field, value),
@@ -678,17 +918,78 @@ fn unoccupied_source(field: &str, value: &BitPattern) -> anyhow::Result<Source> 
     Ok(Source::Recommended)
 }
 
-/// The identifier for a row's symbol.
+/// Reports whether a placeholder is a width specifier.
+fn is_width_specifier(placeholder: &Placeholder) -> bool {
+    match &placeholder.notation {
+        Notation::Symbol(symbol) => symbol.name() == "R",
+        Notation::Literal(_) => false,
+    }
+}
+
+/// The register file of a register of `class` and `width`.
 ///
-/// A reserved row has none.
-fn variant_ident(symbol: &CaseSymbol) -> Result<Option<String>> {
-    let spelling = match symbol {
-        CaseSymbol::Reserved => return Ok(None),
-        CaseSymbol::Symbol(spelling) => spelling,
-        // Heuristic: take the last of the alternative spellings.
-        CaseSymbol::Alternatives(spellings) => spellings.last().expect("two or more spellings"),
+/// Index 31 is named: as the stack pointer where the class may be it, and
+/// as the zero register otherwise.
+fn register_file(width: RegisterWidth, class: RegisterClass) -> RegisterFile {
+    let prefix = match width {
+        RegisterWidth::W => "w",
+        RegisterWidth::X => "x",
     };
-    Ok(Some(sanitize_variant_ident(spelling)?))
+    let name = match (class, width) {
+        (RegisterClass::Gpr, _) => format!("{prefix}zr"),
+        (RegisterClass::GprSp, RegisterWidth::W) => "wsp".to_string(),
+        (RegisterClass::GprSp, RegisterWidth::X) => "sp".to_string(),
+    };
+    RegisterFile {
+        prefix: prefix.to_string(),
+        names: vec![RegisterName { index: 31, name }],
+    }
+}
+
+/// The one row of `table` that `variant`'s value matches.
+///
+/// The table is keyed on one field.
+fn variant_row<'t>(table: &'t Definition, variant: &EnumVariant) -> Result<&'t Case> {
+    let mut matching = Vec::new();
+    for case in &table.cases {
+        let [pattern] = case.patterns.as_slice() else {
+            unreachable!("a row has one pattern per keyed field");
+        };
+        if pattern.matches(variant.value) {
+            matching.push(case);
+        }
+    }
+    let [row] = matching.as_slice() else {
+        fail!("{} rows match variant `{}`", matching.len(), variant.ident);
+    };
+    Ok(row)
+}
+
+/// The spelling a value-table row's variant is named and printed by.
+///
+/// Heuristic: of several, the last. Every row with two spellings in the
+/// release is `LSL|UXTW` or `LSL|UXTX`, and each has a "must be" sentence
+/// naming the last.
+fn row_spelling(symbol: &CaseSymbol) -> Option<&str> {
+    match symbol {
+        CaseSymbol::Reserved => None,
+        CaseSymbol::Symbol(spelling) => Some(spelling),
+        CaseSymbol::Alternatives(spellings) => {
+            Some(spellings.last().expect("two or more spellings"))
+        }
+    }
+}
+
+/// Normalize MRA text to lowercase with runs of spaces collapsed.
+fn normalize_text(text: &str) -> String {
+    let mut normalized = String::with_capacity(text.len());
+    for c in text.chars() {
+        if c == ' ' && normalized.ends_with(' ') {
+            continue;
+        }
+        normalized.push(c.to_ascii_lowercase());
+    }
+    normalized
 }
 
 /// Normalise a raw valuetable symbol to an UpperCamelCase Rust

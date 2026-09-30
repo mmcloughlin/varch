@@ -55,7 +55,11 @@ pub fn build(standards: &Standards) -> Result<Specification> {
         entries,
         decode_tree,
     };
-    Ok(Specification { module, mappings })
+    Ok(Specification {
+        module,
+        mappings,
+        syntax: None,
+    })
 }
 
 /// The type a register operand takes.

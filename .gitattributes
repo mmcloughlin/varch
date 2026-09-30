@@ -15,13 +15,10 @@
 # aslstate
 /asl/profile/state.asl linguist-generated
 
-# specgen
-/arch/aarch64/spec/isa.json linguist-generated
-/arch/aarch64/spec/mappings/** linguist-generated
-
-# bpf-specgen
-/arch/bpf/spec/isa.json linguist-generated
-/arch/bpf/spec/mappings/** linguist-generated
+# aarch64-specgen, bpf-specgen
+/arch/*/spec/isa.json linguist-generated
+/arch/*/spec/mappings/** linguist-generated
+/arch/*/spec/syntax.json linguist-generated
 
 # semc
 /arch/aarch64/sem/src/generated/** linguist-generated

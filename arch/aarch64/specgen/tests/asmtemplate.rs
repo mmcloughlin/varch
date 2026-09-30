@@ -41,7 +41,7 @@ fn encodings(spec: &Spec) -> Vec<&Encoding> {
 fn test_round_trips() {
     let spec = spec();
     let mut parsed = 0;
-    let mut unsupported: BTreeMap<Shape, usize> = BTreeMap::new();
+    let mut shapes: BTreeMap<Shape, usize> = BTreeMap::new();
     for encoding in encodings(&spec) {
         let template = &encoding.asmtemplate;
         match asmtemplate::parse(template) {
@@ -49,8 +49,8 @@ fn test_round_trips() {
                 assert_eq!(parse.to_string(), template.to_string(), "{}", encoding.name);
                 parsed += 1;
             }
-            Err(Error::Unsupported(reason)) => {
-                *unsupported.entry(reason.shape).or_default() += 1;
+            Err(Error::Unsupported(unsupported)) => {
+                *shapes.entry(unsupported.shape).or_default() += 1;
             }
             Err(Error::Failed(error)) => panic!("{}: {error:?}", encoding.name),
         }
@@ -58,7 +58,7 @@ fn test_round_trips() {
 
     assert_eq!(parsed, 4617);
     let expected = BTreeMap::from([(Shape::BlankText, 5), (Shape::BracedChoice, 1)]);
-    assert_eq!(unsupported, expected);
+    assert_eq!(shapes, expected);
 }
 
 /// An encoding and its expected parse.

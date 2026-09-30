@@ -1,8 +1,9 @@
 use std::path::PathBuf;
 
 use assert_json_diff::assert_json_eq;
-use isaspec::Module;
 use isaspec::store::Store;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 
 #[test]
 fn round_trip_aarch64() {
@@ -15,10 +16,19 @@ fn round_trip_bpf() {
 }
 
 fn round_trip(spec_dir_var: &str) {
-    let dir = PathBuf::from(std::env::var(spec_dir_var).unwrap());
-    let original = Store::new(dir).module().unwrap();
-    let serialized = serde_json::to_value(&original).unwrap();
-    let reparsed: Module = serde_json::from_value(serialized.clone()).unwrap();
+    let store = Store::new(PathBuf::from(std::env::var(spec_dir_var).unwrap()));
+    assert_round_trip(&store.module().unwrap());
+    if let Some(semantics) = store.semantics().unwrap() {
+        assert_round_trip(&semantics);
+    }
+    if let Some(syntax) = store.syntax().unwrap() {
+        assert_round_trip(&syntax);
+    }
+}
+
+fn assert_round_trip<T: Serialize + DeserializeOwned>(original: &T) {
+    let serialized = serde_json::to_value(original).unwrap();
+    let reparsed: T = serde_json::from_value(serialized.clone()).unwrap();
     let reserialized = serde_json::to_value(&reparsed).unwrap();
     assert_json_eq!(serialized, reserialized);
 }
