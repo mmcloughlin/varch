@@ -48,11 +48,11 @@ macro_rules! word_impl {
 
 /// Implement opaque well-formedness for a sum over the encodings.
 ///
-/// Each variant has a lemma unfolding it at that variant.
+/// Proofs unfold it by citing `lemma_wf` at the variant they need.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! sum_wf_impl {
-    ( $sum:ident { $( $variant:ident $payload:ident $lemma:ident ; )+ } ) => {
+    ( $sum:ident { $( $variant:ident ; )+ } ) => {
         verus! {
             impl WellFormed for $sum {
                 /// Reports whether the value this variant holds is
@@ -71,16 +71,16 @@ macro_rules! sum_wf_impl {
             }
 
             impl $sum {
-                $(
-                    /// A variant is well-formed exactly when the value it
-                    /// holds is.
-                    proof fn $lemma(x: types::$payload)
-                        ensures
-                            Self::$variant(x).wf() == x.wf(),
-                    {
-                        reveal(<$sum as WellFormed>::wf);
-                    }
-                )+
+                /// A variant is well-formed exactly when the value it holds
+                /// is.
+                proof fn lemma_wf(v: $sum)
+                    ensures
+                        v.wf() == match v {
+                            $( Self::$variant(x) => x.wf(), )+
+                        },
+                {
+                    reveal(<$sum as WellFormed>::wf);
+                }
             }
         }
     };
@@ -129,9 +129,7 @@ macro_rules! fields_impl {
             }
         }
 
-        paste! {
-            $crate::sum_wf_impl!(Fields { $( $ir [< Enc $ir >] [< lemma_wf_ $stem >] ; )+ });
-        }
+        $crate::sum_wf_impl!(Fields { $( $ir ; )+ });
     };
 }
 
@@ -173,9 +171,7 @@ macro_rules! inst_impl {
             }
         }
 
-        paste! {
-            $crate::sum_wf_impl!(Inst { $( $name $name [< lemma_wf_ $stem >] ; )+ });
-        }
+        $crate::sum_wf_impl!(Inst { $( $name ; )+ });
     };
 }
 
@@ -192,7 +188,7 @@ macro_rules! encoding_impl {
     (
         @build
         $(
-            $ir:ident $stem:ident $encdec:ident $packing:ident $recommended:ident $wf:ident ;
+            $ir:ident $stem:ident $encdec:ident $packing:ident $recommended:ident ;
         )+
     ) => {
         verus! {
@@ -300,7 +296,7 @@ macro_rules! encoding_impl {
                 match inst {
                     $(
                         Inst::$ir(x) => {
-                            Inst::$wf(x);
+                            Inst::lemma_wf(Inst::$ir(x));
                             Embedding::lemma_forward(Inst::$ir(x));
                             crate::generated::encodings::$stem::$encdec::round_trip_left(x);
                             match crate::generated::encodings::$stem::$encdec::spec_forward(x) {
@@ -338,14 +334,14 @@ macro_rules! encoding_impl {
                 match inst {
                     $(
                         Inst::$ir(x) => {
-                            Inst::$wf(x);
+                            Inst::lemma_wf(Inst::$ir(x));
                             Embedding::lemma_forward(Inst::$ir(x));
                             crate::generated::encodings::$stem::$encdec::lands_right(x);
                             match crate::generated::encodings::$stem::$encdec::spec_forward(x) {
                                 Some(e) => {
                                     crate::recommended::$recommended(e);
                                     Fields::lemma_is_recommended(Fields::$ir(e));
-                                    Fields::$wf(e);
+                                    Fields::lemma_wf(Fields::$ir(e));
                                 },
                                 None => {},
                             }
@@ -364,7 +360,7 @@ macro_rules! encoding_impl {
                             Embedding::lemma_back(Fields::$ir(e));
                             crate::generated::encodings::$stem::$encdec::lands_left(e);
                             match crate::generated::encodings::$stem::$encdec::spec_back(e) {
-                                Some(x) => Inst::$wf(x),
+                                Some(x) => Inst::lemma_wf(Inst::$ir(x)),
                                 None => {},
                             }
                         },
@@ -542,8 +538,7 @@ macro_rules! encoding_impl {
             $crate::encoding_impl!(
                 @build
                 $(
-                    $ir $stem [< Encdec $ir >] [< Packing $ir >]
-                        [< lemma_recommended_ $stem >] [< lemma_wf_ $stem >] ;
+                    $ir $stem [< Encdec $ir >] [< Packing $ir >] [< lemma_recommended_ $stem >] ;
                 )+
             );
         }
