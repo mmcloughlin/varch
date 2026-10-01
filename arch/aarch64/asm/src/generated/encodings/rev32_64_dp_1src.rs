@@ -63,6 +63,24 @@ impl SpecMapping for EncdecRev3264Dp1src {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Rev3264Dp1src) -> bool {
+        match asm {
+            Rev3264Dp1src { xd, xn } => {
+                &&& EncdecGpr::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncRev3264Dp1src) -> bool {
+        match enc {
+            EncRev3264Dp1src { rn, rd } => {
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecRev3264Dp1src {

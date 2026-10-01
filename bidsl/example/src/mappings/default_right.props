@@ -1,6 +1,15 @@
 encdec_umulh_64_dp_3src
-    prefers
-        right.ra == 0b11111
+    preferred_left
+        Umulh64Dp3src { xd, xn, xm }
+            callee encdec_gpr preferred_left xm
+            callee encdec_gpr preferred_left xn
+            callee encdec_gpr preferred_left xd
+    preferred_right
+        EncUmulh64Dp3src { rm: encdec_gpr(xm), ra: default(0b11111), rn: encdec_gpr(xn), rd: encdec_gpr(xd) }
+            right.ra == 0b11111
+            callee encdec_gpr preferred_right rm
+            callee encdec_gpr preferred_right rn
+            callee encdec_gpr preferred_right rd
     round_trip_left
         literal right.ra 0b11111
         Umulh64Dp3src { xd, xn, xm }

@@ -105,6 +105,26 @@ impl SpecMapping for EncdecLdrPos32EncLeft {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(enc: EncLdrPos32) -> bool {
+        match enc {
+            EncLdrPos32 { imm12, rn, rt } => {
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rt)
+                &&& ScaledU16InU16Repr::<4, 4095>::preferred_right(imm12)
+            },
+        }
+    }
+
+    open spec fn preferred_right(asm: LdrPos32) -> bool {
+        match asm {
+            LdrPos32 { rt, rn, pimm } => {
+                &&& EncdecGpr::preferred_left(rn)
+                &&& EncdecGpr::preferred_left(rt)
+                &&& ScaledU16InU16Repr::<4, 4095>::preferred_left(pimm)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecLdrPos32EncLeft {
@@ -244,6 +264,26 @@ impl SpecMapping for EncdecLdrPos32AsmLeft {
         } {
             Some(asm) => { Some(asm) },
             _ => None,
+        }
+    }
+
+    open spec fn preferred_left(asm: LdrPos32) -> bool {
+        match asm {
+            LdrPos32 { rt, rn, pimm } => {
+                &&& ScaledU16InU16Repr::<4, 4095>::preferred_left(pimm)
+                &&& EncdecGpr::preferred_left(rn)
+                &&& EncdecGpr::preferred_left(rt)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncLdrPos32) -> bool {
+        match enc {
+            EncLdrPos32 { imm12, rn, rt } => {
+                &&& ScaledU16InU16Repr::<4, 4095>::preferred_right(imm12)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rt)
+            },
         }
     }
 }

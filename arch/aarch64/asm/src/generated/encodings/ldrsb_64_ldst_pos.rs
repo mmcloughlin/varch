@@ -63,6 +63,24 @@ impl SpecMapping for EncdecLdrsb64LdstPos {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Ldrsb64LdstPos) -> bool {
+        match asm {
+            Ldrsb64LdstPos { xt, xn, pimm } => {
+                &&& EncdecGprSp::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xt)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncLdrsb64LdstPos) -> bool {
+        match enc {
+            EncLdrsb64LdstPos { imm12: pimm, rn, rt } => {
+                &&& EncdecGprSp::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rt)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecLdrsb64LdstPos {

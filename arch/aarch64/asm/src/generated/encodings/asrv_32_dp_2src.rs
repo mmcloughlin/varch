@@ -73,6 +73,26 @@ impl SpecMapping for EncdecAsrv32Dp2src {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Asrv32Dp2src) -> bool {
+        match asm {
+            Asrv32Dp2src { wd, wn, wm } => {
+                &&& EncdecGpr::preferred_left(wm)
+                &&& EncdecGpr::preferred_left(wn)
+                &&& EncdecGpr::preferred_left(wd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncAsrv32Dp2src) -> bool {
+        match enc {
+            EncAsrv32Dp2src { rm, rn, rd } => {
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecAsrv32Dp2src {

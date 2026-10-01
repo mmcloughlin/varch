@@ -6,7 +6,7 @@ use heck::ToUpperCamelCase;
 use strum::VariantArray;
 
 use crate::bi::{Dir, Side};
-use crate::derive::{self, Law, RefinedFact};
+use crate::derive::{self, Arm, CalleeLaw, Law, RefinedFact};
 use crate::diag::{Error, fail};
 use crate::generate::{GENERATED_HEADER, Imports};
 use crate::print::Printer;
@@ -203,8 +203,8 @@ impl<'a, W: Write> Emitter<'a, W> {
         Ok(())
     }
 
-    /// What the values an end prefers satisfy, where its clauses fix
-    /// anything about them.
+    /// What the values an end prefers satisfy, clause by clause, where its
+    /// clauses fix anything about them.
     ///
     /// An end fixing nothing leaves the trait's predicate, which every
     /// well-formed value there satisfies.
@@ -213,9 +213,9 @@ impl<'a, W: Write> Emitter<'a, W> {
         mapping: &bi::DeclMapping,
         properties: &derive::Properties,
         side: Side,
-    ) -> fmt::Result {
-        let conds = properties.preferred(side);
-        if conds.is_empty() {
+    ) -> Result<(), Error> {
+        let arms = properties.preferred(side);
+        if arms.is_empty() {
             return Ok(());
         }
         let param = mapping.params.on(side);
@@ -227,30 +227,61 @@ impl<'a, W: Write> Emitter<'a, W> {
             ty(&param.ty),
         )?;
         self.out.indent();
-        for cond in conds {
-            if conds.len() > 1 {
-                write!(self.out, "&&& ")?;
+        let patterns = arm_patterns(arms);
+        self.match_head(&param.name, &patterns)?;
+        for (pattern, arm) in patterns.iter().zip(arms) {
+            self.pattern(pattern)?;
+            writeln!(self.out, " => {{")?;
+            self.out.indent();
+            if arm.items.is_empty() {
+                writeln!(self.out, "true")?;
             }
-            self.cond(&param.name, cond)?;
+            for cond in &arm.items {
+                if arm.items.len() > 1 {
+                    write!(self.out, "&&& ")?;
+                }
+                self.cond(&param.name, cond)?;
+            }
+            self.out.dedent();
+            writeln!(self.out, "}},")?;
         }
+
+        // Prefer any value no clause matches, as the trait does by default.
+        if patterns.iter().all(uni::Pattern::refutable) {
+            writeln!(self.out, "_ => true,")?;
+        }
+
         self.out.dedent();
-        writeln!(self.out, "}}")
+        writeln!(self.out, "}}")?;
+        self.out.dedent();
+        writeln!(self.out, "}}")?;
+        Ok(())
     }
 
-    /// One condition, as the equality it states.
-    fn cond(&mut self, subject: &Ident, cond: &derive::Cond) -> fmt::Result {
-        let derive::Cond::Equals(defaulted) = cond;
-        // A refined position is fixed by the bits it holds rather than by the
-        // value holding them.
-        let read = match &defaulted.value.x {
-            bi::ExprKind::BitsLit(_) => "@",
-            bi::ExprKind::Var(_) | bi::ExprKind::Variant(_) => "",
-        };
-        writeln!(
-            self.out,
-            "{subject}{}{read} == {}",
-            defaulted.at, defaulted.value.x,
-        )
+    /// One condition, as the predicate it states.
+    fn cond(&mut self, subject: &Ident, cond: &derive::Cond) -> Result<(), Error> {
+        match cond {
+            derive::Cond::Equals(defaulted) => {
+                // A refined position is fixed by the bits it holds rather than
+                // by the value holding them.
+                let read = match &defaulted.value.x {
+                    bi::ExprKind::BitsLit(_) => "@",
+                    bi::ExprKind::Var(_) | bi::ExprKind::Variant(_) => "",
+                };
+                writeln!(
+                    self.out,
+                    "{subject}{}{read} == {}",
+                    defaulted.at, defaulted.value.x,
+                )?;
+            }
+            derive::Cond::Callee(callee) => {
+                let run = CalleeImpl::new(&callee.callee)?;
+                write!(self.out, "{}::preferred_{}(", run.ty, run.side(callee.side))?;
+                self.expr(&project::value_expr(&callee.value), Mode::Spec)?;
+                writeln!(self.out, ")")?;
+            }
+        }
+        Ok(())
     }
 
     /// One direction as the trait method it implements.
@@ -373,26 +404,14 @@ impl<'a, W: Write> Emitter<'a, W> {
     }
 
     /// Cite each clause's callees, in a match that binds the clause's names.
-    fn arms(&mut self, subject: &Ident, arms: &[derive::Arm]) -> Result<(), Error> {
-        let patterns: Vec<uni::Pattern> = arms
-            .iter()
-            .map(|arm| project::value_pattern(&arm.pattern))
-            .collect();
-
-        write!(self.out, "match {subject}")?;
-        if patterns
-            .iter()
-            .any(|pattern| matches!(pattern, uni::Pattern::BitsLit(_)))
-        {
-            write!(self.out, "{}", value_read(Mode::Spec))?;
-        }
-        writeln!(self.out, " {{")?;
-        self.out.indent();
+    fn arms(&mut self, subject: &Ident, arms: &[Arm<CalleeLaw>]) -> Result<(), Error> {
+        let patterns = arm_patterns(arms);
+        self.match_head(subject, &patterns)?;
         for (pattern, arm) in patterns.iter().zip(arms) {
             self.pattern(pattern)?;
             writeln!(self.out, " => {{")?;
             self.out.indent();
-            for cite in &arm.cites {
+            for cite in &arm.items {
                 self.callee_law(cite)?;
             }
             self.out.dedent();
@@ -410,11 +429,26 @@ impl<'a, W: Write> Emitter<'a, W> {
     }
 
     /// Cite a callee's law.
-    fn callee_law(&mut self, cite: &derive::CalleeLaw) -> Result<(), Error> {
+    fn callee_law(&mut self, cite: &CalleeLaw) -> Result<(), Error> {
         let run = CalleeImpl::new(&cite.callee)?;
         write!(self.out, "{}::{}(", run.ty, run.law(cite.law))?;
         self.expr(&project::value_expr(&cite.value), Mode::Spec)?;
         writeln!(self.out, ");")?;
+        Ok(())
+    }
+
+    /// Open a match on `subject`, read to its raw value where a pattern is a
+    /// bit literal.
+    fn match_head(&mut self, subject: &Ident, patterns: &[uni::Pattern]) -> fmt::Result {
+        write!(self.out, "match {subject}")?;
+        if patterns
+            .iter()
+            .any(|pattern| matches!(pattern, uni::Pattern::BitsLit(_)))
+        {
+            write!(self.out, "{}", value_read(Mode::Spec))?;
+        }
+        writeln!(self.out, " {{")?;
+        self.out.indent();
         Ok(())
     }
 
@@ -642,6 +676,13 @@ impl<'a, W: Write> Emitter<'a, W> {
     }
 }
 
+/// The pattern each arm matches.
+fn arm_patterns<T>(arms: &[Arm<T>]) -> Vec<uni::Pattern> {
+    arms.iter()
+        .map(|arm| project::value_pattern(&arm.pattern))
+        .collect()
+}
+
 /// Reports whether the declaration is a mapping bidsl writes a type for.
 fn has_mapping_type(decl: &bi::Decl) -> bool {
     decl.x.defined_mapping().is_some()
@@ -775,6 +816,11 @@ impl CalleeImpl {
     /// `law` of the call, as a law of the implementing type.
     fn law(&self, law: Law) -> Law {
         if self.flipped { law.mirror() } else { law }
+    }
+
+    /// `side` of the call's callee, as a side of the implementing type.
+    fn side(&self, side: Side) -> Side {
+        if self.flipped { side.other() } else { side }
     }
 }
 

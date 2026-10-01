@@ -64,6 +64,24 @@ impl SpecMapping for EncdecMovk64Movewide {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Movk64Movewide) -> bool {
+        match asm {
+            Movk64Movewide { xd, imm, shift } => {
+                &&& ScaledU8InU8Repr::<16, 3>::preferred_left(shift)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncMovk64Movewide) -> bool {
+        match enc {
+            EncMovk64Movewide { hw, imm16: imm, rd } => {
+                &&& ScaledU8InU8Repr::<16, 3>::preferred_right(hw)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecMovk64Movewide {

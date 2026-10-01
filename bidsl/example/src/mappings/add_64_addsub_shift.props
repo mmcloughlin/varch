@@ -12,6 +12,18 @@ encdec_add_addsub_shift_op
     lands_left
 
 encdec_add_64_addsub_shift
+    preferred_left
+        Add64AddsubShift { xd, xn, xm, shift, amount }
+            callee encdec_add_addsub_shift_op preferred_left shift
+            callee encdec_gpr preferred_left xm
+            callee encdec_gpr preferred_left xn
+            callee encdec_gpr preferred_left xd
+    preferred_right
+        EncAdd64AddsubShift { shift: encdec_add_addsub_shift_op(shift), rm: encdec_gpr(xm), imm6: amount, rn: encdec_gpr(xn), rd: encdec_gpr(xd) }
+            callee encdec_add_addsub_shift_op preferred_right shift
+            callee encdec_gpr preferred_right rm
+            callee encdec_gpr preferred_right rn
+            callee encdec_gpr preferred_right rd
     round_trip_left
         Add64AddsubShift { xd, xn, xm, shift, amount }
             callee encdec_add_addsub_shift_op round_trip_left shift

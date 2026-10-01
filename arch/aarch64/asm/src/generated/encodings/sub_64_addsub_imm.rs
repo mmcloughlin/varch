@@ -74,6 +74,26 @@ impl SpecMapping for EncdecSub64AddsubImm {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Sub64AddsubImm) -> bool {
+        match asm {
+            Sub64AddsubImm { xd, xn, imm, shift } => {
+                &&& EncdecSubAddsubImmOp::preferred_left(shift)
+                &&& EncdecGprSp::preferred_left(xn)
+                &&& EncdecGprSp::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncSub64AddsubImm) -> bool {
+        match enc {
+            EncSub64AddsubImm { sh, imm12: imm, rn, rd } => {
+                &&& EncdecSubAddsubImmOp::preferred_right(sh)
+                &&& EncdecGprSp::preferred_right(rn)
+                &&& EncdecGprSp::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecSub64AddsubImm {

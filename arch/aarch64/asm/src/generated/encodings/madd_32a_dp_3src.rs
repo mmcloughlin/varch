@@ -84,6 +84,28 @@ impl SpecMapping for EncdecMadd32aDp3src {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Madd32aDp3src) -> bool {
+        match asm {
+            Madd32aDp3src { wd, wn, wm, wa } => {
+                &&& EncdecGpr::preferred_left(wm)
+                &&& EncdecGpr::preferred_left(wa)
+                &&& EncdecGpr::preferred_left(wn)
+                &&& EncdecGpr::preferred_left(wd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncMadd32aDp3src) -> bool {
+        match enc {
+            EncMadd32aDp3src { rm, ra, rn, rd } => {
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecGpr::preferred_right(ra)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecMadd32aDp3src {

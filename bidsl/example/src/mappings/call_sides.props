@@ -1,4 +1,14 @@
 encdec_ldr_pos_32_enc_left
+    preferred_left
+        EncLdrPos32 { imm12, rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
+            callee encdec_gpr preferred_right rn
+            callee encdec_gpr preferred_right rt
+            callee (bits(12) * 4 <-> u16(0..16380 by 4)) preferred_left imm12
+    preferred_right
+        LdrPos32 { rt, rn, pimm: imm12 * 4 }
+            callee encdec_gpr preferred_left rn
+            callee encdec_gpr preferred_left rt
+            callee (bits(12) * 4 <-> u16(0..16380 by 4)) preferred_right pimm
     round_trip_left
         EncLdrPos32 { imm12, rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
             callee encdec_gpr round_trip_right rn
@@ -21,6 +31,16 @@ encdec_ldr_pos_32_enc_left
             callee (bits(12) * 4 <-> u16(0..16380 by 4)) lands_left pimm
 
 encdec_ldr_pos_32_asm_left
+    preferred_left
+        LdrPos32 { rt, rn, pimm: imm12 * 4 }
+            callee (bits(12) * 4 <-> u16(0..16380 by 4)) preferred_right pimm
+            callee encdec_gpr preferred_left rn
+            callee encdec_gpr preferred_left rt
+    preferred_right
+        EncLdrPos32 { imm12, rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
+            callee (bits(12) * 4 <-> u16(0..16380 by 4)) preferred_left imm12
+            callee encdec_gpr preferred_right rn
+            callee encdec_gpr preferred_right rt
     round_trip_left
         LdrPos32 { rt, rn, pimm: imm12 * 4 }
             callee (bits(12) * 4 <-> u16(0..16380 by 4)) round_trip_right pimm

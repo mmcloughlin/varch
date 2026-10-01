@@ -63,6 +63,24 @@ impl SpecMapping for EncdecJltXJmp32 {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: JltXJmp32) -> bool {
+        match asm {
+            JltXJmp32 { dst, src, offset } => {
+                &&& EncdecReg::preferred_left(src)
+                &&& EncdecReg::preferred_left(dst)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncJltXJmp32) -> bool {
+        match enc {
+            EncJltXJmp32 { offset, src_reg, dst_reg } => {
+                &&& EncdecReg::preferred_right(src_reg)
+                &&& EncdecReg::preferred_right(dst_reg)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecJltXJmp32 {

@@ -1,4 +1,14 @@
 encdec_ldr_pos
+    preferred_left
+        LdrPos { rt, rn, pimm }
+            callee (u16(0..32760 by 8) / 8 <-> bits(12)) preferred_left pimm
+            callee encdec_gpr preferred_left rn
+            callee encdec_gpr preferred_left rt
+    preferred_right
+        EncLdrPos { imm12: pimm / 8, rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
+            callee (u16(0..32760 by 8) / 8 <-> bits(12)) preferred_right imm12
+            callee encdec_gpr preferred_right rn
+            callee encdec_gpr preferred_right rt
     round_trip_left
         LdrPos { rt, rn, pimm }
             callee (u16(0..32760 by 8) / 8 <-> bits(12)) round_trip_left pimm

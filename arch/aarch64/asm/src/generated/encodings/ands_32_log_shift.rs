@@ -95,6 +95,28 @@ impl SpecMapping for EncdecAnds32LogShift {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Ands32LogShift) -> bool {
+        match asm {
+            Ands32LogShift { wd, wn, wm, shift, amount } => {
+                &&& EncdecAndsLogShiftOp::preferred_left(shift)
+                &&& EncdecGpr::preferred_left(wm)
+                &&& EncdecGpr::preferred_left(wn)
+                &&& EncdecGpr::preferred_left(wd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncAnds32LogShift) -> bool {
+        match enc {
+            EncAnds32LogShift { shift, rm, imm6: amount, rn, rd } => {
+                &&& EncdecAndsLogShiftOp::preferred_right(shift)
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecAnds32LogShift {

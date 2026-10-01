@@ -53,6 +53,18 @@ impl SpecMapping for EncdecLshKAlu64 {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: LshKAlu64) -> bool {
+        match asm {
+            LshKAlu64 { dst, imm } => { EncdecReg::preferred_left(dst) },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncLshKAlu64) -> bool {
+        match enc {
+            EncLshKAlu64 { imm, dst_reg } => { EncdecReg::preferred_right(dst_reg) },
+        }
+    }
 }
 
 impl Mapping for EncdecLshKAlu64 {

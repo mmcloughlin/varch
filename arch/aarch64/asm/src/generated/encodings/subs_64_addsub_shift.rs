@@ -97,6 +97,28 @@ impl SpecMapping for EncdecSubs64AddsubShift {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Subs64AddsubShift) -> bool {
+        match asm {
+            Subs64AddsubShift { xd, xn, xm, shift, amount } => {
+                &&& EncdecSubsAddsubShiftOp::preferred_left(shift)
+                &&& EncdecGpr::preferred_left(xm)
+                &&& EncdecGpr::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncSubs64AddsubShift) -> bool {
+        match enc {
+            EncSubs64AddsubShift { shift, rm, imm6: amount, rn, rd } => {
+                &&& EncdecSubsAddsubShiftOp::preferred_right(shift)
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecSubs64AddsubShift {

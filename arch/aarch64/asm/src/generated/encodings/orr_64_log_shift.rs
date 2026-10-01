@@ -95,6 +95,28 @@ impl SpecMapping for EncdecOrr64LogShift {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Orr64LogShift) -> bool {
+        match asm {
+            Orr64LogShift { xd, xn, xm, shift, amount } => {
+                &&& EncdecOrrLogShiftOp::preferred_left(shift)
+                &&& EncdecGpr::preferred_left(xm)
+                &&& EncdecGpr::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncOrr64LogShift) -> bool {
+        match enc {
+            EncOrr64LogShift { shift, rm, imm6: amount, rn, rd } => {
+                &&& EncdecOrrLogShiftOp::preferred_right(shift)
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecOrr64LogShift {

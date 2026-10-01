@@ -74,9 +74,24 @@ impl SpecMapping for EncdecLdarLr64Ldstord {
         }
     }
 
+    open spec fn preferred_left(asm: LdarLr64Ldstord) -> bool {
+        match asm {
+            LdarLr64Ldstord { xt, xn } => {
+                &&& EncdecGprSp::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xt)
+            },
+        }
+    }
+
     open spec fn preferred_right(enc: EncLdarLr64Ldstord) -> bool {
-        &&& enc.rs@ == 0b11111
-        &&& enc.rt2@ == 0b11111
+        match enc {
+            EncLdarLr64Ldstord { rs: _, rt2: _, rn, rt } => {
+                &&& enc.rs@ == 0b11111
+                &&& enc.rt2@ == 0b11111
+                &&& EncdecGprSp::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rt)
+            },
+        }
     }
 }
 

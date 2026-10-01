@@ -74,6 +74,26 @@ impl SpecMapping for EncdecExtr64Extract {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Extr64Extract) -> bool {
+        match asm {
+            Extr64Extract { xd, xn, xm, lsb } => {
+                &&& EncdecGpr::preferred_left(xm)
+                &&& EncdecGpr::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncExtr64Extract) -> bool {
+        match enc {
+            EncExtr64Extract { rm, imms: lsb, rn, rd } => {
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecExtr64Extract {

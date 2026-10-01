@@ -74,6 +74,26 @@ impl SpecMapping for EncdecLdursw64LdstUnscaled {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Ldursw64LdstUnscaled) -> bool {
+        match asm {
+            Ldursw64LdstUnscaled { xt, xn, simm } => {
+                &&& SignedI16InU16Repr::<1, 511>::preferred_left(simm)
+                &&& EncdecGprSp::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xt)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncLdursw64LdstUnscaled) -> bool {
+        match enc {
+            EncLdursw64LdstUnscaled { imm9, rn, rt } => {
+                &&& SignedI16InU16Repr::<1, 511>::preferred_right(imm9)
+                &&& EncdecGprSp::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rt)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecLdursw64LdstUnscaled {

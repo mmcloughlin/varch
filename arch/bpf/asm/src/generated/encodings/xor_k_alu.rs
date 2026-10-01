@@ -53,6 +53,18 @@ impl SpecMapping for EncdecXorKAlu {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: XorKAlu) -> bool {
+        match asm {
+            XorKAlu { dst, imm } => { EncdecReg::preferred_left(dst) },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncXorKAlu) -> bool {
+        match enc {
+            EncXorKAlu { imm, dst_reg } => { EncdecReg::preferred_right(dst_reg) },
+        }
+    }
 }
 
 impl Mapping for EncdecXorKAlu {

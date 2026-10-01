@@ -3,7 +3,7 @@
 use std::fmt::{self, Write};
 
 use crate::bi::Side;
-use crate::derive::{Cond, LawBody, Properties, RefinedFact};
+use crate::derive::{Arm, Cond, LawBody, Properties, RefinedFact};
 use crate::print::Printer;
 
 /// Writes what a module's mappings claim, for inspection.
@@ -33,7 +33,9 @@ impl<W: Write> Writer<W> {
     fn mapping(&mut self, properties: &Properties) -> fmt::Result {
         writeln!(self.out, "{}", properties.mapping())?;
         self.out.indent();
-        self.prefers(properties)?;
+        for side in Side::both() {
+            self.preferred(properties.preferred(side), side)?;
+        }
         for body in properties.bodies() {
             self.law(body)?;
         }
@@ -41,18 +43,32 @@ impl<W: Write> Writer<W> {
         Ok(())
     }
 
-    /// What the mapping's ends prefer, where either of them prefers anything.
-    fn prefers(&mut self, properties: &Properties) -> fmt::Result {
-        let conds = Side::both().map(|side| (side, properties.preferred(side)));
-        if conds.iter().all(|(_, conds)| conds.is_empty()) {
+    /// What the `side` end prefers, clause by clause, where it prefers
+    /// anything.
+    fn preferred(&mut self, arms: &[Arm<Cond>], side: Side) -> fmt::Result {
+        if arms.is_empty() {
             return Ok(());
         }
-        writeln!(self.out, "prefers")?;
+        writeln!(self.out, "preferred_{side}")?;
         self.out.indent();
-        for (side, conds) in conds {
-            for Cond::Equals(defaulted) in conds {
-                writeln!(self.out, "{side}{} == {}", defaulted.at, defaulted.value.x)?;
+        for arm in arms {
+            writeln!(self.out, "{}", arm.pattern.x)?;
+            self.out.indent();
+            for cond in &arm.items {
+                match cond {
+                    Cond::Equals(defaulted) => {
+                        writeln!(self.out, "{side}{} == {}", defaulted.at, defaulted.value.x)?;
+                    }
+                    Cond::Callee(callee) => {
+                        writeln!(
+                            self.out,
+                            "callee {} preferred_{} {}",
+                            callee.callee, callee.side, callee.value.x,
+                        )?;
+                    }
+                }
             }
+            self.out.dedent();
         }
         self.out.dedent();
         Ok(())
@@ -82,7 +98,7 @@ impl<W: Write> Writer<W> {
         for arm in &body.arms {
             writeln!(self.out, "{}", arm.pattern.x)?;
             self.out.indent();
-            for cite in &arm.cites {
+            for cite in &arm.items {
                 writeln!(
                     self.out,
                     "callee {} {} {}",

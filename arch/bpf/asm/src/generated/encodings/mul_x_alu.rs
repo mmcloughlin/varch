@@ -63,6 +63,24 @@ impl SpecMapping for EncdecMulXAlu {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: MulXAlu) -> bool {
+        match asm {
+            MulXAlu { dst, src } => {
+                &&& EncdecReg::preferred_left(src)
+                &&& EncdecReg::preferred_left(dst)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncMulXAlu) -> bool {
+        match enc {
+            EncMulXAlu { src_reg, dst_reg } => {
+                &&& EncdecReg::preferred_right(src_reg)
+                &&& EncdecReg::preferred_right(dst_reg)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecMulXAlu {

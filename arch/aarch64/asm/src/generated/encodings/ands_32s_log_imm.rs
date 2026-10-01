@@ -71,6 +71,24 @@ impl SpecMapping for EncdecAnds32sLogImm {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Ands32sLogImm) -> bool {
+        match asm {
+            Ands32sLogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
+                &&& EncdecGpr::preferred_left(wn)
+                &&& EncdecGpr::preferred_left(wd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncAnds32sLogImm) -> bool {
+        match enc {
+            EncAnds32sLogImm { immr, imms, rn, rd } => {
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecAnds32sLogImm {
