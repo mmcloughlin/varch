@@ -1,0 +1,37 @@
+encdec_small
+    preferred_left
+        (default(0b0), u)
+            left.0 == 0b0
+    round_trip_left
+        refined left.0
+    round_trip_right
+        literal left.0 0b0
+    lands_right
+    lands_left
+        literal left.0 0b0
+
+encdec_outer
+    preferred_left
+        Outer { s: encdec_small((pad, u)), r }
+            callee encdec_small preferred_right s
+            callee encdec_gpr preferred_left r
+    preferred_right
+        EncOuter { pad, u, rn: encdec_gpr(r) }
+            callee encdec_small preferred_left (pad, u)
+            callee encdec_gpr preferred_right rn
+    round_trip_left
+        Outer { s: encdec_small((pad, u)), r }
+            callee encdec_small round_trip_right s
+            callee encdec_gpr round_trip_left r
+    round_trip_right
+        EncOuter { pad, u, rn: encdec_gpr(r) }
+            callee encdec_small round_trip_left (pad, u)
+            callee encdec_gpr round_trip_right rn
+    lands_right
+        Outer { s: encdec_small((pad, u)), r }
+            callee encdec_small lands_left s
+            callee encdec_gpr lands_right r
+    lands_left
+        EncOuter { pad, u, rn: encdec_gpr(r) }
+            callee encdec_small lands_right (pad, u)
+            callee encdec_gpr lands_left rn

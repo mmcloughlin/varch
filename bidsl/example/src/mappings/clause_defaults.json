@@ -1,0 +1,232 @@
+{
+  "decls": [
+    {
+      "kind": "enum",
+      "name": "Kind",
+      "variants": [
+        "Plain",
+        "Stack"
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Asm",
+      "fields": [
+        {
+          "name": "kind",
+          "ty": {
+            "kind": "named",
+            "value": "Kind"
+          }
+        },
+        {
+          "name": "r",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Enc",
+      "fields": [
+        {
+          "name": "kind",
+          "ty": {
+            "kind": "named",
+            "value": "Kind"
+          }
+        },
+        {
+          "name": "pad",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 1
+              }
+            }
+          }
+        },
+        {
+          "name": "f",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_kinds",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "Asm"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "Enc"
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "Asm",
+                "fields": [
+                  {
+                    "name": "kind",
+                    "value": {
+                      "kind": "variant",
+                      "value": {
+                        "enum_name": "Kind",
+                        "variant": "Plain"
+                      }
+                    }
+                  },
+                  {
+                    "name": "r",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "right": {
+              "kind": "struct",
+              "value": {
+                "name": "Enc",
+                "fields": [
+                  {
+                    "name": "kind",
+                    "value": {
+                      "kind": "variant",
+                      "value": {
+                        "enum_name": "Kind",
+                        "variant": "Plain"
+                      }
+                    }
+                  },
+                  {
+                    "name": "pad",
+                    "value": {
+                      "kind": "default",
+                      "value": {
+                        "kind": "bits_lit",
+                        "value": "0b0"
+                      }
+                    }
+                  },
+                  {
+                    "name": "f",
+                    "value": {
+                      "kind": "apply",
+                      "value": {
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_gpr"
+                        },
+                        "arg": {
+                          "kind": "var",
+                          "value": "r"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "Asm",
+                "fields": [
+                  {
+                    "name": "kind",
+                    "value": {
+                      "kind": "variant",
+                      "value": {
+                        "enum_name": "Kind",
+                        "variant": "Stack"
+                      }
+                    }
+                  },
+                  {
+                    "name": "r",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "right": {
+              "kind": "struct",
+              "value": {
+                "name": "Enc",
+                "fields": [
+                  {
+                    "name": "kind",
+                    "value": {
+                      "kind": "variant",
+                      "value": {
+                        "enum_name": "Kind",
+                        "variant": "Stack"
+                      }
+                    }
+                  },
+                  {
+                    "name": "pad",
+                    "value": {
+                      "kind": "default",
+                      "value": {
+                        "kind": "bits_lit",
+                        "value": "0b1"
+                      }
+                    }
+                  },
+                  {
+                    "name": "f",
+                    "value": {
+                      "kind": "apply",
+                      "value": {
+                        "map": {
+                          "kind": "declared",
+                          "value": "encdec_gpr"
+                        },
+                        "arg": {
+                          "kind": "var",
+                          "value": "r"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

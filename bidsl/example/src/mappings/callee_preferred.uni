@@ -1,0 +1,50 @@
+struct Small {
+    u: bits(2),
+}
+
+struct Outer {
+    s: Small,
+    r: Gpr,
+}
+
+struct EncOuter {
+    pad: bits(1),
+    u: bits(2),
+    rn: bits(5),
+}
+
+fn encdec_small_fwd(fields: (bits(1), bits(2))) -> Small {
+    let s = match fields {
+        (_, u) => Small { u: u },
+    };
+    return s;
+}
+
+fn encdec_small_back(s: Small) -> (bits(1), bits(2)) {
+    let fields = match s {
+        Small { u: u } => (0b0, u),
+    };
+    return fields;
+}
+
+fn encdec_outer_fwd(asm: Outer) -> EncOuter {
+    let enc = match asm {
+        Outer { s: s, r: r } => {
+            let (pad, u) = encdec_small_back(s);
+            let rn = encdec_gpr_fwd(r);
+            EncOuter { pad: pad, u: u, rn: rn }
+        },
+    };
+    return enc;
+}
+
+fn encdec_outer_back(enc: EncOuter) -> Outer {
+    let asm = match enc {
+        EncOuter { pad: pad, u: u, rn: rn } => {
+            let r = encdec_gpr_back(rn);
+            let s = encdec_small_fwd((pad, u));
+            Outer { s: s, r: r }
+        },
+    };
+    return asm;
+}
