@@ -21,6 +21,7 @@ pub mod __private {
 mod decode;
 mod encoding;
 mod packing;
+mod printer;
 mod properties;
 mod recommended;
 

@@ -1,5 +1,7 @@
 //! Assembles the ISA specification from classified encodings.
 
+use std::collections::BTreeSet;
+
 use anyhow::{Context, Result, bail};
 use heck::ToUpperCamelCase;
 use isaspec::{
@@ -10,10 +12,11 @@ use mra::spec::Spec;
 
 use crate::classify::{
     Classification, EnumOperand, EnumVariant, ImmediateOperand, Operand, OperandKind, Operands,
-    RegisterClass, RegisterOperand, SplitImmediate, part_name, segment,
+    RegisterOperand, SplitImmediate, part_name, segment,
 };
 use crate::decode_tree::build_decode_tree;
 use crate::mapping::Mappings;
+use crate::registers::{register_files, register_type};
 
 /// AArch64 instructions are uniformly 32 bits.
 const WORD_WIDTH: WordWidth = WordWidth::new(32).expect("32 is a valid word width");
@@ -73,9 +76,7 @@ impl<'a> Generator<'a> {
             decode_tree,
         };
         let mappings = self.mappings.build()?;
-        let syntax = Syntax {
-            templates: self.templates,
-        };
+        let syntax = build_syntax(self.templates);
         Ok(Specification {
             module,
             mappings,
@@ -149,21 +150,27 @@ impl<'a> Generator<'a> {
     }
 }
 
+/// The syntax of the templates.
+fn build_syntax(templates: Vec<isaspec::Template>) -> Syntax {
+    let used: BTreeSet<&str> = templates
+        .iter()
+        .flat_map(isaspec::Template::register_file_names)
+        .collect();
+    let register_files = register_files()
+        .into_iter()
+        .filter(|file| used.contains(file.name.as_str()))
+        .collect();
+    Syntax {
+        register_files,
+        templates,
+    }
+}
+
 /// One part of a split immediate's struct.
 fn split_part(layout: &Encoding, field: &str) -> Result<Field> {
     Ok(Field {
         name: part_name(field),
         ty: FieldType::bits(segment(layout, field)?.value.width()),
-    })
-}
-
-fn register_type(class: RegisterClass, index_bits: u8) -> Type {
-    Type::Struct(StructType {
-        name: class.type_name().to_string(),
-        fields: vec![Field {
-            name: "index".to_string(),
-            ty: FieldType::bits(index_bits),
-        }],
     })
 }
 

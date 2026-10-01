@@ -4,8 +4,7 @@ Bidirectional assembler/disassembler for AArch64.
 
 ## Layout
 
-- `src/imm.rs` - handwritten logical-immediate decode/encode
-  algorithm.
+- `src/imm.rs` - handwritten immediate operand definitions.
 - `src/regs.rs` - handwritten register operands.
 - `src/generated.rs` - asmgen-emitted module list; do not edit by
   hand.

@@ -1,7 +1,11 @@
-//! Encoding and decoding of immediate operand values.
+//! Immediate operand definitions.
 
-use crate::types::{LogicalImmediate32, LogicalImmediate64};
+use core::fmt;
+
 use prim::{b1, b6};
+
+use crate::printer::ToSymbol;
+use crate::types::{LogicalImmediate32, LogicalImmediate64};
 
 // Logical immediate encoding and decoding for AArch64.
 //
@@ -129,6 +133,32 @@ impl LogicalImmediate32 {
     }
 }
 
+/// Assembly representation of a logical immediate's bitmask.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct BitmaskSymbol(u64);
+
+impl fmt::Display for BitmaskSymbol {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:#x}", self.0)
+    }
+}
+
+impl ToSymbol for LogicalImmediate64 {
+    type Symbol = BitmaskSymbol;
+
+    fn to_symbol(&self) -> Option<BitmaskSymbol> {
+        self.value().map(BitmaskSymbol)
+    }
+}
+
+impl ToSymbol for LogicalImmediate32 {
+    type Symbol = BitmaskSymbol;
+
+    fn to_symbol(&self) -> Option<BitmaskSymbol> {
+        self.value().map(u64::from).map(BitmaskSymbol)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     // The crate is `no_std`; the test harness links `std`.
@@ -160,6 +190,18 @@ mod tests {
         unique_values.sort_unstable();
         unique_values.dedup();
         assert_eq!(values.len(), unique_values.len());
+    }
+
+    #[test]
+    fn undefined_has_no_symbol() {
+        // N 0 and imms 63 leave the element size undefined.
+        let imm = LogicalImmediate64 {
+            n: b1::new(0).expect("in range"),
+            immr: b6::new(0).expect("in range"),
+            imms: b6::new(63).expect("in range"),
+        };
+        assert_eq!(imm.value(), None);
+        assert_eq!(imm.to_symbol(), None);
     }
 
     #[test]

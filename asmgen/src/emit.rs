@@ -10,7 +10,10 @@ use bidsl::generate;
 use bidsl::types::BackingType;
 use heck::ToSnakeCase;
 use isaspec::store::Store;
-use isaspec::{Child, Discriminator, Edge, Entry, MappingRole, Module, Node, Segment, WordWidth};
+use isaspec::{
+    Child, Discriminator, Edge, Entry, FieldType, FileChoice, MappingRole, Module, Node,
+    RegisterFile, Segment, Spelling, StructType, Syntax, WordWidth,
+};
 
 use crate::synthesize::{field_name, synthesize_types, type_from_primitive};
 
@@ -74,6 +77,15 @@ pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
     tree.write("packing", Visibility::Crate, &packing(&module)?)?;
     tree.write("recommended", Visibility::Crate, &recommended(&module)?)?;
     tree.write("decode_tree", Visibility::Crate, &decode_tree(&module)?)?;
+
+    // Write the syntax tables if the specification has an assembly syntax.
+    if let Some(syntax) = store.syntax()? {
+        tree.write(
+            "syntax",
+            Visibility::Crate,
+            &syntax_table(&module, &syntax)?,
+        )?;
+    }
 
     // Write the semantics module if any encoding has derived semantics.
     if !specifications.is_empty() {
@@ -253,7 +265,7 @@ pub fn encodings(module: &Module) -> Result<String> {
 pub fn packing(module: &Module) -> Result<String> {
     let mut rows = String::new();
     for entry in &module.entries {
-        packing_row(&mut rows, entry, module.word_width)?;
+        rows.push_str(&packing_row(entry, module.word_width)?);
     }
 
     let mut out = String::new();
@@ -274,7 +286,7 @@ pub fn packing(module: &Module) -> Result<String> {
 /// Generation fails unless every field has a supported width and the fixed
 /// and field masks partition the whole instruction word with no overlap or
 /// gap.
-fn packing_row(out: &mut String, entry: &Entry, width: WordWidth) -> Result<()> {
+fn packing_row(entry: &Entry, width: WordWidth) -> Result<String> {
     let ident = entry.ident();
     let ir = &entry.ir.name;
     let fixed = entry.encoding.fixed()?;
@@ -282,6 +294,7 @@ fn packing_row(out: &mut String, entry: &Entry, width: WordWidth) -> Result<()> 
 
     check_partition(entry, fixed.mask, &variables, width)?;
 
+    let mut out = String::new();
     writeln!(
         out,
         "            {ident} {ir} ({}, {}) {{",
@@ -302,7 +315,7 @@ fn packing_row(out: &mut String, entry: &Entry, width: WordWidth) -> Result<()> 
         )?;
     }
     writeln!(out, "            }}")?;
-    Ok(())
+    Ok(out)
 }
 
 /// Emit the alias for the integer type that holds an instruction word.
@@ -340,7 +353,7 @@ fn word_literal(width: WordWidth, value: u64) -> String {
 pub fn recommended(module: &Module) -> Result<String> {
     let mut rows = String::new();
     for entry in &module.entries {
-        recommended_row(&mut rows, entry)?;
+        rows.push_str(&recommended_row(entry)?);
     }
 
     let mut out = String::new();
@@ -358,9 +371,10 @@ pub fn recommended(module: &Module) -> Result<String> {
 ///
 /// Generation fails on a field marked should-be in only some of its
 /// bits, since a pair states an equality. No A64 diagram has one.
-fn recommended_row(out: &mut String, entry: &Entry) -> Result<()> {
+fn recommended_row(entry: &Entry) -> Result<String> {
     let ident = entry.ident();
     let ir = &entry.ir.name;
+    let mut out = String::new();
     writeln!(
         out,
         "            {ident} Enc{ir} Encdec{ir} lemma_recommended_{ident} {{",
@@ -389,7 +403,149 @@ fn recommended_row(out: &mut String, entry: &Entry) -> Result<()> {
         )?;
     }
     writeln!(out, "            }}")?;
-    Ok(())
+    Ok(out)
+}
+
+/// Emit the syntax tables each instruction's assembly text is built from.
+pub fn syntax_table(module: &Module, syntax: &Syntax) -> Result<String> {
+    // Write each register file's row.
+    let mut files = String::new();
+    for file in &syntax.register_files {
+        files.push_str(&register_file_row(file)?);
+    }
+
+    // Write each entry's row, from its template.
+    let templates: HashMap<&str, &isaspec::Template> = syntax
+        .templates
+        .iter()
+        .map(|template| (template.name.as_str(), template))
+        .collect();
+    let mut rows = String::new();
+    for entry in &module.entries {
+        let template = templates
+            .get(entry.name.as_str())
+            .with_context(|| format!("entry {} has no syntax template", entry.name))?;
+        let row = syntax_row(entry, template)
+            .with_context(|| format!("syntax of entry {}", entry.name))?;
+        rows.push_str(&row);
+    }
+
+    // Write the two tables.
+    let mut out = String::new();
+    writeln!(out, "{CODE_GENERATION_WARNING}")?;
+    writeln!(out)?;
+    out.push_str(&table_macro("for_each_register_file", &files)?);
+    writeln!(out)?;
+    out.push_str(&table_macro("for_each_syntax", &rows)?);
+    Ok(out)
+}
+
+/// Emit one register file row.
+///
+/// For example, `gpr_x Gpr index "x" { 31 => "xzr", }`.
+fn register_file_row(file: &RegisterFile) -> Result<String> {
+    let mut row = format!(
+        "            {} {} {} {:?} {{ ",
+        file.name, file.ty, file.index, file.prefix
+    );
+    for name in &file.names {
+        write!(row, "{} => {:?}, ", name.index, name.name)?;
+    }
+    writeln!(row, "}}")?;
+    Ok(row)
+}
+
+/// Emit one syntax row.
+///
+/// The row pairs the entry's template with how each placeholder converts
+/// to its assembly representation. The optional groups are flattened,
+/// since the printer writes every group.
+fn syntax_row(entry: &Entry, template: &isaspec::Template) -> Result<String> {
+    let ir = &entry.ir.name;
+    let mut out = String::new();
+    writeln!(out, "            {ir} Sym{ir} [")?;
+    writeln!(
+        out,
+        "                {}",
+        row_terms(&template.terms).join(" ")
+    )?;
+    writeln!(out, "            ] {{")?;
+    for placeholder in template.placeholders() {
+        let symbol = placeholder_symbol(&entry.ir, placeholder)
+            .with_context(|| format!("placeholder `<{}>`", placeholder.symbol))?;
+        out.push_str(&symbol);
+    }
+    writeln!(out, "            }}")?;
+    Ok(out)
+}
+
+/// A template's terms as written in a row.
+fn row_terms(terms: &[isaspec::Term]) -> Vec<String> {
+    let mut written = Vec::new();
+    for term in terms {
+        match term {
+            isaspec::Term::Text(text) => written.push(format!("{:?}", text.text)),
+            isaspec::Term::Placeholder(placeholder) => written.push(placeholder.field.clone()),
+            isaspec::Term::Optional(optional) => written.extend(row_terms(&optional.terms)),
+        }
+    }
+    written
+}
+
+/// A placeholder's assembly representation as written in a row.
+fn placeholder_symbol(ir: &StructType, placeholder: &isaspec::Placeholder) -> Result<String> {
+    let field = &placeholder.field;
+    let mut out = String::new();
+    match &placeholder.spelling {
+        Spelling::Register(register) => match &register.file {
+            FileChoice::Fixed(fixed) => {
+                writeln!(out, "                {field}: (register {}),", fixed.file)?;
+            }
+            FileChoice::Table(table) => {
+                let key = ir_field_type_name(ir, &table.field)?;
+                writeln!(
+                    out,
+                    "                {field}: (register by {} {key} {{",
+                    table.field,
+                )?;
+                for row in &table.rows {
+                    writeln!(out, "                    {} => {},", row.variant, row.file)?;
+                }
+                writeln!(out, "                }}),")?;
+            }
+        },
+        Spelling::Table(table) => {
+            let ty = ir_field_type_name(ir, field)?;
+            writeln!(out, "                {field}: (table {ty} {{")?;
+            for row in &table.rows {
+                writeln!(
+                    out,
+                    "                    {} => {:?},",
+                    row.variant, row.text
+                )?;
+            }
+            writeln!(out, "                }}),")?;
+        }
+        Spelling::Value => match ir_field_type(ir, field)? {
+            FieldType::Primitive(_) => writeln!(out, "                {field}: (value),")?,
+            FieldType::Named(name) => writeln!(out, "                {field}: (symbol {name}),")?,
+        },
+    }
+    Ok(out)
+}
+
+/// The type of `ir`'s field `name`.
+fn ir_field_type<'t>(ir: &'t StructType, name: &str) -> Result<&'t FieldType> {
+    ir.field(name)
+        .map(|field| &field.ty)
+        .with_context(|| format!("`{}` has no field `{name}`", ir.name))
+}
+
+/// The name of the type `ir`'s field `name` refers to.
+fn ir_field_type_name<'t>(ir: &'t StructType, name: &str) -> Result<&'t str> {
+    ir_field_type(ir, name)?
+        .as_named()
+        .with_context(|| format!("field `{name}` does not have a named type"))
 }
 
 /// Emit a `Semantics` implementation for each encoding a specification was
@@ -413,16 +569,17 @@ pub fn semantics(module: &Module, specifications: &BTreeSet<String>) -> Result<S
             continue;
         }
         writeln!(out)?;
-        semantics_impl(&mut out, entry)?;
+        out.push_str(&semantics_impl(entry)?);
     }
     writeln!(out)?;
     writeln!(out, "}} // verus!")?;
     Ok(out)
 }
 
-/// Write one encoding's `Semantics` implementation: its specification applied
+/// Emit one encoding's `Semantics` implementation: its specification applied
 /// to the machine state and the fields the encoding binds.
-fn semantics_impl(out: &mut String, entry: &Entry) -> Result<()> {
+fn semantics_impl(entry: &Entry) -> Result<String> {
+    let mut out = String::new();
     writeln!(out, "impl Semantics for Enc{} {{", entry.ir.name)?;
     writeln!(
         out,
@@ -446,7 +603,7 @@ fn semantics_impl(out: &mut String, entry: &Entry) -> Result<()> {
     writeln!(out, "        )")?;
     writeln!(out, "    }}")?;
     writeln!(out, "}}")?;
-    Ok(())
+    Ok(out)
 }
 
 /// Emit the decode-tree dispatch tables.

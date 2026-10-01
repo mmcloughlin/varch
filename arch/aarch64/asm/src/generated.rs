@@ -8,6 +8,7 @@ pub(crate) mod packing;
 pub(crate) mod recommended;
 #[cfg(verus_keep_ghost)]
 mod semantics;
+pub(crate) mod syntax;
 pub(super) mod table;
 pub mod types;
 pub(crate) mod word;

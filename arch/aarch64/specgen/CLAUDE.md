@@ -13,6 +13,7 @@ Derives the AArch64 ISA specification from the MRA.
 - `src/mapping.rs` - build the bidsl mappings from classified encodings.
 - `src/prose.pest` - grammar for the MRA prose that is read as data.
 - `src/prose.rs` - parser for the MRA prose that is read as data.
+- `src/registers.rs` - the register operands the specification declares.
 - `src/support.rs` - taxonomy of the MRA source shapes classification
   does not support.
 - `src/triage.rs` - triage of every encoding in scope.
