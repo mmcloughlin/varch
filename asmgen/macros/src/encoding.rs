@@ -105,10 +105,26 @@ macro_rules! fields_impl {
             impl Fields {
                 /// Reports whether every should-be field carries the value the
                 /// architecture recommends.
+                ///
+                /// Since this is a large match over all variants, it is
+                /// declared opaque so that only proofs that need it reveal the
+                /// match explicitly.
+                #[verifier::opaque]
                 pub open spec fn spec_is_recommended(self) -> bool {
                     match self {
                         $( Self::$ir(e) => e.spec_is_recommended(), )+
                     }
+                }
+
+                /// A variant is recommended exactly when the encoding it holds
+                /// is.
+                proof fn lemma_is_recommended(f: Fields)
+                    ensures
+                        f.spec_is_recommended() == match f {
+                            $( Fields::$ir(e) => e.spec_is_recommended(), )+
+                        },
+                {
+                    reveal(Fields::spec_is_recommended);
                 }
             }
         }
@@ -190,6 +206,7 @@ macro_rules! encoding_impl {
 
             type Right = Fields;
 
+            #[verifier::opaque]
             open spec fn spec_forward(inst: Inst) -> Option<Fields> {
                 match inst {
                     $(
@@ -201,6 +218,7 @@ macro_rules! encoding_impl {
                 }
             }
 
+            #[verifier::opaque]
             open spec fn spec_back(f: Fields) -> Option<Inst> {
                 match f {
                     $(
@@ -217,8 +235,43 @@ macro_rules! encoding_impl {
             }
         }
 
+        impl Embedding {
+            /// An instruction maps forward by its encoding's own mapping.
+            proof fn lemma_forward(inst: Inst)
+                ensures
+                    <Embedding as SpecMapping>::spec_forward(inst) == match inst {
+                        $(
+                            Inst::$ir(x) => match crate::generated::encodings::$stem::$encdec::spec_forward(x) {
+                                Some(e) => Some(Fields::$ir(e)),
+                                None => None,
+                            },
+                        )+
+                    },
+            {
+                reveal(<Embedding as SpecMapping>::spec_forward);
+            }
+
+            /// Fields map back by their encoding's own mapping.
+            proof fn lemma_back(f: Fields)
+                ensures
+                    <Embedding as SpecMapping>::spec_back(f) == match f {
+                        $(
+                            Fields::$ir(e) => match crate::generated::encodings::$stem::$encdec::spec_back(e) {
+                                Some(x) => Some(Inst::$ir(x)),
+                                None => None,
+                            },
+                        )+
+                    },
+            {
+                reveal(<Embedding as SpecMapping>::spec_back);
+            }
+        }
+
         impl Mapping for Embedding {
             fn forward(inst: Inst) -> Option<Fields> {
+                proof {
+                    reveal(<Embedding as SpecMapping>::spec_forward);
+                }
                 match inst {
                     $(
                         Inst::$ir(x) => Some(
@@ -229,6 +282,9 @@ macro_rules! encoding_impl {
             }
 
             fn back(f: Fields) -> Option<Inst> {
+                proof {
+                    reveal(<Embedding as SpecMapping>::spec_back);
+                }
                 match f {
                     $(
                         Fields::$ir(e) => Some(
@@ -245,7 +301,12 @@ macro_rules! encoding_impl {
                     $(
                         Inst::$ir(x) => {
                             Inst::$wf(x);
+                            Embedding::lemma_forward(Inst::$ir(x));
                             crate::generated::encodings::$stem::$encdec::round_trip_left(x);
+                            match crate::generated::encodings::$stem::$encdec::spec_forward(x) {
+                                Some(e) => Embedding::lemma_back(Fields::$ir(e)),
+                                None => {},
+                            }
                         },
                     )+
                 }
@@ -258,8 +319,14 @@ macro_rules! encoding_impl {
                 match f {
                     $(
                         Fields::$ir(e) => {
+                            Fields::lemma_is_recommended(Fields::$ir(e));
                             crate::recommended::$recommended(e);
                             crate::generated::encodings::$stem::$encdec::round_trip_right(e);
+                            Embedding::lemma_back(Fields::$ir(e));
+                            match crate::generated::encodings::$stem::$encdec::spec_back(e) {
+                                Some(x) => Embedding::lemma_forward(Inst::$ir(x)),
+                                None => {},
+                            }
                         },
                     )+
                 }
@@ -272,10 +339,12 @@ macro_rules! encoding_impl {
                     $(
                         Inst::$ir(x) => {
                             Inst::$wf(x);
+                            Embedding::lemma_forward(Inst::$ir(x));
                             crate::generated::encodings::$stem::$encdec::lands_right(x);
                             match crate::generated::encodings::$stem::$encdec::spec_forward(x) {
                                 Some(e) => {
                                     crate::recommended::$recommended(e);
+                                    Fields::lemma_is_recommended(Fields::$ir(e));
                                     Fields::$wf(e);
                                 },
                                 None => {},
@@ -292,6 +361,7 @@ macro_rules! encoding_impl {
                 match f {
                     $(
                         Fields::$ir(e) => {
+                            Embedding::lemma_back(Fields::$ir(e));
                             crate::generated::encodings::$stem::$encdec::lands_left(e);
                             match crate::generated::encodings::$stem::$encdec::spec_back(e) {
                                 Some(x) => Inst::$wf(x),
