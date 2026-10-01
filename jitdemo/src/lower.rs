@@ -7,6 +7,7 @@ use prim::{b5, b6};
 
 #[cfg(verus_keep_ghost)]
 use {
+    aarch64_asm::encoding::Embedding,
     aarch64_asm::encodings::{
         add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
     },
@@ -122,6 +123,7 @@ mod spec_tests {
         reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
         reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_forward);
         reveal(<EncdecGpr as SpecMapping>::spec_forward);
+        reveal(<Embedding as SpecMapping>::spec_forward);
 
         let i = Inst::AddXAlu64(AddXAlu64 { dst: Reg::spec_r0(), src: Reg::spec_r1() });
         assert(0x8b00_0000u32 | (0u32 << 22) | (1u32 << 16) | (0u32 << 10) | (0u32 << 5) | (0u32
@@ -138,6 +140,7 @@ mod spec_tests {
 
         reveal(<EncdecMadd64aDp3src as SpecMapping>::spec_forward);
         reveal(<EncdecGpr as SpecMapping>::spec_forward);
+        reveal(<Embedding as SpecMapping>::spec_forward);
 
         let i = Inst::MulXAlu64(MulXAlu64 { dst: Reg::spec_r0(), src: Reg::spec_r1() });
         assert(0x9b00_0000u32 | (1u32 << 16) | (31u32 << 10) | (0u32 << 5) | (0u32 << 0)
