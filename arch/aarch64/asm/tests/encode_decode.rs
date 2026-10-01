@@ -2,30 +2,15 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, Ldp64LdstpairOff, Ldr64LdstPos,
+    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Ldp64LdstpairOff, Ldr64LdstPos,
     Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
     StxrSr64Ldstexclr, Umulh64Dp3src,
 };
 use prim::{ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max};
 
-/// A general-purpose register operand from a raw index.
-fn gpr(index: u8) -> Gpr {
-    Gpr {
-        index: U8Max::new(index).expect("register index in range"),
-    }
-}
+mod common;
 
-/// A stack-or-general register operand from a raw index.
-fn gpr_sp(index: u8) -> GprSp {
-    GprSp {
-        index: U8Max::new(index).expect("register index in range"),
-    }
-}
-
-/// Print an instruction's assembly.
-fn assembly_text(inst: Inst) -> String {
-    inst.symbols().expect("instruction has symbols").to_string()
-}
+use common::{assembly_text, gpr, gpr_sp};
 
 #[test]
 fn add_64_addsub_shift() {
