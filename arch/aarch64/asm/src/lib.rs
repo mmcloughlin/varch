@@ -11,6 +11,7 @@ mod spec_tests;
 pub use generated::{encodings, operands, types};
 
 asmgen_macros::assembler!();
+asmgen_macros::printer!();
 
 // Keep both forms of an instruction to a reasonable size.
 const _: () = assert!(size_of::<Inst>() <= 16, "Inst must fit 16 bytes");

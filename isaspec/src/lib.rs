@@ -125,6 +125,13 @@ pub struct StructType {
     pub fields: Vec<Field>,
 }
 
+impl StructType {
+    /// Look up a field by name.
+    pub fn field(&self, name: &str) -> Option<&Field> {
+        self.fields.iter().find(|field| field.name == name)
+    }
+}
+
 /// A named enum.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -505,6 +512,14 @@ impl FieldType {
     pub fn bits(width: u8) -> Self {
         Self::Primitive(Primitive::bits(width))
     }
+
+    /// The name of the [`Type`] a named field type refers to.
+    pub fn as_named(&self) -> Option<&str> {
+        match self {
+            Self::Named(name) => Some(name),
+            Self::Primitive(_) => None,
+        }
+    }
 }
 
 impl From<Primitive> for FieldType {
@@ -760,6 +775,7 @@ pub struct Discriminator {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Syntax {
+    pub register_files: Vec<RegisterFile>,
     pub templates: Vec<Template>,
 }
 
@@ -772,6 +788,24 @@ pub struct Template {
     pub terms: Vec<Term>,
 }
 
+impl Template {
+    /// The placeholders occurring in the template.
+    pub fn placeholders(&self) -> Vec<&Placeholder> {
+        self.terms.iter().flat_map(Term::placeholders).collect()
+    }
+
+    /// The names of the register files the template's placeholders use.
+    pub fn register_file_names(&self) -> Vec<&str> {
+        let mut names = Vec::new();
+        for placeholder in self.placeholders() {
+            if let Spelling::Register(register) = &placeholder.spelling {
+                names.extend(register.file.file_names());
+            }
+        }
+        names
+    }
+}
+
 /// A term of an assembly template.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
@@ -779,6 +813,18 @@ pub enum Term {
     Text(Text),
     Placeholder(Placeholder),
     Optional(Optional),
+}
+
+impl Term {
+    fn placeholders(&self) -> Vec<&Placeholder> {
+        match self {
+            Self::Text(_) => Vec::new(),
+            Self::Placeholder(placeholder) => vec![placeholder],
+            Self::Optional(optional) => {
+                optional.terms.iter().flat_map(Self::placeholders).collect()
+            }
+        }
+    }
 }
 
 /// Literal text.
@@ -830,15 +876,40 @@ pub struct RegisterSpelling {
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum FileChoice {
     /// One file for every value, such as AArch64's `x`.
-    Fixed(RegisterFile),
+    Fixed(FixedFile),
     /// A file for each variant of another field, such as AArch64's extend.
     Table(FileTable),
 }
 
-/// The spelling of a register file's indices.
+impl FileChoice {
+    /// The names of the register files the choice can make.
+    pub fn file_names(&self) -> Vec<&str> {
+        match self {
+            Self::Fixed(fixed) => vec![fixed.file.as_str()],
+            Self::Table(table) => table.rows.iter().map(|row| row.file.as_str()).collect(),
+        }
+    }
+}
+
+/// The one register file for every value.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FixedFile {
+    /// The name of the register file.
+    pub file: String,
+}
+
+/// How the registers of an IR type are written in assembly, such as
+/// AArch64's `Gpr` as `x0` to `x30` and `xzr`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RegisterFile {
+    /// The name a placeholder refers to the register file by.
+    pub name: String,
+    /// The IR type of the register file's registers.
+    pub ty: String,
+    /// The type's field that holds the register's index.
+    pub index: String,
     /// Written before the index, as `r` in BPF's `r3`.
     pub prefix: String,
     /// Indices written by name instead.
@@ -867,7 +938,8 @@ pub struct FileTable {
 #[serde(deny_unknown_fields)]
 pub struct FileRow {
     pub variant: String,
-    pub file: RegisterFile,
+    /// The name of the register file.
+    pub file: String,
 }
 
 /// The spelling of an enum's variants.

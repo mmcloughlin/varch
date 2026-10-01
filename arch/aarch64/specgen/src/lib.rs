@@ -7,5 +7,6 @@ pub mod decode_tree;
 pub mod generator;
 pub mod mapping;
 pub mod prose;
+pub mod registers;
 pub mod support;
 pub mod triage;

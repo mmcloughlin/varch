@@ -9,20 +9,19 @@ use std::slice;
 use anyhow::{Context, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
 use isaspec::{
-    BitPattern, Bounded, Encoding, FileChoice, FileRow, FileTable, Optional, Primitive,
-    RegisterFile, RegisterName, RegisterSpelling, SegmentType, Spelling, SpellingRow,
-    SpellingTable, Text,
+    BitPattern, Bounded, Encoding, FileChoice, FileRow, FileTable, FixedFile, Optional, Primitive,
+    RegisterSpelling, SegmentType, Spelling, SpellingRow, SpellingTable, Text,
 };
 use mra::encodedin::EncodedIn;
 use mra::spec::{
     Account, Case, CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting,
     FieldSettings, InstFormSect, Notation, Placeholder, Symbol,
 };
-use strum::EnumString;
 
 use crate::asmtemplate;
 use crate::convert::setting_pattern;
 use crate::prose;
+use crate::registers::{RegisterClass, RegisterWidth, register_file_name};
 use crate::support::{Error, Result, Shape, Unsupported, Within, fail, unsupported};
 
 /// One operand of an encoding.
@@ -50,25 +49,6 @@ pub struct RegisterOperand {
     pub form: RegisterForm,
 }
 
-/// A register operand's IR type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RegisterClass {
-    /// General-purpose register, ZR-encoded at index 31.
-    Gpr,
-    /// General-purpose register, SP-encoded at index 31.
-    GprSp,
-}
-
-impl RegisterClass {
-    /// The name of the IR type a register of the class takes.
-    pub fn type_name(self) -> &'static str {
-        match self {
-            Self::Gpr => "Gpr",
-            Self::GprSp => "GprSp",
-        }
-    }
-}
-
 /// The form a register operand's symbol takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RegisterForm {
@@ -76,15 +56,6 @@ pub enum RegisterForm {
     Name(RegisterWidth),
     /// Its number, such as `<m>`.
     Number,
-}
-
-/// A general-purpose register's width.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString)]
-pub enum RegisterWidth {
-    /// 32 bits, as `w0`.
-    W,
-    /// 64 bits, as `x0`.
-    X,
 }
 
 /// A value from a fixed variant list.
@@ -692,9 +663,10 @@ impl<'a> Classifier<'a> {
                 let RegisterForm::Name(width) = register.form else {
                     fail!("register number with no width specifier before it");
                 };
-                let file = register_file(width, register.class);
                 Spelling::Register(RegisterSpelling {
-                    file: FileChoice::Fixed(file),
+                    file: FileChoice::Fixed(FixedFile {
+                        file: register_file_name(register.class, width),
+                    }),
                 })
             }
             OperandKind::Enum(enumerable) => Spelling::Table(SpellingTable {
@@ -788,7 +760,7 @@ impl<'a> Classifier<'a> {
                 .with_context(|| format!("width `{letter}` of variant `{}`", variant.ident))?;
             rows.push(FileRow {
                 variant: variant.ident.clone(),
-                file: register_file(width, register.class),
+                file: register_file_name(register.class, width),
             });
         }
         Ok(FileTable {
@@ -927,26 +899,6 @@ fn is_width_specifier(placeholder: &Placeholder) -> bool {
     match &placeholder.notation {
         Notation::Symbol(symbol) => symbol.name() == "R",
         Notation::Literal(_) => false,
-    }
-}
-
-/// The register file of a register of `class` and `width`.
-///
-/// Index 31 is named: as the stack pointer where the class may be it, and
-/// as the zero register otherwise.
-fn register_file(width: RegisterWidth, class: RegisterClass) -> RegisterFile {
-    let prefix = match width {
-        RegisterWidth::W => "w",
-        RegisterWidth::X => "x",
-    };
-    let name = match (class, width) {
-        (RegisterClass::Gpr, _) => format!("{prefix}zr"),
-        (RegisterClass::GprSp, RegisterWidth::W) => "wsp".to_string(),
-        (RegisterClass::GprSp, RegisterWidth::X) => "sp".to_string(),
-    };
-    RegisterFile {
-        prefix: prefix.to_string(),
-        names: vec![RegisterName { index: 31, name }],
     }
 }
 

@@ -2,29 +2,18 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Gpr, GprSp, Ldp64LdstpairOff, Ldr64LdstPos,
+    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Ldp64LdstpairOff, Ldr64LdstPos,
     Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
     StxrSr64Ldstexclr, Umulh64Dp3src,
 };
 use prim::{ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max};
 
-/// A general-purpose register operand from a raw index.
-fn gpr(index: u8) -> Gpr {
-    Gpr {
-        index: U8Max::new(index).expect("register index in range"),
-    }
-}
+mod common;
 
-/// A stack-or-general register operand from a raw index.
-fn gpr_sp(index: u8) -> GprSp {
-    GprSp {
-        index: U8Max::new(index).expect("register index in range"),
-    }
-}
+use common::{assembly_text, gpr, gpr_sp};
 
 #[test]
 fn add_64_addsub_shift() {
-    // ADD X1, X2, X3, LSR #1
     let inst = Inst::Add64AddsubShift(Add64AddsubShift {
         xd: gpr(1),
         xn: gpr(2),
@@ -35,11 +24,11 @@ fn add_64_addsub_shift() {
     let bits = 0x8b430441u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "add x1, x2, x3, lsr #1");
 }
 
 #[test]
 fn adds_64_addsub_shift() {
-    // ADDS X1, X2, X3, LSR #1
     let inst = Inst::Adds64AddsubShift(Adds64AddsubShift {
         xd: gpr(1),
         xn: gpr(2),
@@ -50,11 +39,11 @@ fn adds_64_addsub_shift() {
     let bits = 0xab430441u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "adds x1, x2, x3, lsr #1");
 }
 
 #[test]
 fn and_32_log_shift() {
-    // AND W1, W2, W3, LSR #1
     let inst = Inst::And32LogShift(And32LogShift {
         wd: gpr(1),
         wn: gpr(2),
@@ -65,11 +54,11 @@ fn and_32_log_shift() {
     let bits = 0x0a430441u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "and w1, w2, w3, lsr #1");
 }
 
 #[test]
 fn add_64_addsub_imm() {
-    // ADD X1, X2, #0xabc, LSL #12
     let inst = Inst::Add64AddsubImm(Add64AddsubImm {
         xd: gpr_sp(1),
         xn: gpr_sp(2),
@@ -79,11 +68,11 @@ fn add_64_addsub_imm() {
     let bits = 0x916af041u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "add x1, x2, #2748, lsl #12");
 }
 
 #[test]
 fn and_64_log_imm() {
-    // AND X1, X2, #0xff
     let inst = Inst::And64LogImm(And64LogImm {
         xd: gpr_sp(1),
         xn: gpr(2),
@@ -92,11 +81,19 @@ fn and_64_log_imm() {
     let bits = 0x92401c41u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "and x1, x2, #0xff");
+}
+
+#[test]
+fn and_64_log_imm_undefined() {
+    // N 0 and imms 63 leave the element size undefined, so the word decodes
+    // to an instruction with no symbols.
+    let inst = Inst::decode(0x9200fee0).expect("decodes");
+    assert!(inst.symbols().is_none());
 }
 
 #[test]
 fn and_32_log_imm() {
-    // AND W1, W2, #0xff
     let inst = Inst::And32LogImm(And32LogImm {
         wd: gpr_sp(1),
         wn: gpr(2),
@@ -105,11 +102,24 @@ fn and_32_log_imm() {
     let bits = 0x12001c41u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "and w1, w2, #0xff");
+}
+
+#[test]
+fn and_32_log_imm_wsp() {
+    let inst = Inst::And32LogImm(And32LogImm {
+        wd: gpr_sp(31),
+        wn: gpr(31),
+        imm: LogicalImmediate32::from_u32(0xff).expect("valid logical immediate"),
+    });
+    let bits = 0x12001fffu32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "and wsp, wzr, #0xff");
 }
 
 #[test]
 fn add_64_addsub_ext() {
-    // ADD X1, X2, W3, UXTW #2
     let inst = Inst::Add64AddsubExt(Add64AddsubExt {
         xd: gpr_sp(1),
         xn: gpr_sp(2),
@@ -120,11 +130,26 @@ fn add_64_addsub_ext() {
     let bits = 0x8b234841u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "add x1, x2, w3, uxtw #2");
+}
+
+#[test]
+fn add_64_addsub_ext_sp() {
+    let inst = Inst::Add64AddsubExt(Add64AddsubExt {
+        xd: gpr_sp(31),
+        xn: gpr_sp(2),
+        m: gpr(31),
+        extend: AddAddsubExtOp::Uxtx,
+        amount: U8Max::new(3).expect("in range"),
+    });
+    let bits = 0x8b3f6c5fu32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "add sp, x2, xzr, uxtx #3");
 }
 
 #[test]
 fn umulh_64_dp_3src() {
-    // UMULH X3, X5, X7
     let inst = Inst::Umulh64Dp3src(Umulh64Dp3src {
         xd: gpr(3),
         xn: gpr(5),
@@ -133,11 +158,11 @@ fn umulh_64_dp_3src() {
     let bits = 0x9bc77ca3u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "umulh x3, x5, x7");
 }
 
 #[test]
 fn umulh_64_dp_3src_zr() {
-    // UMULH XZR, XZR, XZR
     let inst = Inst::Umulh64Dp3src(Umulh64Dp3src {
         xd: gpr(31),
         xn: gpr(31),
@@ -146,6 +171,7 @@ fn umulh_64_dp_3src_zr() {
     let bits = 0x9bdf7fffu32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "umulh xzr, xzr, xzr");
 }
 
 #[test]
@@ -166,7 +192,6 @@ fn umulh_64_dp_3src_should_be_tolerance() {
 
 #[test]
 fn madd_64a_dp_3src() {
-    // MADD X1, X2, X3, X4
     let inst = Inst::Madd64aDp3src(Madd64aDp3src {
         xd: gpr(1),
         xn: gpr(2),
@@ -176,11 +201,11 @@ fn madd_64a_dp_3src() {
     let bits = 0x9b031041u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "madd x1, x2, x3, x4");
 }
 
 #[test]
 fn madd_64a_dp_3src_zr() {
-    // MADD XZR, XZR, XZR, XZR
     let inst = Inst::Madd64aDp3src(Madd64aDp3src {
         xd: gpr(31),
         xn: gpr(31),
@@ -190,6 +215,7 @@ fn madd_64a_dp_3src_zr() {
     let bits = 0x9b1f7fffu32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "madd xzr, xzr, xzr, xzr");
 }
 
 #[test]
@@ -209,7 +235,6 @@ fn madd_64a_dp_3src_distinct_from_umulh() {
 
 #[test]
 fn csel_64_condsel() {
-    // CSEL X1, X2, X3, EQ
     let inst = Inst::Csel64Condsel(Csel64Condsel {
         xd: gpr(1),
         xn: gpr(2),
@@ -219,11 +244,11 @@ fn csel_64_condsel() {
     let bits = 0x9a830041u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "csel x1, x2, x3, eq");
 }
 
 #[test]
 fn csel_64_condsel_zr() {
-    // CSEL XZR, XZR, XZR, NV
     let inst = Inst::Csel64Condsel(Csel64Condsel {
         xd: gpr(31),
         xn: gpr(31),
@@ -233,6 +258,7 @@ fn csel_64_condsel_zr() {
     let bits = 0x9a9ff3ffu32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "csel xzr, xzr, xzr, nv");
 }
 
 #[test]
@@ -255,7 +281,6 @@ fn csel_64_condsel_conditions() {
 
 #[test]
 fn ldr_64_ldst_pos() {
-    // LDR X1, [X2, #16]
     let inst = Inst::Ldr64LdstPos(Ldr64LdstPos {
         xt: gpr(1),
         xn: gpr_sp(2),
@@ -264,11 +289,11 @@ fn ldr_64_ldst_pos() {
     let bits = 0xf9400841u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "ldr x1, [x2, #16]");
 }
 
 #[test]
 fn ldrb_32_ldst_pos() {
-    // LDRB W1, [X2, #16]
     let inst = Inst::Ldrb32LdstPos(Ldrb32LdstPos {
         wt: gpr(1),
         xn: gpr_sp(2),
@@ -277,11 +302,11 @@ fn ldrb_32_ldst_pos() {
     let bits = 0x39404041u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "ldrb w1, [x2, #16]");
 }
 
 #[test]
 fn ldur_64_ldst_unscaled() {
-    // LDUR X1, [X2, #-8]
     let inst = Inst::Ldur64LdstUnscaled(Ldur64LdstUnscaled {
         xt: gpr(1),
         xn: gpr_sp(2),
@@ -290,6 +315,7 @@ fn ldur_64_ldst_unscaled() {
     let bits = 0xf85f8041u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "ldur x1, [x2, #-8]");
 }
 
 #[test]
