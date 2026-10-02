@@ -11,9 +11,6 @@ verify = true
 [lints]
 workspace = true
 
-[features]
-llvm = ["extasm/llvm"]
-
 [dependencies]
 asmgen-macros = { workspace = true }
 bidir = { workspace = true }

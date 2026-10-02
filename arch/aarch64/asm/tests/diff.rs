@@ -1,5 +1,3 @@
-#![cfg(feature = "llvm")]
-
 use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add32AddsubExt, Add32AddsubImm, Add64AddsubExt, Add64AddsubImm, Add64AddsubShift,
