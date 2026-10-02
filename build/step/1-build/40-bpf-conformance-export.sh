@@ -25,15 +25,6 @@ trap 'rm -rf "${scratch}"' EXIT
 # Compiler flags.
 flags=("-std=c++20" "-O2" "-Wall" "-Wextra" "-Werror")
 
-# Use the SDK as the sysroot on macOS.
-#
-# The LLVM release finds no standard library headers on macOS by itself. They
-# live only in the SDK.
-if on_macos; then
-    sdk_path="$(xcrun --show-sdk-path)"
-    flags+=("-isysroot" "${sdk_path}")
-fi
-
 # Build the exporter with the suite's parser and assembler.
 #
 # The compile takes two seconds. Nothing is worth keeping between runs.

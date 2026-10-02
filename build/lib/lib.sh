@@ -8,10 +8,6 @@ YELLOW=$'\033[33m'
 CYAN=$'\033[36m'
 RESET=$'\033[0m'
 
-function on_macos() {
-    [[ "${OSTYPE}" == darwin* ]]
-}
-
 function in_ci() {
     [[ -n "${CI:-}" ]]
 }
