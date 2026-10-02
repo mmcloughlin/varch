@@ -13,6 +13,15 @@ BIASM_TAR="$(command -v gtar || echo tar)"
 BIASM_SHA256SUM="$(command -v gsha256sum || echo sha256sum)"
 BIASM_MKTEMP="$(command -v gmktemp || echo mktemp)"
 
+# SDK for Clang on macOS.
+#
+# Unlike Apple's Clang, a stock LLVM release Clang does not find the SDK
+# automatically. Set using `xcrun` if available.
+if command -v xcrun >/dev/null; then
+    SDKROOT="${SDKROOT:-$(xcrun --show-sdk-path)}"
+    export SDKROOT
+fi
+
 # Identifier for this checkout.
 #
 # The path decides it, since two checkouts cannot occupy one path. The
@@ -41,6 +50,12 @@ BIASM_BUILD_DIR="${BIASM_BUILD_DIR:-${BIASM_SHARED_DIR}/build/${BIASM_CHECKOUT_I
 BIASM_ASL_DIR="${BIASM_BUILD_DIR}/asl"
 BIASM_BPF_BUILD_DIR="${BIASM_BUILD_DIR}/bpf"
 BIASM_TMP_DIR="${BIASM_BUILD_DIR}/tmp"
+
+# Install prefix for internal tools.
+BIASM_PREFIX="${BIASM_BUILD_DIR}/prefix"
+
+# External assembler LLVM driver.
+BIASM_EXTASM_LLVM_PATH="${BIASM_PREFIX}/bin/extasm-llvm"
 
 # Data configuration for AArch64 architecture.
 BIASM_AARCH64_DATA_DIR="${BIASM_DATA_DIR}/aarch64"
@@ -141,6 +156,7 @@ BIASM_BPF_SPEC_DIR="${BIASM_ARCH_DIR}/bpf/spec"
 
 # Exported configuration.
 export BIASM_ASLREF_PATH
+export BIASM_EXTASM_LLVM_PATH
 export BIASM_ISA_DATA_PATH
 export BIASM_AARCHMRS_DATA_PATH
 export BIASM_FEATURES_DATA_PATH

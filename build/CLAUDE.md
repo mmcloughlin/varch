@@ -59,7 +59,6 @@ Shell-driven build pipeline.
 - **The build runs on Linux and macOS.**
   Written for GNU bash and GNU tools; macOS supplies them with Homebrew.
   Call tar, sha256sum and mktemp through `BIASM_<TOOL>`.
-  Steps test for macOS with `on_macos`.
 - **Auxiliary build tools pinned in `.mise.toml`.**
   Linters, formatters, and other tools the build steps invoke get a
   version-pinned entry there. The Rust toolchain is managed separately

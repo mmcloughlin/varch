@@ -53,6 +53,7 @@ require_gnu "${BIASM_TAR}" gnu-tar
 require_gnu "${BIASM_SHA256SUM}" coreutils
 require_gnu "${BIASM_MKTEMP}" coreutils
 show_version wget
+show_version make
 show_version rustc
 show_version rustfmt
 show_version cargo
@@ -61,6 +62,7 @@ show_version z3
 show_version verusfmt
 show_path verusdoc
 show_version cargo deny
+show_version llvm-config
 show_version llvm-mc
 show_version clang++
 show_version clang-format
