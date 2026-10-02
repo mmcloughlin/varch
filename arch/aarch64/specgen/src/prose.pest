@@ -6,7 +6,7 @@
 // to parse, so coverage is grown as new forms appear. Pins the operand
 // clause and leaves any trailing sentence unparsed (no EOI).
 
-description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset) }
+description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position) }
 
 // `ADD_64_addsub_shift` states it as:
 // 
@@ -20,7 +20,17 @@ shift_amount = {
 // 
 // Is an unsigned immediate, in the range 0 to 4095, encoded in the "imm12"
 // field.
-imm = { "is an unsigned immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." }
+// 
+// `MOVK_64_movewide` states its width as:
+// 
+// Is the 16-bit unsigned immediate, in the range 0 to 65535, encoded in the
+// "imm16" field.
+// 
+// `UDF_only_perm_undef` states it as:
+// 
+// is a 16-bit unsigned immediate, in the range 0 to 65535, encoded in the
+// "imm16" field. The PE ignores the value of this constant.
+imm = { "is" ~ ("an" | "a" | "the") ~ bit_width? ~ "unsigned immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." }
 
 // `LDR_64_ldst_pos` states it as:
 // 
@@ -42,18 +52,44 @@ byte_offset = {
     "is the optional" ~ ("positive" | signed) ~ "immediate byte offset" ~ "," ~ multiple_of? ~ range ~ "," ~ defaulting ~ encoded_in ~ divided_by? ~ "."
 }
 
+// `MOVK_64_movewide` states it as:
+// 
+// For the "64-bit" variant: is the amount by which to shift the immediate
+// left, either 0 (the default), 16, 32, or 48, encoded in the "hw" field as
+// <shift>/16.
+// 
+// `MOVK_32_movewide` states a list of two as:
+// 
+// For the "32-bit" variant: is the amount by which to shift the immediate
+// left, either 0 (the default) or 16, encoded in the "hw" field as
+// <shift>/16.
+immediate_shift = {
+    "is the amount by which to shift the immediate left" ~ "," ~ "either" ~ shift_values ~ "," ~ encoded_in ~ divided_by ~ "."
+}
+
+// `EXTR_64_extract` states it as:
+// 
+// For the "64-bit" variant: is the least significant bit position from which
+// to extract, in the range 0 to 63, encoded in the "imms" field.
+bit_position = {
+    "is the least significant bit position from which to extract" ~ "," ~ range ~ "," ~ encoded_in ~ "."
+}
+
 signed         =  { "signed" }
 variant_prefix = _{ "for the" ~ "\"" ~ (ASCII_ALPHANUMERIC | "-")+ ~ "\"" ~ "variant" ~ ":" }
 range          =  { "in the range" ~ min ~ "to" ~ max }
+shift_values   =  { integer ~ "(the default)"? ~ ("," ~ integer)* ~ ","? ~ "or" ~ integer }
+bit_width      = _{ width ~ "-bit" }
 defaulting     = _{ "defaulting to" ~ integer ~ ("and" | ",") }
 encoded_in     = _{ "encoded in the" ~ "\"" ~ ASCII_ALPHANUMERIC+ ~ "\"" ~ "field" }
 multiple_of    = _{ "a multiple of" ~ multiple }
-divided_by     = _{ "as" ~ ("<pimm>/" | "<imm>/") ~ divisor }
+divided_by     = _{ "as" ~ ("<pimm>/" | "<imm>/" | "<shift>/") ~ divisor }
 
 min      = { integer }
 max      = { integer }
 multiple = { integer }
 divisor  = { integer }
+width    = { integer }
 
 integer = @{ "-"? ~ ASCII_DIGIT+ }
 

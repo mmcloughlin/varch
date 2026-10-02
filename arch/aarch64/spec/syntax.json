@@ -4357,6 +4357,71 @@
       ]
     },
     {
+      "name": "EXTR_64_extract",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "extr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xd",
+          "field": "xd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xm",
+          "field": "xm",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "lsb",
+          "field": "lsb",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
       "name": "LDARB_LR32_ldstord",
       "terms": [
         {
@@ -7503,6 +7568,156 @@
               "file": "gpr_x"
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "MOVK_64_movewide",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "movk "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xd",
+          "field": "xd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", lsl #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "shift",
+              "field": "shift",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MOVN_64_movewide",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "movn "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xd",
+          "field": "xd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", lsl #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "shift",
+              "field": "shift",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MOVZ_64_movewide",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "movz "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xd",
+          "field": "xd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", lsl #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "shift",
+              "field": "shift",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
         }
       ]
     },
@@ -12343,6 +12558,23 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "UDF_only_perm_undef",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "udf #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
         }
       ]
     },

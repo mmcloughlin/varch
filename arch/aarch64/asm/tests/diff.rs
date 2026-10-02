@@ -2,22 +2,28 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add32AddsubExt, Add32AddsubImm, Add64AddsubExt, Add64AddsubImm, Add64AddsubShift,
     AddAddsubExtOp, AddAddsubImmOp, AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp,
-    And32LogImm, And32LogShift, And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp,
+    And32LogImm, And32LogShift, And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Extr64Extract,
     Ldnp64LdstnapairOffs, Ldp32LdstpairOff, Ldp64LdstpairOff, Ldpsw64LdstpairOff, Ldr64LdstPos,
     Ldrb32LdstPos, Ldur64LdstUnscaled, LdxpLp64Ldstexclp, LogicalImmediate32, LogicalImmediate64,
-    Madd64aDp3src, StlxpSp32Ldstexclp, Stp64LdstpairOff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr,
-    Subs32sAddsubImm, SubsAddsubImmOp, Umulh64Dp3src,
+    Madd64aDp3src, Movk64Movewide, Movn64Movewide, Movz64Movewide, StlxpSp32Ldstexclp,
+    Stp64LdstpairOff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm, SubsAddsubImmOp,
+    UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use extasm::llvm::LlvmMc;
 use extasm::{Assembler, Target};
-use prim::{ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max};
+use prim::{ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max, b6, b16};
 
 mod common;
 
 use common::{assembly_text, gpr, gpr_sp};
 
 fn diff_cases() -> Vec<Inst> {
-    [data_processing_cases(), load_store_cases()].concat()
+    [
+        data_processing_cases(),
+        load_store_cases(),
+        reserved_cases(),
+    ]
+    .concat()
 }
 
 fn data_processing_cases() -> Vec<Inst> {
@@ -185,6 +191,33 @@ fn data_processing_cases() -> Vec<Inst> {
             cond,
         })
     }));
+
+    // 64-bit MOVZ, MOVN and MOVK: Rd, a 16-bit immediate and a shift of 0, 16, 32 or 48.
+    for (d, imm, shift) in [
+        (0, 0, 0),
+        (31, 0xffff, 48),
+        (1, 0x1234, 16),
+        (2, 0x8000, 32),
+    ] {
+        let xd = gpr(d);
+        let imm = b16::new(imm).expect("imm16 in range");
+        let shift = ScaledU8InU8::new(shift).expect("shift in range");
+        cases.extend([
+            Inst::Movz64Movewide(Movz64Movewide { xd, imm, shift }),
+            Inst::Movn64Movewide(Movn64Movewide { xd, imm, shift }),
+            Inst::Movk64Movewide(Movk64Movewide { xd, imm, shift }),
+        ]);
+    }
+
+    // 64-bit EXTR: Rd, Rn, Rm and a bit position from 0 to 63.
+    for (d, n, m, lsb) in [(0, 31, 1, 0), (31, 0, 30, 63), (3, 3, 3, 13)] {
+        cases.push(Inst::Extr64Extract(Extr64Extract {
+            xd: gpr(d),
+            xn: gpr(n),
+            xm: gpr(m),
+            lsb: b6::new(lsb).expect("lsb in range"),
+        }));
+    }
     cases
 }
 
@@ -309,6 +342,17 @@ fn load_store_cases() -> Vec<Inst> {
         ]);
     }
     cases
+}
+
+fn reserved_cases() -> Vec<Inst> {
+    vec![
+        Inst::UdfOnlyPermUndef(UdfOnlyPermUndef {
+            imm: b16::new(0).expect("imm16 in range"),
+        }),
+        Inst::UdfOnlyPermUndef(UdfOnlyPermUndef {
+            imm: b16::new(0xffff).expect("imm16 in range"),
+        }),
+    ]
 }
 
 #[test]

@@ -686,6 +686,14 @@ macro_rules! for_each_syntax {
                 }),
                 amount: (value),
             }
+            Extr64Extract SymExtr64Extract [
+                "extr " xd ", " xn ", " xm ", #" lsb
+            ] {
+                xd: (register gpr_x),
+                xn: (register gpr_x),
+                xm: (register gpr_x),
+                lsb: (value),
+            }
             LdarbLr32Ldstord SymLdarbLr32Ldstord [
                 "ldarb " wt ", [" xn ", #0" "]"
             ] {
@@ -1058,6 +1066,27 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_x),
                 xm: (register gpr_x),
                 xa: (register gpr_x),
+            }
+            Movk64Movewide SymMovk64Movewide [
+                "movk " xd ", #" imm ", lsl #" shift
+            ] {
+                xd: (register gpr_x),
+                imm: (value),
+                shift: (value),
+            }
+            Movn64Movewide SymMovn64Movewide [
+                "movn " xd ", #" imm ", lsl #" shift
+            ] {
+                xd: (register gpr_x),
+                imm: (value),
+                shift: (value),
+            }
+            Movz64Movewide SymMovz64Movewide [
+                "movz " xd ", #" imm ", lsl #" shift
+            ] {
+                xd: (register gpr_x),
+                imm: (value),
+                shift: (value),
             }
             Msub32aDp3src SymMsub32aDp3src [
                 "msub " wd ", " wn ", " wm ", " wa
@@ -1684,6 +1713,11 @@ macro_rules! for_each_syntax {
                     Asr => "asr",
                 }),
                 amount: (value),
+            }
+            UdfOnlyPermUndef SymUdfOnlyPermUndef [
+                "udf #" imm
+            ] {
+                imm: (value),
             }
             Udiv32Dp2src SymUdiv32Dp2src [
                 "udiv " wd ", " wn ", " wm

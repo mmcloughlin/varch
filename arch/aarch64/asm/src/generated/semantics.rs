@@ -446,6 +446,18 @@ impl Semantics for EncEor64LogShift {
     }
 }
 
+impl Semantics for EncExtr64Extract {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::extr_64_extract::EXTR_64_extract(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncLslv32Dp2src {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::lslv_32_dp_2src::LSLV_32_dp_2src(
@@ -509,6 +521,39 @@ impl Semantics for EncMadd64aDp3src {
             Bits::<5>::new(self.rm@ as nat),
             Bits::<5>::new(self.ra@ as nat),
             Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncMovk64Movewide {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::movk_64_movewide::MOVK_64_movewide(
+            state,
+            Bits::<2>::new(self.hw@ as nat),
+            Bits::<16>::new(self.imm16@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncMovn64Movewide {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::movn_64_movewide::MOVN_64_movewide(
+            state,
+            Bits::<2>::new(self.hw@ as nat),
+            Bits::<16>::new(self.imm16@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncMovz64Movewide {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::movz_64_movewide::MOVZ_64_movewide(
+            state,
+            Bits::<2>::new(self.hw@ as nat),
+            Bits::<16>::new(self.imm16@ as nat),
             Bits::<5>::new(self.rd@ as nat),
         )
     }

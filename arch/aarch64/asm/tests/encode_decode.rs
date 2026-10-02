@@ -2,11 +2,11 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Ldp64LdstpairOff, Ldr64LdstPos,
-    Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
-    StxrSr64Ldstexclr, Umulh64Dp3src,
+    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Extr64Extract, Ldp64LdstpairOff,
+    Ldr64LdstPos, Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64,
+    Madd64aDp3src, Movk64Movewide, StxrSr64Ldstexclr, UdfOnlyPermUndef, Umulh64Dp3src,
 };
-use prim::{ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max};
+use prim::{ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max, b6, b16};
 
 mod common;
 
@@ -277,6 +277,47 @@ fn csel_64_condsel_conditions() {
         assert_eq!(inst.encode(), Some(bits), "cond = {value}");
         assert_eq!(Inst::decode(bits), Some(inst), "cond = {value}");
     }
+}
+
+#[test]
+fn movk_64_movewide() {
+    let inst = Inst::Movk64Movewide(Movk64Movewide {
+        xd: gpr(1),
+        imm: b16::new(0x1234).expect("imm16 in range"),
+        shift: ScaledU8InU8::new(16).expect("shift in range"),
+    });
+    let bits = 0xf2a24681u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "movk x1, #4660, lsl #16");
+}
+
+#[test]
+fn extr_64_extract() {
+    let inst = Inst::Extr64Extract(Extr64Extract {
+        xd: gpr(1),
+        xn: gpr(2),
+        xm: gpr(3),
+        lsb: b6::new(4).expect("lsb in range"),
+    });
+    let bits = 0x93c31041u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "extr x1, x2, x3, #4");
+
+    // The same word with op0 (bits 30:29) at 11, which the extract class excludes.
+    assert_eq!(Inst::decode(0xf3c31041), None);
+}
+
+#[test]
+fn udf_only_perm_undef() {
+    let inst = Inst::UdfOnlyPermUndef(UdfOnlyPermUndef {
+        imm: b16::new(0x1234).expect("imm16 in range"),
+    });
+    let bits = 0x00001234u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "udf #4660");
 }
 
 #[test]

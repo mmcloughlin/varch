@@ -1,26 +1,29 @@
 //! Extract the decode tree from the MRA encodingindex.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail};
-use isaspec::{BitPattern, Child, DecodeTree, Discriminator, Edge, Leaf, Node, Region};
-use mra::spec::{ClassSect, Decode, Encodings, Spec};
+use isaspec::{
+    BitPattern, Child, DecodeTree, Discriminator, Edge, Encoding, Entry, Leaf, Node, Region,
+};
+use mra::spec::{ClassSect, Decode, Encodings, Mask, Match, Pattern, Spec};
 
-use crate::convert::{column_pattern, discriminator};
+use crate::convert::{bit_pattern, column_pattern, discriminator};
 
-/// Build the decode tree over the named encodings.
-pub fn build_decode_tree(spec: &Spec, encoding_names: &[&str]) -> Result<DecodeTree> {
-    TreeBuilder::new(spec, encoding_names).build()
+/// Build the decode tree over the given entries.
+pub fn build_decode_tree(spec: &Spec, entries: &[Entry]) -> Result<DecodeTree> {
+    TreeBuilder::new(spec, entries).build()
 }
 
 struct TreeBuilder<'a> {
     spec: &'a Spec,
-    covered: HashSet<&'a str>,
+    /// The layout of each covered encoding, by name.
+    covered: HashMap<&'a str, &'a Encoding>,
     sects: HashMap<&'a str, &'a ClassSect>,
 }
 
 impl<'a> TreeBuilder<'a> {
-    fn new(spec: &'a Spec, encoding_names: &[&'a str]) -> Self {
+    fn new(spec: &'a Spec, entries: &'a [Entry]) -> Self {
         // Index every iclass section by name so the hierarchy walk can
         // resolve a class reference. A reference with no section is
         // a dangling pointer that bails during lowering, distinct from
@@ -32,7 +35,10 @@ impl<'a> TreeBuilder<'a> {
             .collect();
         Self {
             spec,
-            covered: encoding_names.iter().copied().collect(),
+            covered: entries
+                .iter()
+                .map(|entry| (entry.name.as_str(), &entry.encoding))
+                .collect(),
             sects,
         }
     }
@@ -84,9 +90,19 @@ impl<'a> TreeBuilder<'a> {
             let name = node
                 .encodings
                 .name()
-                .context("covered child region has no name")?
-                .to_string();
-            let guards = lower_decode(&node.decode)?;
+                .context("covered child region has no name")?;
+
+            // Skip an unconditional node.
+            let child = match region.unconditional_child() {
+                Some(child) => child.clone(),
+                None => Child::Region(Region {
+                    name: name.to_string(),
+                    node: region,
+                }),
+            };
+
+            // Route to the child on its guards.
+            let guards = self.lower_decode(name, &node.decode, &child)?;
             let node_fields: Vec<Discriminator> = guards.iter().map(|g| g.field.clone()).collect();
             let patterns = guards.into_iter().map(|g| g.pattern).collect();
             match &fields {
@@ -96,10 +112,7 @@ impl<'a> TreeBuilder<'a> {
                     "group children test different decode fields: {shared:?} vs {node_fields:?}"
                 ),
             }
-            edges.push(Edge {
-                patterns,
-                child: Child::Region(Region { name, node: region }),
-            });
+            edges.push(Edge { patterns, child });
         }
         match fields {
             Some(fields) => Ok(LoweredNode::Reached(Node { fields, edges })),
@@ -132,7 +145,7 @@ impl<'a> TreeBuilder<'a> {
 
         let mut edges = Vec::new();
         for case in &sect.inst_table.cases {
-            if !self.covered.contains(case.encname.as_str()) {
+            if !self.covered.contains_key(case.encname.as_str()) {
                 continue;
             }
             if case.patterns.len() != fields.len() {
@@ -162,6 +175,61 @@ impl<'a> TreeBuilder<'a> {
         }
         Ok(LoweredNode::Reached(Node { fields, edges }))
     }
+
+    /// Lower a hierarchy node's decode constraint to its per-column guards.
+    ///
+    /// `child` is what the node's edge reaches, the region named `region`.
+    fn lower_decode(&self, region: &str, decode: &Decode, child: &Child) -> Result<Vec<Guard>> {
+        decode
+            .matches
+            .iter()
+            .map(|m| self.lower_match(region, m, child))
+            .collect()
+    }
+
+    /// Lower one column of a hierarchy node's decode constraint to its guard.
+    fn lower_match(&self, region: &str, m: &Match, child: &Child) -> Result<Guard> {
+        let field = discriminator(&m.field)?;
+        let pattern = match &m.pattern {
+            Pattern::Mask(_) | Pattern::Any => column_pattern(&m.pattern, field.width)?,
+            Pattern::Not(excluded) => self.excluded_column(region, &field, excluded, child)?,
+        };
+        Ok(Guard { field, pattern })
+    }
+
+    /// The pattern a group edge takes for a column that excludes `excluded`.
+    ///
+    /// This only supports exclusions that can be shown to be redundant, meaning
+    /// that every encoding below `child` is already known to satisfy the
+    /// exclusion through its fixed bits. Once confirmed, the column is
+    /// considered unconstrained. Otherwise the exclusion is unsupported, and
+    /// lowering fails.
+    fn excluded_column(
+        &self,
+        region: &str,
+        field: &Discriminator,
+        excluded: &Mask,
+        child: &Child,
+    ) -> Result<BitPattern> {
+        // Check that all encodings below `child` respect the exclusion.
+        let footprint = field.footprint(&bit_pattern(excluded)?)?;
+        for leaf in child.leaves() {
+            let encoding = self.covered.get(leaf.entry.as_str()).with_context(|| {
+                format!(
+                    "decode tree leaf `{}` names no covered encoding",
+                    leaf.entry
+                )
+            })?;
+            if encoding.fixed()?.overlaps(&footprint) {
+                bail!(
+                    "decode region `{region}`: `{}` needs the unsupported exclusion `{} != {excluded}`",
+                    leaf.entry,
+                    field.name,
+                );
+            }
+        }
+        BitPattern::any(field.width)
+    }
 }
 
 /// Outcome of lowering a hierarchy subtree to a node.
@@ -178,17 +246,4 @@ enum LoweredNode {
 struct Guard {
     field: Discriminator,
     pattern: BitPattern,
-}
-
-/// Lower a hierarchy node's decode constraint to its per-column guards.
-fn lower_decode(decode: &Decode) -> Result<Vec<Guard>> {
-    decode
-        .matches
-        .iter()
-        .map(|m| {
-            let field = discriminator(&m.field)?;
-            let pattern = column_pattern(&m.pattern, field.width)?;
-            Ok(Guard { field, pattern })
-        })
-        .collect()
 }

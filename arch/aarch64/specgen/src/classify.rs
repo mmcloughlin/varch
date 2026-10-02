@@ -495,7 +495,7 @@ impl<'a> Classifier<'a> {
                     field,
                     form: RegisterForm::Name(RegisterWidth::W),
                 })),
-                "amount" | "imm" | "pimm" | "simm" => {
+                "amount" | "imm" | "lsb" | "pimm" | "shift" | "simm" => {
                     Ok(OperandKind::Immediate(ImmediateOperand {
                         values: self.immediate_values(account, &field)?,
                         field,
