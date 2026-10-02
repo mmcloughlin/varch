@@ -86,6 +86,28 @@ impl SpecMapping for EncdecCsneg64Condsel {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Csneg64Condsel) -> bool {
+        match asm {
+            Csneg64Condsel { xd, xn, xm, cond } => {
+                &&& EncdecGpr::preferred_left(xm)
+                &&& EncdecCsnegOp::preferred_left(cond)
+                &&& EncdecGpr::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncCsneg64Condsel) -> bool {
+        match enc {
+            EncCsneg64Condsel { rm, cond, rn, rd } => {
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecCsnegOp::preferred_right(cond)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecCsneg64Condsel {

@@ -73,6 +73,26 @@ impl SpecMapping for EncdecSbcs64AddsubCarry {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Sbcs64AddsubCarry) -> bool {
+        match asm {
+            Sbcs64AddsubCarry { xd, xn, xm } => {
+                &&& EncdecGpr::preferred_left(xm)
+                &&& EncdecGpr::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncSbcs64AddsubCarry) -> bool {
+        match enc {
+            EncSbcs64AddsubCarry { rm, rn, rd } => {
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecSbcs64AddsubCarry {

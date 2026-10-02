@@ -53,6 +53,15 @@ impl Side {
             Mode::Build
         }
     }
+
+    /// The other end.
+    #[must_use]
+    pub fn other(self) -> Self {
+        match self {
+            Self::Left => Self::Right,
+            Self::Right => Self::Left,
+        }
+    }
 }
 
 impl fmt::Display for Side {
@@ -73,6 +82,14 @@ pub enum Dir {
 }
 
 impl Dir {
+    /// The direction that reads `side`.
+    pub fn reading(side: Side) -> Self {
+        match side {
+            Side::Left => Self::Forward,
+            Side::Right => Self::Backward,
+        }
+    }
+
     /// The end this direction reads.
     pub fn input(self) -> Side {
         match self {

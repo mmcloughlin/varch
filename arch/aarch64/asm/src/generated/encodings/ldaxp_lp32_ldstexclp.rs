@@ -84,8 +84,25 @@ impl SpecMapping for EncdecLdaxpLp32Ldstexclp {
         }
     }
 
+    open spec fn preferred_left(asm: LdaxpLp32Ldstexclp) -> bool {
+        match asm {
+            LdaxpLp32Ldstexclp { wt1, wt2, xn } => {
+                &&& EncdecGpr::preferred_left(wt2)
+                &&& EncdecGprSp::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(wt1)
+            },
+        }
+    }
+
     open spec fn preferred_right(enc: EncLdaxpLp32Ldstexclp) -> bool {
-        enc.rs@ == 0b11111
+        match enc {
+            EncLdaxpLp32Ldstexclp { rs: _, rt2, rn, rt } => {
+                &&& enc.rs@ == 0b11111
+                &&& EncdecGpr::preferred_right(rt2)
+                &&& EncdecGprSp::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rt)
+            },
+        }
     }
 }
 

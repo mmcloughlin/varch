@@ -95,6 +95,28 @@ impl SpecMapping for EncdecEon32LogShift {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Eon32LogShift) -> bool {
+        match asm {
+            Eon32LogShift { wd, wn, wm, shift, amount } => {
+                &&& EncdecEonOp::preferred_left(shift)
+                &&& EncdecGpr::preferred_left(wm)
+                &&& EncdecGpr::preferred_left(wn)
+                &&& EncdecGpr::preferred_left(wd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncEon32LogShift) -> bool {
+        match enc {
+            EncEon32LogShift { shift, rm, imm6: amount, rn, rd } => {
+                &&& EncdecEonOp::preferred_right(shift)
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecEon32LogShift {

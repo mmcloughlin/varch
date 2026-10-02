@@ -86,6 +86,28 @@ impl SpecMapping for EncdecCsinv32Condsel {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Csinv32Condsel) -> bool {
+        match asm {
+            Csinv32Condsel { wd, wn, wm, cond } => {
+                &&& EncdecGpr::preferred_left(wm)
+                &&& EncdecCsinvOp::preferred_left(cond)
+                &&& EncdecGpr::preferred_left(wn)
+                &&& EncdecGpr::preferred_left(wd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncCsinv32Condsel) -> bool {
+        match enc {
+            EncCsinv32Condsel { rm, cond, rn, rd } => {
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecCsinvOp::preferred_right(cond)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecCsinv32Condsel {

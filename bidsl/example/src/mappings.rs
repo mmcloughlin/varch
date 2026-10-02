@@ -4,6 +4,8 @@ pub mod add_64_addsub_imm;
 pub mod add_64_addsub_shift;
 pub mod call_arguments;
 pub mod call_sides;
+pub mod callee_preferred;
+pub mod clause_defaults;
 pub mod default_right;
 pub mod exit;
 pub mod ldp_off;

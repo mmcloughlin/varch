@@ -53,6 +53,18 @@ impl SpecMapping for EncdecBr64BranchReg {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Br64BranchReg) -> bool {
+        match asm {
+            Br64BranchReg { xn } => { EncdecGpr::preferred_left(xn) },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncBr64BranchReg) -> bool {
+        match enc {
+            EncBr64BranchReg { rn } => { EncdecGpr::preferred_right(rn) },
+        }
+    }
 }
 
 impl Mapping for EncdecBr64BranchReg {

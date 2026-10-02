@@ -63,6 +63,24 @@ impl SpecMapping for EncdecMovsx32XAlu64 {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Movsx32XAlu64) -> bool {
+        match asm {
+            Movsx32XAlu64 { dst, src } => {
+                &&& EncdecReg::preferred_left(src)
+                &&& EncdecReg::preferred_left(dst)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncMovsx32XAlu64) -> bool {
+        match enc {
+            EncMovsx32XAlu64 { src_reg, dst_reg } => {
+                &&& EncdecReg::preferred_right(src_reg)
+                &&& EncdecReg::preferred_right(dst_reg)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecMovsx32XAlu64 {

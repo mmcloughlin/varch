@@ -88,6 +88,28 @@ impl SpecMapping for EncdecStp32LdstpairOff {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Stp32LdstpairOff) -> bool {
+        match asm {
+            Stp32LdstpairOff { wt1, wt2, xn, imm } => {
+                &&& SignedI16InU8Repr::<4, 127>::preferred_left(imm)
+                &&& EncdecGpr::preferred_left(wt2)
+                &&& EncdecGprSp::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(wt1)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncStp32LdstpairOff) -> bool {
+        match enc {
+            EncStp32LdstpairOff { imm7, rt2, rn, rt } => {
+                &&& SignedI16InU8Repr::<4, 127>::preferred_right(imm7)
+                &&& EncdecGpr::preferred_right(rt2)
+                &&& EncdecGprSp::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rt)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecStp32LdstpairOff {

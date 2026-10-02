@@ -53,6 +53,18 @@ impl SpecMapping for EncdecMemBSt {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: MemBSt) -> bool {
+        match asm {
+            MemBSt { dst, offset, imm } => { EncdecReg::preferred_left(dst) },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncMemBSt) -> bool {
+        match enc {
+            EncMemBSt { imm, offset, dst_reg } => { EncdecReg::preferred_right(dst_reg) },
+        }
+    }
 }
 
 impl Mapping for EncdecMemBSt {

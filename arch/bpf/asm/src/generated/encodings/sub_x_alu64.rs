@@ -63,6 +63,24 @@ impl SpecMapping for EncdecSubXAlu64 {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: SubXAlu64) -> bool {
+        match asm {
+            SubXAlu64 { dst, src } => {
+                &&& EncdecReg::preferred_left(src)
+                &&& EncdecReg::preferred_left(dst)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncSubXAlu64) -> bool {
+        match enc {
+            EncSubXAlu64 { src_reg, dst_reg } => {
+                &&& EncdecReg::preferred_right(src_reg)
+                &&& EncdecReg::preferred_right(dst_reg)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecSubXAlu64 {

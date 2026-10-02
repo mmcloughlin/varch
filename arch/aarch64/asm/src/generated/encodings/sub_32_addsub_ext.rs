@@ -95,6 +95,28 @@ impl SpecMapping for EncdecSub32AddsubExt {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Sub32AddsubExt) -> bool {
+        match asm {
+            Sub32AddsubExt { wd, wn, wm, extend, amount } => {
+                &&& EncdecGpr::preferred_left(wm)
+                &&& EncdecSubAddsubExtOp::preferred_left(extend)
+                &&& EncdecGprSp::preferred_left(wn)
+                &&& EncdecGprSp::preferred_left(wd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncSub32AddsubExt) -> bool {
+        match enc {
+            EncSub32AddsubExt { rm, option, imm3: amount, rn, rd } => {
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecSubAddsubExtOp::preferred_right(option)
+                &&& EncdecGprSp::preferred_right(rn)
+                &&& EncdecGprSp::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecSub32AddsubExt {

@@ -1,0 +1,38 @@
+encdec_kinds
+    preferred_left
+        Asm { kind: Kind::Plain, r }
+            callee encdec_gpr preferred_left r
+        Asm { kind: Kind::Stack, r }
+            callee encdec_gpr preferred_left r
+    preferred_right
+        Enc { kind: Kind::Plain, pad: default(0b0), f: encdec_gpr(r) }
+            right.pad == 0b0
+            callee encdec_gpr preferred_right f
+        Enc { kind: Kind::Stack, pad: default(0b1), f: encdec_gpr(r) }
+            right.pad == 0b1
+            callee encdec_gpr preferred_right f
+    round_trip_left
+        literal right.pad 0b0
+        literal right.pad 0b1
+        Asm { kind: Kind::Plain, r }
+            callee encdec_gpr round_trip_left r
+        Asm { kind: Kind::Stack, r }
+            callee encdec_gpr round_trip_left r
+    round_trip_right
+        refined right.pad
+        Enc { kind: Kind::Plain, pad: default(0b0), f: encdec_gpr(r) }
+            callee encdec_gpr round_trip_right f
+        Enc { kind: Kind::Stack, pad: default(0b1), f: encdec_gpr(r) }
+            callee encdec_gpr round_trip_right f
+    lands_right
+        literal right.pad 0b0
+        literal right.pad 0b1
+        Asm { kind: Kind::Plain, r }
+            callee encdec_gpr lands_right r
+        Asm { kind: Kind::Stack, r }
+            callee encdec_gpr lands_right r
+    lands_left
+        Enc { kind: Kind::Plain, pad: default(0b0), f: encdec_gpr(r) }
+            callee encdec_gpr lands_left f
+        Enc { kind: Kind::Stack, pad: default(0b1), f: encdec_gpr(r) }
+            callee encdec_gpr lands_left f

@@ -84,6 +84,28 @@ impl SpecMapping for EncdecMadd64aDp3src {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Madd64aDp3src) -> bool {
+        match asm {
+            Madd64aDp3src { xd, xn, xm, xa } => {
+                &&& EncdecGpr::preferred_left(xm)
+                &&& EncdecGpr::preferred_left(xa)
+                &&& EncdecGpr::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncMadd64aDp3src) -> bool {
+        match enc {
+            EncMadd64aDp3src { rm, ra, rn, rd } => {
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecGpr::preferred_right(ra)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecMadd64aDp3src {

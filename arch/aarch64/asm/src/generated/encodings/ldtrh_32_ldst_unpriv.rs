@@ -74,6 +74,26 @@ impl SpecMapping for EncdecLdtrh32LdstUnpriv {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Ldtrh32LdstUnpriv) -> bool {
+        match asm {
+            Ldtrh32LdstUnpriv { wt, xn, simm } => {
+                &&& SignedI16InU16Repr::<1, 511>::preferred_left(simm)
+                &&& EncdecGprSp::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(wt)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncLdtrh32LdstUnpriv) -> bool {
+        match enc {
+            EncLdtrh32LdstUnpriv { imm9, rn, rt } => {
+                &&& SignedI16InU16Repr::<1, 511>::preferred_right(imm9)
+                &&& EncdecGprSp::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rt)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecLdtrh32LdstUnpriv {

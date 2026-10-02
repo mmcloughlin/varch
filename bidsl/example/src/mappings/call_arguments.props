@@ -5,6 +5,16 @@ encdec_bitmask_tuple
     lands_left
 
 encdec_and_64_log_imm_tuple
+    preferred_left
+        And64LogImm { xd, xn, imm: encdec_bitmask_tuple((n, immr, imms)) }
+            callee encdec_bitmask_tuple preferred_right imm
+            callee encdec_gpr preferred_left xn
+            callee encdec_gpr preferred_left xd
+    preferred_right
+        EncAnd64LogImm { n, immr, imms, rn: encdec_gpr(xn), rd: encdec_gpr(xd) }
+            callee encdec_bitmask_tuple preferred_left (n, immr, imms)
+            callee encdec_gpr preferred_right rn
+            callee encdec_gpr preferred_right rd
     round_trip_left
         And64LogImm { xd, xn, imm: encdec_bitmask_tuple((n, immr, imms)) }
             callee encdec_bitmask_tuple round_trip_right imm
@@ -33,6 +43,16 @@ encdec_bitmask_struct
     lands_left
 
 encdec_and_64_log_imm_struct
+    preferred_left
+        And64LogImm { xd, xn, imm: encdec_bitmask_struct(BitmaskFields { n, immr, imms }) }
+            callee encdec_bitmask_struct preferred_right imm
+            callee encdec_gpr preferred_left xn
+            callee encdec_gpr preferred_left xd
+    preferred_right
+        EncAnd64LogImm { n, immr, imms, rn: encdec_gpr(xn), rd: encdec_gpr(xd) }
+            callee encdec_bitmask_struct preferred_left BitmaskFields { n, immr, imms }
+            callee encdec_gpr preferred_right rn
+            callee encdec_gpr preferred_right rd
     round_trip_left
         And64LogImm { xd, xn, imm: encdec_bitmask_struct(BitmaskFields { n, immr, imms }) }
             callee encdec_bitmask_struct round_trip_right imm

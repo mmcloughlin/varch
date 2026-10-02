@@ -84,8 +84,25 @@ impl SpecMapping for EncdecSmulh64Dp3src {
         }
     }
 
+    open spec fn preferred_left(asm: Smulh64Dp3src) -> bool {
+        match asm {
+            Smulh64Dp3src { xd, xn, xm } => {
+                &&& EncdecGpr::preferred_left(xm)
+                &&& EncdecGpr::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
     open spec fn preferred_right(enc: EncSmulh64Dp3src) -> bool {
-        enc.ra@ == 0b11111
+        match enc {
+            EncSmulh64Dp3src { rm, ra: _, rn, rd } => {
+                &&& enc.ra@ == 0b11111
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
     }
 }
 

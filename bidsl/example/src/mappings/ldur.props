@@ -1,4 +1,14 @@
 encdec_ldur
+    preferred_left
+        Ldur { rt, rn, simm: sint(imm9) }
+            callee (sint(bits(9)) <-> i16(-256..255 by 1)) preferred_right simm
+            callee encdec_gpr preferred_left rn
+            callee encdec_gpr preferred_left rt
+    preferred_right
+        EncLdur { imm9, rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
+            callee (sint(bits(9)) <-> i16(-256..255 by 1)) preferred_left imm9
+            callee encdec_gpr preferred_right rn
+            callee encdec_gpr preferred_right rt
     round_trip_left
         Ldur { rt, rn, simm: sint(imm9) }
             callee (sint(bits(9)) <-> i16(-256..255 by 1)) round_trip_right simm

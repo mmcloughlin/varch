@@ -63,6 +63,24 @@ impl SpecMapping for EncdecMovsx16XAlu {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Movsx16XAlu) -> bool {
+        match asm {
+            Movsx16XAlu { dst, src } => {
+                &&& EncdecReg::preferred_left(src)
+                &&& EncdecReg::preferred_left(dst)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncMovsx16XAlu) -> bool {
+        match enc {
+            EncMovsx16XAlu { src_reg, dst_reg } => {
+                &&& EncdecReg::preferred_right(src_reg)
+                &&& EncdecReg::preferred_right(dst_reg)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecMovsx16XAlu {

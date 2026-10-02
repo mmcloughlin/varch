@@ -53,6 +53,18 @@ impl SpecMapping for EncdecJsgtKJmp {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: JsgtKJmp) -> bool {
+        match asm {
+            JsgtKJmp { dst, imm, offset } => { EncdecReg::preferred_left(dst) },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncJsgtKJmp) -> bool {
+        match enc {
+            EncJsgtKJmp { imm, offset, dst_reg } => { EncdecReg::preferred_right(dst_reg) },
+        }
+    }
 }
 
 impl Mapping for EncdecJsgtKJmp {

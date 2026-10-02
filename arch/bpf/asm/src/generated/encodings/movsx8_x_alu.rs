@@ -63,6 +63,24 @@ impl SpecMapping for EncdecMovsx8XAlu {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Movsx8XAlu) -> bool {
+        match asm {
+            Movsx8XAlu { dst, src } => {
+                &&& EncdecReg::preferred_left(src)
+                &&& EncdecReg::preferred_left(dst)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncMovsx8XAlu) -> bool {
+        match enc {
+            EncMovsx8XAlu { src_reg, dst_reg } => {
+                &&& EncdecReg::preferred_right(src_reg)
+                &&& EncdecReg::preferred_right(dst_reg)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecMovsx8XAlu {

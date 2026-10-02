@@ -119,6 +119,28 @@ impl SpecMapping for EncdecLdpOff {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: LdpOff) -> bool {
+        match asm {
+            LdpOff { rt, rt2, rn, imm } => {
+                &&& SignedI16InU8Repr::<8, 127>::preferred_left(imm)
+                &&& EncdecGpr::preferred_left(rt2)
+                &&& EncdecGpr::preferred_left(rn)
+                &&& EncdecGpr::preferred_left(rt)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncLdpOff) -> bool {
+        match enc {
+            EncLdpOff { imm7, rt2, rn, rt } => {
+                &&& SignedI16InU8Repr::<8, 127>::preferred_right(imm7)
+                &&& EncdecGpr::preferred_right(rt2)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rt)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecLdpOff {

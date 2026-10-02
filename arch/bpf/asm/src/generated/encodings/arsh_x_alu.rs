@@ -63,6 +63,24 @@ impl SpecMapping for EncdecArshXAlu {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: ArshXAlu) -> bool {
+        match asm {
+            ArshXAlu { dst, src } => {
+                &&& EncdecReg::preferred_left(src)
+                &&& EncdecReg::preferred_left(dst)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncArshXAlu) -> bool {
+        match enc {
+            EncArshXAlu { src_reg, dst_reg } => {
+                &&& EncdecReg::preferred_right(src_reg)
+                &&& EncdecReg::preferred_right(dst_reg)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecArshXAlu {

@@ -105,6 +105,26 @@ impl SpecMapping for EncdecLdur {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Ldur) -> bool {
+        match asm {
+            Ldur { rt, rn, simm } => {
+                &&& SignedI16InU16Repr::<1, 511>::preferred_left(simm)
+                &&& EncdecGpr::preferred_left(rn)
+                &&& EncdecGpr::preferred_left(rt)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncLdur) -> bool {
+        match enc {
+            EncLdur { imm9, rn, rt } => {
+                &&& SignedI16InU16Repr::<1, 511>::preferred_right(imm9)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rt)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecLdur {

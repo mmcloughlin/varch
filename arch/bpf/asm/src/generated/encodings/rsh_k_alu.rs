@@ -53,6 +53,18 @@ impl SpecMapping for EncdecRshKAlu {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: RshKAlu) -> bool {
+        match asm {
+            RshKAlu { dst, imm } => { EncdecReg::preferred_left(dst) },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncRshKAlu) -> bool {
+        match enc {
+            EncRshKAlu { imm, dst_reg } => { EncdecReg::preferred_right(dst_reg) },
+        }
+    }
 }
 
 impl Mapping for EncdecRshKAlu {

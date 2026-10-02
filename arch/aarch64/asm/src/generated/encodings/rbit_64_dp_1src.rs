@@ -63,6 +63,24 @@ impl SpecMapping for EncdecRbit64Dp1src {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Rbit64Dp1src) -> bool {
+        match asm {
+            Rbit64Dp1src { xd, xn } => {
+                &&& EncdecGpr::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncRbit64Dp1src) -> bool {
+        match enc {
+            EncRbit64Dp1src { rn, rd } => {
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecRbit64Dp1src {

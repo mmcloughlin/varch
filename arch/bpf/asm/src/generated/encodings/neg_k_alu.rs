@@ -53,6 +53,18 @@ impl SpecMapping for EncdecNegKAlu {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: NegKAlu) -> bool {
+        match asm {
+            NegKAlu { dst } => { EncdecReg::preferred_left(dst) },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncNegKAlu) -> bool {
+        match enc {
+            EncNegKAlu { dst_reg } => { EncdecReg::preferred_right(dst_reg) },
+        }
+    }
 }
 
 impl Mapping for EncdecNegKAlu {

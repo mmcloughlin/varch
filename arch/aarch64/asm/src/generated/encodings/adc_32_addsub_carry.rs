@@ -73,6 +73,26 @@ impl SpecMapping for EncdecAdc32AddsubCarry {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Adc32AddsubCarry) -> bool {
+        match asm {
+            Adc32AddsubCarry { wd, wn, wm } => {
+                &&& EncdecGpr::preferred_left(wm)
+                &&& EncdecGpr::preferred_left(wn)
+                &&& EncdecGpr::preferred_left(wd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncAdc32AddsubCarry) -> bool {
+        match enc {
+            EncAdc32AddsubCarry { rm, rn, rd } => {
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecAdc32AddsubCarry {

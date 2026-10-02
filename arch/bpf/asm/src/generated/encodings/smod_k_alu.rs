@@ -53,6 +53,18 @@ impl SpecMapping for EncdecSmodKAlu {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: SmodKAlu) -> bool {
+        match asm {
+            SmodKAlu { dst, imm } => { EncdecReg::preferred_left(dst) },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncSmodKAlu) -> bool {
+        match enc {
+            EncSmodKAlu { imm, dst_reg } => { EncdecReg::preferred_right(dst_reg) },
+        }
+    }
 }
 
 impl Mapping for EncdecSmodKAlu {

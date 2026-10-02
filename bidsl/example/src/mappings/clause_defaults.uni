@@ -1,0 +1,43 @@
+enum Kind {
+    Plain,
+    Stack,
+}
+
+struct Asm {
+    kind: Kind,
+    r: Gpr,
+}
+
+struct Enc {
+    kind: Kind,
+    pad: bits(1),
+    f: bits(5),
+}
+
+fn encdec_kinds_fwd(asm: Asm) -> Enc {
+    let enc = match asm {
+        Asm { kind: Kind::Plain, r: r } => {
+            let f = encdec_gpr_fwd(r);
+            Enc { kind: Kind::Plain, pad: 0b0, f: f }
+        },
+        Asm { kind: Kind::Stack, r: r } => {
+            let f = encdec_gpr_fwd(r);
+            Enc { kind: Kind::Stack, pad: 0b1, f: f }
+        },
+    };
+    return enc;
+}
+
+fn encdec_kinds_back(enc: Enc) -> Asm {
+    let asm = match enc {
+        Enc { kind: Kind::Plain, pad: _, f: f } => {
+            let r = encdec_gpr_back(f);
+            Asm { kind: Kind::Plain, r: r }
+        },
+        Enc { kind: Kind::Stack, pad: _, f: f } => {
+            let r = encdec_gpr_back(f);
+            Asm { kind: Kind::Stack, r: r }
+        },
+    };
+    return asm;
+}

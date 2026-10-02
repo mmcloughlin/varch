@@ -1,4 +1,16 @@
 encdec_ldp_off
+    preferred_left
+        LdpOff { rt, rt2, rn, imm: sint(imm7) * 8 }
+            callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) preferred_right imm
+            callee encdec_gpr preferred_left rt2
+            callee encdec_gpr preferred_left rn
+            callee encdec_gpr preferred_left rt
+    preferred_right
+        EncLdpOff { imm7, rt2: encdec_gpr(rt2), rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
+            callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) preferred_left imm7
+            callee encdec_gpr preferred_right rt2
+            callee encdec_gpr preferred_right rn
+            callee encdec_gpr preferred_right rt
     round_trip_left
         LdpOff { rt, rt2, rn, imm: sint(imm7) * 8 }
             callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) round_trip_right imm

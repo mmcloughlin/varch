@@ -85,13 +85,14 @@ impl Step<'_> {
         self.side.mode(dir).dir()
     }
 
+    /// The callee's end that the clause's `side` end holds.
+    pub fn callee_side(&self, side: Side) -> Side {
+        self.callee_dir(Dir::reading(side)).input()
+    }
+
     /// The callee's law that `law` of the enclosing mapping depends on.
     pub fn callee_law(&self, law: Law) -> Law {
-        if self.side == Side::Right {
-            law
-        } else {
-            law.mirror()
-        }
+        law.about(self.callee_side(law.subject()))
     }
 
     /// How the clause writes the call's value on the `side` end.
@@ -149,6 +150,16 @@ impl Law {
         }
     }
 
+    /// The same law about the `side` end.
+    #[must_use]
+    pub fn about(self, side: Side) -> Self {
+        if self.subject() == side {
+            self
+        } else {
+            self.mirror()
+        }
+    }
+
     /// The end the law's body builds.
     pub fn builds(self) -> Side {
         match self {
@@ -188,17 +199,16 @@ pub struct LawBody {
     /// Each clause's callee citations, in clause order.
     ///
     /// Empty where no clause calls anything.
-    pub arms: Vec<Arm>,
+    pub arms: Vec<Arm<CalleeLaw>>,
 }
 
-/// The arm of a law's proof that cites one clause's callees.
+/// One clause's arm in a match over one end of a mapping.
 #[derive(Debug, Clone)]
-pub struct Arm {
-    /// The clause's end on the law's subject side.
-    ///
-    /// It binds the names the citations take.
+pub struct Arm<T> {
+    /// The clause's end, which binds the names the items take.
     pub pattern: Value,
-    pub cites: Vec<CalleeLaw>,
+    /// What the clause contributes at that end.
+    pub items: Vec<T>,
 }
 
 /// A law of a mapping a clause calls.
@@ -225,6 +235,18 @@ pub enum RefinedFact {
 pub enum Cond {
     /// The position holds what a clause writes there by default.
     Equals(Defaulted),
+    /// The callee prefers the value the clause writes there.
+    Callee(CalleePreferred),
+}
+
+/// The preferred set of a mapping a clause calls, on one of its ends.
+#[derive(Debug, Clone)]
+pub struct CalleePreferred {
+    pub callee: Callee,
+    /// Which of the callee's own ends this is.
+    pub side: Side,
+    /// What the clause writes for the value on the caller's end.
+    pub value: Value,
 }
 
 /// The properties a mapping is claimed to have.
@@ -232,7 +254,7 @@ pub enum Cond {
 pub struct Properties {
     mapping: Ident,
     bodies: Vec<LawBody>,
-    preferred: Ends<Vec<Cond>>,
+    preferred: Ends<Vec<Arm<Cond>>>,
 }
 
 impl Properties {
@@ -246,8 +268,10 @@ impl Properties {
         &self.bodies
     }
 
-    /// What the values the `side` end prefers satisfy.
-    pub fn preferred(&self, side: Side) -> &[Cond] {
+    /// What the values the `side` end prefers satisfy, clause by clause.
+    ///
+    /// Empty where no clause fixes anything at that end.
+    pub fn preferred(&self, side: Side) -> &[Arm<Cond>] {
         self.preferred.on(side)
     }
 }
@@ -300,13 +324,31 @@ impl MappingSites<'_> {
         }
     }
 
-    /// What the values the `side` end prefers satisfy.
-    fn preferred(&self, side: Side) -> Vec<Cond> {
-        self.clauses
-            .iter()
-            .flat_map(|sites| sites.defaults(side))
-            .map(Cond::Equals)
-            .collect()
+    /// What the values the `side` end prefers satisfy, clause by clause.
+    fn preferred(&self, side: Side) -> Vec<Arm<Cond>> {
+        let mut arms = Vec::new();
+        for sites in &self.clauses {
+            // The clause's defaults, then what each callee prefers of the value
+            // the clause writes for it.
+            let defaults = sites.defaults(side).map(Cond::Equals);
+            let callees = sites.calls().map(|call| {
+                Cond::Callee(CalleePreferred {
+                    callee: call.callee.clone(),
+                    side: call.callee_side(side),
+                    value: call.value_on(side),
+                })
+            });
+            arms.push(Arm {
+                pattern: sites.clause.x.on(side).clone(),
+                items: defaults.chain(callees).collect(),
+            });
+        }
+
+        // Drop the arms where no clause fixes anything.
+        if arms.iter().all(|arm| arm.items.is_empty()) {
+            arms.clear();
+        }
+        arms
     }
 
     /// The body of `law`'s proof.
@@ -321,7 +363,7 @@ impl MappingSites<'_> {
             // Cite the clause's callees in an arm matching its end.
             arms.push(Arm {
                 pattern: sites.clause.x.on(law.subject()).clone(),
-                cites: sites
+                items: sites
                     .calls()
                     .map(|call| CalleeLaw {
                         callee: call.callee.clone(),
@@ -333,7 +375,7 @@ impl MappingSites<'_> {
         }
 
         // Drop the arms where no clause calls anything.
-        if arms.iter().all(|arm| arm.cites.is_empty()) {
+        if arms.iter().all(|arm| arm.items.is_empty()) {
             arms.clear();
         }
 
@@ -865,8 +907,31 @@ mod tests {
         let mut lines = Vec::new();
         for arm in &body.arms {
             lines.push(arm.pattern.x.to_string());
-            for cite in &arm.cites {
+            for cite in &arm.items {
                 lines.push(format!("  {} {} {}", cite.callee, cite.law, cite.value.x));
+            }
+        }
+        lines.join("\n")
+    }
+
+    /// The arms of what the `side` end of `mapping` prefers.
+    ///
+    /// Each is its pattern, then a line per condition it holds.
+    fn preferred_of(mapping: &DeclMapping, side: Side) -> String {
+        let properties = properties(&Program::new(), mapping).unwrap();
+        let mut lines = Vec::new();
+        for arm in properties.preferred(side) {
+            lines.push(arm.pattern.x.to_string());
+            for cond in &arm.items {
+                lines.push(match cond {
+                    Cond::Equals(defaulted) => {
+                        format!("  {side}{} == {}", defaulted.at, defaulted.value.x)
+                    }
+                    Cond::Callee(callee) => format!(
+                        "  {} preferred_{} {}",
+                        callee.callee, callee.side, callee.value.x
+                    ),
+                });
             }
         }
         lines.join("\n")
@@ -1045,6 +1110,83 @@ mod tests {
             arms_of(&structured, Law::RoundTripLeft),
             "A { u, w }\n  f round_trip_left C { u, v: w }",
         );
+    }
+
+    #[test]
+    fn test_prefers_callees() {
+        let m = mapping(WIRING);
+
+        // The argument's end takes each callee's left end, and the call's end
+        // its right.
+        assert_eq!(
+            preferred_of(&m, Side::Left),
+            "A { xd, xn }\n  f preferred_left xn\n  f preferred_left xd",
+        );
+        assert_eq!(
+            preferred_of(&m, Side::Right),
+            "E { rn: f(xn), rd: f(xd) }\n  f preferred_right rn\n  f preferred_right rd",
+        );
+    }
+
+    #[test]
+    fn test_prefers_compound_argument() {
+        let m = mapping(
+            "mapping m (a: A) <-> (b: B) {
+                A { p: f((x, y)) } <-> B { x, q: Q { y } },
+            }",
+        );
+
+        assert_eq!(
+            preferred_of(&m, Side::Left),
+            "A { p: f((x, y)) }\n  f preferred_right p",
+        );
+        assert_eq!(
+            preferred_of(&m, Side::Right),
+            "B { x, q: Q { y } }\n  f preferred_left (x, y)",
+        );
+    }
+
+    #[test]
+    fn test_prefers_default_in_arm() {
+        let m = mapping(
+            "mapping m (a: A) <-> (e: E) {
+                A { x } <-> E { pad: default(0b1), u: f(x) },
+            }",
+        );
+
+        assert_eq!(
+            preferred_of(&m, Side::Right),
+            "E { pad: default(0b1), u: f(x) }\n  right.pad == 0b1\n  f preferred_right u",
+        );
+    }
+
+    #[test]
+    fn test_prefers_by_clause() {
+        let m = mapping(
+            "mapping m (a: A) <-> (e: E) {
+                A { k: K::P, x } <-> E { k: K::P, pad: default(0b0), u: x },
+                A { k: K::S, x } <-> E { k: K::S, pad: default(0b1), u: x },
+            }",
+        );
+
+        assert_eq!(
+            preferred_of(&m, Side::Right),
+            "E { k: K::P, pad: default(0b0), u: x }\n  right.pad == 0b0\n\
+             E { k: K::S, pad: default(0b1), u: x }\n  right.pad == 0b1",
+        );
+    }
+
+    #[test]
+    fn test_no_preference_without_conditions() {
+        let m = mapping(
+            "mapping m (e: E) <-> (b: bits(1)) {
+                E::A <-> 0b0,
+                E::B <-> 0b1,
+            }",
+        );
+
+        assert_eq!(preferred_of(&m, Side::Left), "");
+        assert_eq!(preferred_of(&m, Side::Right), "");
     }
 
     #[test]

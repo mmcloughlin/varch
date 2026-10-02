@@ -197,6 +197,26 @@ impl SpecMapping for EncdecAnd64LogImmTuple {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: And64LogImm) -> bool {
+        match asm {
+            And64LogImm { xd, xn, imm } => {
+                &&& EncdecBitmaskTuple::preferred_right(imm)
+                &&& EncdecGpr::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncAnd64LogImm) -> bool {
+        match enc {
+            EncAnd64LogImm { n, immr, imms, rn, rd } => {
+                &&& EncdecBitmaskTuple::preferred_left((n, immr, imms))
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecAnd64LogImmTuple {
@@ -426,6 +446,26 @@ impl SpecMapping for EncdecAnd64LogImmStruct {
         } {
             Some(asm) => { Some(asm) },
             _ => None,
+        }
+    }
+
+    open spec fn preferred_left(asm: And64LogImm) -> bool {
+        match asm {
+            And64LogImm { xd, xn, imm } => {
+                &&& EncdecBitmaskStruct::preferred_right(imm)
+                &&& EncdecGpr::preferred_left(xn)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncAnd64LogImm) -> bool {
+        match enc {
+            EncAnd64LogImm { n, immr, imms, rn, rd } => {
+                &&& EncdecBitmaskStruct::preferred_left(BitmaskFields { n, immr, imms })
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
         }
     }
 }

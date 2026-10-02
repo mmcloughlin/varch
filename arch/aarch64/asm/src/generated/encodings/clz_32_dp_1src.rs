@@ -63,6 +63,24 @@ impl SpecMapping for EncdecClz32Dp1src {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Clz32Dp1src) -> bool {
+        match asm {
+            Clz32Dp1src { wd, wn } => {
+                &&& EncdecGpr::preferred_left(wn)
+                &&& EncdecGpr::preferred_left(wd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncClz32Dp1src) -> bool {
+        match enc {
+            EncClz32Dp1src { rn, rd } => {
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecClz32Dp1src {

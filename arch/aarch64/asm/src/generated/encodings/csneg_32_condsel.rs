@@ -86,6 +86,28 @@ impl SpecMapping for EncdecCsneg32Condsel {
             _ => None,
         }
     }
+
+    open spec fn preferred_left(asm: Csneg32Condsel) -> bool {
+        match asm {
+            Csneg32Condsel { wd, wn, wm, cond } => {
+                &&& EncdecGpr::preferred_left(wm)
+                &&& EncdecCsnegOp::preferred_left(cond)
+                &&& EncdecGpr::preferred_left(wn)
+                &&& EncdecGpr::preferred_left(wd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncCsneg32Condsel) -> bool {
+        match enc {
+            EncCsneg32Condsel { rm, cond, rn, rd } => {
+                &&& EncdecGpr::preferred_right(rm)
+                &&& EncdecCsnegOp::preferred_right(cond)
+                &&& EncdecGpr::preferred_right(rn)
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
 }
 
 impl Mapping for EncdecCsneg32Condsel {
