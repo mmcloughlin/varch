@@ -102,6 +102,8 @@ macro_rules! for_each_recommended {
             }
             eor_64_log_shift EncEor64LogShift EncdecEor64LogShift lemma_recommended_eor_64_log_shift {
             }
+            extr_64_extract EncExtr64Extract EncdecExtr64Extract lemma_recommended_extr_64_extract {
+            }
             ldarb_lr32_ldstord EncLdarbLr32Ldstord EncdecLdarbLr32Ldstord lemma_recommended_ldarb_lr32_ldstord {
                 (rs, 0b11111),
                 (rt2, 0b11111),
@@ -237,6 +239,12 @@ macro_rules! for_each_recommended {
             madd_32a_dp_3src EncMadd32aDp3src EncdecMadd32aDp3src lemma_recommended_madd_32a_dp_3src {
             }
             madd_64a_dp_3src EncMadd64aDp3src EncdecMadd64aDp3src lemma_recommended_madd_64a_dp_3src {
+            }
+            movk_64_movewide EncMovk64Movewide EncdecMovk64Movewide lemma_recommended_movk_64_movewide {
+            }
+            movn_64_movewide EncMovn64Movewide EncdecMovn64Movewide lemma_recommended_movn_64_movewide {
+            }
+            movz_64_movewide EncMovz64Movewide EncdecMovz64Movewide lemma_recommended_movz_64_movewide {
             }
             msub_32a_dp_3src EncMsub32aDp3src EncdecMsub32aDp3src lemma_recommended_msub_32a_dp_3src {
             }
@@ -396,6 +404,8 @@ macro_rules! for_each_recommended {
             sub_64_addsub_imm EncSub64AddsubImm EncdecSub64AddsubImm lemma_recommended_sub_64_addsub_imm {
             }
             sub_64_addsub_shift EncSub64AddsubShift EncdecSub64AddsubShift lemma_recommended_sub_64_addsub_shift {
+            }
+            udf_only_perm_undef EncUdfOnlyPermUndef EncdecUdfOnlyPermUndef lemma_recommended_udf_only_perm_undef {
             }
             udiv_32_dp_2src EncUdiv32Dp2src EncdecUdiv32Dp2src lemma_recommended_udiv_32_dp_2src {
             }

@@ -16,6 +16,8 @@ pub enum Description {
     ShiftAmount(ShiftAmount),
     Immediate(Immediate),
     ByteOffset(ByteOffset),
+    ImmediateShift(ImmediateShift),
+    BitPosition(BitPosition),
 }
 
 /// A shift or rotate amount.
@@ -38,6 +40,20 @@ pub struct ByteOffset {
     pub multiple: Option<u32>,
 }
 
+/// A left shift applied to an immediate, listed as the values it takes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImmediateShift {
+    pub range: Range,
+    /// The number every value is a multiple of.
+    pub multiple: u32,
+}
+
+/// A bit position within a register.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BitPosition {
+    pub range: Range,
+}
+
 /// An inclusive `[min, max]` value range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Range {
@@ -52,14 +68,19 @@ impl Description {
             Description::ShiftAmount(s) => Some(s.range),
             Description::Immediate(i) => Some(i.range),
             Description::ByteOffset(o) => Some(o.range),
+            Description::ImmediateShift(s) => Some(s.range),
+            Description::BitPosition(p) => Some(p.range),
         }
     }
 
     /// The number the sentence states the values are multiples of.
     pub fn multiple(&self) -> Option<u32> {
         match self {
-            Description::ShiftAmount(_) | Description::Immediate(_) => None,
+            Description::ShiftAmount(_)
+            | Description::Immediate(_)
+            | Description::BitPosition(_) => None,
             Description::ByteOffset(o) => o.multiple,
+            Description::ImmediateShift(s) => Some(s.multiple),
         }
     }
 }
@@ -92,12 +113,21 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
 
     Ok(Some(match category.as_rule() {
         Rule::shift_amount => Description::ShiftAmount(ShiftAmount { range }),
-        Rule::imm => Description::Immediate(Immediate { range }),
+        Rule::imm => {
+            check_width(category, range).with_context(|| format!("operand prose {prose:?}"))?;
+            Description::Immediate(Immediate { range })
+        }
         Rule::byte_offset => Description::ByteOffset(ByteOffset {
             range,
             multiple: offset_multiple(category)
                 .with_context(|| format!("operand prose {prose:?}"))?,
         }),
+        Rule::immediate_shift => Description::ImmediateShift(ImmediateShift {
+            range,
+            multiple: shift_multiple(category)
+                .with_context(|| format!("operand prose {prose:?}"))?,
+        }),
+        Rule::bit_position => Description::BitPosition(BitPosition { range }),
         other => unreachable!("unexpected category rule: {other:?}"),
     }))
 }
@@ -119,14 +149,75 @@ fn offset_multiple(category: Pair<'_, Rule>) -> Result<Option<u32>> {
     }
 }
 
-/// The `range` of a category pair, parsed from its `min` and `max`.
+/// The multiple an immediate shift states.
+///
+/// The sentence lists the values and the divisor they are encoded by, as
+/// `MOVK_64_movewide` does: `either 0 (the default), 16, 32, or 48, encoded
+/// in the "hw" field as <shift>/16`. The values are checked to be the
+/// multiples of the divisor from zero.
+fn shift_multiple(category: Pair<'_, Rule>) -> Result<u32> {
+    // Read the divisor and the values.
+    let divisor: u32 = category
+        .clone()
+        .into_inner()
+        .find(|pair| pair.as_rule() == Rule::divisor)
+        .context("immediate shift states no divisor")?
+        .as_str()
+        .parse()?;
+    let values: Vec<i64> = category
+        .into_inner()
+        .filter(|pair| pair.as_rule() == Rule::shift_values)
+        .flat_map(Pair::into_inner)
+        .map(|value| value.as_str().parse())
+        .collect::<Result<_, _>>()?;
+
+    // Check the values are 0, N, 2N and so on.
+    let mut expected = 0;
+    for value in &values {
+        ensure!(
+            *value == expected,
+            "expected the multiples of {divisor} from zero, found {values:?}",
+        );
+        expected += i64::from(divisor);
+    }
+    Ok(divisor)
+}
+
+/// Check the width an immediate states, if any, against its range.
+fn check_width(category: Pair<'_, Rule>, range: Range) -> Result<()> {
+    let Some(width) = category
+        .into_inner()
+        .find(|pair| pair.as_rule() == Rule::width)
+    else {
+        return Ok(());
+    };
+    let width: u32 = width.as_str().parse()?;
+    let max = 1i64
+        .checked_shl(width)
+        .and_then(|bound| bound.checked_sub(1));
+    ensure!(
+        range.min == 0 && Some(range.max) == max,
+        "its width of {width} bits disagrees with the range {} to {}",
+        range.min,
+        range.max,
+    );
+    Ok(())
+}
+
+/// The range a category pair states.
+///
+/// An immediate shift states it as the first and last of its values.
 fn category_range(category: Pair<'_, Rule>) -> Result<Range> {
     let range = category
         .into_inner()
-        .find(|p| p.as_rule() == Rule::range)
+        .find(|p| matches!(p.as_rule(), Rule::range | Rule::shift_values))
         .expect("category has a range");
     let mut bounds = range.into_inner();
     let min = bounds.next().expect("range has a min").as_str().parse()?;
-    let max = bounds.next().expect("range has a max").as_str().parse()?;
+    let max = bounds
+        .next_back()
+        .expect("range has a max")
+        .as_str()
+        .parse()?;
     Ok(Range { min, max })
 }

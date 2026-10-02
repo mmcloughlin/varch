@@ -4109,6 +4109,81 @@
       }
     },
     {
+      "name": "EXTR_64_extract",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "1"
+          },
+          {
+            "lsb": 29,
+            "name": "op21",
+            "value": "00"
+          },
+          {
+            "lsb": 23,
+            "value": "100111"
+          },
+          {
+            "lsb": 22,
+            "name": "N",
+            "value": "1"
+          },
+          {
+            "lsb": 21,
+            "name": "o0",
+            "value": "0"
+          },
+          {
+            "lsb": 16,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 10,
+            "name": "imms",
+            "value": "xxxxxx"
+          },
+          {
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Extr64Extract",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "Gpr"
+          },
+          {
+            "name": "xm",
+            "type": "Gpr"
+          },
+          {
+            "name": "lsb",
+            "type": {
+              "kind": "bits",
+              "width": 6
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "LDARB_LR32_ldstord",
       "encoding": {
         "segments": [
@@ -8055,6 +8130,189 @@
           {
             "name": "xa",
             "type": "Gpr"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOVK_64_movewide",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "1"
+          },
+          {
+            "lsb": 29,
+            "name": "opc",
+            "value": "11"
+          },
+          {
+            "lsb": 23,
+            "value": "100101"
+          },
+          {
+            "lsb": 21,
+            "name": "hw",
+            "value": "xx"
+          },
+          {
+            "lsb": 5,
+            "name": "imm16",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Movk64Movewide",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "Gpr"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          },
+          {
+            "name": "shift",
+            "type": {
+              "kind": "progression",
+              "min": 0,
+              "stride": 16,
+              "max": 48
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOVN_64_movewide",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "1"
+          },
+          {
+            "lsb": 29,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "lsb": 23,
+            "value": "100101"
+          },
+          {
+            "lsb": 21,
+            "name": "hw",
+            "value": "xx"
+          },
+          {
+            "lsb": 5,
+            "name": "imm16",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Movn64Movewide",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "Gpr"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          },
+          {
+            "name": "shift",
+            "type": {
+              "kind": "progression",
+              "min": 0,
+              "stride": 16,
+              "max": 48
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MOVZ_64_movewide",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "name": "sf",
+            "value": "1"
+          },
+          {
+            "lsb": 29,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "lsb": 23,
+            "value": "100101"
+          },
+          {
+            "lsb": 21,
+            "name": "hw",
+            "value": "xx"
+          },
+          {
+            "lsb": 5,
+            "name": "imm16",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Movz64Movewide",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "Gpr"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          },
+          {
+            "name": "shift",
+            "type": {
+              "kind": "progression",
+              "min": 0,
+              "stride": 16,
+              "max": 48
+            }
           }
         ]
       }
@@ -13325,6 +13583,46 @@
       }
     },
     {
+      "name": "UDF_only_perm_undef",
+      "encoding": {
+        "segments": [
+          {
+            "lsb": 31,
+            "value": "0"
+          },
+          {
+            "lsb": 29,
+            "value": "00"
+          },
+          {
+            "lsb": 25,
+            "value": "0000"
+          },
+          {
+            "lsb": 16,
+            "value": "000000000"
+          },
+          {
+            "lsb": 0,
+            "name": "imm16",
+            "value": "xxxxxxxxxxxxxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "UdfOnlyPermUndef",
+        "fields": [
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 16
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "UDIV_32_dp_2src",
       "encoding": {
         "segments": [
@@ -13722,6 +14020,42 @@
       "edges": [
         {
           "patterns": [
+            "0",
+            "0000"
+          ],
+          "child": {
+            "kind": "region",
+            "name": "reserved",
+            "node": {
+              "fields": [
+                {
+                  "name": "op0",
+                  "lsb": 29,
+                  "width": 2
+                },
+                {
+                  "name": "op1",
+                  "lsb": 16,
+                  "width": 9
+                }
+              ],
+              "edges": [
+                {
+                  "patterns": [
+                    "00",
+                    "000000000"
+                  ],
+                  "child": {
+                    "kind": "leaf",
+                    "entry": "UDF_only_perm_undef"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "patterns": [
             "x",
             "100x"
           ],
@@ -13974,6 +14308,124 @@
                           "child": {
                             "kind": "leaf",
                             "entry": "ANDS_64S_log_imm"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "xx",
+                    "101x"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "movewide",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "sf",
+                          "lsb": 31,
+                          "width": 1
+                        },
+                        {
+                          "name": "opc",
+                          "lsb": 29,
+                          "width": 2
+                        },
+                        {
+                          "name": "hw",
+                          "lsb": 21,
+                          "width": 2
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "1",
+                            "00",
+                            "xx"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MOVN_64_movewide"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1",
+                            "10",
+                            "xx"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MOVZ_64_movewide"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1",
+                            "11",
+                            "xx"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MOVK_64_movewide"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "xx",
+                    "111x"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "extract",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "sf",
+                          "lsb": 31,
+                          "width": 1
+                        },
+                        {
+                          "name": "op21",
+                          "lsb": 29,
+                          "width": 2
+                        },
+                        {
+                          "name": "N",
+                          "lsb": 22,
+                          "width": 1
+                        },
+                        {
+                          "name": "o0",
+                          "lsb": 21,
+                          "width": 1
+                        },
+                        {
+                          "name": "imms",
+                          "lsb": 10,
+                          "width": 6
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "1",
+                            "00",
+                            "1",
+                            "0",
+                            "xxxxxx"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "EXTR_64_extract"
                           }
                         }
                       ]
