@@ -14,7 +14,7 @@ Bidirectional assembler/disassembler for AArch64.
   behavior.
 - `tests/encode_decode.rs` - test cases for encode and decode.
 - `tests/diff.rs` - differential tests against external
-  assemblers via the extasm crate. Feature-gated.
+  assemblers via the extasm crate.
 
 ## Rules
 

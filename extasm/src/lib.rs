@@ -5,7 +5,6 @@ use anyhow::{Result, anyhow};
 #[cfg(feature = "capstone")]
 pub mod capstone;
 
-#[cfg(feature = "llvm")]
 pub mod llvm;
 
 /// The instruction set a tool assembles or disassembles.
