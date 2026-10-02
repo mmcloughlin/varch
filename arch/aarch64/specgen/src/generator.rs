@@ -67,8 +67,7 @@ impl<'a> Generator<'a> {
 
     /// The derived specification of the added encodings.
     pub fn build(self) -> Result<Specification> {
-        let encoding_names: Vec<&str> = self.entries.iter().map(|e| e.name.as_str()).collect();
-        let decode_tree = build_decode_tree(self.spec, &encoding_names)?;
+        let decode_tree = build_decode_tree(self.spec, &self.entries)?;
         let module = Module {
             word_width: WORD_WIDTH,
             types: self.types,

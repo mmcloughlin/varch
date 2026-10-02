@@ -214,13 +214,20 @@ impl Encoding {
     }
 }
 
-/// The fixed-bit footprint of an [`Encoding`].
+/// A set of bits pinned to concrete values.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Fixed {
     /// Bits pinned to a concrete value.
     pub mask: u64,
     /// Concrete value of those bits.
     pub value: u64,
+}
+
+impl Fixed {
+    /// Reports whether some word has the fixed bits of both.
+    pub fn overlaps(&self, other: &Fixed) -> bool {
+        (self.mask & other.mask) & (self.value ^ other.value) == 0
+    }
 }
 
 /// A single bit of a [`BitPattern`].
@@ -723,6 +730,26 @@ pub struct Node {
     pub edges: Vec<Edge>,
 }
 
+impl Node {
+    /// The child every word reaches.
+    ///
+    /// `None` unless the node tests no field and has one edge.
+    pub fn unconditional_child(&self) -> Option<&Child> {
+        match self.edges.as_slice() {
+            [edge] if self.fields.is_empty() => Some(&edge.child),
+            _ => None,
+        }
+    }
+
+    /// The leaves reached through this node.
+    pub fn leaves(&self) -> Vec<&Leaf> {
+        self.edges
+            .iter()
+            .flat_map(|edge| edge.child.leaves())
+            .collect()
+    }
+}
+
 /// One disjoint route out of a [`Node`]: a per-discriminator guard and
 /// the child it selects.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -742,6 +769,17 @@ pub enum Child {
     Leaf(Leaf),
     /// An architecturally unallocated region: the input is UNDEF.
     Unallocated,
+}
+
+impl Child {
+    /// The leaves reached through this child.
+    pub fn leaves(&self) -> Vec<&Leaf> {
+        match self {
+            Child::Region(region) => region.node.leaves(),
+            Child::Leaf(leaf) => vec![leaf],
+            Child::Unallocated => Vec::new(),
+        }
+    }
 }
 
 /// A named region of the encoding space, such as `dpimm` or `log_imm`:
@@ -769,6 +807,24 @@ pub struct Discriminator {
     pub name: String,
     pub lsb: u8,
     pub width: u8,
+}
+
+impl Discriminator {
+    /// The bits `pattern` fixes when tested at this discriminator.
+    ///
+    /// In word position, as [`Encoding::fixed`] gives an encoding's.
+    pub fn footprint(&self, pattern: &BitPattern) -> Result<Fixed> {
+        ensure!(
+            pattern.width() == self.width,
+            "pattern `{pattern}` does not fit the {}-bit discriminator `{}`",
+            self.width,
+            self.name,
+        );
+        Ok(Fixed {
+            mask: pattern.mask() << self.lsb,
+            value: pattern.value() << self.lsb,
+        })
+    }
 }
 
 /// The assembly syntax of a module's entries.
