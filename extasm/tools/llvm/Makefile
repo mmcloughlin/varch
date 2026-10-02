@@ -12,8 +12,8 @@ all: $(BIN)
 
 install: $(BIN)
 	$(if $(PREFIX),,$(error install PREFIX is not set))
-	install -d $(PREFIX)/bin
-	install $(BIN) $(PREFIX)/bin
+	install -d "$(PREFIX)/bin"
+	install $(BIN) "$(PREFIX)/bin"
 
 clean:
 	$(RM) $(BIN)
