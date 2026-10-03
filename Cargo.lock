@@ -463,6 +463,9 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "capstone",
+ "itertools",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

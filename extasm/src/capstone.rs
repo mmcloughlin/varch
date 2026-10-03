@@ -1,14 +1,18 @@
+//! Capstone's disassembler.
+
 use anyhow::{Context, Result, ensure};
 use capstone::arch::{BuildsCapstone, BuildsCapstoneEndian, arm64, bpf};
 
-use crate::{Disassembler, Target};
+use crate::{Accepted, Disassembler, Rejected, Response, Target};
 
+/// Capstone's disassembler for one target.
 #[derive(Debug)]
 pub struct Capstone {
     inner: capstone::Capstone,
 }
 
 impl Capstone {
+    /// Capstone for `target`.
     pub fn new(target: Target) -> Result<Self> {
         let builder = capstone::Capstone::new();
         let inner = match target {
@@ -26,24 +30,26 @@ impl Capstone {
 }
 
 impl Disassembler for Capstone {
-    fn disassemble(&self, encoded: &[u8]) -> Result<String> {
+    type Output = String;
+
+    fn disassembly_response(&self, encoded: &[u8]) -> Result<Response<String>> {
+        ensure!(!encoded.is_empty(), "cannot disassemble an empty input");
         let insns = self
             .inner
             .disasm_all(encoded, 0)
             .context("capstone disassembly failed")?;
-        ensure!(
-            insns.len() == 1,
-            "capstone returned {} instructions for {encoded:02x?}",
-            insns.len(),
-        );
-        let insn = &insns[0];
+        let Some(insn) = insns.first() else {
+            return Ok(Response::Rejected(Rejected {
+                reasons: vec!["invalid instruction".to_string()],
+            }));
+        };
         ensure!(
             insn.len() == encoded.len(),
             "capstone decoded {} of {} bytes for {encoded:02x?}",
             insn.len(),
             encoded.len(),
         );
-        format_insn(insn)
+        Ok(Response::Accepted(Accepted::new(format_insn(insn)?)))
     }
 }
 
@@ -71,6 +77,18 @@ mod tests {
         let cs = Capstone::new(Target::Aarch64).unwrap();
         let text = cs.disassemble(&[0x1f, 0x20, 0x03, 0xd5]).unwrap();
         assert_eq!(text, "nop");
+    }
+
+    #[test]
+    fn disassemble_invalid() {
+        let cs = Capstone::new(Target::Aarch64).unwrap();
+        let response = cs.disassembly_response(&[0xff, 0xff, 0xff, 0xff]).unwrap();
+        assert_eq!(
+            response,
+            Response::Rejected(Rejected {
+                reasons: vec!["invalid instruction".to_string()],
+            })
+        );
     }
 
     #[test]
