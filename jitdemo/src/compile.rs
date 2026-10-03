@@ -2,69 +2,105 @@
 use vstd::prelude::*;
 
 use alloc::vec::Vec;
-use bpf_asm::Inst;
+use bpf_asm::Inst as BpfInst;
 
 use crate::lower::lower;
 
 #[cfg(verus_keep_ghost)]
-use crate::lower::spec_lower;
+use {crate::lower::spec_lower, aarch64_asm::Inst as Aarch64Inst};
 
 verus! {
 
-/// The AArch64 instruction word a BPF instruction compiles to.
+/// The AArch64 instruction words a BPF instruction compiles to.
 ///
 /// Nothing where the instruction does not lower, or where what it lowers to
 /// does not encode. [`compile_inst`] computes this.
-pub open spec fn spec_compile_inst(i: Inst) -> Option<u32> {
+pub open spec fn spec_compile_inst(i: BpfInst) -> Option<Seq<u32>> {
     match spec_lower(i) {
-        Some(a) => a.spec_encode(),
+        Some(lowered) => if lowered.all(|a: Aarch64Inst| a.spec_encode() is Some) {
+            Some(lowered.map_values(|a: Aarch64Inst| a.spec_encode()->0))
+        } else {
+            None
+        },
         None => None,
     }
 }
 
-/// Compile a single instruction to an AArch64 instruction word.
+/// Compile a single instruction to AArch64 instruction words.
 ///
 /// Returns nothing where the instruction does not lower, or where what it
 /// lowers to does not encode.
-pub fn compile_inst(i: &Inst) -> Option<u32>
-    returns
-        spec_compile_inst(*i),
+pub fn compile_inst(i: &BpfInst) -> (r: Option<Vec<u32>>)
+    ensures
+        r.deep_view() == spec_compile_inst(*i),
 {
-    lower(i)?.encode()
+    let lowered = lower(i)?;
+    let mut words: Vec<u32> = Vec::new();
+    let mut k = 0;
+    while k < lowered.len()
+        invariant
+            spec_lower(*i) == Some(lowered@),
+            0 <= k <= lowered@.len(),
+            words@.len() == k,
+            forall|j: int| 0 <= j < k ==> (#[trigger] lowered@[j].spec_encode()) == Some(words@[j]),
+        decreases lowered.len() - k,
+    {
+        let Some(w) = lowered[k].encode() else {
+            // The instruction that does not encode is the witness `all` needs.
+            let ghost encodes = |a: Aarch64Inst| a.spec_encode() is Some;
+            assert(!encodes(lowered@[k as int]));
+            return None;
+        };
+        words.push(w);
+        k += 1;
+    }
+    assert(words@ =~= lowered@.map_values(|a: Aarch64Inst| a.spec_encode()->0));
+    Some(words)
+}
+
+/// The words a program compiles to, each instruction's in order.
+///
+/// Nothing where any instruction does not compile. [`compile`] computes this.
+pub open spec fn spec_compile(program: Seq<BpfInst>) -> Option<Seq<u32>> {
+    if program.all(|i: BpfInst| spec_compile_inst(i) is Some) {
+        Some(program.flat_map(|i: BpfInst| spec_compile_inst(i)->0))
+    } else {
+        None
+    }
 }
 
 /// Compile a program to the words its instructions compile to.
 ///
-/// The correspondence is instruction by instruction: the word at each index is
-/// what the instruction at that index compiles to. Returns nothing where any
-/// instruction does not compile.
-pub fn compile(program: &[Inst]) -> (r: Option<Vec<u32>>)
+/// Each instruction's words follow the words of the one before it. Returns
+/// nothing where any instruction does not compile.
+pub fn compile(program: &[BpfInst]) -> (r: Option<Vec<u32>>)
     ensures
-        #![verifier::proof_note("compiles exactly when every instruction does")]
-        r is Some <==> forall|k: int|
-            0 <= k < program@.len() ==> (#[trigger] spec_compile_inst(program@[k])) is Some,
-        #![verifier::proof_note("each word is what its instruction compiles to")]
-        r matches Some(ws) ==> {
-            &&& ws@.len() == program@.len()
-            &&& forall|k: int|
-                0 <= k < program@.len() ==> (#[trigger] spec_compile_inst(program@[k])) == Some(
-                    ws@[k],
-                )
-        },
+        r.deep_view() == spec_compile(program@),
 {
     let mut words: Vec<u32> = Vec::new();
     let mut k = 0;
     while k < program.len()
         invariant
             0 <= k <= program@.len(),
-            words@.len() == k,
-            forall|j: int|
-                0 <= j < k ==> (#[trigger] spec_compile_inst(program@[j])) == Some(words@[j]),
+            program@.take(k as int).all(|i: BpfInst| spec_compile_inst(i) is Some),
+            words@ == program@.take(k as int).flat_map(|i: BpfInst| spec_compile_inst(i)->0),
         decreases program.len() - k,
     {
-        let w = compile_inst(&program[k])?;
-        words.push(w);
+        let Some(mut compiled) = compile_inst(&program[k]) else {
+            // The instruction that does not compile is the witness `all` needs.
+            let ghost compiles = |i: BpfInst| spec_compile_inst(i) is Some;
+            assert(!compiles(program@[k as int]));
+            return None;
+        };
+        proof {
+            assert(compiled.deep_view() =~= compiled@);
+            program@.lemma_flat_map_take_append(|i: BpfInst| spec_compile_inst(i)->0, k as int);
+        }
+        words.append(&mut compiled);
         k += 1;
+    }
+    proof {
+        program@.lemma_take_len();
     }
     Some(words)
 }

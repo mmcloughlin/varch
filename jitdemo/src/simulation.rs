@@ -1,14 +1,15 @@
-//! Simulation of a BPF instruction by the AArch64 instruction it lowers to.
+//! Simulation of a BPF instruction by the AArch64 instructions it lowers to.
 use vstd::prelude::*;
 
 #[cfg(verus_keep_ghost)]
 use {
     crate::{
         execution::{Execution as BpfExecution, Outcome as BpfOutcome},
-        lower::{embed_reg_num, spec_lower},
+        lower::{embed_reg_num, spec_lower, spec_lower_add, spec_lower_mul},
         machine::{Machine as BpfMachine, is_alu_width, num_regs},
-        semantics::execute,
+        semantics::execute as bpf_execute,
     },
+    aarch64_asm::Inst as Aarch64Inst,
     aarch64_asm::encodings::{
         add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
     },
@@ -21,7 +22,7 @@ use {
     aslstd::bits::Bits,
     bidir::{SpecMapping, WellFormed},
     bpf_asm::{
-        Inst,
+        Inst as BpfInst,
         encodings::{add_x_alu64::EncdecAddXAlu64, mul_x_alu64::EncdecMulXAlu64},
         operands::EncdecReg,
         types::{AddXAlu64, MulXAlu64},
@@ -98,17 +99,19 @@ pub open spec fn executions_match(bpf: BpfExecution, aarch64: Aarch64Execution) 
 }
 
 /// The result of executing an AArch64 instruction the lowering emits.
-pub open spec fn step(i: aarch64_asm::Inst, state: Aarch64Machine) -> Option<Aarch64Execution> {
-    match i {
-        aarch64_asm::Inst::Add64AddsubShift(x) => {
+pub open spec fn aarch64_execute(a: Aarch64Inst, state: Aarch64Machine) -> Option<
+    Aarch64Execution,
+> {
+    match a {
+        Aarch64Inst::Add64AddsubShift(x) => {
             match EncdecAdd64AddsubShift::spec_forward(x) {
-                Some(e) => Some(e.execute(state)),
+                Some(enc) => Some(enc.execute(state)),
                 None => None,
             }
         },
-        aarch64_asm::Inst::Madd64aDp3src(x) => {
+        Aarch64Inst::Madd64aDp3src(x) => {
             match EncdecMadd64aDp3src::spec_forward(x) {
-                Some(e) => Some(e.execute(state)),
+                Some(enc) => Some(enc.execute(state)),
                 None => None,
             }
         },
@@ -116,24 +119,57 @@ pub open spec fn step(i: aarch64_asm::Inst, state: Aarch64Machine) -> Option<Aar
     }
 }
 
-/// A BPF instruction and the AArch64 instruction it lowers to take matched
+/// The result of executing AArch64 instructions in order.
+///
+/// Execution stops at the first instruction that does not retire.
+pub open spec fn aarch64_run(insts: Seq<Aarch64Inst>, state: Aarch64Machine) -> Option<
+    Aarch64Execution,
+>
+    decreases insts.len(),
+{
+    if insts.len() == 0 {
+        Some(Aarch64Execution { state, outcome: Aarch64Outcome::Retired })
+    } else {
+        match aarch64_execute(insts[0], state) {
+            Some(e) => if e.outcome is Retired {
+                aarch64_run(insts.drop_first(), e.state)
+            } else {
+                Some(e)
+            },
+            None => None,
+        }
+    }
+}
+
+/// Running one instruction is executing it.
+broadcast proof fn lemma_aarch64_run_one(a: Aarch64Inst, state: Aarch64Machine)
+    ensures
+        #[trigger] aarch64_run(seq![a], state) == aarch64_execute(a, state),
+{
+    assert(seq![a].drop_first() =~= Seq::<Aarch64Inst>::empty());
+    reveal_with_fuel(aarch64_run, 2);
+}
+
+/// A BPF instruction and the AArch64 instructions it lowers to take matched
 /// machines to matched machines.
-pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: Inst)
+pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfInst)
     requires
         states_match(bpf, aarch64),
         i.wf(),
     ensures
         #![verifier::proof_note("simulation")]
-        spec_lower(i) matches Some(a) ==> {
-            &&& execute(i, bpf) matches Some(b)
-            &&& step(a, aarch64) matches Some(r)
+        spec_lower(i) matches Some(lowered) ==> {
+            &&& bpf_execute(i, bpf) matches Some(b)
+            &&& aarch64_run(lowered, aarch64) matches Some(r)
             &&& executions_match(b, r)
         },
 {
-    reveal(<Inst as WellFormed>::wf);
+    broadcast use lemma_aarch64_run_one;
+
+    reveal(<BpfInst as WellFormed>::wf);
     match i {
-        Inst::AddXAlu64(x) => step_simulation_add(bpf, aarch64, x),
-        Inst::MulXAlu64(x) => step_simulation_mul(bpf, aarch64, x),
+        BpfInst::AddXAlu64(x) => step_simulation_add(bpf, aarch64, x),
+        BpfInst::MulXAlu64(x) => step_simulation_mul(bpf, aarch64, x),
         _ => {},
     }
 }
@@ -144,10 +180,10 @@ proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAl
         states_match(bpf, aarch64),
         x.wf(),
     ensures
-        spec_lower(Inst::AddXAlu64(x)) matches Some(a) && execute(
-            Inst::AddXAlu64(x),
-            bpf,
-        ) matches Some(b) && step(a, aarch64) matches Some(r) && executions_match(b, r),
+        bpf_execute(BpfInst::AddXAlu64(x), bpf) matches Some(b) && aarch64_execute(
+            spec_lower_add(x),
+            aarch64,
+        ) matches Some(r) && executions_match(b, r),
 {
     broadcast use prim::group_umax_lemmas;
 
@@ -181,10 +217,10 @@ proof fn step_simulation_mul(bpf: BpfMachine, aarch64: Aarch64Machine, x: MulXAl
         states_match(bpf, aarch64),
         x.wf(),
     ensures
-        spec_lower(Inst::MulXAlu64(x)) matches Some(a) && execute(
-            Inst::MulXAlu64(x),
-            bpf,
-        ) matches Some(b) && step(a, aarch64) matches Some(r) && executions_match(b, r),
+        bpf_execute(BpfInst::MulXAlu64(x), bpf) matches Some(b) && aarch64_execute(
+            spec_lower_mul(x),
+            aarch64,
+        ) matches Some(r) && executions_match(b, r),
 {
     broadcast use prim::group_umax_lemmas;
 
