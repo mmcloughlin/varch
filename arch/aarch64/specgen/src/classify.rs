@@ -9,8 +9,8 @@ use std::slice;
 use anyhow::{Context, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
 use isaspec::{
-    BitPattern, Bounded, Encoding, FileChoice, FileRow, FileTable, FixedFile, Optional, Primitive,
-    RegisterSpelling, SegmentType, Spelling, SpellingRow, SpellingTable, Text,
+    BitPattern, Bounded, Encoding, FileChoice, FileRow, FileTable, FixedFile, FreePattern,
+    Optional, Primitive, RegisterSpelling, SegmentType, Spelling, SpellingRow, SpellingTable, Text,
 };
 use mra::encodedin::EncodedIn;
 use mra::spec::{
@@ -195,20 +195,20 @@ pub enum Segment {
     /// A segment the encoding varies.
     Field(EncodingField),
     /// A segment the encoding pins.
-    Fixed(isaspec::Segment),
+    Fixed(isaspec::FixedSlice),
 }
 
 impl Segment {
     /// The segment as the format states it.
     fn layout(&self) -> isaspec::Segment {
         match self {
-            Self::Field(field) => isaspec::Segment {
+            Self::Field(field) => isaspec::Segment::Field(isaspec::EncodingField {
                 lsb: field.lsb,
-                name: Some(field.name.clone()),
+                name: field.name.clone(),
                 value: field.value.clone(),
                 declared_ty: field.source.bound().cloned().map(SegmentType::from),
-            },
-            Self::Fixed(segment) => segment.clone(),
+            }),
+            Self::Fixed(slice) => isaspec::Segment::Fixed(slice.clone()),
         }
     }
 
@@ -230,7 +230,7 @@ pub struct EncodingField {
     /// LSB-based position of the field's least-significant bit.
     pub lsb: u8,
     /// MSB-first bit pattern. Its width is the field's.
-    pub value: BitPattern,
+    pub value: FreePattern,
     pub source: Source,
 }
 
@@ -778,14 +778,14 @@ impl<'a> Classifier<'a> {
     }
 }
 
-/// The segment named `field`.
-pub(crate) fn segment<'a>(
+/// The field of the encoding struct named `name`.
+pub(crate) fn encoding_field<'a>(
     layout: &'a Encoding,
-    field: &str,
-) -> anyhow::Result<&'a isaspec::Segment> {
+    name: &str,
+) -> anyhow::Result<&'a isaspec::EncodingField> {
     layout
-        .segment(field)
-        .with_context(|| format!("no segment named `{field}`"))
+        .field(name)
+        .with_context(|| format!("no encoding field named `{name}`"))
 }
 
 /// The segment for one box of the register diagram.
@@ -803,12 +803,11 @@ fn classify_segment(field_setting: &FieldSetting, operands: &Operands) -> anyhow
         .with_context(|| format!("field `{}`", name.unwrap_or("<unnamed>")))?;
 
     // Take a box whose bits are all pinned as fixed.
-    if !value.is_variable() {
-        return Ok(Segment::Fixed(isaspec::Segment {
+    if value.is_fixed() {
+        return Ok(Segment::Fixed(isaspec::FixedSlice {
             lsb,
             name: name.map(str::to_string),
-            value,
-            declared_ty: None,
+            value: value.try_into()?,
         }));
     }
 
@@ -820,7 +819,7 @@ fn classify_segment(field_setting: &FieldSetting, operands: &Operands) -> anyhow
     Ok(Segment::Field(EncodingField {
         name: name.to_string(),
         lsb,
-        value,
+        value: value.try_into()?,
         source,
     }))
 }

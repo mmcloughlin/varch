@@ -225,13 +225,16 @@ fn test_register_fields_carry_bound() {
     let bound = Bounded::new(4, 10).unwrap();
     let module = module();
     for entry in &module.entries {
-        for segment in entry.encoding.variable_named_segments() {
-            let name = segment.name.as_deref().unwrap();
-            let expected = match name {
+        for field in entry.encoding.fields() {
+            let expected = match field.name.as_str() {
                 "dst_reg" | "src_reg" => Some(bound.clone().into()),
                 _ => None,
             };
-            assert_eq!(segment.declared_ty, expected, "{}: {name}", entry.name);
+            assert_eq!(
+                field.declared_ty, expected,
+                "{}: {}",
+                entry.name, field.name
+            );
         }
     }
     let register = Type::Struct(StructType {

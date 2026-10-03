@@ -16,7 +16,7 @@ use isaspec::{Entry, Mapping, MappingRole};
 
 use crate::classify::{
     Callee, Classification, Direct, EncodingField, EnumOperand, EnumVariant, ImmediateOperand,
-    Mapped, Operand, OperandKind, RegisterOperand, Source, part_name, segment,
+    Mapped, Operand, OperandKind, RegisterOperand, Source, encoding_field, part_name,
 };
 
 const CODE_GENERATION_WARNING: &str = concat!(
@@ -78,7 +78,7 @@ impl Mappings {
             field,
         } = enumerable;
         let encoding = EnumEncoding {
-            width: segment(&entry.encoding, field)?.value.width(),
+            width: encoding_field(&entry.encoding, field)?.value.width(),
             variants: variants.clone(),
         };
         match self.tables.entry(type_name.clone()) {
@@ -335,6 +335,7 @@ fn recommended(field: &EncodingField) -> Result<Value> {
     let name = &field.name;
     let value = field
         .value
+        .as_pattern()
         .recommended()
         .with_context(|| format!("field `{name}` has no recommended value"))?;
     let value = u32::try_from(value)

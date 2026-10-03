@@ -11,8 +11,8 @@ use bidsl::types::BackingType;
 use heck::ToSnakeCase;
 use isaspec::store::Store;
 use isaspec::{
-    Child, Discriminator, Edge, Entry, FieldType, FileChoice, MappingRole, Module, Node,
-    RegisterFile, Segment, Spelling, StructType, Syntax, WordWidth,
+    Child, Discriminator, Edge, EncodingField, Entry, FieldType, FileChoice, MappingRole, Module,
+    Node, RegisterFile, Spelling, StructType, Syntax, WordWidth,
 };
 
 use crate::synthesize::{field_name, synthesize_types, type_from_primitive};
@@ -279,9 +279,9 @@ pub fn packing(module: &Module) -> Result<String> {
 ///
 /// The row is the encoding's snake-case identifier, the IR type, its
 /// fixed `(mask, value)`, and a braced list with a
-/// `(field, lsb, ty, backing, mask)` tuple per variable field, where `ty`
-/// is the field's refined type, `backing` its raw unsigned integer and
-/// `mask` spans its bits.
+/// `(field, lsb, ty, backing, mask)` tuple per field of the encoding
+/// struct, where `ty` is the field's refined type, `backing` its raw
+/// unsigned integer and `mask` spans its bits.
 ///
 /// Generation fails unless every field has a supported width and the fixed
 /// and field masks partition the whole instruction word with no overlap or
@@ -290,9 +290,9 @@ fn packing_row(entry: &Entry, width: WordWidth) -> Result<String> {
     let ident = entry.ident();
     let ir = &entry.ir.name;
     let fixed = entry.encoding.fixed()?;
-    let variables: Vec<&Segment> = entry.encoding.variable_named_segments().collect();
+    let fields = entry.encoding.fields();
 
-    check_partition(entry, fixed.mask, &variables, width)?;
+    check_partition(entry, fixed.mask, &fields, width)?;
 
     let mut out = String::new();
     writeln!(
@@ -301,17 +301,17 @@ fn packing_row(entry: &Entry, width: WordWidth) -> Result<String> {
         word_literal(width, fixed.mask),
         word_literal(width, fixed.value),
     )?;
-    for seg in &variables {
-        let ty = refined_type(seg)
-            .with_context(|| format!("encoding {}: field {:?}", entry.name, seg.name))?;
+    for field in &fields {
+        let ty = refined_type(field)
+            .with_context(|| format!("encoding {}: field {}", entry.name, field.name))?;
         writeln!(
             out,
             "                ({}, {}, {}, {}, 0x{:x}),",
-            field_name(seg),
-            seg.lsb,
+            field_name(field),
+            field.lsb,
             ty,
-            backing_type(seg.value.width())?,
-            low_bits_mask(seg.value.width())?,
+            backing_type(field.value.width())?,
+            low_bits_mask(field.value.width())?,
         )?;
     }
     writeln!(out, "            }}")?;
@@ -379,17 +379,17 @@ fn recommended_row(entry: &Entry) -> Result<String> {
         out,
         "            {ident} Enc{ir} Encdec{ir} lemma_recommended_{ident} {{",
     )?;
-    for seg in entry.encoding.variable_named_segments() {
-        let Some(should_be) = seg.value.should_be() else {
+    for field in entry.encoding.fields() {
+        let Some(should_be) = field.value.as_pattern().should_be() else {
             continue;
         };
-        let width = seg.value.width();
-        let Some(value) = seg.value.recommended() else {
+        let width = field.value.width();
+        let Some(value) = field.value.as_pattern().recommended() else {
             bail!(
-                "encoding {}: field {:?} is should-be in only {} of its {} bits; \
+                "encoding {}: field {} is should-be in only {} of its {} bits; \
                  the emitter writes one equality per should-be field",
                 entry.name,
-                seg.name,
+                field.name,
                 should_be.mask.count_ones(),
                 width,
             );
@@ -397,7 +397,7 @@ fn recommended_row(entry: &Entry) -> Result<String> {
         writeln!(
             out,
             "                ({}, 0b{:0width$b}),",
-            field_name(seg),
+            field_name(field),
             value,
             width = usize::from(width),
         )?;
@@ -592,12 +592,12 @@ fn semantics_impl(entry: &Entry) -> Result<String> {
         entry.name,
     )?;
     writeln!(out, "            state,")?;
-    for seg in entry.encoding.variable_named_segments() {
+    for field in entry.encoding.fields() {
         writeln!(
             out,
             "            Bits::<{}>::new(self.{}@ as nat),",
-            seg.value.width(),
-            field_name(seg),
+            field.value.width(),
+            field_name(field),
         )?;
     }
     writeln!(out, "        )")?;
@@ -913,8 +913,8 @@ fn check_node_partition(node: &Node, guards: &[EdgeGuard]) -> Result<()> {
 
 /// The refined type a field takes, spelled as the generated type
 /// declarations spell it.
-fn refined_type(seg: &Segment) -> Result<String> {
-    Ok(generate::rust::ty(&type_from_primitive(&seg.ty())?))
+fn refined_type(field: &EncodingField) -> Result<String> {
+    Ok(generate::rust::ty(&type_from_primitive(&field.ty())?))
 }
 
 /// The mask of the low `width` bits.
@@ -934,25 +934,20 @@ fn low_bits_mask(width: u8) -> Result<u64> {
 fn check_partition(
     entry: &Entry,
     fixed_mask: u64,
-    variables: &[&Segment],
+    fields: &[&EncodingField],
     width: WordWidth,
 ) -> Result<()> {
     let mut covered = fixed_mask;
-    for seg in variables {
-        let placed = low_bits_mask(seg.value.width())?
-            .checked_shl(seg.lsb.into())
-            .with_context(|| {
-                format!(
-                    "encoding {}: field {:?} at lsb {} runs past a 64-bit word",
-                    entry.name, seg.name, seg.lsb,
-                )
-            })?;
+    for field in fields {
+        let placed = field
+            .placed_mask()
+            .with_context(|| format!("encoding {}", entry.name))?;
         if covered & placed != 0 {
             bail!(
-                "encoding {}: field {:?} at lsb {} overlaps the fixed bits or another field",
+                "encoding {}: field {} at lsb {} overlaps the fixed bits or another field",
                 entry.name,
-                seg.name,
-                seg.lsb
+                field.name,
+                field.lsb
             );
         }
         covered |= placed;

@@ -9,8 +9,8 @@ use anyhow::{Context as _, Result, bail};
 use bpf_iana::spec::{Constraint, Description, Instruction};
 use heck::ToUpperCamelCase;
 use isaspec::{
-    BitPattern, Bounded, Encoding, Entry, FieldType, Module, Segment, Specification, StructType,
-    Type, WordWidth,
+    Bounded, Encoding, EncodingField, Entry, FieldType, FixedPattern, FixedSlice, FreePattern,
+    Module, Segment, Specification, StructType, Type, WordWidth,
 };
 
 use crate::decode_tree::build_decode_tree;
@@ -179,28 +179,27 @@ fn encoding_layout(instruction: &Instruction, class: &str) -> Result<Encoding> {
 
 /// A segment fixed to a value.
 fn fixed_segment(field: &Field, value: u64) -> Result<Segment> {
-    Ok(Segment {
+    Ok(Segment::Fixed(FixedSlice {
         lsb: field.lsb,
         name: Some(field.name.to_string()),
-        value: BitPattern::fixed(value, field.width)
+        value: FixedPattern::new(value, field.width)
             .with_context(|| format!("field {}", field.name))?,
-        declared_ty: None,
-    })
+    }))
 }
 
 /// A segment left variable.
 ///
 /// A register field's segment carries the register index's type.
 fn variable_segment(field: &Field) -> Result<Segment> {
-    Ok(Segment {
+    Ok(Segment::Field(EncodingField {
         lsb: field.lsb,
-        name: Some(field.name.to_string()),
-        value: BitPattern::any(field.width)?,
+        name: field.name.to_string(),
+        value: FreePattern::any(field.width)?,
         declared_ty: match field.kind {
             FieldKind::Register => Some(register_index_type()?.into()),
             FieldKind::Value => None,
         },
-    })
+    }))
 }
 
 /// The operands of one registry row, one per variable field, in the order

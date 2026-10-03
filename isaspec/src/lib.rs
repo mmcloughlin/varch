@@ -170,47 +170,41 @@ impl Encoding {
     /// the `1` bits.
     pub fn fixed(&self) -> Result<Fixed> {
         let mut fixed = Fixed::default();
-        for seg in &self.segments {
-            for (i, bit) in seg.value.bits().iter().rev().enumerate() {
-                let shift = usize::from(seg.lsb) + i;
-                let pos = u32::try_from(shift)
-                    .ok()
-                    .and_then(|s| 1u64.checked_shl(s))
-                    .with_context(|| {
-                        format!(
-                            "segment lsb={} width={} runs past a 64-bit word",
-                            seg.lsb,
-                            seg.value.width(),
-                        )
-                    })?;
-                match bit {
-                    Bit::One => {
-                        fixed.mask |= pos;
-                        fixed.value |= pos;
-                    }
-                    Bit::Zero => fixed.mask |= pos,
-                    // Should-be bits are decoder-tolerant: not in the mask.
-                    Bit::Any | Bit::ShouldBeZero | Bit::ShouldBeOne => {}
-                }
+        for segment in &self.segments {
+            match segment {
+                Segment::Field(_) => {}
+                Segment::Fixed(slice) => fixed.merge(slice.fixed()?)?,
+                Segment::Concat(concat) => fixed.merge(concat.fixed()?)?,
             }
         }
         Ok(fixed)
     }
 
-    /// Named segments that carry an encoding field: a non-fixed run
-    /// (operand bits, or a should-be field like a reserved register)
-    /// with a name.
-    pub fn variable_named_segments(&self) -> impl Iterator<Item = &Segment> {
-        self.segments
-            .iter()
-            .filter(|s| s.is_variable() && s.name.is_some())
+    /// The fields of the encoding struct, in layout order.
+    ///
+    /// A field is a whole segment or a slice of a concatenation.
+    pub fn fields(&self) -> Vec<&EncodingField> {
+        let mut fields = Vec::new();
+        for segment in &self.segments {
+            match segment {
+                Segment::Field(field) => fields.push(field),
+                Segment::Fixed(_) => {}
+                Segment::Concat(concat) => fields.extend(concat.fields()),
+            }
+        }
+        fields
+    }
+
+    /// Look up a field of the encoding struct by name.
+    pub fn field(&self, name: &str) -> Option<&EncodingField> {
+        self.fields().into_iter().find(|field| field.name == name)
     }
 
     /// Look up a segment by name.
     pub fn segment(&self, name: &str) -> Option<&Segment> {
         self.segments
             .iter()
-            .find(|segment| segment.name.as_deref() == Some(name))
+            .find(|segment| segment.name() == Some(name))
     }
 }
 
@@ -224,9 +218,34 @@ pub struct Fixed {
 }
 
 impl Fixed {
-    /// Reports whether some word has the fixed bits of both.
-    pub fn overlaps(&self, other: &Fixed) -> bool {
-        (self.mask & other.mask) & (self.value ^ other.value) == 0
+    /// Reports whether the two fix some bit to different values, so that no
+    /// word has the fixed bits of both.
+    pub fn conflicts_with(&self, other: &Fixed) -> bool {
+        (self.mask & other.mask) & (self.value ^ other.value) != 0
+    }
+
+    /// The bits `pattern` fixes, its least-significant bit at `lsb`.
+    fn placed(pattern: &BitPattern, lsb: u8) -> Result<Fixed> {
+        let width = pattern.width();
+        ensure!(
+            u32::from(lsb) + u32::from(width) <= u64::BITS,
+            "slice lsb={lsb} width={width} runs past a 64-bit word"
+        );
+        Ok(Fixed {
+            mask: pattern.mask().unbounded_shl(lsb.into()),
+            value: pattern.value().unbounded_shl(lsb.into()),
+        })
+    }
+
+    /// Merge the bits `other` fixes.
+    ///
+    /// Errors if the two overlap.
+    fn merge(&mut self, other: Fixed) -> Result<()> {
+        let overlap = self.mask & other.mask;
+        ensure!(overlap == 0, "slices overlap at bits {overlap:#x}");
+        self.mask |= other.mask;
+        self.value |= other.value;
+        Ok(())
     }
 }
 
@@ -261,7 +280,7 @@ impl Bit {
     /// Reports whether the bit is pinned to a value a decoder enforces.
     ///
     /// A should-be bit is not fixed: a decoder tolerates either value.
-    fn is_fixed(self) -> bool {
+    pub fn is_fixed(self) -> bool {
         matches!(self, Bit::Zero | Bit::One)
     }
 
@@ -352,9 +371,14 @@ impl BitPattern {
         u8::try_from(self.bits.len()).expect("from_bits caps width at 64 bits")
     }
 
-    /// Reports whether any bit is not fixed.
-    pub fn is_variable(&self) -> bool {
-        self.bits.iter().any(|b| !b.is_fixed())
+    /// Reports whether every bit is fixed.
+    pub fn is_fixed(&self) -> bool {
+        self.bits.iter().all(|b| b.is_fixed())
+    }
+
+    /// Reports whether no bit is fixed.
+    pub fn is_free(&self) -> bool {
+        self.bits.iter().all(|b| !b.is_fixed())
     }
 
     /// Reports whether every bit is unconstrained.
@@ -451,16 +475,130 @@ impl<'de> Deserialize<'de> for BitPattern {
     }
 }
 
-/// A contiguous slice of an instruction encoding.
+/// A bit pattern that fixes no bit.
+///
+/// Each bit is unconstrained or should-be, so a decoder accepts either value.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "BitPattern", into = "BitPattern")]
+pub struct FreePattern(BitPattern);
+
+impl FreePattern {
+    /// A pattern of `width` unconstrained bits.
+    pub fn any(width: u8) -> Result<Self> {
+        Ok(Self(BitPattern::any(width)?))
+    }
+
+    /// The pattern, as any pattern.
+    pub fn as_pattern(&self) -> &BitPattern {
+        &self.0
+    }
+
+    /// Number of bits.
+    pub fn width(&self) -> u8 {
+        self.0.width()
+    }
+}
+
+impl TryFrom<BitPattern> for FreePattern {
+    type Error = anyhow::Error;
+
+    fn try_from(pattern: BitPattern) -> Result<Self> {
+        ensure!(pattern.is_free(), "the pattern `{pattern}` fixes a bit");
+        Ok(Self(pattern))
+    }
+}
+
+impl From<FreePattern> for BitPattern {
+    fn from(pattern: FreePattern) -> Self {
+        pattern.0
+    }
+}
+
+/// A bit pattern that fixes every bit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "BitPattern", into = "BitPattern")]
+pub struct FixedPattern(BitPattern);
+
+impl FixedPattern {
+    /// A pattern of `width` bits fixed to `value`.
+    ///
+    /// Errors if `value` does not fit in `width` bits.
+    pub fn new(value: u64, width: u8) -> Result<Self> {
+        Ok(Self(BitPattern::fixed(value, width)?))
+    }
+
+    /// The pattern, as any pattern.
+    pub fn as_pattern(&self) -> &BitPattern {
+        &self.0
+    }
+
+    /// Number of bits.
+    pub fn width(&self) -> u8 {
+        self.0.width()
+    }
+}
+
+impl TryFrom<BitPattern> for FixedPattern {
+    type Error = anyhow::Error;
+
+    fn try_from(pattern: BitPattern) -> Result<Self> {
+        ensure!(
+            pattern.is_fixed(),
+            "the pattern `{pattern}` leaves a bit free"
+        );
+        Ok(Self(pattern))
+    }
+}
+
+impl From<FixedPattern> for BitPattern {
+    fn from(pattern: FixedPattern) -> Self {
+        pattern.0
+    }
+}
+
+/// One box of an encoding's layout.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+pub enum Segment {
+    /// A box the encoding leaves free: a field of the encoding struct.
+    Field(EncodingField),
+    /// A box the encoding fixes.
+    Fixed(FixedSlice),
+    /// A box stated as the slices it concatenates.
+    Concat(Concat),
+}
+
+impl Segment {
+    /// The segment's name, which a field or a concatenation always has.
+    pub fn name(&self) -> Option<&str> {
+        match self {
+            Self::Field(field) => Some(&field.name),
+            Self::Fixed(slice) => slice.name.as_deref(),
+            Self::Concat(concat) => Some(&concat.name),
+        }
+    }
+}
+
+/// One slice of a concatenation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+pub enum Slice {
+    /// A slice the encoding leaves free: a field of the encoding struct.
+    Field(EncodingField),
+    /// A slice the encoding fixes.
+    Fixed(FixedSlice),
+}
+
+/// A field of the encoding struct: a contiguous slice the encoding leaves
+/// free.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Segment {
-    /// LSB-based position of the slice's least-significant bit.
+pub struct EncodingField {
+    /// LSB-based position of the field's least-significant bit.
     pub lsb: u8,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// MSB-first bit pattern. Its width is the slice width.
-    pub value: BitPattern,
+    pub name: String,
+    /// MSB-first bit pattern. Its width is the field width.
+    pub value: FreePattern,
     /// The field's type in the encoding struct.
     ///
     /// A type is provided when the architecture imposes constraints
@@ -470,10 +608,19 @@ pub struct Segment {
     pub declared_ty: Option<SegmentType>,
 }
 
-impl Segment {
-    /// Reports whether any bit is not fixed.
-    pub fn is_variable(&self) -> bool {
-        self.value.is_variable()
+impl EncodingField {
+    /// The bits the field occupies, at its place in the word.
+    ///
+    /// Errors if it runs past a 64-bit word.
+    pub fn placed_mask(&self) -> Result<u64> {
+        let width = self.value.width();
+        ensure!(
+            u32::from(self.lsb) + u32::from(width) <= u64::BITS,
+            "field {} at lsb {} width {width} runs past a 64-bit word",
+            self.name,
+            self.lsb,
+        );
+        Ok(bits_max(width)?.unbounded_shl(self.lsb.into()))
     }
 
     /// The field's type, defaulting to the bits the pattern spans.
@@ -482,6 +629,59 @@ impl Segment {
             Some(SegmentType::Bounded(bounded)) => bounded.clone().into(),
             None => Primitive::bits(self.value.width()),
         }
+    }
+}
+
+/// A contiguous slice the encoding fixes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FixedSlice {
+    /// LSB-based position of the slice's least-significant bit.
+    pub lsb: u8,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// MSB-first bit pattern. Its width is the slice width.
+    pub value: FixedPattern,
+}
+
+impl FixedSlice {
+    /// The bits the slice fixes, at its place in the word.
+    pub fn fixed(&self) -> Result<Fixed> {
+        Fixed::placed(self.value.as_pattern(), self.lsb)
+    }
+}
+
+/// A named box stated as the slices it concatenates: `hw` at `0x` is
+/// `'0' : hw_0`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Concat {
+    pub name: String,
+    /// Most significant first.
+    pub slices: Vec<Slice>,
+}
+
+impl Concat {
+    /// The fields among the slices it concatenates.
+    pub fn fields(&self) -> Vec<&EncodingField> {
+        let mut fields = Vec::new();
+        for slice in &self.slices {
+            if let Slice::Field(field) = slice {
+                fields.push(field);
+            }
+        }
+        fields
+    }
+
+    /// The bits its slices fix.
+    pub fn fixed(&self) -> Result<Fixed> {
+        let mut fixed = Fixed::default();
+        for slice in &self.slices {
+            if let Slice::Fixed(slice) = slice {
+                fixed.merge(slice.fixed()?)?;
+            }
+        }
+        Ok(fixed)
     }
 }
 

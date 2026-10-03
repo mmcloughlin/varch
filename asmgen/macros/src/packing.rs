@@ -31,11 +31,11 @@ macro_rules! packing_module {
 ///
 /// A row is an encoding's snake-case identifier and IR name, its fixed
 /// `(mask, value)`, and a `(field, lsb, ty, backing, mask)` tuple per
-/// variable field, where `ty` is the field's refined type and `backing`
-/// its raw unsigned integer. Each row defines a module holding a marker
-/// type that carries the mapping, its executable halves, and the four
-/// laws that make it a bijection on canonical values, and re-exports the
-/// marker beside it.
+/// field of the encoding struct, where `ty` is the field's refined type
+/// and `backing` its raw unsigned integer. Each row defines a module
+/// holding a marker type that carries the mapping, its executable halves,
+/// and the four laws that make it a bijection on canonical values, and
+/// re-exports the marker beside it.
 ///
 /// Packing is total: every field is bounded to fit its slot, so the word
 /// is always well defined. Unpacking rejects a word whose fixed bits do

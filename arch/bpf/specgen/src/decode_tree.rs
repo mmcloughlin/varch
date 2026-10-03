@@ -9,7 +9,9 @@
 
 use anyhow::{Result, bail};
 use indexmap::IndexMap;
-use isaspec::{BitPattern, Child, DecodeTree, Discriminator, Edge, Entry, Leaf, Node, Region};
+use isaspec::{
+    BitPattern, Child, DecodeTree, Discriminator, Edge, Entry, Leaf, Node, Region, Segment,
+};
 
 use crate::layout::Field;
 use crate::naming::Tables;
@@ -119,12 +121,11 @@ impl TreeBuilder<'_> {
 fn split_by_field<'a>(group: &[&'a Entry], field: &Field) -> Option<IndexMap<u64, Vec<&'a Entry>>> {
     let mut members_by_value = IndexMap::new();
     for entry in group {
-        let segment = entry.encoding.segment(field.name)?;
-        if segment.is_variable() {
+        let Some(Segment::Fixed(slice)) = entry.encoding.segment(field.name) else {
             return None;
-        }
+        };
         members_by_value
-            .entry(segment.value.value())
+            .entry(slice.value.as_pattern().value())
             .or_insert_with(Vec::new)
             .push(*entry);
     }
