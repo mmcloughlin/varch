@@ -9,7 +9,9 @@ use aarch64_asm::types::{
     Stp64LdstpairOff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm, SubsAddsubImmOp,
     UdfOnlyPermUndef, Umulh64Dp3src,
 };
-use extasm::llvm::LlvmMc;
+use std::path::PathBuf;
+
+use extasm::llvm::Llvm;
 use extasm::{Assembler, Target};
 use prim::{ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max, b6, b16};
 
@@ -355,9 +357,15 @@ fn reserved_cases() -> Vec<Inst> {
     ]
 }
 
+fn extasm_llvm_path() -> PathBuf {
+    std::env::var_os("BIASM_EXTASM_LLVM_PATH")
+        .expect("BIASM_EXTASM_LLVM_PATH is not set")
+        .into()
+}
+
 #[test]
 fn diff_llvm() {
-    let llvm = LlvmMc::new(Target::Aarch64).unwrap();
+    let llvm = Llvm::new(extasm_llvm_path(), Target::Aarch64);
     for inst in diff_cases() {
         let our_bits = inst.encode().unwrap();
         let text = assembly_text(inst);
@@ -365,7 +373,7 @@ fn diff_llvm() {
         assert_eq!(
             llvm_bytes,
             our_bits.to_le_bytes(),
-            "us and llvm-mc disagree for {text}"
+            "us and LLVM disagree for {text}"
         );
     }
 }

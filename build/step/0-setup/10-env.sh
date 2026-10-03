@@ -63,7 +63,6 @@ show_version verusfmt
 show_path verusdoc
 show_version cargo deny
 show_version llvm-config
-show_version llvm-mc
 show_version clang++
 show_version clang-format
 show_version shellcheck

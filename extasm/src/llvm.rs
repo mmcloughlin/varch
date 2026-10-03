@@ -1,187 +1,295 @@
+//! LLVM's assembler and disassembler.
+
+use std::fmt::Write as _;
 use std::io::Write;
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::thread;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
+use itertools::{Itertools, zip_eq};
+use serde::de::DeserializeOwned;
 
-use crate::{BatchAssembler, BatchDisassembler, Target};
+use crate::{
+    Accepted, AssemblyText, BatchAssembler, BatchDisassembler, MachineCode, Rejected, Response,
+    Target,
+};
 
+mod schema;
+
+use schema::{DecodeStatus, DiagnosticKind};
+
+const DRIVER_NAME: &str = "extasm-llvm";
+
+/// LLVM's assembler and disassembler for one target.
 #[derive(Debug)]
-pub struct LlvmMc {
+pub struct Llvm {
+    driver: PathBuf,
     dialect: Dialect,
 }
 
-/// The `llvm-mc` options that select a target.
+/// LLVM configuration options for a target.
 #[derive(Debug, Clone, Copy)]
 struct Dialect {
     triple: &'static str,
     features: Option<&'static str>,
-    comment_prefix: &'static str,
 }
 
 impl From<Target> for Dialect {
     fn from(target: Target) -> Dialect {
-        // The comment prefix follows the object format, so the triple is
-        // pinned rather than the architecture given.
         match target {
             Target::Aarch64 => Dialect {
                 triple: "aarch64-none-elf",
                 features: Some("+all"),
-                comment_prefix: "//",
             },
             Target::BpfLittleEndian => Dialect {
                 triple: "bpfel",
                 features: None,
-                comment_prefix: "#",
             },
         }
     }
 }
 
-impl LlvmMc {
-    pub fn new(target: Target) -> Result<Self> {
-        let status = Command::new("llvm-mc")
-            .arg("--version")
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .context("llvm-mc not found on PATH")?;
-        ensure!(status.success(), "llvm-mc --version returned non-zero");
+/// LLVM's assembly text and encoding for an instruction.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Instruction {
+    text: String,
+    code: Vec<u8>,
+}
+
+impl AssemblyText for Instruction {
+    fn assembly_text(&self) -> &str {
+        &self.text
+    }
+}
+
+impl MachineCode for Instruction {
+    fn machine_code(&self) -> &[u8] {
+        &self.code
+    }
+}
+
+impl TryFrom<schema::PrintedInstruction> for Instruction {
+    type Error = anyhow::Error;
+
+    fn try_from(printed: schema::PrintedInstruction) -> Result<Self> {
+        ensure!(
+            printed.fixups == 0,
+            "unresolved fixup in {:?}",
+            printed.text
+        );
         Ok(Self {
-            dialect: Dialect::from(target),
+            text: printed.text,
+            code: printed.encoding,
         })
     }
+}
 
-    fn run(&self, extra_args: &[&str], input: String, expected_count: usize) -> Result<Vec<Line>> {
-        let mut command = Command::new("llvm-mc");
+impl Llvm {
+    /// LLVM's assembler and disassembler for `target`.
+    ///
+    /// Depends upon the `extasm-llvm` driver available at the specified path.
+    pub fn new(driver: impl Into<PathBuf>, target: Target) -> Self {
+        Self {
+            driver: driver.into(),
+            dialect: Dialect::from(target),
+        }
+    }
+
+    fn run<T: DeserializeOwned>(&self, subcommand: &str, inputs: &[String]) -> Result<Vec<T>> {
+        // Start the driver for the target.
+        let mut command = Command::new(&self.driver);
         command
-            .args(extra_args)
+            .arg(subcommand)
             .arg(format!("--triple={}", self.dialect.triple));
         if let Some(features) = self.dialect.features {
             command.arg(format!("--mattr={features}"));
         }
         let mut child = command
-            .arg("--show-encoding")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .context("spawning llvm-mc")?;
+            .with_context(|| format!("running {}", self.driver.display()))?;
 
         // Write stdin from a separate thread so the main thread can drain
         // stdout and stderr concurrently via wait_with_output. Without
         // this, large inputs or outputs (>64KiB pipe buffer) can deadlock.
-        let mut child_stdin = child.stdin.take().context("llvm-mc stdin missing")?;
-        let writer = thread::spawn(move || child_stdin.write_all(input.as_bytes()));
+        let mut stdin_text = String::new();
+        for input in inputs {
+            stdin_text.push_str(input);
+            stdin_text.push('\n');
+        }
+        let mut child_stdin = child
+            .stdin
+            .take()
+            .with_context(|| format!("{DRIVER_NAME} stdin missing"))?;
+        let writer = thread::spawn(move || child_stdin.write_all(stdin_text.as_bytes()));
 
-        let output = child.wait_with_output().context("waiting for llvm-mc")?;
+        let output = child
+            .wait_with_output()
+            .with_context(|| format!("waiting for {DRIVER_NAME}"))?;
         let writer_result = writer
             .join()
             .map_err(|_| anyhow!("stdin writer thread panicked"))?;
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            bail!("llvm-mc failed: {stderr}");
+            bail!("{DRIVER_NAME} {subcommand} failed: {stderr}");
         }
-        writer_result.context("writing to llvm-mc stdin")?;
+        writer_result.with_context(|| format!("writing to {DRIVER_NAME} stdin"))?;
 
-        let lines = self.parse_encoding_lines(&output.stdout)?;
-        ensure!(
-            lines.len() == expected_count,
-            "llvm-mc returned {} entries for {} inputs",
-            lines.len(),
-            expected_count
-        );
-        Ok(lines)
-    }
-
-    fn parse_encoding_lines(&self, stdout: &[u8]) -> Result<Vec<Line>> {
-        let text = std::str::from_utf8(stdout).context("llvm-mc output not utf-8")?;
-        let separator = format!("{} encoding: ", self.dialect.comment_prefix);
-        text.lines()
-            .filter_map(|line| line.split_once(separator.as_str()))
-            .map(|(asm, encoding)| {
-                Ok(Line {
-                    asm: normalize_asm(asm),
-                    encoded: parse_encoding(encoding)?,
-                })
+        // Read the record for each input, in order.
+        let stdout = String::from_utf8(output.stdout)
+            .with_context(|| format!("{DRIVER_NAME} output not utf-8"))?;
+        let records = stdout
+            .lines()
+            .map(|line| {
+                serde_json::from_str(line)
+                    .with_context(|| format!("reading {DRIVER_NAME} record {line}"))
             })
-            .collect()
+            .collect::<Result<Vec<T>>>()?;
+        ensure!(
+            records.len() == inputs.len(),
+            "{DRIVER_NAME} wrote {} records for {} inputs",
+            records.len(),
+            inputs.len()
+        );
+        Ok(records)
     }
 }
 
-/// One instruction as `--show-encoding` prints it.
-struct Line {
-    asm: String,
-    encoded: Vec<u8>,
-}
+impl BatchAssembler for Llvm {
+    type Output = Instruction;
 
-impl BatchAssembler for LlvmMc {
-    fn assemble_batch<I>(&self, asm: I) -> Result<Vec<Vec<u8>>>
+    fn batch_assembly_responses<I>(&self, asm: I) -> Result<Vec<Response<Instruction>>>
     where
         I: IntoIterator,
         I::Item: AsRef<str>,
     {
-        let asm: Vec<I::Item> = asm.into_iter().collect();
-        let input = asm
-            .iter()
-            .map(AsRef::as_ref)
-            .collect::<Vec<&str>>()
-            .join("\n");
-        let lines = self.run(&[], input, asm.len())?;
-        Ok(lines.into_iter().map(|line| line.encoded).collect())
+        // Check each input is one line.
+        let mut lines = Vec::new();
+        for line in asm {
+            let line = line.as_ref();
+            ensure!(
+                !line.contains('\n'),
+                "assembly {line:?} contains multiple lines"
+            );
+            lines.push(line.to_string());
+        }
+
+        // Respond to each line from the driver's record of it.
+        let records = self.run("assemble", &lines)?;
+        zip_eq(&lines, records)
+            .map(|(line, record)| assembly_response(line, record))
+            .collect()
     }
 }
 
-impl BatchDisassembler for LlvmMc {
-    fn disassemble_batch<I>(&self, encoded: I) -> Result<Vec<String>>
+impl BatchDisassembler for Llvm {
+    type Output = Instruction;
+
+    fn batch_disassembly_responses<I>(&self, encoded: I) -> Result<Vec<Response<Instruction>>>
     where
         I: IntoIterator,
         I::Item: AsRef<[u8]>,
     {
         let encoded: Vec<I::Item> = encoded.into_iter().collect();
-        let input = encoded
-            .iter()
-            .map(|one| print_encoding(one.as_ref()))
-            .collect::<Vec<_>>()
-            .join("\n");
-        let lines = self.run(&["--disassemble"], input, encoded.len())?;
-        Ok(lines.into_iter().map(|line| line.asm).collect())
+
+        // Write each input's bytes in hexadecimal.
+        let mut inputs = Vec::with_capacity(encoded.len());
+        for encoding in &encoded {
+            let encoding = encoding.as_ref();
+            ensure!(!encoding.is_empty(), "cannot disassemble an empty input");
+            inputs.push(hex_from_bytes(encoding));
+        }
+
+        // Respond to each input from the driver's record of it.
+        let records = self.run("disassemble", &inputs)?;
+        zip_eq(&encoded, records)
+            .map(|(encoding, record)| disassembly_response(encoding.as_ref(), record))
+            .collect()
     }
 }
 
-/// Encoding bytes in `llvm-mc`'s bracketed form.
-///
-/// The `--disassemble` mode treats `[<bytes>...]` as an atomic block.
-fn print_encoding(encoded: &[u8]) -> String {
-    let bytes = encoded
-        .iter()
-        .map(|byte| format!("0x{byte:02x}"))
-        .collect::<Vec<_>>()
-        .join(",");
-    format!("[{bytes}]")
+fn assembly_response(line: &str, record: schema::Assembly) -> Result<Response<Instruction>> {
+    ensure!(
+        record.input == line,
+        "expected {DRIVER_NAME} record for {line:?} but got one for {:?}",
+        record.input
+    );
+    let mut error = false;
+    let mut messages = Vec::new();
+    for diagnostic in record.diagnostics {
+        error |= diagnostic.kind == DiagnosticKind::Error;
+        messages.push(diagnostic.message);
+    }
+    if error {
+        ensure!(
+            record.instructions.is_empty(),
+            "LLVM reported an error for {line:?} but emitted {} instructions",
+            record.instructions.len()
+        );
+        return Ok(Response::Rejected(Rejected { reasons: messages }));
+    }
+    let printed = record
+        .instructions
+        .into_iter()
+        .exactly_one()
+        .map_err(|instructions| {
+            anyhow!(
+                "expected 1 instruction for {line:?} but got {}",
+                instructions.count()
+            )
+        })?;
+    Ok(Response::Accepted(Accepted::with_warnings(
+        Instruction::try_from(printed)?,
+        messages,
+    )))
 }
 
-fn parse_encoding(s: &str) -> Result<Vec<u8>> {
-    let inner = s
-        .trim()
-        .strip_prefix('[')
-        .and_then(|s| s.strip_suffix(']'))
-        .with_context(|| format!("invalid encoding format: {s}"))?;
-    inner
-        .split(',')
-        .map(|hex| {
-            let h = hex
-                .trim()
-                .strip_prefix("0x")
-                .with_context(|| format!("invalid hex: {hex}"))?;
-            u8::from_str_radix(h, 16).with_context(|| format!("invalid hex byte: {hex}"))
-        })
-        .collect()
+fn disassembly_response(
+    encoded: &[u8],
+    record: schema::Disassembly,
+) -> Result<Response<Instruction>> {
+    ensure!(
+        record.input == encoded,
+        "expected {DRIVER_NAME} record for {encoded:02x?} but got one for {:02x?}",
+        record.input
+    );
+    let (printed, warnings) = match (record.status, record.instruction) {
+        (DecodeStatus::Success, Some(printed)) => (printed, Vec::new()),
+        (DecodeStatus::SoftFail, Some(printed)) => (
+            printed,
+            vec!["disassemblable but invalid instruction".to_string()],
+        ),
+        (DecodeStatus::Fail, None) => {
+            return Ok(Response::Rejected(Rejected {
+                reasons: vec!["invalid instruction".to_string()],
+            }));
+        }
+        (DecodeStatus::Success | DecodeStatus::SoftFail, None) | (DecodeStatus::Fail, Some(_)) => {
+            bail!("{DRIVER_NAME} status for {encoded:02x?} disagrees with its instruction")
+        }
+    };
+    ensure!(
+        record.size == encoded.len(),
+        "LLVM decoded {} of {} bytes for {encoded:02x?}",
+        record.size,
+        encoded.len(),
+    );
+    Ok(Response::Accepted(Accepted::with_warnings(
+        Instruction::try_from(printed)?,
+        warnings,
+    )))
 }
 
-fn normalize_asm(s: &str) -> String {
-    s.split_whitespace().collect::<Vec<_>>().join(" ")
+fn hex_from_bytes(bytes: &[u8]) -> String {
+    let mut hex = String::with_capacity(2 * bytes.len());
+    for byte in bytes {
+        write!(hex, "{byte:02x}").unwrap();
+    }
+    hex
 }
 
 #[cfg(test)]
@@ -189,23 +297,22 @@ mod tests {
     use super::*;
     use crate::{Assembler, Disassembler};
 
-    #[test]
-    fn disassemble() {
-        let llvm = LlvmMc::new(Target::Aarch64).unwrap();
-        let text = llvm.disassemble(&[0x41, 0x04, 0x43, 0x8b]).unwrap();
-        assert_eq!(text, "add x1, x2, x3, lsr #1");
+    fn extasm_llvm_path() -> PathBuf {
+        std::env::var_os("BIASM_EXTASM_LLVM_PATH")
+            .expect("BIASM_EXTASM_LLVM_PATH is not set")
+            .into()
     }
 
-    #[test]
-    fn assemble() {
-        let llvm = LlvmMc::new(Target::Aarch64).unwrap();
-        let encoded = llvm.assemble("add x1, x2, x3, lsr #1").unwrap();
-        assert_eq!(encoded, [0x41, 0x04, 0x43, 0x8b]);
+    fn instruction(text: &str, code: &[u8]) -> Instruction {
+        Instruction {
+            text: text.to_string(),
+            code: code.to_vec(),
+        }
     }
 
     #[test]
     fn disassemble_bpf() {
-        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
+        let llvm = Llvm::new(extasm_llvm_path(), Target::BpfLittleEndian);
         let text = llvm
             .disassemble(&[0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
             .unwrap();
@@ -214,41 +321,38 @@ mod tests {
 
     #[test]
     fn assemble_bpf() {
-        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
+        let llvm = Llvm::new(extasm_llvm_path(), Target::BpfLittleEndian);
         let encoded = llvm.assemble("r0 += r1").unwrap();
         assert_eq!(encoded, [0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
     }
 
     #[test]
-    fn disassemble_bpf_batch() {
-        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
-        let texts = llvm
-            .disassemble_all([
+    fn disassemble_bpf_atomic_blocks() {
+        let llvm = Llvm::new(extasm_llvm_path(), Target::BpfLittleEndian);
+        // The first half of a wide instruction is rejected, not completed from the next input.
+        let responses = llvm
+            .disassembly_responses([
+                [0x18, 0x01, 0x00, 0x00, 0x88, 0x77, 0x66, 0x55],
                 [0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
-                [0x07, 0x01, 0x00, 0x00, 0xa0, 0x86, 0x01, 0x00],
             ])
             .unwrap();
-        assert_eq!(texts, ["r0 += r1", "r1 += 100000"]);
-    }
-
-    #[test]
-    fn disassemble_bpf_atomic_blocks() {
-        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
-        // The first half of a wide instruction is refused, not completed from the next input.
-        let result = llvm.disassemble_all([
-            [0x18, 0x01, 0x00, 0x00, 0x88, 0x77, 0x66, 0x55],
-            [0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
-        ]);
-        let message = format!("{:#}", result.unwrap_err());
-        assert!(
-            message.contains("invalid instruction encoding"),
-            "{message}"
+        assert_eq!(
+            responses,
+            [
+                Response::Rejected(Rejected {
+                    reasons: vec!["invalid instruction".to_string()],
+                }),
+                Response::Accepted(Accepted::new(instruction(
+                    "r0 += r1",
+                    &[0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                ))),
+            ]
         );
     }
 
     #[test]
     fn disassemble_bpf_wide() {
-        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
+        let llvm = Llvm::new(extasm_llvm_path(), Target::BpfLittleEndian);
         let text = llvm
             .disassemble(&[
                 0x18, 0x01, 0x00, 0x00, 0x88, 0x77, 0x66, 0x55, 0x00, 0x00, 0x00, 0x00, 0x44, 0x33,
@@ -260,7 +364,7 @@ mod tests {
 
     #[test]
     fn assemble_bpf_wide() {
-        let llvm = LlvmMc::new(Target::BpfLittleEndian).unwrap();
+        let llvm = Llvm::new(extasm_llvm_path(), Target::BpfLittleEndian);
         let encoded = llvm.assemble("r1 = 0x1122334455667788 ll").unwrap();
         assert_eq!(
             encoded,
@@ -269,5 +373,144 @@ mod tests {
                 0x22, 0x11,
             ]
         );
+    }
+
+    #[test]
+    fn disassemble_mixed() {
+        let llvm = Llvm::new(extasm_llvm_path(), Target::Aarch64);
+        let words = [
+            [0x20, 0x14, 0xc2, 0x9b],
+            [0xff, 0xff, 0xff, 0xff],
+            [0x41, 0x04, 0x43, 0x8b],
+        ];
+        let responses = llvm.disassembly_responses(words).unwrap();
+        assert_eq!(
+            responses,
+            [
+                // LLVM re-encodes UMULH with `Ra` set to all ones.
+                Response::Accepted(Accepted::with_warnings(
+                    instruction("umulh x0, x1, x2", &[0x20, 0x7c, 0xc2, 0x9b]),
+                    vec!["disassemblable but invalid instruction".to_string()],
+                )),
+                Response::Rejected(Rejected {
+                    reasons: vec!["invalid instruction".to_string()],
+                }),
+                Response::Accepted(Accepted::new(instruction(
+                    "add x1, x2, x3, lsr #1",
+                    &[0x41, 0x04, 0x43, 0x8b]
+                ))),
+            ]
+        );
+
+        // The batch responds as its inputs do one at a time.
+        let singles: Vec<_> = words
+            .iter()
+            .map(|word| llvm.disassembly_response(word).unwrap())
+            .collect();
+        assert_eq!(responses, singles);
+    }
+
+    #[test]
+    fn assemble_mixed() {
+        let llvm = Llvm::new(extasm_llvm_path(), Target::Aarch64);
+        let lines = ["zero {za0.d, za0.d}", "ldp x1, x1, [x3]", "add x1, x2, x3"];
+        let responses = llvm.assembly_responses(lines).unwrap();
+        assert_eq!(
+            responses,
+            [
+                Response::Accepted(Accepted::with_warnings(
+                    instruction("zero {za0.d}", &[0x01, 0x00, 0x08, 0xc0]),
+                    vec![
+                        "tile list not in ascending order".to_string(),
+                        "duplicate tile in list".to_string(),
+                    ],
+                )),
+                Response::Rejected(Rejected {
+                    reasons: vec!["unpredictable LDP instruction, Rt2==Rt".to_string()],
+                }),
+                Response::Accepted(Accepted::new(instruction(
+                    "add x1, x2, x3",
+                    &[0x41, 0x00, 0x03, 0x8b]
+                ))),
+            ]
+        );
+
+        // The batch responds as its inputs do one at a time.
+        let singles: Vec<_> = lines
+            .iter()
+            .map(|line| llvm.assembly_response(line).unwrap())
+            .collect();
+        assert_eq!(responses, singles);
+    }
+
+    #[test]
+    fn assemble_after_movprfx() {
+        let llvm = Llvm::new(extasm_llvm_path(), Target::Aarch64);
+        // Each line is assembled on its own, so the prefix does not constrain the next.
+        let responses = llvm
+            .assembly_responses(["movprfx z0, z1", "cbhge w10, w20, #436"])
+            .unwrap();
+        assert_eq!(
+            responses,
+            [
+                Response::Accepted(Accepted::new(instruction(
+                    "movprfx z0, z1",
+                    &[0x20, 0xbc, 0x20, 0x04]
+                ))),
+                Response::Accepted(Accepted::new(instruction(
+                    "cbhge w10, w20, #436",
+                    &[0xaa, 0xcd, 0x34, 0x74]
+                ))),
+            ]
+        );
+    }
+
+    #[test]
+    fn assemble_rejected() {
+        let llvm = Llvm::new(extasm_llvm_path(), Target::Aarch64);
+        let message = format!("{:#}", llvm.assemble("ldp x1, x1, [x3]").unwrap_err());
+        assert!(message.contains("ldp x1, x1, [x3]"), "{message}");
+        assert!(message.contains("unpredictable LDP"), "{message}");
+    }
+
+    #[test]
+    fn assemble_two_instructions() {
+        let llvm = Llvm::new(extasm_llvm_path(), Target::Aarch64);
+        let result = llvm.assemble("add x1, x2, x3 ; add x4, x5, x6");
+        let message = format!("{:#}", result.unwrap_err());
+        assert!(message.contains("got 2"), "{message}");
+    }
+
+    #[test]
+    fn assemble_multiline() {
+        let llvm = Llvm::new(extasm_llvm_path(), Target::Aarch64);
+        let result = llvm.assemble("add x1, x2, x3\nadd x4, x5, x6");
+        let message = format!("{:#}", result.unwrap_err());
+        assert!(message.contains("multiple lines"), "{message}");
+    }
+
+    #[test]
+    fn assemble_fixup() {
+        let llvm = Llvm::new(extasm_llvm_path(), Target::Aarch64);
+        let message = format!("{:#}", llvm.assemble("b foo").unwrap_err());
+        assert!(message.contains("fixup"), "{message}");
+    }
+
+    #[test]
+    fn disassemble_two_instructions() {
+        let llvm = Llvm::new(extasm_llvm_path(), Target::BpfLittleEndian);
+        let result = llvm.disassemble(&[
+            0x0f, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0f, 0x10, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00,
+        ]);
+        let message = format!("{:#}", result.unwrap_err());
+        assert!(message.contains("8 of 16 bytes"), "{message}");
+    }
+
+    #[test]
+    fn disassemble_empty() {
+        let llvm = Llvm::new(extasm_llvm_path(), Target::Aarch64);
+        let message = format!("{:#}", llvm.disassemble(&[]).unwrap_err());
+        assert!(message.contains("empty input"), "{message}");
     }
 }

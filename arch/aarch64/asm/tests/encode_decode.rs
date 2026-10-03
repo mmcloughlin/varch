@@ -378,7 +378,7 @@ fn admits_register_overlap() {
     // These instructions trigger "CONSTRAINED UNPREDICTABLE" behavior in the
     // architecture due to register overlaps. Toolchains differ on how to handle
     // these cases: for example, GNU `as` assembles them with a warning, while
-    // `llvm-mc` refuses them. Our policy considers these valid encodings, and
+    // LLVM rejects them. Our policy considers these valid encodings, and
     // unpredictable behavior is determined by their attached semantics. This
     // test checks that policy: each case with a register overlap round-trips.
 
