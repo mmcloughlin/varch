@@ -23,7 +23,15 @@ class Config:
         )
 
 
-BASE_CONFIG = Config(exclude={"ACKNOWLEDGMENTS.md", "CLAUDE.md", "LICENSE", "README.md"})
+BASE_CONFIG = Config(
+    exclude={
+        "ACKNOWLEDGMENTS.md",
+        "CLAUDE.md",
+        "CONTRIBUTING.md",
+        "LICENSE",
+        "README.md",
+    },
+)
 
 RUST_CONFIG = Config(
     exclude={
