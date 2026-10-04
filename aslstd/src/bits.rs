@@ -16,10 +16,26 @@ use vstd::{
             lemma_multiply_divide_lt,
             lemma_small_mod,
         },
-        mul::{lemma_mul_basics, lemma_mul_inequality, lemma_mul_is_distributive_add_other_way},
+        mul::{
+            lemma_mul_basics,
+            lemma_mul_inequality,
+            lemma_mul_is_distributive_add_other_way,
+            lemma_mul_strict_inequality,
+        },
         power2::{lemma2_to64, lemma_pow2_adds, lemma_pow2_pos, lemma_pow2_strictly_increases, pow2},
     },
-    bits::{lemma_u64_low_bits_mask_is_mod, low_bits_mask},
+    bits::{
+        lemma_u16_pow2_no_overflow,
+        lemma_u16_shl_is_mul,
+        lemma_u32_pow2_no_overflow,
+        lemma_u32_shl_is_mul,
+        lemma_u64_low_bits_mask_is_mod,
+        lemma_u64_pow2_no_overflow,
+        lemma_u64_shl_is_mul,
+        lemma_u8_pow2_no_overflow,
+        lemma_u8_shl_is_mul,
+        low_bits_mask,
+    },
 };
 
 /// A bitvector of `N` bits.
@@ -553,6 +569,270 @@ proof fn lemma_mask_is_identity(x: nat, n: u64)
     lemma_u64_low_bits_mask_is_mod(x as u64, n as nat);
     lemma_small_mod(x, pow2(n as nat));
 }
+
+} // verus!
+/// Define a lemma that a left shift at a native width is `<<` on the unsigned
+/// integer of that width.
+macro_rules! lemma_lsl {
+    ($name:ident, $bits:literal, $uN:ty, $shl_is_mul_mod:ident) => {
+        verus! {
+
+        impl Bits<$bits> {
+            #[doc = concat!(
+                "A left shift at ", stringify!($bits), " bits is `<<` on `", stringify!($uN), "`."
+            )]
+            pub broadcast proof fn $name(self, s: nat)
+                requires
+                    self.wf(),
+                    s < $bits,
+                ensures
+                    #[trigger] self.lsl(s) == Bits::<$bits>::new(
+                        ((self.x as $uN) << (s as $uN)) as nat,
+                    ),
+            {
+                lemma2_to64();
+                $shl_is_mul_mod(self.x as $uN, s as $uN);
+                lemma_div_basics(self.x as int * pow2(s) as int);
+            }
+        }
+
+        } // verus!
+    };
+}
+
+lemma_lsl!(lemma_lsl_u8, 8, u8, lemma_u8_shl_is_mul_mod);
+lemma_lsl!(lemma_lsl_u16, 16, u16, lemma_u16_shl_is_mul_mod);
+lemma_lsl!(lemma_lsl_u32, 32, u32, lemma_u32_shl_is_mul_mod);
+lemma_lsl!(lemma_lsl_u64, 64, u64, lemma_u64_shl_is_mul_mod);
+
+/// Define a lemma that bitwise not at a native width is `!` on the unsigned
+/// integer of that width.
+macro_rules! lemma_not {
+    ($name:ident, $bits:literal, $uN:ty) => {
+        verus! {
+
+        impl Bits<$bits> {
+            #[doc = concat!(
+                "Bitwise not at ", stringify!($bits), " bits is `!` on `", stringify!($uN), "`."
+            )]
+            pub broadcast proof fn $name(self)
+                requires
+                    self.wf(),
+                ensures
+                    #[trigger] self.not() == Bits::<$bits>::new(!(self.x as $uN) as nat),
+            {
+                lemma2_to64();
+                let x = self.x as $uN;
+                assert(!x == <$uN>::MAX - x) by (bit_vector);
+            }
+        }
+
+        } // verus!
+    };
+}
+
+lemma_not!(lemma_not_u8, 8, u8);
+lemma_not!(lemma_not_u16, 16, u16);
+lemma_not!(lemma_not_u32, 32, u32);
+lemma_not!(lemma_not_u64, 64, u64);
+
+/// Define a lemma that a concatenation into a native width is `(hi << L) | lo`
+/// on the unsigned integer of that width.
+macro_rules! lemma_concat {
+    ($name:ident, $bits:literal, $uN:ty, $shl_is_mul:ident, $pow2_no_overflow:ident) => {
+        verus! {
+
+        impl Bits<$bits> {
+            #[doc = concat!(
+                "A concatenation into ", stringify!($bits), " bits is `(hi << L) | lo` on `",
+                stringify!($uN), "`."
+            )]
+            pub broadcast proof fn $name<const H: u64, const L: u64>(hi: Bits<H>, lo: Bits<L>)
+                requires
+                    H + L == $bits,
+                    0 < L < $bits,
+                    hi.wf(),
+                    lo.wf(),
+                ensures
+                    #[trigger] Bits::<$bits>::concat::<H, L>(hi, lo) == Bits::<$bits>::new(
+                        (((hi.x as $uN) << (L as $uN)) | (lo.x as $uN)) as nat,
+                    ),
+            {
+                // Read both parts and the shift as native integers.
+                lemma2_to64();
+                $pow2_no_overflow(H as nat);
+                $pow2_no_overflow(L as nat);
+                let h = hi.x as $uN;
+                let l = lo.x as $uN;
+                let p = pow2(L as nat) as $uN;
+                let sh = L as $uN;
+
+                // Shift the high part, which does not overflow.
+                lemma_pow2_adds(H as nat, L as nat);
+                lemma_mul_strict_inequality(h as int, pow2(H as nat) as int, p as int);
+                $shl_is_mul(h, sh);
+
+                // Add the low part below it.
+                $shl_is_mul(1, sh);
+                assert((h << sh) | l == (h << sh) + l) by (bit_vector)
+                    requires
+                        0 < sh < $bits,
+                        l < p,
+                        p == (1 as $uN) << sh,
+                ;
+            }
+        }
+
+        } // verus!
+    };
+}
+
+lemma_concat!(
+    lemma_concat_u8,
+    8,
+    u8,
+    lemma_u8_shl_is_mul,
+    lemma_u8_pow2_no_overflow
+);
+lemma_concat!(
+    lemma_concat_u16,
+    16,
+    u16,
+    lemma_u16_shl_is_mul,
+    lemma_u16_pow2_no_overflow
+);
+lemma_concat!(
+    lemma_concat_u32,
+    32,
+    u32,
+    lemma_u32_shl_is_mul,
+    lemma_u32_pow2_no_overflow
+);
+lemma_concat!(
+    lemma_concat_u64,
+    64,
+    u64,
+    lemma_u64_shl_is_mul,
+    lemma_u64_pow2_no_overflow
+);
+
+/// Define a lemma that a sign extension from one native width to a wider one is
+/// an `as` cast through the narrower signed type.
+macro_rules! lemma_sign_extend {
+    ($name:ident, $bits:literal, $uN:ty, $iN:ty, $to_bits:literal, $to_uN:ty) => {
+        verus! {
+
+        impl Bits<$bits> {
+            #[doc = concat!(
+                "A sign extension from ", stringify!($bits), " to ", stringify!($to_bits),
+                " bits is an `as` cast through `", stringify!($iN), "`."
+            )]
+            pub broadcast proof fn $name(self)
+                requires
+                    self.wf(),
+                ensures
+                    #[trigger] self.sign_extend::<$to_bits>() == Bits::<$to_bits>::new(
+                        (self.x as $uN as $iN as $to_uN) as nat,
+                    ),
+            {
+                lemma2_to64();
+                lemma_div_basics(self.sint());
+                let x = self.x as $uN;
+                if self.x >= pow2(($bits - 1) as nat) {
+                    assert(
+                        (x as $iN as $to_uN)
+                            == (x as $to_uN) + (<$to_uN>::MAX - <$uN>::MAX as $to_uN)
+                    ) by (bit_vector)
+                        requires
+                            x > <$iN>::MAX as $uN,
+                    ;
+                } else {
+                    assert((x as $iN as $to_uN) == (x as $to_uN)) by (bit_vector)
+                        requires
+                            x <= <$iN>::MAX as $uN,
+                    ;
+                }
+            }
+        }
+
+        } // verus!
+    };
+}
+
+lemma_sign_extend!(lemma_sign_extend_u8_u16, 8, u8, i8, 16, u16);
+lemma_sign_extend!(lemma_sign_extend_u8_u32, 8, u8, i8, 32, u32);
+lemma_sign_extend!(lemma_sign_extend_u8_u64, 8, u8, i8, 64, u64);
+lemma_sign_extend!(lemma_sign_extend_u16_u32, 16, u16, i16, 32, u32);
+lemma_sign_extend!(lemma_sign_extend_u16_u64, 16, u16, i16, 64, u64);
+lemma_sign_extend!(lemma_sign_extend_u32_u64, 32, u32, i32, 64, u64);
+
+/// Define a lemma that shifting left is multiplying by a power of two and
+/// truncating.
+macro_rules! lemma_shl_is_mul_mod {
+    (
+        $name:ident, $bits:literal, $uN:ty, $range:literal, $shl_is_mul:ident,
+        $pow2_no_overflow:ident
+    ) => {
+        verus! {
+
+        #[doc = concat!(
+            "Shifting a `", stringify!($uN), "` left is multiplying by a power of two and ",
+            "truncating to ", stringify!($bits), " bits."
+        )]
+        proof fn $name(x: $uN, s: $uN)
+            requires
+                s < $bits,
+            ensures
+                (x << s) as nat == (x as nat * pow2(s as nat)) % pow2($bits),
+        {
+            lemma2_to64();
+            $pow2_no_overflow(s as nat);
+            $shl_is_mul(1, s);
+            let p = (1 as $uN) << s;
+            assert(x << s == (x * p) % $range) by (bit_vector)
+                requires
+                    p == (1 as $uN) << s,
+            ;
+        }
+
+        } // verus!
+    };
+}
+
+lemma_shl_is_mul_mod!(
+    lemma_u8_shl_is_mul_mod,
+    8,
+    u8,
+    0x100,
+    lemma_u8_shl_is_mul,
+    lemma_u8_pow2_no_overflow
+);
+lemma_shl_is_mul_mod!(
+    lemma_u16_shl_is_mul_mod,
+    16,
+    u16,
+    0x1_0000,
+    lemma_u16_shl_is_mul,
+    lemma_u16_pow2_no_overflow
+);
+lemma_shl_is_mul_mod!(
+    lemma_u32_shl_is_mul_mod,
+    32,
+    u32,
+    0x1_0000_0000,
+    lemma_u32_shl_is_mul,
+    lemma_u32_pow2_no_overflow
+);
+lemma_shl_is_mul_mod!(
+    lemma_u64_shl_is_mul_mod,
+    64,
+    u64,
+    0x1_0000_0000_0000_0000,
+    lemma_u64_shl_is_mul,
+    lemma_u64_pow2_no_overflow
+);
+
+verus! {
 
 #[cfg(verus_keep_ghost)]
 mod spec_tests {
