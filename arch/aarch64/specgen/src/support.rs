@@ -21,7 +21,8 @@ pub enum Shape {
     /// A field setting the conversion to a bit pattern fails on, such as a
     /// `!=` constraint.
     UnconvertedSetting,
-    /// An operand in a field the encoding partly fixes.
+    /// An operand in a field the encoding partly fixes, such as `<index>` in
+    /// `imm5` at `x1000` in `UMOV_asimdins_X_x`.
     PartlyFixedField,
     /// An operand no rule classifies.
     UnknownOperand,

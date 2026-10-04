@@ -75,24 +75,21 @@ pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type
     })
 }
 
-/// The snake-case name a named variable segment takes as a struct field.
-pub(crate) fn field_name(seg: &isaspec::Segment) -> String {
-    seg.name
-        .as_deref()
-        .expect("variable_named_segments yields named segments")
-        .to_snake_case()
+/// The snake-case name a field of the encoding struct takes.
+pub(crate) fn field_name(field: &isaspec::EncodingField) -> String {
+    field.name.to_snake_case()
 }
 
 fn encoding_struct(entry: &isaspec::Entry) -> Result<DeclStruct> {
     let fields = entry
         .encoding
-        .variable_named_segments()
-        .map(|segment| {
+        .fields()
+        .iter()
+        .map(|field| {
             Ok(Field {
-                name: Ident::synthetic(field_name(segment)),
-                ty: type_from_primitive(&segment.ty()).with_context(|| {
-                    format!("encoding {}: field {:?}", entry.name, segment.name)
-                })?,
+                name: Ident::synthetic(field_name(field)),
+                ty: type_from_primitive(&field.ty())
+                    .with_context(|| format!("encoding {}: field {}", entry.name, field.name))?,
             })
         })
         .collect::<Result<_>>()?;

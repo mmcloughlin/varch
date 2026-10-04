@@ -102,6 +102,8 @@ macro_rules! for_each_recommended {
             }
             eor_64_log_shift EncEor64LogShift EncdecEor64LogShift lemma_recommended_eor_64_log_shift {
             }
+            extr_32_extract EncExtr32Extract EncdecExtr32Extract lemma_recommended_extr_32_extract {
+            }
             extr_64_extract EncExtr64Extract EncdecExtr64Extract lemma_recommended_extr_64_extract {
             }
             ldarb_lr32_ldstord EncLdarbLr32Ldstord EncdecLdarbLr32Ldstord lemma_recommended_ldarb_lr32_ldstord {
@@ -240,9 +242,15 @@ macro_rules! for_each_recommended {
             }
             madd_64a_dp_3src EncMadd64aDp3src EncdecMadd64aDp3src lemma_recommended_madd_64a_dp_3src {
             }
+            movk_32_movewide EncMovk32Movewide EncdecMovk32Movewide lemma_recommended_movk_32_movewide {
+            }
             movk_64_movewide EncMovk64Movewide EncdecMovk64Movewide lemma_recommended_movk_64_movewide {
             }
+            movn_32_movewide EncMovn32Movewide EncdecMovn32Movewide lemma_recommended_movn_32_movewide {
+            }
             movn_64_movewide EncMovn64Movewide EncdecMovn64Movewide lemma_recommended_movn_64_movewide {
+            }
+            movz_32_movewide EncMovz32Movewide EncdecMovz32Movewide lemma_recommended_movz_32_movewide {
             }
             movz_64_movewide EncMovz64Movewide EncdecMovz64Movewide lemma_recommended_movz_64_movewide {
             }

@@ -12,7 +12,7 @@ use mra::spec::Spec;
 
 use crate::classify::{
     Classification, EnumOperand, EnumVariant, ImmediateOperand, Operand, OperandKind, Operands,
-    RegisterOperand, SplitImmediate, part_name, segment,
+    RegisterOperand, SplitImmediate, encoding_field, part_name,
 };
 use crate::decode_tree::build_decode_tree;
 use crate::mapping::Mappings;
@@ -45,13 +45,12 @@ impl<'a> Generator<'a> {
     /// Add a classified encoding to the specification.
     pub fn add(&mut self, classification: &Classification) -> Result<()> {
         let name = &classification.name;
-        let layout = classification.layout();
         let ir = self
-            .compose_ir(name, &classification.operands, &layout)
+            .compose_ir(name, &classification.operands, &classification.layout)
             .with_context(|| format!("compose encoding `{name}`"))?;
         let entry = Entry {
             name: name.clone(),
-            encoding: layout,
+            encoding: classification.layout.clone(),
             ir,
         };
         self.mappings
@@ -112,7 +111,7 @@ impl<'a> Generator<'a> {
                 class,
                 field,
                 form: _,
-            }) => register_type(*class, segment(layout, field)?.value.width()),
+            }) => register_type(*class, encoding_field(layout, field)?.value.width()),
             OperandKind::Enum(EnumOperand {
                 type_name,
                 variants,
@@ -169,7 +168,7 @@ fn build_syntax(templates: Vec<isaspec::Template>) -> Syntax {
 fn split_part(layout: &Encoding, field: &str) -> Result<Field> {
     Ok(Field {
         name: part_name(field),
-        ty: FieldType::bits(segment(layout, field)?.value.width()),
+        ty: FieldType::bits(encoding_field(layout, field)?.value.width()),
     })
 }
 

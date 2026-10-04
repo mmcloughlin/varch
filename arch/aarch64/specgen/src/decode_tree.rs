@@ -220,7 +220,7 @@ impl<'a> TreeBuilder<'a> {
                     leaf.entry
                 )
             })?;
-            if encoding.fixed()?.overlaps(&footprint) {
+            if !encoding.fixed()?.conflicts_with(&footprint) {
                 bail!(
                     "decode region `{region}`: `{}` needs the unsupported exclusion `{} != {excluded}`",
                     leaf.entry,

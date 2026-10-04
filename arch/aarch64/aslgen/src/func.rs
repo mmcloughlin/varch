@@ -12,14 +12,14 @@ const PREFIX: &str = "instr_";
 /// How far a function body is indented.
 const INDENT: &str = "    ";
 
-/// A function signature: the name and encoding fields it takes as parameters.
+/// A function signature: the name and diagram fields it takes as parameters.
 #[derive(Debug, Clone)]
 pub struct Signature {
     pub name: String,
     pub params: Vec<Param>,
 }
 
-/// A parameter of the function, standing for one encoding field.
+/// A parameter of the function, standing for one diagram field.
 #[derive(Debug, Clone)]
 pub struct Param {
     pub name: String,
