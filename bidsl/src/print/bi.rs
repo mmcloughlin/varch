@@ -49,6 +49,7 @@ impl<W: Write> Writer<W> {
             bi::DeclKind::Struct(s) => write!(self.out, "{s}"),
             bi::DeclKind::Enum(e) => write!(self.out, "{e}"),
             bi::DeclKind::Mapping(m) => self.mapping(m),
+            bi::DeclKind::ExternType(t) => write!(self.out, "extern type {};", t.name),
         }
     }
 

@@ -16,8 +16,9 @@ pub fn module(program: &Program, file: &bi::File) -> Result<uni::Program, Error>
         match &decl.x {
             bi::DeclKind::Struct(s) => decls.push(uni::Decl::Struct(s.clone())),
             bi::DeclKind::Enum(e) => decls.push(uni::Decl::Enum(e.clone())),
-            // An external mapping projects to nothing.
+            // An external declaration projects to nothing.
             bi::DeclKind::Mapping(m) if m.is_extern() => {}
+            bi::DeclKind::ExternType(_) => {}
             bi::DeclKind::Mapping(m) => {
                 let fns = directions(program, m)?;
                 decls.push(uni::Decl::Func(fns.forward));

@@ -1,6 +1,10 @@
 {
   "decls": [
     {
+      "kind": "extern_type",
+      "name": "Opaque"
+    },
+    {
       "kind": "mapping",
       "name": "encdec_opaque",
       "left": {

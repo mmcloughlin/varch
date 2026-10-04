@@ -20,6 +20,7 @@ pub enum DeclKind {
     Struct(DeclStruct),
     Enum(DeclEnum),
     Mapping(DeclMapping),
+    ExternType(DeclExternType),
 }
 
 impl DeclKind {
@@ -28,14 +29,15 @@ impl DeclKind {
         match self {
             Self::Struct(DeclStruct { name, .. })
             | Self::Enum(DeclEnum { name, .. })
-            | Self::Mapping(DeclMapping { name, .. }) => name,
+            | Self::Mapping(DeclMapping { name, .. })
+            | Self::ExternType(DeclExternType { name }) => name,
         }
     }
 
     /// Reports whether the declaration binds a type.
     pub fn is_type(&self) -> bool {
         match self {
-            Self::Struct(_) | Self::Enum(_) => true,
+            Self::Struct(_) | Self::Enum(_) | Self::ExternType(_) => true,
             Self::Mapping(_) => false,
         }
     }
@@ -45,6 +47,7 @@ impl DeclKind {
         match self {
             Self::Struct(_) | Self::Enum(_) => false,
             Self::Mapping(m) => m.is_extern(),
+            Self::ExternType(_) => true,
         }
     }
 
@@ -54,9 +57,15 @@ impl DeclKind {
     pub fn defined_mapping(&self) -> Option<&DeclMapping> {
         match self {
             Self::Mapping(m) if !m.is_extern() => Some(m),
-            Self::Struct(_) | Self::Enum(_) | Self::Mapping(_) => None,
+            Self::Struct(_) | Self::Enum(_) | Self::Mapping(_) | Self::ExternType(_) => None,
         }
     }
+}
+
+/// A type defined outside bidsl: `extern type Ordered;`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DeclExternType {
+    pub name: Ident,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

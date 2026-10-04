@@ -10,9 +10,9 @@ use pest::iterators::Pair;
 use pest_derive::Parser;
 
 use crate::bi::{
-    self, Apply, Clause, Decl, DeclEnum, DeclKind, DeclMapping, DeclStruct, Definition, Ends, Expr,
-    ExprKind, Field, File, FileId, Ident, LineCol, Loc, Map, MappingParam, Operation, Pos,
-    Positioned, Value, ValueField, ValueKind, ValueStruct, Variant,
+    self, Apply, Clause, Decl, DeclEnum, DeclExternType, DeclKind, DeclMapping, DeclStruct,
+    Definition, Ends, Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, Map, MappingParam,
+    Operation, Pos, Positioned, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::diag::{Error, Reported};
 use crate::source::{Files, Origin};
@@ -119,6 +119,7 @@ impl Parser {
         let kind = match pair.as_rule() {
             Rule::decl_enum => DeclKind::Enum(self.parse_decl_enum(pair)),
             Rule::decl_struct => DeclKind::Struct(self.parse_decl_struct(pair)?),
+            Rule::decl_extern_type => DeclKind::ExternType(self.parse_decl_extern_type(pair)),
             Rule::decl_mapping => DeclKind::Mapping(self.parse_decl_mapping(pair)?),
             _ => unreachable!(),
         };
@@ -143,6 +144,11 @@ impl Parser {
             .map(|p| self.parse_field(p))
             .collect::<Result<_, _>>()?;
         Ok(DeclStruct { name, fields })
+    }
+
+    fn parse_decl_extern_type(&self, pair: Pair<'_, Rule>) -> DeclExternType {
+        let name = self.ident(&pair.into_inner().next().unwrap());
+        DeclExternType { name }
     }
 
     fn parse_field(&self, pair: Pair<'_, Rule>) -> Result<Field, Error> {

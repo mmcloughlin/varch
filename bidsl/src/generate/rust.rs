@@ -16,8 +16,8 @@ use crate::{bi, project, types, uni};
 
 /// The derives every generated type carries.
 ///
-/// A generated type is composed of primitives and of other generated
-/// types, all of them `Copy`, so it is `Copy` too.
+/// A generated type is composed of primitives, other generated types and
+/// extern types, all of them `Copy`, so it is `Copy` too.
 const DERIVES: &str = "#[derive(Clone, Copy, Debug, PartialEq, Eq)]";
 
 /// Which of a mapping's two functions is being written.
@@ -83,6 +83,7 @@ impl<'a, W: Write> Emitter<'a, W> {
                 bi::DeclKind::Struct(s) => self.struct_def(s)?,
                 bi::DeclKind::Enum(e) => self.enum_def(e)?,
                 bi::DeclKind::Mapping(m) => self.mapping(program, m)?,
+                bi::DeclKind::ExternType(_) => {}
             }
         }
 
@@ -906,7 +907,7 @@ fn check_prim_types(file: &bi::File) -> Result<(), Error> {
                     check_prim_type(&param.name, &param.ty)?;
                 }
             }
-            bi::DeclKind::Enum(_) => {}
+            bi::DeclKind::Enum(_) | bi::DeclKind::ExternType(_) => {}
         }
     }
     Ok(())

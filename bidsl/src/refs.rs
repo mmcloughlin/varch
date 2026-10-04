@@ -52,7 +52,7 @@ impl<'a> ReferenceWalk<'a> {
     fn decl(&mut self, decl: &bi::DeclKind) -> Result<(), Error> {
         match decl {
             bi::DeclKind::Struct(s) => s.fields.iter().try_for_each(|f| self.ty(&f.ty)),
-            bi::DeclKind::Enum(_) => Ok(()),
+            bi::DeclKind::Enum(_) | bi::DeclKind::ExternType(_) => Ok(()),
             bi::DeclKind::Mapping(m) => self.mapping(m),
         }
     }
