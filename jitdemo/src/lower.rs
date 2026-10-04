@@ -5,13 +5,16 @@ use alloc::{vec, vec::Vec};
 
 use aarch64_asm::{
     Inst as Aarch64Inst,
-    types::{Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src},
+    types::{
+        Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src, Movk64Movewide, Movn64Movewide,
+        Movz64Movewide,
+    },
 };
 use bpf_asm::{
     Inst as BpfInst,
     types::{AddXAlu64, MulXAlu64, Reg},
 };
-use prim::{b5, b6};
+use prim::{ScaledU8InU8, b5, b6, b16};
 
 #[cfg(verus_keep_ghost)]
 use bidir::WellFormed;
@@ -104,6 +107,69 @@ fn lower_mul(x: MulXAlu64) -> Option<Aarch64Inst>
     )
 }
 
+/// The shift a move-wide instruction places its halfword at.
+pub open spec fn spec_halfword_shift(s: u8) -> ScaledU8InU8<16, 3> {
+    ScaledU8InU8::<16, 3>::spec_new(s).unwrap()
+}
+
+/// The AArch64 instructions that materialize the 32-bit constant `n` in `xd`.
+///
+/// `n` is read as signed, so `xd` holds it sign extended to 64 bits.
+pub open spec fn spec_materialize_const(xd: Gpr, n: u32) -> Seq<Aarch64Inst> {
+    // Split the constant into halfwords.
+    let lo = (n & 0xffff) as u16;
+    let hi = (n >> 16u32) as u16;
+
+    // Place the low halfword, with the sign in every bit above it.
+    //
+    // `MOVZ` fills with zeros where the sign is clear, and `MOVN` of the
+    // complement fills with ones where it is set.
+    let base = if n >> 31u32 == 0 {
+        Aarch64Inst::Movz64Movewide(
+            Movz64Movewide { xd, imm: b16::spec_from_bits(lo), shift: spec_halfword_shift(0) },
+        )
+    } else {
+        Aarch64Inst::Movn64Movewide(
+            Movn64Movewide { xd, imm: b16::spec_from_bits(!lo), shift: spec_halfword_shift(0) },
+        )
+    };
+
+    // Place the high halfword over it.
+    seq![
+        base,
+        Aarch64Inst::Movk64Movewide(
+            Movk64Movewide { xd, imm: b16::spec_from_bits(hi), shift: spec_halfword_shift(16) },
+        ),
+    ]
+}
+
+/// Materialize the 32-bit constant `n` in `xd`.
+fn materialize_const(xd: Gpr, n: u32) -> (r: Option<Vec<Aarch64Inst>>)
+    ensures
+        r matches Some(insts) && insts@ == spec_materialize_const(xd, n),
+{
+    // Split the constant into halfwords.
+    let lo = (n & 0xffff) as u16;
+    let hi = (n >> 16u32) as u16;
+
+    // Place the low halfword, with the sign in every bit above it.
+    let base = if n >> 31u32 == 0 {
+        Aarch64Inst::Movz64Movewide(
+            Movz64Movewide { xd, imm: b16::new(lo)?, shift: ScaledU8InU8::<16, 3>::new(0)? },
+        )
+    } else {
+        Aarch64Inst::Movn64Movewide(
+            Movn64Movewide { xd, imm: b16::new(!lo)?, shift: ScaledU8InU8::<16, 3>::new(0)? },
+        )
+    };
+
+    // Place the high halfword over it.
+    let movk = Aarch64Inst::Movk64Movewide(
+        Movk64Movewide { xd, imm: b16::new(hi)?, shift: ScaledU8InU8::<16, 3>::new(16)? },
+    );
+    Some(vec![base, movk])
+}
+
 /// The AArch64 instructions a BPF instruction lowers to.
 ///
 /// Nothing where the compiler does not cover the instruction. The simulation
@@ -112,6 +178,7 @@ pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
     match i {
         BpfInst::AddXAlu64(x) => Some(seq![spec_lower_add(x)]),
         BpfInst::MulXAlu64(x) => Some(seq![spec_lower_mul(x)]),
+        BpfInst::MovKAlu64(x) => Some(spec_materialize_const(embed_reg(x.dst), x.imm@)),
         _ => None,
     }
 }
@@ -130,6 +197,7 @@ pub fn lower(i: &BpfInst) -> (r: Option<Vec<Aarch64Inst>>)
     match i {
         BpfInst::AddXAlu64(x) => Some(vec![lower_add(*x)?]),
         BpfInst::MulXAlu64(x) => Some(vec![lower_mul(*x)?]),
+        BpfInst::MovKAlu64(x) => materialize_const(lower_reg(&x.dst)?, x.imm.value()),
         _ => None,
     }
 }

@@ -4,6 +4,7 @@
 
 extern crate alloc;
 
+pub mod aarch64;
 pub mod compile;
 pub mod execution;
 pub mod lower;
