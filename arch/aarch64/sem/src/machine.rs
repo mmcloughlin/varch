@@ -5,6 +5,9 @@ use aslstd::bits::Bits;
 
 verus! {
 
+#[cfg(verus_keep_ghost)]
+use vstd::arithmetic::{div_mod::lemma_small_mod, power2::{lemma2_to64, pow2}};
+
 /// The number of general-purpose registers.
 ///
 /// This is also the reserved general-purpose register index, read as zero or
@@ -136,6 +139,54 @@ impl Machine {
         v.lemma_zero_extend_wf::<64>();
     }
 
+    /// Reading a register just written gives the value written.
+    pub broadcast proof fn lemma_set_x_same<const W: u64>(self, n: nat, v: Bits<W>)
+        requires
+            self.wf(),
+            n < num_gprs(),
+            v.wf(),
+        ensures
+            #[trigger] self.set_x::<W>(n, v).x::<W>(n) == v,
+    {
+        lemma2_to64();
+        lemma_small_mod(v.x, pow2(W as nat));
+    }
+
+    /// Reading another register after a write gives what it held before.
+    pub broadcast proof fn lemma_set_x_different<const W: u64, const R: u64>(
+        self,
+        d: nat,
+        v: Bits<W>,
+        n: nat,
+    )
+        requires
+            self.wf(),
+            d <= num_gprs(),
+            n <= num_gprs(),
+            d != n,
+        ensures
+            #[trigger] self.set_x::<W>(d, v).x::<R>(n) == self.x::<R>(n),
+    {
+    }
+
+    /// Writing a register twice leaves the second value.
+    pub broadcast proof fn lemma_set_x_overwrite<const W1: u64, const W2: u64>(
+        self,
+        n: nat,
+        v1: Bits<W1>,
+        v2: Bits<W2>,
+    )
+        requires
+            self.wf(),
+            n <= num_gprs(),
+        ensures
+            #[trigger] self.set_x::<W1>(n, v1).set_x::<W2>(n, v2) == self.set_x::<W2>(n, v2),
+    {
+        if n < num_gprs() {
+            assert(self.set_x::<W1>(n, v1).set_x::<W2>(n, v2).r =~= self.set_x::<W2>(n, v2).r);
+        }
+    }
+
     /// The low `W` bits of the current stack pointer (`SP{W}()`).
     pub open spec fn sp<const W: u64>(self) -> Bits<W>
         recommends
@@ -176,7 +227,6 @@ impl Machine {
 
 #[cfg(verus_keep_ghost)]
 mod spec_tests {
-    use vstd::arithmetic::power2::lemma2_to64;
     use super::*;
 
     /// A register reads back what was written, and the others are left alone.
