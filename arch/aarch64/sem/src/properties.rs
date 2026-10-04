@@ -12,11 +12,10 @@ use crate::{
 };
 #[cfg(verus_keep_ghost)]
 use aslstd::bits::Bits;
-
-verus! {
-
 #[cfg(verus_keep_ghost)]
 use vstd::arithmetic::power2::lemma2_to64;
+
+verus! {
 
 /// `MOVZ_64_movewide`, stated with bitwise operations on `u64`.
 ///
