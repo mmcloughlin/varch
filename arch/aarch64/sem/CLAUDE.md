@@ -16,4 +16,6 @@ the encoding semantics act on.
 - `src/prelude.rs` - the standard vocabulary for derived specifications.
 - `src/generated.rs` - `semc`-generated encoding semantics, and the
   declarations they depend on.
+- `src/properties.rs` - properties that facilitate proofs about the derived
+  semantics.
 - `src/spec_tests/` - checks expected behaviors of derived specifications.
