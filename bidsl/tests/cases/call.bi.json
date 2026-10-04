@@ -17,49 +17,46 @@
           "value": "Inner"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "Outer",
-                "fields": [
-                  {
-                    "name": "x",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "Inner",
-                "fields": [
-                  {
-                    "name": "y",
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Outer",
+              "fields": [
+                {
+                  "name": "x",
+                  "value": null
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "Inner",
+              "fields": [
+                {
+                  "name": "y",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "inner"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "x"
-                        }
+                      "map": {
+                        "kind": "declared",
+                        "value": "inner"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "x"
                       }
                     }
                   }
-                ]
-              }
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

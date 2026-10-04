@@ -157,50 +157,47 @@
           }
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "variant",
-              "value": {
-                "enum_name": "AddAddsubShiftOp",
-                "variant": "Lsl"
-              }
-            },
-            "right": {
-              "kind": "bits_lit",
-              "value": "0b00"
+      "clauses": [
+        {
+          "left": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "AddAddsubShiftOp",
+              "variant": "Lsl"
             }
           },
-          {
-            "left": {
-              "kind": "variant",
-              "value": {
-                "enum_name": "AddAddsubShiftOp",
-                "variant": "Lsr"
-              }
-            },
-            "right": {
-              "kind": "bits_lit",
-              "value": "0b01"
-            }
-          },
-          {
-            "left": {
-              "kind": "variant",
-              "value": {
-                "enum_name": "AddAddsubShiftOp",
-                "variant": "Asr"
-              }
-            },
-            "right": {
-              "kind": "bits_lit",
-              "value": "0b10"
-            }
+          "right": {
+            "kind": "bits_lit",
+            "value": "0b00"
           }
-        ]
-      }
+        },
+        {
+          "left": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "AddAddsubShiftOp",
+              "variant": "Lsr"
+            }
+          },
+          "right": {
+            "kind": "bits_lit",
+            "value": "0b01"
+          }
+        },
+        {
+          "left": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "AddAddsubShiftOp",
+              "variant": "Asr"
+            }
+          },
+          "right": {
+            "kind": "bits_lit",
+            "value": "0b10"
+          }
+        }
+      ]
     },
     {
       "kind": "mapping",
@@ -219,120 +216,117 @@
           "value": "EncAdd64AddsubShift"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "Add64AddsubShift",
-                "fields": [
-                  {
-                    "name": "xd",
-                    "value": null
-                  },
-                  {
-                    "name": "xn",
-                    "value": null
-                  },
-                  {
-                    "name": "xm",
-                    "value": null
-                  },
-                  {
-                    "name": "shift",
-                    "value": null
-                  },
-                  {
-                    "name": "amount",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "EncAdd64AddsubShift",
-                "fields": [
-                  {
-                    "name": "shift",
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Add64AddsubShift",
+              "fields": [
+                {
+                  "name": "xd",
+                  "value": null
+                },
+                {
+                  "name": "xn",
+                  "value": null
+                },
+                {
+                  "name": "xm",
+                  "value": null
+                },
+                {
+                  "name": "shift",
+                  "value": null
+                },
+                {
+                  "name": "amount",
+                  "value": null
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncAdd64AddsubShift",
+              "fields": [
+                {
+                  "name": "shift",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_add_addsub_shift_op"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "shift"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "rm",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "xm"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "imm6",
-                    "value": {
-                      "kind": "var",
-                      "value": "amount"
-                    }
-                  },
-                  {
-                    "name": "rn",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "xn"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "rd",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "xd"
-                        }
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_add_addsub_shift_op"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "shift"
                       }
                     }
                   }
-                ]
-              }
+                },
+                {
+                  "name": "rm",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "xm"
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "imm6",
+                  "value": {
+                    "kind": "var",
+                    "value": "amount"
+                  }
+                },
+                {
+                  "name": "rn",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "xn"
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "rd",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "xd"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

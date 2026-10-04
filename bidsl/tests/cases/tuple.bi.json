@@ -63,39 +63,36 @@
           ]
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "tuple",
-              "value": [
-                {
-                  "kind": "var",
-                  "value": "hi"
-                },
-                {
-                  "kind": "var",
-                  "value": "lo"
-                }
-              ]
-            },
-            "right": {
-              "kind": "tuple",
-              "value": [
-                {
-                  "kind": "var",
-                  "value": "lo"
-                },
-                {
-                  "kind": "var",
-                  "value": "hi"
-                }
-              ]
-            }
+      "clauses": [
+        {
+          "left": {
+            "kind": "tuple",
+            "value": [
+              {
+                "kind": "var",
+                "value": "hi"
+              },
+              {
+                "kind": "var",
+                "value": "lo"
+              }
+            ]
+          },
+          "right": {
+            "kind": "tuple",
+            "value": [
+              {
+                "kind": "var",
+                "value": "lo"
+              },
+              {
+                "kind": "var",
+                "value": "hi"
+              }
+            ]
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

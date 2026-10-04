@@ -99,92 +99,89 @@
           "value": "EncLdur"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "Ldur",
-                "fields": [
-                  {
-                    "name": "rt",
-                    "value": null
-                  },
-                  {
-                    "name": "rn",
-                    "value": null
-                  },
-                  {
-                    "name": "simm",
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Ldur",
+              "fields": [
+                {
+                  "name": "rt",
+                  "value": null
+                },
+                {
+                  "name": "rn",
+                  "value": null
+                },
+                {
+                  "name": "simm",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "operation",
-                          "value": {
-                            "kind": "cast",
-                            "value": "signed"
-                          }
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "imm9"
+                      "map": {
+                        "kind": "operation",
+                        "value": {
+                          "kind": "cast",
+                          "value": "signed"
                         }
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "imm9"
                       }
                     }
                   }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "EncLdur",
-                "fields": [
-                  {
-                    "name": "imm9",
-                    "value": null
-                  },
-                  {
-                    "name": "rn",
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncLdur",
+              "fields": [
+                {
+                  "name": "imm9",
+                  "value": null
+                },
+                {
+                  "name": "rn",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "rn"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "rt",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "rt"
-                        }
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "rn"
                       }
                     }
                   }
-                ]
-              }
+                },
+                {
+                  "name": "rt",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "rt"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

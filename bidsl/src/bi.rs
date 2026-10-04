@@ -21,6 +21,8 @@ pub enum DeclKind {
     Enum(DeclEnum),
     Mapping(DeclMapping),
     ExternType(DeclExternType),
+    /// A mapping defined outside bidsl: `extern mapping m (l: L) <-> (r: R);`.
+    ExternMapping(Signature),
 }
 
 impl DeclKind {
@@ -29,8 +31,12 @@ impl DeclKind {
         match self {
             Self::Struct(DeclStruct { name, .. })
             | Self::Enum(DeclEnum { name, .. })
-            | Self::Mapping(DeclMapping { name, .. })
-            | Self::ExternType(DeclExternType { name }) => name,
+            | Self::Mapping(DeclMapping {
+                sig: Signature { name, .. },
+                ..
+            })
+            | Self::ExternType(DeclExternType { name })
+            | Self::ExternMapping(Signature { name, .. }) => name,
         }
     }
 
@@ -38,17 +44,13 @@ impl DeclKind {
     pub fn is_type(&self) -> bool {
         match self {
             Self::Struct(_) | Self::Enum(_) | Self::ExternType(_) => true,
-            Self::Mapping(_) => false,
+            Self::Mapping(_) | Self::ExternMapping(_) => false,
         }
     }
 
     /// Reports whether the declaration is defined externally.
     pub fn is_extern(&self) -> bool {
-        match self {
-            Self::Struct(_) | Self::Enum(_) => false,
-            Self::Mapping(m) => m.is_extern(),
-            Self::ExternType(_) => true,
-        }
+        matches!(self, Self::ExternType(_) | Self::ExternMapping(_))
     }
 
     /// The mapping this explicitly defines.
@@ -56,8 +58,8 @@ impl DeclKind {
     /// Returns `None` for external mappings, or any other kind of declaration.
     pub fn defined_mapping(&self) -> Option<&DeclMapping> {
         match self {
-            Self::Mapping(m) if !m.is_extern() => Some(m),
-            Self::Struct(_) | Self::Enum(_) | Self::Mapping(_) | Self::ExternType(_) => None,
+            Self::Mapping(m) => Some(m),
+            Self::Struct(_) | Self::Enum(_) | Self::ExternType(_) | Self::ExternMapping(_) => None,
         }
     }
 }
@@ -74,39 +76,21 @@ pub struct MappingParam {
     pub ty: Type,
 }
 
+/// A mapping's name and ends: `mapping m (l: L) <-> (r: R)`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct DeclMapping {
+pub struct Signature {
     pub name: Ident,
     #[serde(flatten)]
     pub params: Ends<MappingParam>,
-    pub definition: Definition,
 }
 
-/// A mapping's definition: a body of clauses, or `extern`.
+/// A mapping defined in bidsl: `mapping m (l: L) <-> (r: R) { ... }`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum Definition {
+pub struct DeclMapping {
+    #[serde(flatten)]
+    pub sig: Signature,
     /// The clauses of the mapping, tried in order.
-    Clauses(Vec<Clause>),
-    /// Defined externally, so nothing is emitted for it.
-    Extern,
-}
-
-impl DeclMapping {
-    /// The clauses of the mapping, none for an external one.
-    pub fn clauses(&self) -> &[Clause] {
-        match &self.definition {
-            Definition::Clauses(clauses) => clauses,
-            Definition::Extern => &[],
-        }
-    }
-
-    pub fn is_extern(&self) -> bool {
-        match self.definition {
-            Definition::Clauses(_) => false,
-            Definition::Extern => true,
-        }
-    }
+    pub clauses: Vec<Clause>,
 }
 
 /// One clause of a mapping: `Gpr { index: r } <-> r`.

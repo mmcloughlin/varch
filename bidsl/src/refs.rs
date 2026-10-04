@@ -54,17 +54,23 @@ impl<'a> ReferenceWalk<'a> {
             bi::DeclKind::Struct(s) => s.fields.iter().try_for_each(|f| self.ty(&f.ty)),
             bi::DeclKind::Enum(_) | bi::DeclKind::ExternType(_) => Ok(()),
             bi::DeclKind::Mapping(m) => self.mapping(m),
+            bi::DeclKind::ExternMapping(sig) => self.signature(sig),
         }
     }
 
     fn mapping(&mut self, m: &bi::DeclMapping) -> Result<(), Error> {
-        self.ty(&m.params.left.ty)?;
-        self.ty(&m.params.right.ty)?;
-        for clause in m.clauses() {
+        self.signature(&m.sig)?;
+        for clause in &m.clauses {
             self.value(&clause.x.left)?;
             self.value(&clause.x.right)?;
         }
         Ok(())
+    }
+
+    /// Record the modules a mapping's ends reach.
+    fn signature(&mut self, sig: &bi::Signature) -> Result<(), Error> {
+        self.ty(&sig.params.left.ty)?;
+        self.ty(&sig.params.right.ty)
     }
 
     fn ty(&mut self, ty: &types::Type) -> Result<(), Error> {

@@ -202,50 +202,47 @@
           "value": "Bitmask"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "tuple",
-              "value": [
+      "clauses": [
+        {
+          "left": {
+            "kind": "tuple",
+            "value": [
+              {
+                "kind": "var",
+                "value": "n"
+              },
+              {
+                "kind": "var",
+                "value": "immr"
+              },
+              {
+                "kind": "var",
+                "value": "imms"
+              }
+            ]
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "Bitmask",
+              "fields": [
                 {
-                  "kind": "var",
-                  "value": "n"
+                  "name": "n",
+                  "value": null
                 },
                 {
-                  "kind": "var",
-                  "value": "immr"
+                  "name": "immr",
+                  "value": null
                 },
                 {
-                  "kind": "var",
-                  "value": "imms"
+                  "name": "imms",
+                  "value": null
                 }
               ]
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "Bitmask",
-                "fields": [
-                  {
-                    "name": "n",
-                    "value": null
-                  },
-                  {
-                    "name": "immr",
-                    "value": null
-                  },
-                  {
-                    "name": "imms",
-                    "value": null
-                  }
-                ]
-              }
             }
           }
-        ]
-      }
+        }
+      ]
     },
     {
       "kind": "mapping",
@@ -264,110 +261,107 @@
           "value": "EncAnd64LogImm"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "And64LogImm",
-                "fields": [
-                  {
-                    "name": "xd",
-                    "value": null
-                  },
-                  {
-                    "name": "xn",
-                    "value": null
-                  },
-                  {
-                    "name": "imm",
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "And64LogImm",
+              "fields": [
+                {
+                  "name": "xd",
+                  "value": null
+                },
+                {
+                  "name": "xn",
+                  "value": null
+                },
+                {
+                  "name": "imm",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_bitmask_tuple"
-                        },
-                        "arg": {
-                          "kind": "tuple",
-                          "value": [
-                            {
-                              "kind": "var",
-                              "value": "n"
-                            },
-                            {
-                              "kind": "var",
-                              "value": "immr"
-                            },
-                            {
-                              "kind": "var",
-                              "value": "imms"
-                            }
-                          ]
-                        }
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_bitmask_tuple"
+                      },
+                      "arg": {
+                        "kind": "tuple",
+                        "value": [
+                          {
+                            "kind": "var",
+                            "value": "n"
+                          },
+                          {
+                            "kind": "var",
+                            "value": "immr"
+                          },
+                          {
+                            "kind": "var",
+                            "value": "imms"
+                          }
+                        ]
                       }
                     }
                   }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "EncAnd64LogImm",
-                "fields": [
-                  {
-                    "name": "n",
-                    "value": null
-                  },
-                  {
-                    "name": "immr",
-                    "value": null
-                  },
-                  {
-                    "name": "imms",
-                    "value": null
-                  },
-                  {
-                    "name": "rn",
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncAnd64LogImm",
+              "fields": [
+                {
+                  "name": "n",
+                  "value": null
+                },
+                {
+                  "name": "immr",
+                  "value": null
+                },
+                {
+                  "name": "imms",
+                  "value": null
+                },
+                {
+                  "name": "rn",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "xn"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "rd",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "xd"
-                        }
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "xn"
                       }
                     }
                   }
-                ]
-              }
+                },
+                {
+                  "name": "rd",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "xd"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     },
     {
       "kind": "struct",
@@ -434,53 +428,50 @@
           "value": "Bitmask"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "BitmaskFields",
-                "fields": [
-                  {
-                    "name": "n",
-                    "value": null
-                  },
-                  {
-                    "name": "immr",
-                    "value": null
-                  },
-                  {
-                    "name": "imms",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "Bitmask",
-                "fields": [
-                  {
-                    "name": "n",
-                    "value": null
-                  },
-                  {
-                    "name": "immr",
-                    "value": null
-                  },
-                  {
-                    "name": "imms",
-                    "value": null
-                  }
-                ]
-              }
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "BitmaskFields",
+              "fields": [
+                {
+                  "name": "n",
+                  "value": null
+                },
+                {
+                  "name": "immr",
+                  "value": null
+                },
+                {
+                  "name": "imms",
+                  "value": null
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "Bitmask",
+              "fields": [
+                {
+                  "name": "n",
+                  "value": null
+                },
+                {
+                  "name": "immr",
+                  "value": null
+                },
+                {
+                  "name": "imms",
+                  "value": null
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     },
     {
       "kind": "mapping",
@@ -499,113 +490,110 @@
           "value": "EncAnd64LogImm"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "And64LogImm",
-                "fields": [
-                  {
-                    "name": "xd",
-                    "value": null
-                  },
-                  {
-                    "name": "xn",
-                    "value": null
-                  },
-                  {
-                    "name": "imm",
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "And64LogImm",
+              "fields": [
+                {
+                  "name": "xd",
+                  "value": null
+                },
+                {
+                  "name": "xn",
+                  "value": null
+                },
+                {
+                  "name": "imm",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_bitmask_struct"
-                        },
-                        "arg": {
-                          "kind": "struct",
-                          "value": {
-                            "name": "BitmaskFields",
-                            "fields": [
-                              {
-                                "name": "n",
-                                "value": null
-                              },
-                              {
-                                "name": "immr",
-                                "value": null
-                              },
-                              {
-                                "name": "imms",
-                                "value": null
-                              }
-                            ]
-                          }
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_bitmask_struct"
+                      },
+                      "arg": {
+                        "kind": "struct",
+                        "value": {
+                          "name": "BitmaskFields",
+                          "fields": [
+                            {
+                              "name": "n",
+                              "value": null
+                            },
+                            {
+                              "name": "immr",
+                              "value": null
+                            },
+                            {
+                              "name": "imms",
+                              "value": null
+                            }
+                          ]
                         }
                       }
                     }
                   }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "EncAnd64LogImm",
-                "fields": [
-                  {
-                    "name": "n",
-                    "value": null
-                  },
-                  {
-                    "name": "immr",
-                    "value": null
-                  },
-                  {
-                    "name": "imms",
-                    "value": null
-                  },
-                  {
-                    "name": "rn",
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncAnd64LogImm",
+              "fields": [
+                {
+                  "name": "n",
+                  "value": null
+                },
+                {
+                  "name": "immr",
+                  "value": null
+                },
+                {
+                  "name": "imms",
+                  "value": null
+                },
+                {
+                  "name": "rn",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "xn"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "rd",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "xd"
-                        }
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "xn"
                       }
                     }
                   }
-                ]
-              }
+                },
+                {
+                  "name": "rd",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "xd"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

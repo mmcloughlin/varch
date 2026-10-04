@@ -79,21 +79,18 @@
           }
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "var",
-              "value": "v"
-            },
-            "right": {
-              "kind": "var",
-              "value": "w"
-            }
+      "clauses": [
+        {
+          "left": {
+            "kind": "var",
+            "value": "v"
+          },
+          "right": {
+            "kind": "var",
+            "value": "w"
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

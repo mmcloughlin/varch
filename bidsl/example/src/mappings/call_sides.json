@@ -99,92 +99,89 @@
           "value": "LdrPos32"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "EncLdrPos32",
-                "fields": [
-                  {
-                    "name": "imm12",
-                    "value": null
-                  },
-                  {
-                    "name": "rn",
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "EncLdrPos32",
+              "fields": [
+                {
+                  "name": "imm12",
+                  "value": null
+                },
+                {
+                  "name": "rn",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "rn"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "rt",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "rt"
-                        }
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "rn"
                       }
                     }
                   }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "LdrPos32",
-                "fields": [
-                  {
-                    "name": "rt",
-                    "value": null
-                  },
-                  {
-                    "name": "rn",
-                    "value": null
-                  },
-                  {
-                    "name": "pimm",
+                },
+                {
+                  "name": "rt",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "operation",
-                          "value": {
-                            "kind": "multiply",
-                            "value": 4
-                          }
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "imm12"
-                        }
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "rt"
                       }
                     }
                   }
-                ]
-              }
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "LdrPos32",
+              "fields": [
+                {
+                  "name": "rt",
+                  "value": null
+                },
+                {
+                  "name": "rn",
+                  "value": null
+                },
+                {
+                  "name": "pimm",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "operation",
+                        "value": {
+                          "kind": "multiply",
+                          "value": 4
+                        }
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "imm12"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     },
     {
       "kind": "mapping",
@@ -203,92 +200,89 @@
           "value": "EncLdrPos32"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "LdrPos32",
-                "fields": [
-                  {
-                    "name": "rt",
-                    "value": null
-                  },
-                  {
-                    "name": "rn",
-                    "value": null
-                  },
-                  {
-                    "name": "pimm",
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "LdrPos32",
+              "fields": [
+                {
+                  "name": "rt",
+                  "value": null
+                },
+                {
+                  "name": "rn",
+                  "value": null
+                },
+                {
+                  "name": "pimm",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "operation",
-                          "value": {
-                            "kind": "multiply",
-                            "value": 4
-                          }
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "imm12"
+                      "map": {
+                        "kind": "operation",
+                        "value": {
+                          "kind": "multiply",
+                          "value": 4
                         }
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "imm12"
                       }
                     }
                   }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "EncLdrPos32",
-                "fields": [
-                  {
-                    "name": "imm12",
-                    "value": null
-                  },
-                  {
-                    "name": "rn",
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncLdrPos32",
+              "fields": [
+                {
+                  "name": "imm12",
+                  "value": null
+                },
+                {
+                  "name": "rn",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "rn"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "rt",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "rt"
-                        }
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "rn"
                       }
                     }
                   }
-                ]
-              }
+                },
+                {
+                  "name": "rt",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "rt"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

@@ -5,7 +5,7 @@
       "name": "Opaque"
     },
     {
-      "kind": "mapping",
+      "kind": "extern_mapping",
       "name": "encdec_opaque",
       "left": {
         "name": "x",
@@ -34,9 +34,6 @@
             }
           }
         }
-      },
-      "definition": {
-        "kind": "extern"
       }
     },
     {
@@ -70,10 +67,7 @@
           }
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": []
-      }
+      "clauses": []
     }
   ]
 }

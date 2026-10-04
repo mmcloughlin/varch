@@ -10,9 +10,9 @@ use pest::iterators::Pair;
 use pest_derive::Parser;
 
 use crate::bi::{
-    self, Apply, Clause, Decl, DeclEnum, DeclExternType, DeclKind, DeclMapping, DeclStruct,
-    Definition, Ends, Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, Map, MappingParam,
-    Operation, Pos, Positioned, Value, ValueField, ValueKind, ValueStruct, Variant,
+    self, Apply, Clause, Decl, DeclEnum, DeclExternType, DeclKind, DeclMapping, DeclStruct, Ends,
+    Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, Map, MappingParam, Operation, Pos,
+    Positioned, Signature, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::diag::{Error, Reported};
 use crate::source::{Files, Origin};
@@ -121,6 +121,9 @@ impl Parser {
             Rule::decl_struct => DeclKind::Struct(self.parse_decl_struct(pair)?),
             Rule::decl_extern_type => DeclKind::ExternType(self.parse_decl_extern_type(pair)),
             Rule::decl_mapping => DeclKind::Mapping(self.parse_decl_mapping(pair)?),
+            Rule::decl_extern_mapping => {
+                DeclKind::ExternMapping(self.parse_decl_extern_mapping(pair)?)
+            }
             _ => unreachable!(),
         };
         Ok(Positioned::new(pos, kind))
@@ -220,35 +223,24 @@ impl Parser {
     }
 
     fn parse_decl_mapping(&self, pair: Pair<'_, Rule>) -> Result<DeclMapping, Error> {
-        let form = pair.into_inner().next().unwrap();
-        let is_extern = form.as_rule() == Rule::mapping_extern;
-        let mut inner = form.into_inner();
-
-        let sig = inner.next().unwrap();
-        let (name, params) = self.parse_mapping_sig(sig)?;
-        let definition = if is_extern {
-            Definition::Extern
-        } else {
-            Definition::Clauses(self.parse_body(inner.next().unwrap())?)
-        };
-        Ok(DeclMapping {
-            name,
-            params,
-            definition,
-        })
+        let mut inner = pair.into_inner();
+        let sig = self.parse_signature(inner.next().unwrap())?;
+        let clauses = self.parse_body(inner.next().unwrap())?;
+        Ok(DeclMapping { sig, clauses })
     }
 
-    fn parse_mapping_sig(
-        &self,
-        pair: Pair<'_, Rule>,
-    ) -> Result<(Ident, Ends<MappingParam>), Error> {
+    fn parse_decl_extern_mapping(&self, pair: Pair<'_, Rule>) -> Result<Signature, Error> {
+        self.parse_signature(pair.into_inner().next().unwrap())
+    }
+
+    fn parse_signature(&self, pair: Pair<'_, Rule>) -> Result<Signature, Error> {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
         let params = Ends {
             left: self.parse_mapping_param(inner.next().unwrap())?,
             right: self.parse_mapping_param(inner.next().unwrap())?,
         };
-        Ok((name, params))
+        Ok(Signature { name, params })
     }
 
     fn parse_body(&self, pair: Pair<'_, Rule>) -> Result<Vec<Clause>, Error> {

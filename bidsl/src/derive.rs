@@ -285,7 +285,7 @@ pub fn module_properties(program: &Program, file: &File) -> Result<Vec<Propertie
 
 /// The properties `mapping` is claimed to have.
 pub fn properties(program: &Program, mapping: &DeclMapping) -> Result<Properties, Error> {
-    Ok(clause_sites(program, mapping)?.laws(&mapping.name))
+    Ok(clause_sites(program, mapping)?.laws(&mapping.sig.name))
 }
 
 /// Where each part of every clause of `mapping` sits.
@@ -295,7 +295,7 @@ fn clause_sites<'a>(
 ) -> Result<MappingSites<'a>, Error> {
     Ok(MappingSites {
         clauses: mapping
-            .clauses()
+            .clauses
             .iter()
             .map(|clause| sites(program, clause))
             .collect::<Result<_, Error>>()?,
@@ -860,7 +860,7 @@ mod tests {
 
     /// The steps of the one clause in `mapping`, typed against `program`.
     fn steps_with(program: &Program, mapping: &DeclMapping, dir: Dir) -> Result<String, Error> {
-        Ok(sites(program, &mapping.clauses()[0])?
+        Ok(sites(program, &mapping.clauses[0])?
             .steps(dir)
             .map(render)
             .collect::<Vec<_>>()
@@ -890,7 +890,7 @@ mod tests {
     /// Where `var` sits in the `side` end of the one clause in `mapping`.
     fn path_of(mapping: &DeclMapping, var: &str, side: Side) -> Option<String> {
         let program = Program::new();
-        let sites = sites(&program, &mapping.clauses()[0]).unwrap();
+        let sites = sites(&program, &mapping.clauses[0]).unwrap();
         bound_at(&sites.ends.on(side).sites, &Ident::synthetic(var)).map(ToString::to_string)
     }
 

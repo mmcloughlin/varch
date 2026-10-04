@@ -4,8 +4,8 @@ use std::fmt;
 
 use anyhow::{Context, Result, ensure};
 use bidsl::bi::{
-    Apply, BitsLit, Cast, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, Expr, ExprKind,
-    File, Ident, Map, MappingParam, Operation, Value, ValueField, ValueKind, ValueStruct, Variant,
+    Apply, BitsLit, Cast, Clause, Decl, DeclKind, DeclMapping, Ends, Expr, ExprKind, File, Ident,
+    Map, MappingParam, Operation, Signature, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use bidsl::parse::Embedded;
 use bidsl::print;
@@ -143,18 +143,20 @@ fn value_table(type_name: &str, table: &ValueTable) -> Result<DeclMapping> {
 
     // Name the ends for the type and the field.
     Ok(DeclMapping {
-        name: ident(&type_mapping(type_name)),
-        params: Ends {
-            left: MappingParam {
-                name: ident("op"),
-                ty: Type::Named(ident(type_name)),
-            },
-            right: MappingParam {
-                name: ident(&table.field.to_snake_case()),
-                ty: Type::Int(Int::bits(encoding.width)?),
+        sig: Signature {
+            name: ident(&type_mapping(type_name)),
+            params: Ends {
+                left: MappingParam {
+                    name: ident("op"),
+                    ty: Type::Named(ident(type_name)),
+                },
+                right: MappingParam {
+                    name: ident(&table.field.to_snake_case()),
+                    ty: Type::Int(Int::bits(encoding.width)?),
+                },
             },
         },
-        definition: Definition::Clauses(clauses),
+        clauses,
     })
 }
 
@@ -181,21 +183,23 @@ fn encoding_mapping(entry: &Entry, classification: &Classification) -> Result<Ma
 
     // Write the mapping as one clause, in a file of its own.
     let mapping = DeclMapping {
-        name: ident(&name),
-        params: Ends {
-            left: MappingParam {
-                name: ident("asm"),
-                ty: Type::Named(ident(asm)),
-            },
-            right: MappingParam {
-                name: ident("enc"),
-                ty: Type::Named(ident(&enc)),
+        sig: Signature {
+            name: ident(&name),
+            params: Ends {
+                left: MappingParam {
+                    name: ident("asm"),
+                    ty: Type::Named(ident(asm)),
+                },
+                right: MappingParam {
+                    name: ident("enc"),
+                    ty: Type::Named(ident(&enc)),
+                },
             },
         },
-        definition: Definition::Clauses(vec![Clause::synthetic(Ends {
+        clauses: vec![Clause::synthetic(Ends {
             left: structure(asm, ir_fields),
             right: structure(&enc, enc_fields),
-        })]),
+        })],
     };
     let file = File {
         decls: vec![Decl::synthetic(DeclKind::Mapping(mapping))],
