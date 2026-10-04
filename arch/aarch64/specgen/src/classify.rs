@@ -8,10 +8,13 @@ use std::slice;
 
 use anyhow::{Context, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
+use indexmap::IndexMap;
 use isaspec::{
-    BitPattern, Bounded, Encoding, FileChoice, FileRow, FileTable, FixedFile, FreePattern,
-    Optional, Primitive, RegisterSpelling, SegmentType, Spelling, SpellingRow, SpellingTable, Text,
+    BitPattern, Concat, Encoding, EncodingField, FileChoice, FileRow, FileTable, FixedFile,
+    FixedSlice, Optional, Primitive, RegisterSpelling, Segment, SegmentType, Slice, Spelling,
+    SpellingRow, SpellingTable, Text,
 };
+use itertools::Itertools;
 use mra::encodedin::EncodedIn;
 use mra::spec::{
     Account, Case, CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting,
@@ -139,8 +142,23 @@ impl Operands {
         Ok(operand)
     }
 
-    fn occupying<'s>(&'s self, field: &'s str) -> impl Iterator<Item = &'s Operand> {
+    fn occupying<'a>(&'a self, field: &str) -> impl Iterator<Item = &'a Operand> {
         self.iter().filter(move |operand| operand.occupies(field))
+    }
+
+    /// The one operand occupying `field`.
+    ///
+    /// Errors if several do.
+    fn occupant(&self, field: &str) -> anyhow::Result<Option<&Operand>> {
+        match self.occupying(field).at_most_one() {
+            Ok(occupant) => Ok(occupant),
+            Err(occupants) => {
+                let names = occupants
+                    .map(|operand| format!("`{}`", operand.symbol))
+                    .join(" and ");
+                bail!("field `{field}` is occupied by {names}");
+            }
+        }
     }
 }
 
@@ -164,109 +182,36 @@ pub struct Classification {
     /// The encoding's name, such as `ADD_64_addsub_shift`.
     pub name: String,
     pub operands: Operands,
-    /// One per box of the register diagram, most significant first.
-    pub segments: Vec<Segment>,
+    /// The instruction word's layout.
+    ///
+    /// The specification records it as the entry's encoding.
+    pub layout: Encoding,
+    /// The source of each field of the encoding struct, by field name.
+    pub sources: IndexMap<String, Source>,
     /// The assembly template's syntax terms.
     pub terms: Vec<isaspec::Term>,
 }
 
 impl Classification {
-    /// The word's layout: each segment as the format states it.
-    pub fn layout(&self) -> Encoding {
-        Encoding {
-            segments: self.segments.iter().map(Segment::layout).collect(),
-        }
+    /// The source of the field of the encoding struct named `field`.
+    pub fn source(&self, field: &str) -> anyhow::Result<&Source> {
+        self.sources
+            .get(field)
+            .with_context(|| format!("no source for field `{field}`"))
     }
-
-    /// The fields the encoding varies, most significant first.
-    pub fn fields(&self) -> impl Iterator<Item = &EncodingField> {
-        self.segments.iter().filter_map(Segment::as_field)
-    }
-
-    /// The field named `name`, if the encoding varies it.
-    pub fn field(&self, name: &str) -> Option<&EncodingField> {
-        self.fields().find(|field| field.name == name)
-    }
-}
-
-/// A classified segment of the instruction word.
-#[derive(Debug)]
-pub enum Segment {
-    /// A segment the encoding varies.
-    Field(EncodingField),
-    /// A segment the encoding pins.
-    Fixed(isaspec::FixedSlice),
-}
-
-impl Segment {
-    /// The segment as the format states it.
-    fn layout(&self) -> isaspec::Segment {
-        match self {
-            Self::Field(field) => isaspec::Segment::Field(isaspec::EncodingField {
-                lsb: field.lsb,
-                name: field.name.clone(),
-                value: field.value.clone(),
-                declared_ty: field.source.bound().cloned().map(SegmentType::from),
-            }),
-            Self::Fixed(slice) => isaspec::Segment::Fixed(slice.clone()),
-        }
-    }
-
-    /// The field of a segment the encoding varies.
-    fn as_field(&self) -> Option<&EncodingField> {
-        match self {
-            Self::Field(field) => Some(field),
-            Self::Fixed(_) => None,
-        }
-    }
-}
-
-/// A field the encoding varies.
-///
-/// Its bits are all free or all should-be.
-#[derive(Debug)]
-pub struct EncodingField {
-    pub name: String,
-    /// LSB-based position of the field's least-significant bit.
-    pub lsb: u8,
-    /// MSB-first bit pattern. Its width is the field's.
-    pub value: FreePattern,
-    pub source: Source,
 }
 
 /// The source of an encoding field's value.
 #[derive(Debug)]
 pub enum Source {
     /// An IR field taken directly.
-    Direct(Direct),
+    Direct(String),
     /// An IR field encoded by a mapping.
     Mapped(Mapped),
     /// One part of a split IR field.
     Part(String),
     /// The field's recommended value according to should-be bits.
     Recommended,
-}
-
-impl Source {
-    /// The bound the source places on its field.
-    ///
-    /// Only a value the field holds unchanged places one.
-    fn bound(&self) -> Option<&Bounded> {
-        match self {
-            Self::Direct(Direct { bound, .. }) => bound.as_ref(),
-            Self::Mapped(_) | Self::Part(_) | Self::Recommended => None,
-        }
-    }
-}
-
-/// An IR field the encoding field holds unchanged.
-#[derive(Debug)]
-pub struct Direct {
-    pub ir: String,
-    /// The bound the value places on its field.
-    ///
-    /// Absent where the value takes every pattern of the field.
-    pub bound: Option<Bounded>,
 }
 
 /// An IR field and the mapping that encodes it.
@@ -355,11 +300,14 @@ impl<'a> Classifier<'a> {
 
     /// The encoding's classification, or why it does not classify.
     fn classify(&self) -> Result<Classification> {
+        // Lay out the word from the register diagram.
+        let mut layout = self.layout()?;
+
         // Classify the operands in the order the assembly template names them.
         let template = &self.encoding.asmtemplate;
         let mut operands = Vec::new();
         for placeholder in template.placeholders() {
-            operands.extend(self.operand(placeholder).within(placeholder)?);
+            operands.extend(self.operand(placeholder, &layout).within(placeholder)?);
         }
         let operands = Operands(operands);
 
@@ -369,27 +317,47 @@ impl<'a> Classifier<'a> {
             .syntax_terms(&parsed.terms, &operands)
             .within(template)?;
 
-        // Classify the segments of the word.
-        let segments = self.segments(&operands)?;
+        // Source each field from the operand occupying it, and give it the type
+        // the operand declares.
+        //
+        // A field is occupied by one operand, or by none where its bits are
+        // all should-be.
+        let mut sources = IndexMap::new();
+        for field in layout.fields_mut() {
+            let source = match operands.occupant(&field.name)? {
+                Some(operand) => {
+                    field.declared_ty = declared_type(operand);
+                    operand_source(operand, &field.name)
+                }
+                None => unoccupied_source(&field.name, field.value.as_pattern())?,
+            };
+            if sources.insert(field.name.clone(), source).is_some() {
+                fail!("field `{}` appears twice", field.name);
+            }
+        }
         Ok(Classification {
             name: self.encoding.name.clone(),
             operands,
-            segments,
+            layout,
+            sources,
             terms,
         })
     }
 
-    /// The instruction word's segments, most significant first.
-    fn segments(&self, operands: &Operands) -> anyhow::Result<Vec<Segment>> {
-        self.field_settings
-            .fields
-            .iter()
-            .map(|field_setting| classify_segment(field_setting, operands))
-            .collect()
+    /// The instruction word's layout from the register diagram.
+    ///
+    /// No field has a declared type, which comes from the operand occupying
+    /// it.
+    fn layout(&self) -> Result<Encoding> {
+        let mut segments = Vec::new();
+        for field_setting in &self.field_settings.fields {
+            segments.push(box_segment(field_setting)?);
+        }
+        Ok(Encoding { segments })
     }
 
     /// The operand a placeholder stands for.
-    fn operand(&self, placeholder: &Placeholder) -> Result<Option<Operand>> {
+    fn operand(&self, placeholder: &Placeholder, layout: &Encoding) -> Result<Option<Operand>> {
         // Find the placeholder's explanation and its symbol.
         let explanation = self.explanation(placeholder)?;
         let Notation::Symbol(symbol) = &placeholder.notation else {
@@ -406,10 +374,10 @@ impl<'a> Classifier<'a> {
             unsupported!(Shape::Unencoded, "not encoded in the word");
         };
         let kind = if placeholder.link == "imm__bitmask" {
-            self.logical_immediate(encodedin)?
+            self.logical_immediate(encodedin, layout)?
         } else {
             let field = self.encoded_field(encodedin)?;
-            self.kind(symbol.name(), explanation, field)?
+            self.kind(symbol.name(), explanation, &field, layout)?
         };
         Ok(Some(Operand {
             symbol: symbol.clone(),
@@ -441,86 +409,89 @@ impl<'a> Classifier<'a> {
         let Some(field) = encodedin.as_field() else {
             unsupported!(Shape::FieldExpression, "encoded in `{encodedin}`");
         };
-
-        // Check the encoding leaves it free.
-        self.free_field(field)?;
         Ok(field.to_string())
     }
 
-    /// The setting of a field the encoding leaves unconstrained.
-    fn free_field(&self, name: &str) -> Result<&FieldSetting> {
-        let Some(setting) = self.field_settings.field(name) else {
-            fail!("field `{name}` is not in the register diagram");
-        };
-        let pattern = match setting_pattern(&setting.setting) {
-            Ok(pattern) => pattern,
-            Err(error) => unsupported!(Shape::UnconvertedSetting, "field `{name}`: {error}"),
-        };
-        if !pattern.is_unconstrained() {
-            unsupported!(Shape::PartlyFixedField, "field `{name}` is `{pattern}`");
+    fn kind(
+        &self,
+        symbol: &str,
+        explanation: &Explanation,
+        field: &str,
+        layout: &Encoding,
+    ) -> Result<OperandKind> {
+        match &explanation.kind {
+            ExplanationKind::Definition(definition) => {
+                self.enum_operand(definition, free_field(layout, field)?)
+            }
+            ExplanationKind::Account(account) => {
+                self.account_operand(symbol, account, filled_field(layout, field)?)
+            }
         }
-        Ok(setting)
     }
 
-    fn kind(&self, symbol: &str, explanation: &Explanation, field: String) -> Result<OperandKind> {
-        match &explanation.kind {
-            ExplanationKind::Definition(definition) => self.enum_operand(definition, field),
-            ExplanationKind::Account(account) => match symbol {
-                "Xd" | "Xn" | "Xm" | "Xa" | "Xt" | "Xt1" | "Xt2" => {
-                    Ok(OperandKind::Register(RegisterOperand {
-                        class: RegisterClass::Gpr,
-                        field,
-                        form: RegisterForm::Name(RegisterWidth::X),
-                    }))
-                }
-                "Wd" | "Wn" | "Wm" | "Wa" | "Wt" | "Wt1" | "Wt2" | "Ws" => {
-                    Ok(OperandKind::Register(RegisterOperand {
-                        class: RegisterClass::Gpr,
-                        field,
-                        form: RegisterForm::Name(RegisterWidth::W),
-                    }))
-                }
-                "m" => Ok(OperandKind::Register(RegisterOperand {
+    /// The register or immediate operand an account describes.
+    fn account_operand(
+        &self,
+        symbol: &str,
+        account: &Account,
+        field: &EncodingField,
+    ) -> Result<OperandKind> {
+        match symbol {
+            "Xd" | "Xn" | "Xm" | "Xa" | "Xt" | "Xt1" | "Xt2" => {
+                Ok(OperandKind::Register(RegisterOperand {
                     class: RegisterClass::Gpr,
-                    field,
-                    form: RegisterForm::Number,
-                })),
-                "Xd|SP" | "Xn|SP" | "Xm|SP" => Ok(OperandKind::Register(RegisterOperand {
-                    class: RegisterClass::GprSp,
-                    field,
+                    field: field.name.clone(),
                     form: RegisterForm::Name(RegisterWidth::X),
-                })),
-                "Wd|WSP" | "Wn|WSP" => Ok(OperandKind::Register(RegisterOperand {
-                    class: RegisterClass::GprSp,
-                    field,
+                }))
+            }
+            "Wd" | "Wn" | "Wm" | "Wa" | "Wt" | "Wt1" | "Wt2" | "Ws" => {
+                Ok(OperandKind::Register(RegisterOperand {
+                    class: RegisterClass::Gpr,
+                    field: field.name.clone(),
                     form: RegisterForm::Name(RegisterWidth::W),
-                })),
-                "amount" | "imm" | "lsb" | "pimm" | "shift" | "simm" => {
-                    Ok(OperandKind::Immediate(ImmediateOperand {
-                        values: self.immediate_values(account, &field)?,
-                        field,
-                    }))
-                }
-                _ => unsupported!(Shape::UnknownOperand, "{}", account.prose.text()),
-            },
+                }))
+            }
+            "m" => Ok(OperandKind::Register(RegisterOperand {
+                class: RegisterClass::Gpr,
+                field: field.name.clone(),
+                form: RegisterForm::Number,
+            })),
+            "Xd|SP" | "Xn|SP" | "Xm|SP" => Ok(OperandKind::Register(RegisterOperand {
+                class: RegisterClass::GprSp,
+                field: field.name.clone(),
+                form: RegisterForm::Name(RegisterWidth::X),
+            })),
+            "Wd|WSP" | "Wn|WSP" => Ok(OperandKind::Register(RegisterOperand {
+                class: RegisterClass::GprSp,
+                field: field.name.clone(),
+                form: RegisterForm::Name(RegisterWidth::W),
+            })),
+            "amount" | "imm" | "lsb" | "pimm" | "shift" | "simm" => {
+                Ok(OperandKind::Immediate(ImmediateOperand {
+                    values: self.immediate_values(account, field.value.width())?,
+                    field: field.name.clone(),
+                }))
+            }
+            _ => unsupported!(Shape::UnknownOperand, "{}", account.prose.text()),
         }
     }
 
     /// An enumerable operand from its value-table definition.
-    fn enum_operand(&self, definition: &Definition, field: String) -> Result<OperandKind> {
+    fn enum_operand(&self, definition: &Definition, field: &EncodingField) -> Result<OperandKind> {
         // Check the table is keyed on the operand's field.
-        if definition.fields != [field.as_str()] {
+        if definition.fields != [field.name.as_str()] {
             let keyed: Vec<String> = definition
                 .fields
                 .iter()
                 .map(|name| format!("`{name}`"))
                 .collect();
             fail!(
-                "value table is keyed on {}, not `{field}`",
-                keyed.join(" and ")
+                "value table is keyed on {}, not `{}`",
+                keyed.join(" and "),
+                field.name
             );
         }
-        let width = self.free_field(&field)?.setting.width();
+        let width = field.value.width();
 
         // Read each row as a variant with its value and its text.
         let mut variants = Vec::new();
@@ -532,8 +503,11 @@ impl<'a> Classifier<'a> {
             if !pattern.concrete() {
                 unsupported!(Shape::ValueTable, "pattern `{pattern}`");
             }
-            if pattern.bits.len() != width {
-                fail!("pattern `{pattern}` is not the {width} bits of `{field}`");
+            if pattern.bits.len() != usize::from(width) {
+                fail!(
+                    "pattern `{pattern}` is not the {width} bits of `{}`",
+                    field.name
+                );
             }
             if !values.insert(pattern.value()) {
                 fail!("pattern `{pattern}` appears twice");
@@ -550,7 +524,7 @@ impl<'a> Classifier<'a> {
         Ok(OperandKind::Enum(EnumOperand {
             type_name: format!("{}Op", self.form_id.to_upper_camel_case()),
             variants,
-            field,
+            field: field.name.clone(),
         }))
     }
 
@@ -558,17 +532,14 @@ impl<'a> Classifier<'a> {
     ///
     /// Its encoding expression omits `N`. A variable `N` in the register
     /// diagram selects the 64-bit form.
-    fn logical_immediate(&self, encodedin: &EncodedIn) -> Result<OperandKind> {
+    fn logical_immediate(&self, encodedin: &EncodedIn, layout: &Encoding) -> Result<OperandKind> {
         // Check the curated override is still needed.
         if encodedin.to_string() != "(imms :: immr)" {
             fail!("found `{encodedin}` where the curated override expects `(imms :: immr)`");
         }
 
         // Select the form by `N`.
-        let n_variable = match self.field_settings.field("N") {
-            Some(n) => !n.setting.pattern()?.concrete(),
-            None => false,
-        };
+        let n_variable = layout.segment("N").and_then(Segment::as_field).is_some();
         let (name, fields): (&str, &[&str]) = if n_variable {
             ("LogicalImmediate64", &["N", "immr", "imms"])
         } else {
@@ -577,7 +548,7 @@ impl<'a> Classifier<'a> {
 
         // Check the fields are free.
         for field in fields {
-            self.free_field(field)?;
+            free_field(layout, field)?;
         }
         Ok(OperandKind::SplitImmediate(SplitImmediate {
             type_name: name.to_string(),
@@ -588,10 +559,7 @@ impl<'a> Classifier<'a> {
     /// The values the account states an immediate takes.
     ///
     /// Without a stated range, an immediate takes every value its field holds.
-    fn immediate_values(&self, account: &Account, field: &str) -> Result<Primitive> {
-        let width = u8::try_from(self.free_field(field)?.setting.width())
-            .with_context(|| format!("width of field `{field}`"))?;
-
+    fn immediate_values(&self, account: &Account, width: u8) -> Result<Primitive> {
         // Read the range and multiple the account states.
         let text = account.prose.text();
         let Some(description) = prose::parse(&text)? else {
@@ -782,29 +750,75 @@ impl<'a> Classifier<'a> {
 pub(crate) fn encoding_field<'a>(
     layout: &'a Encoding,
     name: &str,
-) -> anyhow::Result<&'a isaspec::EncodingField> {
+) -> anyhow::Result<&'a EncodingField> {
     layout
         .field(name)
         .with_context(|| format!("no encoding field named `{name}`"))
 }
 
+/// The field of the encoding struct that is the whole diagram field `name`.
+///
+/// Every bit must be `x`. `ADD_64_addsub_shift` gives `shift` as `xx`, so
+/// `<shift>`, a value table, fills `shift`. A diagram field with a fixed or
+/// should-be bit is unsupported, since a value table is keyed on the whole
+/// field.
+fn free_field<'a>(layout: &'a Encoding, name: &str) -> Result<&'a EncodingField> {
+    let Some(segment) = layout.segment(name) else {
+        fail!("field `{name}` is not in the register diagram");
+    };
+    match segment.as_field() {
+        Some(field) if field.value.as_pattern().is_unconstrained() => Ok(field),
+        Some(_) | None => unsupported!(
+            Shape::PartlyFixedField,
+            "field `{name}` is `{}`",
+            segment.pattern()?
+        ),
+    }
+}
+
+/// The field of the encoding struct an operand encoded in the diagram field
+/// `name` fills.
+///
+/// Where every bit of the diagram field is `x`, that is the field itself.
+/// Where its bits are zeros above `x`s, it is the field of the `x`s, which
+/// has the same value: `MOVK_32_movewide` gives `hw` as `0x`, so `<shift>`,
+/// encoded in `hw`, fills `hw_0`. Any other diagram field is unsupported,
+/// such as `imm5` at `x1000` in `UMOV_asimdins_X_x`.
+fn filled_field<'a>(layout: &'a Encoding, name: &str) -> Result<&'a EncodingField> {
+    let Some(segment) = layout.segment(name) else {
+        fail!("field `{name}` is not in the register diagram");
+    };
+    match segment.value_field() {
+        Some(field) if field.value.as_pattern().is_unconstrained() => Ok(field),
+        Some(_) | None => unsupported!(
+            Shape::PartlyFixedField,
+            "field `{name}` is `{}`",
+            segment.pattern()?
+        ),
+    }
+}
+
 /// The segment for one box of the register diagram.
 ///
-/// A named box the encoding varies is a field. Any other box is fixed.
-fn classify_segment(field_setting: &FieldSetting, operands: &Operands) -> anyhow::Result<Segment> {
+/// A box the encoding fixes is a fixed slice, and a named box it leaves free
+/// a field. A named box it partly fixes is the slices it concatenates.
+fn box_segment(field_setting: &FieldSetting) -> Result<Segment> {
     // Read the box's name, position and pattern.
     let name = field_setting.field.name.as_deref();
-    let lsb = field_setting
-        .field
-        .shift()
-        .context("field position")?
-        .try_into()?;
-    let value = setting_pattern(&field_setting.setting)
-        .with_context(|| format!("field `{}`", name.unwrap_or("<unnamed>")))?;
+    let shift = field_setting.field.shift().context("field position")?;
+    let lsb = u8::try_from(shift).context("field position")?;
+    let value = match setting_pattern(&field_setting.setting) {
+        Ok(value) => value,
+        Err(error) => unsupported!(
+            Shape::UnconvertedSetting,
+            "field `{}`: {error}",
+            name.unwrap_or("<unnamed>")
+        ),
+    };
 
     // Take a box whose bits are all pinned as fixed.
     if value.is_fixed() {
-        return Ok(Segment::Fixed(isaspec::FixedSlice {
+        return Ok(Segment::Fixed(FixedSlice {
             lsb,
             name: name.map(str::to_string),
             value: value.try_into()?,
@@ -813,33 +827,70 @@ fn classify_segment(field_setting: &FieldSetting, operands: &Operands) -> anyhow
 
     // Require a name for a box the encoding varies.
     let Some(name) = name else {
-        bail!("the unnamed field at bit {lsb} is `{value}`, which the encoding varies");
+        fail!("the unnamed field at bit {lsb} is `{value}`, which the encoding varies");
     };
-    let source = field_source(name, &value, operands)?;
-    Ok(Segment::Field(EncodingField {
+
+    // Take a box the encoding leaves free as a field.
+    if value.is_free() {
+        return Ok(Segment::Field(EncodingField {
+            lsb,
+            name: name.to_string(),
+            value: value.try_into()?,
+            declared_ty: None,
+        }));
+    }
+
+    // Take a box the encoding partly fixes as the slices it concatenates.
+    Ok(Segment::Concat(Concat {
         name: name.to_string(),
-        lsb,
-        value: value.try_into()?,
-        source,
+        slices: split_field(name, lsb, &value)?,
     }))
 }
 
-/// The source of a field the encoding varies.
+/// Split a diagram field the encoding partly fixes into slices.
 ///
-/// A field is occupied by exactly one operand, except that a wholly
-/// should-be field may be unoccupied.
-fn field_source(field: &str, value: &BitPattern, operands: &Operands) -> anyhow::Result<Source> {
-    let occupants: Vec<&Operand> = operands.occupying(field).collect();
-    match occupants.as_slice() {
-        [operand] => Ok(operand_source(operand, field)),
-        [] => unoccupied_source(field, value),
-        _ => {
-            let names: Vec<String> = occupants
-                .iter()
-                .map(|operand| format!("`{}`", operand.symbol))
-                .collect();
-            bail!("field `{field}` is occupied by {}", names.join(" and "));
-        }
+/// Each run of fixed bits becomes a fixed slice and each run of free bits a
+/// field, most significant first. A field is named for the diagram field and
+/// the bit within it where its run starts, as deriving semantics names its
+/// parameters: `MOVK_32_movewide`'s `hw` at `0x` splits into `0` and `hw_0`,
+/// and `EXTR_32_extract`'s `imms` at `0xxxxx` into `0` and `imms_0`.
+fn split_field(name: &str, lsb: u8, value: &BitPattern) -> anyhow::Result<Vec<Slice>> {
+    let bits = value.bits();
+    let mut slices = Vec::new();
+    let mut low = bits.len();
+    for run in bits.chunk_by(|left, right| left.is_fixed() == right.is_fixed()) {
+        low -= run.len();
+        let pattern = BitPattern::from_bits(run.to_vec())?;
+        let run_lsb = u8::try_from(usize::from(lsb) + low)?;
+        slices.push(if pattern.is_fixed() {
+            Slice::Fixed(FixedSlice {
+                lsb: run_lsb,
+                name: None,
+                value: pattern.try_into()?,
+            })
+        } else {
+            Slice::Field(EncodingField {
+                lsb: run_lsb,
+                name: format!("{name}_{low}"),
+                value: pattern.try_into()?,
+                declared_ty: None,
+            })
+        });
+    }
+    Ok(slices)
+}
+
+/// The declared type an operand gives the field it occupies.
+///
+/// Only an immediate with bounded values gives one: the field holds the
+/// value unchanged and shares its bound.
+fn declared_type(operand: &Operand) -> Option<SegmentType> {
+    match &operand.kind {
+        OperandKind::Immediate(ImmediateOperand { values, .. }) => match values {
+            Primitive::Bounded(bounded) => Some(SegmentType::from(bounded.clone())),
+            Primitive::Bits(_) | Primitive::Progression(_) => None,
+        },
+        OperandKind::Register(_) | OperandKind::Enum(_) | OperandKind::SplitImmediate(_) => None,
     }
 }
 
@@ -856,12 +907,8 @@ fn operand_source(operand: &Operand, field: &str) -> Source {
             callee: Callee::Type(enumerable.type_name.clone()),
         }),
         OperandKind::Immediate(ImmediateOperand { values, .. }) => match values {
-            Primitive::Bits(_) => Source::Direct(Direct { ir, bound: None }),
-            // The field holds the value unchanged and shares its bound.
-            Primitive::Bounded(bounded) => Source::Direct(Direct {
-                ir,
-                bound: Some(bounded.clone()),
-            }),
+            // The field holds the value unchanged.
+            Primitive::Bits(_) | Primitive::Bounded(_) => Source::Direct(ir),
             // The field holds the value divided by the stride.  Two's
             // complement where the minimum is negative.
             Primitive::Progression(progression) => {

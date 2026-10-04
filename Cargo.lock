@@ -33,6 +33,7 @@ dependencies = [
  "heck",
  "indexmap",
  "isaspec",
+ "itertools",
  "mra",
  "pest",
  "pest_derive",

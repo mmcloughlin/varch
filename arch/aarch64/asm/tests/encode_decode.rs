@@ -2,11 +2,14 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Extr64Extract, Ldp64LdstpairOff,
-    Ldr64LdstPos, Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64,
-    Madd64aDp3src, Movk64Movewide, StxrSr64Ldstexclr, UdfOnlyPermUndef, Umulh64Dp3src,
+    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Extr32Extract, Extr64Extract,
+    Ldp64LdstpairOff, Ldr64LdstPos, Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32,
+    LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide, StxrSr64Ldstexclr,
+    UdfOnlyPermUndef, Umulh64Dp3src,
 };
-use prim::{ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max, b6, b16};
+use prim::{
+    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max, b5, b6, b16,
+};
 
 mod common;
 
@@ -293,6 +296,23 @@ fn movk_64_movewide() {
 }
 
 #[test]
+fn movk_32_movewide() {
+    let inst = Inst::Movk32Movewide(Movk32Movewide {
+        wd: gpr(1),
+        imm: b16::new(0x1234).expect("imm16 in range"),
+        shift: ScaledU8InU8::new(16).expect("shift in range"),
+    });
+    let bits = 0x72a24681u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "movk w1, #4660, lsl #16");
+
+    // The same word with hw at 10 and 11, whose top bit the 32-bit form fixes at 0.
+    assert_eq!(Inst::decode(0x72c24681), None);
+    assert_eq!(Inst::decode(0x72e24681), None);
+}
+
+#[test]
 fn extr_64_extract() {
     let inst = Inst::Extr64Extract(Extr64Extract {
         xd: gpr(1),
@@ -307,6 +327,23 @@ fn extr_64_extract() {
 
     // The same word with op0 (bits 30:29) at 11, which the extract class excludes.
     assert_eq!(Inst::decode(0xf3c31041), None);
+}
+
+#[test]
+fn extr_32_extract() {
+    let inst = Inst::Extr32Extract(Extr32Extract {
+        wd: gpr(1),
+        wn: gpr(2),
+        wm: gpr(3),
+        lsb: b5::new(4).expect("lsb in range"),
+    });
+    let bits = 0x13831041u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "extr w1, w2, w3, #4");
+
+    // The same word with imms at 100100, whose top bit the 32-bit form fixes at 0.
+    assert_eq!(Inst::decode(0x13839041), None);
 }
 
 #[test]

@@ -45,13 +45,12 @@ impl<'a> Generator<'a> {
     /// Add a classified encoding to the specification.
     pub fn add(&mut self, classification: &Classification) -> Result<()> {
         let name = &classification.name;
-        let layout = classification.layout();
         let ir = self
-            .compose_ir(name, &classification.operands, &layout)
+            .compose_ir(name, &classification.operands, &classification.layout)
             .with_context(|| format!("compose encoding `{name}`"))?;
         let entry = Entry {
             name: name.clone(),
-            encoding: layout,
+            encoding: classification.layout.clone(),
             ir,
         };
         self.mappings

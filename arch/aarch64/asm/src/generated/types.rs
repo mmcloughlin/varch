@@ -2300,6 +2300,40 @@ impl WellFormed for EncEor64LogShift {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Extr32Extract {
+    pub wd: Gpr,
+    pub wn: Gpr,
+    pub wm: Gpr,
+    pub lsb: b5,
+}
+
+impl WellFormed for Extr32Extract {
+    open spec fn wf(self) -> bool {
+        &&& self.wd.wf()
+        &&& self.wn.wf()
+        &&& self.wm.wf()
+        &&& self.lsb.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncExtr32Extract {
+    pub rm: b5,
+    pub imms_0: b5,
+    pub rn: b5,
+    pub rd: b5,
+}
+
+impl WellFormed for EncExtr32Extract {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.imms_0.wf()
+        &&& self.rn.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Extr64Extract {
     pub xd: Gpr,
     pub xn: Gpr,
@@ -3990,6 +4024,36 @@ impl WellFormed for EncMadd64aDp3src {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Movk32Movewide {
+    pub wd: Gpr,
+    pub imm: b16,
+    pub shift: ScaledU8InU8<16, 1>,
+}
+
+impl WellFormed for Movk32Movewide {
+    open spec fn wf(self) -> bool {
+        &&& self.wd.wf()
+        &&& self.imm.wf()
+        &&& self.shift.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMovk32Movewide {
+    pub hw_0: b1,
+    pub imm16: b16,
+    pub rd: b5,
+}
+
+impl WellFormed for EncMovk32Movewide {
+    open spec fn wf(self) -> bool {
+        &&& self.hw_0.wf()
+        &&& self.imm16.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Movk64Movewide {
     pub xd: Gpr,
     pub imm: b16,
@@ -4020,6 +4084,36 @@ impl WellFormed for EncMovk64Movewide {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Movn32Movewide {
+    pub wd: Gpr,
+    pub imm: b16,
+    pub shift: ScaledU8InU8<16, 1>,
+}
+
+impl WellFormed for Movn32Movewide {
+    open spec fn wf(self) -> bool {
+        &&& self.wd.wf()
+        &&& self.imm.wf()
+        &&& self.shift.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMovn32Movewide {
+    pub hw_0: b1,
+    pub imm16: b16,
+    pub rd: b5,
+}
+
+impl WellFormed for EncMovn32Movewide {
+    open spec fn wf(self) -> bool {
+        &&& self.hw_0.wf()
+        &&& self.imm16.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Movn64Movewide {
     pub xd: Gpr,
     pub imm: b16,
@@ -4044,6 +4138,36 @@ pub struct EncMovn64Movewide {
 impl WellFormed for EncMovn64Movewide {
     open spec fn wf(self) -> bool {
         &&& self.hw.wf()
+        &&& self.imm16.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Movz32Movewide {
+    pub wd: Gpr,
+    pub imm: b16,
+    pub shift: ScaledU8InU8<16, 1>,
+}
+
+impl WellFormed for Movz32Movewide {
+    open spec fn wf(self) -> bool {
+        &&& self.wd.wf()
+        &&& self.imm.wf()
+        &&& self.shift.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMovz32Movewide {
+    pub hw_0: b1,
+    pub imm16: b16,
+    pub rd: b5,
+}
+
+impl WellFormed for EncMovz32Movewide {
+    open spec fn wf(self) -> bool {
+        &&& self.hw_0.wf()
         &&& self.imm16.wf()
         &&& self.rd.wf()
     }

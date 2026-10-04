@@ -52,6 +52,7 @@ macro_rules! for_each_inst {
             Eor32LogShift eor_32_log_shift;
             Eor64LogImm eor_64_log_imm;
             Eor64LogShift eor_64_log_shift;
+            Extr32Extract extr_32_extract;
             Extr64Extract extr_64_extract;
             LdarbLr32Ldstord ldarb_lr32_ldstord;
             LdarhLr32Ldstord ldarh_lr32_ldstord;
@@ -107,8 +108,11 @@ macro_rules! for_each_inst {
             Lsrv64Dp2src lsrv_64_dp_2src;
             Madd32aDp3src madd_32a_dp_3src;
             Madd64aDp3src madd_64a_dp_3src;
+            Movk32Movewide movk_32_movewide;
             Movk64Movewide movk_64_movewide;
+            Movn32Movewide movn_32_movewide;
             Movn64Movewide movn_64_movewide;
+            Movz32Movewide movz_32_movewide;
             Movz64Movewide movz_64_movewide;
             Msub32aDp3src msub_32a_dp_3src;
             Msub64aDp3src msub_64a_dp_3src;

@@ -39,11 +39,15 @@ macro_rules! for_each_route_node {
                 [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)] => (leaf Ands64sLogImm);
             }
             movewide regions [] {
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (hw, 21, 0b10, 0b00)] => (leaf Movn32Movewide);
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (hw, 21, 0b10, 0b00)] => (leaf Movz32Movewide);
+                [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (hw, 21, 0b10, 0b00)] => (leaf Movk32Movewide);
                 [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)] => (leaf Movn64Movewide);
                 [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)] => (leaf Movz64Movewide);
                 [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)] => (leaf Movk64Movewide);
             }
             extract regions [] {
+                [(sf, 31, 0b1, 0b0), (op21, 29, 0b11, 0b00), (n, 22, 0b1, 0b0), (o0, 21, 0b1, 0b0), (imms, 10, 0b100000, 0b000000)] => (leaf Extr32Extract);
                 [(sf, 31, 0b1, 0b1), (op21, 29, 0b11, 0b00), (n, 22, 0b1, 0b1), (o0, 21, 0b1, 0b0)] => (leaf Extr64Extract);
             }
             control regions [branch_reg] {
@@ -786,6 +790,93 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            Movn32Movewide lemma_route_movn_32_movewide (0xffc00000u32, 0x12800000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b1010)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                        [(op1, 22, 0b1110, 0b1000)],
+                        [(op1, 22, 0b1110, 0b1110)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (hw, 21, 0b10, 0b00)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (hw, 21, 0b10, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (hw, 21, 0b10, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)],
+                    ]
+                }
+            }
+            Movz32Movewide lemma_route_movz_32_movewide (0xffc00000u32, 0x52800000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b1010)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                        [(op1, 22, 0b1110, 0b1000)],
+                        [(op1, 22, 0b1110, 0b1110)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (hw, 21, 0b10, 0b00)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (hw, 21, 0b10, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (hw, 21, 0b10, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)],
+                    ]
+                }
+            }
+            Movk32Movewide lemma_route_movk_32_movewide (0xffc00000u32, 0x72800000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b1010)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                        [(op1, 22, 0b1110, 0b1000)],
+                        [(op1, 22, 0b1110, 0b1110)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (hw, 21, 0b10, 0b00)]
+                    not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (hw, 21, 0b10, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (hw, 21, 0b10, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)],
+                        [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)],
+                    ]
+                }
+            }
             Movn64Movewide lemma_route_movn_64_movewide (0xff800000u32, 0x92800000u32) {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
@@ -807,6 +898,9 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)]
                     not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (hw, 21, 0b10, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (hw, 21, 0b10, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (hw, 21, 0b10, 0b00)],
                         [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)],
                         [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)],
                     ]
@@ -833,6 +927,9 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)]
                     not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (hw, 21, 0b10, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (hw, 21, 0b10, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (hw, 21, 0b10, 0b00)],
                         [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
                         [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)],
                     ]
@@ -859,8 +956,36 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b11)]
                     not [
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b00), (hw, 21, 0b10, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b10), (hw, 21, 0b10, 0b00)],
+                        [(sf, 31, 0b1, 0b0), (opc, 29, 0b11, 0b11), (hw, 21, 0b10, 0b00)],
                         [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b00)],
                         [(sf, 31, 0b1, 0b1), (opc, 29, 0b11, 0b10)],
+                    ]
+                }
+            }
+            Extr32Extract lemma_route_extr_32_extract (0xffe08000u32, 0x13800000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1110, 0b1110)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                        [(op1, 22, 0b1110, 0b1000)],
+                        [(op1, 22, 0b1110, 0b1010)],
+                    ]
+                }
+                {
+                    take [(sf, 31, 0b1, 0b0), (op21, 29, 0b11, 0b00), (n, 22, 0b1, 0b0), (o0, 21, 0b1, 0b0), (imms, 10, 0b100000, 0b000000)]
+                    not [
+                        [(sf, 31, 0b1, 0b1), (op21, 29, 0b11, 0b00), (n, 22, 0b1, 0b1), (o0, 21, 0b1, 0b0)],
                     ]
                 }
             }
@@ -884,7 +1009,9 @@ macro_rules! for_each_route_leaf {
                 }
                 {
                     take [(sf, 31, 0b1, 0b1), (op21, 29, 0b11, 0b00), (n, 22, 0b1, 0b1), (o0, 21, 0b1, 0b0)]
-                    not []
+                    not [
+                        [(sf, 31, 0b1, 0b0), (op21, 29, 0b11, 0b00), (n, 22, 0b1, 0b0), (o0, 21, 0b1, 0b0), (imms, 10, 0b100000, 0b000000)],
+                    ]
                 }
             }
             Br64BranchReg lemma_route_br_64_branch_reg (0xfffffc1fu32, 0xd61f0000u32) {

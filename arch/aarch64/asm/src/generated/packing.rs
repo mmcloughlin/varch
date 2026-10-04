@@ -305,6 +305,12 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            extr_32_extract Extr32Extract (0xffe08000u32, 0x13800000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (imms_0, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
             extr_64_extract Extr64Extract (0xffe00000u32, 0x93c00000u32) {
                 (rm, 16, b5, u8, 0x1f),
                 (imms, 10, b6, u8, 0x3f),
@@ -604,13 +610,28 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            movk_32_movewide Movk32Movewide (0xffc00000u32, 0x72800000u32) {
+                (hw_0, 21, b1, u8, 0x1),
+                (imm16, 5, b16, u16, 0xffff),
+                (rd, 0, b5, u8, 0x1f),
+            }
             movk_64_movewide Movk64Movewide (0xff800000u32, 0xf2800000u32) {
                 (hw, 21, b2, u8, 0x3),
                 (imm16, 5, b16, u16, 0xffff),
                 (rd, 0, b5, u8, 0x1f),
             }
+            movn_32_movewide Movn32Movewide (0xffc00000u32, 0x12800000u32) {
+                (hw_0, 21, b1, u8, 0x1),
+                (imm16, 5, b16, u16, 0xffff),
+                (rd, 0, b5, u8, 0x1f),
+            }
             movn_64_movewide Movn64Movewide (0xff800000u32, 0x92800000u32) {
                 (hw, 21, b2, u8, 0x3),
+                (imm16, 5, b16, u16, 0xffff),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            movz_32_movewide Movz32Movewide (0xffc00000u32, 0x52800000u32) {
+                (hw_0, 21, b1, u8, 0x1),
                 (imm16, 5, b16, u16, 0xffff),
                 (rd, 0, b5, u8, 0x1f),
             }

@@ -12,11 +12,11 @@ use bidsl::print;
 use bidsl::types::{Int, Type};
 use heck::ToSnakeCase;
 use indexmap::{IndexMap, map};
-use isaspec::{Entry, Mapping, MappingRole};
+use isaspec::{EncodingField, Entry, Mapping, MappingRole};
 
 use crate::classify::{
-    Callee, Classification, Direct, EncodingField, EnumOperand, EnumVariant, ImmediateOperand,
-    Mapped, Operand, OperandKind, RegisterOperand, Source, encoding_field, part_name,
+    Callee, Classification, EnumOperand, EnumVariant, ImmediateOperand, Mapped, Operand,
+    OperandKind, RegisterOperand, Source, encoding_field, part_name,
 };
 
 const CODE_GENERATION_WARNING: &str = concat!(
@@ -172,9 +172,11 @@ fn encoding_mapping(entry: &Entry, classification: &Classification) -> Result<Ma
         .iter()
         .map(|operand| ir_field(operand, classification))
         .collect::<Result<_>>()?;
-    let enc_fields = classification
+    let enc_fields = entry
+        .encoding
         .fields()
-        .map(enc_field)
+        .into_iter()
+        .map(|field| enc_field(field, classification))
         .collect::<Result<_>>()?;
 
     // Write the mapping as one clause, in a file of its own.
@@ -215,16 +217,13 @@ fn ir_field(operand: &Operand, classification: &Classification) -> Result<ValueF
         OperandKind::Register(RegisterOperand { field, .. })
         | OperandKind::Enum(EnumOperand { field, .. })
         | OperandKind::Immediate(ImmediateOperand { field, .. }) => {
-            let field = classification
-                .field(field)
-                .with_context(|| format!("no field `{field}`"))?;
-            match &field.source {
+            match classification.source(field)? {
                 // bidsl applies a cast only to a field, so the instruction's
                 // end writes it.
                 Source::Mapped(Mapped {
                     callee: Callee::Signed(stride),
                     ..
-                }) => signed_cast(&field.name.to_snake_case(), *stride),
+                }) => signed_cast(&field.to_snake_case(), *stride),
                 _ => var(&name),
             }
         }
@@ -254,10 +253,10 @@ fn signed_cast(field: &str, stride: u32) -> Value {
 }
 
 /// A field of the encoding struct.
-fn enc_field(field: &EncodingField) -> Result<ValueField> {
+fn enc_field(field: &EncodingField, classification: &Classification) -> Result<ValueField> {
     let name = field.name.to_snake_case();
-    let value = match &field.source {
-        Source::Direct(Direct { ir, .. }) | Source::Part(ir) => var(ir),
+    let value = match classification.source(&field.name)? {
+        Source::Direct(ir) | Source::Part(ir) => var(ir),
         Source::Mapped(Mapped { ir, callee }) => match callee {
             Callee::Type(type_name) => call(&type_mapping(type_name), var(ir)),
             Callee::Scale(stride) => apply(Map::Operation(Operation::Divide(*stride)), var(ir)),

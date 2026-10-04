@@ -686,6 +686,14 @@ macro_rules! for_each_syntax {
                 }),
                 amount: (value),
             }
+            Extr32Extract SymExtr32Extract [
+                "extr " wd ", " wn ", " wm ", #" lsb
+            ] {
+                wd: (register gpr_w),
+                wn: (register gpr_w),
+                wm: (register gpr_w),
+                lsb: (value),
+            }
             Extr64Extract SymExtr64Extract [
                 "extr " xd ", " xn ", " xm ", #" lsb
             ] {
@@ -1067,6 +1075,13 @@ macro_rules! for_each_syntax {
                 xm: (register gpr_x),
                 xa: (register gpr_x),
             }
+            Movk32Movewide SymMovk32Movewide [
+                "movk " wd ", #" imm ", lsl #" shift
+            ] {
+                wd: (register gpr_w),
+                imm: (value),
+                shift: (value),
+            }
             Movk64Movewide SymMovk64Movewide [
                 "movk " xd ", #" imm ", lsl #" shift
             ] {
@@ -1074,10 +1089,24 @@ macro_rules! for_each_syntax {
                 imm: (value),
                 shift: (value),
             }
+            Movn32Movewide SymMovn32Movewide [
+                "movn " wd ", #" imm ", lsl #" shift
+            ] {
+                wd: (register gpr_w),
+                imm: (value),
+                shift: (value),
+            }
             Movn64Movewide SymMovn64Movewide [
                 "movn " xd ", #" imm ", lsl #" shift
             ] {
                 xd: (register gpr_x),
+                imm: (value),
+                shift: (value),
+            }
+            Movz32Movewide SymMovz32Movewide [
+                "movz " wd ", #" imm ", lsl #" shift
+            ] {
+                wd: (register gpr_w),
                 imm: (value),
                 shift: (value),
             }

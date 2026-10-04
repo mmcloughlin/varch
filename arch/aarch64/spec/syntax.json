@@ -4357,6 +4357,71 @@
       ]
     },
     {
+      "name": "EXTR_32_extract",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "extr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wm",
+          "field": "wm",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "lsb",
+          "field": "lsb",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
       "name": "EXTR_64_extract",
       "terms": [
         {
@@ -7572,6 +7637,56 @@
       ]
     },
     {
+      "name": "MOVK_32_movewide",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "movk "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", lsl #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "shift",
+              "field": "shift",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "MOVK_64_movewide",
       "terms": [
         {
@@ -7622,6 +7737,56 @@
       ]
     },
     {
+      "name": "MOVN_32_movewide",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "movn "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", lsl #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "shift",
+              "field": "shift",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "MOVN_64_movewide",
       "terms": [
         {
@@ -7637,6 +7802,56 @@
             "file": {
               "kind": "fixed",
               "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", lsl #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "shift",
+              "field": "shift",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MOVZ_32_movewide",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "movz "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
             }
           }
         },
