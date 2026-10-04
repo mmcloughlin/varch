@@ -24,4 +24,11 @@ pub ghost struct Execution {
     pub outcome: Outcome,
 }
 
+impl Execution {
+    /// An execution that ran to completion, leaving the machine in `state`.
+    pub open spec fn retired(state: Machine) -> Execution {
+        Execution { state, outcome: Outcome::Retired }
+    }
+}
+
 } // verus!

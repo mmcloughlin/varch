@@ -10,6 +10,7 @@ pub mod execution;
 mod generated;
 pub mod machine;
 pub mod prelude;
+pub mod properties;
 pub mod semantics;
 #[cfg(verus_keep_ghost)]
 mod spec_tests {
