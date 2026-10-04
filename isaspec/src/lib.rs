@@ -195,6 +195,19 @@ impl Encoding {
         fields
     }
 
+    /// Mutable references to the fields of the encoding struct, in layout order.
+    pub fn fields_mut(&mut self) -> Vec<&mut EncodingField> {
+        let mut fields = Vec::new();
+        for segment in &mut self.segments {
+            match segment {
+                Segment::Field(field) => fields.push(field),
+                Segment::Fixed(_) => {}
+                Segment::Concat(concat) => fields.extend(concat.fields_mut()),
+            }
+        }
+        fields
+    }
+
     /// Look up a field of the encoding struct by name.
     pub fn field(&self, name: &str) -> Option<&EncodingField> {
         self.fields().into_iter().find(|field| field.name == name)
@@ -577,6 +590,36 @@ impl Segment {
             Self::Concat(concat) => Some(&concat.name),
         }
     }
+
+    /// The segment's bit pattern.
+    pub fn pattern(&self) -> Result<BitPattern> {
+        match self {
+            Self::Field(field) => Ok(field.value.as_pattern().clone()),
+            Self::Fixed(slice) => Ok(slice.value.as_pattern().clone()),
+            Self::Concat(concat) => concat.pattern(),
+        }
+    }
+
+    /// The segment as a field of the encoding struct.
+    pub fn as_field(&self) -> Option<&EncodingField> {
+        match self {
+            Self::Field(field) => Some(field),
+            Self::Fixed(_) | Self::Concat(_) => None,
+        }
+    }
+
+    /// The field with the same value as the segment.
+    ///
+    /// Returns the smallest field that fully represents the segment's value.
+    /// Usually the field itself, but it may be smaller if the segment is a
+    /// zero-extension of a field (concatenation with zeros).
+    pub fn value_field(&self) -> Option<&EncodingField> {
+        match self {
+            Self::Field(field) => Some(field),
+            Self::Fixed(_) => None,
+            Self::Concat(concat) => concat.value_field(),
+        }
+    }
 }
 
 /// One slice of a concatenation.
@@ -587,6 +630,16 @@ pub enum Slice {
     Field(EncodingField),
     /// A slice the encoding fixes.
     Fixed(FixedSlice),
+}
+
+impl Slice {
+    /// The slice's bit pattern.
+    pub fn pattern(&self) -> &BitPattern {
+        match self {
+            Self::Field(field) => field.value.as_pattern(),
+            Self::Fixed(slice) => slice.value.as_pattern(),
+        }
+    }
 }
 
 /// A field of the encoding struct: a contiguous slice the encoding leaves
@@ -673,6 +726,17 @@ impl Concat {
         fields
     }
 
+    /// Mutable references to the fields among the slices it concatenates.
+    pub fn fields_mut(&mut self) -> Vec<&mut EncodingField> {
+        let mut fields = Vec::new();
+        for slice in &mut self.slices {
+            if let Slice::Field(field) = slice {
+                fields.push(field);
+            }
+        }
+        fields
+    }
+
     /// The bits its slices fix.
     pub fn fixed(&self) -> Result<Fixed> {
         let mut fixed = Fixed::default();
@@ -682,6 +746,34 @@ impl Concat {
             }
         }
         Ok(fixed)
+    }
+
+    /// The bit pattern its slices form end to end.
+    pub fn pattern(&self) -> Result<BitPattern> {
+        let mut bits = Vec::new();
+        for slice in &self.slices {
+            bits.extend_from_slice(slice.pattern().bits());
+        }
+        BitPattern::from_bits(bits)
+    }
+
+    /// The field with the same value as the concatenation.
+    ///
+    /// If the concatenation represents a zero-extension of a field, this
+    /// returns that field.
+    pub fn value_field(&self) -> Option<&EncodingField> {
+        let [high @ .., Slice::Field(low)] = self.slices.as_slice() else {
+            return None;
+        };
+        for slice in high {
+            let Slice::Fixed(fixed) = slice else {
+                return None;
+            };
+            if fixed.value.as_pattern().value() != 0 {
+                return None;
+            }
+        }
+        Some(low)
     }
 }
 
