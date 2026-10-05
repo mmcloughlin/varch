@@ -5,8 +5,8 @@ use serde::Deserialize;
 #[derive(Debug, Clone, Deserialize)]
 pub struct RegisterPage {
     pub registers: Registers,
-    pub timestamp: Timestamp,
-    pub commit_id: CommitId,
+    pub timestamp: String,
+    pub commit_id: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -24,8 +24,8 @@ pub struct Register {
     pub is_internal: String,
     #[serde(rename = "@is_stub_entry")]
     pub is_stub_entry: String,
-    pub reg_short_name: RegShortName,
-    pub reg_long_name: RegLongName,
+    pub reg_short_name: String,
+    pub reg_long_name: String,
     pub reg_condition: Option<RegCondition>,
     pub reg_reset_value: RegResetValue,
     pub reg_mappings: RegMappings,
@@ -43,18 +43,6 @@ pub struct Register {
     pub reg_parent_link: Option<RegParentLink>,
     #[serde(default)]
     pub reg_address: Vec<RegAddress>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct RegShortName {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct RegLongName {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -117,59 +105,23 @@ pub struct RegMappings {
 #[derive(Debug, Clone, Deserialize)]
 pub struct RegMapping {
     pub mapped_name: MappedName,
-    pub mapped_type: MappedType,
-    pub mapped_execution_state: MappedExecutionState,
-    pub mapped_from_startbit: Option<MappedFromStartbit>,
-    pub mapped_from_endbit: Option<MappedFromEndbit>,
-    pub mapped_to_startbit: Option<MappedToStartbit>,
-    pub mapped_to_endbit: Option<MappedToEndbit>,
+    pub mapped_type: String,
+    pub mapped_execution_state: String,
+    pub mapped_from_startbit: Option<i32>,
+    pub mapped_from_endbit: Option<i32>,
+    pub mapped_to_startbit: Option<i32>,
+    pub mapped_to_endbit: Option<i32>,
     pub mapped_from_rangeset: Option<MappedFromRangeset>,
     pub mapped_to_rangeset: Option<MappedToRangeset>,
-    pub mapped_from_sec_state: Option<MappedFromSecState>,
-    pub mapped_to_condition: Option<MappedToCondition>,
-    pub mapped_to_sec_state: Option<MappedToSecState>,
+    pub mapped_from_sec_state: Option<String>,
+    pub mapped_to_condition: Option<String>,
+    pub mapped_to_sec_state: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct MappedName {
     #[serde(rename = "@filename")]
     pub filename: String,
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct MappedType {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct MappedExecutionState {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct MappedFromStartbit {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct MappedFromEndbit {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct MappedToStartbit {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct MappedToEndbit {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
@@ -183,20 +135,8 @@ pub struct MappedFromRangeset {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Range {
-    pub msb: Msb,
-    pub lsb: Lsb,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Msb {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Lsb {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub msb: i32,
+    pub lsb: i32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -227,39 +167,39 @@ pub struct Para {
 #[derive(Debug, Clone, Deserialize)]
 pub enum ParaContent {
     #[serde(rename = "arm-defined-word")]
-    ArmDefinedWord(Box<ArmDefinedWord>),
+    ArmDefinedWord(Box<String>),
     #[serde(rename = "register_link")]
     RegisterLink(Box<RegisterLink>),
     #[serde(rename = "signal")]
-    Signal(Box<Signal>),
+    Signal(Box<String>),
     #[serde(rename = "binarynumber")]
-    Binarynumber(Box<Binarynumber>),
+    Binarynumber(Box<String>),
     #[serde(rename = "xref")]
     Xref(Box<Xref>),
     #[serde(rename = "hexnumber")]
-    Hexnumber(Box<Hexnumber>),
+    Hexnumber(Box<String>),
     #[serde(rename = "sub")]
-    Sub(Box<Sub>),
+    Sub(Box<String>),
     #[serde(rename = "function")]
-    Function(Box<Function>),
+    Function(Box<String>),
     #[serde(rename = "instruction")]
-    Instruction(Box<Instruction>),
+    Instruction(Box<String>),
     #[serde(rename = "value")]
-    Value(Box<Value>),
+    Value(Box<String>),
     #[serde(rename = "sup")]
     Sup(Box<Sup>),
     #[serde(rename = "syntax")]
-    Syntax(Box<Syntax>),
+    Syntax(Box<String>),
     #[serde(rename = "b")]
-    B(Box<B>),
+    B(Box<String>),
     #[serde(rename = "url")]
-    Url(Box<Url>),
+    Url(Box<String>),
     #[serde(rename = "$text")]
     CharData(Box<String>),
 }
 
 impl ParaContent {
-    pub fn as_arm_defined_word(&self) -> Option<&ArmDefinedWord> {
+    pub fn as_arm_defined_word(&self) -> Option<&String> {
         if let ParaContent::ArmDefinedWord(arm_defined_word) = self {
             Some(arm_defined_word)
         } else {
@@ -275,7 +215,7 @@ impl ParaContent {
         }
     }
 
-    pub fn as_signal(&self) -> Option<&Signal> {
+    pub fn as_signal(&self) -> Option<&String> {
         if let ParaContent::Signal(signal) = self {
             Some(signal)
         } else {
@@ -283,7 +223,7 @@ impl ParaContent {
         }
     }
 
-    pub fn as_binarynumber(&self) -> Option<&Binarynumber> {
+    pub fn as_binarynumber(&self) -> Option<&String> {
         if let ParaContent::Binarynumber(binarynumber) = self {
             Some(binarynumber)
         } else {
@@ -299,7 +239,7 @@ impl ParaContent {
         }
     }
 
-    pub fn as_hexnumber(&self) -> Option<&Hexnumber> {
+    pub fn as_hexnumber(&self) -> Option<&String> {
         if let ParaContent::Hexnumber(hexnumber) = self {
             Some(hexnumber)
         } else {
@@ -307,7 +247,7 @@ impl ParaContent {
         }
     }
 
-    pub fn as_sub(&self) -> Option<&Sub> {
+    pub fn as_sub(&self) -> Option<&String> {
         if let ParaContent::Sub(sub) = self {
             Some(sub)
         } else {
@@ -315,7 +255,7 @@ impl ParaContent {
         }
     }
 
-    pub fn as_function(&self) -> Option<&Function> {
+    pub fn as_function(&self) -> Option<&String> {
         if let ParaContent::Function(function) = self {
             Some(function)
         } else {
@@ -323,7 +263,7 @@ impl ParaContent {
         }
     }
 
-    pub fn as_instruction(&self) -> Option<&Instruction> {
+    pub fn as_instruction(&self) -> Option<&String> {
         if let ParaContent::Instruction(instruction) = self {
             Some(instruction)
         } else {
@@ -331,7 +271,7 @@ impl ParaContent {
         }
     }
 
-    pub fn as_value(&self) -> Option<&Value> {
+    pub fn as_value(&self) -> Option<&String> {
         if let ParaContent::Value(value) = self {
             Some(value)
         } else {
@@ -347,7 +287,7 @@ impl ParaContent {
         }
     }
 
-    pub fn as_syntax(&self) -> Option<&Syntax> {
+    pub fn as_syntax(&self) -> Option<&String> {
         if let ParaContent::Syntax(syntax) = self {
             Some(syntax)
         } else {
@@ -355,7 +295,7 @@ impl ParaContent {
         }
     }
 
-    pub fn as_b(&self) -> Option<&B> {
+    pub fn as_b(&self) -> Option<&String> {
         if let ParaContent::B(b) = self {
             Some(b)
         } else {
@@ -363,7 +303,7 @@ impl ParaContent {
         }
     }
 
-    pub fn as_url(&self) -> Option<&Url> {
+    pub fn as_url(&self) -> Option<&String> {
         if let ParaContent::Url(url) = self {
             Some(url)
         } else {
@@ -381,7 +321,7 @@ impl ParaContent {
 }
 
 impl Para {
-    pub fn arm_defined_word(&self) -> Vec<&ArmDefinedWord> {
+    pub fn arm_defined_word(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ParaContent::as_arm_defined_word)
@@ -395,14 +335,14 @@ impl Para {
             .collect()
     }
 
-    pub fn signal(&self) -> Vec<&Signal> {
+    pub fn signal(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ParaContent::as_signal)
             .collect()
     }
 
-    pub fn binarynumber(&self) -> Vec<&Binarynumber> {
+    pub fn binarynumber(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ParaContent::as_binarynumber)
@@ -416,35 +356,35 @@ impl Para {
             .collect()
     }
 
-    pub fn hexnumber(&self) -> Vec<&Hexnumber> {
+    pub fn hexnumber(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ParaContent::as_hexnumber)
             .collect()
     }
 
-    pub fn sub(&self) -> Vec<&Sub> {
+    pub fn sub(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ParaContent::as_sub)
             .collect()
     }
 
-    pub fn function(&self) -> Vec<&Function> {
+    pub fn function(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ParaContent::as_function)
             .collect()
     }
 
-    pub fn instruction(&self) -> Vec<&Instruction> {
+    pub fn instruction(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ParaContent::as_instruction)
             .collect()
     }
 
-    pub fn value(&self) -> Vec<&Value> {
+    pub fn value(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ParaContent::as_value)
@@ -458,18 +398,18 @@ impl Para {
             .collect()
     }
 
-    pub fn syntax(&self) -> Vec<&Syntax> {
+    pub fn syntax(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ParaContent::as_syntax)
             .collect()
     }
 
-    pub fn b(&self) -> Option<&B> {
+    pub fn b(&self) -> Option<&String> {
         self.content.iter().find_map(ParaContent::as_b)
     }
 
-    pub fn url(&self) -> Option<&Url> {
+    pub fn url(&self) -> Option<&String> {
         self.content.iter().find_map(ParaContent::as_url)
     }
 
@@ -479,21 +419,9 @@ impl Para {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct ArmDefinedWord {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
 pub struct RegGroups {
     #[serde(default)]
-    pub reg_group: Vec<RegGroup>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct RegGroup {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub reg_group: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -517,13 +445,7 @@ pub struct RegBanking {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RegBank {
-    pub bank_text: BankText,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct BankText {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub bank_text: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -558,7 +480,7 @@ pub struct Content {
 #[derive(Debug, Clone, Deserialize)]
 pub enum ContentContent {
     #[serde(rename = "arm-defined-word")]
-    ArmDefinedWord(Box<ArmDefinedWord>),
+    ArmDefinedWord(Box<String>),
     #[serde(rename = "register_link")]
     RegisterLink(Box<RegisterLink>),
     #[serde(rename = "list")]
@@ -566,29 +488,29 @@ pub enum ContentContent {
     #[serde(rename = "para")]
     Para(Box<Para>),
     #[serde(rename = "binarynumber")]
-    Binarynumber(Box<Binarynumber>),
+    Binarynumber(Box<String>),
     #[serde(rename = "xref")]
     Xref(Box<Xref>),
     #[serde(rename = "function")]
-    Function(Box<Function>),
+    Function(Box<String>),
     #[serde(rename = "hexnumber")]
-    Hexnumber(Box<Hexnumber>),
+    Hexnumber(Box<String>),
     #[serde(rename = "instruction")]
-    Instruction(Box<Instruction>),
+    Instruction(Box<String>),
     #[serde(rename = "value")]
-    Value(Box<Value>),
+    Value(Box<String>),
     #[serde(rename = "syntax")]
-    Syntax(Box<Syntax>),
+    Syntax(Box<String>),
     #[serde(rename = "sub")]
-    Sub(Box<Sub>),
+    Sub(Box<String>),
     #[serde(rename = "signal")]
-    Signal(Box<Signal>),
+    Signal(Box<String>),
     #[serde(rename = "$text")]
     CharData(Box<String>),
 }
 
 impl ContentContent {
-    pub fn as_arm_defined_word(&self) -> Option<&ArmDefinedWord> {
+    pub fn as_arm_defined_word(&self) -> Option<&String> {
         if let ContentContent::ArmDefinedWord(arm_defined_word) = self {
             Some(arm_defined_word)
         } else {
@@ -620,7 +542,7 @@ impl ContentContent {
         }
     }
 
-    pub fn as_binarynumber(&self) -> Option<&Binarynumber> {
+    pub fn as_binarynumber(&self) -> Option<&String> {
         if let ContentContent::Binarynumber(binarynumber) = self {
             Some(binarynumber)
         } else {
@@ -636,7 +558,7 @@ impl ContentContent {
         }
     }
 
-    pub fn as_function(&self) -> Option<&Function> {
+    pub fn as_function(&self) -> Option<&String> {
         if let ContentContent::Function(function) = self {
             Some(function)
         } else {
@@ -644,7 +566,7 @@ impl ContentContent {
         }
     }
 
-    pub fn as_hexnumber(&self) -> Option<&Hexnumber> {
+    pub fn as_hexnumber(&self) -> Option<&String> {
         if let ContentContent::Hexnumber(hexnumber) = self {
             Some(hexnumber)
         } else {
@@ -652,7 +574,7 @@ impl ContentContent {
         }
     }
 
-    pub fn as_instruction(&self) -> Option<&Instruction> {
+    pub fn as_instruction(&self) -> Option<&String> {
         if let ContentContent::Instruction(instruction) = self {
             Some(instruction)
         } else {
@@ -660,7 +582,7 @@ impl ContentContent {
         }
     }
 
-    pub fn as_value(&self) -> Option<&Value> {
+    pub fn as_value(&self) -> Option<&String> {
         if let ContentContent::Value(value) = self {
             Some(value)
         } else {
@@ -668,7 +590,7 @@ impl ContentContent {
         }
     }
 
-    pub fn as_syntax(&self) -> Option<&Syntax> {
+    pub fn as_syntax(&self) -> Option<&String> {
         if let ContentContent::Syntax(syntax) = self {
             Some(syntax)
         } else {
@@ -676,7 +598,7 @@ impl ContentContent {
         }
     }
 
-    pub fn as_sub(&self) -> Option<&Sub> {
+    pub fn as_sub(&self) -> Option<&String> {
         if let ContentContent::Sub(sub) = self {
             Some(sub)
         } else {
@@ -684,7 +606,7 @@ impl ContentContent {
         }
     }
 
-    pub fn as_signal(&self) -> Option<&Signal> {
+    pub fn as_signal(&self) -> Option<&String> {
         if let ContentContent::Signal(signal) = self {
             Some(signal)
         } else {
@@ -702,7 +624,7 @@ impl ContentContent {
 }
 
 impl Content {
-    pub fn arm_defined_word(&self) -> Vec<&ArmDefinedWord> {
+    pub fn arm_defined_word(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ContentContent::as_arm_defined_word)
@@ -727,7 +649,7 @@ impl Content {
             .collect()
     }
 
-    pub fn binarynumber(&self) -> Vec<&Binarynumber> {
+    pub fn binarynumber(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ContentContent::as_binarynumber)
@@ -741,46 +663,46 @@ impl Content {
             .collect()
     }
 
-    pub fn function(&self) -> Vec<&Function> {
+    pub fn function(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ContentContent::as_function)
             .collect()
     }
 
-    pub fn hexnumber(&self) -> Vec<&Hexnumber> {
+    pub fn hexnumber(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ContentContent::as_hexnumber)
             .collect()
     }
 
-    pub fn instruction(&self) -> Vec<&Instruction> {
+    pub fn instruction(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ContentContent::as_instruction)
             .collect()
     }
 
-    pub fn value(&self) -> Vec<&Value> {
+    pub fn value(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ContentContent::as_value)
             .collect()
     }
 
-    pub fn syntax(&self) -> Option<&Syntax> {
+    pub fn syntax(&self) -> Option<&String> {
         self.content.iter().find_map(ContentContent::as_syntax)
     }
 
-    pub fn sub(&self) -> Vec<&Sub> {
+    pub fn sub(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(ContentContent::as_sub)
             .collect()
     }
 
-    pub fn signal(&self) -> Option<&Signal> {
+    pub fn signal(&self) -> Option<&String> {
         self.content.iter().find_map(ContentContent::as_signal)
     }
 
@@ -806,9 +728,9 @@ pub struct Fields {
     pub text_before_fields: TextBeforeFields,
     pub field: Vec<Field>,
     pub text_after_fields: TextAfterFields,
-    pub fields_condition: Option<FieldsCondition>,
-    pub fields_instance: Option<FieldsInstance>,
-    pub fields_name: Option<FieldsName>,
+    pub fields_condition: Option<String>,
+    pub fields_instance: Option<String>,
+    pub fields_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -899,44 +821,20 @@ pub struct Field {
     pub reserved_type: Option<String>,
     #[serde(rename = "@is_expansion")]
     pub is_expansion: Option<String>,
-    pub field_name: Option<FieldName>,
-    pub field_msb: FieldMsb,
-    pub field_lsb: FieldLsb,
-    pub rel_range: RelRange,
+    pub field_name: Option<String>,
+    pub field_msb: i32,
+    pub field_lsb: i32,
+    pub rel_range: String,
     pub field_description: Vec<FieldDescription>,
     pub field_resets: Option<FieldResets>,
     pub field_values: Option<FieldValues>,
     pub field_access: Option<FieldAccess>,
     pub field_array_indexes: Option<FieldArrayIndexes>,
-    pub fields_condition: Option<FieldsCondition>,
-    pub field_shortdesc: Option<FieldShortdesc>,
+    pub fields_condition: Option<String>,
+    pub field_shortdesc: Option<String>,
     pub field_rangesets: Option<FieldRangesets>,
     #[serde(default)]
     pub partial_fieldset: Vec<PartialFieldset>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldName {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldMsb {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldLsb {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct RelRange {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1034,18 +932,12 @@ pub struct FieldReset {
     pub reset_type: Option<String>,
     #[serde(rename = "@impdef")]
     pub impdef: Option<String>,
-    pub field_reset_standard_text: Option<FieldResetStandardText>,
-    pub field_reset_expression: Option<FieldResetExpression>,
-    pub field_reset_number: Option<FieldResetNumber>,
+    pub field_reset_standard_text: Option<String>,
+    pub field_reset_expression: Option<String>,
+    pub field_reset_number: Option<String>,
     pub field_reset_conditions: Option<FieldResetConditions>,
     pub field_reset_special_text: Option<FieldResetSpecialText>,
     pub field_reset_other_field: Option<FieldResetOtherField>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldResetStandardText {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1134,8 +1026,8 @@ pub struct RegFieldset {
     #[serde(rename = "@length")]
     pub length: i32,
     pub fieldat: Vec<Fieldat>,
-    pub fields_condition: Option<FieldsCondition>,
-    pub fields_name: Option<FieldsName>,
+    pub fields_condition: Option<String>,
+    pub fields_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1168,21 +1060,15 @@ pub struct AccessMechanism {
     pub table_id: Option<String>,
     pub encoding: Option<Encoding>,
     pub access_permission: Option<AccessPermission>,
-    pub access_condition: Option<AccessCondition>,
+    pub access_condition: Option<String>,
     pub access_header: Option<AccessHeader>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Encoding {
-    pub access_instruction: AccessInstruction,
+    pub access_instruction: String,
     pub enc: Vec<Enc>,
     pub acc_array: Option<AccArray>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct AccessInstruction {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1206,29 +1092,11 @@ pub struct Ps {
     pub sections: i32,
     #[serde(rename = "@secttype")]
     pub secttype: String,
-    pub pstext: Pstext,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Pstext {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub pstext: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ArchVariants {}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Timestamp {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct CommitId {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RegisterLink {
@@ -1245,32 +1113,20 @@ pub struct RegisterLink {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct Signal {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
 pub struct FieldValues {
     #[serde(rename = "@impdef")]
     pub impdef: String,
     pub field_value_instance: Vec<FieldValueInstance>,
-    pub field_value_name: Option<FieldValueName>,
+    pub field_value_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct FieldValueInstance {
-    pub field_value: FieldValue,
+    pub field_value: String,
     pub field_value_description: FieldValueDescription,
-    pub field_value_condition: Option<FieldValueCondition>,
+    pub field_value_condition: Option<String>,
     #[serde(default)]
     pub field_value_links_to: Vec<FieldValueLinksTo>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldValue {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1358,13 +1214,13 @@ pub struct FieldAccessType {
 #[derive(Debug, Clone, Deserialize)]
 pub enum FieldAccessTypeContent {
     #[serde(rename = "arm-defined-word")]
-    ArmDefinedWord(Box<ArmDefinedWord>),
+    ArmDefinedWord(Box<String>),
     #[serde(rename = "$text")]
     CharData(Box<String>),
 }
 
 impl FieldAccessTypeContent {
-    pub fn as_arm_defined_word(&self) -> Option<&ArmDefinedWord> {
+    pub fn as_arm_defined_word(&self) -> Option<&String> {
         if let FieldAccessTypeContent::ArmDefinedWord(arm_defined_word) = self {
             Some(arm_defined_word)
         } else {
@@ -1382,7 +1238,7 @@ impl FieldAccessTypeContent {
 }
 
 impl FieldAccessType {
-    pub fn arm_defined_word(&self) -> Option<&ArmDefinedWord> {
+    pub fn arm_defined_word(&self) -> Option<&String> {
         self.content
             .iter()
             .find_map(FieldAccessTypeContent::as_arm_defined_word)
@@ -1396,23 +1252,11 @@ impl FieldAccessType {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct Binarynumber {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
 pub struct Xref {
     #[serde(rename = "@filename")]
     pub filename: Option<String>,
     #[serde(rename = "@linkend")]
     pub linkend: String,
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Hexnumber {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
@@ -1478,26 +1322,8 @@ pub struct FieldArrayIndexes {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct FieldArrayIndex {
-    pub field_array_start: FieldArrayStart,
-    pub field_array_end: FieldArrayEnd,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldArrayStart {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldArrayEnd {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldResetExpression {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub field_array_start: i32,
+    pub field_array_end: i32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1511,13 +1337,13 @@ pub struct FieldAccessLevel {
 #[derive(Debug, Clone, Deserialize)]
 pub enum FieldAccessLevelContent {
     #[serde(rename = "field_access_sublevel")]
-    FieldAccessSublevel(Box<FieldAccessSublevel>),
+    FieldAccessSublevel(Box<String>),
     #[serde(rename = "$text")]
     CharData(Box<String>),
 }
 
 impl FieldAccessLevelContent {
-    pub fn as_field_access_sublevel(&self) -> Option<&FieldAccessSublevel> {
+    pub fn as_field_access_sublevel(&self) -> Option<&String> {
         if let FieldAccessLevelContent::FieldAccessSublevel(field_access_sublevel) = self {
             Some(field_access_sublevel)
         } else {
@@ -1535,7 +1361,7 @@ impl FieldAccessLevelContent {
 }
 
 impl FieldAccessLevel {
-    pub fn field_access_sublevel(&self) -> Vec<&FieldAccessSublevel> {
+    pub fn field_access_sublevel(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(FieldAccessLevelContent::as_field_access_sublevel)
@@ -1558,27 +1384,9 @@ pub struct AccessPermissionText {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct FieldsCondition {
-    #[serde(rename = "$text")]
-    pub char_data: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
 pub struct RegArray {
-    pub reg_array_start: RegArrayStart,
-    pub reg_array_end: RegArrayEnd,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct RegArrayStart {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct RegArrayEnd {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub reg_array_start: i32,
+    pub reg_array_end: i32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1600,37 +1408,7 @@ pub struct RegVariable {
 pub struct AccArray {
     #[serde(rename = "@var")]
     pub var: String,
-    pub acc_array_range: AccArrayRange,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct AccArrayRange {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldValueCondition {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldShortdesc {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldsInstance {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Sub {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub acc_array_range: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1646,27 +1424,9 @@ pub struct FieldResetCondition {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct FieldResetNumber {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldAccessSublevel {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
 pub struct FieldResetSpecialText {
     pub para: Vec<Para>,
     pub list: Option<List>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Function {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1707,13 +1467,13 @@ pub struct Entry {
 #[derive(Debug, Clone, Deserialize)]
 pub enum EntryContent {
     #[serde(rename = "binarynumber")]
-    Binarynumber(Box<Binarynumber>),
+    Binarynumber(Box<String>),
     #[serde(rename = "register_link")]
     RegisterLink(Box<RegisterLink>),
     #[serde(rename = "arm-defined-word")]
-    ArmDefinedWord(Box<ArmDefinedWord>),
+    ArmDefinedWord(Box<String>),
     #[serde(rename = "hexnumber")]
-    Hexnumber(Box<Hexnumber>),
+    Hexnumber(Box<String>),
     #[serde(rename = "sup")]
     Sup(Box<Sup>),
     #[serde(rename = "a")]
@@ -1723,7 +1483,7 @@ pub enum EntryContent {
 }
 
 impl EntryContent {
-    pub fn as_binarynumber(&self) -> Option<&Binarynumber> {
+    pub fn as_binarynumber(&self) -> Option<&String> {
         if let EntryContent::Binarynumber(binarynumber) = self {
             Some(binarynumber)
         } else {
@@ -1739,7 +1499,7 @@ impl EntryContent {
         }
     }
 
-    pub fn as_arm_defined_word(&self) -> Option<&ArmDefinedWord> {
+    pub fn as_arm_defined_word(&self) -> Option<&String> {
         if let EntryContent::ArmDefinedWord(arm_defined_word) = self {
             Some(arm_defined_word)
         } else {
@@ -1747,7 +1507,7 @@ impl EntryContent {
         }
     }
 
-    pub fn as_hexnumber(&self) -> Option<&Hexnumber> {
+    pub fn as_hexnumber(&self) -> Option<&String> {
         if let EntryContent::Hexnumber(hexnumber) = self {
             Some(hexnumber)
         } else {
@@ -1781,7 +1541,7 @@ impl EntryContent {
 }
 
 impl Entry {
-    pub fn binarynumber(&self) -> Option<&Binarynumber> {
+    pub fn binarynumber(&self) -> Option<&String> {
         self.content.iter().find_map(EntryContent::as_binarynumber)
     }
 
@@ -1792,13 +1552,13 @@ impl Entry {
             .collect()
     }
 
-    pub fn arm_defined_word(&self) -> Option<&ArmDefinedWord> {
+    pub fn arm_defined_word(&self) -> Option<&String> {
         self.content
             .iter()
             .find_map(EntryContent::as_arm_defined_word)
     }
 
-    pub fn hexnumber(&self) -> Vec<&Hexnumber> {
+    pub fn hexnumber(&self) -> Vec<&String> {
         self.content
             .iter()
             .filter_map(EntryContent::as_hexnumber)
@@ -1830,62 +1590,20 @@ pub struct FieldRangesets {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct FieldRangeset {
-    pub field_msb: FieldMsb,
-    pub field_lsb: FieldLsb,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldValueName {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub field_msb: i32,
+    pub field_lsb: i32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct FieldResetOtherField {
     pub field_reset_other_field_regname: FieldResetOtherFieldRegname,
-    pub field_reset_other_field_fieldname: FieldResetOtherFieldFieldname,
+    pub field_reset_other_field_fieldname: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct FieldResetOtherFieldRegname {
     #[serde(rename = "@state")]
     pub state: String,
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldResetOtherFieldFieldname {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct MappedFromSecState {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct MappedToCondition {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Instruction {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Value {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct MappedToSecState {
     #[serde(rename = "$text")]
     pub char_data: String,
 }
@@ -1904,12 +1622,6 @@ pub struct FieldValueLinksTo {
 pub struct PartialFieldset {
     pub fields: Fields,
     pub reg_fieldset: RegFieldset,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Syntax {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1958,8 +1670,8 @@ impl Sup {
 pub struct RegisterIndex {
     pub toptitle: Toptitle,
     pub register_links: RegisterLinks,
-    pub timestamp: Timestamp,
-    pub commit_id: CommitId,
+    pub timestamp: String,
+    pub commit_id: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1976,18 +1688,6 @@ pub struct RegisterLinks {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct AccessCondition {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct FieldsName {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
 pub struct PowerDomainText {
     #[serde(rename = "$value", default)]
     pub content: Vec<PowerDomainTextContent>,
@@ -1996,13 +1696,13 @@ pub struct PowerDomainText {
 #[derive(Debug, Clone, Deserialize)]
 pub enum PowerDomainTextContent {
     #[serde(rename = "arm-defined-word")]
-    ArmDefinedWord(Box<ArmDefinedWord>),
+    ArmDefinedWord(Box<String>),
     #[serde(rename = "$text")]
     CharData(Box<String>),
 }
 
 impl PowerDomainTextContent {
-    pub fn as_arm_defined_word(&self) -> Option<&ArmDefinedWord> {
+    pub fn as_arm_defined_word(&self) -> Option<&String> {
         if let PowerDomainTextContent::ArmDefinedWord(arm_defined_word) = self {
             Some(arm_defined_word)
         } else {
@@ -2020,7 +1720,7 @@ impl PowerDomainTextContent {
 }
 
 impl PowerDomainText {
-    pub fn arm_defined_word(&self) -> Option<&ArmDefinedWord> {
+    pub fn arm_defined_word(&self) -> Option<&String> {
         self.content
             .iter()
             .find_map(PowerDomainTextContent::as_arm_defined_word)
@@ -2059,17 +1759,11 @@ pub struct RegAddress {
     pub register_endbit: Option<i32>,
     #[serde(rename = "@power_domain")]
     pub power_domain: Option<String>,
-    pub reg_frame: Option<RegFrame>,
+    pub reg_frame: Option<String>,
     pub reg_offset: RegOffset,
     pub reg_access: RegAccess,
-    pub reg_component: Option<RegComponent>,
-    pub reg_instance: Option<RegInstance>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct RegFrame {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub reg_component: Option<String>,
+    pub reg_instance: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2081,13 +1775,13 @@ pub struct RegOffset {
 #[derive(Debug, Clone, Deserialize)]
 pub enum RegOffsetContent {
     #[serde(rename = "hexnumber")]
-    Hexnumber(Box<Hexnumber>),
+    Hexnumber(Box<String>),
     #[serde(rename = "$text")]
     CharData(Box<String>),
 }
 
 impl RegOffsetContent {
-    pub fn as_hexnumber(&self) -> Option<&Hexnumber> {
+    pub fn as_hexnumber(&self) -> Option<&String> {
         if let RegOffsetContent::Hexnumber(hexnumber) = self {
             Some(hexnumber)
         } else {
@@ -2105,7 +1799,7 @@ impl RegOffsetContent {
 }
 
 impl RegOffset {
-    pub fn hexnumber(&self) -> Option<&Hexnumber> {
+    pub fn hexnumber(&self) -> Option<&String> {
         self.content.iter().find_map(RegOffsetContent::as_hexnumber)
     }
 
@@ -2121,20 +1815,8 @@ pub struct RegAccess {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RegAccessState {
-    pub reg_access_level: Option<RegAccessLevel>,
-    pub reg_access_type: RegAccessType,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct RegAccessLevel {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct RegAccessType {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub reg_access_level: Option<String>,
+    pub reg_access_type: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2146,13 +1828,13 @@ pub struct AccessHeader {
 #[derive(Debug, Clone, Deserialize)]
 pub enum AccessHeaderContent {
     #[serde(rename = "hexnumber")]
-    Hexnumber(Box<Hexnumber>),
+    Hexnumber(Box<String>),
     #[serde(rename = "$text")]
     CharData(Box<String>),
 }
 
 impl AccessHeaderContent {
-    pub fn as_hexnumber(&self) -> Option<&Hexnumber> {
+    pub fn as_hexnumber(&self) -> Option<&String> {
         if let AccessHeaderContent::Hexnumber(hexnumber) = self {
             Some(hexnumber)
         } else {
@@ -2170,7 +1852,7 @@ impl AccessHeaderContent {
 }
 
 impl AccessHeader {
-    pub fn hexnumber(&self) -> Option<&Hexnumber> {
+    pub fn hexnumber(&self) -> Option<&String> {
         self.content
             .iter()
             .find_map(AccessHeaderContent::as_hexnumber)
@@ -2186,8 +1868,8 @@ impl AccessHeader {
 #[derive(Debug, Clone, Deserialize)]
 pub struct RegisterBlockPage {
     pub register_blocks: RegisterBlocks,
-    pub timestamp: Timestamp,
-    pub commit_id: CommitId,
+    pub timestamp: String,
+    pub commit_id: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2197,11 +1879,11 @@ pub struct RegisterBlocks {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RegisterBlock {
-    pub reg_short_name: RegShortName,
+    pub reg_short_name: String,
     pub mappings: Mappings,
     pub reg_attributes: RegAttributes,
     pub child_blocks: ChildBlocks,
-    pub reg_long_name: Option<RegLongName>,
+    pub reg_long_name: Option<String>,
     pub reg_condition: Option<RegCondition>,
     pub reg_purpose: Option<RegPurpose>,
 }
@@ -2214,14 +1896,8 @@ pub struct Mappings {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Map {
-    pub condition: Option<Condition>,
+    pub condition: Option<String>,
     pub element: Vec<Element>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Condition {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2254,41 +1930,17 @@ pub struct ChildBlocks {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ChildBlock {
-    pub block_offset: BlockOffset,
-    pub block_type: BlockType,
+    pub block_offset: String,
+    pub block_type: String,
     pub block_link: BlockLink,
-    pub block_condition: BlockCondition,
-    pub accessor_condition: AccessorCondition,
+    pub block_condition: String,
+    pub accessor_condition: String,
     pub block_access: BlockAccess,
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct BlockOffset {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct BlockType {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct BlockCondition {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct AccessorCondition {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
 pub struct BlockAccess {
-    pub pstext: Pstext,
+    pub pstext: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2323,8 +1975,8 @@ pub struct Sysregindex {
     pub is_internal: Option<String>,
     pub typelist: Typelist,
     pub sectiongroup: Vec<Sectiongroup>,
-    pub timestamp: Timestamp,
-    pub commit_id: CommitId,
+    pub timestamp: String,
+    pub commit_id: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2379,18 +2031,6 @@ pub struct A {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct RegComponent {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct RegInstance {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
 pub struct AccessInstructionDefs {
     pub access_instruction_def: Vec<AccessInstructionDef>,
 }
@@ -2401,15 +2041,9 @@ pub struct AccessInstructionDef {
     pub execution_state: String,
     #[serde(rename = "@id")]
     pub id: String,
-    pub name: Name,
+    pub name: String,
     pub access_type: Option<AccessType>,
     pub access_syntax: Vec<AccessSyntax>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Name {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2444,16 +2078,4 @@ pub struct Textsection {
     #[serde(rename = "@title")]
     pub title: String,
     pub para: Vec<Para>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct B {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Url {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }

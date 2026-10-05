@@ -61,10 +61,10 @@ pub struct Front {
     pub series_info: Option<SeriesInfo>,
     pub author: Vec<Author>,
     pub date: Option<Date>,
-    pub area: Option<Area>,
-    pub workgroup: Option<Workgroup>,
+    pub area: Option<String>,
+    pub workgroup: Option<String>,
     #[serde(default)]
-    pub keyword: Vec<Keyword>,
+    pub keyword: Vec<String>,
     #[serde(rename = "abstract")]
     pub summary: Option<Summary>,
     pub boilerplate: Option<Boilerplate>,
@@ -105,45 +105,15 @@ pub struct Author {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Address {
     pub postal: Postal,
-    pub email: Email,
+    pub email: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Postal {
-    pub city: City,
-    pub code: Code,
-    pub country: Country,
-    pub region: Region,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct City {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Code {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Country {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Region {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Email {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub city: String,
+    pub code: i32,
+    pub country: String,
+    pub region: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -154,24 +124,6 @@ pub struct Date {
     pub year: i32,
     #[serde(rename = "@day")]
     pub day: Option<i32>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Area {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Workgroup {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Keyword {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -200,13 +152,13 @@ pub enum TContent {
     #[serde(rename = "xref")]
     Xref(Box<Xref>),
     #[serde(rename = "bcp14")]
-    Bcp14(Box<Bcp14>),
+    Bcp14(Box<String>),
     #[serde(rename = "em")]
-    Em(Box<Em>),
+    Em(Box<String>),
     #[serde(rename = "tt")]
-    Tt(Box<Tt>),
+    Tt(Box<String>),
     #[serde(rename = "strong")]
-    Strong(Box<Strong>),
+    Strong(Box<String>),
     #[serde(rename = "contact")]
     Contact(Box<Contact>),
     #[serde(rename = "$text")]
@@ -230,7 +182,7 @@ impl TContent {
         }
     }
 
-    pub fn as_bcp14(&self) -> Option<&Bcp14> {
+    pub fn as_bcp14(&self) -> Option<&String> {
         if let TContent::Bcp14(bcp14) = self {
             Some(bcp14)
         } else {
@@ -238,7 +190,7 @@ impl TContent {
         }
     }
 
-    pub fn as_em(&self) -> Option<&Em> {
+    pub fn as_em(&self) -> Option<&String> {
         if let TContent::Em(em) = self {
             Some(em)
         } else {
@@ -246,7 +198,7 @@ impl TContent {
         }
     }
 
-    pub fn as_tt(&self) -> Option<&Tt> {
+    pub fn as_tt(&self) -> Option<&String> {
         if let TContent::Tt(tt) = self {
             Some(tt)
         } else {
@@ -254,7 +206,7 @@ impl TContent {
         }
     }
 
-    pub fn as_strong(&self) -> Option<&Strong> {
+    pub fn as_strong(&self) -> Option<&String> {
         if let TContent::Strong(strong) = self {
             Some(strong)
         } else {
@@ -288,19 +240,19 @@ impl T {
         self.content.iter().filter_map(TContent::as_xref).collect()
     }
 
-    pub fn bcp14(&self) -> Vec<&Bcp14> {
+    pub fn bcp14(&self) -> Vec<&String> {
         self.content.iter().filter_map(TContent::as_bcp14).collect()
     }
 
-    pub fn em(&self) -> Vec<&Em> {
+    pub fn em(&self) -> Vec<&String> {
         self.content.iter().filter_map(TContent::as_em).collect()
     }
 
-    pub fn tt(&self) -> Vec<&Tt> {
+    pub fn tt(&self) -> Vec<&String> {
         self.content.iter().filter_map(TContent::as_tt).collect()
     }
 
-    pub fn strong(&self) -> Option<&Strong> {
+    pub fn strong(&self) -> Option<&String> {
         self.content.iter().find_map(TContent::as_strong)
     }
 
@@ -538,7 +490,7 @@ pub enum LiContent {
     #[serde(rename = "xref")]
     Xref(Box<Xref>),
     #[serde(rename = "tt")]
-    Tt(Box<Tt>),
+    Tt(Box<String>),
     #[serde(rename = "$text")]
     CharData(Box<String>),
 }
@@ -568,7 +520,7 @@ impl LiContent {
         }
     }
 
-    pub fn as_tt(&self) -> Option<&Tt> {
+    pub fn as_tt(&self) -> Option<&String> {
         if let LiContent::Tt(tt) = self {
             Some(tt)
         } else {
@@ -598,7 +550,7 @@ impl Li {
         self.content.iter().find_map(LiContent::as_xref)
     }
 
-    pub fn tt(&self) -> Vec<&Tt> {
+    pub fn tt(&self) -> Vec<&String> {
         self.content.iter().filter_map(LiContent::as_tt).collect()
     }
 
@@ -628,12 +580,6 @@ pub struct Xref {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Middle {
     pub section: Vec<Section>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Bcp14 {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -686,12 +632,6 @@ pub struct Td {
     #[serde(rename = "@rowspan")]
     pub rowspan: i32,
     pub t: Option<T>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Em {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -757,13 +697,13 @@ pub struct Dt {
 #[derive(Debug, Clone, Deserialize)]
 pub enum DtContent {
     #[serde(rename = "strong")]
-    Strong(Box<Strong>),
+    Strong(Box<String>),
     #[serde(rename = "$text")]
     CharData(Box<String>),
 }
 
 impl DtContent {
-    pub fn as_strong(&self) -> Option<&Strong> {
+    pub fn as_strong(&self) -> Option<&String> {
         if let DtContent::Strong(strong) = self {
             Some(strong)
         } else {
@@ -781,7 +721,7 @@ impl DtContent {
 }
 
 impl Dt {
-    pub fn strong(&self) -> Option<&Strong> {
+    pub fn strong(&self) -> Option<&String> {
         self.content.iter().find_map(DtContent::as_strong)
     }
 
@@ -908,12 +848,6 @@ impl Dd {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct Tt {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
 pub struct Ol {
     #[serde(rename = "@indent")]
     pub indent: String,
@@ -934,12 +868,6 @@ pub struct Aside {
     pub pn: String,
     pub t: Vec<T>,
     pub artwork: Artwork,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Strong {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]

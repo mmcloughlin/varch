@@ -175,12 +175,6 @@ enum Group<'a> {
 impl<'a> Parser<'a> {
     /// Read a text run, whose delimiters open and close groups.
     fn text(&mut self, text: &'a str) -> Result<()> {
-        if text.is_empty() {
-            unsupported!(
-                Shape::BlankText,
-                "a text run of only whitespace, left blank by XML parsing"
-            );
-        }
         for token in tokens(text) {
             match token {
                 Token::Text(text) => self.push(Term::Text(text)),

@@ -47,7 +47,7 @@ impl TryFrom<&schema::Node> for Node {
 
     fn try_from(node: &schema::Node) -> Result<Self> {
         Ok(Self {
-            header: node.header.char_data.clone(),
+            header: node.header.clone(),
             decode: (&node.decode).try_into()?,
             encodings: node.try_into()?,
         })
@@ -516,7 +516,7 @@ impl TryFrom<&schema::Instructionsection> for InstFormSect {
         Ok(Self {
             id: inst_sect.id.clone(),
             title: inst_sect.title.clone(),
-            heading: inst_sect.heading.char_data.clone(),
+            heading: inst_sect.heading.clone(),
             form: inst_sect.try_into()?,
             explanations,
         })
@@ -830,9 +830,7 @@ impl TryFrom<&schema::AsmtemplateContent> for AsmtemplateItem {
 
     fn try_from(content: &schema::AsmtemplateContent) -> Result<Self> {
         match content {
-            schema::AsmtemplateContent::Text(text) => Ok(AsmtemplateItem::Text(
-                text.char_data.clone().unwrap_or_default(),
-            )),
+            schema::AsmtemplateContent::Text(text) => Ok(AsmtemplateItem::Text(text.to_string())),
             schema::AsmtemplateContent::A(a) => {
                 Ok(AsmtemplateItem::Placeholder(a.as_ref().try_into()?))
             }
@@ -1394,22 +1392,16 @@ impl TryFrom<&schema::ParaContent> for Span {
     fn try_from(content: &schema::ParaContent) -> Result<Self> {
         Ok(match content {
             schema::ParaContent::CharData(text) => Span::Text(text.to_string()),
-            schema::ParaContent::Field(field) => Span::Field(field.char_data.clone()),
-            schema::ParaContent::Value(value) => Span::Value(value.char_data.clone()),
-            schema::ParaContent::Syntax(syntax) => Span::Syntax(syntax.char_data.clone()),
+            schema::ParaContent::Field(field) => Span::Field(field.to_string()),
+            schema::ParaContent::Value(value) => Span::Value(value.to_string()),
+            schema::ParaContent::Syntax(syntax) => Span::Syntax(syntax.to_string()),
             schema::ParaContent::Xref(xref) => Span::Xref((&**xref).into()),
-            schema::ParaContent::Hexnumber(hexnumber) => {
-                Span::HexNumber(hexnumber.char_data.clone())
-            }
-            schema::ParaContent::Binarynumber(number) => {
-                Span::BinaryNumber(number.char_data.clone())
-            }
+            schema::ParaContent::Hexnumber(hexnumber) => Span::HexNumber(hexnumber.to_string()),
+            schema::ParaContent::Binarynumber(number) => Span::BinaryNumber(number.to_string()),
             schema::ParaContent::Instruction(instruction) => {
-                Span::Instruction(instruction.char_data.clone())
+                Span::Instruction(instruction.to_string())
             }
-            schema::ParaContent::ArmDefinedWord(word) => {
-                Span::ArmDefinedWord(word.char_data.clone())
-            }
+            schema::ParaContent::ArmDefinedWord(word) => Span::ArmDefinedWord(word.to_string()),
             other => bail!("unexpected markup in paragraph prose: {other:?}"),
         })
     }
@@ -1423,21 +1415,15 @@ impl TryFrom<&schema::ContentContent> for Span {
     fn try_from(content: &schema::ContentContent) -> Result<Self> {
         Ok(match content {
             schema::ContentContent::CharData(text) => Span::Text(text.to_string()),
-            schema::ContentContent::Value(value) => Span::Value(value.char_data.clone()),
-            schema::ContentContent::Syntax(syntax) => Span::Syntax(syntax.char_data.clone()),
+            schema::ContentContent::Value(value) => Span::Value(value.to_string()),
+            schema::ContentContent::Syntax(syntax) => Span::Syntax(syntax.to_string()),
             schema::ContentContent::Xref(xref) => Span::Xref((&**xref).into()),
-            schema::ContentContent::Hexnumber(hexnumber) => {
-                Span::HexNumber(hexnumber.char_data.clone())
-            }
-            schema::ContentContent::Binarynumber(number) => {
-                Span::BinaryNumber(number.char_data.clone())
-            }
+            schema::ContentContent::Hexnumber(hexnumber) => Span::HexNumber(hexnumber.to_string()),
+            schema::ContentContent::Binarynumber(number) => Span::BinaryNumber(number.to_string()),
             schema::ContentContent::Instruction(instruction) => {
-                Span::Instruction(instruction.char_data.clone())
+                Span::Instruction(instruction.to_string())
             }
-            schema::ContentContent::ArmDefinedWord(word) => {
-                Span::ArmDefinedWord(word.char_data.clone())
-            }
+            schema::ContentContent::ArmDefinedWord(word) => Span::ArmDefinedWord(word.to_string()),
             other => bail!("unexpected markup in list content: {other:?}"),
         })
     }
@@ -1451,9 +1437,7 @@ impl TryFrom<&schema::ParamContent> for Span {
     fn try_from(content: &schema::ParamContent) -> Result<Self> {
         Ok(match content {
             schema::ParamContent::CharData(text) => Span::Text(text.to_string()),
-            schema::ParamContent::Hexnumber(hexnumber) => {
-                Span::HexNumber(hexnumber.char_data.clone())
-            }
+            schema::ParamContent::Hexnumber(hexnumber) => Span::HexNumber(hexnumber.to_string()),
         })
     }
 }
@@ -2026,6 +2010,16 @@ mod tests {
             })]
         );
         assert_eq!(prose.text(), "When option<0> is set to 0, this is X.");
+    }
+
+    #[test]
+    fn asmtemplate_preserves_blank_run() {
+        // `B_only_condbranch` separates its two placeholders with a text run
+        // of only spaces, which is kept as written.
+        let xml = r#"<asmtemplate><text>B.</text><a link="cond_option">&lt;cond&gt;</a><text>  </text><a link="imm19_offset">&lt;label&gt;</a></asmtemplate>"#;
+        let template: schema::Asmtemplate = quick_xml::de::from_str(xml).unwrap();
+        let template = Asmtemplate::try_from(&template).unwrap();
+        assert_eq!(template.to_string(), "B.<cond>  <label>");
     }
 
     #[test]

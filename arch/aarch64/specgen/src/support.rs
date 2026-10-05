@@ -33,8 +33,6 @@ pub enum Shape {
     Prose,
     /// A stated range from above zero.
     PositiveMinimum,
-    /// A text run left blank by XML parsing, such as one of only whitespace.
-    BlankText,
     /// A choice between spellings in braces with no parentheses, such as
     /// ISB's `{<option>|#<imm>}`.
     BracedChoice,

@@ -8,36 +8,18 @@ pub struct Registry {
     pub xmlns: Option<String>,
     #[serde(rename = "@id")]
     pub id: String,
-    pub title: Title,
+    pub title: String,
     pub xref: Option<Xref>,
     #[serde(default)]
     pub range: Vec<Range>,
-    pub expert: Option<Expert>,
+    pub expert: Option<String>,
     #[serde(default)]
     pub record: Vec<Record>,
-    pub created: Option<Created>,
-    pub updated: Option<Updated>,
+    pub created: Option<String>,
+    pub updated: Option<String>,
     #[serde(default)]
     pub registry: Vec<Registry>,
     pub people: Option<People>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Title {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Created {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Updated {
-    #[serde(rename = "$text")]
-    pub char_data: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -52,104 +34,26 @@ pub struct Xref {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Range {
-    pub value: Value,
-    pub registration_rule: RegistrationRule,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Value {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct RegistrationRule {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Expert {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub value: String,
+    pub registration_rule: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Record {
     #[serde(rename = "@date")]
     pub date: String,
-    pub value: Option<Value>,
-    pub description: Description,
-    pub inc: Option<Inc>,
-    pub exc: Option<Exc>,
-    pub status: Option<Status>,
+    pub value: Option<String>,
+    pub description: String,
+    pub inc: Option<String>,
+    pub exc: Option<String>,
+    pub status: Option<String>,
     pub xref: Xref,
-    pub controller: Controller,
-    pub opcode: Option<Opcode>,
-    pub src_reg: Option<SrcReg>,
-    pub offset: Option<Offset>,
-    pub imm: Option<Imm>,
-    pub groups: Option<Groups>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Description {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Inc {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Exc {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Status {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Controller {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Opcode {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct SrcReg {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Offset {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Imm {
-    #[serde(rename = "$text")]
-    pub char_data: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Groups {
-    #[serde(rename = "$text")]
-    pub char_data: String,
+    pub controller: String,
+    pub opcode: Option<String>,
+    pub src_reg: Option<String>,
+    pub offset: Option<String>,
+    pub imm: Option<String>,
+    pub groups: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

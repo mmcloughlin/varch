@@ -193,7 +193,7 @@ fn rust_type(ty: &Type, options: &CodegenOptions) -> String {
     match ty {
         Type::String => "String".to_string(),
         Type::Integer => "i32".to_string(),
-        Type::Tag(tag) => options.type_name(tag),
+        Type::Struct(tag) => options.type_name(tag),
         Type::Content(tag) => content_type_name(tag, options),
     }
 }

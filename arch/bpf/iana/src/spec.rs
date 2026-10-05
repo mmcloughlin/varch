@@ -159,21 +159,17 @@ impl TryFrom<&schema::Record> for Instruction {
         let groups = record.groups.as_ref().context("record has no groups")?;
 
         // Narrow the opcode to the byte the registration template declares.
-        let value = parse_integer(&opcode.char_data).context("opcode")?;
+        let value = parse_integer(opcode).context("opcode")?;
         let opcode =
             u8::try_from(value).with_context(|| format!("opcode out of range: {value:#x}"))?;
 
         Ok(Self {
             opcode,
-            src_reg: src_reg.char_data.parse().context("src_reg")?,
-            offset: offset.char_data.parse().context("offset")?,
-            imm: imm.char_data.parse().context("imm")?,
-            description: record
-                .description
-                .char_data
-                .parse()
-                .context("description")?,
-            groups: parse_group_names(&groups.char_data),
+            src_reg: src_reg.parse().context("src_reg")?,
+            offset: offset.parse().context("offset")?,
+            imm: imm.parse().context("imm")?,
+            description: record.description.parse().context("description")?,
+            groups: parse_group_names(groups),
             reference: (&record.xref).try_into()?,
         })
     }
