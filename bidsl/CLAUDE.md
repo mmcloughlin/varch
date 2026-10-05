@@ -79,10 +79,10 @@ it.
   arithmetic reaches the generated code.
 - **Code generation**: Produces a type per mapping, carrying both directions and a proof lemma
   stub per law, and a well-formedness impl for each declared type.
-- **Crate**: A generated crate (`generate::Crate`): a program plus where each
-  module is written. Adding a module places it, so `Crate::write` renders every
-  module it places. A module reaching a refined type names the `prim` crate,
-  which a generated crate depends on rather than holding a copy.
+- **Crate**: A generated crate (`generate::Crate`): a program plus how each module
+  links to its Rust: compiled into a file, or a header whose items are defined in Rust
+  at a path. Adding a module places it. A module reaching a refined type names the
+  `prim` crate, which a generated crate depends on rather than holding a copy.
 
 ## Design Patterns
 

@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail};
 use indexmap::IndexMap;
 
 use crate::bi;
-use crate::diag::Reported;
+use crate::diag::{Error, Reported, fail};
 use crate::program::Program;
 use crate::refs;
 use crate::source::FileId;
@@ -31,12 +31,24 @@ fn render_module_list(names: &[&str]) -> String {
     out
 }
 
-/// A generated crate: the modules it is built from, and where each is written.
+/// A generated crate: the modules it is built from, and how each links to
+/// its Rust.
 #[derive(Debug, Default)]
 pub struct Crate {
     program: Program,
-    // Where each module is written.
+    // Where each compiled module is written.
     dests: IndexMap<String, PathBuf>,
+    // The Rust path defining each header's items.
+    headers: IndexMap<String, String>,
+}
+
+/// How a module's items reach their Rust.
+#[derive(Debug)]
+enum Linkage {
+    /// Compiled into a file at this path, relative to the output directory.
+    Compiled(PathBuf),
+    /// Defined outside bidsl, in Rust at this path.
+    Extern(String),
 }
 
 impl Crate {
@@ -49,17 +61,41 @@ impl Crate {
     /// output directory.
     pub fn add_file(&mut self, name: &str, path: PathBuf, dest: PathBuf) -> Result<()> {
         self.check_dest(name, &dest)?;
-        self.program.add_file(name, path)?;
-        self.dests.insert(name.to_string(), dest);
-        Ok(())
+        let id = self.program.add_file(name, path)?;
+        self.place(name, id, Linkage::Compiled(dest))
     }
 
     /// Add the module `name` from an AST, rendered at `dest` relative to the
     /// output directory.
     pub fn add_ast(&mut self, name: &str, ast: bi::File, dest: PathBuf) -> Result<()> {
         self.check_dest(name, &dest)?;
-        self.program.add_ast(name, ast)?;
-        self.dests.insert(name.to_string(), dest);
+        let id = self.program.add_ast(name, ast)?;
+        self.place(name, id, Linkage::Compiled(dest))
+    }
+
+    /// Parse `header` as the module `name`, defined in Rust at `rust_path`.
+    ///
+    /// Every module naming its items imports them from `rust_path`, so it is
+    /// absolute, as `crate::imm` is. An extern mapping's Rust is a type named
+    /// for it in upper camel case, implementing `Mapping` and the bidirectional
+    /// laws.
+    pub fn add_extern(&mut self, name: &str, header: PathBuf, rust_path: &str) -> Result<()> {
+        let id = self.program.add_file(name, header)?;
+        self.place(name, id, Linkage::Extern(rust_path.to_string()))
+    }
+
+    /// Record how the module `name`, added to the program as `id`, links to
+    /// its Rust.
+    fn place(&mut self, name: &str, id: FileId, linkage: Linkage) -> Result<()> {
+        check_declarations(self.program.module(id), &linkage).reported(self.program.files())?;
+        match linkage {
+            Linkage::Compiled(dest) => {
+                self.dests.insert(name.to_string(), dest);
+            }
+            Linkage::Extern(rust_path) => {
+                self.headers.insert(name.to_string(), rust_path);
+            }
+        }
         Ok(())
     }
 
@@ -74,7 +110,7 @@ impl Crate {
         Ok(())
     }
 
-    /// Render every module under `out_dir`.
+    /// Render every compiled module under `out_dir`.
     ///
     /// Creates parent directories as needed.
     pub fn write(&self, out_dir: &Path) -> Result<()> {
@@ -95,7 +131,7 @@ impl Crate {
         Ok(())
     }
 
-    /// Write the file that declares every module in the crate.
+    /// Write the file that declares every compiled module in the crate.
     pub fn write_module_list(&self, path: &Path) -> Result<()> {
         let mut names: Vec<&str> = self.dests.keys().map(String::as_str).collect();
         names.sort_unstable();
@@ -127,12 +163,16 @@ impl Crate {
 
     /// The path by which a module written at `from` names `target`.
     ///
-    /// A module of the crate is named relatively, with `super`, so that the
-    /// generated paths do not depend on the crate's root location.
+    /// A compiled module is named relatively, with `super`, so that the
+    /// generated paths do not depend on the crate's root location. A header
+    /// is named by the Rust path defining its items.
     fn module_path(&self, from: &Path, target: &str) -> String {
         // The prim module is an external crate reference.
         if target == bi::PRIM_MODULE {
             return bi::PRIM_MODULE.to_string();
+        }
+        if let Some(rust_path) = self.headers.get(target) {
+            return rust_path.clone();
         }
         let dest = self
             .dests
@@ -162,6 +202,25 @@ impl Crate {
             .id(name)
             .expect("a placed module was added to the program")
     }
+}
+
+/// Check that a header declares only extern items, and a compiled module none.
+fn check_declarations(file: &bi::File, linkage: &Linkage) -> Result<(), Error> {
+    for decl in &file.decls {
+        let name = decl.x.name();
+        match (linkage, decl.x.is_extern()) {
+            (Linkage::Compiled(_), true) => fail!(
+                decl.pos,
+                "{name} is declared extern outside a header; declare it in a header added with --extern",
+            ),
+            (Linkage::Extern(_), false) => fail!(
+                decl.pos,
+                "{name} is defined in a header, which declares only extern items",
+            ),
+            (Linkage::Compiled(_), false) | (Linkage::Extern(_), true) => {}
+        }
+    }
+    Ok(())
 }
 
 /// What a generated module brings into scope.

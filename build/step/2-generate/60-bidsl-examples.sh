@@ -21,6 +21,7 @@ done
 cargo run --quiet --bin bidsl -- generate \
     --out-dir "${src}/mappings" \
     --module-list "${src}/mappings.rs" \
+    --extern crate::ordered="${src}/ordered.bi" \
     "${sources[@]}"
 
 # Format generated code.

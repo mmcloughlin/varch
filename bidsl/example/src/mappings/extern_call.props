@@ -1,0 +1,25 @@
+encdec_bounds
+    preferred_left
+        Bounds { o: encdec_ordered((lo, hi)), r }
+            callee encdec_ordered preferred_right o
+            callee encdec_gpr preferred_left r
+    preferred_right
+        EncBounds { lo, hi, rn: encdec_gpr(r) }
+            callee encdec_ordered preferred_left (lo, hi)
+            callee encdec_gpr preferred_right rn
+    round_trip_left
+        Bounds { o: encdec_ordered((lo, hi)), r }
+            callee encdec_ordered round_trip_right o
+            callee encdec_gpr round_trip_left r
+    round_trip_right
+        EncBounds { lo, hi, rn: encdec_gpr(r) }
+            callee encdec_ordered round_trip_left (lo, hi)
+            callee encdec_gpr round_trip_right rn
+    lands_right
+        Bounds { o: encdec_ordered((lo, hi)), r }
+            callee encdec_ordered lands_left o
+            callee encdec_gpr lands_right r
+    lands_left
+        EncBounds { lo, hi, rn: encdec_gpr(r) }
+            callee encdec_ordered lands_right (lo, hi)
+            callee encdec_gpr lands_left rn

@@ -1,0 +1,163 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Bounds",
+      "fields": [
+        {
+          "name": "o",
+          "ty": {
+            "kind": "named",
+            "value": "Ordered"
+          }
+        },
+        {
+          "name": "r",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EncBounds",
+      "fields": [
+        {
+          "name": "lo",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 3
+              }
+            }
+          }
+        },
+        {
+          "name": "hi",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 3
+              }
+            }
+          }
+        },
+        {
+          "name": "rn",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_bounds",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "Bounds"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncBounds"
+        }
+      },
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Bounds",
+              "fields": [
+                {
+                  "name": "o",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_ordered"
+                      },
+                      "arg": {
+                        "kind": "tuple",
+                        "value": [
+                          {
+                            "kind": "var",
+                            "value": "lo"
+                          },
+                          {
+                            "kind": "var",
+                            "value": "hi"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "r",
+                  "value": null
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncBounds",
+              "fields": [
+                {
+                  "name": "lo",
+                  "value": null
+                },
+                {
+                  "name": "hi",
+                  "value": null
+                },
+                {
+                  "name": "rn",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "r"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

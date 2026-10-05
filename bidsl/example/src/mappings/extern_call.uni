@@ -1,0 +1,32 @@
+struct Bounds {
+    o: Ordered,
+    r: Gpr,
+}
+
+struct EncBounds {
+    lo: bits(2),
+    hi: bits(2),
+    rn: bits(5),
+}
+
+fn encdec_bounds_fwd(asm: Bounds) -> EncBounds {
+    let enc = match asm {
+        Bounds { o: o, r: r } => {
+            let (lo, hi) = encdec_ordered_back(o);
+            let rn = encdec_gpr_fwd(r);
+            EncBounds { lo: lo, hi: hi, rn: rn }
+        },
+    };
+    return enc;
+}
+
+fn encdec_bounds_back(enc: EncBounds) -> Bounds {
+    let asm = match enc {
+        EncBounds { lo: lo, hi: hi, rn: rn } => {
+            let r = encdec_gpr_back(rn);
+            let o = encdec_ordered_fwd((lo, hi));
+            Bounds { o: o, r: r }
+        },
+    };
+    return asm;
+}
