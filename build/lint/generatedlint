@@ -12,6 +12,9 @@ from pathlib import Path
 
 GENERATED_GIT_ATTRIBUTE = "linguist-generated"
 
+# Git attribute marking a file binary, which has no comment to carry a notice.
+BINARY_GIT_ATTRIBUTE = "binary"
+
 # Notice comment expected in the first line of a generated file.
 NOTICE_PATTERN = re.compile(rb"^(//|#)\s+.*@generated\b")
 
@@ -89,6 +92,7 @@ def lint(root: Path) -> list[Finding]:
     paths = tracked_files(root)
     with_notice = files_with_notice(root, paths)
     marked = files_with_attribute(root, paths, GENERATED_GIT_ATTRIBUTE)
+    binary = files_with_attribute(root, paths, BINARY_GIT_ATTRIBUTE)
 
     findings: list[Finding] = []
 
@@ -99,7 +103,7 @@ def lint(root: Path) -> list[Finding]:
         )
 
     # Files with the git attribute that could have a comment notice, and don't.
-    for path in sorted(marked - with_notice):
+    for path in sorted(marked - with_notice - binary):
         if Path(path).suffix in COMMENTLESS_EXTENSIONS:
             continue
         findings.append(

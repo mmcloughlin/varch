@@ -87,7 +87,7 @@ decls=$((lines - 1))
 log_info "exported ${decls} declarations"
 
 if [[ "${decls}" -ne "${expected_decls}" ]]; then
-    fail_in_ci "asl export declarations changed: expected ${expected_decls}, got ${decls}"
+    fail_if_strict "asl export declarations changed: expected ${expected_decls}, got ${decls}"
 fi
 
 # Move the export to its final location and record the stamp.

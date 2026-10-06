@@ -13,6 +13,15 @@ function show_version() {
     "${@}" --version
 }
 
+# Report a tool version if installed on the host.
+function show_version_if_present() {
+    if ! command -v "${1}" >/dev/null; then
+        log_info "${1} is not installed"
+        return
+    fi
+    show_version "${@}"
+}
+
 # Report where a tool is installed (fallback if tool has no version).
 function show_path() {
     command -v "${1}"
@@ -65,6 +74,10 @@ show_version cargo deny
 show_version llvm-config
 show_version clang++
 show_version clang-format
+show_version llvm-mc
+show_version ld.lld
+show_version llvm-strip
+show_version_if_present qemu-aarch64
 show_version shellcheck
 show_version shfmt
 show_version pestfmt

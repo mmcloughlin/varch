@@ -12,6 +12,7 @@ A demonstration of a verified compiler from a small subset of BPF to AArch64.
 - `src/compile.rs` - compiling a BPF program to AArch64 machine code.
 - `src/simulation.rs` - the per-instruction simulation theorem.
 - `tests/compile.rs` - test cases for compiling a program.
+- `conformance/` - runs the conformance programs the compiler compiles.
 
 ## Rules
 

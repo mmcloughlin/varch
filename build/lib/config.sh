@@ -6,6 +6,11 @@
 # it a second identity.
 BIASM_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 
+# Strict mode, under which a check that would warn fails instead.
+#
+# CI runs in strict mode.
+BIASM_STRICT="${BIASM_STRICT:-${CI:+1}}"
+
 # GNU tools.
 #
 # Homebrew installs them under g-prefixed names on macOS.
@@ -155,6 +160,7 @@ BIASM_AARCH64_SPEC_DIR="${BIASM_ARCH_DIR}/aarch64/spec"
 BIASM_BPF_SPEC_DIR="${BIASM_ARCH_DIR}/bpf/spec"
 
 # Exported configuration.
+export BIASM_STRICT
 export BIASM_ASLREF_PATH
 export BIASM_EXTASM_LLVM_PATH
 export BIASM_ISA_DATA_PATH
