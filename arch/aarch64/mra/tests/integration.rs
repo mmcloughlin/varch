@@ -1,7 +1,6 @@
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
-    str,
 };
 
 use anyhow::{Result, bail};

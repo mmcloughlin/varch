@@ -2,7 +2,6 @@ use std::{
     fs::File,
     io::BufReader,
     path::{Path, PathBuf},
-    str,
 };
 
 use anyhow::{Context, Result, bail};
