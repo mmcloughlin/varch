@@ -387,10 +387,67 @@ macro_rules! for_each_syntax {
             ] {
                 xn: (register gpr_x),
             }
+            BlOnlyBranchImm SymBlOnlyBranchImm [
+                "bl " label
+            ] {
+                label: (value),
+            }
             Br64BranchReg SymBr64BranchReg [
                 "br " xn
             ] {
                 xn: (register gpr_x),
+            }
+            BOnlyBranchImm SymBOnlyBranchImm [
+                "b " label
+            ] {
+                label: (value),
+            }
+            BOnlyCondbranch SymBOnlyCondbranch [
+                "b." cond " " label
+            ] {
+                cond: (table BCondOp {
+                    Eq => "eq",
+                    Ne => "ne",
+                    Cs => "cs",
+                    Cc => "cc",
+                    Mi => "mi",
+                    Pl => "pl",
+                    Vs => "vs",
+                    Vc => "vc",
+                    Hi => "hi",
+                    Ls => "ls",
+                    Ge => "ge",
+                    Lt => "lt",
+                    Gt => "gt",
+                    Le => "le",
+                    Al => "al",
+                    Nv => "nv",
+                }),
+                label: (value),
+            }
+            Cbnz32Compbranch SymCbnz32Compbranch [
+                "cbnz " wt ", " label
+            ] {
+                wt: (register gpr_w),
+                label: (value),
+            }
+            Cbnz64Compbranch SymCbnz64Compbranch [
+                "cbnz " xt ", " label
+            ] {
+                xt: (register gpr_x),
+                label: (value),
+            }
+            Cbz32Compbranch SymCbz32Compbranch [
+                "cbz " wt ", " label
+            ] {
+                wt: (register gpr_w),
+                label: (value),
+            }
+            Cbz64Compbranch SymCbz64Compbranch [
+                "cbz " xt ", " label
+            ] {
+                xt: (register gpr_x),
+                label: (value),
             }
             Cls32Dp1src SymCls32Dp1src [
                 "cls " wd ", " wn
@@ -853,6 +910,12 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 pimm: (value),
             }
+            Ldrsw64Loadlit SymLdrsw64Loadlit [
+                "ldrsw " xt ", " label
+            ] {
+                xt: (register gpr_x),
+                label: (value),
+            }
             Ldr32LdstPos SymLdr32LdstPos [
                 "ldr " wt ", [" xn ", #" pimm "]"
             ] {
@@ -860,12 +923,24 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 pimm: (value),
             }
+            Ldr32Loadlit SymLdr32Loadlit [
+                "ldr " wt ", " label
+            ] {
+                wt: (register gpr_w),
+                label: (value),
+            }
             Ldr64LdstPos SymLdr64LdstPos [
                 "ldr " xt ", [" xn ", #" pimm "]"
             ] {
                 xt: (register gpr_x),
                 xn: (register gpr_sp_x),
                 pimm: (value),
+            }
+            Ldr64Loadlit SymLdr64Loadlit [
+                "ldr " xt ", " label
+            ] {
+                xt: (register gpr_x),
+                label: (value),
             }
             Ldtrb32LdstUnpriv SymLdtrb32LdstUnpriv [
                 "ldtrb " wt ", [" xn ", #" simm "]"

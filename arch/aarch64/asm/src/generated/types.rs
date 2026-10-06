@@ -246,6 +246,51 @@ impl WellFormed for BicLogShiftOp {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BCondOp {
+    Eq,
+    Ne,
+    Cs,
+    Cc,
+    Mi,
+    Pl,
+    Vs,
+    Vc,
+    Hi,
+    Ls,
+    Ge,
+    Lt,
+    Gt,
+    Le,
+    Al,
+    Nv,
+}
+
+impl BCondOp {
+    pub const ALL: [Self; 16] = [
+        Self::Eq,
+        Self::Ne,
+        Self::Cs,
+        Self::Cc,
+        Self::Mi,
+        Self::Pl,
+        Self::Vs,
+        Self::Vc,
+        Self::Hi,
+        Self::Ls,
+        Self::Ge,
+        Self::Lt,
+        Self::Gt,
+        Self::Le,
+        Self::Al,
+        Self::Nv,
+    ];
+}
+
+impl WellFormed for BCondOp {
+
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CselOp {
     Eq,
     Ne,
@@ -1684,6 +1729,28 @@ impl WellFormed for EncBlr64BranchReg {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BlOnlyBranchImm {
+    pub label: SignedI32InU32<4, 67108863>,
+}
+
+impl WellFormed for BlOnlyBranchImm {
+    open spec fn wf(self) -> bool {
+        self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncBlOnlyBranchImm {
+    pub imm26: b26,
+}
+
+impl WellFormed for EncBlOnlyBranchImm {
+    open spec fn wf(self) -> bool {
+        self.imm26.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Br64BranchReg {
     pub xn: Gpr,
 }
@@ -1702,6 +1769,158 @@ pub struct EncBr64BranchReg {
 impl WellFormed for EncBr64BranchReg {
     open spec fn wf(self) -> bool {
         self.rn.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BOnlyBranchImm {
+    pub label: SignedI32InU32<4, 67108863>,
+}
+
+impl WellFormed for BOnlyBranchImm {
+    open spec fn wf(self) -> bool {
+        self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncBOnlyBranchImm {
+    pub imm26: b26,
+}
+
+impl WellFormed for EncBOnlyBranchImm {
+    open spec fn wf(self) -> bool {
+        self.imm26.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BOnlyCondbranch {
+    pub cond: BCondOp,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for BOnlyCondbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.cond.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncBOnlyCondbranch {
+    pub imm19: b19,
+    pub cond: b4,
+}
+
+impl WellFormed for EncBOnlyCondbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
+        &&& self.cond.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cbnz32Compbranch {
+    pub wt: Gpr,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for Cbnz32Compbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.wt.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCbnz32Compbranch {
+    pub imm19: b19,
+    pub rt: b5,
+}
+
+impl WellFormed for EncCbnz32Compbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cbnz64Compbranch {
+    pub xt: Gpr,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for Cbnz64Compbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.xt.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCbnz64Compbranch {
+    pub imm19: b19,
+    pub rt: b5,
+}
+
+impl WellFormed for EncCbnz64Compbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cbz32Compbranch {
+    pub wt: Gpr,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for Cbz32Compbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.wt.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCbz32Compbranch {
+    pub imm19: b19,
+    pub rt: b5,
+}
+
+impl WellFormed for EncCbz32Compbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cbz64Compbranch {
+    pub xt: Gpr,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for Cbz64Compbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.xt.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCbz64Compbranch {
+    pub imm19: b19,
+    pub rt: b5,
+}
+
+impl WellFormed for EncCbz64Compbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
+        &&& self.rt.wf()
     }
 }
 
@@ -3052,6 +3271,32 @@ impl WellFormed for EncLdrsw64LdstPos {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ldrsw64Loadlit {
+    pub xt: Gpr,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for Ldrsw64Loadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.xt.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrsw64Loadlit {
+    pub imm19: b19,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrsw64Loadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ldr32LdstPos {
     pub wt: Gpr,
     pub xn: GprSp,
@@ -3082,6 +3327,32 @@ impl WellFormed for EncLdr32LdstPos {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ldr32Loadlit {
+    pub wt: Gpr,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for Ldr32Loadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.wt.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdr32Loadlit {
+    pub imm19: b19,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdr32Loadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ldr64LdstPos {
     pub xt: Gpr,
     pub xn: GprSp,
@@ -3107,6 +3378,32 @@ impl WellFormed for EncLdr64LdstPos {
     open spec fn wf(self) -> bool {
         &&& self.imm12.wf()
         &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ldr64Loadlit {
+    pub xt: Gpr,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for Ldr64Loadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.xt.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdr64Loadlit {
+    pub imm19: b19,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdr64Loadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
         &&& self.rt.wf()
     }
 }

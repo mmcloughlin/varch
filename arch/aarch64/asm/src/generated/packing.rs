@@ -197,8 +197,34 @@ macro_rules! for_each_packing {
             blr_64_branch_reg Blr64BranchReg (0xfffffc1fu32, 0xd63f0000u32) {
                 (rn, 5, b5, u8, 0x1f),
             }
+            bl_only_branch_imm BlOnlyBranchImm (0xfc000000u32, 0x94000000u32) {
+                (imm26, 0, b26, u32, 0x3ffffff),
+            }
             br_64_branch_reg Br64BranchReg (0xfffffc1fu32, 0xd61f0000u32) {
                 (rn, 5, b5, u8, 0x1f),
+            }
+            b_only_branch_imm BOnlyBranchImm (0xfc000000u32, 0x14000000u32) {
+                (imm26, 0, b26, u32, 0x3ffffff),
+            }
+            b_only_condbranch BOnlyCondbranch (0xff000010u32, 0x54000000u32) {
+                (imm19, 5, b19, u32, 0x7ffff),
+                (cond, 0, b4, u8, 0xf),
+            }
+            cbnz_32_compbranch Cbnz32Compbranch (0xff000000u32, 0x35000000u32) {
+                (imm19, 5, b19, u32, 0x7ffff),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            cbnz_64_compbranch Cbnz64Compbranch (0xff000000u32, 0xb5000000u32) {
+                (imm19, 5, b19, u32, 0x7ffff),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            cbz_32_compbranch Cbz32Compbranch (0xff000000u32, 0x34000000u32) {
+                (imm19, 5, b19, u32, 0x7ffff),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            cbz_64_compbranch Cbz64Compbranch (0xff000000u32, 0xb4000000u32) {
+                (imm19, 5, b19, u32, 0x7ffff),
+                (rt, 0, b5, u8, 0x1f),
             }
             cls_32_dp_1src Cls32Dp1src (0xfffffc00u32, 0x5ac01400u32) {
                 (rn, 5, b5, u8, 0x1f),
@@ -442,14 +468,26 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldrsw_64_loadlit Ldrsw64Loadlit (0xff000000u32, 0x98000000u32) {
+                (imm19, 5, b19, u32, 0x7ffff),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldr_32_ldst_pos Ldr32LdstPos (0xffc00000u32, 0xb9400000u32) {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldr_32_loadlit Ldr32Loadlit (0xff000000u32, 0x18000000u32) {
+                (imm19, 5, b19, u32, 0x7ffff),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldr_64_ldst_pos Ldr64LdstPos (0xffc00000u32, 0xf9400000u32) {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldr_64_loadlit Ldr64Loadlit (0xff000000u32, 0x58000000u32) {
+                (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),
             }
             ldtrb_32_ldst_unpriv Ldtrb32LdstUnpriv (0xffe00c00u32, 0x38400800u32) {

@@ -2,13 +2,14 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Extr32Extract, Extr64Extract,
-    Ldp64LdstpairOff, Ldr64LdstPos, Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32,
-    LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide, StxrSr64Ldstexclr,
-    UdfOnlyPermUndef, Umulh64Dp3src,
+    And64LogImm, AndLogShiftOp, BCondOp, BOnlyBranchImm, BOnlyCondbranch, Csel64Condsel, CselOp,
+    Extr32Extract, Extr64Extract, Ldp64LdstpairOff, Ldr64LdstPos, Ldrb32LdstPos,
+    Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
+    Movk64Movewide, StxrSr64Ldstexclr, UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use prim::{
-    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max, b5, b6, b16,
+    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b5,
+    b6, b16,
 };
 
 mod common;
@@ -344,6 +345,35 @@ fn extr_32_extract() {
 
     // The same word with imms at 100100, whose top bit the 32-bit form fixes at 0.
     assert_eq!(Inst::decode(0x13839041), None);
+}
+
+#[test]
+fn b_only_branch_imm() {
+    let inst = Inst::BOnlyBranchImm(BOnlyBranchImm {
+        label: SignedI32InU32::new(-8).expect("offset in range"),
+    });
+    let bits = 0x17fffffeu32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "b -8");
+}
+
+#[test]
+fn b_only_condbranch() {
+    let inst = Inst::BOnlyCondbranch(BOnlyCondbranch {
+        cond: BCondOp::Ne,
+        label: SignedI32InU32::new(-8).expect("offset in range"),
+    });
+    let bits = 0x54ffffc1u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "b.ne -8");
+}
+
+#[test]
+fn decode_rejects_bc_cond() {
+    // Bit 4 set is BC.cond, which is out of scope: it requires FEAT_HBC.
+    assert_eq!(Inst::decode(0x54ffffd1), None);
 }
 
 #[test]

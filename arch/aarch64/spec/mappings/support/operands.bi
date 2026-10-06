@@ -80,6 +80,25 @@ mapping encdec_bic_log_shift_op (op: BicLogShiftOp) <-> (shift: bits(2)) {
     BicLogShiftOp::Ror <-> 0b11,
 }
 
+mapping encdec_b_cond_op (op: BCondOp) <-> (cond: bits(4)) {
+    BCondOp::Eq <-> 0b0000,
+    BCondOp::Ne <-> 0b0001,
+    BCondOp::Cs <-> 0b0010,
+    BCondOp::Cc <-> 0b0011,
+    BCondOp::Mi <-> 0b0100,
+    BCondOp::Pl <-> 0b0101,
+    BCondOp::Vs <-> 0b0110,
+    BCondOp::Vc <-> 0b0111,
+    BCondOp::Hi <-> 0b1000,
+    BCondOp::Ls <-> 0b1001,
+    BCondOp::Ge <-> 0b1010,
+    BCondOp::Lt <-> 0b1011,
+    BCondOp::Gt <-> 0b1100,
+    BCondOp::Le <-> 0b1101,
+    BCondOp::Al <-> 0b1110,
+    BCondOp::Nv <-> 0b1111,
+}
+
 mapping encdec_csel_op (op: CselOp) <-> (cond: bits(4)) {
     CselOp::Eq <-> 0b0000,
     CselOp::Ne <-> 0b0001,

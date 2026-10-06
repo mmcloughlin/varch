@@ -33,7 +33,14 @@ macro_rules! for_each_inst {
             Bic32LogShift bic_32_log_shift;
             Bic64LogShift bic_64_log_shift;
             Blr64BranchReg blr_64_branch_reg;
+            BlOnlyBranchImm bl_only_branch_imm;
             Br64BranchReg br_64_branch_reg;
+            BOnlyBranchImm b_only_branch_imm;
+            BOnlyCondbranch b_only_condbranch;
+            Cbnz32Compbranch cbnz_32_compbranch;
+            Cbnz64Compbranch cbnz_64_compbranch;
+            Cbz32Compbranch cbz_32_compbranch;
+            Cbz64Compbranch cbz_64_compbranch;
             Cls32Dp1src cls_32_dp_1src;
             Cls64Dp1src cls_64_dp_1src;
             Clz32Dp1src clz_32_dp_1src;
@@ -76,8 +83,11 @@ macro_rules! for_each_inst {
             Ldrsh32LdstPos ldrsh_32_ldst_pos;
             Ldrsh64LdstPos ldrsh_64_ldst_pos;
             Ldrsw64LdstPos ldrsw_64_ldst_pos;
+            Ldrsw64Loadlit ldrsw_64_loadlit;
             Ldr32LdstPos ldr_32_ldst_pos;
+            Ldr32Loadlit ldr_32_loadlit;
             Ldr64LdstPos ldr_64_ldst_pos;
+            Ldr64Loadlit ldr_64_loadlit;
             Ldtrb32LdstUnpriv ldtrb_32_ldst_unpriv;
             Ldtrh32LdstUnpriv ldtrh_32_ldst_unpriv;
             Ldtrsb32LdstUnpriv ldtrsb_32_ldst_unpriv;
