@@ -31,21 +31,18 @@
           }
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "var",
-              "value": "a"
-            },
-            "right": {
-              "kind": "var",
-              "value": "b"
-            }
+      "clauses": [
+        {
+          "left": {
+            "kind": "var",
+            "value": "a"
+          },
+          "right": {
+            "kind": "var",
+            "value": "b"
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

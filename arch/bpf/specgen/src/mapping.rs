@@ -4,7 +4,7 @@ use std::cmp::Reverse;
 
 use anyhow::{Context as _, Result};
 use bidsl::bi::{
-    Apply, Clause, Decl, DeclKind, DeclMapping, Definition, Ends, File, Ident, Map, MappingParam,
+    Apply, Clause, Decl, DeclKind, DeclMapping, Ends, File, Ident, Map, MappingParam, Signature,
     Value, ValueField, ValueKind, ValueStruct,
 };
 use bidsl::print;
@@ -47,18 +47,20 @@ fn register_mapping() -> DeclMapping {
             .expect("the register bound fits a byte"),
     );
     DeclMapping {
-        name: ident(REGISTER_MAPPING),
-        params: Ends {
-            left: MappingParam {
-                name: ident("reg"),
-                ty: Type::Named(ident(REGISTER_TYPE_NAME)),
-            },
-            right: MappingParam {
-                name: ident("r"),
-                ty: index,
+        sig: Signature {
+            name: ident(REGISTER_MAPPING),
+            params: Ends {
+                left: MappingParam {
+                    name: ident("reg"),
+                    ty: Type::Named(ident(REGISTER_TYPE_NAME)),
+                },
+                right: MappingParam {
+                    name: ident("r"),
+                    ty: index,
+                },
             },
         },
-        definition: Definition::Clauses(vec![Clause::synthetic(Ends {
+        clauses: vec![Clause::synthetic(Ends {
             left: structure(
                 REGISTER_TYPE_NAME,
                 vec![ValueField {
@@ -67,7 +69,7 @@ fn register_mapping() -> DeclMapping {
                 }],
             ),
             right: var("r"),
-        })]),
+        })],
     }
 }
 
@@ -87,21 +89,23 @@ pub fn encoding_mapping(entry: &Entry, operands: &[Operand]) -> Result<Mapping> 
         .collect();
 
     let mapping = DeclMapping {
-        name: ident(&format!("encdec_{}", entry.ident())),
-        params: Ends {
-            left: MappingParam {
-                name: ident("asm"),
-                ty: Type::Named(ident(asm)),
-            },
-            right: MappingParam {
-                name: ident("enc"),
-                ty: Type::Named(ident(&enc)),
+        sig: Signature {
+            name: ident(&format!("encdec_{}", entry.ident())),
+            params: Ends {
+                left: MappingParam {
+                    name: ident("asm"),
+                    ty: Type::Named(ident(asm)),
+                },
+                right: MappingParam {
+                    name: ident("enc"),
+                    ty: Type::Named(ident(&enc)),
+                },
             },
         },
-        definition: Definition::Clauses(vec![Clause::synthetic(Ends {
+        clauses: vec![Clause::synthetic(Ends {
             left: structure(asm, ir_fields),
             right: structure(&enc, enc_fields),
-        })]),
+        })],
     };
     let file = File {
         decls: vec![Decl::synthetic(DeclKind::Mapping(mapping))],

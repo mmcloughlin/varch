@@ -128,41 +128,38 @@
           "value": "Small"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "tuple",
-              "value": [
+      "clauses": [
+        {
+          "left": {
+            "kind": "tuple",
+            "value": [
+              {
+                "kind": "default",
+                "value": {
+                  "kind": "bits_lit",
+                  "value": "0b0"
+                }
+              },
+              {
+                "kind": "var",
+                "value": "u"
+              }
+            ]
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "Small",
+              "fields": [
                 {
-                  "kind": "default",
-                  "value": {
-                    "kind": "bits_lit",
-                    "value": "0b0"
-                  }
-                },
-                {
-                  "kind": "var",
-                  "value": "u"
+                  "name": "u",
+                  "value": null
                 }
               ]
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "Small",
-                "fields": [
-                  {
-                    "name": "u",
-                    "value": null
-                  }
-                ]
-              }
             }
           }
-        ]
-      }
+        }
+      ]
     },
     {
       "kind": "mapping",
@@ -181,82 +178,79 @@
           "value": "EncOuter"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "Outer",
-                "fields": [
-                  {
-                    "name": "s",
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Outer",
+              "fields": [
+                {
+                  "name": "s",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_small"
-                        },
-                        "arg": {
-                          "kind": "tuple",
-                          "value": [
-                            {
-                              "kind": "var",
-                              "value": "pad"
-                            },
-                            {
-                              "kind": "var",
-                              "value": "u"
-                            }
-                          ]
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "r",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "EncOuter",
-                "fields": [
-                  {
-                    "name": "pad",
-                    "value": null
-                  },
-                  {
-                    "name": "u",
-                    "value": null
-                  },
-                  {
-                    "name": "rn",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "r"
-                        }
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_small"
+                      },
+                      "arg": {
+                        "kind": "tuple",
+                        "value": [
+                          {
+                            "kind": "var",
+                            "value": "pad"
+                          },
+                          {
+                            "kind": "var",
+                            "value": "u"
+                          }
+                        ]
                       }
                     }
                   }
-                ]
-              }
+                },
+                {
+                  "name": "r",
+                  "value": null
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncOuter",
+              "fields": [
+                {
+                  "name": "pad",
+                  "value": null
+                },
+                {
+                  "name": "u",
+                  "value": null
+                },
+                {
+                  "name": "rn",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "r"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

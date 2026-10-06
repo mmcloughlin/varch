@@ -5,7 +5,7 @@ COMMENT    = _{ "//" ~ (!"\n" ~ ANY)* }
 
 program = { SOI ~ decl* ~ EOI }
 
-decl = { decl_enum | decl_struct | decl_mapping }
+decl = { decl_enum | decl_struct | decl_extern_type | decl_mapping | decl_extern_mapping }
 
 // Type declarations
 
@@ -14,6 +14,10 @@ decl_enum = { "enum" ~ ident ~ "{" ~ (ident ~ ("," ~ ident)* ~ ","?)? ~ "}" }
 decl_struct = { "struct" ~ ident ~ "{" ~ (field ~ ("," ~ field)* ~ ","?)? ~ "}" }
 
 field = { ident ~ ":" ~ ty }
+
+decl_extern_type = { "extern" ~ "type" ~ ident ~ ";" }
+
+// Types
 
 ty         =  { ty_bits | ty_int | ty_tuple | ty_named }
 ty_bits    =  { "bits" ~ "(" ~ number ~ ")" }
@@ -25,10 +29,9 @@ ty_named   = @{ ident }
 
 // Mapping declarations
 
-decl_mapping    = { mapping_extern | mapping_defined }
-mapping_defined = { mapping_sig ~ body }
-mapping_extern  = { "extern" ~ mapping_sig ~ ";" }
-mapping_sig     = { "mapping" ~ ident ~ "(" ~ mapping_param ~ ")" ~ "<->" ~ "(" ~ mapping_param ~ ")" }
+decl_mapping        = { signature ~ body }
+decl_extern_mapping = { "extern" ~ signature ~ ";" }
+signature           = { "mapping" ~ ident ~ "(" ~ mapping_param ~ ")" ~ "<->" ~ "(" ~ mapping_param ~ ")" }
 
 mapping_param = { ident ~ ":" ~ ty }
 

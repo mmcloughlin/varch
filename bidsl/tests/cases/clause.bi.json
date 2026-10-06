@@ -112,32 +112,29 @@
           }
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "Gpr",
-                "fields": [
-                  {
-                    "name": "index",
-                    "value": {
-                      "kind": "var",
-                      "value": "r"
-                    }
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Gpr",
+              "fields": [
+                {
+                  "name": "index",
+                  "value": {
+                    "kind": "var",
+                    "value": "r"
                   }
-                ]
-              }
-            },
-            "right": {
-              "kind": "var",
-              "value": "r"
+                }
+              ]
             }
+          },
+          "right": {
+            "kind": "var",
+            "value": "r"
           }
-        ]
-      }
+        }
+      ]
     },
     {
       "kind": "mapping",
@@ -156,79 +153,76 @@
           "value": "EncUmulh"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "Umulh",
-                "fields": [
-                  {
-                    "name": "xd",
-                    "value": null
-                  },
-                  {
-                    "name": "xn",
-                    "value": null
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Umulh",
+              "fields": [
+                {
+                  "name": "xd",
+                  "value": null
+                },
+                {
+                  "name": "xn",
+                  "value": null
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncUmulh",
+              "fields": [
+                {
+                  "name": "ra",
+                  "value": {
+                    "kind": "default",
+                    "value": {
+                      "kind": "bits_lit",
+                      "value": "0b11111"
+                    }
                   }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "EncUmulh",
-                "fields": [
-                  {
-                    "name": "ra",
+                },
+                {
+                  "name": "rn",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "default",
-                      "value": {
-                        "kind": "bits_lit",
-                        "value": "0b11111"
-                      }
-                    }
-                  },
-                  {
-                    "name": "rn",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "xn"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "rd",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "declared",
-                          "value": "encdec_gpr"
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "xd"
-                        }
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "xn"
                       }
                     }
                   }
-                ]
-              }
+                },
+                {
+                  "name": "rd",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "xd"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

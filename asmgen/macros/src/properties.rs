@@ -7,62 +7,49 @@ macro_rules! properties_module {
     () => {
         /// Static assertions that each mapping implements every bidir property.
         pub mod properties {
-            use $crate::__private::{
-                bidir::ExecutableCanonicalBijection, paste::paste, vstd::prelude::*,
-            };
+            use $crate::__private::{bidir::assert_bijection, paste::paste};
 
             crate::generated::table::for_each_inst!($crate::properties_impl);
         }
     };
 }
 
-/// Enforce every property on both of an encoding's mappings, for each row of
-/// the instruction table.
+/// Assert that each of an encoding's mappings is a bijection between its
+/// ends, for each row of the instruction table.
 ///
-/// A row is an encoding's IR name and its snake-case identifier. The
-/// implementation is the assertion: it compiles only where the mapping has
-/// every one of the trait's supertraits. So are the mappings over the whole
-/// instruction set.
+/// A row is an encoding's IR name and its snake-case identifier. The mappings
+/// over the whole instruction set are asserted too.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! properties_impl {
     (
         @build
-        $( $stem:ident $encdec:ident $packing:ident ; )+
+        $( $ir:ident $stem:ident $encdec:ident $packing:ident $enc:ident ; )+
     ) => {
-        verus! {
-
         $(
-            impl ExecutableCanonicalBijection for crate::generated::encodings::$stem::$encdec {
-
-            }
-
-            impl ExecutableCanonicalBijection for crate::packing::$packing {
-
-            }
+            assert_bijection!(
+                crate::generated::encodings::$stem::$encdec,
+                crate::generated::types::$ir,
+                crate::generated::types::$enc,
+            );
+            assert_bijection!(
+                crate::packing::$packing,
+                crate::generated::types::$enc,
+                crate::encoding::Word,
+            );
         )+
 
-        impl ExecutableCanonicalBijection for crate::encoding::Embedding {
-
-        }
-
-        impl ExecutableCanonicalBijection for crate::encoding::Packing {
-
-        }
-
-        impl ExecutableCanonicalBijection for crate::encoding::Encoding {
-
-        }
-
-        } // verus!
+        assert_bijection!(crate::encoding::Embedding, crate::encoding::Inst, crate::encoding::Fields);
+        assert_bijection!(crate::encoding::Packing, crate::encoding::Fields, crate::encoding::Word);
+        assert_bijection!(crate::encoding::Encoding, crate::encoding::Inst, crate::encoding::Word);
     };
     ( $( $ir:ident $stem:ident ; )+ ) => {
-        // Paste the mapping type names so the core of the macro can refer to
-        // them as plain identifiers.
+        // Paste the mapping and encoding type names so the core of the macro
+        // can refer to them as plain identifiers.
         paste! {
             $crate::properties_impl!(
                 @build
-                $( $stem [< Encdec $ir >] [< Packing $ir >] ; )+
+                $( $ir $stem [< Encdec $ir >] [< Packing $ir >] [< Enc $ir >] ; )+
             );
         }
     };

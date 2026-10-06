@@ -9,6 +9,7 @@ pub mod callee_preferred;
 pub mod clause_defaults;
 pub mod default_right;
 pub mod exit;
+pub mod extern_call;
 pub mod ldp_off;
 pub mod ldr_pos;
 pub mod ldur;

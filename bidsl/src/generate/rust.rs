@@ -16,8 +16,8 @@ use crate::{bi, project, types, uni};
 
 /// The derives every generated type carries.
 ///
-/// A generated type is composed of primitives and of other generated
-/// types, all of them `Copy`, so it is `Copy` too.
+/// A generated type is composed of primitives, other generated types and
+/// extern types, all of them `Copy`, so it is `Copy` too.
 const DERIVES: &str = "#[derive(Clone, Copy, Debug, PartialEq, Eq)]";
 
 /// Which of a mapping's two functions is being written.
@@ -70,6 +70,27 @@ impl<'a, W: Write> Emitter<'a, W> {
             writeln!(self.out, "use {module}::*;")?;
         }
         writeln!(self.out)?;
+
+        // Assert that each extern mapping called here is an executable
+        // bijection between the ends its header declares.
+        let callees = derive::extern_callees(program, file)?;
+        for callee in &callees {
+            for side in Side::both() {
+                let param = callee.params.on(side);
+                check_prim_type(&param.name, &param.ty)?;
+            }
+            writeln!(
+                self.out,
+                "bidir::assert_bijection!({}, {}, {});",
+                mapping_type_name(&callee.name),
+                ty(&callee.params.left.ty),
+                ty(&callee.params.right.ty),
+            )?;
+        }
+        if !callees.is_empty() {
+            writeln!(self.out)?;
+        }
+
         writeln!(self.out, "verus! {{")?;
 
         for decl in &file.decls {
@@ -83,6 +104,7 @@ impl<'a, W: Write> Emitter<'a, W> {
                 bi::DeclKind::Struct(s) => self.struct_def(s)?,
                 bi::DeclKind::Enum(e) => self.enum_def(e)?,
                 bi::DeclKind::Mapping(m) => self.mapping(program, m)?,
+                bi::DeclKind::ExternType(_) | bi::DeclKind::ExternMapping(_) => {}
             }
         }
 
@@ -172,16 +194,20 @@ impl<'a, W: Write> Emitter<'a, W> {
         properties: &derive::Properties,
         fns: &bi::Directions<uni::DeclFunc>,
     ) -> Result<(), Error> {
-        let name = mapping_type_name(&mapping.name);
+        let name = mapping_type_name(&mapping.sig.name);
         writeln!(self.out, "#[derive(Debug)]")?;
         writeln!(self.out, "pub struct {name};")?;
         writeln!(self.out)?;
 
         writeln!(self.out, "impl SpecMapping for {name} {{")?;
         self.out.indent();
-        writeln!(self.out, "type Left = {};", ty(&mapping.params.left.ty))?;
+        writeln!(self.out, "type Left = {};", ty(&mapping.sig.params.left.ty))?;
         writeln!(self.out)?;
-        writeln!(self.out, "type Right = {};", ty(&mapping.params.right.ty))?;
+        writeln!(
+            self.out,
+            "type Right = {};",
+            ty(&mapping.sig.params.right.ty)
+        )?;
         writeln!(self.out)?;
         self.trait_func(&name, &fns.forward, Dir::Forward, Mode::Spec)?;
         writeln!(self.out)?;
@@ -218,7 +244,7 @@ impl<'a, W: Write> Emitter<'a, W> {
         if arms.is_empty() {
             return Ok(());
         }
-        let param = mapping.params.on(side);
+        let param = mapping.sig.params.on(side);
         writeln!(self.out)?;
         writeln!(
             self.out,
@@ -344,12 +370,12 @@ impl<'a, W: Write> Emitter<'a, W> {
     /// The impl proving the mapping's type satisfies one law.
     fn law(&mut self, mapping: &bi::DeclMapping, body: &derive::LawBody) -> Result<(), Error> {
         let law = body.law;
-        let subject = mapping.params.on(law.subject());
+        let subject = mapping.sig.params.on(law.subject());
         writeln!(
             self.out,
             "impl {} for {} {{",
             law_trait(law),
-            mapping_type_name(&mapping.name),
+            mapping_type_name(&mapping.sig.name),
         )?;
         self.out.indent();
         writeln!(
@@ -360,7 +386,7 @@ impl<'a, W: Write> Emitter<'a, W> {
         )?;
         self.out.indent();
         for dir in law.directions() {
-            self.reveal(&mapping_type_name(&mapping.name), *dir)?;
+            self.reveal(&mapping_type_name(&mapping.sig.name), *dir)?;
         }
         for fact in &body.facts {
             self.fact(&subject.name, fact)?;
@@ -874,7 +900,7 @@ fn signed_repr_ty(int: &types::Int) -> Option<String> {
 /// defines.
 fn check_prim_maps(program: &Program, file: &bi::File) -> Result<(), Error> {
     for mapping in file.defined_mappings() {
-        for clause in mapping.clauses() {
+        for clause in &mapping.clauses {
             for step in derive::sites(program, clause)?.calls() {
                 if let types::Callee::Arith(map) = &step.callee
                     && CalleeImpl::arith(map).is_none()
@@ -900,13 +926,14 @@ fn check_prim_types(file: &bi::File) -> Result<(), Error> {
                     check_prim_type(&field.name, &field.ty)?;
                 }
             }
-            bi::DeclKind::Mapping(m) => {
+            bi::DeclKind::Mapping(bi::DeclMapping { sig, .. })
+            | bi::DeclKind::ExternMapping(sig) => {
                 for side in Side::both() {
-                    let param = m.params.on(side);
+                    let param = sig.params.on(side);
                     check_prim_type(&param.name, &param.ty)?;
                 }
             }
-            bi::DeclKind::Enum(_) => {}
+            bi::DeclKind::Enum(_) | bi::DeclKind::ExternType(_) => {}
         }
     }
     Ok(())

@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
 use bidsl::bi::{File, FileId};
@@ -47,6 +48,28 @@ struct GenerateArgs {
     /// File declaring the modules, written beside that directory
     #[arg(long)]
     module_list: PathBuf,
+    /// Header (.bi) and Rust path to the defining module
+    #[arg(long = "extern", value_name = "RUST_PATH=HEADER")]
+    externs: Vec<Extern>,
+}
+
+/// A header of extern declarations, and the Rust path defining its items.
+#[derive(Clone, Debug)]
+struct Extern {
+    rust_path: String,
+    path: PathBuf,
+}
+
+impl FromStr for Extern {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        let (rust_path, path) = s.split_once('=').context("expected <rust path>=<header>")?;
+        Ok(Self {
+            rust_path: rust_path.to_string(),
+            path: PathBuf::from(path),
+        })
+    }
 }
 
 fn main() -> Result<()> {
@@ -91,6 +114,10 @@ fn dump(args: &DumpArgs) -> Result<()> {
 
 fn generate(args: &GenerateArgs) -> Result<()> {
     let mut generated = Crate::new();
+    for external in &args.externs {
+        let name = module_name(&external.path)?.to_string();
+        generated.add_extern(&name, external.path.clone(), &external.rust_path)?;
+    }
     for input in &args.input {
         let name = module_name(input)?.to_string();
         let dest = PathBuf::from(format!("{name}.rs"));

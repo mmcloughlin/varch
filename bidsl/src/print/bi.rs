@@ -49,31 +49,38 @@ impl<W: Write> Writer<W> {
             bi::DeclKind::Struct(s) => write!(self.out, "{s}"),
             bi::DeclKind::Enum(e) => write!(self.out, "{e}"),
             bi::DeclKind::Mapping(m) => self.mapping(m),
+            bi::DeclKind::ExternType(t) => write!(self.out, "extern type {};", t.name),
+            bi::DeclKind::ExternMapping(sig) => {
+                write!(self.out, "extern ")?;
+                self.signature(sig)?;
+                write!(self.out, ";")
+            }
         }
     }
 
     fn mapping(&mut self, m: &bi::DeclMapping) -> fmt::Result {
-        if m.is_extern() {
-            write!(self.out, "extern ")?;
-        }
-        write!(self.out, "mapping {} (", m.name)?;
-        write!(self.out, "{}: {}", m.params.left.name, m.params.left.ty)?;
-        write!(self.out, ") <-> (")?;
-        write!(self.out, "{}: {}", m.params.right.name, m.params.right.ty)?;
-
-        let clauses = match &m.definition {
-            bi::Definition::Clauses(clauses) => clauses,
-            bi::Definition::Extern => return write!(self.out, ");"),
-        };
-        writeln!(self.out, ") {{")?;
+        self.signature(&m.sig)?;
+        writeln!(self.out, " {{")?;
 
         self.out.indent();
-        for c in clauses {
+        for c in &m.clauses {
             self.clause(c)?;
             writeln!(self.out, ",")?;
         }
         self.out.dedent();
         write!(self.out, "}}")
+    }
+
+    fn signature(&mut self, sig: &bi::Signature) -> fmt::Result {
+        write!(self.out, "mapping {} (", sig.name)?;
+        write!(self.out, "{}: {}", sig.params.left.name, sig.params.left.ty)?;
+        write!(self.out, ") <-> (")?;
+        write!(
+            self.out,
+            "{}: {}",
+            sig.params.right.name, sig.params.right.ty
+        )?;
+        write!(self.out, ")")
     }
 
     fn clause(&mut self, c: &bi::Clause) -> fmt::Result {

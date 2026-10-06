@@ -27,27 +27,24 @@
           "value": "EncExit"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "Exit",
-                "fields": []
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "EncExit",
-                "fields": []
-              }
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Exit",
+              "fields": []
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncExit",
+              "fields": []
             }
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

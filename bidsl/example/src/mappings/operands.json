@@ -44,32 +44,29 @@
           }
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "Gpr",
-                "fields": [
-                  {
-                    "name": "index",
-                    "value": {
-                      "kind": "var",
-                      "value": "r"
-                    }
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Gpr",
+              "fields": [
+                {
+                  "name": "index",
+                  "value": {
+                    "kind": "var",
+                    "value": "r"
                   }
-                ]
-              }
-            },
-            "right": {
-              "kind": "var",
-              "value": "r"
+                }
+              ]
             }
+          },
+          "right": {
+            "kind": "var",
+            "value": "r"
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

@@ -16,8 +16,8 @@ pub fn module(program: &Program, file: &bi::File) -> Result<uni::Program, Error>
         match &decl.x {
             bi::DeclKind::Struct(s) => decls.push(uni::Decl::Struct(s.clone())),
             bi::DeclKind::Enum(e) => decls.push(uni::Decl::Enum(e.clone())),
-            // An external mapping projects to nothing.
-            bi::DeclKind::Mapping(m) if m.is_extern() => {}
+            // An external declaration projects to nothing.
+            bi::DeclKind::ExternType(_) | bi::DeclKind::ExternMapping(_) => {}
             bi::DeclKind::Mapping(m) => {
                 let fns = directions(program, m)?;
                 decls.push(uni::Decl::Func(fns.forward));
@@ -45,10 +45,10 @@ fn function(
     mapping: &bi::DeclMapping,
     dir: Dir,
 ) -> Result<uni::DeclFunc, Error> {
-    let input = mapping.params.read_by(dir);
-    let output = mapping.params.built_by(dir);
+    let input = mapping.sig.params.read_by(dir);
+    let output = mapping.sig.params.built_by(dir);
     let cases = mapping
-        .clauses()
+        .clauses
         .iter()
         .map(|clause| case(program, clause, dir))
         .collect::<Result<Vec<_>, Error>>()?;
@@ -66,7 +66,7 @@ fn function(
     };
 
     Ok(uni::DeclFunc {
-        name: dir.function_name(&mapping.name),
+        name: dir.function_name(&mapping.sig.name),
         params: vec![uni::FuncParam {
             name: input.name.clone(),
             ty: input.ty.clone(),

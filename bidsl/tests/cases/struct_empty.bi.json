@@ -29,24 +29,21 @@
           }
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "Empty",
-                "fields": []
-              }
-            },
-            "right": {
-              "kind": "bits_lit",
-              "value": "0b0000"
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Empty",
+              "fields": []
             }
+          },
+          "right": {
+            "kind": "bits_lit",
+            "value": "0b0000"
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

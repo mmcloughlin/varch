@@ -85,75 +85,72 @@
           "value": "Fields"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "Offsets",
-                "fields": [
-                  {
-                    "name": "scaled",
-                    "value": null
-                  },
-                  {
-                    "name": "shifted",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "Fields",
-                "fields": [
-                  {
-                    "name": "a",
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Offsets",
+              "fields": [
+                {
+                  "name": "scaled",
+                  "value": null
+                },
+                {
+                  "name": "shifted",
+                  "value": null
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "Fields",
+              "fields": [
+                {
+                  "name": "a",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "operation",
-                          "value": {
-                            "kind": "divide",
-                            "value": 8
-                          }
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "scaled"
+                      "map": {
+                        "kind": "operation",
+                        "value": {
+                          "kind": "divide",
+                          "value": 8
                         }
-                      }
-                    }
-                  },
-                  {
-                    "name": "b",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "operation",
-                          "value": {
-                            "kind": "subtract",
-                            "value": 1024
-                          }
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "shifted"
-                        }
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "scaled"
                       }
                     }
                   }
-                ]
-              }
+                },
+                {
+                  "name": "b",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "operation",
+                        "value": {
+                          "kind": "subtract",
+                          "value": 1024
+                        }
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "shifted"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     },
     {
       "kind": "mapping",
@@ -172,75 +169,72 @@
           "value": "Fields"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "Offsets",
-                "fields": [
-                  {
-                    "name": "scaled",
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Offsets",
+              "fields": [
+                {
+                  "name": "scaled",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "operation",
-                          "value": {
-                            "kind": "multiply",
-                            "value": 8
-                          }
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "a"
+                      "map": {
+                        "kind": "operation",
+                        "value": {
+                          "kind": "multiply",
+                          "value": 8
                         }
-                      }
-                    }
-                  },
-                  {
-                    "name": "shifted",
-                    "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "operation",
-                          "value": {
-                            "kind": "offset",
-                            "value": 1024
-                          }
-                        },
-                        "arg": {
-                          "kind": "var",
-                          "value": "b"
-                        }
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "a"
                       }
                     }
                   }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "Fields",
-                "fields": [
-                  {
-                    "name": "a",
-                    "value": null
-                  },
-                  {
-                    "name": "b",
-                    "value": null
+                },
+                {
+                  "name": "shifted",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "operation",
+                        "value": {
+                          "kind": "offset",
+                          "value": 1024
+                        }
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "b"
+                      }
+                    }
                   }
-                ]
-              }
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "Fields",
+              "fields": [
+                {
+                  "name": "a",
+                  "value": null
+                },
+                {
+                  "name": "b",
+                  "value": null
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }

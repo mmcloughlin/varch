@@ -1,7 +1,11 @@
 {
   "decls": [
     {
-      "kind": "mapping",
+      "kind": "extern_type",
+      "name": "Opaque"
+    },
+    {
+      "kind": "extern_mapping",
       "name": "encdec_opaque",
       "left": {
         "name": "x",
@@ -30,9 +34,6 @@
             }
           }
         }
-      },
-      "definition": {
-        "kind": "extern"
       }
     },
     {
@@ -66,10 +67,7 @@
           }
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": []
-      }
+      "clauses": []
     }
   ]
 }

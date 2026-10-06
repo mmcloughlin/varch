@@ -57,64 +57,61 @@
           "value": "EncB"
         }
       },
-      "definition": {
-        "kind": "clauses",
-        "value": [
-          {
-            "left": {
-              "kind": "struct",
-              "value": {
-                "name": "B",
-                "fields": [
-                  {
-                    "name": "label",
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "B",
+              "fields": [
+                {
+                  "name": "label",
+                  "value": {
+                    "kind": "apply",
                     "value": {
-                      "kind": "apply",
-                      "value": {
-                        "map": {
-                          "kind": "operation",
-                          "value": {
-                            "kind": "multiply",
-                            "value": 4
-                          }
-                        },
-                        "arg": {
-                          "kind": "apply",
-                          "value": {
-                            "map": {
-                              "kind": "operation",
-                              "value": {
-                                "kind": "cast",
-                                "value": "signed"
-                              }
-                            },
-                            "arg": {
-                              "kind": "var",
-                              "value": "imm26"
+                      "map": {
+                        "kind": "operation",
+                        "value": {
+                          "kind": "multiply",
+                          "value": 4
+                        }
+                      },
+                      "arg": {
+                        "kind": "apply",
+                        "value": {
+                          "map": {
+                            "kind": "operation",
+                            "value": {
+                              "kind": "cast",
+                              "value": "signed"
                             }
+                          },
+                          "arg": {
+                            "kind": "var",
+                            "value": "imm26"
                           }
                         }
                       }
                     }
                   }
-                ]
-              }
-            },
-            "right": {
-              "kind": "struct",
-              "value": {
-                "name": "EncB",
-                "fields": [
-                  {
-                    "name": "imm26",
-                    "value": null
-                  }
-                ]
-              }
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncB",
+              "fields": [
+                {
+                  "name": "imm26",
+                  "value": null
+                }
+              ]
             }
           }
-        ]
-      }
+        }
+      ]
     }
   ]
 }
