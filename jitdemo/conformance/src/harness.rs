@@ -62,7 +62,8 @@ impl Harness {
         let bytes: Vec<u8> = code.iter().flat_map(|word| word.to_le_bytes()).collect();
         ensure!(
             bytes.len() < self.region.len(),
-            "fits in {}-byte code region",
+            "the {}-byte code is too large for the harness's {}-byte region",
+            bytes.len(),
             self.region.len(),
         );
         let mut executable = HARNESS.to_vec();
