@@ -35,7 +35,7 @@ jobs:
       - name: Install Rust
         run: rustup toolchain install
       - name: Install Tools
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@v5
       - name: Rust Cache
         uses: Swatinem/rust-cache@v2
         with:

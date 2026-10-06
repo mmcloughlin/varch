@@ -1,7 +1,6 @@
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
-    str,
 };
 
 use anyhow::{Result, bail};
@@ -40,7 +39,7 @@ fn read_xml_doctype<P: AsRef<Path>>(path: P) -> Result<String> {
     loop {
         let event = reader.read_event_into(&mut buf)?;
         match event {
-            Event::DocType(text) => return Ok(str::from_utf8(&text)?.to_string()),
+            Event::DocType(text) => return Ok(text.into_inner().into_owned()),
             Event::Eof => bail!("no DOCTYPE found"),
             _ => {}
         }

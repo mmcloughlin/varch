@@ -84,7 +84,7 @@ impl Layout {
     /// A random snapshot of this layout.
     pub(super) fn random_snapshot(&self, rng: &mut impl Rng) -> Snapshot {
         let mut bytes = vec![0; self.snapshot_bytes()];
-        rng.fill(&mut bytes[..]);
+        rng.fill_bytes(&mut bytes);
         Snapshot(bytes)
     }
 

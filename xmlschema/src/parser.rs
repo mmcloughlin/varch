@@ -54,8 +54,8 @@ impl Parser {
 
             // Classify into text or structural.
             let node = match event {
-                Event::Text(t) => Node::Text(t.decode()?),
-                Event::CData(c) => Node::Text(c.decode()?),
+                Event::Text(t) => Node::Text(t.into_inner()),
+                Event::CData(c) => Node::Text(c.into_inner()),
                 Event::GeneralRef(r) => Node::Text(resolve_reference(&r)?),
                 Event::Start(s) => Node::Structural(Structural::Start(s)),
                 Event::End(e) => Node::Structural(Structural::End(e)),
@@ -90,7 +90,7 @@ impl Parser {
     }
 
     fn start(&mut self, start: &BytesStart) -> Result<()> {
-        let name = std::str::from_utf8(start.local_name().into_inner())?;
+        let name = start.local_name().into_inner();
 
         // Record child attributes for the parent, if any.
         if let Some(parent) = self.stack.last_mut() {
@@ -101,11 +101,10 @@ impl Parser {
         let tag = self.profile.tags.get_or_insert_mut(name.to_string());
         for attribute in start.attributes() {
             let attribute = attribute?;
-            let key = std::str::from_utf8(attribute.key.into_inner())?;
-            let value = std::str::from_utf8(&attribute.value)?;
+            let key = attribute.key.into_inner();
 
             let attr = tag.attrs.get_or_insert_mut(key.to_string());
-            attr.values.add(value);
+            attr.values.add(&attribute.value);
         }
 
         // Push onto stack.
@@ -118,7 +117,7 @@ impl Parser {
         // Pop stack, and validate expected nesting.
         let element = self.stack.pop().ok_or(format_err!("empty stack"))?;
 
-        let name = std::str::from_utf8(end.local_name().into_inner())?;
+        let name = end.local_name().into_inner();
         if element.tag != name {
             bail!("mismatched tags: {name}");
         }
@@ -180,7 +179,7 @@ fn resolve_reference(reference: &BytesRef) -> Result<Cow<'static, str>> {
     if let Some(c) = reference.resolve_char_ref()? {
         return Ok(Cow::Owned(c.to_string()));
     }
-    let name = std::str::from_utf8(reference)?;
+    let name: &str = reference;
     let text =
         resolve_xml_entity(name).ok_or_else(|| format_err!("unrecognized entity: &{name};"))?;
     Ok(Cow::Borrowed(text))
