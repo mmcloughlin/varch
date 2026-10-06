@@ -143,21 +143,28 @@ impl<M: RoundTripLeft + RoundTripRight + LandsLeft + LandsRight> CanonicalBiject
 /// A mapping with an executable implementation that is a bijection on its
 /// canonical values.
 ///
-/// Captures the entire contract of a verified mapping under one trait.
+/// Captures the entire contract of a verified mapping under one trait. A
+/// blanket implementation covers any executable mapping with all four
+/// properties.
 pub trait ExecutableCanonicalBijection:
     Mapping + RoundTripLeft + RoundTripRight + LandsLeft + LandsRight + CanonicalBijection {
 
 }
 
+impl<M: Mapping + CanonicalBijection> ExecutableCanonicalBijection for M {
+
+}
+
 } // verus!
-/// Check at compile time that `M` is an executable bijection from `L` to `R`.
+/// Check at compile time that `M` is an `ExecutableCanonicalBijection` from
+/// `L` to `R`.
 #[macro_export]
 macro_rules! assert_bijection {
     ($m:ty, $l:ty, $r:ty $(,)?) => {
         const _: () = {
             const fn check<M>()
             where
-                M: $crate::Mapping<Left = $l, Right = $r> + $crate::CanonicalBijection,
+                M: $crate::ExecutableCanonicalBijection<Left = $l, Right = $r>,
             {
             }
             check::<$m>()
