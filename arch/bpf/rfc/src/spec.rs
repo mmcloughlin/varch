@@ -299,10 +299,10 @@ fn content_text(content: &schema::TContent) -> Result<&str> {
         // A cross-reference has no element content. Its `derivedContent`
         // attribute holds the readable form, such as `Section 5`.
         schema::TContent::Xref(xref) => &xref.derived_content,
-        schema::TContent::Tt(tt) => &tt.char_data,
-        schema::TContent::Em(em) => &em.char_data,
-        schema::TContent::Strong(strong) => &strong.char_data,
-        schema::TContent::Bcp14(bcp14) => &bcp14.char_data,
+        schema::TContent::Tt(tt) => tt.as_str(),
+        schema::TContent::Em(em) => em.as_str(),
+        schema::TContent::Strong(strong) => strong.as_str(),
+        schema::TContent::Bcp14(bcp14) => bcp14.as_str(),
         // An external reference and a contact hold no text to render, so
         // rendering the cell would silently lose them.
         schema::TContent::Eref(eref) => bail!("cell links to {}", eref.target),

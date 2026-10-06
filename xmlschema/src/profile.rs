@@ -37,6 +37,16 @@ impl Tag {
     pub fn grouped(&self) -> bool {
         self.children.iter().all(|c| c.grouped)
     }
+
+    /// Reports whether the tag holds text and nothing else.
+    pub fn text_only(&self) -> bool {
+        self.attrs.is_empty() && self.children.is_empty() && !self.text.is_whitespace()
+    }
+
+    /// Reports whether some instance of the tag holds no text.
+    pub fn text_optional(&self) -> bool {
+        self.text.count < self.count
+    }
 }
 
 impl Keyed for Tag {

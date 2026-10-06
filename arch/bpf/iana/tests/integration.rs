@@ -62,7 +62,7 @@ fn test_round_trips_descriptions() {
     assert_eq!(records.len(), instructions.len());
 
     for (record, instruction) in records.iter().zip(&instructions) {
-        let text = &record.description.char_data;
+        let text = &record.description;
         let printed = instruction.description.to_string();
         assert_eq!(unspaced(&printed), unspaced(text), "{text:?}");
         let reparsed: Description = printed.parse().expect("parse printed description");

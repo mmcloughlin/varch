@@ -1,3 +1,5 @@
+use anyhow::{Context, Result};
+
 use crate::profile::{Child, Profile, Tag, Values};
 
 #[derive(Debug, Clone)]
@@ -6,10 +8,14 @@ pub struct Schema {
 }
 
 impl Schema {
-    pub fn from_profile(profile: &Profile) -> Schema {
-        Schema {
-            structs: profile.tags.iter().map(Struct::from_tag).collect(),
+    pub fn from_profile(profile: &Profile) -> Result<Schema> {
+        let mut structs = Vec::new();
+        for tag in profile.tags.iter() {
+            if let Type::Struct(_) = Type::from_tag(tag) {
+                structs.push(Struct::from_tag(tag, profile)?);
+            }
         }
+        Ok(Schema { structs })
     }
 }
 
@@ -20,7 +26,7 @@ pub struct Struct {
 }
 
 impl Struct {
-    fn from_tag(tag: &Tag) -> Struct {
+    fn from_tag(tag: &Tag, profile: &Profile) -> Result<Struct> {
         let mut fields = Vec::new();
 
         // Attribute fields.
@@ -42,7 +48,11 @@ impl Struct {
         let mut mixed = !tag.grouped();
         let mut children = Vec::new();
         for child in tag.children.iter() {
-            children.push(Field::from_child(child));
+            let child_tag = profile
+                .tags
+                .get(&child.name)
+                .with_context(|| format!("no profile for child tag: {}", child.name))?;
+            children.push(Field::from_child(child, Type::from_tag(child_tag)));
         }
 
         // Text.
@@ -50,7 +60,7 @@ impl Struct {
             if !children.is_empty() {
                 mixed = true;
             }
-            let quantifier = if tag.text.count < tag.count {
+            let quantifier = if tag.text_optional() {
                 Quantifier::ZeroOrOne
             } else {
                 Quantifier::One
@@ -68,10 +78,10 @@ impl Struct {
             fields.extend(children);
         }
 
-        Struct {
+        Ok(Struct {
             name: tag.name.clone(),
             fields,
-        }
+        })
     }
 }
 
@@ -97,7 +107,7 @@ pub enum Field {
 }
 
 impl Field {
-    fn from_child(child: &Child) -> Field {
+    fn from_child(child: &Child, ty: Type) -> Field {
         let quantifier = match (child.optional(), child.multiple()) {
             (true, true) => Quantifier::ZeroOrMore,
             (true, false) => Quantifier::ZeroOrOne,
@@ -106,7 +116,7 @@ impl Field {
         };
         Field::Child {
             name: child.name.clone(),
-            ty: Type::Tag(child.name.clone()),
+            ty,
             quantifier,
         }
     }
@@ -150,11 +160,22 @@ impl Quantifier {
 pub enum Type {
     String,
     Integer,
-    Tag(String),
+    Struct(String),
     Content(String),
 }
 
 impl Type {
+    fn from_tag(tag: &Tag) -> Type {
+        if !tag.text_only() {
+            Type::Struct(tag.name.clone())
+        } else if tag.text_optional() {
+            // The empty text case must be treated as a string.
+            Type::String
+        } else {
+            Type::from_values(&tag.text)
+        }
+    }
+
     fn from_values(values: &Values) -> Type {
         if values.is_integer() {
             Type::Integer

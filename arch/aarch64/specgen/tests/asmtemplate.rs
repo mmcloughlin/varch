@@ -56,8 +56,8 @@ fn test_round_trips() {
         }
     }
 
-    assert_eq!(parsed, 4617);
-    let expected = BTreeMap::from([(Shape::BlankText, 5), (Shape::BracedChoice, 1)]);
+    assert_eq!(parsed, 4622);
+    let expected = BTreeMap::from([(Shape::BracedChoice, 1)]);
     assert_eq!(shapes, expected);
 }
 

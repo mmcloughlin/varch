@@ -20,7 +20,7 @@ pub fn generate_schema<P: AsRef<Path>>(inputs: &[P], options: &CodegenOptions) -
     let profile = parser.profile();
 
     // Derive schema.
-    let schema = Schema::from_profile(profile);
+    let schema = Schema::from_profile(profile)?;
 
     // Generate.
     codegen::codegen(&schema, options)
