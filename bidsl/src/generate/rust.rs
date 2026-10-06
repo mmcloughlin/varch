@@ -70,6 +70,27 @@ impl<'a, W: Write> Emitter<'a, W> {
             writeln!(self.out, "use {module}::*;")?;
         }
         writeln!(self.out)?;
+
+        // Assert that each extern mapping called here is an executable
+        // bijection between the ends its header declares.
+        let callees = derive::extern_callees(program, file)?;
+        for callee in &callees {
+            for side in Side::both() {
+                let param = callee.params.on(side);
+                check_prim_type(&param.name, &param.ty)?;
+            }
+            writeln!(
+                self.out,
+                "bidir::assert_bijection!({}, {}, {});",
+                mapping_type_name(&callee.name),
+                ty(&callee.params.left.ty),
+                ty(&callee.params.right.ty),
+            )?;
+        }
+        if !callees.is_empty() {
+            writeln!(self.out)?;
+        }
+
         writeln!(self.out, "verus! {{")?;
 
         for decl in &file.decls {

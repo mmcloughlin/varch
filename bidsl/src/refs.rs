@@ -102,6 +102,19 @@ impl<'a> ReferenceWalk<'a> {
         Ok(decl)
     }
 
+    /// Record the module declaring the mapping `name`.
+    ///
+    /// For a mapping defined outside bidsl, also record the modules its ends
+    /// reach. The module asserts the mapping is a bijection between those ends,
+    /// so it has to import them.
+    fn callee(&mut self, name: &Ident) -> Result<(), Error> {
+        self.name(name, Kind::Mapping)?;
+        if let Some(bi::DeclKind::ExternMapping(sig)) = self.program.decl(name.as_str()) {
+            self.signature(sig)?;
+        }
+        Ok(())
+    }
+
     /// Record `prim`, which a refined spelling names.
     fn refined(&mut self) {
         self.modules.insert(bi::PRIM_MODULE);
@@ -161,7 +174,7 @@ impl<'a> ReferenceWalk<'a> {
             bi::ValueKind::Default(e) => self.expr(e),
             bi::ValueKind::Apply(apply) => {
                 match &apply.map {
-                    bi::Map::Declared(name) => self.name(name, Kind::Mapping)?,
+                    bi::Map::Declared(name) => self.callee(name)?,
                     bi::Map::Operation(_) => self.refined(),
                 }
                 self.value(&apply.arg)
@@ -185,7 +198,7 @@ impl<'a> ReferenceWalk<'a> {
 mod tests {
     use super::*;
 
-    /// The modules `src` refers to, beside a corpus of two other modules.
+    /// The modules `src` refers to, beside a corpus of three other modules.
     fn refs_of(src: &str) -> Result<Vec<String>, Error> {
         let mut program = Program::new();
         program
@@ -198,6 +211,12 @@ mod tests {
             .add_text(
                 "operands",
                 "mapping encdec_gpr (reg: Gpr) <-> (r: bits(5)) { Gpr { index: r } <-> r, }",
+            )
+            .unwrap();
+        program
+            .add_text(
+                "header",
+                "extern mapping encdec_reg (reg: Gpr) <-> (r: bits(5));",
             )
             .unwrap();
         let id = program.add_text("under_test", src).unwrap();
@@ -215,6 +234,15 @@ mod tests {
                 .unwrap();
 
         assert_eq!(refs, ["operands", "types"]);
+    }
+
+    #[test]
+    fn test_extern_call_reaches_ends() {
+        // The clause names no Gpr, but the check of the call names its ends.
+        let refs =
+            refs_of("mapping m (a: bits(5)) <-> (b: bits(5)) { encdec_reg(a) <-> b, }").unwrap();
+
+        assert_eq!(refs, ["header", "prim", "types"]);
     }
 
     #[test]

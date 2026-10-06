@@ -17,6 +17,8 @@ use bidir::{
 use prim::*;
 use vstd::prelude::*;
 
+bidir::assert_bijection!(EncdecOrdered, (b2, b2), Ordered);
+
 verus! {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

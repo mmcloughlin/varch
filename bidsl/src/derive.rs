@@ -5,8 +5,8 @@ use std::fmt;
 use strum::{Display, VariantArray};
 
 use crate::bi::{
-    Apply, BitsLit, Clause, DeclMapping, Dir, Ends, Expr, ExprKind, File, Ident, Map, Positioned,
-    Side, Value, ValueField, ValueKind,
+    Apply, BitsLit, Clause, DeclKind, DeclMapping, Dir, Ends, Expr, ExprKind, File, Ident, Map,
+    Positioned, Side, Signature, Value, ValueField, ValueKind,
 };
 use crate::diag::{Error, diag, fail};
 use crate::program::Program;
@@ -281,6 +281,25 @@ pub fn module_properties(program: &Program, file: &File) -> Result<Vec<Propertie
     file.defined_mappings()
         .map(|mapping| properties(program, mapping))
         .collect()
+}
+
+/// The mappings defined outside bidsl that `file`'s clauses call.
+pub fn extern_callees<'a>(
+    program: &'a Program,
+    file: &'a File,
+) -> Result<Vec<&'a Signature>, Error> {
+    let mut callees = Vec::new();
+    for clause in file.defined_mappings().flat_map(|m| &m.clauses) {
+        for step in sites(program, clause)?.calls() {
+            if let Callee::Mapping(name) = &step.callee
+                && let Some(DeclKind::ExternMapping(sig)) = program.decl(name.as_str())
+                && !callees.contains(&sig)
+            {
+                callees.push(sig);
+            }
+        }
+    }
+    Ok(callees)
 }
 
 /// The properties `mapping` is claimed to have.

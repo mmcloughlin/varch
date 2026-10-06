@@ -150,6 +150,21 @@ pub trait ExecutableCanonicalBijection:
 }
 
 } // verus!
+/// Check at compile time that `M` is an executable bijection from `L` to `R`.
+#[macro_export]
+macro_rules! assert_bijection {
+    ($m:ty, $l:ty, $r:ty $(,)?) => {
+        const _: () = {
+            const fn check<M>()
+            where
+                M: $crate::Mapping<Left = $l, Right = $r> + $crate::CanonicalBijection,
+            {
+            }
+            check::<$m>()
+        };
+    };
+}
+
 /// Implement `WellFormed` for a tuple, given its field indices and its
 /// component type names in step.
 macro_rules! declare_tuple_wf {
