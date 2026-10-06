@@ -940,13 +940,29 @@ fn has_prim_type(int: &types::Int) -> bool {
         types::IntKind::Scaled { .. }
         | types::IntKind::Offset { .. }
         | types::IntKind::Affine { .. } => has_prim_progressions(backing),
-        types::IntKind::Signed { .. } => backing == types::BackingType::I16,
+        types::IntKind::Signed { last_index, .. } => {
+            has_prim_signed(backing, types::BackingType::for_value(last_index))
+        }
     }
 }
 
 /// Reports whether `prim` has the progressions of `backing`'s values.
 fn has_prim_progressions(backing: types::BackingType) -> bool {
     matches!(backing, types::BackingType::U8 | types::BackingType::U16)
+}
+
+/// Reports whether `prim` has a signed `backing` stored in `index`.
+fn has_prim_signed(backing: types::BackingType, index: types::BackingType) -> bool {
+    match backing {
+        types::BackingType::I16 => {
+            matches!(index, types::BackingType::U8 | types::BackingType::U16)
+        }
+        types::BackingType::I32 => index == types::BackingType::U32,
+        types::BackingType::U8
+        | types::BackingType::U16
+        | types::BackingType::U32
+        | types::BackingType::I8 => false,
+    }
 }
 
 /// A bidsl type as its Rust representation.

@@ -15,7 +15,7 @@ use vstd::prelude::*;
 
 use paste::paste;
 
-use crate::umax::{U8Max, U16Max};
+use crate::umax::{U8Max, U16Max, U32Max};
 
 /// Define a signed integer that is a multiple of a scale, stored as two's
 /// complement.
@@ -384,12 +384,14 @@ macro_rules! define_signed {
 
 define_signed!(i16 in u8 by u16);
 define_signed!(i16 in u16 by u16);
+define_signed!(i32 in u32 by u16);
 
 verus! {
 
 pub broadcast group group_signed_lemmas {
     SignedI16InU8::group_lemmas,
     SignedI16InU16::group_lemmas,
+    SignedI32InU32::group_lemmas,
 }
 
 #[cfg(verus_keep_ghost)]
@@ -397,12 +399,13 @@ mod spec_tests {
     use super::*;
 
     /// An element holds the value it was built from.
-    proof fn test_element_of_new(v: i16)
+    proof fn test_element_of_new(v: i32)
         requires
-            -256 <= v <= 255,
+            -134217728 <= v <= 134217724,
+            v % 4 == 0,
     {
-        SignedI16InU16::<1, 511>::lemma_new(v);
-        assert(SignedI16InU16::<1, 511>::spec_new(v) matches Some(m) && m@ == v);
+        SignedI32InU32::<4, 67108863>::lemma_new(v);
+        assert(SignedI32InU32::<4, 67108863>::spec_new(v) matches Some(m) && m@ == v);
     }
 
 }
@@ -471,14 +474,20 @@ mod tests {
         check_u16::<256, 255>();
     }
 
-    /// The widest scale whose ends fit the backing type, at nine bits and at
-    /// eight.
+    /// The widest scale whose ends fit the backing type.
     #[test]
     fn test_widest_scale() {
+        // An `i16` at nine bits and at eight.
         assert!(SignedI16InU16::<128, 511>::params_wf());
         assert!(!SignedI16InU16::<129, 511>::params_wf());
         assert!(SignedI16InU8::<256, 255>::params_wf());
         assert!(!SignedI16InU8::<257, 255>::params_wf());
+
+        // An `i32` at 26 bits and at 32.
+        assert!(SignedI32InU32::<64, 67108863>::params_wf());
+        assert!(!SignedI32InU32::<65, 67108863>::params_wf());
+        assert!(SignedI32InU32::<1, { u32::MAX }>::params_wf());
+        assert!(!SignedI32InU32::<2, { u32::MAX }>::params_wf());
     }
 
     /// The bits take a power of two values other than one.
@@ -488,5 +497,7 @@ mod tests {
         assert!(!SignedI16InU16::<1, 5>::params_wf());
         assert!(!SignedI16InU8::<1, 191>::params_wf());
         assert!(!SignedI16InU8::<1, 0>::params_wf());
+        assert!(!SignedI32InU32::<1, 3221225471>::params_wf());
+        assert!(!SignedI32InU32::<1, 0>::params_wf());
     }
 }

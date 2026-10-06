@@ -18,6 +18,7 @@ pub use bits::{
     b22, b23, b24, b25, b26, b27, b28, b29, b30, b31, b32,
 };
 pub use signed::{
-    SignedI16InU8, SignedI16InU8Repr, SignedI16InU16, SignedI16InU16Repr, group_signed_lemmas,
+    SignedI16InU8, SignedI16InU8Repr, SignedI16InU16, SignedI16InU16Repr, SignedI32InU32,
+    SignedI32InU32Repr, group_signed_lemmas,
 };
 pub use umax::{U8Max, U16Max, U32Max, group_umax_lemmas};
