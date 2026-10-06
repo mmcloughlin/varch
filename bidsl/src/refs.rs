@@ -1,6 +1,7 @@
 //! The modules a module refers to.
 
 use std::collections::BTreeSet;
+use std::fmt;
 
 use crate::diag::{Error, fail};
 use crate::program::Program;
@@ -10,6 +11,41 @@ use crate::{bi, types};
 /// The modules the module `id` of `program` refers to, itself excluded.
 pub fn referenced_modules(program: &Program, id: FileId) -> Result<BTreeSet<&str>, Error> {
     ReferenceWalk::new(program).run(id)
+}
+
+/// The kind of declaration a name refers to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    Struct,
+    Enum,
+    ExternType,
+    Mapping,
+}
+
+impl Kind {
+    /// The kind `decl` declares.
+    ///
+    /// A mapping is one kind, whether bidsl defines it or not.
+    fn of(decl: &bi::DeclKind) -> Self {
+        match decl {
+            bi::DeclKind::Struct(_) => Self::Struct,
+            bi::DeclKind::Enum(_) => Self::Enum,
+            bi::DeclKind::ExternType(_) => Self::ExternType,
+            bi::DeclKind::Mapping(_) | bi::DeclKind::ExternMapping(_) => Self::Mapping,
+        }
+    }
+}
+
+/// The kind as a phrase for a diagnostic: `a struct`.
+impl fmt::Display for Kind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Struct => "a struct",
+            Self::Enum => "an enum",
+            Self::ExternType => "an extern type",
+            Self::Mapping => "a mapping",
+        })
+    }
 }
 
 /// A walk over one module's declarations, collecting the modules it refers to.
@@ -35,13 +71,35 @@ impl<'a> ReferenceWalk<'a> {
         Ok(self.modules)
     }
 
-    /// Record the module declaring `name`.
-    fn name(&mut self, name: &Ident) -> Result<(), Error> {
-        let Some(module) = self.program.declaring_module(name.as_str()) else {
+    /// Record the module declaring `name`, which has to be a `kind`.
+    fn name(&mut self, name: &Ident, kind: Kind) -> Result<(), Error> {
+        let found = Kind::of(self.resolve(name)?);
+        if found != kind {
+            fail!(name.pos(), "{name} names {found}, where {kind} is expected");
+        }
+        Ok(())
+    }
+
+    /// Record the module declaring `name`, which has to be a type.
+    fn type_name(&mut self, name: &Ident) -> Result<(), Error> {
+        let decl = self.resolve(name)?;
+        if !decl.is_type() {
+            let found = Kind::of(decl);
+            fail!(name.pos(), "{name} names {found}, where a type is expected");
+        }
+        Ok(())
+    }
+
+    /// The declaration `name` binds, recording the module declaring it.
+    fn resolve(&mut self, name: &Ident) -> Result<&'a bi::DeclKind, Error> {
+        let (Some(module), Some(decl)) = (
+            self.program.declaring_module(name.as_str()),
+            self.program.decl(name.as_str()),
+        ) else {
             fail!(name.pos(), "{name} names no declaration");
         };
         self.modules.insert(module);
-        Ok(())
+        Ok(decl)
     }
 
     /// Record `prim`, which a refined spelling names.
@@ -75,7 +133,7 @@ impl<'a> ReferenceWalk<'a> {
 
     fn ty(&mut self, ty: &types::Type) -> Result<(), Error> {
         match ty {
-            types::Type::Named(name) => self.name(name),
+            types::Type::Named(name) => self.type_name(name),
             types::Type::Int(_) => {
                 self.refined();
                 Ok(())
@@ -91,9 +149,9 @@ impl<'a> ReferenceWalk<'a> {
                 self.refined();
                 Ok(())
             }
-            bi::ValueKind::Variant(v) => self.name(&v.enum_name),
+            bi::ValueKind::Variant(v) => self.name(&v.enum_name, Kind::Enum),
             bi::ValueKind::Struct(s) => {
-                self.name(&s.name)?;
+                self.name(&s.name, Kind::Struct)?;
                 s.fields
                     .iter()
                     .filter_map(|f| f.value.as_ref())
@@ -103,7 +161,7 @@ impl<'a> ReferenceWalk<'a> {
             bi::ValueKind::Default(e) => self.expr(e),
             bi::ValueKind::Apply(apply) => {
                 match &apply.map {
-                    bi::Map::Declared(name) => self.name(name)?,
+                    bi::Map::Declared(name) => self.name(name, Kind::Mapping)?,
                     bi::Map::Operation(_) => self.refined(),
                 }
                 self.value(&apply.arg)
@@ -118,7 +176,7 @@ impl<'a> ReferenceWalk<'a> {
                 self.refined();
                 Ok(())
             }
-            bi::ExprKind::Variant(v) => self.name(&v.enum_name),
+            bi::ExprKind::Variant(v) => self.name(&v.enum_name, Kind::Enum),
         }
     }
 }
@@ -131,7 +189,10 @@ mod tests {
     fn refs_of(src: &str) -> Result<Vec<String>, Error> {
         let mut program = Program::new();
         program
-            .add_text("types", "struct Gpr { index: bits(5) } enum Shift { Lsl }")
+            .add_text(
+                "types",
+                "struct Gpr { index: bits(5) } enum Shift { Lsl } extern type Opaque;",
+            )
             .unwrap();
         program
             .add_text(
@@ -187,5 +248,16 @@ mod tests {
         let err = refs_of("struct S { f: Missing }").unwrap_err();
 
         assert_eq!(err.message, "Missing names no declaration");
+    }
+
+    #[test]
+    fn test_rejects_wrong_referent() {
+        let err = refs_of("mapping m (a: Opaque) <-> (b: bits(1)) { Opaque { f: x } <-> x, }")
+            .unwrap_err();
+
+        assert_eq!(
+            err.message,
+            "Opaque names an extern type, where a struct is expected",
+        );
     }
 }
