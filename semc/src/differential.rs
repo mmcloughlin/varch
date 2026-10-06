@@ -10,7 +10,7 @@
 //! nothing else.
 
 use anyhow::{Result, ensure};
-use num_bigint::{BigRng09 as _, BigUint};
+use num_bigint::{BigRng010 as _, BigUint};
 use rand::rngs::StdRng;
 use rand_seeder::Seeder;
 

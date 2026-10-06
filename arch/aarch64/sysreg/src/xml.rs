@@ -117,8 +117,7 @@ fn read_doctype<P: AsRef<Path>>(path: P) -> Result<DocType> {
     loop {
         match reader.read_event_into(&mut buf)? {
             Event::DocType(text) => {
-                let declaration = str::from_utf8(&text)?;
-                let name = declaration
+                let name = text
                     .split_whitespace()
                     .next()
                     .with_context(|| format!("{}: empty DOCTYPE", path.display()))?;
