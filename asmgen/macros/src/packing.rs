@@ -106,8 +106,7 @@ macro_rules! packing_impl {
 
                 impl Mapping for $packing {
                     fn forward(enc: types::$enc) -> Option<Word> {
-                        // `as`, since vstd specifies no `From` from an integer to its own type.
-                        Some(Word($value $( | ((enc.$field.value() as Uint) << $lsb) )*))
+                        Some(Word($value $( | (Uint::from(enc.$field.value()) << $lsb) )*))
                     }
 
                     fn back(w: Word) -> Option<types::$enc> {

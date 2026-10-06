@@ -179,11 +179,7 @@ macro_rules! define_signed_type {
                 }
 
                 // The element's distance from the smallest.
-                #[expect(
-                    clippy::cast_lossless,
-                    reason = "vstd has no unsigned-to-signed `From`: verus-lang/verus#2984"
-                )]
-                let smallest = -((LAST_INDEX as i64 + 1) / 2 * SCALE as i64);
+                let smallest = -((i64::from(LAST_INDEX) + 1) / 2 * i64::from(SCALE));
                 let Ok(u) = u64::try_from(i64::from(v) - smallest) else {
                     return None;
                 };
@@ -231,10 +227,6 @@ macro_rules! define_signed_type {
             }
 
             /// The represented value.
-            #[expect(
-                clippy::cast_lossless,
-                reason = "vstd has no unsigned-to-signed `From`: verus-lang/verus#2984"
-            )]
             pub fn value(self) -> (r: $V)
                 ensures
                     r == self@,
@@ -242,10 +234,10 @@ macro_rules! define_signed_type {
                 proof {
                     use_type_invariant(self);
                 }
-                let scale = SCALE as i64;
-                let modulus = LAST_INDEX as i64 + 1;
+                let scale = i64::from(SCALE);
+                let modulus = i64::from(LAST_INDEX) + 1;
                 let half = modulus / 2;
-                let b = self.b.value() as i64;
+                let b = i64::from(self.b.value());
                 let q = if b < half { b } else { b - modulus };
                 proof {
                     lemma_mul_unary_negation(half as int, scale as int);
