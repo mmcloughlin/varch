@@ -1,5 +1,6 @@
 [tool_alias]
 llvm = "github:terralang/llvm-build"
+qemu = "github:tonistiigi/binfmt"
 verus = "github:verus-lang/verus"
 verusdoc = "cargo:https://github.com/verus-lang/verus"
 
@@ -29,6 +30,14 @@ version_prefix = "llvm-"
 [tools.llvm.platforms]
 linux-x64 = { asset_pattern = 'clang\+llvm-*-x86_64-linux-gnu.tar.xz' }
 macos-arm64 = { asset_pattern = 'clang\+llvm-*-aarch64-apple-darwin.tar.xz' }
+
+[tools.qemu]
+version = "10.2.3-68"
+version_prefix = "deploy/v"
+os = ["linux/x64"]
+
+[tools.qemu.platforms]
+linux-x64 = { asset_pattern = "qemu_v*_linux-amd64.tar.gz" }
 
 [tools.verus]
 version = "{{ vars.verus_version }}"

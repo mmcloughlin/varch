@@ -73,3 +73,10 @@ the tagged LLVM releases for [Terra](https://github.com/terralang/terra). We
 take it in place of the official release binaries because the installation is
 much smaller. The build infrastructure is MIT-licensed, whereas LLVM itself is
 Apache-2.0 with LLVM-exception.
+
+## QEMU
+
+The pinned QEMU user-mode emulator comes from
+[tonistiigi/binfmt](https://github.com/tonistiigi/binfmt), which builds static
+QEMU user-mode emulators for Docker's multi-platform images. The build
+infrastructure is MIT-licensed, whereas QEMU itself is GPL-2.0.
