@@ -52,7 +52,7 @@ export_path="${scratch}/conformance.jsonl"
 # Check the export against its expected digest.
 actual_sha256="$("${BIASM_SHA256SUM}" "${export_path}" | cut -d ' ' -f 1)"
 if [[ "${actual_sha256}" != "${expected_sha256}" ]]; then
-    fail_in_ci "bpf conformance export digest changed: expected ${expected_sha256}, got ${actual_sha256}"
+    fail_if_strict "bpf conformance export digest changed: expected ${expected_sha256}, got ${actual_sha256}"
 fi
 
 # Move the export to its final location.

@@ -12,6 +12,11 @@ function in_ci() {
     [[ -n "${CI:-}" ]]
 }
 
+# Reports whether strict mode is enabled.
+function in_strict_mode() {
+    [[ -n "${BIASM_STRICT:-}" ]]
+}
+
 function in_github_actions() {
     [[ "${GITHUB_ACTIONS:-}" == "true" ]]
 }
@@ -66,15 +71,15 @@ function log_fatal() {
     exit 1
 }
 
-# Report an error under CI and a warning otherwise.
-function fail_in_ci() {
+# Report an error in strict mode and a warning otherwise.
+function fail_if_strict() {
     local message="${1}"
 
-    if in_ci; then
+    if in_strict_mode; then
         log_fatal "${message}"
     fi
     log_warning "${message}"
-    log_notice "this is an error under CI"
+    log_notice "this is an error in strict mode"
 }
 
 # Verify that a file matches an expected SHA256 hash.

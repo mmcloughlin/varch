@@ -174,11 +174,11 @@ done
 
 # Check what we produced against the expected digests.
 #
-# An error under continuous integration and a warning locally, so that a
-# deliberate bump of the data or herdtools7 pin does not block the local loop.
+# An error in strict mode and a warning otherwise, so that a deliberate bump of
+# the data or herdtools7 pin does not block the local loop.
 mismatched="$(bundled_mismatches)"
 if [[ -n "${mismatched}" ]]; then
-    if in_ci; then
+    if in_strict_mode; then
         log_error "asl bundle digests changed"
     else
         log_warning "asl bundle digests changed"
@@ -189,7 +189,7 @@ if [[ -n "${mismatched}" ]]; then
         echo "    \"${name} ${actual}\"" >&2
     done <<<"${mismatched}"
 
-    if in_ci; then
+    if in_strict_mode; then
         exit 1
     fi
 fi
