@@ -25,6 +25,7 @@ members = [
     "extasm",
     "isaspec",
     "jitdemo",
+    "jitdemo/conformance",
     "prim",
     "semc",
     "xmlschema",
@@ -57,6 +58,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 strum = { version = "0.28", features = ["derive"] }
 syn = "3"
+tempfile = "3"
 thiserror = "2"
 vstd = "0.0.0-2026-10-04-0306"
 

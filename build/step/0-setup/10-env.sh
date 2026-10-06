@@ -74,6 +74,9 @@ show_version cargo deny
 show_version llvm-config
 show_version clang++
 show_version clang-format
+show_version llvm-mc
+show_version ld.lld
+show_version llvm-strip
 show_version_if_present qemu-aarch64
 show_version shellcheck
 show_version shfmt
