@@ -1,0 +1,120 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "B",
+      "fields": [
+        {
+          "name": "label",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "i32",
+              "refinement": {
+                "min": -134217728,
+                "stride": 4,
+                "last_index": 67108863
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EncB",
+      "fields": [
+        {
+          "name": "imm26",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u32",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 67108863
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_b",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "B"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncB"
+        }
+      },
+      "definition": {
+        "kind": "clauses",
+        "value": [
+          {
+            "left": {
+              "kind": "struct",
+              "value": {
+                "name": "B",
+                "fields": [
+                  {
+                    "name": "label",
+                    "value": {
+                      "kind": "apply",
+                      "value": {
+                        "map": {
+                          "kind": "operation",
+                          "value": {
+                            "kind": "multiply",
+                            "value": 4
+                          }
+                        },
+                        "arg": {
+                          "kind": "apply",
+                          "value": {
+                            "map": {
+                              "kind": "operation",
+                              "value": {
+                                "kind": "cast",
+                                "value": "signed"
+                              }
+                            },
+                            "arg": {
+                              "kind": "var",
+                              "value": "imm26"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "right": {
+              "kind": "struct",
+              "value": {
+                "name": "EncB",
+                "fields": [
+                  {
+                    "name": "imm26",
+                    "value": null
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -289,11 +289,79 @@ impl Semantics for EncBlr64BranchReg {
     }
 }
 
+impl Semantics for EncBlOnlyBranchImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::bl_only_branch_imm::BL_only_branch_imm(
+            state,
+            Bits::<26>::new(self.imm26@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncBr64BranchReg {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::br_64_branch_reg::BR_64_branch_reg(
             state,
             Bits::<5>::new(self.rn@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncBOnlyBranchImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::b_only_branch_imm::B_only_branch_imm(
+            state,
+            Bits::<26>::new(self.imm26@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncBOnlyCondbranch {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::b_only_condbranch::B_only_condbranch(
+            state,
+            Bits::<19>::new(self.imm19@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCbnz32Compbranch {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::cbnz_32_compbranch::CBNZ_32_compbranch(
+            state,
+            Bits::<19>::new(self.imm19@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCbnz64Compbranch {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::cbnz_64_compbranch::CBNZ_64_compbranch(
+            state,
+            Bits::<19>::new(self.imm19@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCbz32Compbranch {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::cbz_32_compbranch::CBZ_32_compbranch(
+            state,
+            Bits::<19>::new(self.imm19@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCbz64Compbranch {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::cbz_64_compbranch::CBZ_64_compbranch(
+            state,
+            Bits::<19>::new(self.imm19@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
         )
     }
 }

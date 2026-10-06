@@ -64,7 +64,21 @@ macro_rules! for_each_recommended {
             }
             blr_64_branch_reg EncBlr64BranchReg EncdecBlr64BranchReg lemma_recommended_blr_64_branch_reg {
             }
+            bl_only_branch_imm EncBlOnlyBranchImm EncdecBlOnlyBranchImm lemma_recommended_bl_only_branch_imm {
+            }
             br_64_branch_reg EncBr64BranchReg EncdecBr64BranchReg lemma_recommended_br_64_branch_reg {
+            }
+            b_only_branch_imm EncBOnlyBranchImm EncdecBOnlyBranchImm lemma_recommended_b_only_branch_imm {
+            }
+            b_only_condbranch EncBOnlyCondbranch EncdecBOnlyCondbranch lemma_recommended_b_only_condbranch {
+            }
+            cbnz_32_compbranch EncCbnz32Compbranch EncdecCbnz32Compbranch lemma_recommended_cbnz_32_compbranch {
+            }
+            cbnz_64_compbranch EncCbnz64Compbranch EncdecCbnz64Compbranch lemma_recommended_cbnz_64_compbranch {
+            }
+            cbz_32_compbranch EncCbz32Compbranch EncdecCbz32Compbranch lemma_recommended_cbz_32_compbranch {
+            }
+            cbz_64_compbranch EncCbz64Compbranch EncdecCbz64Compbranch lemma_recommended_cbz_64_compbranch {
             }
             cls_32_dp_1src EncCls32Dp1src EncdecCls32Dp1src lemma_recommended_cls_32_dp_1src {
             }
@@ -168,9 +182,15 @@ macro_rules! for_each_recommended {
             }
             ldrsw_64_ldst_pos EncLdrsw64LdstPos EncdecLdrsw64LdstPos lemma_recommended_ldrsw_64_ldst_pos {
             }
+            ldrsw_64_loadlit EncLdrsw64Loadlit EncdecLdrsw64Loadlit lemma_recommended_ldrsw_64_loadlit {
+            }
             ldr_32_ldst_pos EncLdr32LdstPos EncdecLdr32LdstPos lemma_recommended_ldr_32_ldst_pos {
             }
+            ldr_32_loadlit EncLdr32Loadlit EncdecLdr32Loadlit lemma_recommended_ldr_32_loadlit {
+            }
             ldr_64_ldst_pos EncLdr64LdstPos EncdecLdr64LdstPos lemma_recommended_ldr_64_ldst_pos {
+            }
+            ldr_64_loadlit EncLdr64Loadlit EncdecLdr64Loadlit lemma_recommended_ldr_64_loadlit {
             }
             ldtrb_32_ldst_unpriv EncLdtrb32LdstUnpriv EncdecLdtrb32LdstUnpriv lemma_recommended_ldtrb_32_ldst_unpriv {
             }

@@ -2,6 +2,7 @@
 
 pub mod add_64_addsub_imm;
 pub mod add_64_addsub_shift;
+pub mod b_imm;
 pub mod call_arguments;
 pub mod call_sides;
 pub mod callee_preferred;

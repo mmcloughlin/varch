@@ -18,6 +18,7 @@ pub enum Description {
     ByteOffset(ByteOffset),
     ImmediateShift(ImmediateShift),
     BitPosition(BitPosition),
+    Label(Label),
 }
 
 /// A shift or rotate amount.
@@ -54,6 +55,14 @@ pub struct BitPosition {
     pub range: Range,
 }
 
+/// A program label, as its offset from the instruction.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Label {
+    pub range: Range,
+    /// The number every offset is a multiple of.
+    pub multiple: u32,
+}
+
 /// An inclusive `[min, max]` value range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Range {
@@ -70,6 +79,7 @@ impl Description {
             Description::ByteOffset(o) => Some(o.range),
             Description::ImmediateShift(s) => Some(s.range),
             Description::BitPosition(p) => Some(p.range),
+            Description::Label(l) => Some(l.range),
         }
     }
 
@@ -81,6 +91,7 @@ impl Description {
             | Description::BitPosition(_) => None,
             Description::ByteOffset(o) => o.multiple,
             Description::ImmediateShift(s) => Some(s.multiple),
+            Description::Label(l) => Some(l.multiple),
         }
     }
 }
@@ -98,6 +109,13 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
         .into_inner()
         .next()
         .expect("description has a category");
+
+    // A label states its range by its reach, with no word for its sign.
+    if category.as_rule() == Rule::label {
+        let label = label(category).with_context(|| format!("operand prose {prose:?}"))?;
+        return Ok(Some(Description::Label(label)));
+    }
+
     let range = category_range(category.clone())?;
 
     // Check the sentence says "signed" exactly when the minimum is negative.
@@ -130,6 +148,50 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
         Rule::bit_position => Description::BitPosition(BitPosition { range }),
         other => unreachable!("unexpected category rule: {other:?}"),
     }))
+}
+
+/// The range and multiple a label states.
+///
+/// The sentence states how far the label reaches either side of the
+/// instruction, so the range runs from `-reach` to the last multiple below
+/// `reach`: +/-1MB times 4 is -1048576 to 1048572.
+fn label(category: Pair<'_, Rule>) -> Result<Label> {
+    let reach = bytes(
+        category
+            .clone()
+            .into_inner()
+            .find(|pair| pair.as_rule() == Rule::reach)
+            .context("label states no reach")?,
+    )?;
+    let multiple: u32 = category
+        .into_inner()
+        .find(|pair| pair.as_rule() == Rule::multiple)
+        .context("label states no multiple")?
+        .as_str()
+        .parse()?;
+    Ok(Label {
+        range: Range {
+            min: -reach,
+            max: reach - i64::from(multiple),
+        },
+        multiple,
+    })
+}
+
+/// The bytes a reach states, in binary units: 1MB is 2^20.
+fn bytes(reach: Pair<'_, Rule>) -> Result<i64> {
+    let mut parts = reach.into_inner();
+    let count: i64 = parts
+        .next()
+        .context("reach states no count")?
+        .as_str()
+        .parse()?;
+    let shift = match parts.next().context("reach states no unit")?.as_str() {
+        "kb" => 10,
+        "mb" => 20,
+        unit => bail!("unexpected unit {unit}"),
+    };
+    Ok(count << shift)
 }
 
 /// The multiple a byte offset states.
@@ -220,4 +282,78 @@ fn category_range(category: Pair<'_, Rule>) -> Result<Range> {
         .as_str()
         .parse()?;
     Ok(Range { min, max })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The label a sentence states.
+    fn parse_label(prose: &str) -> Label {
+        match parse(prose).unwrap() {
+            Some(Description::Label(label)) => label,
+            other => panic!("expected a label, found {other:?}"),
+        }
+    }
+
+    /// Each label sentence runs from minus its reach to the last multiple
+    /// below it.
+    #[test]
+    fn test_label() {
+        // `B_only_branch_imm`.
+        assert_eq!(
+            parse_label(
+                r#"Is the program label to be unconditionally branched to. Its offset from the address of this instruction, in the range +/-128MB, is encoded as "imm26" times 4."#
+            ),
+            Label {
+                range: Range {
+                    min: -134217728,
+                    max: 134217724
+                },
+                multiple: 4,
+            }
+        );
+
+        // `B_only_condbranch`.
+        assert_eq!(
+            parse_label(
+                r#"Is the program label to be conditionally branched to. Its offset from the address of this instruction, in the range +/-1MB, is encoded as "imm19" times 4."#
+            ),
+            Label {
+                range: Range {
+                    min: -1048576,
+                    max: 1048572
+                },
+                multiple: 4,
+            }
+        );
+
+        // `LDR_32_loadlit`.
+        assert_eq!(
+            parse_label(
+                r#"Is the program label from which the data is to be loaded. Its offset from the address of this instruction, in the range +/-1MB, is encoded as "imm19" times 4."#
+            ),
+            Label {
+                range: Range {
+                    min: -1048576,
+                    max: 1048572
+                },
+                multiple: 4,
+            }
+        );
+
+        // `TBZ_only_testbranch`, the one stated in kilobytes.
+        assert_eq!(
+            parse_label(
+                r#"Is the program label to be conditionally branched to. Its offset from the address of this instruction, in the range +/-32KB, is encoded as "imm14" times 4."#
+            ),
+            Label {
+                range: Range {
+                    min: -32768,
+                    max: 32764
+                },
+                multiple: 4,
+            }
+        );
+    }
 }

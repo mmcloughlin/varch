@@ -2,20 +2,23 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add32AddsubExt, Add32AddsubImm, Add64AddsubExt, Add64AddsubImm, Add64AddsubShift,
     AddAddsubExtOp, AddAddsubImmOp, AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp,
-    And32LogImm, And32LogShift, And64LogImm, AndLogShiftOp, Csel64Condsel, CselOp, Extr32Extract,
-    Extr64Extract, Ldnp64LdstnapairOffs, Ldp32LdstpairOff, Ldp64LdstpairOff, Ldpsw64LdstpairOff,
-    Ldr64LdstPos, Ldrb32LdstPos, Ldur64LdstUnscaled, LdxpLp64Ldstexclp, LogicalImmediate32,
-    LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide, Movn32Movewide,
-    Movn64Movewide, Movz32Movewide, Movz64Movewide, StlxpSp32Ldstexclp, Stp64LdstpairOff,
-    StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm, SubsAddsubImmOp, UdfOnlyPermUndef,
-    Umulh64Dp3src,
+    And32LogImm, And32LogShift, And64LogImm, AndLogShiftOp, BCondOp, BOnlyBranchImm,
+    BOnlyCondbranch, BlOnlyBranchImm, Cbnz32Compbranch, Cbnz64Compbranch, Cbz32Compbranch,
+    Cbz64Compbranch, Csel64Condsel, CselOp, Extr32Extract, Extr64Extract, Ldnp64LdstnapairOffs,
+    Ldp32LdstpairOff, Ldp64LdstpairOff, Ldpsw64LdstpairOff, Ldr32Loadlit, Ldr64LdstPos,
+    Ldr64Loadlit, Ldrb32LdstPos, Ldrsw64Loadlit, Ldur64LdstUnscaled, LdxpLp64Ldstexclp,
+    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide,
+    Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide, StlxpSp32Ldstexclp,
+    Stp64LdstpairOff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm, SubsAddsubImmOp,
+    UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use std::path::PathBuf;
 
 use extasm::llvm::Llvm;
 use extasm::{Assembler, Target};
 use prim::{
-    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, U8Max, U16Max, b5, b6, b16,
+    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b5,
+    b6, b16,
 };
 
 mod common;
@@ -25,6 +28,7 @@ use common::{assembly_text, gpr, gpr_sp};
 fn diff_cases() -> Vec<Inst> {
     [
         data_processing_immediate_cases(),
+        control_cases(),
         data_processing_register_cases(),
         load_store_cases(),
         reserved_cases(),
@@ -139,6 +143,43 @@ fn data_processing_immediate_cases() -> Vec<Inst> {
             wm: gpr(m),
             lsb: b5::new(lsb).expect("lsb in range"),
         }));
+    }
+    cases
+}
+
+fn control_cases() -> Vec<Inst> {
+    let mut cases = Vec::new();
+
+    // B and BL: an offset, a multiple of 4 from -134217728 to 134217724.
+    for label in [0, 4, -4, -134217728, 134217724] {
+        let label = SignedI32InU32::new(label).expect("offset in range");
+        cases.extend([
+            Inst::BOnlyBranchImm(BOnlyBranchImm { label }),
+            Inst::BlOnlyBranchImm(BlOnlyBranchImm { label }),
+        ]);
+    }
+
+    // B.cond: a condition and an offset, a multiple of 4 from -1048576 to 1048572.
+    for (cond, label) in [
+        (BCondOp::Eq, 0),
+        (BCondOp::Ne, 4),
+        (BCondOp::Ge, -4),
+        (BCondOp::Al, -1048576),
+        (BCondOp::Nv, 1048572),
+    ] {
+        let label = SignedI32InU32::new(label).expect("offset in range");
+        cases.push(Inst::BOnlyCondbranch(BOnlyCondbranch { cond, label }));
+    }
+
+    // CBZ and CBNZ: Rt and an offset, a multiple of 4 from -1048576 to 1048572.
+    for (t, label) in [(0, 0), (31, 4), (1, -4), (30, -1048576), (2, 1048572)] {
+        let label = SignedI32InU32::new(label).expect("offset in range");
+        cases.extend([
+            Inst::Cbz32Compbranch(Cbz32Compbranch { wt: gpr(t), label }),
+            Inst::Cbz64Compbranch(Cbz64Compbranch { xt: gpr(t), label }),
+            Inst::Cbnz32Compbranch(Cbnz32Compbranch { wt: gpr(t), label }),
+            Inst::Cbnz64Compbranch(Cbnz64Compbranch { xt: gpr(t), label }),
+        ]);
     }
     cases
 }
@@ -373,6 +414,16 @@ fn load_store_cases() -> Vec<Inst> {
                 xn,
                 imm,
             }),
+        ]);
+    }
+
+    // LDR and LDRSW (literal): Rt and an offset, a multiple of 4 from -1048576 to 1048572.
+    for (t, label) in [(0, 0), (31, 4), (1, -4), (30, -1048576), (2, 1048572)] {
+        let label = SignedI32InU32::new(label).expect("offset in range");
+        cases.extend([
+            Inst::Ldr32Loadlit(Ldr32Loadlit { wt: gpr(t), label }),
+            Inst::Ldr64Loadlit(Ldr64Loadlit { xt: gpr(t), label }),
+            Inst::Ldrsw64Loadlit(Ldrsw64Loadlit { xt: gpr(t), label }),
         ]);
     }
     cases

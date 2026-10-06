@@ -2642,6 +2642,23 @@
       ]
     },
     {
+      "name": "BL_only_branch_imm",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "bl "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
       "name": "BR_64_branch_reg",
       "terms": [
         {
@@ -2658,6 +2675,250 @@
               "kind": "fixed",
               "file": "gpr_x"
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "B_only_branch_imm",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "b "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "B_only_condbranch",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "b."
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "cond",
+          "field": "cond",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Eq",
+                "text": "eq"
+              },
+              {
+                "variant": "Ne",
+                "text": "ne"
+              },
+              {
+                "variant": "Cs",
+                "text": "cs"
+              },
+              {
+                "variant": "Cc",
+                "text": "cc"
+              },
+              {
+                "variant": "Mi",
+                "text": "mi"
+              },
+              {
+                "variant": "Pl",
+                "text": "pl"
+              },
+              {
+                "variant": "Vs",
+                "text": "vs"
+              },
+              {
+                "variant": "Vc",
+                "text": "vc"
+              },
+              {
+                "variant": "Hi",
+                "text": "hi"
+              },
+              {
+                "variant": "Ls",
+                "text": "ls"
+              },
+              {
+                "variant": "Ge",
+                "text": "ge"
+              },
+              {
+                "variant": "Lt",
+                "text": "lt"
+              },
+              {
+                "variant": "Gt",
+                "text": "gt"
+              },
+              {
+                "variant": "Le",
+                "text": "le"
+              },
+              {
+                "variant": "Al",
+                "text": "al"
+              },
+              {
+                "variant": "Nv",
+                "text": "nv"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "text",
+          "text": " "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CBNZ_32_compbranch",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "cbnz "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CBNZ_64_compbranch",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "cbnz "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CBZ_32_compbranch",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "cbz "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CBZ_64_compbranch",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "cbz "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
           }
         }
       ]
@@ -5795,6 +6056,39 @@
       ]
     },
     {
+      "name": "LDRSW_64_loadlit",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsw "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
       "name": "LDR_32_ldst_pos",
       "terms": [
         {
@@ -5853,6 +6147,39 @@
       ]
     },
     {
+      "name": "LDR_32_loadlit",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
       "name": "LDR_64_ldst_pos",
       "terms": [
         {
@@ -5907,6 +6234,39 @@
         {
           "kind": "text",
           "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDR_64_loadlit",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
         }
       ]
     },

@@ -6,7 +6,7 @@
 // to parse, so coverage is grown as new forms appear. Pins the operand
 // clause and leaves any trailing sentence unparsed (no EOI).
 
-description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position) }
+description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label) }
 
 // `ADD_64_addsub_shift` states it as:
 // 
@@ -75,6 +75,27 @@ bit_position = {
     "is the least significant bit position from which to extract" ~ "," ~ range ~ "," ~ encoded_in ~ "."
 }
 
+// `B_only_branch_imm` states it as:
+// 
+// Is the program label to be unconditionally branched to. Its offset from
+// the address of this instruction, in the range +/-128MB, is encoded as
+// "imm26" times 4.
+// 
+// `B_only_condbranch` states the conditional form as:
+// 
+// Is the program label to be conditionally branched to. Its offset from the
+// address of this instruction, in the range +/-1MB, is encoded as "imm19"
+// times 4.
+// 
+// `LDR_32_loadlit` states the load form as:
+// 
+// Is the program label from which the data is to be loaded. Its offset from
+// the address of this instruction, in the range +/-1MB, is encoded as
+// "imm19" times 4.
+label = {
+    "is the program label" ~ label_target ~ "." ~ "its offset from the address of this instruction" ~ "," ~ "in the range +/-" ~ reach ~ "," ~ encoded_as ~ "."
+}
+
 signed         =  { "signed" }
 variant_prefix = _{ "for the" ~ "\"" ~ (ASCII_ALPHANUMERIC | "-")+ ~ "\"" ~ "variant" ~ ":" }
 range          =  { "in the range" ~ min ~ "to" ~ max }
@@ -84,6 +105,10 @@ defaulting     = _{ "defaulting to" ~ integer ~ ("and" | ",") }
 encoded_in     = _{ "encoded in the" ~ "\"" ~ ASCII_ALPHANUMERIC+ ~ "\"" ~ "field" }
 multiple_of    = _{ "a multiple of" ~ multiple }
 divided_by     = _{ "as" ~ ("<pimm>/" | "<imm>/" | "<shift>/") ~ divisor }
+label_target   = _{ "to be unconditionally branched to" | "to be conditionally branched to" | "from which the data is to be loaded" }
+reach          =  { integer ~ byte_unit }
+byte_unit      =  { "kb" | "mb" }
+encoded_as     = _{ "is encoded as" ~ "\"" ~ ASCII_ALPHANUMERIC+ ~ "\"" ~ "times" ~ multiple }
 
 min      = { integer }
 max      = { integer }

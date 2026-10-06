@@ -1155,6 +1155,176 @@ impl LandsLeft for EncdecBicLogShiftOp {
 }
 
 #[derive(Debug)]
+pub struct EncdecBCondOp;
+
+impl SpecMapping for EncdecBCondOp {
+    type Left = BCondOp;
+
+    type Right = b4;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(op: BCondOp) -> Option<b4> {
+        match match op {
+            BCondOp::Eq => Some(b4::spec_from_bits(0b0000)),
+            BCondOp::Ne => Some(b4::spec_from_bits(0b0001)),
+            BCondOp::Cs => Some(b4::spec_from_bits(0b0010)),
+            BCondOp::Cc => Some(b4::spec_from_bits(0b0011)),
+            BCondOp::Mi => Some(b4::spec_from_bits(0b0100)),
+            BCondOp::Pl => Some(b4::spec_from_bits(0b0101)),
+            BCondOp::Vs => Some(b4::spec_from_bits(0b0110)),
+            BCondOp::Vc => Some(b4::spec_from_bits(0b0111)),
+            BCondOp::Hi => Some(b4::spec_from_bits(0b1000)),
+            BCondOp::Ls => Some(b4::spec_from_bits(0b1001)),
+            BCondOp::Ge => Some(b4::spec_from_bits(0b1010)),
+            BCondOp::Lt => Some(b4::spec_from_bits(0b1011)),
+            BCondOp::Gt => Some(b4::spec_from_bits(0b1100)),
+            BCondOp::Le => Some(b4::spec_from_bits(0b1101)),
+            BCondOp::Al => Some(b4::spec_from_bits(0b1110)),
+            BCondOp::Nv => Some(b4::spec_from_bits(0b1111)),
+            _ => None,
+        } {
+            Some(cond) => { Some(cond) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(cond: b4) -> Option<BCondOp> {
+        match match cond@ {
+            0b0000 => Some(BCondOp::Eq),
+            0b0001 => Some(BCondOp::Ne),
+            0b0010 => Some(BCondOp::Cs),
+            0b0011 => Some(BCondOp::Cc),
+            0b0100 => Some(BCondOp::Mi),
+            0b0101 => Some(BCondOp::Pl),
+            0b0110 => Some(BCondOp::Vs),
+            0b0111 => Some(BCondOp::Vc),
+            0b1000 => Some(BCondOp::Hi),
+            0b1001 => Some(BCondOp::Ls),
+            0b1010 => Some(BCondOp::Ge),
+            0b1011 => Some(BCondOp::Lt),
+            0b1100 => Some(BCondOp::Gt),
+            0b1101 => Some(BCondOp::Le),
+            0b1110 => Some(BCondOp::Al),
+            0b1111 => Some(BCondOp::Nv),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecBCondOp {
+    fn forward(op: BCondOp) -> Option<b4> {
+        reveal(<EncdecBCondOp as SpecMapping>::spec_forward);
+        let cond = match op {
+            BCondOp::Eq => Some(b4::new(0b0000)?),
+            BCondOp::Ne => Some(b4::new(0b0001)?),
+            BCondOp::Cs => Some(b4::new(0b0010)?),
+            BCondOp::Cc => Some(b4::new(0b0011)?),
+            BCondOp::Mi => Some(b4::new(0b0100)?),
+            BCondOp::Pl => Some(b4::new(0b0101)?),
+            BCondOp::Vs => Some(b4::new(0b0110)?),
+            BCondOp::Vc => Some(b4::new(0b0111)?),
+            BCondOp::Hi => Some(b4::new(0b1000)?),
+            BCondOp::Ls => Some(b4::new(0b1001)?),
+            BCondOp::Ge => Some(b4::new(0b1010)?),
+            BCondOp::Lt => Some(b4::new(0b1011)?),
+            BCondOp::Gt => Some(b4::new(0b1100)?),
+            BCondOp::Le => Some(b4::new(0b1101)?),
+            BCondOp::Al => Some(b4::new(0b1110)?),
+            BCondOp::Nv => Some(b4::new(0b1111)?),
+            _ => None,
+        }?;
+        Some(cond)
+    }
+
+    fn back(cond: b4) -> Option<BCondOp> {
+        reveal(<EncdecBCondOp as SpecMapping>::spec_back);
+        let op = match cond.value() {
+            0b0000 => Some(BCondOp::Eq),
+            0b0001 => Some(BCondOp::Ne),
+            0b0010 => Some(BCondOp::Cs),
+            0b0011 => Some(BCondOp::Cc),
+            0b0100 => Some(BCondOp::Mi),
+            0b0101 => Some(BCondOp::Pl),
+            0b0110 => Some(BCondOp::Vs),
+            0b0111 => Some(BCondOp::Vc),
+            0b1000 => Some(BCondOp::Hi),
+            0b1001 => Some(BCondOp::Ls),
+            0b1010 => Some(BCondOp::Ge),
+            0b1011 => Some(BCondOp::Lt),
+            0b1100 => Some(BCondOp::Gt),
+            0b1101 => Some(BCondOp::Le),
+            0b1110 => Some(BCondOp::Al),
+            0b1111 => Some(BCondOp::Nv),
+            _ => None,
+        }?;
+        Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecBCondOp {
+    proof fn round_trip_left(op: BCondOp) {
+        reveal(<EncdecBCondOp as SpecMapping>::spec_forward);
+        reveal(<EncdecBCondOp as SpecMapping>::spec_back);
+        b4::lemma_view_of_from_bits(0b0000);
+        b4::lemma_view_of_from_bits(0b0001);
+        b4::lemma_view_of_from_bits(0b0010);
+        b4::lemma_view_of_from_bits(0b0011);
+        b4::lemma_view_of_from_bits(0b0100);
+        b4::lemma_view_of_from_bits(0b0101);
+        b4::lemma_view_of_from_bits(0b0110);
+        b4::lemma_view_of_from_bits(0b0111);
+        b4::lemma_view_of_from_bits(0b1000);
+        b4::lemma_view_of_from_bits(0b1001);
+        b4::lemma_view_of_from_bits(0b1010);
+        b4::lemma_view_of_from_bits(0b1011);
+        b4::lemma_view_of_from_bits(0b1100);
+        b4::lemma_view_of_from_bits(0b1101);
+        b4::lemma_view_of_from_bits(0b1110);
+        b4::lemma_view_of_from_bits(0b1111);
+    }
+}
+
+impl RoundTripRight for EncdecBCondOp {
+    proof fn round_trip_right(cond: b4) {
+        reveal(<EncdecBCondOp as SpecMapping>::spec_back);
+        reveal(<EncdecBCondOp as SpecMapping>::spec_forward);
+        cond.lemma_from_bits_of_view();
+    }
+}
+
+impl LandsRight for EncdecBCondOp {
+    proof fn lands_right(op: BCondOp) {
+        reveal(<EncdecBCondOp as SpecMapping>::spec_forward);
+        b4::lemma_view_of_from_bits(0b0000);
+        b4::lemma_view_of_from_bits(0b0001);
+        b4::lemma_view_of_from_bits(0b0010);
+        b4::lemma_view_of_from_bits(0b0011);
+        b4::lemma_view_of_from_bits(0b0100);
+        b4::lemma_view_of_from_bits(0b0101);
+        b4::lemma_view_of_from_bits(0b0110);
+        b4::lemma_view_of_from_bits(0b0111);
+        b4::lemma_view_of_from_bits(0b1000);
+        b4::lemma_view_of_from_bits(0b1001);
+        b4::lemma_view_of_from_bits(0b1010);
+        b4::lemma_view_of_from_bits(0b1011);
+        b4::lemma_view_of_from_bits(0b1100);
+        b4::lemma_view_of_from_bits(0b1101);
+        b4::lemma_view_of_from_bits(0b1110);
+        b4::lemma_view_of_from_bits(0b1111);
+    }
+}
+
+impl LandsLeft for EncdecBCondOp {
+    proof fn lands_left(cond: b4) {
+        reveal(<EncdecBCondOp as SpecMapping>::spec_back);
+    }
+}
+
+#[derive(Debug)]
 pub struct EncdecCselOp;
 
 impl SpecMapping for EncdecCselOp {

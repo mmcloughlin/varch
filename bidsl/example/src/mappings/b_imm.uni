@@ -1,0 +1,27 @@
+struct B {
+    label: i32(-134217728..134217724 by 4),
+}
+
+struct EncB {
+    imm26: bits(26),
+}
+
+fn encdec_b_fwd(asm: B) -> EncB {
+    let enc = match asm {
+        B { label: label } => {
+            let imm26 = (sint(bits(26)) * 4 <- i32(-134217728..134217724 by 4))(label);
+            EncB { imm26: imm26 }
+        },
+    };
+    return enc;
+}
+
+fn encdec_b_back(enc: EncB) -> B {
+    let asm = match enc {
+        EncB { imm26: imm26 } => {
+            let label = (sint(bits(26)) * 4 -> i32(-134217728..134217724 by 4))(imm26);
+            B { label: label }
+        },
+    };
+    return asm;
+}

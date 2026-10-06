@@ -1,0 +1,19 @@
+encdec_b
+    preferred_left
+        B { label: sint(imm26) * 4 }
+            callee (sint(bits(26)) * 4 <-> i32(-134217728..134217724 by 4)) preferred_right label
+    preferred_right
+        EncB { imm26 }
+            callee (sint(bits(26)) * 4 <-> i32(-134217728..134217724 by 4)) preferred_left imm26
+    round_trip_left
+        B { label: sint(imm26) * 4 }
+            callee (sint(bits(26)) * 4 <-> i32(-134217728..134217724 by 4)) round_trip_right label
+    round_trip_right
+        EncB { imm26 }
+            callee (sint(bits(26)) * 4 <-> i32(-134217728..134217724 by 4)) round_trip_left imm26
+    lands_right
+        B { label: sint(imm26) * 4 }
+            callee (sint(bits(26)) * 4 <-> i32(-134217728..134217724 by 4)) lands_left label
+    lands_left
+        EncB { imm26 }
+            callee (sint(bits(26)) * 4 <-> i32(-134217728..134217724 by 4)) lands_right imm26
