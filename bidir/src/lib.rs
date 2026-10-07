@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod rev;
+pub mod then;
 
 use vstd::prelude::*;
 
@@ -157,23 +158,32 @@ impl<M: Mapping + CanonicalBijection> ExecutableCanonicalBijection for M {
 
 }
 
-} // verus!
-/// Check at compile time that `M` is an `ExecutableCanonicalBijection` from
+/// Check at compile time that `M` is an [`ExecutableCanonicalBijection`] from
 /// `L` to `R`.
-#[macro_export]
-macro_rules! assert_bijection {
-    ($m:ty, $l:ty, $r:ty $(,)?) => {
-        const _: () = {
-            const fn check<M>()
-            where
-                M: $crate::ExecutableCanonicalBijection<Left = $l, Right = $r>,
-            {
-            }
-            check::<$m>()
-        };
-    };
+#[verifier::allow_in_spec]
+pub const fn assert_bijection<M: ExecutableCanonicalBijection<Left = L, Right = R>, L, R>()
+    returns
+        (),
+{
 }
 
+/// Check at compile time that `M` is [`TotalForward`].
+#[verifier::allow_in_spec]
+pub const fn assert_total_forward<M: TotalForward>()
+    returns
+        (),
+{
+}
+
+/// Check at compile time that `M` is [`TotalBackward`].
+#[verifier::allow_in_spec]
+pub const fn assert_total_backward<M: TotalBackward>()
+    returns
+        (),
+{
+}
+
+} // verus!
 /// Implement `WellFormed` for a tuple, given its field indices and its
 /// component type names in step.
 macro_rules! declare_tuple_wf {

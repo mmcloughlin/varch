@@ -337,36 +337,33 @@ pub broadcast group group_affine_lemmas {
 #[cfg(verus_keep_ghost)]
 mod spec_tests {
     use super::*;
-    use bidir::CanonicalBijection;
+    use bidir::assert_bijection;
     use vstd::arithmetic::div_mod::lemma_fundamental_div_mod;
-
-    proof fn assert_bijection<M: CanonicalBijection>() {
-    }
 
     /// A load offset in steps of eight, indexed by a twelve-bit field.
     proof fn test_scaled_offset() {
-        assert_bijection::<ScaledU16InU16Repr<8, 4095>>();
+        assert_bijection::<ScaledU16InU16Repr<8, 4095>, _, _>();
         assert(ScaledU16InU16::<8, 4095>::spec_params_wf());
         assert(ScaledU16InU16::<8, 4095>::largest() == 32760);
     }
 
     /// An offset in steps of sixteen, indexed by a six-bit field.
     proof fn test_wider_element_offset() {
-        assert_bijection::<ScaledU16InU8Repr<16, 63>>();
+        assert_bijection::<ScaledU16InU8Repr<16, 63>, _, _>();
         assert(ScaledU16InU8::<16, 63>::spec_params_wf());
         assert(ScaledU16InU8::<16, 63>::largest() == 1008);
     }
 
     /// An immediate from 1 to 64, indexed by a six-bit field.
     proof fn test_offset_immediate() {
-        assert_bijection::<OffsetU8InU8Repr<1, 63>>();
+        assert_bijection::<OffsetU8InU8Repr<1, 63>, _, _>();
         assert(OffsetU8InU8::<1, 63>::spec_params_wf());
         assert(OffsetU8InU8::<1, 63>::largest() == 64);
     }
 
     /// The general case, which neither alias names.
     proof fn test_minimum_and_stride() {
-        assert_bijection::<AffineU16InU8Repr<100, 4, 63>>();
+        assert_bijection::<AffineU16InU8Repr<100, 4, 63>, _, _>();
         assert(AffineU16InU8::<100, 4, 63>::spec_params_wf());
         assert(AffineU16InU8::<100, 4, 63>::largest() == 352);
     }

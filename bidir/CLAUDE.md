@@ -6,6 +6,8 @@ Trait vocabulary for verified bidirectional mappings and their properties.
 
 - `src/lib.rs` - trait definitions for mappings and properties.
 - `src/rev.rs` - reversed mapping.
+- `src/then.rs` - sequential composition, and the stability properties of its
+  second mapping.
 
 ## Rules
 

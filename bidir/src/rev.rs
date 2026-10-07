@@ -87,17 +87,18 @@ impl<M: TotalForward> TotalBackward for Rev<M> {
 #[cfg(verus_keep_ghost)]
 mod spec_tests {
     use super::*;
-    use crate::ExecutableCanonicalBijection;
-
-    /// Static assertion that `M` satisfies every bidirectional property.
-    proof fn claims_every_property<
-        M: ExecutableCanonicalBijection + TotalForward + TotalBackward,
-    >() {
-    }
+    use crate::{
+        ExecutableCanonicalBijection,
+        assert_bijection,
+        assert_total_backward,
+        assert_total_forward,
+    };
 
     /// The reversed mapping satisfies every property when the original mapping does.
     proof fn test_rev_properties<M: ExecutableCanonicalBijection + TotalForward + TotalBackward>() {
-        claims_every_property::<Rev<M>>();
+        assert_bijection::<Rev<M>, _, _>();
+        assert_total_forward::<Rev<M>>();
+        assert_total_backward::<Rev<M>>();
     }
 
 }
