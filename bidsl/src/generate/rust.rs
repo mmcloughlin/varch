@@ -81,7 +81,7 @@ impl<'a, W: Write> Emitter<'a, W> {
             }
             writeln!(
                 self.out,
-                "bidir::assert_bijection!({}, {}, {});",
+                "const _: () = bidir::assert_bijection::<{}, {}, {}>();",
                 mapping_type_name(&callee.name),
                 ty(&callee.params.left.ty),
                 ty(&callee.params.right.ty),
