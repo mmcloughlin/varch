@@ -5,6 +5,7 @@ Trait vocabulary for verified bidirectional mappings and their properties.
 ## Layout
 
 - `src/lib.rs` - trait definitions for mappings and properties.
+- `src/rev.rs` - reversed mapping.
 
 ## Rules
 
