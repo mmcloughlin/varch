@@ -8,8 +8,9 @@ the encoding semantics act on.
 
 ## Layout
 
-- `src/machine.rs` - the state an instruction acts on, and the accessors that
-  reach it.
+- `src/machine.rs` - the state an instruction acts on and the operations
+  derived semantics call on it.
+- `src/memory.rs` - the machine's memory representation.
 - `src/execution.rs` - the result of executing an instruction.
 - `src/semantics.rs` - the trait for types that describe an instruction's
   behavior.
