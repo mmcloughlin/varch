@@ -23,6 +23,14 @@ tools](https://github.com/herd/herdtools7/tree/82ae0059fb608596e34b92aac1753d990
 alongside our own extraction of the per-instruction ASL, which follows
 the conventions its bundling script established.
 
+## ASLp
+
+Our derivation of instruction semantics from Arm's pseudocode draws on
+[ASLp](https://github.com/UQ-PAC/aslp) (BSD-3-Clause), a partial evaluator that
+specializes ASL into the semantics of individual instructions. Its
+[overrides](https://github.com/UQ-PAC/aslp/blob/92e4fd949402056e16e3747e66922060be57ecc8/tests/override.asl)
+of Arm's definitions also informed our machine profile.
+
 ## BPF conformance suite
 
 The BPF target's conformance tests come from Alan Jowett's
@@ -50,6 +58,14 @@ simulator, which we consult for details missing in the MRA. For example the
 [fetch](https://github.com/rems-project/sail-arm/blob/1bf2e5574ba9d704639a28401b6a387dcb113cae/arm-v9.4-a/src/fetch.sail)
 and [implementation-defined
 behavior](https://github.com/rems-project/sail-arm/blob/1bf2e5574ba9d704639a28401b6a387dcb113cae/arm-v9.4-a/src/impdefs.sail).
+
+## CakeML
+
+[CakeML](https://github.com/CakeML/cakeml) (BSD-3-Clause) is a verified
+compiler whose Armv8 targets are proved correct under
+[assumptions](https://github.com/CakeML/cakeml/blob/f8da03aeecd4d58a35bb88286780ff7e7e4ca7d6/compiler/encoders/arm8_asl/arm8_asl_targetScript.sml#L49-L72)
+about the machine's configuration, which we consult in settling our machine
+profile.
 
 ## AArch64 logical immediate algorithm
 

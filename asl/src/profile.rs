@@ -22,7 +22,7 @@ use crate::program::Program;
 #[serde(deny_unknown_fields)]
 pub struct TargetState {
     /// Each piece of state the profile sets, in the order it is described.
-    pub states: IndexMap<Identifier, Settings>,
+    pub states: IndexMap<Identifier, State>,
 }
 
 impl TargetState {
@@ -37,14 +37,36 @@ impl TargetState {
     pub fn asl(&self) -> String {
         let mut out =
             format!("{GENERATED_HEADER}\n\n{HEADER_COMMENT}func {PROCEDURE_NAME}()\nbegin\n");
-        for (index, (state, settings)) in self.states.iter().enumerate() {
+        for (index, (name, state)) in self.states.iter().enumerate() {
             if index > 0 {
                 out.push('\n');
             }
-            out.push_str(&settings.asl(state));
+            out.push_str(&state.asl(name));
         }
         out.push_str("end;\n");
         out
+    }
+}
+
+/// One piece of state the profile sets.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct State {
+    /// Arm's description of the state.
+    pub description: String,
+    /// How the profile sets it.
+    #[serde(flatten)]
+    pub settings: Settings,
+}
+
+impl State {
+    /// ASL setting the named state.
+    fn asl(&self, name: &str) -> String {
+        format!(
+            "{}{COMMENT_PREFIX}\n{}",
+            wrap_comment_paragraph(&self.description),
+            self.settings.asl(name)
+        )
     }
 }
 
@@ -73,12 +95,14 @@ impl Settings {
     }
 }
 
-/// What a piece of state is set to, and why.
+/// What a piece of state is set to and why.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Setting {
     /// What it is set to.
     pub value: Value,
+    /// What it sets and what the value means.
+    pub description: String,
     /// Why the target machine is in this state.
     ///
     /// Each entry is a paragraph.
@@ -86,13 +110,15 @@ pub struct Setting {
 }
 
 impl Setting {
-    /// ASL setting a place.
-    ///
-    /// Reasoning is included as a comment above.
+    /// ASL setting a place beneath its description and reasoning.
     fn asl(&self, place: &str) -> String {
+        let paragraphs: Vec<&str> = [self.description.as_str()]
+            .into_iter()
+            .chain(self.reason.iter().map(String::as_str))
+            .collect();
         format!(
             "{}    {place} = {};\n",
-            comment_paragraphs(&self.reason),
+            comment_paragraphs(&paragraphs),
             self.value.asl()
         )
     }
@@ -154,7 +180,7 @@ const PROCEDURE_NAME: &str = "EnterTargetState";
 const COMMENT_PREFIX: &str = "    //";
 
 /// Render multiple paragraphs of text as a wrapped ASL comment.
-fn comment_paragraphs(paragraphs: &[String]) -> String {
+fn comment_paragraphs(paragraphs: &[&str]) -> String {
     let mut out = String::new();
     for (index, paragraph) in paragraphs.iter().enumerate() {
         if index > 0 {

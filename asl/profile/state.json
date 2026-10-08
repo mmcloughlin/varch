@@ -1,52 +1,74 @@
 {
   "states": {
     "PSTATE": {
+      "description": "Process state",
       "fields": {
         "nRW": {
           "value": { "bits": "'0'" },
-          "reason": ["Execution state: 0=AArch64"]
+          "description": "Execution state: 0=AArch64",
+          "reason": ["The target runs AArch64 code."]
         },
         "EL": {
           "value": { "constant": "EL0" },
-          "reason": ["Exception level: 0 (Application)"]
+          "description": "Exception level: 0 (Application)",
+          "reason": ["The target runs application code."]
         },
         "SP": {
           "value": { "bits": "'0'" },
-          "reason": ["Stack pointer select: 0=SP0"]
+          "description": "Stack pointer select: 0=SP0",
+          "reason": ["Execution at EL0 always uses SP_EL0."]
         }
       }
     },
     "InGuardedPage": {
+      "description": "Whether the currently fetched instruction was retrieved from a guarded page",
       "whole": {
         "value": { "bool": false },
+        "description": "FALSE = not retrieved from a guarded page",
         "reason": [
           "Without FEAT_BTI every instruction fetch is treated as coming from an unguarded page."
         ]
       }
     },
     "_EDSCR": {
+      "description": "External Debug Status and Control Register",
       "fields": {
         "STATUS": {
           "value": { "bits": "'000010'" },
+          "description": "Debug status flags: 000010=\"PE is in Non-debug state\"",
           "reason": [
-            "External Debug Status and Control Register. Debug status flags: 000010=\"PE is in Non-debug state\"",
             "This register is used by debuggers. We configure the target machine so that it is running rather than halted for a debugger, which makes debug-specific instructions such as `DCPS1` UNDEFINED."
           ]
         }
       }
     },
     "_TCR_EL1": {
+      "description": "Translation Control Register (EL1)",
       "fields": {
         "TBI0": {
           "value": { "bits": "'0'" },
+          "description": "Top Byte ignored: 0b0 = Top Byte used in the address calculation.",
           "reason": [
-            "The top byte of an address is used for address match for the TTBR0_EL1 region rather than ignored and used for tagged addresses."
+            "The profile assumes the top byte of an address is used in address calculation. Note that real systems such as Linux ignore the top byte instead. Our machine profile assumes untagged pointers, as ordinary Linux processes do."
           ]
         },
         "TBI1": {
           "value": { "bits": "'0'" },
+          "description": "Top Byte ignored: 0b0 = Top Byte used in the address calculation.",
           "reason": [
-            "The top byte of an address is used for address match for the TTBR1_EL1 region rather than ignored and used for tagged addresses."
+            "The profile assumes the top byte of an address in the upper half of the address space (bit 55 is set) is used in address calculation. This half of the address space is owned by the kernel, so code under our userspace profile does not address it."
+          ]
+        }
+      }
+    },
+    "_SCTLR_EL1": {
+      "description": "System Control Register (EL1)",
+      "fields": {
+        "SA0": {
+          "value": { "bits": "'0'" },
+          "description": "SP Alignment check enable for EL0: when set to 1, a load or store at EL0 that uses the SP as its base address faults if the SP is not aligned to a 16-byte boundary.",
+          "reason": [
+            "The profile assumes the stack pointer's alignment is not checked. Real systems such as Linux do check it. However, code following the Arm procedure call standard (AAPCS64) is unaffected, since it requires an aligned SP."
           ]
         }
       }

@@ -23,7 +23,6 @@ const BOUNDARY_NAMES: &[&str] = &[
     // counter translates, since its accessor's body is a read and nothing else.
     "X",
     "SP",
-    "CheckSPAlignment",
     // Ending an instruction, and the choices left unpredictable.
     "BranchTargetCheck",
     "EndOfInstruction",
@@ -54,11 +53,6 @@ const BOUNDARY_NAMES: &[&str] = &[
     // Waiting for an interrupt, which enters exception levels beyond the target
     // profile.
     "Hint_WFI",
-    // Address arithmetic, which checks the pointer against the exception level
-    // an access descriptor names, so translating one leads into the structure
-    // the descriptors below stand in for.
-    "AddressAdd",
-    "AddressIncrement",
     // The access descriptor, which is memory's own structure. Translating one
     // leads through the memory partitioning machinery, which is well beyond
     // what a specification is meant to carry.

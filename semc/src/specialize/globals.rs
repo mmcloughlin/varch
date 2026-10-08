@@ -37,10 +37,10 @@ impl FixedGlobals {
     /// The state the profile fixes, resolved against the program.
     pub(super) fn new(program: &Program, target: &TargetState) -> Result<FixedGlobals> {
         let mut known = HashMap::new();
-        for (state, settings) in &target.states {
-            let value =
-                Known::new(program, state, settings).with_context(|| format!("setting {state}"))?;
-            known.insert(state.clone(), value);
+        for (name, state) in &target.states {
+            let value = Known::new(program, name, &state.settings)
+                .with_context(|| format!("setting {name}"))?;
+            known.insert(name.clone(), value);
         }
         Ok(FixedGlobals { known })
     }
