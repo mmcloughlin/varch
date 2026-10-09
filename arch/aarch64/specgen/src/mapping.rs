@@ -70,7 +70,7 @@ impl Mappings {
     /// Add an enum type's value table.
     ///
     /// A type already added is not added again. An encoding that encodes
-    /// it differently is an error.
+    /// it differently, or through a field of another name, is an error.
     fn add_table(&mut self, entry: &Entry, enumerable: &EnumOperand) -> Result<()> {
         let EnumOperand {
             type_name,
@@ -82,10 +82,18 @@ impl Mappings {
             variants: variants.clone(),
         };
         match self.tables.entry(type_name.clone()) {
-            map::Entry::Occupied(existing) => ensure!(
-                existing.get().encoding == encoding,
-                "value table of `{type_name}` differs between encodings"
-            ),
+            map::Entry::Occupied(existing) => {
+                let existing = existing.get();
+                ensure!(
+                    existing.encoding == encoding,
+                    "value table of `{type_name}` differs between encodings"
+                );
+                ensure!(
+                    existing.field == *field,
+                    "value table of `{type_name}` must be on one field: found `{}` and `{field}`",
+                    existing.field
+                );
+            }
             map::Entry::Vacant(slot) => {
                 slot.insert(ValueTable {
                     field: field.clone(),
