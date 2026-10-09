@@ -326,6 +326,22 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_x),
                 xm: (register gpr_x),
             }
+            Bfm32mBitfield SymBfm32mBitfield [
+                "bfm " wd ", " wn ", #" immr ", #" imms
+            ] {
+                wd: (register gpr_w),
+                wn: (register gpr_w),
+                immr: (value),
+                imms: (value),
+            }
+            Bfm64mBitfield SymBfm64mBitfield [
+                "bfm " xd ", " xn ", #" immr ", #" imms
+            ] {
+                xd: (register gpr_x),
+                xn: (register gpr_x),
+                immr: (value),
+                imms: (value),
+            }
             Bics32LogShift SymBics32LogShift [
                 "bics " wd ", " wn ", " wm ", " shift " #" amount
             ] {
@@ -1367,6 +1383,22 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_x),
                 xm: (register gpr_x),
             }
+            Sbfm32mBitfield SymSbfm32mBitfield [
+                "sbfm " wd ", " wn ", #" immr ", #" imms
+            ] {
+                wd: (register gpr_w),
+                wn: (register gpr_w),
+                immr: (value),
+                imms: (value),
+            }
+            Sbfm64mBitfield SymSbfm64mBitfield [
+                "sbfm " xd ", " xn ", #" immr ", #" imms
+            ] {
+                xd: (register gpr_x),
+                xn: (register gpr_x),
+                immr: (value),
+                imms: (value),
+            }
             Sdiv32Dp2src SymSdiv32Dp2src [
                 "sdiv " wd ", " wn ", " wm
             ] {
@@ -1817,6 +1849,22 @@ macro_rules! for_each_syntax {
                     Asr => "asr",
                 }),
                 amount: (value),
+            }
+            Ubfm32mBitfield SymUbfm32mBitfield [
+                "ubfm " wd ", " wn ", #" immr ", #" imms
+            ] {
+                wd: (register gpr_w),
+                wn: (register gpr_w),
+                immr: (value),
+                imms: (value),
+            }
+            Ubfm64mBitfield SymUbfm64mBitfield [
+                "ubfm " xd ", " xn ", #" immr ", #" imms
+            ] {
+                xd: (register gpr_x),
+                xn: (register gpr_x),
+                immr: (value),
+                imms: (value),
             }
             UdfOnlyPermUndef SymUdfOnlyPermUndef [
                 "udf #" imm

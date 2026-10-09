@@ -54,6 +54,10 @@ macro_rules! for_each_recommended {
             }
             asrv_64_dp_2src EncAsrv64Dp2src EncdecAsrv64Dp2src lemma_recommended_asrv_64_dp_2src {
             }
+            bfm_32m_bitfield EncBfm32mBitfield EncdecBfm32mBitfield lemma_recommended_bfm_32m_bitfield {
+            }
+            bfm_64m_bitfield EncBfm64mBitfield EncdecBfm64mBitfield lemma_recommended_bfm_64m_bitfield {
+            }
             bics_32_log_shift EncBics32LogShift EncdecBics32LogShift lemma_recommended_bics_32_log_shift {
             }
             bics_64_log_shift EncBics64LogShift EncdecBics64LogShift lemma_recommended_bics_64_log_shift {
@@ -318,6 +322,10 @@ macro_rules! for_each_recommended {
             }
             sbc_64_addsub_carry EncSbc64AddsubCarry EncdecSbc64AddsubCarry lemma_recommended_sbc_64_addsub_carry {
             }
+            sbfm_32m_bitfield EncSbfm32mBitfield EncdecSbfm32mBitfield lemma_recommended_sbfm_32m_bitfield {
+            }
+            sbfm_64m_bitfield EncSbfm64mBitfield EncdecSbfm64mBitfield lemma_recommended_sbfm_64m_bitfield {
+            }
             sdiv_32_dp_2src EncSdiv32Dp2src EncdecSdiv32Dp2src lemma_recommended_sdiv_32_dp_2src {
             }
             sdiv_64_dp_2src EncSdiv64Dp2src EncdecSdiv64Dp2src lemma_recommended_sdiv_64_dp_2src {
@@ -432,6 +440,10 @@ macro_rules! for_each_recommended {
             sub_64_addsub_imm EncSub64AddsubImm EncdecSub64AddsubImm lemma_recommended_sub_64_addsub_imm {
             }
             sub_64_addsub_shift EncSub64AddsubShift EncdecSub64AddsubShift lemma_recommended_sub_64_addsub_shift {
+            }
+            ubfm_32m_bitfield EncUbfm32mBitfield EncdecUbfm32mBitfield lemma_recommended_ubfm_32m_bitfield {
+            }
+            ubfm_64m_bitfield EncUbfm64mBitfield EncdecUbfm64mBitfield lemma_recommended_ubfm_64m_bitfield {
             }
             udf_only_perm_undef EncUdfOnlyPermUndef EncdecUdfOnlyPermUndef lemma_recommended_udf_only_perm_undef {
             }

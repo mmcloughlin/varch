@@ -28,6 +28,8 @@ macro_rules! for_each_inst {
             And64LogShift and_64_log_shift;
             Asrv32Dp2src asrv_32_dp_2src;
             Asrv64Dp2src asrv_64_dp_2src;
+            Bfm32mBitfield bfm_32m_bitfield;
+            Bfm64mBitfield bfm_64m_bitfield;
             Bics32LogShift bics_32_log_shift;
             Bics64LogShift bics_64_log_shift;
             Bic32LogShift bic_32_log_shift;
@@ -146,6 +148,8 @@ macro_rules! for_each_inst {
             Sbcs64AddsubCarry sbcs_64_addsub_carry;
             Sbc32AddsubCarry sbc_32_addsub_carry;
             Sbc64AddsubCarry sbc_64_addsub_carry;
+            Sbfm32mBitfield sbfm_32m_bitfield;
+            Sbfm64mBitfield sbfm_64m_bitfield;
             Sdiv32Dp2src sdiv_32_dp_2src;
             Sdiv64Dp2src sdiv_64_dp_2src;
             Smaddl64waDp3src smaddl_64wa_dp_3src;
@@ -195,6 +199,8 @@ macro_rules! for_each_inst {
             Sub64AddsubExt sub_64_addsub_ext;
             Sub64AddsubImm sub_64_addsub_imm;
             Sub64AddsubShift sub_64_addsub_shift;
+            Ubfm32mBitfield ubfm_32m_bitfield;
+            Ubfm64mBitfield ubfm_64m_bitfield;
             UdfOnlyPermUndef udf_only_perm_undef;
             Udiv32Dp2src udiv_32_dp_2src;
             Udiv64Dp2src udiv_64_dp_2src;
