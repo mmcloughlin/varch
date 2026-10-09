@@ -9,6 +9,7 @@ verus! {
 /// `B_only_branch_imm`, specialized from `instr_b_uncond`.
 pub open spec fn B_only_branch_imm(state: Machine, imm26: Bits<26>) -> Execution {
     let offset = Bits::<28>::concat::<26, 2>(imm26, Bits::<2>::new(0)).sign_extend::<64>();
+    let state = Machine { branch_taken: true, ..state };
     let target_vaddress = state.pc.add(offset);
     let state = Machine { pc: target_vaddress, ..state };
     Execution { state, outcome: Outcome::Retired }

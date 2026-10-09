@@ -12,6 +12,7 @@ pub open spec fn CBNZ_64_compbranch(state: Machine, imm19: Bits<19>, Rt: Bits<5>
     let offset = Bits::<21>::concat::<19, 2>(imm19, Bits::<2>::new(0)).sign_extend::<64>();
     let operand1 = state.x::<64>(t);
     let state = if !operand1.is_zero() {
+        let state = Machine { branch_taken: true, ..state };
         let target_vaddress = state.pc.add(offset);
         let state = Machine { pc: target_vaddress, ..state };
         state

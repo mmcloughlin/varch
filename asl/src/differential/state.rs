@@ -23,6 +23,8 @@ pub(super) enum Place {
         base: &'static str,
         fields: &'static [&'static str],
     },
+    /// A boolean global, serialized as one bit, `BranchTaken`.
+    Boolean(&'static str),
 }
 
 /// One named piece of machine state.
@@ -45,7 +47,7 @@ impl Slot {
     /// The ASL syntax referring to this slot.
     fn place_asl(&self) -> String {
         match &self.place {
-            Place::Global(name) => (*name).to_string(),
+            Place::Global(name) | Place::Boolean(name) => (*name).to_string(),
             Place::Accessor {
                 name,
                 index: Some(index),
@@ -54,6 +56,25 @@ impl Slot {
                 format!("{name}{{{bits}}}()", bits = self.bits)
             }
             Place::Fields { base, fields } => format!("{base}.[{}]", fields.join(", ")),
+        }
+    }
+
+    /// The ASL serializing the slot to bits.
+    fn serialize_to_bits_asl(&self) -> String {
+        match &self.place {
+            Place::Boolean(name) => format!("if {name} then '1' else '0'"),
+            Place::Global(_) | Place::Accessor { .. } | Place::Fields { .. } => self.place_asl(),
+        }
+    }
+
+    /// The ASL deserializing `bits` into the slot.
+    fn deserialize_from_bits_asl(&self, bits: &str) -> String {
+        let place = self.place_asl();
+        match &self.place {
+            Place::Boolean(_) => format!("{place} = {bits} == '1';"),
+            Place::Global(_) | Place::Accessor { .. } | Place::Fields { .. } => {
+                format!("{place} = {bits};")
+            }
         }
     }
 
@@ -155,9 +176,9 @@ impl Layout {
             .rev()
             .map(|slot| {
                 format!(
-                    "ZeroExtend{{{bits}}}({place})",
+                    "ZeroExtend{{{bits}}}({value})",
                     bits = 8 * slot.byte_width(),
-                    place = slot.place_asl()
+                    value = slot.serialize_to_bits_asl()
                 )
             })
             .collect();
@@ -173,14 +194,13 @@ impl Layout {
         out.push_str("    setter\n");
         out.push_str("        ResetMachine();\n");
         for (offset, slot) in self.placed() {
-            writeln!(
-                out,
-                "        {place} = s[{offset_bits} +: {bits}];",
-                place = slot.place_asl(),
+            let bits = format!(
+                "s[{offset_bits} +: {bits}]",
                 offset_bits = 8 * offset,
                 bits = slot.bits
-            )
-            .expect("writing to a string");
+            );
+            writeln!(out, "        {}", slot.deserialize_from_bits_asl(&bits))
+                .expect("writing to a string");
         }
         out.push_str("    end;\nend;\n");
         out

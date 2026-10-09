@@ -22,7 +22,7 @@ use crate::verus::{
     BinOp, Block, Else, Expr, ExprStruct, FieldValue, File, FnArg, Item, ItemEnum, ItemFn, Local,
     Pat, Path, PathSegment, Type, UnOp,
 };
-use library::{Element, Integer, Library, NATIVE_WIDTH, Target};
+use library::{Integer, Library, Modelled, NATIVE_WIDTH, Target};
 
 /// The variable name the machine state is threaded under.
 const STATE_NAME: &str = library::MACHINE_FIELD;
@@ -33,7 +33,7 @@ const STATE_NAME: &str = library::MACHINE_FIELD;
 pub enum Unsupported {
     /// A subprogram the library does not define.
     Callee(ir::Name),
-    /// A state element the machine does not hold.
+    /// A state element the machine does not model.
     State(ir::Name),
     /// A bitwise operation above the native width.
     Width(u32),
@@ -507,43 +507,22 @@ impl<'a> Emitter<'a> {
     /// A write of machine state.
     fn write(&self, write: &ir::Write) -> Result<Local> {
         let value = self.expr(&write.value)?;
-        let elements = self.elements(&write.state, &write.access)?;
-        let written = match &write.access {
-            // The global is one element, which takes the value whole.
-            ir::Access::Whole => value,
-            // A collection, whose fields each take their own run of it.
-            ir::Access::Fields(_) => self.collection(&write.state, &elements, &value)?,
+        let written = match (&write.access, self.library.modelled(&write.state)) {
+            // A global modelled whole takes the value as it is.
+            (ir::Access::Whole, Some(Modelled::Whole)) => value,
+            // A collection's fields each take their own run of it.
+            (ir::Access::Fields(names), Some(Modelled::Fields(fields))) => {
+                let accessed = accessed_fields(&write.state, fields, names)?;
+                collection(&write.state, fields, &accessed, &value)
+            }
+            // Anything else accesses state the machine does not model.
+            (ir::Access::Whole, Some(Modelled::Fields(_)) | None)
+            | (ir::Access::Fields(_), Some(Modelled::Whole) | None) => {
+                unsupported!(Unsupported::State(write.state.clone()))
+            }
         };
-        let held = FieldValue::new(library::global_name(&write.state), written);
-        Ok(Local::bind(STATE_NAME, machine_updating(held)))
-    }
-
-    /// What a collection global holds after a write, each field taking its own
-    /// run of the value.
-    fn collection(&self, state: &str, elements: &[&Element], value: &Expr) -> Result<Expr> {
-        let mut offset: u32 = elements.iter().map(|element| element.width()).sum();
-        let mut fields = Vec::new();
-        for element in elements {
-            offset -= element.width();
-            let member = element.member().context("a collection's field is named")?;
-            let taken = library::bits_slice(u64::from(offset), u64::from(element.width()));
-            fields.push(FieldValue::new(
-                member,
-                Expr::method(value.clone(), taken.ident, taken.generics, Vec::new()),
-            ));
-        }
-        // A field the write leaves out keeps what it held.
-        let rest = if fields.len() < self.library.element_count(state) {
-            let global = library::global_name(state);
-            Some(Box::new(Expr::field(Expr::path(STATE_NAME), global)))
-        } else {
-            None
-        };
-        Ok(Expr::Struct(ExprStruct {
-            path: Path::plain(library::type_name(state)),
-            fields,
-            rest,
-        }))
+        let updated = FieldValue::new(library::global_name(&write.state), written);
+        Ok(Local::bind(STATE_NAME, machine_updating(updated)))
     }
 
     /// Emit one expression of the semantics.
@@ -783,38 +762,29 @@ impl<'a> Emitter<'a> {
         concatenated(segments)
     }
 
-    /// A read of machine state, joining the elements its field list names.
+    /// A read of machine state.
     fn read(&self, read: &ir::Read) -> Result<Expr> {
-        let segments = self
-            .elements(&read.state, &read.access)?
-            .into_iter()
-            .map(|element| Segment {
-                value: element_projection(element),
-                width: element.width(),
-            })
-            .collect();
-        concatenated(segments)
-    }
-
-    /// The storage elements a state access names, most significant first.
-    fn elements(&self, state: &str, access: &ir::Access) -> Result<Vec<&Element>> {
-        let fields = match access {
-            ir::Access::Whole => {
-                let Some(held) = self.library.element_whole(state) else {
-                    unsupported!(Unsupported::State(state.to_string()));
-                };
-                return Ok(vec![held]);
+        let global = Expr::field(Expr::path(STATE_NAME), library::global_name(&read.state));
+        match (&read.access, self.library.modelled(&read.state)) {
+            // A global modelled whole is read as it is.
+            (ir::Access::Whole, Some(Modelled::Whole)) => Ok(global),
+            // A collection's fields are joined, most significant first.
+            (ir::Access::Fields(names), Some(Modelled::Fields(fields))) => {
+                let segments = accessed_fields(&read.state, fields, names)?
+                    .into_iter()
+                    .map(|field| Segment {
+                        value: Expr::field(global.clone(), field.member()),
+                        width: field.width(),
+                    })
+                    .collect();
+                concatenated(segments)
             }
-            ir::Access::Fields(fields) => fields,
-        };
-        let mut elements = Vec::new();
-        for field in fields {
-            let Some(held) = self.library.element_field(state, field) else {
-                unsupported!(Unsupported::State(format!("{state}.{field}")));
-            };
-            elements.push(held);
+            // Anything else accesses state the machine does not model.
+            (ir::Access::Whole, Some(Modelled::Fields(_)) | None)
+            | (ir::Access::Fields(_), Some(Modelled::Whole) | None) => {
+                unsupported!(Unsupported::State(read.state.clone()))
+            }
         }
-        Ok(elements)
     }
 
     /// Every expression of a list.
@@ -926,12 +896,53 @@ fn ends_specification(block: &ir::Block) -> bool {
     }
 }
 
-/// Where one storage element is reached on the machine: `state.pstate.n`.
-fn element_projection(element: &Element) -> Expr {
-    element
-        .path()
+/// The fields of a collection that an access names, most significant first.
+fn accessed_fields<'a>(
+    state: &str,
+    fields: &'a [library::Field],
+    names: &[ir::Name],
+) -> Result<Vec<&'a library::Field>> {
+    names
         .iter()
-        .fold(Expr::path(STATE_NAME), Expr::field)
+        .map(
+            |name| match fields.iter().find(|field| field.name() == name) {
+                Some(field) => Ok(field),
+                None => unsupported!(Unsupported::State(format!("{state}.{name}"))),
+            },
+        )
+        .collect()
+}
+
+/// What a collection holds after a write of some of its fields, each taking its
+/// own run of the value.
+fn collection(
+    state: &str,
+    modelled: &[library::Field],
+    accessed: &[&library::Field],
+    value: &Expr,
+) -> Expr {
+    let mut offset: u32 = accessed.iter().map(|field| field.width()).sum();
+    let mut fields = Vec::new();
+    for field in accessed {
+        offset -= field.width();
+        let taken = library::bits_slice(u64::from(offset), u64::from(field.width()));
+        fields.push(FieldValue::new(
+            field.member(),
+            Expr::method(value.clone(), taken.ident, taken.generics, Vec::new()),
+        ));
+    }
+    // A field the write leaves out keeps what it held.
+    let rest = if accessed.len() < modelled.len() {
+        let global = library::global_name(state);
+        Some(Box::new(Expr::field(Expr::path(STATE_NAME), global)))
+    } else {
+        None
+    };
+    Expr::Struct(ExprStruct {
+        path: Path::plain(library::type_name(state)),
+        fields,
+        rest,
+    })
 }
 
 /// A value cast where it carries one integer type and its position takes the

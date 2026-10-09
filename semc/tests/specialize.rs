@@ -12,7 +12,7 @@ use semc::validate;
 
 mod common;
 
-use common::{Architecture, asl_bundle_paths, aslref_path, on_a_deep_stack};
+use common::{Architecture, aslref_path, on_a_deep_stack, target_machine};
 
 /// Where the expected semantics live, one file per encoding.
 const EXPECTED_SEMANTICS_PATH: &str = "tests/data/specialize";
@@ -94,19 +94,25 @@ fn check_validity(semantics: &Semantics) {
     );
 }
 
-/// Type check the semantics with the bundle they are written against.
+/// Type check the semantics with the target machine they are specialized against.
 ///
 /// This is what checks that the names, widths and calls specialization derived
 /// agree with the architecture.
 fn type_check(source: &str) {
     let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("semantics.asl");
     fs::write(&path, source).expect("writing the semantics");
-    let output = Command::new(aslref_path())
+
+    // Patches go last, to replace declarations in the sources before them.
+    let machine = target_machine();
+    let mut command = Command::new(aslref_path());
+    command
         .args(["--no-exec", "--version-eac1"])
-        .args(asl_bundle_paths())
-        .arg(&path)
-        .output()
-        .expect("running aslref");
+        .args(&machine.sources)
+        .arg(&path);
+    for patch in &machine.patches {
+        command.arg("--patch").arg(patch);
+    }
+    let output = command.output().expect("running aslref");
     assert!(
         output.status.success(),
         "aslref rejected the semantics in {}:\n{}",

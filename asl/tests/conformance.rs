@@ -13,7 +13,7 @@ mod common;
 use common::asl_export_path;
 
 /// Declarations the export holds. The build pipeline pins the same count.
-const EXPECTED_DECLARATIONS: usize = 27_920;
+const EXPECTED_DECLARATIONS: usize = 27_921;
 
 /// Subprograms among those declarations.
 const EXPECTED_SUBPROGRAMS: usize = 8_391;

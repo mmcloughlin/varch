@@ -66,6 +66,7 @@ pub open spec fn B_only_condbranch(state: Machine, imm19: Bits<19>, cond: Bits<4
         result_14
     };
     let state = if result_16 {
+        let state = Machine { branch_taken: true, ..state };
         let target_vaddress = state.pc.add(offset);
         let state = Machine { pc: target_vaddress, ..state };
         state

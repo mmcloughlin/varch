@@ -24,27 +24,58 @@ use crate::verus::{Path, PathSegment, Type, Use};
 /// machine word.
 pub const NATIVE_WIDTH: u32 = 64;
 
-/// One storage element the machine holds.
+/// A global the machine models.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Element {
-    /// The ASL global naming it.
-    state: &'static str,
-    /// The field, where that global is a collection.
-    field: Option<&'static str>,
+struct Global {
+    /// The global's ASL name.
+    name: &'static str,
+    /// How much of the global the machine models.
+    modelled: Modelled,
+}
+
+/// How much of a global the machine models.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Modelled {
+    /// The whole global.
+    Whole,
+    /// Some fields of a collection.
+    ///
+    /// ASL requires a collection's fields to be bitvectors.
+    Fields(&'static [Field]),
+}
+
+/// One field of a collection the machine models.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Field {
+    /// The field's ASL name.
+    name: &'static str,
+    /// The field's width in bits.
     width: u32,
 }
 
-/// The storage elements the machine holds.
-///
-/// This list declares the subset of the architecture's global state that the
-/// machine models.
-const ELEMENTS: &[Element] = &[
-    Element::field("PSTATE", "N", 1),
-    Element::field("PSTATE", "Z", 1),
-    Element::field("PSTATE", "C", 1),
-    Element::field("PSTATE", "V", 1),
-    Element::whole("_PC", 64),
-    Element::whole("BTypeNext", 2),
+/// The globals the machine models.
+const GLOBALS: &[Global] = &[
+    Global {
+        name: "PSTATE",
+        modelled: Modelled::Fields(&[
+            Field::new("N", 1),
+            Field::new("Z", 1),
+            Field::new("C", 1),
+            Field::new("V", 1),
+        ]),
+    },
+    Global {
+        name: "_PC",
+        modelled: Modelled::Whole,
+    },
+    Global {
+        name: "BTypeNext",
+        modelled: Modelled::Whole,
+    },
+    Global {
+        name: "BranchTaken",
+        modelled: Modelled::Whole,
+    },
 ];
 
 /// What an emitted specification imports.
@@ -259,7 +290,7 @@ pub enum Integer {
 /// The definitions an emitted specification may reach.
 #[derive(Debug, Clone)]
 pub struct Library {
-    elements: &'static [Element],
+    globals: &'static [Global],
     subprograms: Vec<Subprogram>,
 }
 
@@ -267,15 +298,12 @@ impl Library {
     /// The library this crate carries, checked against a program.
     pub fn checked(program: &Program) -> Result<Library> {
         let library = Library {
-            elements: ELEMENTS,
+            globals: GLOBALS,
             subprograms: machine_subprograms(),
         };
-        for element in library.elements {
-            if program.global(element.state).is_none() {
-                bail!(
-                    "the machine holds {}, which declares no global",
-                    element.state
-                );
+        for global in library.globals {
+            if program.global(global.name).is_none() {
+                bail!("the program declares no global {}", global.name);
             }
         }
         for subprogram in &library.subprograms {
@@ -321,70 +349,33 @@ impl Library {
         Some(Target::Machine(format!("set_{}", subprogram_name(callee))))
     }
 
-    /// A named state element, where the whole global is modeled.
-    ///
-    /// Use [`Self::element_field`] for individual fields.
-    pub fn element_whole(&self, state: &str) -> Option<&Element> {
-        self.find(state, None)
-    }
-
-    /// The element corresponding to a single field of a state collection.
-    ///
-    /// Use [`Self::element_whole`] for a whole state element.
-    pub fn element_field(&self, state: &str, field: &str) -> Option<&Element> {
-        self.find(state, Some(field))
-    }
-
-    /// How many storage elements the machine holds for one global.
-    pub fn element_count(&self, state: &str) -> usize {
-        self.elements
+    /// How much the machine models of the global by this name.
+    pub fn modelled(&self, name: &str) -> Option<&'static Modelled> {
+        self.globals
             .iter()
-            .filter(|element| element.state == state)
-            .count()
-    }
-
-    /// The element the table holds a global under, at a field or whole.
-    fn find(&self, state: &str, field: Option<&str>) -> Option<&Element> {
-        self.elements
-            .iter()
-            .find(|element| element.state == state && element.field == field)
+            .find(|global| global.name == name)
+            .map(|global| &global.modelled)
     }
 }
 
-impl Element {
-    /// A global the machine holds whole.
-    const fn whole(state: &'static str, width: u32) -> Element {
-        Element {
-            state,
-            field: None,
-            width,
-        }
+impl Field {
+    const fn new(name: &'static str, width: u32) -> Field {
+        Field { name, width }
     }
 
-    /// One field of a collection the machine holds.
-    const fn field(state: &'static str, field: &'static str, width: u32) -> Element {
-        Element {
-            state,
-            field: Some(field),
-            width,
-        }
+    /// The field's ASL name.
+    pub fn name(&self) -> &'static str {
+        self.name
     }
 
-    /// The bits it holds.
+    /// The field's width in bits.
     pub fn width(&self) -> u32 {
         self.width
     }
 
-    /// The field within the global, where that global is a collection: `n`.
-    pub fn member(&self) -> Option<String> {
-        self.field.map(str::to_snake_case)
-    }
-
-    /// The path to it from the machine, such as `pstate` then `n`.
-    pub fn path(&self) -> Vec<String> {
-        let mut path = vec![global_name(self.state)];
-        path.extend(self.member());
-        path
+    /// The Verus field holding this field: `n`.
+    pub fn member(&self) -> String {
+        self.name.to_snake_case()
     }
 }
 
@@ -515,7 +506,7 @@ fn defines_primitive(op: Primitive) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{
-        ELEMENTS, Integer, Library, Target, bits_path, label_name, machine_subprograms,
+        GLOBALS, Integer, Library, Target, bits_path, label_name, machine_subprograms,
         subprogram_name, type_name,
     };
     use crate::ir::{ConstraintKind, FuncName, Ty};
@@ -523,7 +514,7 @@ mod tests {
     /// The library as the crate defines it, unchecked against a program.
     fn library() -> Library {
         Library {
-            elements: ELEMENTS,
+            globals: GLOBALS,
             subprograms: machine_subprograms(),
         }
     }
