@@ -38,6 +38,16 @@ begin
     pass;
 end;
 
+func sets_branch_taken()
+begin
+    BranchTaken = TRUE;
+end;
+
+func clears_branch_taken()
+begin
+    BranchTaken = FALSE;
+end;
+
 func unsupported()
 begin
     if AArch64_InterruptPending() then
@@ -79,6 +89,11 @@ fn test_compares_two_calls() {
         comparison("both_unsupported", "unsupported()", "unsupported()"),
         comparison("one_unsupported", "unsupported()", "does_nothing()"),
         comparison("reads_state", "writes_x0()", "writes_zeros()"),
+        comparison(
+            "branch_taken",
+            "sets_branch_taken()",
+            "clears_branch_taken()",
+        ),
     ]);
     let report = runner("compares")
         .run(&suite)
@@ -133,6 +148,15 @@ fn test_compares_two_calls() {
     assert_eq!(seeded.slot, "X5");
     assert_eq!(seeded.a.to_string(), "0x956472b44e5ff59c");
     assert_eq!(seeded.b.to_string(), "0x0000000000000000");
+
+    // Check comparison of boolean slots, specifically the BranchTaken flag.
+    let branch_taken = &report.verdicts[7];
+    assert!(!branch_taken.agreed(), "{branch_taken:?}");
+    assert_eq!(branch_taken.differences.len(), 1, "{branch_taken:?}");
+    let difference = &branch_taken.differences[0];
+    assert_eq!(difference.slot, "BranchTaken");
+    assert_eq!(difference.a.to_string(), "0x01");
+    assert_eq!(difference.b.to_string(), "0x00");
 }
 
 /// A comparison that stops the interpreter is a crash, and the ones after

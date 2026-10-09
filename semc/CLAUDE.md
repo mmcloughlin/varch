@@ -63,7 +63,7 @@ specifications to support verified machine-code generation.
 - **A piece of state is fixed, modelled, or beyond the boundary.**
   Where the emitter stops on a state element, either fix it in
   `asl/profile/state.json`, model it in `sem`'s `Machine` and list it in
-  `library::ELEMENTS`, or put the call reaching it in `BOUNDARY_NAMES`.
+  `library::GLOBALS`, or put the call reaching it in `BOUNDARY_NAMES`.
 - **The value domain manipulates bits; evaluation applies ASL's rules.**
   `src/value.rs` holds the capability: slicing, shifting, extension,
   equality on part-known values. `src/eval.rs` holds the policy over it,

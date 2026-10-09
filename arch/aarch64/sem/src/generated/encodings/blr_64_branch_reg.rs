@@ -12,6 +12,7 @@ pub open spec fn BLR_64_branch_reg(state: Machine, Rn: Bits<5>) -> Execution {
     let target = state.x::<64>(n);
     let state = Machine { b_type_next: Bits::<2>::new(2), ..state };
     let state = state.set_x(30, state.pc.add_int(4));
+    let state = Machine { branch_taken: true, ..state };
     let state = Machine { pc: target, ..state };
     Execution { state, outcome: Outcome::Retired }
 }

@@ -61,6 +61,7 @@ fn aarch64_slots() -> Vec<Slot> {
         Place::Global("EventRegister"),
     ));
     slots.push(Slot::new("BTypeNext", 2, Place::Global("BTypeNext")));
+    slots.push(Slot::new("BranchTaken", 1, Place::Boolean("BranchTaken")));
     slots
 }
 

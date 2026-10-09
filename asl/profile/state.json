@@ -42,6 +42,18 @@
         }
       }
     },
+    "_MDSCR_EL1": {
+      "description": "Monitor Debug System Control Register",
+      "fields": {
+        "SS": {
+          "value": { "bits": "'0'" },
+          "description": "Software step control bit: 0=Software step disabled",
+          "reason": [
+            "Software step lets a debugger run a process one instruction at a time. We assume the regular instruction cycle, with no debugger stepping the process, so it is disabled."
+          ]
+        }
+      }
+    },
     "_TCR_EL1": {
       "description": "Translation Control Register (EL1)",
       "fields": {

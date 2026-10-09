@@ -13,6 +13,7 @@ pub mod memory;
 pub mod prelude;
 pub mod properties;
 pub mod semantics;
+pub mod step;
 #[cfg(verus_keep_ghost)]
 mod spec_tests {
     mod encodings;

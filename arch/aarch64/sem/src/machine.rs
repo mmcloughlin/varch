@@ -72,6 +72,13 @@ pub ghost struct Machine {
     pub b_type_next: Bits<2>,
     /// The memory addressed by the `Mem` accessor.
     pub memory: Memory,
+    /// Whether the current instruction has branched (`BranchTaken`).
+    ///
+    /// This is not architectural state. It is added to the model to implement
+    /// the full instruction step. Branch instructions set it when they update
+    /// the program counter. If not set, the instruction did not branch and the
+    /// program counter should advance to fall through to the next instruction.
+    pub branch_taken: bool,
 }
 
 impl Machine {

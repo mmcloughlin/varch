@@ -14,6 +14,7 @@ the encoding semantics act on.
 - `src/execution.rs` - the result of executing an instruction.
 - `src/semantics.rs` - the trait for types that describe an instruction's
   behavior.
+- `src/step.rs` - the instruction step.
 - `src/prelude.rs` - the standard vocabulary for derived specifications.
 - `src/generated.rs` - `semc`-generated encoding semantics, and the
   declarations they depend on.

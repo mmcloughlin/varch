@@ -11,6 +11,7 @@ pub open spec fn RET_64R_branch_reg(state: Machine, Rn: Bits<5>) -> Execution {
     let n = Rn.uint();
     let target = state.x::<64>(n);
     let state = Machine { b_type_next: Bits::<2>::new(0), ..state };
+    let state = Machine { branch_taken: true, ..state };
     let state = Machine { pc: target, ..state };
     Execution { state, outcome: Outcome::Retired }
 }
