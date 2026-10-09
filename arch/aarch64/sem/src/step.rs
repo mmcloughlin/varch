@@ -7,6 +7,11 @@ use crate::{
     machine::Machine,
     semantics::Semantics,
 };
+#[cfg(verus_keep_ghost)]
+use vstd::arithmetic::{
+    div_mod::lemma_add_mod_noop_right,
+    power2::{lemma2_to64, pow2},
+};
 
 verus! {
 
@@ -35,8 +40,23 @@ pub open spec fn begin_step(state: Machine) -> Machine {
 
 /// The machine advanced to the next instruction.
 pub open spec fn fall_through(state: Machine) -> Machine {
+    fall_through_by(state, 1)
+}
+
+/// The machine advanced by `n` straight-line instructions.
+pub open spec fn fall_through_by(state: Machine, n: nat) -> Machine {
     // Every A64 instruction is four bytes.
-    Machine { pc: state.pc.add_int(4), ..begin_step(state) }
+    Machine { pc: state.pc.add_int(4 * n as int), ..begin_step(state) }
+}
+
+/// Falling through by `m` instructions and then by `n` is falling through by
+/// `m + n`.
+pub proof fn lemma_fall_through_by_compose(state: Machine, m: nat, n: nat)
+    ensures
+        fall_through_by(fall_through_by(state, m), n) == fall_through_by(state, m + n),
+{
+    lemma2_to64();
+    lemma_add_mod_noop_right(4 * n as int, state.pc.x + 4 * m as int, pow2(64) as int);
 }
 
 #[cfg(verus_keep_ghost)]

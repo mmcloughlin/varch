@@ -4,7 +4,10 @@ use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use {
     crate::{
-        aarch64::{aarch64_execute, aarch64_run, lemma_aarch64_run_append, lemma_aarch64_run_one},
+        aarch64::{
+            aarch64_run, aarch64_runs_straight_to, aarch64_step, lemma_aarch64_run_append,
+            lemma_aarch64_run_one,
+        },
         execution::{Execution as BpfExecution, Outcome as BpfOutcome},
         lower::{
             embed_reg, embed_reg_num, spec_lower, spec_lower_add, spec_lower_mul,
@@ -24,6 +27,7 @@ use {
         execution::{Execution as Aarch64Execution, Outcome as Aarch64Outcome},
         machine::{Machine as Aarch64Machine, num_gprs},
         properties,
+        step::{fall_through, lemma_fall_through_by_compose},
     },
     aslstd::bits::Bits,
     bidir::{SpecMapping, WellFormed},
@@ -142,7 +146,7 @@ proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAl
         states_match(bpf, aarch64),
         x.wf(),
     ensures
-        bpf_execute(BpfInst::AddXAlu64(x), bpf) matches Some(b) && aarch64_execute(
+        bpf_execute(BpfInst::AddXAlu64(x), bpf) matches Some(b) && aarch64_step(
             spec_lower_add(x),
             aarch64,
         ) matches Some(r) && executions_match(b, r),
@@ -179,7 +183,7 @@ proof fn step_simulation_mul(bpf: BpfMachine, aarch64: Aarch64Machine, x: MulXAl
         states_match(bpf, aarch64),
         x.wf(),
     ensures
-        bpf_execute(BpfInst::MulXAlu64(x), bpf) matches Some(b) && aarch64_execute(
+        bpf_execute(BpfInst::MulXAlu64(x), bpf) matches Some(b) && aarch64_step(
             spec_lower_mul(x),
             aarch64,
         ) matches Some(r) && executions_match(b, r),
@@ -241,17 +245,17 @@ spec fn spec_sign_extend_32(n: u32) -> u64 {
     n as i32 as u64
 }
 
-/// Running the instructions that materialize a 32-bit constant leaves it in the
-/// register, sign extended, and nothing else changed.
+/// Running the instructions that materialize a 32-bit constant is equivalent to
+/// writing the sign-extended value to `xd`.
 proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
     requires
         xd.wf(),
         state.wf(),
     ensures
-        aarch64_run(spec_materialize_const(xd, n), state) == Some(
-            Aarch64Execution::retired(
-                state.set_x(xd.index@ as nat, Bits::<64>::new(spec_sign_extend_32(n) as nat)),
-            ),
+        aarch64_runs_straight_to(
+            spec_materialize_const(xd, n),
+            state,
+            state.set_x(xd.index@ as nat, Bits::<64>::new(spec_sign_extend_32(n) as nat)),
         ),
 {
     broadcast use prim::group_umax_lemmas, prim::group_affine_lemmas;
@@ -277,7 +281,7 @@ proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
         0xffff_ffff_ffff_0000 | lo as u64
     };
     let base_bits = Bits::<64>::new(base as nat);
-    let after_base = state.set_x(d, base_bits);
+    let after_base = fall_through(state.set_x(d, base_bits));
     if n >> 31u32 == 0 {
         // A non-negative value takes `MOVZ`, which writes zeros above.
         properties::lemma_movz_64_movewide_bitwise(
@@ -297,7 +301,7 @@ proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
         );
         assert(!(((!lo) as u64) << 0u64) == 0xffff_ffff_ffff_0000 | lo as u64) by (bit_vector);
     }
-    assert(aarch64_execute(insts[0], state) == Some(Aarch64Execution::retired(after_base)));
+    assert(aarch64_step(insts[0], state) == Some(Aarch64Execution::retired(after_base)));
 
     // `MOVK` writes the high halfword over the base, at shift 16, which makes `v`.
     //
@@ -323,9 +327,8 @@ proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
                 0xffff_ffff_ffff_0000 | lo as u64
             },
     ;
-    state.lemma_set_x_overwrite::<64, 64>(d, base_bits, Bits::<64>::new(v as nat));
-    assert(aarch64_execute(insts[1], after_base) == Some(
-        Aarch64Execution::retired(state.set_x(d, Bits::<64>::new(v as nat))),
+    assert(aarch64_step(insts[1], after_base) == Some(
+        Aarch64Execution::retired(fall_through(after_base.set_x(d, Bits::<64>::new(v as nat)))),
     ));
 
     // Running the two is running `MOVK` from where the base move left off.
@@ -333,6 +336,11 @@ proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
     lemma_aarch64_run_one(insts[1], after_base);
     assert(insts =~= seq![insts[0]] + seq![insts[1]]);
     lemma_aarch64_run_append(seq![insts[0]], seq![insts[1]], state);
+
+    // `MOVK`'s write replaces the base move's, and the run falls through by both
+    // instructions.
+    state.lemma_set_x_overwrite::<64, 64>(d, base_bits, Bits::<64>::new(v as nat));
+    lemma_fall_through_by_compose(state.set_x(d, Bits::<64>::new(v as nat)), 1, 1);
 }
 
 } // verus!
