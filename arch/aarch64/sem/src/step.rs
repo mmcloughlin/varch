@@ -45,8 +45,12 @@ pub open spec fn fall_through(state: Machine) -> Machine {
 
 /// The machine advanced by `n` straight-line instructions.
 pub open spec fn fall_through_by(state: Machine, n: nat) -> Machine {
-    // Every A64 instruction is four bytes.
-    Machine { pc: state.pc.add_int(4 * n as int), ..begin_step(state) }
+    if n == 0 {
+        state
+    } else {
+        // Every A64 instruction is four bytes.
+        Machine { pc: state.pc.add_int(4 * n as int), ..begin_step(state) }
+    }
 }
 
 /// Falling through by `m` instructions and then by `n` is falling through by
@@ -95,6 +99,11 @@ mod spec_tests {
     /// The step ignores a `branch_taken` left by an earlier instruction.
     proof fn test_ignores_stale_branch_taken<S: Semantics>(inst: S, state: Machine, stale: bool) {
         assert(step(inst, Machine { branch_taken: stale, ..state }) == step(inst, state));
+    }
+
+    /// Falling through by no instructions leaves the machine unchanged.
+    proof fn test_fall_through_by_zero(state: Machine) {
+        assert(fall_through_by(state, 0) == state);
     }
 
 }
