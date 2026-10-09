@@ -2,10 +2,11 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
     AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, BCondOp, BOnlyBranchImm, BOnlyCondbranch, Csel64Condsel, CselOp,
-    Extr32Extract, Extr64Extract, Ldp64LdstpairOff, Ldr64LdstPos, Ldrb32LdstPos,
-    Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
-    Movk64Movewide, StxrSr64Ldstexclr, UdfOnlyPermUndef, Umulh64Dp3src,
+    And64LogImm, AndLogShiftOp, BCondOp, BOnlyBranchImm, BOnlyCondbranch, Bfm32mBitfield,
+    Bfm64mBitfield, Csel64Condsel, CselOp, Extr32Extract, Extr64Extract, Ldp64LdstpairOff,
+    Ldr64LdstPos, Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64,
+    Madd64aDp3src, Movk32Movewide, Movk64Movewide, StxrSr64Ldstexclr, UdfOnlyPermUndef,
+    Umulh64Dp3src,
 };
 use prim::{
     ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b5,
@@ -345,6 +346,42 @@ fn extr_32_extract() {
 
     // The same word with imms at 100100, whose top bit the 32-bit form fixes at 0.
     assert_eq!(Inst::decode(0x13839041), None);
+}
+
+#[test]
+fn bfm_64m_bitfield() {
+    let inst = Inst::Bfm64mBitfield(Bfm64mBitfield {
+        xd: gpr(1),
+        xn: gpr(2),
+        immr: b6::new(3).expect("immr in range"),
+        imms: b6::new(4).expect("imms in range"),
+    });
+    let bits = 0xb3431041u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "bfm x1, x2, #3, #4");
+
+    // The same word with N at 0, which the 64-bit form fixes at 1.
+    assert_eq!(Inst::decode(0xb3031041), None);
+}
+
+#[test]
+fn bfm_32m_bitfield() {
+    let inst = Inst::Bfm32mBitfield(Bfm32mBitfield {
+        wd: gpr(1),
+        wn: gpr(2),
+        immr: b5::new(3).expect("immr in range"),
+        imms: b5::new(4).expect("imms in range"),
+    });
+    let bits = 0x33031041u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "bfm w1, w2, #3, #4");
+
+    // The same word with immr at 100011, then imms at 100100, whose top bits
+    // the 32-bit form leaves undefined.
+    assert_eq!(Inst::decode(0x33231041), None);
+    assert_eq!(Inst::decode(0x33039041), None);
 }
 
 #[test]

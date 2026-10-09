@@ -2585,6 +2585,180 @@
       }
     },
     {
+      "name": "BFM_32M_bitfield",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 31,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 29,
+            "name": "opc",
+            "value": "01"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 23,
+            "value": "100110"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 22,
+            "name": "N",
+            "value": "0"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "immr",
+            "value": "xxxxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
+          },
+          {
+            "kind": "field",
+            "lsb": 10,
+            "name": "imms",
+            "value": "xxxxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Bfm32mBitfield",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "Gpr"
+          },
+          {
+            "name": "wn",
+            "type": "Gpr"
+          },
+          {
+            "name": "immr",
+            "type": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
+          },
+          {
+            "name": "imms",
+            "type": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "BFM_64M_bitfield",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 31,
+            "name": "sf",
+            "value": "1"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 29,
+            "name": "opc",
+            "value": "01"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 23,
+            "value": "100110"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 22,
+            "name": "N",
+            "value": "1"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "immr",
+            "value": "xxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 10,
+            "name": "imms",
+            "value": "xxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Bfm64mBitfield",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "Gpr"
+          },
+          {
+            "name": "immr",
+            "type": {
+              "kind": "bits",
+              "width": 6
+            }
+          },
+          {
+            "name": "imms",
+            "type": {
+              "kind": "bits",
+              "width": 6
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "BICS_32_log_shift",
       "encoding": {
         "segments": [
@@ -11926,6 +12100,180 @@
       }
     },
     {
+      "name": "SBFM_32M_bitfield",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 31,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 29,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 23,
+            "value": "100110"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 22,
+            "name": "N",
+            "value": "0"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "immr",
+            "value": "xxxxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
+          },
+          {
+            "kind": "field",
+            "lsb": 10,
+            "name": "imms",
+            "value": "xxxxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Sbfm32mBitfield",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "Gpr"
+          },
+          {
+            "name": "wn",
+            "type": "Gpr"
+          },
+          {
+            "name": "immr",
+            "type": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
+          },
+          {
+            "name": "imms",
+            "type": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SBFM_64M_bitfield",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 31,
+            "name": "sf",
+            "value": "1"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 29,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 23,
+            "value": "100110"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 22,
+            "name": "N",
+            "value": "1"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "immr",
+            "value": "xxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 10,
+            "name": "imms",
+            "value": "xxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Sbfm64mBitfield",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "Gpr"
+          },
+          {
+            "name": "immr",
+            "type": {
+              "kind": "bits",
+              "width": 6
+            }
+          },
+          {
+            "name": "imms",
+            "type": {
+              "kind": "bits",
+              "width": 6
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "SDIV_32_dp_2src",
       "encoding": {
         "segments": [
@@ -16210,6 +16558,180 @@
       }
     },
     {
+      "name": "UBFM_32M_bitfield",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 31,
+            "name": "sf",
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 29,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 23,
+            "value": "100110"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 22,
+            "name": "N",
+            "value": "0"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "immr",
+            "value": "xxxxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
+          },
+          {
+            "kind": "field",
+            "lsb": 10,
+            "name": "imms",
+            "value": "xxxxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ubfm32mBitfield",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "Gpr"
+          },
+          {
+            "name": "wn",
+            "type": "Gpr"
+          },
+          {
+            "name": "immr",
+            "type": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
+          },
+          {
+            "name": "imms",
+            "type": {
+              "kind": "bounded",
+              "width": 6,
+              "max": 31
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "UBFM_64M_bitfield",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 31,
+            "name": "sf",
+            "value": "1"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 29,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 23,
+            "value": "100110"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 22,
+            "name": "N",
+            "value": "1"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "immr",
+            "value": "xxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 10,
+            "name": "imms",
+            "value": "xxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ubfm64mBitfield",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "Gpr"
+          },
+          {
+            "name": "immr",
+            "type": {
+              "kind": "bits",
+              "width": 6
+            }
+          },
+          {
+            "name": "imms",
+            "type": {
+              "kind": "bits",
+              "width": 6
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "UDF_only_perm_undef",
       "encoding": {
         "segments": [
@@ -17091,6 +17613,103 @@
                           "child": {
                             "kind": "leaf",
                             "entry": "MOVK_64_movewide"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "xx",
+                    "110x"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "bitfield",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "sf",
+                          "lsb": 31,
+                          "width": 1
+                        },
+                        {
+                          "name": "opc",
+                          "lsb": 29,
+                          "width": 2
+                        },
+                        {
+                          "name": "N",
+                          "lsb": 22,
+                          "width": 1
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0",
+                            "00",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "SBFM_32M_bitfield"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0",
+                            "01",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "BFM_32M_bitfield"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "0",
+                            "10",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "UBFM_32M_bitfield"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1",
+                            "00",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "SBFM_64M_bitfield"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1",
+                            "01",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "BFM_64M_bitfield"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1",
+                            "10",
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "UBFM_64M_bitfield"
                           }
                         }
                       ]

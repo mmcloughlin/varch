@@ -166,6 +166,18 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            bfm_32m_bitfield Bfm32mBitfield (0xffc00000u32, 0x33000000u32) {
+                (immr, 16, b5, u8, 0x3f),
+                (imms, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            bfm_64m_bitfield Bfm64mBitfield (0xffc00000u32, 0xb3400000u32) {
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
             bics_32_log_shift Bics32LogShift (0xff200000u32, 0x6a200000u32) {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
@@ -792,6 +804,18 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            sbfm_32m_bitfield Sbfm32mBitfield (0xffc00000u32, 0x13000000u32) {
+                (immr, 16, b5, u8, 0x3f),
+                (imms, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            sbfm_64m_bitfield Sbfm64mBitfield (0xffc00000u32, 0x93400000u32) {
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
             sdiv_32_dp_2src Sdiv32Dp2src (0xffe0fc00u32, 0x1ac00c00u32) {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
@@ -1077,6 +1101,18 @@ macro_rules! for_each_packing {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            ubfm_32m_bitfield Ubfm32mBitfield (0xffc00000u32, 0x53000000u32) {
+                (immr, 16, b5, u8, 0x3f),
+                (imms, 10, b5, u8, 0x3f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            ubfm_64m_bitfield Ubfm64mBitfield (0xffc00000u32, 0xd3400000u32) {
+                (immr, 16, b6, u8, 0x3f),
+                (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }

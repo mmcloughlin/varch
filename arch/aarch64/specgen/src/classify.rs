@@ -466,7 +466,7 @@ impl<'a> Classifier<'a> {
                 field: field.name.clone(),
                 form: RegisterForm::Name(RegisterWidth::W),
             })),
-            "amount" | "imm" | "label" | "lsb" | "pimm" | "shift" | "simm" => {
+            "amount" | "imm" | "immr" | "imms" | "label" | "lsb" | "pimm" | "shift" | "simm" => {
                 Ok(OperandKind::Immediate(ImmediateOperand {
                     values: self.immediate_values(account, field.value.width())?,
                     field: field.name.clone(),

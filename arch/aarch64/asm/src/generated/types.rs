@@ -1555,6 +1555,74 @@ impl WellFormed for EncAsrv64Dp2src {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bfm32mBitfield {
+    pub wd: Gpr,
+    pub wn: Gpr,
+    pub immr: b5,
+    pub imms: b5,
+}
+
+impl WellFormed for Bfm32mBitfield {
+    open spec fn wf(self) -> bool {
+        &&& self.wd.wf()
+        &&& self.wn.wf()
+        &&& self.immr.wf()
+        &&& self.imms.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncBfm32mBitfield {
+    pub immr: b5,
+    pub imms: b5,
+    pub rn: b5,
+    pub rd: b5,
+}
+
+impl WellFormed for EncBfm32mBitfield {
+    open spec fn wf(self) -> bool {
+        &&& self.immr.wf()
+        &&& self.imms.wf()
+        &&& self.rn.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bfm64mBitfield {
+    pub xd: Gpr,
+    pub xn: Gpr,
+    pub immr: b6,
+    pub imms: b6,
+}
+
+impl WellFormed for Bfm64mBitfield {
+    open spec fn wf(self) -> bool {
+        &&& self.xd.wf()
+        &&& self.xn.wf()
+        &&& self.immr.wf()
+        &&& self.imms.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncBfm64mBitfield {
+    pub immr: b6,
+    pub imms: b6,
+    pub rn: b5,
+    pub rd: b5,
+}
+
+impl WellFormed for EncBfm64mBitfield {
+    open spec fn wf(self) -> bool {
+        &&& self.immr.wf()
+        &&& self.imms.wf()
+        &&& self.rn.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Bics32LogShift {
     pub wd: Gpr,
     pub wn: Gpr,
@@ -5171,6 +5239,74 @@ impl WellFormed for EncSbc64AddsubCarry {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sbfm32mBitfield {
+    pub wd: Gpr,
+    pub wn: Gpr,
+    pub immr: b5,
+    pub imms: b5,
+}
+
+impl WellFormed for Sbfm32mBitfield {
+    open spec fn wf(self) -> bool {
+        &&& self.wd.wf()
+        &&& self.wn.wf()
+        &&& self.immr.wf()
+        &&& self.imms.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncSbfm32mBitfield {
+    pub immr: b5,
+    pub imms: b5,
+    pub rn: b5,
+    pub rd: b5,
+}
+
+impl WellFormed for EncSbfm32mBitfield {
+    open spec fn wf(self) -> bool {
+        &&& self.immr.wf()
+        &&& self.imms.wf()
+        &&& self.rn.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sbfm64mBitfield {
+    pub xd: Gpr,
+    pub xn: Gpr,
+    pub immr: b6,
+    pub imms: b6,
+}
+
+impl WellFormed for Sbfm64mBitfield {
+    open spec fn wf(self) -> bool {
+        &&& self.xd.wf()
+        &&& self.xn.wf()
+        &&& self.immr.wf()
+        &&& self.imms.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncSbfm64mBitfield {
+    pub immr: b6,
+    pub imms: b6,
+    pub rn: b5,
+    pub rd: b5,
+}
+
+impl WellFormed for EncSbfm64mBitfield {
+    open spec fn wf(self) -> bool {
+        &&& self.immr.wf()
+        &&& self.imms.wf()
+        &&& self.rn.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Sdiv32Dp2src {
     pub wd: Gpr,
     pub wn: Gpr,
@@ -6773,6 +6909,74 @@ impl WellFormed for EncSub64AddsubShift {
         &&& self.shift.wf()
         &&& self.rm.wf()
         &&& self.imm6.wf()
+        &&& self.rn.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ubfm32mBitfield {
+    pub wd: Gpr,
+    pub wn: Gpr,
+    pub immr: b5,
+    pub imms: b5,
+}
+
+impl WellFormed for Ubfm32mBitfield {
+    open spec fn wf(self) -> bool {
+        &&& self.wd.wf()
+        &&& self.wn.wf()
+        &&& self.immr.wf()
+        &&& self.imms.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncUbfm32mBitfield {
+    pub immr: b5,
+    pub imms: b5,
+    pub rn: b5,
+    pub rd: b5,
+}
+
+impl WellFormed for EncUbfm32mBitfield {
+    open spec fn wf(self) -> bool {
+        &&& self.immr.wf()
+        &&& self.imms.wf()
+        &&& self.rn.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ubfm64mBitfield {
+    pub xd: Gpr,
+    pub xn: Gpr,
+    pub immr: b6,
+    pub imms: b6,
+}
+
+impl WellFormed for Ubfm64mBitfield {
+    open spec fn wf(self) -> bool {
+        &&& self.xd.wf()
+        &&& self.xn.wf()
+        &&& self.immr.wf()
+        &&& self.imms.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncUbfm64mBitfield {
+    pub immr: b6,
+    pub imms: b6,
+    pub rn: b5,
+    pub rd: b5,
+}
+
+impl WellFormed for EncUbfm64mBitfield {
+    open spec fn wf(self) -> bool {
+        &&& self.immr.wf()
+        &&& self.imms.wf()
         &&& self.rn.wf()
         &&& self.rd.wf()
     }

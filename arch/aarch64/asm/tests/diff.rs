@@ -3,13 +3,14 @@ use aarch64_asm::types::{
     Add32AddsubExt, Add32AddsubImm, Add64AddsubExt, Add64AddsubImm, Add64AddsubShift,
     AddAddsubExtOp, AddAddsubImmOp, AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp,
     And32LogImm, And32LogShift, And64LogImm, AndLogShiftOp, BCondOp, BOnlyBranchImm,
-    BOnlyCondbranch, BlOnlyBranchImm, Cbnz32Compbranch, Cbnz64Compbranch, Cbz32Compbranch,
-    Cbz64Compbranch, Csel64Condsel, CselOp, Extr32Extract, Extr64Extract, Ldnp64LdstnapairOffs,
-    Ldp32LdstpairOff, Ldp64LdstpairOff, Ldpsw64LdstpairOff, Ldr32Loadlit, Ldr64LdstPos,
-    Ldr64Loadlit, Ldrb32LdstPos, Ldrsw64Loadlit, Ldur64LdstUnscaled, LdxpLp64Ldstexclp,
-    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide,
-    Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide, StlxpSp32Ldstexclp,
-    Stp64LdstpairOff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm, SubsAddsubImmOp,
+    BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield, BlOnlyBranchImm, Cbnz32Compbranch,
+    Cbnz64Compbranch, Cbz32Compbranch, Cbz64Compbranch, Csel64Condsel, CselOp, Extr32Extract,
+    Extr64Extract, Ldnp64LdstnapairOffs, Ldp32LdstpairOff, Ldp64LdstpairOff, Ldpsw64LdstpairOff,
+    Ldr32Loadlit, Ldr64LdstPos, Ldr64Loadlit, Ldrb32LdstPos, Ldrsw64Loadlit, Ldur64LdstUnscaled,
+    LdxpLp64Ldstexclp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
+    Movk64Movewide, Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide,
+    Sbfm32mBitfield, Sbfm64mBitfield, StlxpSp32Ldstexclp, Stp64LdstpairOff, StxrSr64Ldstexclr,
+    StxrbSr32Ldstexclr, Subs32sAddsubImm, SubsAddsubImmOp, Ubfm32mBitfield, Ubfm64mBitfield,
     UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use std::path::PathBuf;
@@ -143,6 +144,32 @@ fn data_processing_immediate_cases() -> Vec<Inst> {
             wm: gpr(m),
             lsb: b5::new(lsb).expect("lsb in range"),
         }));
+    }
+
+    // 64-bit BFM, SBFM and UBFM: Rd, Rn, a rotate and a bit number from 0 to 63.
+    for (d, n, immr, imms) in [(0, 31, 0, 63), (31, 0, 63, 0), (3, 3, 61, 60)] {
+        let xd = gpr(d);
+        let xn = gpr(n);
+        let immr = b6::new(immr).expect("immr in range");
+        let imms = b6::new(imms).expect("imms in range");
+        cases.extend([
+            Inst::Bfm64mBitfield(Bfm64mBitfield { xd, xn, immr, imms }),
+            Inst::Sbfm64mBitfield(Sbfm64mBitfield { xd, xn, immr, imms }),
+            Inst::Ubfm64mBitfield(Ubfm64mBitfield { xd, xn, immr, imms }),
+        ]);
+    }
+
+    // 32-bit BFM, SBFM and UBFM: Wd, Wn, a rotate and a bit number from 0 to 31.
+    for (d, n, immr, imms) in [(0, 31, 0, 31), (31, 0, 31, 0), (3, 3, 29, 28)] {
+        let wd = gpr(d);
+        let wn = gpr(n);
+        let immr = b5::new(immr).expect("immr in range");
+        let imms = b5::new(imms).expect("imms in range");
+        cases.extend([
+            Inst::Bfm32mBitfield(Bfm32mBitfield { wd, wn, immr, imms }),
+            Inst::Sbfm32mBitfield(Sbfm32mBitfield { wd, wn, immr, imms }),
+            Inst::Ubfm32mBitfield(Ubfm32mBitfield { wd, wn, immr, imms }),
+        ]);
     }
     cases
 }
