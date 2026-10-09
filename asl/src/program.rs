@@ -45,7 +45,11 @@ impl Resolution {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Overload {
     pub name: Identifier,
-    /// Which of the name's overloads, in the order ASL declares them.
+    /// The overload number type checking assigns.
+    ///
+    /// Type checking numbers a name's overloads in the order it checks them,
+    /// dependencies first, which need not be the order the source declares
+    /// them in.
     pub index: usize,
 }
 
@@ -189,6 +193,12 @@ impl Program {
     /// What the declared name of a subprogram was written as.
     pub fn resolve(&self, name: &str) -> Option<&Resolution> {
         self.resolutions.get(name)
+    }
+
+    /// The names a source name's overloads are declared under, by overload
+    /// number.
+    pub fn overloads(&self, name: &str) -> Option<&[Identifier]> {
+        self.environment.overloads.get(name).map(Vec::as_slice)
     }
 }
 
@@ -366,6 +376,21 @@ mod tests {
         };
         assert_eq!(program.resolve("X"), overload(0).as_ref());
         assert_eq!(program.resolve("X-1"), overload(1).as_ref());
+    }
+
+    #[test]
+    fn test_lists_overloads() {
+        let program = program();
+        assert_eq!(
+            program.overloads("X"),
+            Some(["X".to_string(), "X-1".to_string()].as_slice())
+        );
+        assert_eq!(
+            program.overloads("AddWithCarry"),
+            Some(["AddWithCarry".to_string()].as_slice())
+        );
+        // A declared name is not a source name.
+        assert!(program.overloads("X-1").is_none());
     }
 
     /// Names that declare no subprogram resolve to nothing.

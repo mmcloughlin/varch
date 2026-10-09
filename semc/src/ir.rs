@@ -290,7 +290,7 @@ pub enum Effect {
 #[serde(deny_unknown_fields)]
 pub struct Overload {
     pub name: Name,
-    /// Which of the name's overloads, in the order ASL declares them.
+    /// The overload number type checking assigns.
     pub index: usize,
 }
 
@@ -315,7 +315,7 @@ impl FuncName {
         }
     }
 
-    /// One of a name's overloads, indexed as ASL declares them.
+    /// One of a name's overloads by its overload number.
     pub fn overloaded(name: impl Into<Name>, index: usize) -> Self {
         FuncName::Overloaded(Overload {
             name: name.into(),
@@ -926,6 +926,18 @@ impl FuncName {
             program::Resolution::Overloaded(overload) => {
                 FuncName::overloaded(overload.name.clone(), overload.index)
             }
+        }
+    }
+
+    /// Reports whether a program declares the subprogram this names.
+    pub fn is_declared_in(&self, program: &program::Program) -> bool {
+        let Some(members) = program.overloads(self.name()) else {
+            return false;
+        };
+        match self {
+            // A name declared more than once is always called by overload.
+            FuncName::Plain(_) => members.len() == 1,
+            FuncName::Overloaded(overload) => members.len() > 1 && overload.index < members.len(),
         }
     }
 }

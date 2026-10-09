@@ -31,6 +31,13 @@ pub ghost enum MbReqTypes {
     All,
 }
 
+/// The architecture's `MemOp`.
+pub ghost enum MemOp {
+    Load,
+    Store,
+    Prefetch,
+}
+
 /// The architecture's `ShiftType`.
 pub ghost enum ShiftType {
     Lsl,

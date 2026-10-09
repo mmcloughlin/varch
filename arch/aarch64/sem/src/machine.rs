@@ -8,6 +8,8 @@ use crate::memory::Memory;
 verus! {
 
 #[cfg(verus_keep_ghost)]
+use crate::generated::declarations::MemOp;
+#[cfg(verus_keep_ghost)]
 use crate::memory::{is_access_width, AccessDescriptor};
 #[cfg(verus_keep_ghost)]
 use vstd::arithmetic::{div_mod::lemma_small_mod, power2::{lemma2_to64, pow2}};
@@ -257,6 +259,23 @@ impl Machine {
             v.wf(),
     {
         Machine { memory: self.memory.write::<W>(address, v), ..self }
+    }
+
+    /// Describe a general-purpose register load or store (`CreateAccDescGPR`).
+    ///
+    /// Arm's function creates an "Access descriptor for general purpose register
+    /// loads/stores without exclusive or ordering semantics". The descriptor's
+    /// fields are not read in our target profile, so this returns the stub
+    /// [`AccessDescriptor`].
+    pub open spec fn create_acc_desc_gpr(
+        self,
+        _memop: MemOp,
+        _nontemporal: bool,
+        _privileged: bool,
+        _tagchecked: bool,
+        _rt: nat,
+    ) -> AccessDescriptor {
+        AccessDescriptor
     }
 }
 

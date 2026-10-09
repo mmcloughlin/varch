@@ -9,8 +9,8 @@ use semc::architecture::Specialization;
 use semc::emit::library::Library;
 use semc::emit::{Emitter, Error, Unsupported};
 use semc::ir::{
-    Access, Assign, Binop, BitRange, Block, Call, Effect, Expr, ExprKind, Field, GetField, If, Let,
-    Read, Semantics, Slice, Stmt, Ty, Unop, Write,
+    Access, Assign, Binop, BitRange, Block, Call, Effect, Expr, ExprKind, Field, FuncName,
+    GetField, If, Let, Read, Semantics, Slice, Stmt, Ty, Unop, Write,
 };
 use semc::validate;
 use semc::verus;
@@ -23,12 +23,12 @@ use common::{Architecture, asl_export_path, on_a_deep_stack, verusfmt};
 const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// How many of the encodings the architecture defines emit a specification.
-const EXPECTED_EMITTED: usize = 133;
+const EXPECTED_EMITTED: usize = 175;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
     ("callee: ConstrainUnpredictable", 57),
-    ("callee: CreateAccDescGPR", 46),
+    ("callee: CreateAccDescGPR", 4),
     ("callee: ExtendReg", 25),
     ("tuple-binding", 14),
     ("callee: CreateAccDescAcqRel", 8),
@@ -500,6 +500,16 @@ fn call_cases() -> Vec<ExprCase> {
             printed: "state.sp::<64>()",
         },
         ExprCase {
+            shape: "a memory read",
+            expr: memory(word("address")),
+            printed: "state.mem::<64>(address, accdesc)",
+        },
+        ExprCase {
+            shape: "the descriptor of a load",
+            expr: describe_access("MemOp_LOAD"),
+            printed: "state.create_acc_desc_gpr(MemOp::Load, false, false, true, d)",
+        },
+        ExprCase {
             shape: "a shift",
             expr: parameterized(
                 "LSL",
@@ -536,6 +546,19 @@ fn expr_unsupported() -> Vec<ExprUnsupported> {
             shape: "a subprogram the library does not define",
             expr: parameterized("Reverse", &[32], vec![var("v", Ty::Bits(32))], Ty::Bits(32)),
             construct: Unsupported::Callee("Reverse".to_string()),
+        },
+        ExprUnsupported {
+            shape: "an overload the library does not define",
+            expr: create_acc_desc_gpr(
+                2,
+                vec![
+                    label("MemOp", "MemOp_LOAD"),
+                    Expr::bool(false),
+                    Expr::bool(false),
+                    Expr::bool(true),
+                ],
+            ),
+            construct: Unsupported::Callee("CreateAccDescGPR".to_string()),
         },
         ExprUnsupported {
             shape: "an operator the library does not define",
@@ -637,6 +660,53 @@ fn index_field() -> Vec<Field> {
 /// A conditional, rejecting arms that disagree with what it binds.
 fn conditional(binds: Vec<Field>, cond: Expr, then: Block, otherwise: Block) -> Stmt {
     Stmt::If(If::new(binds, cond, then, otherwise).expect("arms agreeing with what is bound"))
+}
+
+/// The type of an access descriptor.
+fn access_descriptor() -> Ty {
+    Ty::Named("AccessDescriptor".to_string())
+}
+
+/// A call to one overload of `CreateAccDescGPR`.
+fn create_acc_desc_gpr(overload: usize, args: Vec<Expr>) -> Expr {
+    Expr::call(
+        access_descriptor(),
+        Call::with_params(
+            FuncName::overloaded("CreateAccDescGPR", overload),
+            Effect::Unrestricted,
+            [0; 0],
+            args,
+        ),
+    )
+}
+
+/// A call to the overload describing an access to register `d`.
+fn describe_access(memop: &str) -> Expr {
+    create_acc_desc_gpr(
+        1,
+        vec![
+            label("MemOp", memop),
+            Expr::bool(false),
+            Expr::bool(false),
+            Expr::bool(true),
+            var("d", nat()),
+        ],
+    )
+}
+
+/// Binds the descriptor of an access to register `d`.
+fn let_access_descriptor(memop: &str) -> Stmt {
+    let_("accdesc", access_descriptor(), describe_access(memop))
+}
+
+/// A 64-bit read of memory at an address under the bound descriptor.
+fn memory(address: Expr) -> Expr {
+    parameterized(
+        "Mem",
+        &[64],
+        vec![address, var("accdesc", access_descriptor())],
+        Ty::Bits(64),
+    )
 }
 
 /// The test for register 31, which is the condition a machine join turns on.
@@ -783,6 +853,35 @@ fn encoding_cases() -> Vec<EncodingCase> {
             ),
         },
         EncodingCase {
+            name: "memory_read",
+            shape: "a load through memory",
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    let_access_descriptor("MemOp_LOAD"),
+                    let_word("data", memory(stack_pointer())),
+                    assign("X", vec![var("d", nat())], word("data")),
+                ]),
+            ),
+        },
+        EncodingCase {
+            name: "memory_written",
+            shape: "a store through memory",
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    let_access_descriptor("MemOp_STORE"),
+                    assign(
+                        "Mem",
+                        vec![stack_pointer(), var("accdesc", access_descriptor())],
+                        register("d"),
+                    ),
+                ]),
+            ),
+        },
+        EncodingCase {
             name: "undefined_arm",
             shape: "an arm that is not an instruction, with what follows inside the other",
             semantics: encoding_with_fields(
@@ -823,8 +922,8 @@ fn encoding_unsupported() -> Vec<EncodingUnsupported> {
         },
         EncodingUnsupported {
             shape: "a write the machine defines no accessor for",
-            body: Block::plain(vec![assign("Mem", vec![word("address")], word("result"))]),
-            construct: Unsupported::Callee("Mem".to_string()),
+            body: Block::plain(vec![assign("Elem", vec![word("address")], word("result"))]),
+            construct: Unsupported::Callee("Elem".to_string()),
         },
     ]
 }
