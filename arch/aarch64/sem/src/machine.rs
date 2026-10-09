@@ -1,10 +1,16 @@
-//! Machine state acted on by encoding semantics.
+//! Machine state and the operations derived semantics call on it.
 use vstd::prelude::*;
 
 use aslstd::bits::Bits;
 
+use crate::memory::Memory;
+
 verus! {
 
+#[cfg(verus_keep_ghost)]
+use crate::generated::declarations::MemOp;
+#[cfg(verus_keep_ghost)]
+use crate::memory::{is_access_width, AccessDescriptor};
 #[cfg(verus_keep_ghost)]
 use vstd::arithmetic::{div_mod::lemma_small_mod, power2::{lemma2_to64, pow2}};
 
@@ -64,6 +70,8 @@ pub ghost struct Machine {
     /// `PSTATE.BTYPE` takes the value of `BTypeNext`. Branch target
     /// identification then checks the instruction branched to against it.
     pub b_type_next: Bits<2>,
+    /// The memory addressed by the `Mem` accessor.
+    pub memory: Memory,
 }
 
 impl Machine {
@@ -77,7 +85,7 @@ impl Machine {
         &&& self.b_type_next.wf()
     }
 
-    /// The low `W` bits of general-purpose register `n` (`X{W}(n)`).
+    /// Read the low `W` bits of general-purpose register `n` (`X{W}(n)`).
     ///
     /// Register 31 reads as zero rather than as the stack pointer.
     pub open spec fn x<const W: u64>(self, n: nat) -> Bits<W>
@@ -182,7 +190,7 @@ impl Machine {
         }
     }
 
-    /// The low `W` bits of the current stack pointer (`SP{W}()`).
+    /// Read the low `W` bits of the current stack pointer (`SP{W}()`).
     pub open spec fn sp<const W: u64>(self) -> Bits<W>
         recommends
             W == 32 || W == 64,
@@ -217,6 +225,57 @@ impl Machine {
             self.set_sp::<W>(v).wf(),
     {
         v.lemma_zero_extend_wf::<64>();
+    }
+
+    /// Read `W` bits from memory at `address` (`Mem{W}(address, accdesc)`).
+    pub open spec fn mem<const W: u64>(self, address: Bits<64>, _accdesc: AccessDescriptor) -> Bits<
+        W,
+    >
+        recommends
+            is_access_width(W),
+    {
+        self.memory.read::<W>(address)
+    }
+
+    /// A memory read is well formed.
+    pub proof fn lemma_mem_wf<const W: u64>(self, address: Bits<64>, accdesc: AccessDescriptor)
+        requires
+            is_access_width(W),
+        ensures
+            self.mem::<W>(address, accdesc).wf(),
+    {
+        self.memory.lemma_read_wf::<W>(address);
+    }
+
+    /// Write `W` bits to memory at `address` (`Mem{W}(address, accdesc) = v`).
+    pub open spec fn set_mem<const W: u64>(
+        self,
+        address: Bits<64>,
+        _accdesc: AccessDescriptor,
+        v: Bits<W>,
+    ) -> Machine
+        recommends
+            is_access_width(W),
+            v.wf(),
+    {
+        Machine { memory: self.memory.write::<W>(address, v), ..self }
+    }
+
+    /// Describe a general-purpose register load or store (`CreateAccDescGPR`).
+    ///
+    /// Arm's function creates an "Access descriptor for general purpose register
+    /// loads/stores without exclusive or ordering semantics". The descriptor's
+    /// fields are not read in our target profile, so this returns the stub
+    /// [`AccessDescriptor`].
+    pub open spec fn create_acc_desc_gpr(
+        self,
+        _memop: MemOp,
+        _nontemporal: bool,
+        _privileged: bool,
+        _tagchecked: bool,
+        _rt: nat,
+    ) -> AccessDescriptor {
+        AccessDescriptor
     }
 }
 

@@ -17,7 +17,7 @@ use num_bigint::BigInt;
 use strum::IntoStaticStr;
 
 use crate::boundary::Primitive;
-use crate::ir::Ty;
+use crate::ir::{FuncName, Ty};
 use crate::verus::{Path, PathSegment, Type, Use};
 
 /// The width the library defines its bitwise operations at, by casting to a
@@ -128,38 +128,71 @@ pub enum Target {
     Free(String),
 }
 
-/// The boundary subprograms the machine defines an accessor for.
-const ACCESSORS: &[&str] = &["X", "SP"];
+/// A boundary subprogram the machine defines a method for.
+#[derive(Debug, Clone)]
+enum Subprogram {
+    /// An accessor read through a method of its name and written through
+    /// `set_` and its name: `X`.
+    Accessor(&'static str),
+    /// One overload of a function, called as a method of the function's name.
+    ///
+    /// A Verus method has one signature, so the machine defines a method for
+    /// one overload of a name, and a call to any other is unsupported.
+    Function(FuncName),
+}
+
+/// The boundary subprograms the machine defines a method for.
+fn machine_subprograms() -> Vec<Subprogram> {
+    vec![
+        Subprogram::Accessor("X"),
+        Subprogram::Accessor("SP"),
+        Subprogram::Accessor("Mem"),
+        // `CreateAccDescGPR(memop, nontemporal, privileged, tagchecked, Rt)`,
+        // the overload the single-register loads and stores call.
+        Subprogram::Function(FuncName::overloaded("CreateAccDescGPR", 1)),
+    ]
+}
+
+impl Subprogram {
+    /// Reports whether this is the accessor `name`.
+    fn is_accessor(&self, name: &str) -> bool {
+        match self {
+            Subprogram::Accessor(accessor) => *accessor == name,
+            Subprogram::Function(_) => false,
+        }
+    }
+
+    /// Reports whether a call is to this subprogram.
+    fn matches(&self, callee: &FuncName) -> bool {
+        match self {
+            // An accessor's overloads are its getter and setter, which a read
+            // and a write already tell apart.
+            Subprogram::Accessor(name) => callee.name() == name,
+            Subprogram::Function(function) => callee == function,
+        }
+    }
+
+    /// Check that the program declares this subprogram.
+    fn check(&self, program: &Program) -> Result<()> {
+        match self {
+            Subprogram::Accessor(name) => {
+                if program.overloads(name).is_none() {
+                    bail!(
+                        "the machine defines the accessor {name}, which the program does not declare"
+                    );
+                }
+            }
+            Subprogram::Function(function) => {
+                if !function.is_declared_in(program) {
+                    bail!("the machine defines {function:?}, which the program does not declare");
+                }
+            }
+        }
+        Ok(())
+    }
+}
 
 impl Target {
-    /// How the library spells a call, or nothing where it defines none.
-    pub fn call(callee: &str, args: &[Ty], result: &Ty) -> Option<Target> {
-        let name = subprogram_name(callee);
-        if ACCESSORS.contains(&callee) {
-            return Some(Target::Machine(name));
-        }
-        if !defines_primitive(Primitive::from_str(callee).ok()?) {
-            return None;
-        }
-        Some(match (args.first(), result) {
-            (Some(Ty::Bits(_)), _) => Target::Method(name),
-            (_, Ty::Bits(width)) => Target::Associated {
-                class: bits_path(*width),
-                name,
-            },
-            _ => Target::Free(name),
-        })
-    }
-
-    /// How the library spells a write through an accessor, or nothing where
-    /// the machine defines none.
-    pub fn setter(callee: &str) -> Option<Target> {
-        if !ACCESSORS.contains(&callee) {
-            return None;
-        }
-        Some(Target::Machine(format!("set_{}", subprogram_name(callee))))
-    }
-
     /// The name it is called by.
     pub fn name(&self) -> &str {
         match self {
@@ -170,8 +203,40 @@ impl Target {
         }
     }
 
+    /// The const generic arguments a call to it is written with.
+    ///
+    /// ASL writes a call's widths in braces. A method on the machine takes
+    /// each as a const generic of its own, and a library operation leaves out
+    /// those Rust infers from its arguments' types.
+    pub fn const_generic_args(&self, params: &[BigInt], passed: &[Ty]) -> Vec<u64> {
+        let params = params
+            .iter()
+            .map(|param| u64::try_from(param).expect("a width parameter fits a machine word"));
+        match self {
+            Target::Machine(_) => params.collect(),
+            Target::Method(_) | Target::Associated { .. } | Target::Free(_) => {
+                // Take a width to be inferred where an argument's type, or the
+                // target's own path, has a width of the same value, matching
+                // each once. This compares values rather than parameters,
+                // which is enough for the library's operations.
+                let mut inferable: Vec<u64> =
+                    passed.iter().filter_map(Ty::width).map(u64::from).collect();
+                inferable.extend(self.written_const_generic_args());
+                let mut kept = Vec::new();
+                for param in params {
+                    if let Some(index) = inferable.iter().position(|width| *width == param) {
+                        inferable.remove(index);
+                    } else {
+                        kept.push(param);
+                    }
+                }
+                kept
+            }
+        }
+    }
+
     /// The const generic arguments the target's own path already writes.
-    pub fn written_const_generic_args(&self) -> Vec<u64> {
+    fn written_const_generic_args(&self) -> Vec<u64> {
         match self {
             Target::Associated { class, .. } => class
                 .segments
@@ -195,12 +260,17 @@ pub enum Integer {
 #[derive(Debug, Clone)]
 pub struct Library {
     elements: &'static [Element],
+    subprograms: Vec<Subprogram>,
 }
 
 impl Library {
     /// The library this crate carries, checked against a program.
     pub fn checked(program: &Program) -> Result<Library> {
-        for element in ELEMENTS {
+        let library = Library {
+            elements: ELEMENTS,
+            subprograms: machine_subprograms(),
+        };
+        for element in library.elements {
             if program.global(element.state).is_none() {
                 bail!(
                     "the machine holds {}, which declares no global",
@@ -208,7 +278,47 @@ impl Library {
                 );
             }
         }
-        Ok(Library { elements: ELEMENTS })
+        for subprogram in &library.subprograms {
+            subprogram.check(program)?;
+        }
+        Ok(library)
+    }
+
+    /// How the library spells a call, or nothing where it defines none.
+    pub fn call(&self, callee: &FuncName, args: &[Ty], result: &Ty) -> Option<Target> {
+        let name = callee.name();
+        if self
+            .subprograms
+            .iter()
+            .any(|subprogram| subprogram.matches(callee))
+        {
+            return Some(Target::Machine(subprogram_name(name)));
+        }
+        if !defines_primitive(Primitive::from_str(name).ok()?) {
+            return None;
+        }
+        let name = subprogram_name(name);
+        Some(match (args.first(), result) {
+            (Some(Ty::Bits(_)), _) => Target::Method(name),
+            (_, Ty::Bits(width)) => Target::Associated {
+                class: bits_path(*width),
+                name,
+            },
+            _ => Target::Free(name),
+        })
+    }
+
+    /// How the library spells a write through an accessor, or nothing where
+    /// the machine defines none.
+    pub fn setter(&self, callee: &str) -> Option<Target> {
+        if !self
+            .subprograms
+            .iter()
+            .any(|subprogram| subprogram.is_accessor(callee))
+        {
+            return None;
+        }
+        Some(Target::Machine(format!("set_{}", subprogram_name(callee))))
     }
 
     /// A named state element, where the whole global is modeled.
@@ -322,27 +432,6 @@ pub fn label_path(ty: &str, label: &str) -> Path {
     Path::plain(type_name(ty)).push(PathSegment::plain(label_name(ty, label)))
 }
 
-/// The const generic arguments a call must be written with.
-///
-/// A parameter ASL writes in braces is a width, and Rust infers one an
-/// argument's type already carries, so `UInt{5}(Rd)` at `Rd: Bits<5>` writes
-/// none where `X{64}(n)` at `n: nat` writes its own. Matching is by value, and
-/// each width an argument carries is consumed once.
-pub fn width_const_generic_args(params: &[BigInt], passed: &[Ty], target: &Target) -> Vec<u64> {
-    let mut carried: Vec<u64> = passed.iter().filter_map(Ty::width).map(u64::from).collect();
-    carried.extend(target.written_const_generic_args());
-    let mut kept = Vec::new();
-    for param in params {
-        let param = u64::try_from(param).expect("a width parameter fits a machine word");
-        if let Some(index) = carried.iter().position(|width| *width == param) {
-            carried.remove(index);
-        } else {
-            kept.push(param);
-        }
-    }
-    kept
-}
-
 /// The Verus spelling of a subprogram, an accessor or a named operator.
 pub fn subprogram_name(asl: &str) -> String {
     match asl {
@@ -425,8 +514,19 @@ fn defines_primitive(op: Primitive) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Integer, Target, bits_path, label_name, subprogram_name, type_name};
-    use crate::ir::{ConstraintKind, Ty};
+    use super::{
+        ELEMENTS, Integer, Library, Target, bits_path, label_name, machine_subprograms,
+        subprogram_name, type_name,
+    };
+    use crate::ir::{ConstraintKind, FuncName, Ty};
+
+    /// The library as the crate defines it, unchecked against a program.
+    fn library() -> Library {
+        Library {
+            elements: ELEMENTS,
+            subprograms: machine_subprograms(),
+        }
+    }
 
     #[test]
     fn test_names() {
@@ -442,30 +542,63 @@ mod tests {
 
     #[test]
     fn test_setters() {
+        let library = library();
         assert_eq!(
-            Target::setter("X"),
+            library.setter("X"),
             Some(Target::Machine("set_x".to_string()))
         );
-        assert_eq!(Target::setter("Mem"), None);
+        assert_eq!(
+            library.setter("Mem"),
+            Some(Target::Machine("set_mem".to_string()))
+        );
+        // An accessor the machine does not define.
+        assert_eq!(library.setter("Elem"), None);
     }
 
     #[test]
     fn test_targets() {
+        let accdesc = Ty::Named("AccessDescriptor".to_string());
+        let create_acc_desc_gpr = vec![
+            Ty::Named("MemOp".to_string()),
+            Ty::Bool,
+            Ty::Bool,
+            Ty::Bool,
+            Ty::int(),
+        ];
         let calls = [
             (
-                "X",
+                "X".into(),
                 vec![Ty::int()],
                 Ty::Bits(32),
                 Some(Target::Machine("x".into())),
             ),
             (
-                "UInt",
+                FuncName::overloaded("Mem", 0),
+                vec![Ty::Bits(64), accdesc.clone()],
+                Ty::Bits(64),
+                Some(Target::Machine("mem".into())),
+            ),
+            // The overload the machine defines, and one it does not.
+            (
+                FuncName::overloaded("CreateAccDescGPR", 1),
+                create_acc_desc_gpr.clone(),
+                accdesc.clone(),
+                Some(Target::Machine("create_acc_desc_gpr".into())),
+            ),
+            (
+                FuncName::overloaded("CreateAccDescGPR", 2),
+                create_acc_desc_gpr[..4].to_vec(),
+                accdesc,
+                None,
+            ),
+            (
+                "UInt".into(),
                 vec![Ty::Bits(32)],
                 Ty::int(),
                 Some(Target::Method("uint".into())),
             ),
             (
-                "Zeros",
+                "Zeros".into(),
                 vec![],
                 Ty::Bits(32),
                 Some(Target::Associated {
@@ -474,24 +607,34 @@ mod tests {
                 }),
             ),
             (
-                "Abs",
+                "Abs".into(),
                 vec![Ty::int()],
                 Ty::int(),
                 Some(Target::Free("abs".into())),
             ),
             // A primitive the enumeration spells differently from its variant.
             (
-                "LSL",
+                "LSL".into(),
                 vec![Ty::Bits(32), Ty::int()],
                 Ty::Bits(32),
                 Some(Target::Method("lsl".into())),
             ),
             // One the library has no definition for, and one it never sees.
-            ("Reverse", vec![Ty::Bits(32)], Ty::Bits(32), None),
-            ("AddWithCarry", vec![Ty::Bits(32)], Ty::Bits(32), None),
+            ("Reverse".into(), vec![Ty::Bits(32)], Ty::Bits(32), None),
+            (
+                "AddWithCarry".into(),
+                vec![Ty::Bits(32)],
+                Ty::Bits(32),
+                None,
+            ),
         ];
+        let library = library();
         for (callee, args, result, expected) in calls {
-            assert_eq!(Target::call(callee, &args, &result), expected, "{callee}");
+            assert_eq!(
+                library.call(&callee, &args, &result),
+                expected,
+                "{callee:?}"
+            );
         }
     }
 

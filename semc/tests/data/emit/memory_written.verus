@@ -1,0 +1,26 @@
+/*
+// ENC from instr_enc
+func ENC(Rd: bits(5))
+begin
+    let d : integer{0..31} = UInt{5}(Rd);
+    let accdesc : AccessDescriptor = CreateAccDescGPR(MemOp_STORE, FALSE, FALSE, TRUE, d);
+    Mem{64}(SP{64}(), accdesc) = X{64}(d);
+end;
+*/
+
+use vstd::prelude::*;
+
+#[cfg(verus_keep_ghost)]
+use crate::prelude::*;
+
+verus! {
+
+/// `ENC`, specialized from `instr_enc`.
+pub open spec fn ENC(state: Machine, Rd: Bits<5>) -> Execution {
+    let d = Rd.uint();
+    let accdesc = state.create_acc_desc_gpr(MemOp::Store, false, false, true, d);
+    let state = state.set_mem(state.sp::<64>(), accdesc, state.x::<64>(d));
+    Execution { state, outcome: Outcome::Retired }
+}
+
+} // verus!

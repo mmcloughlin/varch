@@ -538,6 +538,333 @@ impl Semantics for EncExtr64Extract {
     }
 }
 
+impl Semantics for EncLdrb32LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldrb_32_ldst_pos::LDRB_32_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrh32LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldrh_32_ldst_pos::LDRH_32_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrsb32LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldrsb_32_ldst_pos::LDRSB_32_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrsb64LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldrsb_64_ldst_pos::LDRSB_64_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrsh32LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldrsh_32_ldst_pos::LDRSH_32_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrsh64LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldrsh_64_ldst_pos::LDRSH_64_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrsw64LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldrsw_64_ldst_pos::LDRSW_64_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrsw64Loadlit {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldrsw_64_loadlit::LDRSW_64_loadlit(
+            state,
+            Bits::<19>::new(self.imm19@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdr32LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_32_ldst_pos::LDR_32_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdr32Loadlit {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_32_loadlit::LDR_32_loadlit(
+            state,
+            Bits::<19>::new(self.imm19@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdr64LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_64_ldst_pos::LDR_64_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdr64Loadlit {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_64_loadlit::LDR_64_loadlit(
+            state,
+            Bits::<19>::new(self.imm19@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdtrb32LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldtrb_32_ldst_unpriv::LDTRB_32_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdtrh32LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldtrh_32_ldst_unpriv::LDTRH_32_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdtrsb32LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldtrsb_32_ldst_unpriv::LDTRSB_32_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdtrsb64LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldtrsb_64_ldst_unpriv::LDTRSB_64_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdtrsh32LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldtrsh_32_ldst_unpriv::LDTRSH_32_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdtrsh64LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldtrsh_64_ldst_unpriv::LDTRSH_64_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdtrsw64LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldtrsw_64_ldst_unpriv::LDTRSW_64_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdtr32LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldtr_32_ldst_unpriv::LDTR_32_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdtr64LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldtr_64_ldst_unpriv::LDTR_64_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdurb32LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldurb_32_ldst_unscaled::LDURB_32_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdurh32LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldurh_32_ldst_unscaled::LDURH_32_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdursb32LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldursb_32_ldst_unscaled::LDURSB_32_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdursb64LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldursb_64_ldst_unscaled::LDURSB_64_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdursh32LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldursh_32_ldst_unscaled::LDURSH_32_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdursh64LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldursh_64_ldst_unscaled::LDURSH_64_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdursw64LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldursw_64_ldst_unscaled::LDURSW_64_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdur32LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldur_32_ldst_unscaled::LDUR_32_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdur64LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldur_64_ldst_unscaled::LDUR_64_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncLslv32Dp2src {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::lslv_32_dp_2src::LSLV_32_dp_2src(
@@ -897,6 +1224,138 @@ impl Semantics for EncSmulh64Dp3src {
             Bits::<5>::new(self.ra@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrb32LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::strb_32_ldst_pos::STRB_32_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrh32LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::strh_32_ldst_pos::STRH_32_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStr32LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_32_ldst_pos::STR_32_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStr64LdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_64_ldst_pos::STR_64_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSttrb32LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sttrb_32_ldst_unpriv::STTRB_32_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSttrh32LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sttrh_32_ldst_unpriv::STTRH_32_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSttr32LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sttr_32_ldst_unpriv::STTR_32_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSttr64LdstUnpriv {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sttr_64_ldst_unpriv::STTR_64_ldst_unpriv(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSturb32LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sturb_32_ldst_unscaled::STURB_32_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSturh32LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sturh_32_ldst_unscaled::STURH_32_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStur32LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stur_32_ldst_unscaled::STUR_32_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStur64LdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stur_64_ldst_unscaled::STUR_64_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
         )
     }
 }

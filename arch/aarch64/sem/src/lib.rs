@@ -9,6 +9,7 @@
 pub mod execution;
 mod generated;
 pub mod machine;
+pub mod memory;
 pub mod prelude;
 pub mod properties;
 pub mod semantics;

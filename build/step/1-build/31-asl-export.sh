@@ -50,7 +50,8 @@ exporter_sha256="$("${BIASM_SHA256SUM}" "${exporter}" | cut -d ' ' -f 1)"
 profile_sha256="$(canonical_sha256 \
     "${BIASM_ASL_PROFILE_PROCESSOR_PATH}" \
     "${BIASM_ASL_PROFILE_IMPLEMENTATION_PATH}" \
-    "${BIASM_ASL_PROFILE_STATE_PATH}")"
+    "${BIASM_ASL_PROFILE_STATE_PATH}" \
+    "${BIASM_ASL_PROFILE_OVERRIDE_PATH}")"
 bundle_sha256="$(canonical_sha256 "${bundle[@]}")"
 stamp_content="release=${BIASM_SPEC_RELEASE} aslexport=${exporter_sha256} profile=${profile_sha256} bundle=${bundle_sha256}"
 
@@ -68,15 +69,17 @@ fi
 # memory usage of the exporter.
 #
 # The profile's state and implementation-defined behavior join the bundle as
-# sources, and its processor comes last: a patch replaces declarations in the
-# tree built from the files named before it, where an `implementation` function
-# stands beside the `impdef` it overrides and so has to be a source.
+# sources, and its processor and then its overrides come last: a patch replaces
+# declarations in the tree built from the files named before it, where an
+# `implementation` function stands beside the `impdef` it overrides and so has
+# to be a source.
 export_path="${scratch}/export.jsonl"
 OCAMLRUNPARAM="o=20,s=8M" "${exporter}" --output "${export_path}" \
     "${bundle[@]}" \
     "${BIASM_ASL_PROFILE_STATE_PATH}" \
     "${BIASM_ASL_PROFILE_IMPLEMENTATION_PATH}" \
-    --patch "${BIASM_ASL_PROFILE_PROCESSOR_PATH}"
+    --patch "${BIASM_ASL_PROFILE_PROCESSOR_PATH}" \
+    --patch "${BIASM_ASL_PROFILE_OVERRIDE_PATH}"
 
 # Check the number of declarations exported.
 #

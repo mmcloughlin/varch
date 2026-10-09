@@ -489,15 +489,15 @@ impl<'a> Emitter<'a> {
     /// A write through an accessor.
     fn assign(&self, assign: &ir::Assign) -> Result<Local> {
         let name = assign.callee.name();
-        let Some(target) = Target::setter(name) else {
+        let Some(target) = self.library.setter(name) else {
             unsupported!(Unsupported::Callee(name.clone()));
         };
-        let passed: Vec<ir::Ty> = assign.accessor_args().map(|arg| arg.ty.clone()).collect();
-        let widths = library::width_const_generic_args(&assign.params, &passed, &target);
         let args = assign
             .accessor_args()
             .map(|arg| self.expr(arg))
             .collect::<Result<Vec<Expr>>>()?;
+        // Rust infers the write's const generic widths from its value.
+        let widths = Vec::new();
         Ok(Local::bind(
             STATE_NAME,
             Expr::method(Expr::path(STATE_NAME), target.name(), widths, args),
@@ -716,10 +716,10 @@ impl<'a> Emitter<'a> {
     fn call(&self, call: &ir::Call, ty: &ir::Ty) -> Result<Expr> {
         let name = call.callee.name();
         let args: Vec<ir::Ty> = call.args.iter().map(|arg| arg.ty.clone()).collect();
-        let Some(target) = Target::call(name, &args, ty) else {
+        let Some(target) = self.library.call(&call.callee, &args, ty) else {
             unsupported!(Unsupported::Callee(name.clone()));
         };
-        let widths = library::width_const_generic_args(&call.params, &args, &target);
+        let widths = target.const_generic_args(&call.params, &args);
         Ok(match target {
             Target::Machine(method) => {
                 let receiver = Expr::path(STATE_NAME);

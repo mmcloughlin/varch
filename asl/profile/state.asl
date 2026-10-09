@@ -6,29 +6,65 @@
 // the differential test harness runs this function before every comparison.
 func EnterTargetState()
 begin
+    // Process state
+    //
     // Execution state: 0=AArch64
+    //
+    // The target runs AArch64 code.
     PSTATE.nRW = '0';
     // Exception level: 0 (Application)
+    //
+    // The target runs application code.
     PSTATE.EL = EL0;
     // Stack pointer select: 0=SP0
+    //
+    // Execution at EL0 always uses SP_EL0.
     PSTATE.SP = '0';
 
+    // Whether the currently fetched instruction was retrieved from a guarded
+    // page
+    //
+    // FALSE = not retrieved from a guarded page
+    //
     // Without FEAT_BTI every instruction fetch is treated as coming from an
     // unguarded page.
     InGuardedPage = FALSE;
 
-    // External Debug Status and Control Register. Debug status flags:
-    // 000010="PE is in Non-debug state"
+    // External Debug Status and Control Register
+    //
+    // Debug status flags: 000010="PE is in Non-debug state"
     //
     // This register is used by debuggers. We configure the target machine so
     // that it is running rather than halted for a debugger, which makes
     // debug-specific instructions such as `DCPS1` UNDEFINED.
     _EDSCR.STATUS = '000010';
 
-    // The top byte of an address is used for address match for the TTBR0_EL1
-    // region rather than ignored and used for tagged addresses.
+    // Translation Control Register (EL1)
+    //
+    // Top Byte ignored: 0b0 = Top Byte used in the address calculation.
+    //
+    // The profile assumes the top byte of an address is used in address
+    // calculation. Note that real systems such as Linux ignore the top byte
+    // instead. Our machine profile assumes untagged pointers, as ordinary Linux
+    // processes do.
     _TCR_EL1.TBI0 = '0';
-    // The top byte of an address is used for address match for the TTBR1_EL1
-    // region rather than ignored and used for tagged addresses.
+    // Top Byte ignored: 0b0 = Top Byte used in the address calculation.
+    //
+    // The profile assumes the top byte of an address in the upper half of the
+    // address space (bit 55 is set) is used in address calculation. This half
+    // of the address space is owned by the kernel, so code under our userspace
+    // profile does not address it.
     _TCR_EL1.TBI1 = '0';
+
+    // System Control Register (EL1)
+    //
+    // SP Alignment check enable for EL0: when set to 1, a load or store at EL0
+    // that uses the SP as its base address faults if the SP is not aligned to a
+    // 16-byte boundary.
+    //
+    // The profile assumes the stack pointer's alignment is not checked. Real
+    // systems such as Linux do check it. However, code following the Arm
+    // procedure call standard (AAPCS64) is unaffected, since it requires an
+    // aligned SP.
+    _SCTLR_EL1.SA0 = '0';
 end;

@@ -69,6 +69,9 @@ pub(crate) fn test_seed() -> u64 {
 }
 
 /// The target machine, as the reference implementation runs it.
+///
+/// Arm's pseudocode without the profile's overrides. Therefore, the comparison
+/// checks the overrides along with the specializer.
 pub(crate) fn target_machine() -> Machine {
     let mut sources = asl_bundle_paths();
     sources.push(asl_profile_state_path());
