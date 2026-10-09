@@ -39,6 +39,15 @@ begin
     // debug-specific instructions such as `DCPS1` UNDEFINED.
     _EDSCR.STATUS = '000010';
 
+    // Monitor Debug System Control Register
+    //
+    // Software step control bit: 0=Software step disabled
+    //
+    // Software step lets a debugger run a process one instruction at a time. We
+    // assume the regular instruction cycle, with no debugger stepping the
+    // process, so it is disabled.
+    _MDSCR_EL1.SS = '0';
+
     // Translation Control Register (EL1)
     //
     // Top Byte ignored: 0b0 = Top Byte used in the address calculation.
