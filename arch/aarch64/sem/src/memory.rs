@@ -76,6 +76,7 @@ impl Memory {
     pub closed spec fn read<const W: u64>(self, address: Bits<64>) -> Bits<W>
         recommends
             is_access_width(W),
+            address.wf(),
     {
         Bits::new(self.read_le_bytes(address, (W / 8) as nat))
     }
@@ -84,6 +85,7 @@ impl Memory {
     pub closed spec fn write<const W: u64>(self, address: Bits<64>, v: Bits<W>) -> Memory
         recommends
             is_access_width(W),
+            address.wf(),
             v.wf(),
     {
         self.write_le_bytes(address, (W / 8) as nat, v.uint())

@@ -240,6 +240,7 @@ impl Machine {
     >
         recommends
             is_access_width(W),
+            address.wf(),
     {
         self.memory.read::<W>(address)
     }
@@ -263,6 +264,7 @@ impl Machine {
     ) -> Machine
         recommends
             is_access_width(W),
+            address.wf(),
             v.wf(),
     {
         Machine { memory: self.memory.write::<W>(address, v), ..self }
