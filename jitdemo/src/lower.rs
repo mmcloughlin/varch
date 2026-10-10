@@ -109,7 +109,7 @@ fn lower_mul(x: MulXAlu64) -> Option<Aarch64Inst>
 
 /// The shift a move-wide instruction places its halfword at.
 pub open spec fn spec_halfword_shift(s: u8) -> ScaledU8InU8<16, 3> {
-    ScaledU8InU8::<16, 3>::spec_new(s).unwrap()
+    ScaledU8InU8::spec_new(s).unwrap()
 }
 
 /// The AArch64 instructions that materialize the 32-bit constant `n` in `xd`.
@@ -155,17 +155,17 @@ fn materialize_const(xd: Gpr, n: u32) -> (r: Option<Vec<Aarch64Inst>>)
     // Place the low halfword, with the sign in every bit above it.
     let base = if n >> 31u32 == 0 {
         Aarch64Inst::Movz64Movewide(
-            Movz64Movewide { xd, imm: b16::new(lo)?, shift: ScaledU8InU8::<16, 3>::new(0)? },
+            Movz64Movewide { xd, imm: b16::new(lo)?, shift: ScaledU8InU8::new(0)? },
         )
     } else {
         Aarch64Inst::Movn64Movewide(
-            Movn64Movewide { xd, imm: b16::new(!lo)?, shift: ScaledU8InU8::<16, 3>::new(0)? },
+            Movn64Movewide { xd, imm: b16::new(!lo)?, shift: ScaledU8InU8::new(0)? },
         )
     };
 
     // Place the high halfword over it.
     let movk = Aarch64Inst::Movk64Movewide(
-        Movk64Movewide { xd, imm: b16::new(hi)?, shift: ScaledU8InU8::<16, 3>::new(16)? },
+        Movk64Movewide { xd, imm: b16::new(hi)?, shift: ScaledU8InU8::new(16)? },
     );
     Some(vec![base, movk])
 }

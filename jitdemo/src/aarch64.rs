@@ -108,7 +108,7 @@ pub(crate) proof fn lemma_aarch64_run_one(a: Inst, state: Machine)
     ensures
         aarch64_run(seq![a], state) == aarch64_step(a, state),
 {
-    assert(seq![a].drop_first() =~= Seq::<Inst>::empty());
+    assert(seq![a].drop_first() =~= Seq::empty());
     reveal_with_fuel(aarch64_run, 2);
 }
 

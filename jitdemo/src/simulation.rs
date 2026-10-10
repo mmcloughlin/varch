@@ -81,12 +81,12 @@ proof fn lemma_matched_write(bpf: BpfMachine, aarch64: Aarch64Machine, n: nat, v
         n < num_regs(),
         v.wf(),
     ensures
-        states_match(bpf.set_r(n, v), aarch64.set_x::<64>(embed_reg_num(n), v)),
+        states_match(bpf.set_r(n, v), aarch64.set_x(embed_reg_num(n), v)),
 {
     let post_bpf = bpf.set_r(n, v);
-    let post_aarch64 = aarch64.set_x::<64>(embed_reg_num(n), v);
+    let post_aarch64 = aarch64.set_x(embed_reg_num(n), v);
     bpf.lemma_set_r_wf(n, v);
-    aarch64.lemma_set_x_wf::<64>(embed_reg_num(n), v);
+    aarch64.lemma_set_x_wf(embed_reg_num(n), v);
     assert forall|m: nat| m < num_regs() implies (#[trigger] post_bpf.regs[m as int])
         == post_aarch64.r[embed_reg_num(m) as int] by {
         if m != n {
@@ -234,7 +234,7 @@ proof fn step_simulation_mov(bpf: BpfMachine, aarch64: Aarch64Machine, x: MovKAl
     lemma_materialize_const(embed_reg(x.dst), n, aarch64);
 
     // Both sides write the same value to the destination.
-    lemma_matched_write(bpf, aarch64, d, Bits::<64>::new(spec_sign_extend_32(n) as nat));
+    lemma_matched_write(bpf, aarch64, d, Bits::new(spec_sign_extend_32(n) as nat));
 }
 
 /// A 32-bit immediate sign extended to 64 bits.
@@ -281,19 +281,14 @@ proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
     let after_base = fall_through(state.set_x(d, base_bits));
     if n >> 31u32 == 0 {
         // A non-negative value takes `MOVZ`, which writes zeros above.
-        properties::lemma_movz_64_movewide_bitwise(
-            state,
-            Bits::<2>::new(0),
-            Bits::<16>::new(lo as nat),
-            rd,
-        );
+        properties::lemma_movz_64_movewide_bitwise(state, Bits::new(0), Bits::new(lo as nat), rd);
         assert((lo as u64) << 0u64 == lo as u64) by (bit_vector);
     } else {
         // A negative value takes `MOVN` of the complement, which writes ones above.
         properties::lemma_movn_64_movewide_bitwise(
             state,
-            Bits::<2>::new(0),
-            Bits::<16>::new((!lo) as nat),
+            Bits::new(0),
+            Bits::new((!lo) as nat),
             rd,
         );
         assert(!(((!lo) as u64) << 0u64) == 0xffff_ffff_ffff_0000 | lo as u64) by (bit_vector);
@@ -304,14 +299,9 @@ proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
     //
     // It reads the base back from the register, unless that is the zero
     // register, whose writes leave the machine as it was.
-    properties::lemma_movk_64_movewide_bitwise(
-        after_base,
-        Bits::<2>::new(1),
-        Bits::<16>::new(hi as nat),
-        rd,
-    );
+    properties::lemma_movk_64_movewide_bitwise(after_base, Bits::new(1), Bits::new(hi as nat), rd);
     if d < num_gprs() {
-        state.lemma_set_x_same::<64>(d, base_bits);
+        state.lemma_set_x_same(d, base_bits);
     }
     assert((base & !(0xffffu64 << 16u64)) | ((hi as u64) << 16u64) == v) by (bit_vector)
         requires
@@ -336,7 +326,7 @@ proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
 
     // `MOVK`'s write replaces the base move's, and the run falls through by both
     // instructions.
-    state.lemma_set_x_overwrite::<64, 64>(d, base_bits, Bits::<64>::new(v as nat));
+    state.lemma_set_x_overwrite(d, base_bits, Bits::<64>::new(v as nat));
     lemma_fall_through_by_compose(state.set_x(d, Bits::<64>::new(v as nat)), 1, 1);
 }
 
