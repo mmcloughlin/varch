@@ -4,13 +4,15 @@ use aarch64_asm::types::{
     Adds64AddsubShift, AddsubShift, And32LogImm, And32LogShift, And64LogImm, BOnlyBranchImm,
     BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield, BlOnlyBranchImm, Cbnz32Compbranch,
     Cbnz64Compbranch, Cbz32Compbranch, Cbz64Compbranch, Cond, Csel64Condsel, Extend, Extr32Extract,
-    Extr64Extract, ImmShift, Ldnp64LdstnapairOffs, Ldp32LdstpairOff, Ldp64LdstpairOff,
-    Ldpsw64LdstpairOff, Ldr32Loadlit, Ldr64LdstPos, Ldr64Loadlit, Ldrb32LdstPos, Ldrsw64Loadlit,
-    Ldur64LdstUnscaled, LdxpLp64Ldstexclp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
-    Movk32Movewide, Movk64Movewide, Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide,
-    Sbfm32mBitfield, Sbfm64mBitfield, Shift, StlxpSp32Ldstexclp, Stp64LdstpairOff,
-    StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm, Ubfm32mBitfield, Ubfm64mBitfield,
-    UdfOnlyPermUndef, Umulh64Dp3src,
+    Extr64Extract, ImmShift, IndexAmount1, IndexAmount2, IndexAmount3, IndexExtend,
+    Ldnp64LdstnapairOffs, Ldp32LdstpairOff, Ldp64LdstpairOff, Ldpsw64LdstpairOff, Ldr32LdstRegoff,
+    Ldr32Loadlit, Ldr64LdstPos, Ldr64LdstRegoff, Ldr64Loadlit, Ldrb32LdstPos, Ldrh32LdstRegoff,
+    Ldrsh32LdstRegoff, Ldrsh64LdstRegoff, Ldrsw64LdstRegoff, Ldrsw64Loadlit, Ldur64LdstUnscaled,
+    LdxpLp64Ldstexclp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
+    Movk64Movewide, Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide,
+    Sbfm32mBitfield, Sbfm64mBitfield, Shift, StlxpSp32Ldstexclp, Stp64LdstpairOff, Str32LdstRegoff,
+    Str64LdstRegoff, Strh32LdstRegoff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm,
+    Ubfm32mBitfield, Ubfm64mBitfield, UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use std::path::PathBuf;
 
@@ -31,6 +33,7 @@ fn diff_cases() -> Vec<Inst> {
         control_cases(),
         data_processing_register_cases(),
         load_store_cases(),
+        register_offset_cases(),
         reserved_cases(),
     ]
     .concat()
@@ -451,6 +454,98 @@ fn load_store_cases() -> Vec<Inst> {
             Inst::Ldr64Loadlit(Ldr64Loadlit { xt: gpr(t), label }),
             Inst::Ldrsw64Loadlit(Ldrsw64Loadlit { xt: gpr(t), label }),
         ]);
+    }
+    cases
+}
+
+fn register_offset_cases() -> Vec<Inst> {
+    let mut cases = Vec::new();
+
+    // Each extension and amount, at Rt, Rn and Rm of 0 and 31.
+    for (t, n, m) in [(0, 31, 0), (31, 0, 31)] {
+        let (rt, xn, m) = (gpr(t), gpr_sp(n), gpr(m));
+        for extend in IndexExtend::ALL {
+            // Halfword accesses: LDRH, LDRSH and STRH.
+            for amount in IndexAmount1::ALL {
+                cases.extend([
+                    Inst::Ldrh32LdstRegoff(Ldrh32LdstRegoff {
+                        wt: rt,
+                        xn,
+                        m,
+                        extend,
+                        amount,
+                    }),
+                    Inst::Ldrsh32LdstRegoff(Ldrsh32LdstRegoff {
+                        wt: rt,
+                        xn,
+                        m,
+                        extend,
+                        amount,
+                    }),
+                    Inst::Ldrsh64LdstRegoff(Ldrsh64LdstRegoff {
+                        xt: rt,
+                        xn,
+                        m,
+                        extend,
+                        amount,
+                    }),
+                    Inst::Strh32LdstRegoff(Strh32LdstRegoff {
+                        wt: rt,
+                        xn,
+                        m,
+                        extend,
+                        amount,
+                    }),
+                ]);
+            }
+
+            // Word accesses: 32-bit LDR and STR, and LDRSW.
+            for amount in IndexAmount2::ALL {
+                cases.extend([
+                    Inst::Ldr32LdstRegoff(Ldr32LdstRegoff {
+                        wt: rt,
+                        xn,
+                        m,
+                        extend,
+                        amount,
+                    }),
+                    Inst::Ldrsw64LdstRegoff(Ldrsw64LdstRegoff {
+                        xt: rt,
+                        xn,
+                        m,
+                        extend,
+                        amount,
+                    }),
+                    Inst::Str32LdstRegoff(Str32LdstRegoff {
+                        wt: rt,
+                        xn,
+                        m,
+                        extend,
+                        amount,
+                    }),
+                ]);
+            }
+
+            // Doubleword accesses: 64-bit LDR and STR.
+            for amount in IndexAmount3::ALL {
+                cases.extend([
+                    Inst::Ldr64LdstRegoff(Ldr64LdstRegoff {
+                        xt: rt,
+                        xn,
+                        m,
+                        extend,
+                        amount,
+                    }),
+                    Inst::Str64LdstRegoff(Str64LdstRegoff {
+                        xt: rt,
+                        xn,
+                        m,
+                        extend,
+                        amount,
+                    }),
+                ]);
+            }
+        }
     }
     cases
 }

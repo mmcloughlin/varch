@@ -2,10 +2,10 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, Adds64AddsubShift, AddsubShift, And32LogImm,
     And32LogShift, And64LogImm, BOnlyBranchImm, BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield,
-    Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift, Ldp64LdstpairOff,
-    Ldr64LdstPos, Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64,
-    Madd64aDp3src, Movk32Movewide, Movk64Movewide, Shift, StxrSr64Ldstexclr, UdfOnlyPermUndef,
-    Umulh64Dp3src,
+    Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift, IndexAmount3, IndexExtend,
+    Ldp64LdstpairOff, Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos, Ldur64LdstUnscaled,
+    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide, Shift,
+    StxrSr64Ldstexclr, UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use prim::{
     ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b5,
@@ -447,6 +447,24 @@ fn ldrb_32_ldst_pos() {
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
     assert_eq!(assembly_text(inst), "ldrb w1, [x2, #16]");
+}
+
+#[test]
+fn ldr_64_ldst_regoff() {
+    let inst = Inst::Ldr64LdstRegoff(Ldr64LdstRegoff {
+        xt: gpr(1),
+        xn: gpr_sp(2),
+        m: gpr(3),
+        extend: IndexExtend::Sxtw,
+        amount: IndexAmount3::Amount3,
+    });
+    let bits = 0xf863d841u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "ldr x1, [x2, w3, sxtw #3]");
+
+    // The same word with option at 000, which the decode makes UNDEFINED.
+    assert_eq!(Inst::decode(0xf8631841), None);
 }
 
 #[test]

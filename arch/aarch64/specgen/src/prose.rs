@@ -19,6 +19,7 @@ pub enum Description {
     ImmediateShift(ImmediateShift),
     BitPosition(BitPosition),
     Label(Label),
+    RegisterChoice(RegisterChoice),
 }
 
 /// A shift or rotate amount.
@@ -63,6 +64,19 @@ pub struct Label {
     pub multiple: u32,
 }
 
+/// A register width selected by a value of a choice bit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegisterChoice {
+    /// The field holding the choice bit, such as `option`.
+    pub field: String,
+    /// The choice bit's position in the field.
+    pub choice_bit: u8,
+    /// The choice bit's value that selects this width.
+    pub value: u8,
+    /// The width in bits.
+    pub width: u32,
+}
+
 /// An inclusive `[min, max]` value range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Range {
@@ -80,6 +94,7 @@ impl Description {
             Description::ImmediateShift(s) => Some(s.range),
             Description::BitPosition(p) => Some(p.range),
             Description::Label(l) => Some(l.range),
+            Description::RegisterChoice(_) => None,
         }
     }
 
@@ -88,7 +103,8 @@ impl Description {
         match self {
             Description::ShiftAmount(_)
             | Description::Immediate(_)
-            | Description::BitPosition(_) => None,
+            | Description::BitPosition(_)
+            | Description::RegisterChoice(_) => None,
             Description::ByteOffset(o) => o.multiple,
             Description::ImmediateShift(s) => Some(s.multiple),
             Description::Label(l) => Some(l.multiple),
@@ -112,8 +128,15 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
 
     // A label states its range by its reach, with no word for its sign.
     if category.as_rule() == Rule::label {
-        let label = label(category).with_context(|| format!("operand prose {prose:?}"))?;
+        let label = label(&category).with_context(|| format!("operand prose {prose:?}"))?;
         return Ok(Some(Description::Label(label)));
+    }
+
+    // Read a register choice.
+    if category.as_rule() == Rule::register_choice {
+        let choice =
+            register_choice(&category).with_context(|| format!("operand prose {prose:?}"))?;
+        return Ok(Some(Description::RegisterChoice(choice)));
     }
 
     let range = category_range(category.clone())?;
@@ -155,7 +178,7 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
 /// The sentence states how far the label reaches either side of the
 /// instruction, so the range runs from `-reach` to the last multiple below
 /// `reach`: +/-1MB times 4 is -1048576 to 1048572.
-fn label(category: Pair<'_, Rule>) -> Result<Label> {
+fn label(category: &Pair<'_, Rule>) -> Result<Label> {
     let reach = bytes(
         category
             .clone()
@@ -163,18 +186,23 @@ fn label(category: Pair<'_, Rule>) -> Result<Label> {
             .find(|pair| pair.as_rule() == Rule::reach)
             .context("label states no reach")?,
     )?;
-    let multiple: u32 = category
-        .into_inner()
-        .find(|pair| pair.as_rule() == Rule::multiple)
-        .context("label states no multiple")?
-        .as_str()
-        .parse()?;
+    let multiple: u32 = inner_text(category, Rule::multiple)?.parse()?;
     Ok(Label {
         range: Range {
             min: -reach,
             max: reach - i64::from(multiple),
         },
         multiple,
+    })
+}
+
+/// The register choice a category pair states.
+fn register_choice(category: &Pair<'_, Rule>) -> Result<RegisterChoice> {
+    Ok(RegisterChoice {
+        field: inner_text(category, Rule::field_name)?.to_string(),
+        choice_bit: inner_text(category, Rule::bit_index)?.parse()?,
+        value: inner_text(category, Rule::bit_value)?.parse()?,
+        width: inner_text(category, Rule::width)?.parse()?,
     })
 }
 
@@ -219,13 +247,7 @@ fn offset_multiple(category: Pair<'_, Rule>) -> Result<Option<u32>> {
 /// multiples of the divisor from zero.
 fn shift_multiple(category: Pair<'_, Rule>) -> Result<u32> {
     // Read the divisor and the values.
-    let divisor: u32 = category
-        .clone()
-        .into_inner()
-        .find(|pair| pair.as_rule() == Rule::divisor)
-        .context("immediate shift states no divisor")?
-        .as_str()
-        .parse()?;
+    let divisor: u32 = inner_text(&category, Rule::divisor)?.parse()?;
     let values: Vec<i64> = category
         .into_inner()
         .filter(|pair| pair.as_rule() == Rule::shift_values)
@@ -284,6 +306,16 @@ fn category_range(category: Pair<'_, Rule>) -> Result<Range> {
     Ok(Range { min, max })
 }
 
+/// The text of the first pair of `rule` anywhere within `pair`.
+fn inner_text<'i>(pair: &Pair<'i, Rule>, rule: Rule) -> Result<&'i str> {
+    pair.clone()
+        .into_inner()
+        .flatten()
+        .find(|inner| inner.as_rule() == rule)
+        .map(|inner| inner.as_str())
+        .with_context(|| format!("no {rule:?} in {:?}", pair.as_str()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -294,6 +326,38 @@ mod tests {
             Some(Description::Label(label)) => label,
             other => panic!("expected a label, found {other:?}"),
         }
+    }
+
+    /// Each register choice states the field bit selecting it and its width.
+    #[test]
+    fn test_register_choice() {
+        // `LDR_64_ldst_regoff`, the 32-bit choice.
+        assert_eq!(
+            parse(
+                r#"When option<0> is set to 0, is the 32-bit name of the general-purpose index register, encoded in the "Rm" field."#
+            )
+            .unwrap(),
+            Some(Description::RegisterChoice(RegisterChoice {
+                field: "option".to_string(),
+                choice_bit: 0,
+                value: 0,
+                width: 32,
+            }))
+        );
+
+        // `LDR_64_ldst_regoff`, the 64-bit choice.
+        assert_eq!(
+            parse(
+                r#"When option<0> is set to 1, is the 64-bit name of the general-purpose index register, encoded in the "Rm" field."#
+            )
+            .unwrap(),
+            Some(Description::RegisterChoice(RegisterChoice {
+                field: "option".to_string(),
+                choice_bit: 0,
+                value: 1,
+                width: 64,
+            }))
+        );
     }
 
     /// Each label sentence runs from minus its reach to the last multiple

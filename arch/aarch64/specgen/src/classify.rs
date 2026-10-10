@@ -30,7 +30,7 @@ use crate::support::{Error, Result, Shape, Unsupported, Within, fail, unsupporte
 /// One operand of an encoding.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Operand {
-    /// The assembly template's symbol for the operand.
+    /// The symbol naming the operand.
     pub symbol: Symbol,
     pub kind: OperandKind,
 }
@@ -53,12 +53,39 @@ pub struct RegisterOperand {
 }
 
 /// The form a register operand's symbol takes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RegisterForm {
     /// Its name, such as `<Xn|SP>`.
     Name(RegisterWidth),
     /// Its number, such as `<m>`.
     Number,
+    /// Its name, in the width one bit of another operand's field selects,
+    /// such as `(<Wm>|<Xm>)`.
+    Selected(WidthSelection),
+}
+
+/// A register's width, selected by one bit of another operand's field.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WidthSelection {
+    /// The field holding the choice bit, such as `option`.
+    pub field: String,
+    /// The choice bit's position in the field.
+    pub choice_bit: u8,
+    /// The width when the bit is 0.
+    pub clear: RegisterWidth,
+    /// The width when the bit is 1.
+    pub set: RegisterWidth,
+}
+
+impl WidthSelection {
+    /// The width a value of the field selects.
+    fn width(&self, value: u32) -> RegisterWidth {
+        if (value >> self.choice_bit) & 1 == 0 {
+            self.clear
+        } else {
+            self.set
+        }
+    }
 }
 
 /// A value from a fixed variant list.
@@ -132,6 +159,11 @@ impl Operands {
         let Notation::Symbol(symbol) = &placeholder.notation else {
             fail!("literal placeholder");
         };
+        self.named(symbol)
+    }
+
+    /// The single operand with the symbol `symbol`.
+    fn named(&self, symbol: &Symbol) -> Result<&Operand> {
         let matching: Vec<&Operand> = self
             .iter()
             .filter(|operand| operand.symbol == *symbol)
@@ -273,6 +305,19 @@ pub fn classify_encoding(
     }
 }
 
+/// One choice of a register's width in an alternation.
+struct WidthChoice {
+    /// The register's symbol, less its width letter.
+    symbol: Symbol,
+    class: RegisterClass,
+    /// The field the register is encoded in.
+    field: String,
+    /// The width the choice writes it in.
+    width: RegisterWidth,
+    /// The condition its prose states for selecting it.
+    condition: prose::RegisterChoice,
+}
+
 /// A classifier for determining an encoding's operands and their correspondence
 /// to the IR.
 struct Classifier<'a> {
@@ -300,16 +345,14 @@ impl<'a> Classifier<'a> {
         // Lay out the word from the register diagram.
         let mut layout = self.layout()?;
 
-        // Classify the operands in the order the assembly template names them.
+        // Parse the assembly template.
         let template = &self.encoding.asmtemplate;
-        let mut operands = Vec::new();
-        for placeholder in template.placeholders() {
-            operands.extend(self.operand(placeholder, &layout).within(placeholder)?);
-        }
-        let operands = Operands(operands);
-
-        // Classify the assembly template's terms.
         let parsed = asmtemplate::parse(template).within(template)?;
+
+        // Classify the operands in the order the template names them.
+        let operands = Operands(self.operands(&parsed.terms, &layout)?);
+
+        // Classify the template's terms.
         let terms = self
             .syntax_terms(&parsed.terms, &operands)
             .within(template)?;
@@ -351,6 +394,123 @@ impl<'a> Classifier<'a> {
             segments.push(box_segment(field_setting)?);
         }
         Ok(Encoding { segments })
+    }
+
+    /// The operands a template's terms stand for, in the order they name them.
+    fn operands(&self, terms: &[asmtemplate::Term], layout: &Encoding) -> Result<Vec<Operand>> {
+        let mut operands = Vec::new();
+        for term in terms {
+            match term {
+                asmtemplate::Term::Text(_) => {}
+                asmtemplate::Term::Placeholder(placeholder) => {
+                    operands.extend(self.operand(placeholder, layout).within(*placeholder)?);
+                }
+                asmtemplate::Term::Optional(template) => {
+                    operands.extend(self.operands(&template.terms, layout)?);
+                }
+                asmtemplate::Term::Alternation(choices) => {
+                    operands.push(self.alternation_operand(choices, layout)?);
+                }
+            }
+        }
+        Ok(operands)
+    }
+
+    /// The operand an alternation stands for.
+    ///
+    /// The one alternation supported is a register written in either of its
+    /// widths, as `(<Wm>|<Xm>)`.
+    fn alternation_operand(
+        &self,
+        choices: &[asmtemplate::Template],
+        layout: &Encoding,
+    ) -> Result<Operand> {
+        // Read the register and condition each choice names: `<Wm>` when
+        // `option<0>` is 0, and `<Xm>` when it is 1.
+        let [first, second] = choices else {
+            unsupported!(Shape::Alternation, "{} choices", choices.len());
+        };
+        let first = self.width_choice(first, layout)?;
+        let second = self.width_choice(second, layout)?;
+
+        // Check both name one register, `m` in `Rm`.
+        if (&first.symbol, first.class, &first.field)
+            != (&second.symbol, second.class, &second.field)
+        {
+            unsupported!(Shape::Alternation, "choices name different registers");
+        }
+
+        // Check one bit selects between them, `option<0>`.
+        let (a, b) = (&first.condition, &second.condition);
+        if (&a.field, a.choice_bit) != (&b.field, b.choice_bit) || a.value == b.value {
+            fail!("choices are not selected by the two values of one bit");
+        }
+        let (clear, set) = if a.value == 0 {
+            (first.width, second.width)
+        } else {
+            (second.width, first.width)
+        };
+
+        Ok(Operand {
+            symbol: first.symbol,
+            kind: OperandKind::Register(RegisterOperand {
+                class: first.class,
+                field: first.field,
+                form: RegisterForm::Selected(WidthSelection {
+                    field: a.field.clone(),
+                    choice_bit: a.choice_bit,
+                    clear,
+                    set,
+                }),
+            }),
+        })
+    }
+
+    /// The register one choice of an alternation names, and the condition its
+    /// prose states for selecting it.
+    fn width_choice(
+        &self,
+        choice: &asmtemplate::Template,
+        layout: &Encoding,
+    ) -> Result<WidthChoice> {
+        // Classify the choice's one placeholder as a register named with its
+        // width: `<Wm>` as a 32-bit register in `Rm`.
+        let [asmtemplate::Term::Placeholder(placeholder)] = choice.terms.as_slice() else {
+            unsupported!(Shape::Alternation, "choice `{choice}`");
+        };
+        let Some(Operand {
+            symbol,
+            kind: OperandKind::Register(register),
+        }) = self.operand(placeholder, layout).within(*placeholder)?
+        else {
+            unsupported!(Shape::Alternation, "choice `{choice}` is not a register");
+        };
+        let RegisterForm::Name(width) = register.form else {
+            unsupported!(
+                Shape::Alternation,
+                "choice `{choice}` is not a register name"
+            );
+        };
+
+        // Read the condition, and check it states the symbol's width: `<Wm>`'s
+        // prose begins "When option<0> is set to 0, is the 32-bit name".
+        let ExplanationKind::Account(account) = &self.explanation(placeholder)?.kind else {
+            fail!("register `{symbol}` has no account");
+        };
+        let text = account.prose.text();
+        let Some(prose::Description::RegisterChoice(condition)) = prose::parse(&text)? else {
+            unsupported!(Shape::Prose, "{text}");
+        };
+        if condition.width != width.bits() {
+            fail!("`{symbol}` is {}-bit by its prose", condition.width);
+        }
+        Ok(WidthChoice {
+            symbol: choice_symbol(&symbol)?,
+            class: register.class,
+            field: register.field,
+            width,
+            condition,
+        })
     }
 
     /// The operand a placeholder stands for.
@@ -417,9 +577,12 @@ impl<'a> Classifier<'a> {
         layout: &Encoding,
     ) -> Result<OperandKind> {
         match &explanation.kind {
-            ExplanationKind::Definition(definition) => {
-                self.enum_operand(&explanation.link, definition, free_field(layout, field)?)
-            }
+            ExplanationKind::Definition(definition) => self.enum_operand(
+                symbol,
+                &explanation.link,
+                definition,
+                free_field(layout, field)?,
+            ),
             ExplanationKind::Account(account) => {
                 self.account_operand(symbol, account, filled_field(layout, field)?)
             }
@@ -476,6 +639,7 @@ impl<'a> Classifier<'a> {
     /// An enumerable operand from its value-table definition.
     fn enum_operand(
         &self,
+        symbol: &str,
         link: &str,
         definition: &Definition,
         field: &EncodingField,
@@ -517,7 +681,7 @@ impl<'a> Classifier<'a> {
             // A reserved row is not a valid IR value and has no variant.
             if let Some(spelling) = row_spelling(&case.symbol) {
                 variants.push(EnumVariant {
-                    ident: sanitize_variant_ident(spelling)?,
+                    ident: variant_ident(symbol, spelling)?,
                     value: pattern.value(),
                     text: normalize_text(spelling),
                 });
@@ -618,8 +782,8 @@ impl<'a> Classifier<'a> {
                 asmtemplate::Term::Optional(template) => isaspec::Term::Optional(Optional {
                     terms: self.syntax_terms(&template.terms, operands)?,
                 }),
-                asmtemplate::Term::Alternation(_) => {
-                    unsupported!(Shape::Alternation, "`{term}`");
+                asmtemplate::Term::Alternation(choices) => {
+                    isaspec::Term::Placeholder(self.syntax_alternation(choices, operands)?)
                 }
             });
         }
@@ -741,6 +905,75 @@ impl<'a> Classifier<'a> {
         Ok(FileTable {
             field: owner.ir_name(),
             rows,
+        })
+    }
+
+    /// The syntax of an alternation.
+    ///
+    /// The one alternation supported is a register written in either of its
+    /// widths. It is one placeholder, its file chosen by the enum operand
+    /// whose field selects the width.
+    fn syntax_alternation(
+        &self,
+        choices: &[asmtemplate::Template],
+        operands: &Operands,
+    ) -> Result<isaspec::Placeholder> {
+        // Find the register the choices name, `m`.
+        let [asmtemplate::Term::Placeholder(placeholder)] = choices[0].terms.as_slice() else {
+            fail!("choice is not one placeholder");
+        };
+        let Notation::Symbol(symbol) = &placeholder.notation else {
+            fail!("literal placeholder in a choice");
+        };
+        let operand = operands.named(&choice_symbol(symbol)?)?;
+        let OperandKind::Register(RegisterOperand {
+            class,
+            form: RegisterForm::Selected(selection),
+            ..
+        }) = &operand.kind
+        else {
+            fail!(
+                "`{}` is not a register whose width is selected",
+                operand.symbol
+            );
+        };
+
+        // Find the enum operand occupying the selecting field, `extend` on
+        // `option`.
+        let Some(owner) = operands.occupying(&selection.field).next() else {
+            unsupported!(
+                Shape::Alternation,
+                "selected by `{}`, which no operand occupies",
+                selection.field
+            );
+        };
+        let OperandKind::Enum(enumerable) = &owner.kind else {
+            unsupported!(
+                Shape::Alternation,
+                "selected by `{}`, which `{}` occupies",
+                selection.field,
+                owner.symbol
+            );
+        };
+
+        // Give each variant the file of the width its value selects: `Uxtw`
+        // and `Sxtw` print `w3`, `Lsl` and `Sxtx` `x3`.
+        let mut rows = Vec::new();
+        for variant in &enumerable.variants {
+            rows.push(FileRow {
+                variant: variant.ident.clone(),
+                file: register_file_name(*class, selection.width(variant.value)),
+            });
+        }
+        Ok(isaspec::Placeholder {
+            symbol: operand.symbol.name().to_string(),
+            field: operand.ir_name(),
+            spelling: Spelling::Register(RegisterSpelling {
+                file: FileChoice::Table(FileTable {
+                    field: owner.ir_name(),
+                    rows,
+                }),
+            }),
         })
     }
 
@@ -947,6 +1180,15 @@ fn unoccupied_source(field: &str, value: &BitPattern) -> anyhow::Result<Source> 
     Ok(Source::Recommended)
 }
 
+/// The symbol of the register an alternation's choice names, less its width
+/// letter: `<m>` for `<Wm>`.
+fn choice_symbol(symbol: &Symbol) -> Result<Symbol> {
+    let Some(name) = symbol.name().strip_prefix(['W', 'X']) else {
+        fail!("choice `{symbol}` has no width letter");
+    };
+    Ok(Symbol::new(name)?)
+}
+
 /// Reports whether a placeholder is a width specifier.
 fn is_width_specifier(placeholder: &Placeholder) -> bool {
     match &placeholder.notation {
@@ -996,6 +1238,12 @@ fn enum_type_name(link: &str) -> Option<&'static str> {
         "extend_option__5" | "extend_option__6" | "extend_option__7" | "extend_option__8" => {
             "Extend"
         }
+        "extend_option__3" => "IndexExtend",
+        // The index amount tables differ only in their nonzero amount (`#1`,
+        // `#2`, `#3`), so we name each for it.
+        "amount_option__2" => "IndexAmount1",
+        "amount_option__4" => "IndexAmount2",
+        "amount_option__6" => "IndexAmount3",
         _ => return None,
     })
 }
@@ -1027,13 +1275,24 @@ fn normalize_text(text: &str) -> String {
     normalized
 }
 
-/// Normalise a raw valuetable symbol to an UpperCamelCase Rust
-/// identifier. Examples: `"LSL"` -> `"Lsl"`, `"LSL #12"` ->
-/// `"Lsl12"`.
-fn sanitize_variant_ident(symbol: &str) -> Result<String> {
-    let ident = symbol.to_upper_camel_case();
+/// The identifier of a value-table row's variant, from its spelling.
+///
+/// The spelling is normalised to UpperCamelCase: `LSL` is `Lsl` and `LSL
+/// #12` is `Lsl12`. A bare immediate takes the operand's symbol as a
+/// prefix: `#3` under `<amount>` is `Amount3`.
+fn variant_ident(symbol: &str, spelling: &str) -> Result<String> {
+    // Prefix a bare immediate with the symbol.
+    if let Some(digits) = spelling.strip_prefix('#')
+        && !digits.is_empty()
+        && digits.chars().all(|c| c.is_ascii_digit())
+    {
+        return Ok(format!("{}{digits}", symbol.to_upper_camel_case()));
+    }
+
+    // Normalise any other spelling.
+    let ident = spelling.to_upper_camel_case();
     if !ident.starts_with(|c: char| c.is_ascii_alphabetic()) {
-        unsupported!(Shape::ValueTable, "symbol `{symbol}`");
+        unsupported!(Shape::ValueTable, "symbol `{spelling}`");
     }
     Ok(ident)
 }
@@ -1043,12 +1302,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sanitize_variant_ident_examples() {
-        assert_eq!(sanitize_variant_ident("LSL").unwrap(), "Lsl");
-        assert_eq!(sanitize_variant_ident("LSR").unwrap(), "Lsr");
-        assert_eq!(sanitize_variant_ident("ASR").unwrap(), "Asr");
-        assert_eq!(sanitize_variant_ident("ROR").unwrap(), "Ror");
-        assert_eq!(sanitize_variant_ident("LSL #0").unwrap(), "Lsl0");
-        assert_eq!(sanitize_variant_ident("LSL #12").unwrap(), "Lsl12");
+    fn variant_ident_examples() {
+        assert_eq!(variant_ident("shift", "LSL").unwrap(), "Lsl");
+        assert_eq!(variant_ident("shift", "LSR").unwrap(), "Lsr");
+        assert_eq!(variant_ident("shift", "ASR").unwrap(), "Asr");
+        assert_eq!(variant_ident("shift", "ROR").unwrap(), "Ror");
+        assert_eq!(variant_ident("shift", "LSL #0").unwrap(), "Lsl0");
+        assert_eq!(variant_ident("shift", "LSL #12").unwrap(), "Lsl12");
+        assert_eq!(variant_ident("amount", "#0").unwrap(), "Amount0");
+        assert_eq!(variant_ident("amount", "#3").unwrap(), "Amount3");
     }
 }

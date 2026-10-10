@@ -38,7 +38,8 @@ pub enum Shape {
     /// A choice between spellings in braces with no parentheses, such as
     /// ISB's `{<option>|#<imm>}`.
     BracedChoice,
-    /// A parenthesised choice between spellings, such as `(<Wm>|<Xm>)`.
+    /// A parenthesised choice other than a register in either of its widths,
+    /// such as `PRFM`'s `(<prfop>|#<imm5>)`.
     Alternation,
     /// A width specifier keyed on a field no enum operand occupies, such as
     /// TBZ's `<R>`.
