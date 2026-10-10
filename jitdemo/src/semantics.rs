@@ -174,6 +174,7 @@ pub open spec fn execute(i: Inst, state: Machine) -> Option<Execution> {
 /// RFC 9669 Section 4.1: "dst = dst + src", with "Underflow and overflow are
 /// allowed during arithmetic operations, meaning the 64-bit or 32-bit value
 /// will wrap".
+#[verifier::opaque]
 pub open spec fn ADD_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>) -> Execution {
     let dst = state.r(dst_reg.uint());
     let src = state.r(src_reg.uint());
@@ -187,6 +188,7 @@ pub open spec fn ADD_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>)
 /// arithmetic table's "dst *= src" and the prose's "Underflow and overflow are
 /// allowed during arithmetic operations, meaning the 64-bit or 32-bit value
 /// will wrap".
+#[verifier::opaque]
 pub open spec fn MUL_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>) -> Execution {
     let dst = state.r(dst_reg.uint());
     let src = state.r(src_reg.uint());
@@ -197,6 +199,7 @@ pub open spec fn MUL_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>)
 /// `{MOV, K, ALU64}`, 64-bit move of an immediate.
 ///
 /// RFC 9669 Section 4.1: "dst = (s64)imm".
+#[verifier::opaque]
 pub open spec fn MOV_K_ALU64(state: Machine, imm: Bits<32>, dst_reg: Bits<4>) -> Execution {
     let result = imm.sign_extend::<64>();
     Execution { state: state.set_r(dst_reg.uint(), result), outcome: Outcome::Retired }
@@ -216,6 +219,7 @@ pub open spec fn effective_address(state: Machine, base_reg: Bits<4>, offset: Bi
 ///
 /// RFC 9669 Section 5.1: "dst = *(unsigned size *) (src + offset)", where
 /// "'unsigned size' is one of: u8, u16, u32, or u64".
+#[verifier::opaque]
 pub open spec fn MEM_B_LDX(
     state: Machine,
     offset: Bits<16>,
@@ -231,6 +235,7 @@ pub open spec fn MEM_B_LDX(
 ///
 /// RFC 9669 Section 5.1: "dst = *(unsigned size *) (src + offset)", where
 /// "'unsigned size' is one of: u8, u16, u32, or u64".
+#[verifier::opaque]
 pub open spec fn MEM_H_LDX(
     state: Machine,
     offset: Bits<16>,
@@ -246,6 +251,7 @@ pub open spec fn MEM_H_LDX(
 ///
 /// RFC 9669 Section 5.1: "dst = *(unsigned size *) (src + offset)", where
 /// "'unsigned size' is one of: u8, u16, u32, or u64".
+#[verifier::opaque]
 pub open spec fn MEM_W_LDX(
     state: Machine,
     offset: Bits<16>,
@@ -261,6 +267,7 @@ pub open spec fn MEM_W_LDX(
 ///
 /// RFC 9669 Section 5.1: "dst = *(unsigned size *) (src + offset)", where
 /// "'unsigned size' is one of: u8, u16, u32, or u64".
+#[verifier::opaque]
 pub open spec fn MEM_DW_LDX(
     state: Machine,
     offset: Bits<16>,
@@ -275,6 +282,7 @@ pub open spec fn MEM_DW_LDX(
 /// `{MEM, B, STX}`, 8-bit store from a register.
 ///
 /// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
+#[verifier::opaque]
 pub open spec fn MEM_B_STX(
     state: Machine,
     offset: Bits<16>,
@@ -289,6 +297,7 @@ pub open spec fn MEM_B_STX(
 /// `{MEM, H, STX}`, 16-bit store from a register.
 ///
 /// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
+#[verifier::opaque]
 pub open spec fn MEM_H_STX(
     state: Machine,
     offset: Bits<16>,
@@ -303,6 +312,7 @@ pub open spec fn MEM_H_STX(
 /// `{MEM, W, STX}`, 32-bit store from a register.
 ///
 /// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
+#[verifier::opaque]
 pub open spec fn MEM_W_STX(
     state: Machine,
     offset: Bits<16>,
@@ -317,6 +327,7 @@ pub open spec fn MEM_W_STX(
 /// `{MEM, DW, STX}`, 64-bit store from a register.
 ///
 /// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
+#[verifier::opaque]
 pub open spec fn MEM_DW_STX(
     state: Machine,
     offset: Bits<16>,
@@ -347,6 +358,7 @@ mod spec_tests {
                         dst_reg < num_regs(),
                         src_reg != dst_reg,
                 {
+                    reveal($op);
                     lemma2_to64();
                     let state = state.set_r(dst_reg, Bits::<64>::new($dst));
                     let state = state.set_r(src_reg, Bits::<64>::new($src));
@@ -378,6 +390,7 @@ mod spec_tests {
                         state.wf(),
                         dst_reg < num_regs(),
                 {
+                    reveal($op);
                     lemma2_to64();
                     // The register the semantics writes is the one named.
                     assert(Bits::<4>::new(dst_reg).uint() == dst_reg);
@@ -408,6 +421,7 @@ mod spec_tests {
                         src_reg < num_regs(),
                         dst_reg < num_regs(),
                 {
+                    reveal($op);
                     lemma2_to64();
                     let state = state.set_r(src_reg, Bits::<64>::new($base));
                     // The registers the semantics names are the ones given.
@@ -446,6 +460,7 @@ mod spec_tests {
                         dst_reg < num_regs(),
                         src_reg != dst_reg,
                 {
+                    reveal($op);
                     lemma2_to64();
                     let state = state.set_r(dst_reg, Bits::<64>::new($base));
                     let state = state.set_r(src_reg, Bits::<64>::new($value));

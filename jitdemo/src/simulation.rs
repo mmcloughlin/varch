@@ -14,7 +14,7 @@ use {
             spec_materialize_const,
         },
         machine::{Machine as BpfMachine, num_regs},
-        semantics::execute as bpf_execute,
+        semantics::{ADD_X_ALU64, MOV_K_ALU64, MUL_X_ALU64, execute as bpf_execute},
     },
     aarch64_asm::encodings::{
         add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
@@ -151,6 +151,7 @@ proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAl
     broadcast use prim::group_umax_lemmas;
 
     reveal(<EncdecAddXAlu64 as SpecMapping>::spec_forward);
+    reveal(ADD_X_ALU64);
     reveal(<EncdecReg as SpecMapping>::spec_forward);
     reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
     reveal(<EncdecAddsubShift as SpecMapping>::spec_forward);
@@ -188,6 +189,7 @@ proof fn step_simulation_mul(bpf: BpfMachine, aarch64: Aarch64Machine, x: MulXAl
     broadcast use prim::group_umax_lemmas;
 
     reveal(<EncdecMulXAlu64 as SpecMapping>::spec_forward);
+    reveal(MUL_X_ALU64);
     reveal(<EncdecReg as SpecMapping>::spec_forward);
     reveal(<EncdecMadd64aDp3src as SpecMapping>::spec_forward);
     reveal(<EncdecGpr as SpecMapping>::spec_forward);
@@ -221,6 +223,7 @@ proof fn step_simulation_mov(bpf: BpfMachine, aarch64: Aarch64Machine, x: MovKAl
     broadcast use prim::group_umax_lemmas;
 
     reveal(<EncdecMovKAlu64 as SpecMapping>::spec_forward);
+    reveal(MOV_K_ALU64);
     reveal(<EncdecReg as SpecMapping>::spec_forward);
 
     lemma2_to64();
