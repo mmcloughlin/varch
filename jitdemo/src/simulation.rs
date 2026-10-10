@@ -48,15 +48,17 @@ verus! {
 /// Reports whether BPF and AArch64 machine states are matching.
 ///
 /// This defines the simulation relation between BPF and AArch64 machine states.
-/// Lowering embeds BPF state into AArch64 state, and this predicate checks that
-/// the two states are equal on the embedding. It also requires that both
-/// machine states are well formed, but otherwise asserts nothing outside of the
-/// embedding.
+/// Lowering embeds BPF state into AArch64 state: each BPF register in an
+/// AArch64 register, and BPF memory as AArch64 memory at the same addresses.
+/// This predicate checks that the two states are equal on the embedding. It
+/// also requires that both machine states are well formed, but otherwise
+/// asserts nothing outside of the embedding.
 pub open spec fn states_match(bpf: BpfMachine, aarch64: Aarch64Machine) -> bool {
     &&& bpf.wf()
     &&& aarch64.wf()
     &&& forall|n: nat|
         n < num_regs() ==> (#[trigger] bpf.regs[n as int]) == aarch64.r[embed_reg_num(n) as int]
+    &&& bpf.memory == aarch64.memory
 }
 
 /// Matched machines hold the same value in a register.

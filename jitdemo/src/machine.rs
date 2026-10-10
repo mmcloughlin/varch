@@ -5,7 +5,11 @@
 )]
 use vstd::prelude::*;
 
+use aarch64_sem::memory::Memory;
 use aslstd::bits::Bits;
+
+#[cfg(verus_keep_ghost)]
+use aarch64_sem::memory::is_access_width;
 
 verus! {
 
@@ -26,6 +30,13 @@ pub ghost struct Machine {
     /// register whole, and narrows or widens its value with the casts RFC 9669
     /// writes, such as `(u32)`.
     pub regs: Seq<Bits<64>>,
+    /// The memory loads read and stores write.
+    ///
+    /// RFC 9669 gives BPF no memory of its own: a load or store dereferences a
+    /// register as a C pointer, as in Section 5.1's "dst = *(unsigned size *)
+    /// (src + offset)". The memory is the host's, so for code compiled to
+    /// AArch64 it is AArch64's, in its byte order.
+    pub memory: Memory,
 }
 
 impl Machine {
@@ -54,7 +65,7 @@ impl Machine {
             v.wf(),
     {
         if n < num_regs() {
-            Machine { regs: self.regs.update(n as int, v) }
+            Machine { regs: self.regs.update(n as int, v), ..self }
         } else {
             arbitrary()
         }
@@ -69,6 +80,25 @@ impl Machine {
         ensures
             self.set_r(n, v).wf(),
     {
+    }
+
+    /// Read `W` bits from memory at `address`.
+    pub open spec fn mem<const W: u64>(self, address: Bits<64>) -> Bits<W>
+        recommends
+            is_access_width(W),
+            address.wf(),
+    {
+        self.memory.read::<W>(address)
+    }
+
+    /// Write `W` bits to memory at `address`.
+    pub open spec fn set_mem<const W: u64>(self, address: Bits<64>, v: Bits<W>) -> Machine
+        recommends
+            is_access_width(W),
+            address.wf(),
+            v.wf(),
+    {
+        Machine { memory: self.memory.write::<W>(address, v), ..self }
     }
 }
 
