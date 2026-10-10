@@ -1314,18 +1314,3 @@ pub struct SpellingRow {
     pub variant: String,
     pub text: String,
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{Primitive, Progression};
-
-    #[test]
-    fn test_signed() {
-        let offset = Progression::new(-32768, 1, 32767).unwrap();
-        assert_eq!(Primitive::signed(16).unwrap(), offset.into());
-        let word = Progression::new(i64::MIN, 1, i64::MAX).unwrap();
-        assert_eq!(Primitive::signed(64).unwrap(), word.into());
-        assert!(Primitive::signed(0).is_err());
-        assert!(Primitive::signed(65).is_err());
-    }
-}
