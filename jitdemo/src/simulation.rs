@@ -6,7 +6,7 @@ use {
     crate::{
         aarch64::{
             aarch64_run, aarch64_runs_straight_to, aarch64_step, lemma_aarch64_run_append,
-            lemma_aarch64_run_one,
+            lemma_aarch64_run_one, step_encoded,
         },
         execution::{Execution as BpfExecution, Outcome as BpfOutcome},
         lower::{
@@ -154,6 +154,7 @@ proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAl
     reveal(ADD_X_ALU64);
     reveal(<EncdecReg as SpecMapping>::spec_forward);
     reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
+    reveal(step_encoded::<EncdecAdd64AddsubShift>);
     reveal(<EncdecAddsubShift as SpecMapping>::spec_forward);
     reveal(<EncdecGpr as SpecMapping>::spec_forward);
 
@@ -192,6 +193,7 @@ proof fn step_simulation_mul(bpf: BpfMachine, aarch64: Aarch64Machine, x: MulXAl
     reveal(MUL_X_ALU64);
     reveal(<EncdecReg as SpecMapping>::spec_forward);
     reveal(<EncdecMadd64aDp3src as SpecMapping>::spec_forward);
+    reveal(step_encoded::<EncdecMadd64aDp3src>);
     reveal(<EncdecGpr as SpecMapping>::spec_forward);
 
     lemma2_to64();
@@ -284,10 +286,12 @@ proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
     let after_base = fall_through(state.set_x(d, base_bits));
     if n >> 31u32 == 0 {
         // A non-negative value takes `MOVZ`, which writes zeros above.
+        reveal(step_encoded::<EncdecMovz64Movewide>);
         properties::lemma_movz_64_movewide_bitwise(state, Bits::new(0), Bits::new(lo as nat), rd);
         assert((lo as u64) << 0u64 == lo as u64) by (bit_vector);
     } else {
         // A negative value takes `MOVN` of the complement, which writes ones above.
+        reveal(step_encoded::<EncdecMovn64Movewide>);
         properties::lemma_movn_64_movewide_bitwise(
             state,
             Bits::new(0),
@@ -317,6 +321,7 @@ proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
                 0xffff_ffff_ffff_0000 | lo as u64
             },
     ;
+    reveal(step_encoded::<EncdecMovk64Movewide>);
     assert(aarch64_step(insts[1], after_base) == Some(
         Aarch64Execution::retired(fall_through(after_base.set_x(d, Bits::<64>::new(v as nat)))),
     ));

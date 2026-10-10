@@ -12,6 +12,7 @@ use {
     aarch64_sem::{
         execution::{Execution, Outcome},
         machine::Machine,
+        semantics::Semantics,
         step::{fall_through_by, step},
     },
     bidir::SpecMapping,
@@ -19,39 +20,25 @@ use {
 
 verus! {
 
+/// The step of an instruction, through its encoding under `M`.
+#[verifier::opaque]
+pub open spec fn step_encoded<M: SpecMapping>(x: M::Left, state: Machine) -> Option<
+    Execution,
+> where M::Right: Semantics {
+    match M::spec_forward(x) {
+        Some(enc) => Some(step(enc, state)),
+        None => None,
+    }
+}
+
 /// The result of stepping an AArch64 instruction the lowering emits.
 pub open spec fn aarch64_step(a: Inst, state: Machine) -> Option<Execution> {
     match a {
-        Inst::Add64AddsubShift(x) => {
-            match EncdecAdd64AddsubShift::spec_forward(x) {
-                Some(enc) => Some(step(enc, state)),
-                None => None,
-            }
-        },
-        Inst::Madd64aDp3src(x) => {
-            match EncdecMadd64aDp3src::spec_forward(x) {
-                Some(enc) => Some(step(enc, state)),
-                None => None,
-            }
-        },
-        Inst::Movk64Movewide(x) => {
-            match EncdecMovk64Movewide::spec_forward(x) {
-                Some(enc) => Some(step(enc, state)),
-                None => None,
-            }
-        },
-        Inst::Movn64Movewide(x) => {
-            match EncdecMovn64Movewide::spec_forward(x) {
-                Some(enc) => Some(step(enc, state)),
-                None => None,
-            }
-        },
-        Inst::Movz64Movewide(x) => {
-            match EncdecMovz64Movewide::spec_forward(x) {
-                Some(enc) => Some(step(enc, state)),
-                None => None,
-            }
-        },
+        Inst::Add64AddsubShift(x) => step_encoded::<EncdecAdd64AddsubShift>(x, state),
+        Inst::Madd64aDp3src(x) => step_encoded::<EncdecMadd64aDp3src>(x, state),
+        Inst::Movk64Movewide(x) => step_encoded::<EncdecMovk64Movewide>(x, state),
+        Inst::Movn64Movewide(x) => step_encoded::<EncdecMovn64Movewide>(x, state),
+        Inst::Movz64Movewide(x) => step_encoded::<EncdecMovz64Movewide>(x, state),
         _ => None,
     }
 }
