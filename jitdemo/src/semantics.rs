@@ -16,8 +16,10 @@ use {
     bpf_asm::{
         Inst,
         encodings::{
-            add_x_alu64::EncdecAddXAlu64, mov_k_alu64::EncdecMovKAlu64,
-            mul_x_alu64::EncdecMulXAlu64,
+            add_x_alu64::EncdecAddXAlu64, mem_b_ldx::EncdecMemBLdx, mem_b_stx::EncdecMemBStx,
+            mem_dw_ldx::EncdecMemDwLdx, mem_dw_stx::EncdecMemDwStx, mem_h_ldx::EncdecMemHLdx,
+            mem_h_stx::EncdecMemHStx, mem_w_ldx::EncdecMemWLdx, mem_w_stx::EncdecMemWStx,
+            mov_k_alu64::EncdecMovKAlu64, mul_x_alu64::EncdecMulXAlu64,
         },
     },
 };
@@ -38,11 +40,7 @@ pub open spec fn execute(i: Inst, state: Machine) -> Option<Execution> {
         Inst::AddXAlu64(x) => {
             match EncdecAddXAlu64::spec_forward(x) {
                 Some(e) => Some(
-                    ADD_X_ALU64(
-                        state,
-                        Bits::<4>::new(e.src_reg@ as nat),
-                        Bits::<4>::new(e.dst_reg@ as nat),
-                    ),
+                    ADD_X_ALU64(state, Bits::new(e.src_reg@ as nat), Bits::new(e.dst_reg@ as nat)),
                 ),
                 None => None,
             }
@@ -50,11 +48,7 @@ pub open spec fn execute(i: Inst, state: Machine) -> Option<Execution> {
         Inst::MulXAlu64(x) => {
             match EncdecMulXAlu64::spec_forward(x) {
                 Some(e) => Some(
-                    MUL_X_ALU64(
-                        state,
-                        Bits::<4>::new(e.src_reg@ as nat),
-                        Bits::<4>::new(e.dst_reg@ as nat),
-                    ),
+                    MUL_X_ALU64(state, Bits::new(e.src_reg@ as nat), Bits::new(e.dst_reg@ as nat)),
                 ),
                 None => None,
             }
@@ -62,10 +56,110 @@ pub open spec fn execute(i: Inst, state: Machine) -> Option<Execution> {
         Inst::MovKAlu64(x) => {
             match EncdecMovKAlu64::spec_forward(x) {
                 Some(e) => Some(
-                    MOV_K_ALU64(
+                    MOV_K_ALU64(state, Bits::new(e.imm@ as nat), Bits::new(e.dst_reg@ as nat)),
+                ),
+                None => None,
+            }
+        },
+        Inst::MemBLdx(x) => {
+            match EncdecMemBLdx::spec_forward(x) {
+                Some(e) => Some(
+                    MEM_B_LDX(
                         state,
-                        Bits::<32>::new(e.imm@ as nat),
-                        Bits::<4>::new(e.dst_reg@ as nat),
+                        Bits::new(e.offset@ as nat),
+                        Bits::new(e.src_reg@ as nat),
+                        Bits::new(e.dst_reg@ as nat),
+                    ),
+                ),
+                None => None,
+            }
+        },
+        Inst::MemBStx(x) => {
+            match EncdecMemBStx::spec_forward(x) {
+                Some(e) => Some(
+                    MEM_B_STX(
+                        state,
+                        Bits::new(e.offset@ as nat),
+                        Bits::new(e.src_reg@ as nat),
+                        Bits::new(e.dst_reg@ as nat),
+                    ),
+                ),
+                None => None,
+            }
+        },
+        Inst::MemHLdx(x) => {
+            match EncdecMemHLdx::spec_forward(x) {
+                Some(e) => Some(
+                    MEM_H_LDX(
+                        state,
+                        Bits::new(e.offset@ as nat),
+                        Bits::new(e.src_reg@ as nat),
+                        Bits::new(e.dst_reg@ as nat),
+                    ),
+                ),
+                None => None,
+            }
+        },
+        Inst::MemHStx(x) => {
+            match EncdecMemHStx::spec_forward(x) {
+                Some(e) => Some(
+                    MEM_H_STX(
+                        state,
+                        Bits::new(e.offset@ as nat),
+                        Bits::new(e.src_reg@ as nat),
+                        Bits::new(e.dst_reg@ as nat),
+                    ),
+                ),
+                None => None,
+            }
+        },
+        Inst::MemWLdx(x) => {
+            match EncdecMemWLdx::spec_forward(x) {
+                Some(e) => Some(
+                    MEM_W_LDX(
+                        state,
+                        Bits::new(e.offset@ as nat),
+                        Bits::new(e.src_reg@ as nat),
+                        Bits::new(e.dst_reg@ as nat),
+                    ),
+                ),
+                None => None,
+            }
+        },
+        Inst::MemWStx(x) => {
+            match EncdecMemWStx::spec_forward(x) {
+                Some(e) => Some(
+                    MEM_W_STX(
+                        state,
+                        Bits::new(e.offset@ as nat),
+                        Bits::new(e.src_reg@ as nat),
+                        Bits::new(e.dst_reg@ as nat),
+                    ),
+                ),
+                None => None,
+            }
+        },
+        Inst::MemDwLdx(x) => {
+            match EncdecMemDwLdx::spec_forward(x) {
+                Some(e) => Some(
+                    MEM_DW_LDX(
+                        state,
+                        Bits::new(e.offset@ as nat),
+                        Bits::new(e.src_reg@ as nat),
+                        Bits::new(e.dst_reg@ as nat),
+                    ),
+                ),
+                None => None,
+            }
+        },
+        Inst::MemDwStx(x) => {
+            match EncdecMemDwStx::spec_forward(x) {
+                Some(e) => Some(
+                    MEM_DW_STX(
+                        state,
+                        Bits::new(e.offset@ as nat),
+                        Bits::new(e.src_reg@ as nat),
+                        Bits::new(e.dst_reg@ as nat),
                     ),
                 ),
                 None => None,
@@ -106,6 +200,132 @@ pub open spec fn MUL_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>)
 pub open spec fn MOV_K_ALU64(state: Machine, imm: Bits<32>, dst_reg: Bits<4>) -> Execution {
     let result = imm.sign_extend::<64>();
     Execution { state: state.set_r(dst_reg.uint(), result), outcome: Outcome::Retired }
+}
+
+/// The address a load or store accesses: register `base_reg` plus `offset`.
+///
+/// RFC 9669 Section 3.1 gives the offset as a "signed integer offset used with
+/// pointer arithmetic", so it is sign extended to the register's width.
+pub open spec fn effective_address(state: Machine, base_reg: Bits<4>, offset: Bits<16>) -> Bits<
+    64,
+> {
+    state.r(base_reg.uint()).add(offset.sign_extend::<64>())
+}
+
+/// `{MEM, B, LDX}`, 8-bit load into a register.
+///
+/// RFC 9669 Section 5.1: "dst = *(unsigned size *) (src + offset)", where
+/// "'unsigned size' is one of: u8, u16, u32, or u64".
+pub open spec fn MEM_B_LDX(
+    state: Machine,
+    offset: Bits<16>,
+    src_reg: Bits<4>,
+    dst_reg: Bits<4>,
+) -> Execution {
+    let address = effective_address(state, src_reg, offset);
+    let value = state.mem::<8>(address).zero_extend::<64>();
+    Execution { state: state.set_r(dst_reg.uint(), value), outcome: Outcome::Retired }
+}
+
+/// `{MEM, H, LDX}`, 16-bit load into a register.
+///
+/// RFC 9669 Section 5.1: "dst = *(unsigned size *) (src + offset)", where
+/// "'unsigned size' is one of: u8, u16, u32, or u64".
+pub open spec fn MEM_H_LDX(
+    state: Machine,
+    offset: Bits<16>,
+    src_reg: Bits<4>,
+    dst_reg: Bits<4>,
+) -> Execution {
+    let address = effective_address(state, src_reg, offset);
+    let value = state.mem::<16>(address).zero_extend::<64>();
+    Execution { state: state.set_r(dst_reg.uint(), value), outcome: Outcome::Retired }
+}
+
+/// `{MEM, W, LDX}`, 32-bit load into a register.
+///
+/// RFC 9669 Section 5.1: "dst = *(unsigned size *) (src + offset)", where
+/// "'unsigned size' is one of: u8, u16, u32, or u64".
+pub open spec fn MEM_W_LDX(
+    state: Machine,
+    offset: Bits<16>,
+    src_reg: Bits<4>,
+    dst_reg: Bits<4>,
+) -> Execution {
+    let address = effective_address(state, src_reg, offset);
+    let value = state.mem::<32>(address).zero_extend::<64>();
+    Execution { state: state.set_r(dst_reg.uint(), value), outcome: Outcome::Retired }
+}
+
+/// `{MEM, DW, LDX}`, 64-bit load into a register.
+///
+/// RFC 9669 Section 5.1: "dst = *(unsigned size *) (src + offset)", where
+/// "'unsigned size' is one of: u8, u16, u32, or u64".
+pub open spec fn MEM_DW_LDX(
+    state: Machine,
+    offset: Bits<16>,
+    src_reg: Bits<4>,
+    dst_reg: Bits<4>,
+) -> Execution {
+    let address = effective_address(state, src_reg, offset);
+    let value = state.mem::<64>(address);
+    Execution { state: state.set_r(dst_reg.uint(), value), outcome: Outcome::Retired }
+}
+
+/// `{MEM, B, STX}`, 8-bit store from a register.
+///
+/// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
+pub open spec fn MEM_B_STX(
+    state: Machine,
+    offset: Bits<16>,
+    src_reg: Bits<4>,
+    dst_reg: Bits<4>,
+) -> Execution {
+    let address = effective_address(state, dst_reg, offset);
+    let value = state.r(src_reg.uint()).slice::<0, 8>();
+    Execution { state: state.set_mem::<8>(address, value), outcome: Outcome::Retired }
+}
+
+/// `{MEM, H, STX}`, 16-bit store from a register.
+///
+/// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
+pub open spec fn MEM_H_STX(
+    state: Machine,
+    offset: Bits<16>,
+    src_reg: Bits<4>,
+    dst_reg: Bits<4>,
+) -> Execution {
+    let address = effective_address(state, dst_reg, offset);
+    let value = state.r(src_reg.uint()).slice::<0, 16>();
+    Execution { state: state.set_mem::<16>(address, value), outcome: Outcome::Retired }
+}
+
+/// `{MEM, W, STX}`, 32-bit store from a register.
+///
+/// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
+pub open spec fn MEM_W_STX(
+    state: Machine,
+    offset: Bits<16>,
+    src_reg: Bits<4>,
+    dst_reg: Bits<4>,
+) -> Execution {
+    let address = effective_address(state, dst_reg, offset);
+    let value = state.r(src_reg.uint()).slice::<0, 32>();
+    Execution { state: state.set_mem::<32>(address, value), outcome: Outcome::Retired }
+}
+
+/// `{MEM, DW, STX}`, 64-bit store from a register.
+///
+/// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
+pub open spec fn MEM_DW_STX(
+    state: Machine,
+    offset: Bits<16>,
+    src_reg: Bits<4>,
+    dst_reg: Bits<4>,
+) -> Execution {
+    let address = effective_address(state, dst_reg, offset);
+    let value = state.r(src_reg.uint());
+    Execution { state: state.set_mem::<64>(address, value), outcome: Outcome::Retired }
 }
 
 } // verus!
@@ -161,6 +381,9 @@ mod spec_tests {
                     lemma2_to64();
                     // The register the semantics writes is the one named.
                     assert(Bits::<4>::new(dst_reg).uint() == dst_reg);
+                    // The immediate sign extended, as native casts compute it.
+                    Bits::<32>::new($imm).lemma_sign_extend_u32_u64();
+                    assert($imm as u32 as i32 as u64 == $want as u64) by (bit_vector);
                     // The instruction, and what it leaves in the destination.
                     let exec = $op(state, Bits::<32>::new($imm), Bits::<4>::new(dst_reg));
                     assert(exec.state.r(dst_reg).uint() == $want);
@@ -171,4 +394,85 @@ mod spec_tests {
 
     alu64_imm_case!(test_mov: MOV_K_ALU64(0x4000_0001) == 0x4000_0001);
     alu64_imm_case!(test_mov_sign_extends: MOV_K_ALU64(0xffff_fff6) == 0xffff_ffff_ffff_fff6);
+
+    /// Test that a load reads memory into the destination.
+    macro_rules! load_case {
+        (
+            $name:ident : $op:ident(src = $base:expr, offset = $offset:expr)
+                == mem::<$w:literal>($address:expr)
+        ) => {
+            verus! {
+                proof fn $name(state: Machine, src_reg: nat, dst_reg: nat)
+                    requires
+                        state.wf(),
+                        src_reg < num_regs(),
+                        dst_reg < num_regs(),
+                {
+                    lemma2_to64();
+                    let state = state.set_r(src_reg, Bits::<64>::new($base));
+                    // The registers the semantics names are the ones given.
+                    assert(Bits::<4>::new(src_reg).uint() == src_reg);
+                    assert(Bits::<4>::new(dst_reg).uint() == dst_reg);
+                    // The address is the base plus the offset as a signed integer.
+                    let offset = Bits::<16>::new($offset);
+                    Bits::<64>::new($base).lemma_add_sign_extend(offset);
+                    Bits::<64>::new($base).lemma_add_int_in_range(offset.sint());
+                    // The instruction, and what it leaves in the destination.
+                    let exec = $op(state, offset, Bits::<4>::new(src_reg), Bits::<4>::new(dst_reg));
+                    let read = state.mem::<$w>(Bits::<64>::new($address));
+                    assert(exec.state.r(dst_reg).uint() == read.uint());
+                }
+            }
+        };
+    }
+
+    load_case!(test_ldxb: MEM_B_LDX(src = 0x1000, offset = 0xffff) == mem::<8>(0xfff));
+    load_case!(test_ldxh: MEM_H_LDX(src = 0x1000, offset = 0xffff) == mem::<16>(0xfff));
+    load_case!(test_ldxw: MEM_W_LDX(src = 0x1000, offset = 0xffff) == mem::<32>(0xfff));
+    load_case!(test_ldxdw: MEM_DW_LDX(src = 0x1000, offset = 0xffff) == mem::<64>(0xfff));
+    load_case!(test_ldxw_positive_offset: MEM_W_LDX(src = 0x1000, offset = 0x100) == mem::<32>(0x1100));
+
+    /// Test that a store writes the source to memory.
+    macro_rules! store_case {
+        (
+            $name:ident : $op:ident(dst = $base:expr, offset = $offset:expr, src = $value:expr)
+                == set_mem::<$w:literal>($address:expr, $want:expr)
+        ) => {
+            verus! {
+                proof fn $name(state: Machine, src_reg: nat, dst_reg: nat)
+                    requires
+                        state.wf(),
+                        src_reg < num_regs(),
+                        dst_reg < num_regs(),
+                        src_reg != dst_reg,
+                {
+                    lemma2_to64();
+                    let state = state.set_r(dst_reg, Bits::<64>::new($base));
+                    let state = state.set_r(src_reg, Bits::<64>::new($value));
+                    // The registers the semantics names are the ones written above.
+                    assert(Bits::<4>::new(src_reg).uint() == src_reg);
+                    assert(Bits::<4>::new(dst_reg).uint() == dst_reg);
+                    // The address is the base plus the offset as a signed integer.
+                    let offset = Bits::<16>::new($offset);
+                    Bits::<64>::new($base).lemma_add_sign_extend(offset);
+                    Bits::<64>::new($base).lemma_add_int_in_range(offset.sint());
+                    // The instruction, and the one write it makes.
+                    let exec = $op(state, offset, Bits::<4>::new(src_reg), Bits::<4>::new(dst_reg));
+                    let write = Bits::<$w>::new($want);
+                    assert(exec.state == state.set_mem::<$w>(Bits::<64>::new($address), write));
+                }
+            }
+        };
+    }
+
+    store_case!(test_stxb: MEM_B_STX(dst = 0x1000, offset = 0xffff, src = 0x1234_5678_9abc_def0)
+        == set_mem::<8>(0xfff, 0xf0));
+    store_case!(test_stxh: MEM_H_STX(dst = 0x1000, offset = 0xffff, src = 0x1234_5678_9abc_def0)
+        == set_mem::<16>(0xfff, 0xdef0));
+    store_case!(test_stxw: MEM_W_STX(dst = 0x1000, offset = 0xffff, src = 0x1234_5678_9abc_def0)
+        == set_mem::<32>(0xfff, 0x9abc_def0));
+    store_case!(test_stxdw: MEM_DW_STX(dst = 0x1000, offset = 0xffff, src = 0x1234_5678_9abc_def0)
+        == set_mem::<64>(0xfff, 0x1234_5678_9abc_def0));
+    store_case!(test_stxw_positive_offset: MEM_W_STX(dst = 0x1000, offset = 0x100, src = 0x1234_5678_9abc_def0)
+        == set_mem::<32>(0x1100, 0x9abc_def0));
 }
