@@ -38,7 +38,7 @@ impl WellFormed for GprSp {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AddsAddsubExtOp {
+pub enum Extend {
     Uxtb,
     Uxth,
     Uxtw,
@@ -49,7 +49,7 @@ pub enum AddsAddsubExtOp {
     Sxtx,
 }
 
-impl AddsAddsubExtOp {
+impl Extend {
     pub const ALL: [Self; 8] = [
         Self::Uxtb,
         Self::Uxth,
@@ -62,94 +62,36 @@ impl AddsAddsubExtOp {
     ];
 }
 
-impl WellFormed for AddsAddsubExtOp {
+impl WellFormed for Extend {
 
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AddsAddsubImmOp {
+pub enum ImmShift {
     Lsl0,
     Lsl12,
 }
 
-impl AddsAddsubImmOp {
+impl ImmShift {
     pub const ALL: [Self; 2] = [Self::Lsl0, Self::Lsl12];
 }
 
-impl WellFormed for AddsAddsubImmOp {
+impl WellFormed for ImmShift {
 
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AddsAddsubShiftOp {
+pub enum AddsubShift {
     Lsl,
     Lsr,
     Asr,
 }
 
-impl AddsAddsubShiftOp {
+impl AddsubShift {
     pub const ALL: [Self; 3] = [Self::Lsl, Self::Lsr, Self::Asr];
 }
 
-impl WellFormed for AddsAddsubShiftOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AddAddsubExtOp {
-    Uxtb,
-    Uxth,
-    Uxtw,
-    Uxtx,
-    Sxtb,
-    Sxth,
-    Sxtw,
-    Sxtx,
-}
-
-impl AddAddsubExtOp {
-    pub const ALL: [Self; 8] = [
-        Self::Uxtb,
-        Self::Uxth,
-        Self::Uxtw,
-        Self::Uxtx,
-        Self::Sxtb,
-        Self::Sxth,
-        Self::Sxtw,
-        Self::Sxtx,
-    ];
-}
-
-impl WellFormed for AddAddsubExtOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AddAddsubImmOp {
-    Lsl0,
-    Lsl12,
-}
-
-impl AddAddsubImmOp {
-    pub const ALL: [Self; 2] = [Self::Lsl0, Self::Lsl12];
-}
-
-impl WellFormed for AddAddsubImmOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AddAddsubShiftOp {
-    Lsl,
-    Lsr,
-    Asr,
-}
-
-impl AddAddsubShiftOp {
-    pub const ALL: [Self; 3] = [Self::Lsl, Self::Lsr, Self::Asr];
-}
-
-impl WellFormed for AddAddsubShiftOp {
+impl WellFormed for AddsubShift {
 
 }
 
@@ -167,18 +109,18 @@ impl WellFormed for LogicalImmediate32 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AndsLogShiftOp {
+pub enum Shift {
     Lsl,
     Lsr,
     Asr,
     Ror,
 }
 
-impl AndsLogShiftOp {
+impl Shift {
     pub const ALL: [Self; 4] = [Self::Lsl, Self::Lsr, Self::Asr, Self::Ror];
 }
 
-impl WellFormed for AndsLogShiftOp {
+impl WellFormed for Shift {
 
 }
 
@@ -198,55 +140,7 @@ impl WellFormed for LogicalImmediate64 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AndLogShiftOp {
-    Lsl,
-    Lsr,
-    Asr,
-    Ror,
-}
-
-impl AndLogShiftOp {
-    pub const ALL: [Self; 4] = [Self::Lsl, Self::Lsr, Self::Asr, Self::Ror];
-}
-
-impl WellFormed for AndLogShiftOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BicsOp {
-    Lsl,
-    Lsr,
-    Asr,
-    Ror,
-}
-
-impl BicsOp {
-    pub const ALL: [Self; 4] = [Self::Lsl, Self::Lsr, Self::Asr, Self::Ror];
-}
-
-impl WellFormed for BicsOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BicLogShiftOp {
-    Lsl,
-    Lsr,
-    Asr,
-    Ror,
-}
-
-impl BicLogShiftOp {
-    pub const ALL: [Self; 4] = [Self::Lsl, Self::Lsr, Self::Asr, Self::Ror];
-}
-
-impl WellFormed for BicLogShiftOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BCondOp {
+pub enum Cond {
     Eq,
     Ne,
     Cs,
@@ -265,7 +159,7 @@ pub enum BCondOp {
     Nv,
 }
 
-impl BCondOp {
+impl Cond {
     pub const ALL: [Self; 16] = [
         Self::Eq,
         Self::Ne,
@@ -286,367 +180,7 @@ impl BCondOp {
     ];
 }
 
-impl WellFormed for BCondOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CselOp {
-    Eq,
-    Ne,
-    Cs,
-    Cc,
-    Mi,
-    Pl,
-    Vs,
-    Vc,
-    Hi,
-    Ls,
-    Ge,
-    Lt,
-    Gt,
-    Le,
-    Al,
-    Nv,
-}
-
-impl CselOp {
-    pub const ALL: [Self; 16] = [
-        Self::Eq,
-        Self::Ne,
-        Self::Cs,
-        Self::Cc,
-        Self::Mi,
-        Self::Pl,
-        Self::Vs,
-        Self::Vc,
-        Self::Hi,
-        Self::Ls,
-        Self::Ge,
-        Self::Lt,
-        Self::Gt,
-        Self::Le,
-        Self::Al,
-        Self::Nv,
-    ];
-}
-
-impl WellFormed for CselOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CsincOp {
-    Eq,
-    Ne,
-    Cs,
-    Cc,
-    Mi,
-    Pl,
-    Vs,
-    Vc,
-    Hi,
-    Ls,
-    Ge,
-    Lt,
-    Gt,
-    Le,
-    Al,
-    Nv,
-}
-
-impl CsincOp {
-    pub const ALL: [Self; 16] = [
-        Self::Eq,
-        Self::Ne,
-        Self::Cs,
-        Self::Cc,
-        Self::Mi,
-        Self::Pl,
-        Self::Vs,
-        Self::Vc,
-        Self::Hi,
-        Self::Ls,
-        Self::Ge,
-        Self::Lt,
-        Self::Gt,
-        Self::Le,
-        Self::Al,
-        Self::Nv,
-    ];
-}
-
-impl WellFormed for CsincOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CsinvOp {
-    Eq,
-    Ne,
-    Cs,
-    Cc,
-    Mi,
-    Pl,
-    Vs,
-    Vc,
-    Hi,
-    Ls,
-    Ge,
-    Lt,
-    Gt,
-    Le,
-    Al,
-    Nv,
-}
-
-impl CsinvOp {
-    pub const ALL: [Self; 16] = [
-        Self::Eq,
-        Self::Ne,
-        Self::Cs,
-        Self::Cc,
-        Self::Mi,
-        Self::Pl,
-        Self::Vs,
-        Self::Vc,
-        Self::Hi,
-        Self::Ls,
-        Self::Ge,
-        Self::Lt,
-        Self::Gt,
-        Self::Le,
-        Self::Al,
-        Self::Nv,
-    ];
-}
-
-impl WellFormed for CsinvOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CsnegOp {
-    Eq,
-    Ne,
-    Cs,
-    Cc,
-    Mi,
-    Pl,
-    Vs,
-    Vc,
-    Hi,
-    Ls,
-    Ge,
-    Lt,
-    Gt,
-    Le,
-    Al,
-    Nv,
-}
-
-impl CsnegOp {
-    pub const ALL: [Self; 16] = [
-        Self::Eq,
-        Self::Ne,
-        Self::Cs,
-        Self::Cc,
-        Self::Mi,
-        Self::Pl,
-        Self::Vs,
-        Self::Vc,
-        Self::Hi,
-        Self::Ls,
-        Self::Ge,
-        Self::Lt,
-        Self::Gt,
-        Self::Le,
-        Self::Al,
-        Self::Nv,
-    ];
-}
-
-impl WellFormed for CsnegOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EonOp {
-    Lsl,
-    Lsr,
-    Asr,
-    Ror,
-}
-
-impl EonOp {
-    pub const ALL: [Self; 4] = [Self::Lsl, Self::Lsr, Self::Asr, Self::Ror];
-}
-
-impl WellFormed for EonOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EorLogShiftOp {
-    Lsl,
-    Lsr,
-    Asr,
-    Ror,
-}
-
-impl EorLogShiftOp {
-    pub const ALL: [Self; 4] = [Self::Lsl, Self::Lsr, Self::Asr, Self::Ror];
-}
-
-impl WellFormed for EorLogShiftOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OrnLogShiftOp {
-    Lsl,
-    Lsr,
-    Asr,
-    Ror,
-}
-
-impl OrnLogShiftOp {
-    pub const ALL: [Self; 4] = [Self::Lsl, Self::Lsr, Self::Asr, Self::Ror];
-}
-
-impl WellFormed for OrnLogShiftOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OrrLogShiftOp {
-    Lsl,
-    Lsr,
-    Asr,
-    Ror,
-}
-
-impl OrrLogShiftOp {
-    pub const ALL: [Self; 4] = [Self::Lsl, Self::Lsr, Self::Asr, Self::Ror];
-}
-
-impl WellFormed for OrrLogShiftOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SubsAddsubExtOp {
-    Uxtb,
-    Uxth,
-    Uxtw,
-    Uxtx,
-    Sxtb,
-    Sxth,
-    Sxtw,
-    Sxtx,
-}
-
-impl SubsAddsubExtOp {
-    pub const ALL: [Self; 8] = [
-        Self::Uxtb,
-        Self::Uxth,
-        Self::Uxtw,
-        Self::Uxtx,
-        Self::Sxtb,
-        Self::Sxth,
-        Self::Sxtw,
-        Self::Sxtx,
-    ];
-}
-
-impl WellFormed for SubsAddsubExtOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SubsAddsubImmOp {
-    Lsl0,
-    Lsl12,
-}
-
-impl SubsAddsubImmOp {
-    pub const ALL: [Self; 2] = [Self::Lsl0, Self::Lsl12];
-}
-
-impl WellFormed for SubsAddsubImmOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SubsAddsubShiftOp {
-    Lsl,
-    Lsr,
-    Asr,
-}
-
-impl SubsAddsubShiftOp {
-    pub const ALL: [Self; 3] = [Self::Lsl, Self::Lsr, Self::Asr];
-}
-
-impl WellFormed for SubsAddsubShiftOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SubAddsubExtOp {
-    Uxtb,
-    Uxth,
-    Uxtw,
-    Uxtx,
-    Sxtb,
-    Sxth,
-    Sxtw,
-    Sxtx,
-}
-
-impl SubAddsubExtOp {
-    pub const ALL: [Self; 8] = [
-        Self::Uxtb,
-        Self::Uxth,
-        Self::Uxtw,
-        Self::Uxtx,
-        Self::Sxtb,
-        Self::Sxth,
-        Self::Sxtw,
-        Self::Sxtx,
-    ];
-}
-
-impl WellFormed for SubAddsubExtOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SubAddsubImmOp {
-    Lsl0,
-    Lsl12,
-}
-
-impl SubAddsubImmOp {
-    pub const ALL: [Self; 2] = [Self::Lsl0, Self::Lsl12];
-}
-
-impl WellFormed for SubAddsubImmOp {
-
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SubAddsubShiftOp {
-    Lsl,
-    Lsr,
-    Asr,
-}
-
-impl SubAddsubShiftOp {
-    pub const ALL: [Self; 3] = [Self::Lsl, Self::Lsr, Self::Asr];
-}
-
-impl WellFormed for SubAddsubShiftOp {
+impl WellFormed for Cond {
 
 }
 
@@ -775,7 +309,7 @@ pub struct Adds32sAddsubExt {
     pub wd: Gpr,
     pub wn: GprSp,
     pub wm: Gpr,
-    pub extend: AddsAddsubExtOp,
+    pub extend: Extend,
     pub amount: U8Max<4>,
 }
 
@@ -813,7 +347,7 @@ pub struct Adds32sAddsubImm {
     pub wd: Gpr,
     pub wn: GprSp,
     pub imm: b12,
-    pub shift: AddsAddsubImmOp,
+    pub shift: ImmShift,
 }
 
 impl WellFormed for Adds32sAddsubImm {
@@ -847,7 +381,7 @@ pub struct Adds32AddsubShift {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub shift: AddsAddsubShiftOp,
+    pub shift: AddsubShift,
     pub amount: b5,
 }
 
@@ -885,7 +419,7 @@ pub struct Adds64sAddsubExt {
     pub xd: Gpr,
     pub xn: GprSp,
     pub m: Gpr,
-    pub extend: AddsAddsubExtOp,
+    pub extend: Extend,
     pub amount: U8Max<4>,
 }
 
@@ -923,7 +457,7 @@ pub struct Adds64sAddsubImm {
     pub xd: Gpr,
     pub xn: GprSp,
     pub imm: b12,
-    pub shift: AddsAddsubImmOp,
+    pub shift: ImmShift,
 }
 
 impl WellFormed for Adds64sAddsubImm {
@@ -957,7 +491,7 @@ pub struct Adds64AddsubShift {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub shift: AddsAddsubShiftOp,
+    pub shift: AddsubShift,
     pub amount: b6,
 }
 
@@ -995,7 +529,7 @@ pub struct Add32AddsubExt {
     pub wd: GprSp,
     pub wn: GprSp,
     pub wm: Gpr,
-    pub extend: AddAddsubExtOp,
+    pub extend: Extend,
     pub amount: U8Max<4>,
 }
 
@@ -1033,7 +567,7 @@ pub struct Add32AddsubImm {
     pub wd: GprSp,
     pub wn: GprSp,
     pub imm: b12,
-    pub shift: AddAddsubImmOp,
+    pub shift: ImmShift,
 }
 
 impl WellFormed for Add32AddsubImm {
@@ -1067,7 +601,7 @@ pub struct Add32AddsubShift {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub shift: AddAddsubShiftOp,
+    pub shift: AddsubShift,
     pub amount: b5,
 }
 
@@ -1105,7 +639,7 @@ pub struct Add64AddsubExt {
     pub xd: GprSp,
     pub xn: GprSp,
     pub m: Gpr,
-    pub extend: AddAddsubExtOp,
+    pub extend: Extend,
     pub amount: U8Max<4>,
 }
 
@@ -1143,7 +677,7 @@ pub struct Add64AddsubImm {
     pub xd: GprSp,
     pub xn: GprSp,
     pub imm: b12,
-    pub shift: AddAddsubImmOp,
+    pub shift: ImmShift,
 }
 
 impl WellFormed for Add64AddsubImm {
@@ -1177,7 +711,7 @@ pub struct Add64AddsubShift {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub shift: AddAddsubShiftOp,
+    pub shift: AddsubShift,
     pub amount: b6,
 }
 
@@ -1247,7 +781,7 @@ pub struct Ands32LogShift {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub shift: AndsLogShiftOp,
+    pub shift: Shift,
     pub amount: b5,
 }
 
@@ -1319,7 +853,7 @@ pub struct Ands64LogShift {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub shift: AndsLogShiftOp,
+    pub shift: Shift,
     pub amount: b6,
 }
 
@@ -1389,7 +923,7 @@ pub struct And32LogShift {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub shift: AndLogShiftOp,
+    pub shift: Shift,
     pub amount: b5,
 }
 
@@ -1461,7 +995,7 @@ pub struct And64LogShift {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub shift: AndLogShiftOp,
+    pub shift: Shift,
     pub amount: b6,
 }
 
@@ -1627,7 +1161,7 @@ pub struct Bics32LogShift {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub shift: BicsOp,
+    pub shift: Shift,
     pub amount: b5,
 }
 
@@ -1665,7 +1199,7 @@ pub struct Bics64LogShift {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub shift: BicsOp,
+    pub shift: Shift,
     pub amount: b6,
 }
 
@@ -1703,7 +1237,7 @@ pub struct Bic32LogShift {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub shift: BicLogShiftOp,
+    pub shift: Shift,
     pub amount: b5,
 }
 
@@ -1741,7 +1275,7 @@ pub struct Bic64LogShift {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub shift: BicLogShiftOp,
+    pub shift: Shift,
     pub amount: b6,
 }
 
@@ -1864,7 +1398,7 @@ impl WellFormed for EncBOnlyBranchImm {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BOnlyCondbranch {
-    pub cond: BCondOp,
+    pub cond: Cond,
     pub label: SignedI32InU32<4, 524287>,
 }
 
@@ -2101,7 +1635,7 @@ pub struct Csel32Condsel {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub cond: CselOp,
+    pub cond: Cond,
 }
 
 impl WellFormed for Csel32Condsel {
@@ -2135,7 +1669,7 @@ pub struct Csel64Condsel {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub cond: CselOp,
+    pub cond: Cond,
 }
 
 impl WellFormed for Csel64Condsel {
@@ -2169,7 +1703,7 @@ pub struct Csinc32Condsel {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub cond: CsincOp,
+    pub cond: Cond,
 }
 
 impl WellFormed for Csinc32Condsel {
@@ -2203,7 +1737,7 @@ pub struct Csinc64Condsel {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub cond: CsincOp,
+    pub cond: Cond,
 }
 
 impl WellFormed for Csinc64Condsel {
@@ -2237,7 +1771,7 @@ pub struct Csinv32Condsel {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub cond: CsinvOp,
+    pub cond: Cond,
 }
 
 impl WellFormed for Csinv32Condsel {
@@ -2271,7 +1805,7 @@ pub struct Csinv64Condsel {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub cond: CsinvOp,
+    pub cond: Cond,
 }
 
 impl WellFormed for Csinv64Condsel {
@@ -2305,7 +1839,7 @@ pub struct Csneg32Condsel {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub cond: CsnegOp,
+    pub cond: Cond,
 }
 
 impl WellFormed for Csneg32Condsel {
@@ -2339,7 +1873,7 @@ pub struct Csneg64Condsel {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub cond: CsnegOp,
+    pub cond: Cond,
 }
 
 impl WellFormed for Csneg64Condsel {
@@ -2373,7 +1907,7 @@ pub struct Eon32LogShift {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub shift: EonOp,
+    pub shift: Shift,
     pub amount: b5,
 }
 
@@ -2411,7 +1945,7 @@ pub struct Eon64LogShift {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub shift: EonOp,
+    pub shift: Shift,
     pub amount: b6,
 }
 
@@ -2481,7 +2015,7 @@ pub struct Eor32LogShift {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub shift: EorLogShiftOp,
+    pub shift: Shift,
     pub amount: b5,
 }
 
@@ -2553,7 +2087,7 @@ pub struct Eor64LogShift {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub shift: EorLogShiftOp,
+    pub shift: Shift,
     pub amount: b6,
 }
 
@@ -4641,7 +4175,7 @@ pub struct Orn32LogShift {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub shift: OrnLogShiftOp,
+    pub shift: Shift,
     pub amount: b5,
 }
 
@@ -4679,7 +4213,7 @@ pub struct Orn64LogShift {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub shift: OrnLogShiftOp,
+    pub shift: Shift,
     pub amount: b6,
 }
 
@@ -4749,7 +4283,7 @@ pub struct Orr32LogShift {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub shift: OrrLogShiftOp,
+    pub shift: Shift,
     pub amount: b5,
 }
 
@@ -4821,7 +4355,7 @@ pub struct Orr64LogShift {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub shift: OrrLogShiftOp,
+    pub shift: Shift,
     pub amount: b6,
 }
 
@@ -6479,7 +6013,7 @@ pub struct Subs32sAddsubExt {
     pub wd: Gpr,
     pub wn: GprSp,
     pub wm: Gpr,
-    pub extend: SubsAddsubExtOp,
+    pub extend: Extend,
     pub amount: U8Max<4>,
 }
 
@@ -6517,7 +6051,7 @@ pub struct Subs32sAddsubImm {
     pub wd: Gpr,
     pub wn: GprSp,
     pub imm: b12,
-    pub shift: SubsAddsubImmOp,
+    pub shift: ImmShift,
 }
 
 impl WellFormed for Subs32sAddsubImm {
@@ -6551,7 +6085,7 @@ pub struct Subs32AddsubShift {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub shift: SubsAddsubShiftOp,
+    pub shift: AddsubShift,
     pub amount: b5,
 }
 
@@ -6589,7 +6123,7 @@ pub struct Subs64sAddsubExt {
     pub xd: Gpr,
     pub xn: GprSp,
     pub m: Gpr,
-    pub extend: SubsAddsubExtOp,
+    pub extend: Extend,
     pub amount: U8Max<4>,
 }
 
@@ -6627,7 +6161,7 @@ pub struct Subs64sAddsubImm {
     pub xd: Gpr,
     pub xn: GprSp,
     pub imm: b12,
-    pub shift: SubsAddsubImmOp,
+    pub shift: ImmShift,
 }
 
 impl WellFormed for Subs64sAddsubImm {
@@ -6661,7 +6195,7 @@ pub struct Subs64AddsubShift {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub shift: SubsAddsubShiftOp,
+    pub shift: AddsubShift,
     pub amount: b6,
 }
 
@@ -6699,7 +6233,7 @@ pub struct Sub32AddsubExt {
     pub wd: GprSp,
     pub wn: GprSp,
     pub wm: Gpr,
-    pub extend: SubAddsubExtOp,
+    pub extend: Extend,
     pub amount: U8Max<4>,
 }
 
@@ -6737,7 +6271,7 @@ pub struct Sub32AddsubImm {
     pub wd: GprSp,
     pub wn: GprSp,
     pub imm: b12,
-    pub shift: SubAddsubImmOp,
+    pub shift: ImmShift,
 }
 
 impl WellFormed for Sub32AddsubImm {
@@ -6771,7 +6305,7 @@ pub struct Sub32AddsubShift {
     pub wd: Gpr,
     pub wn: Gpr,
     pub wm: Gpr,
-    pub shift: SubAddsubShiftOp,
+    pub shift: AddsubShift,
     pub amount: b5,
 }
 
@@ -6809,7 +6343,7 @@ pub struct Sub64AddsubExt {
     pub xd: GprSp,
     pub xn: GprSp,
     pub m: Gpr,
-    pub extend: SubAddsubExtOp,
+    pub extend: Extend,
     pub amount: U8Max<4>,
 }
 
@@ -6847,7 +6381,7 @@ pub struct Sub64AddsubImm {
     pub xd: GprSp,
     pub xn: GprSp,
     pub imm: b12,
-    pub shift: SubAddsubImmOp,
+    pub shift: ImmShift,
 }
 
 impl WellFormed for Sub64AddsubImm {
@@ -6881,7 +6415,7 @@ pub struct Sub64AddsubShift {
     pub xd: Gpr,
     pub xn: Gpr,
     pub xm: Gpr,
-    pub shift: SubAddsubShiftOp,
+    pub shift: AddsubShift,
     pub amount: b6,
 }
 

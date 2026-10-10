@@ -21,7 +21,7 @@ use {
         movk_64_movewide::EncdecMovk64Movewide, movn_64_movewide::EncdecMovn64Movewide,
         movz_64_movewide::EncdecMovz64Movewide,
     },
-    aarch64_asm::operands::{EncdecAddAddsubShiftOp, EncdecGpr},
+    aarch64_asm::operands::{EncdecAddsubShift, EncdecGpr},
     aarch64_asm::types::Gpr,
     aarch64_sem::{
         execution::{Execution as Aarch64Execution, Outcome as Aarch64Outcome},
@@ -156,7 +156,7 @@ proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAl
     reveal(<EncdecAddXAlu64 as SpecMapping>::spec_forward);
     reveal(<EncdecReg as SpecMapping>::spec_forward);
     reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
-    reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_forward);
+    reveal(<EncdecAddsubShift as SpecMapping>::spec_forward);
     reveal(<EncdecGpr as SpecMapping>::spec_forward);
 
     lemma2_to64();

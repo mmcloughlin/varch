@@ -29,7 +29,7 @@
     },
     {
       "kind": "enum",
-      "name": "AddsAddsubExtOp",
+      "name": "Extend",
       "variants": [
         "Uxtb",
         "Uxth",
@@ -43,7 +43,7 @@
     },
     {
       "kind": "enum",
-      "name": "AddsAddsubImmOp",
+      "name": "ImmShift",
       "variants": [
         "Lsl0",
         "Lsl12"
@@ -51,38 +51,7 @@
     },
     {
       "kind": "enum",
-      "name": "AddsAddsubShiftOp",
-      "variants": [
-        "Lsl",
-        "Lsr",
-        "Asr"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "AddAddsubExtOp",
-      "variants": [
-        "Uxtb",
-        "Uxth",
-        "Uxtw",
-        "Uxtx",
-        "Sxtb",
-        "Sxth",
-        "Sxtw",
-        "Sxtx"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "AddAddsubImmOp",
-      "variants": [
-        "Lsl0",
-        "Lsl12"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "AddAddsubShiftOp",
+      "name": "AddsubShift",
       "variants": [
         "Lsl",
         "Lsr",
@@ -111,7 +80,7 @@
     },
     {
       "kind": "enum",
-      "name": "AndsLogShiftOp",
+      "name": "Shift",
       "variants": [
         "Lsl",
         "Lsr",
@@ -148,37 +117,7 @@
     },
     {
       "kind": "enum",
-      "name": "AndLogShiftOp",
-      "variants": [
-        "Lsl",
-        "Lsr",
-        "Asr",
-        "Ror"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "BicsOp",
-      "variants": [
-        "Lsl",
-        "Lsr",
-        "Asr",
-        "Ror"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "BicLogShiftOp",
-      "variants": [
-        "Lsl",
-        "Lsr",
-        "Asr",
-        "Ror"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "BCondOp",
+      "name": "Cond",
       "variants": [
         "Eq",
         "Ne",
@@ -196,196 +135,6 @@
         "Le",
         "Al",
         "Nv"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "CselOp",
-      "variants": [
-        "Eq",
-        "Ne",
-        "Cs",
-        "Cc",
-        "Mi",
-        "Pl",
-        "Vs",
-        "Vc",
-        "Hi",
-        "Ls",
-        "Ge",
-        "Lt",
-        "Gt",
-        "Le",
-        "Al",
-        "Nv"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "CsincOp",
-      "variants": [
-        "Eq",
-        "Ne",
-        "Cs",
-        "Cc",
-        "Mi",
-        "Pl",
-        "Vs",
-        "Vc",
-        "Hi",
-        "Ls",
-        "Ge",
-        "Lt",
-        "Gt",
-        "Le",
-        "Al",
-        "Nv"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "CsinvOp",
-      "variants": [
-        "Eq",
-        "Ne",
-        "Cs",
-        "Cc",
-        "Mi",
-        "Pl",
-        "Vs",
-        "Vc",
-        "Hi",
-        "Ls",
-        "Ge",
-        "Lt",
-        "Gt",
-        "Le",
-        "Al",
-        "Nv"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "CsnegOp",
-      "variants": [
-        "Eq",
-        "Ne",
-        "Cs",
-        "Cc",
-        "Mi",
-        "Pl",
-        "Vs",
-        "Vc",
-        "Hi",
-        "Ls",
-        "Ge",
-        "Lt",
-        "Gt",
-        "Le",
-        "Al",
-        "Nv"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "EonOp",
-      "variants": [
-        "Lsl",
-        "Lsr",
-        "Asr",
-        "Ror"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "EorLogShiftOp",
-      "variants": [
-        "Lsl",
-        "Lsr",
-        "Asr",
-        "Ror"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "OrnLogShiftOp",
-      "variants": [
-        "Lsl",
-        "Lsr",
-        "Asr",
-        "Ror"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "OrrLogShiftOp",
-      "variants": [
-        "Lsl",
-        "Lsr",
-        "Asr",
-        "Ror"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "SubsAddsubExtOp",
-      "variants": [
-        "Uxtb",
-        "Uxth",
-        "Uxtw",
-        "Uxtx",
-        "Sxtb",
-        "Sxth",
-        "Sxtw",
-        "Sxtx"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "SubsAddsubImmOp",
-      "variants": [
-        "Lsl0",
-        "Lsl12"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "SubsAddsubShiftOp",
-      "variants": [
-        "Lsl",
-        "Lsr",
-        "Asr"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "SubAddsubExtOp",
-      "variants": [
-        "Uxtb",
-        "Uxth",
-        "Uxtw",
-        "Uxtx",
-        "Sxtb",
-        "Sxth",
-        "Sxtw",
-        "Sxtx"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "SubAddsubImmOp",
-      "variants": [
-        "Lsl0",
-        "Lsl12"
-      ]
-    },
-    {
-      "kind": "enum",
-      "name": "SubAddsubShiftOp",
-      "variants": [
-        "Lsl",
-        "Lsr",
-        "Asr"
       ]
     }
   ],
@@ -762,7 +511,7 @@
           },
           {
             "name": "extend",
-            "type": "AddsAddsubExtOp"
+            "type": "Extend"
           },
           {
             "name": "amount",
@@ -848,7 +597,7 @@
           },
           {
             "name": "shift",
-            "type": "AddsAddsubImmOp"
+            "type": "ImmShift"
           }
         ]
       }
@@ -939,7 +688,7 @@
           },
           {
             "name": "shift",
-            "type": "AddsAddsubShiftOp"
+            "type": "AddsubShift"
           },
           {
             "name": "amount",
@@ -1044,7 +793,7 @@
           },
           {
             "name": "extend",
-            "type": "AddsAddsubExtOp"
+            "type": "Extend"
           },
           {
             "name": "amount",
@@ -1130,7 +879,7 @@
           },
           {
             "name": "shift",
-            "type": "AddsAddsubImmOp"
+            "type": "ImmShift"
           }
         ]
       }
@@ -1216,7 +965,7 @@
           },
           {
             "name": "shift",
-            "type": "AddsAddsubShiftOp"
+            "type": "AddsubShift"
           },
           {
             "name": "amount",
@@ -1320,7 +1069,7 @@
           },
           {
             "name": "extend",
-            "type": "AddAddsubExtOp"
+            "type": "Extend"
           },
           {
             "name": "amount",
@@ -1406,7 +1155,7 @@
           },
           {
             "name": "shift",
-            "type": "AddAddsubImmOp"
+            "type": "ImmShift"
           }
         ]
       }
@@ -1497,7 +1246,7 @@
           },
           {
             "name": "shift",
-            "type": "AddAddsubShiftOp"
+            "type": "AddsubShift"
           },
           {
             "name": "amount",
@@ -1602,7 +1351,7 @@
           },
           {
             "name": "extend",
-            "type": "AddAddsubExtOp"
+            "type": "Extend"
           },
           {
             "name": "amount",
@@ -1688,7 +1437,7 @@
           },
           {
             "name": "shift",
-            "type": "AddAddsubImmOp"
+            "type": "ImmShift"
           }
         ]
       }
@@ -1774,7 +1523,7 @@
           },
           {
             "name": "shift",
-            "type": "AddAddsubShiftOp"
+            "type": "AddsubShift"
           },
           {
             "name": "amount",
@@ -1938,7 +1687,7 @@
           },
           {
             "name": "shift",
-            "type": "AndsLogShiftOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -2098,7 +1847,7 @@
           },
           {
             "name": "shift",
-            "type": "AndsLogShiftOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -2262,7 +2011,7 @@
           },
           {
             "name": "shift",
-            "type": "AndLogShiftOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -2422,7 +2171,7 @@
           },
           {
             "name": "shift",
-            "type": "AndLogShiftOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -2839,7 +2588,7 @@
           },
           {
             "name": "shift",
-            "type": "BicsOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -2928,7 +2677,7 @@
           },
           {
             "name": "shift",
-            "type": "BicsOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -3021,7 +2770,7 @@
           },
           {
             "name": "shift",
-            "type": "BicLogShiftOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -3110,7 +2859,7 @@
           },
           {
             "name": "shift",
-            "type": "BicLogShiftOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -3418,7 +3167,7 @@
         "fields": [
           {
             "name": "cond",
-            "type": "BCondOp"
+            "type": "Cond"
           },
           {
             "name": "label",
@@ -4013,7 +3762,7 @@
           },
           {
             "name": "cond",
-            "type": "CselOp"
+            "type": "Cond"
           }
         ]
       }
@@ -4099,7 +3848,7 @@
           },
           {
             "name": "cond",
-            "type": "CselOp"
+            "type": "Cond"
           }
         ]
       }
@@ -4185,7 +3934,7 @@
           },
           {
             "name": "cond",
-            "type": "CsincOp"
+            "type": "Cond"
           }
         ]
       }
@@ -4271,7 +4020,7 @@
           },
           {
             "name": "cond",
-            "type": "CsincOp"
+            "type": "Cond"
           }
         ]
       }
@@ -4357,7 +4106,7 @@
           },
           {
             "name": "cond",
-            "type": "CsinvOp"
+            "type": "Cond"
           }
         ]
       }
@@ -4443,7 +4192,7 @@
           },
           {
             "name": "cond",
-            "type": "CsinvOp"
+            "type": "Cond"
           }
         ]
       }
@@ -4529,7 +4278,7 @@
           },
           {
             "name": "cond",
-            "type": "CsnegOp"
+            "type": "Cond"
           }
         ]
       }
@@ -4615,7 +4364,7 @@
           },
           {
             "name": "cond",
-            "type": "CsnegOp"
+            "type": "Cond"
           }
         ]
       }
@@ -4701,7 +4450,7 @@
           },
           {
             "name": "shift",
-            "type": "EonOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -4790,7 +4539,7 @@
           },
           {
             "name": "shift",
-            "type": "EonOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -4954,7 +4703,7 @@
           },
           {
             "name": "shift",
-            "type": "EorLogShiftOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -5114,7 +4863,7 @@
           },
           {
             "name": "shift",
-            "type": "EorLogShiftOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -10664,7 +10413,7 @@
           },
           {
             "name": "shift",
-            "type": "OrnLogShiftOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -10753,7 +10502,7 @@
           },
           {
             "name": "shift",
-            "type": "OrnLogShiftOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -10917,7 +10666,7 @@
           },
           {
             "name": "shift",
-            "type": "OrrLogShiftOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -11077,7 +10826,7 @@
           },
           {
             "name": "shift",
-            "type": "OrrLogShiftOp"
+            "type": "Shift"
           },
           {
             "name": "amount",
@@ -15533,7 +15282,7 @@
           },
           {
             "name": "extend",
-            "type": "SubsAddsubExtOp"
+            "type": "Extend"
           },
           {
             "name": "amount",
@@ -15619,7 +15368,7 @@
           },
           {
             "name": "shift",
-            "type": "SubsAddsubImmOp"
+            "type": "ImmShift"
           }
         ]
       }
@@ -15710,7 +15459,7 @@
           },
           {
             "name": "shift",
-            "type": "SubsAddsubShiftOp"
+            "type": "AddsubShift"
           },
           {
             "name": "amount",
@@ -15815,7 +15564,7 @@
           },
           {
             "name": "extend",
-            "type": "SubsAddsubExtOp"
+            "type": "Extend"
           },
           {
             "name": "amount",
@@ -15901,7 +15650,7 @@
           },
           {
             "name": "shift",
-            "type": "SubsAddsubImmOp"
+            "type": "ImmShift"
           }
         ]
       }
@@ -15987,7 +15736,7 @@
           },
           {
             "name": "shift",
-            "type": "SubsAddsubShiftOp"
+            "type": "AddsubShift"
           },
           {
             "name": "amount",
@@ -16091,7 +15840,7 @@
           },
           {
             "name": "extend",
-            "type": "SubAddsubExtOp"
+            "type": "Extend"
           },
           {
             "name": "amount",
@@ -16177,7 +15926,7 @@
           },
           {
             "name": "shift",
-            "type": "SubAddsubImmOp"
+            "type": "ImmShift"
           }
         ]
       }
@@ -16268,7 +16017,7 @@
           },
           {
             "name": "shift",
-            "type": "SubAddsubShiftOp"
+            "type": "AddsubShift"
           },
           {
             "name": "amount",
@@ -16373,7 +16122,7 @@
           },
           {
             "name": "extend",
-            "type": "SubAddsubExtOp"
+            "type": "Extend"
           },
           {
             "name": "amount",
@@ -16459,7 +16208,7 @@
           },
           {
             "name": "shift",
-            "type": "SubAddsubImmOp"
+            "type": "ImmShift"
           }
         ]
       }
@@ -16545,7 +16294,7 @@
           },
           {
             "name": "shift",
-            "type": "SubAddsubShiftOp"
+            "type": "AddsubShift"
           },
           {
             "name": "amount",

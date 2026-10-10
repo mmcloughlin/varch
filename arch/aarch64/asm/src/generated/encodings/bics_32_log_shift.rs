@@ -28,7 +28,7 @@ impl SpecMapping for EncdecBics32LogShift {
     open spec fn spec_forward(asm: Bics32LogShift) -> Option<EncBics32LogShift> {
         match match asm {
             Bics32LogShift { wd, wn, wm, shift, amount } => {
-                match EncdecBicsOp::spec_forward(shift) {
+                match EncdecShift::spec_forward(shift) {
                     Some(shift) => {
                         match EncdecGpr::spec_forward(wm) {
                             Some(rm) => {
@@ -68,7 +68,7 @@ impl SpecMapping for EncdecBics32LogShift {
     open spec fn spec_back(enc: EncBics32LogShift) -> Option<Bics32LogShift> {
         match match enc {
             EncBics32LogShift { shift, rm, imm6: amount, rn, rd } => {
-                match EncdecBicsOp::spec_back(shift) {
+                match EncdecShift::spec_back(shift) {
                     Some(shift) => {
                         match EncdecGpr::spec_back(rm) {
                             Some(wm) => {
@@ -99,7 +99,7 @@ impl SpecMapping for EncdecBics32LogShift {
     open spec fn preferred_left(asm: Bics32LogShift) -> bool {
         match asm {
             Bics32LogShift { wd, wn, wm, shift, amount } => {
-                &&& EncdecBicsOp::preferred_left(shift)
+                &&& EncdecShift::preferred_left(shift)
                 &&& EncdecGpr::preferred_left(wm)
                 &&& EncdecGpr::preferred_left(wn)
                 &&& EncdecGpr::preferred_left(wd)
@@ -110,7 +110,7 @@ impl SpecMapping for EncdecBics32LogShift {
     open spec fn preferred_right(enc: EncBics32LogShift) -> bool {
         match enc {
             EncBics32LogShift { shift, rm, imm6: amount, rn, rd } => {
-                &&& EncdecBicsOp::preferred_right(shift)
+                &&& EncdecShift::preferred_right(shift)
                 &&& EncdecGpr::preferred_right(rm)
                 &&& EncdecGpr::preferred_right(rn)
                 &&& EncdecGpr::preferred_right(rd)
@@ -124,7 +124,7 @@ impl Mapping for EncdecBics32LogShift {
         reveal(<EncdecBics32LogShift as SpecMapping>::spec_forward);
         let enc = match asm {
             Bics32LogShift { wd, wn, wm, shift, amount } => {
-                let shift = EncdecBicsOp::forward(shift)?;
+                let shift = EncdecShift::forward(shift)?;
                 let rm = EncdecGpr::forward(wm)?;
                 let rn = EncdecGpr::forward(wn)?;
                 let rd = EncdecGpr::forward(wd)?;
@@ -138,7 +138,7 @@ impl Mapping for EncdecBics32LogShift {
         reveal(<EncdecBics32LogShift as SpecMapping>::spec_back);
         let asm = match enc {
             EncBics32LogShift { shift, rm, imm6: amount, rn, rd } => {
-                let shift = EncdecBicsOp::back(shift)?;
+                let shift = EncdecShift::back(shift)?;
                 let wm = EncdecGpr::back(rm)?;
                 let wn = EncdecGpr::back(rn)?;
                 let wd = EncdecGpr::back(rd)?;
@@ -155,7 +155,7 @@ impl RoundTripLeft for EncdecBics32LogShift {
         reveal(<EncdecBics32LogShift as SpecMapping>::spec_back);
         match asm {
             Bics32LogShift { wd, wn, wm, shift, amount } => {
-                EncdecBicsOp::round_trip_left(shift);
+                EncdecShift::round_trip_left(shift);
                 EncdecGpr::round_trip_left(wm);
                 EncdecGpr::round_trip_left(wn);
                 EncdecGpr::round_trip_left(wd);
@@ -170,7 +170,7 @@ impl RoundTripRight for EncdecBics32LogShift {
         reveal(<EncdecBics32LogShift as SpecMapping>::spec_forward);
         match enc {
             EncBics32LogShift { shift, rm, imm6: amount, rn, rd } => {
-                EncdecBicsOp::round_trip_right(shift);
+                EncdecShift::round_trip_right(shift);
                 EncdecGpr::round_trip_right(rm);
                 EncdecGpr::round_trip_right(rn);
                 EncdecGpr::round_trip_right(rd);
@@ -184,7 +184,7 @@ impl LandsRight for EncdecBics32LogShift {
         reveal(<EncdecBics32LogShift as SpecMapping>::spec_forward);
         match asm {
             Bics32LogShift { wd, wn, wm, shift, amount } => {
-                EncdecBicsOp::lands_right(shift);
+                EncdecShift::lands_right(shift);
                 EncdecGpr::lands_right(wm);
                 EncdecGpr::lands_right(wn);
                 EncdecGpr::lands_right(wd);
@@ -198,7 +198,7 @@ impl LandsLeft for EncdecBics32LogShift {
         reveal(<EncdecBics32LogShift as SpecMapping>::spec_back);
         match enc {
             EncBics32LogShift { shift, rm, imm6: amount, rn, rd } => {
-                EncdecBicsOp::lands_left(shift);
+                EncdecShift::lands_left(shift);
                 EncdecGpr::lands_left(rm);
                 EncdecGpr::lands_left(rn);
                 EncdecGpr::lands_left(rd);

@@ -1,16 +1,15 @@
 use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add32AddsubExt, Add32AddsubImm, Add64AddsubExt, Add64AddsubImm, Add64AddsubShift,
-    AddAddsubExtOp, AddAddsubImmOp, AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp,
-    And32LogImm, And32LogShift, And64LogImm, AndLogShiftOp, BCondOp, BOnlyBranchImm,
+    Adds64AddsubShift, AddsubShift, And32LogImm, And32LogShift, And64LogImm, BOnlyBranchImm,
     BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield, BlOnlyBranchImm, Cbnz32Compbranch,
-    Cbnz64Compbranch, Cbz32Compbranch, Cbz64Compbranch, Csel64Condsel, CselOp, Extr32Extract,
-    Extr64Extract, Ldnp64LdstnapairOffs, Ldp32LdstpairOff, Ldp64LdstpairOff, Ldpsw64LdstpairOff,
-    Ldr32Loadlit, Ldr64LdstPos, Ldr64Loadlit, Ldrb32LdstPos, Ldrsw64Loadlit, Ldur64LdstUnscaled,
-    LdxpLp64Ldstexclp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
-    Movk64Movewide, Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide,
-    Sbfm32mBitfield, Sbfm64mBitfield, StlxpSp32Ldstexclp, Stp64LdstpairOff, StxrSr64Ldstexclr,
-    StxrbSr32Ldstexclr, Subs32sAddsubImm, SubsAddsubImmOp, Ubfm32mBitfield, Ubfm64mBitfield,
+    Cbnz64Compbranch, Cbz32Compbranch, Cbz64Compbranch, Cond, Csel64Condsel, Extend, Extr32Extract,
+    Extr64Extract, ImmShift, Ldnp64LdstnapairOffs, Ldp32LdstpairOff, Ldp64LdstpairOff,
+    Ldpsw64LdstpairOff, Ldr32Loadlit, Ldr64LdstPos, Ldr64Loadlit, Ldrb32LdstPos, Ldrsw64Loadlit,
+    Ldur64LdstUnscaled, LdxpLp64Ldstexclp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
+    Movk32Movewide, Movk64Movewide, Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide,
+    Sbfm32mBitfield, Sbfm64mBitfield, Shift, StlxpSp32Ldstexclp, Stp64LdstpairOff,
+    StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm, Ubfm32mBitfield, Ubfm64mBitfield,
     UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use std::path::PathBuf;
@@ -43,25 +42,25 @@ fn data_processing_immediate_cases() -> Vec<Inst> {
             xd: gpr_sp(1),
             xn: gpr_sp(2),
             imm: U16Max::new(0xabc).expect("imm12 in range"),
-            shift: AddAddsubImmOp::Lsl0,
+            shift: ImmShift::Lsl0,
         }),
         Inst::Add64AddsubImm(Add64AddsubImm {
             xd: gpr_sp(3),
             xn: gpr_sp(31),
             imm: U16Max::new(0x123).expect("imm12 in range"),
-            shift: AddAddsubImmOp::Lsl12,
+            shift: ImmShift::Lsl12,
         }),
         Inst::Add32AddsubImm(Add32AddsubImm {
             wd: gpr_sp(31),
             wn: gpr_sp(31),
             imm: U16Max::new(0xfff).expect("imm12 in range"),
-            shift: AddAddsubImmOp::Lsl12,
+            shift: ImmShift::Lsl12,
         }),
         Inst::Subs32sAddsubImm(Subs32sAddsubImm {
             wd: gpr(1),
             wn: gpr_sp(31),
             imm: U16Max::new(1).expect("imm12 in range"),
-            shift: SubsAddsubImmOp::Lsl0,
+            shift: ImmShift::Lsl0,
         }),
         Inst::And64LogImm(And64LogImm {
             xd: gpr_sp(31),
@@ -188,11 +187,11 @@ fn control_cases() -> Vec<Inst> {
 
     // B.cond: a condition and an offset, a multiple of 4 from -1048576 to 1048572.
     for (cond, label) in [
-        (BCondOp::Eq, 0),
-        (BCondOp::Ne, 4),
-        (BCondOp::Ge, -4),
-        (BCondOp::Al, -1048576),
-        (BCondOp::Nv, 1048572),
+        (Cond::Eq, 0),
+        (Cond::Ne, 4),
+        (Cond::Ge, -4),
+        (Cond::Al, -1048576),
+        (Cond::Nv, 1048572),
     ] {
         let label = SignedI32InU32::new(label).expect("offset in range");
         cases.push(Inst::BOnlyCondbranch(BOnlyCondbranch { cond, label }));
@@ -217,70 +216,70 @@ fn data_processing_register_cases() -> Vec<Inst> {
             xd: gpr(1),
             xn: gpr(2),
             xm: gpr(31),
-            shift: AddAddsubShiftOp::Lsr,
+            shift: AddsubShift::Lsr,
             amount: U8Max::new(1).expect("amount in range"),
         }),
         Inst::Adds64AddsubShift(Adds64AddsubShift {
             xd: gpr(1),
             xn: gpr(2),
             xm: gpr(31),
-            shift: AddsAddsubShiftOp::Lsr,
+            shift: AddsubShift::Lsr,
             amount: U8Max::new(1).expect("amount in range"),
         }),
         Inst::And32LogShift(And32LogShift {
             wd: gpr(1),
             wn: gpr(2),
             wm: gpr(31),
-            shift: AndLogShiftOp::Lsr,
+            shift: Shift::Lsr,
             amount: U8Max::new(1).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
             xd: gpr_sp(1),
             xn: gpr_sp(2),
             m: gpr(3),
-            extend: AddAddsubExtOp::Uxtw,
+            extend: Extend::Uxtw,
             amount: U8Max::new(2).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
             xd: gpr_sp(5),
             xn: gpr_sp(6),
             m: gpr(7),
-            extend: AddAddsubExtOp::Uxtx,
+            extend: Extend::Uxtx,
             amount: U8Max::new(3).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
             xd: gpr_sp(31),
             xn: gpr_sp(2),
             m: gpr(3),
-            extend: AddAddsubExtOp::Uxtb,
+            extend: Extend::Uxtb,
             amount: U8Max::new(0).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
             xd: gpr_sp(1),
             xn: gpr_sp(31),
             m: gpr(31),
-            extend: AddAddsubExtOp::Sxth,
+            extend: Extend::Sxth,
             amount: U8Max::new(4).expect("in range"),
         }),
         Inst::Add64AddsubExt(Add64AddsubExt {
             xd: gpr_sp(1),
             xn: gpr_sp(2),
             m: gpr(3),
-            extend: AddAddsubExtOp::Sxtx,
+            extend: Extend::Sxtx,
             amount: U8Max::new(1).expect("in range"),
         }),
         Inst::Add32AddsubExt(Add32AddsubExt {
             wd: gpr_sp(1),
             wn: gpr_sp(31),
             wm: gpr(2),
-            extend: AddAddsubExtOp::Uxtw,
+            extend: Extend::Uxtw,
             amount: U8Max::new(0).expect("in range"),
         }),
         Inst::Add32AddsubExt(Add32AddsubExt {
             wd: gpr_sp(31),
             wn: gpr_sp(3),
             wm: gpr(31),
-            extend: AddAddsubExtOp::Sxth,
+            extend: Extend::Sxth,
             amount: U8Max::new(4).expect("in range"),
         }),
         Inst::Umulh64Dp3src(Umulh64Dp3src {
@@ -312,7 +311,7 @@ fn data_processing_register_cases() -> Vec<Inst> {
             xa: gpr(31),
         }),
     ];
-    cases.extend(CselOp::ALL.map(|cond| {
+    cases.extend(Cond::ALL.map(|cond| {
         Inst::Csel64Condsel(Csel64Condsel {
             xd: gpr(1),
             xn: gpr(2),

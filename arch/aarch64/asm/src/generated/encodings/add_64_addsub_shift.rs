@@ -28,7 +28,7 @@ impl SpecMapping for EncdecAdd64AddsubShift {
     open spec fn spec_forward(asm: Add64AddsubShift) -> Option<EncAdd64AddsubShift> {
         match match asm {
             Add64AddsubShift { xd, xn, xm, shift, amount } => {
-                match EncdecAddAddsubShiftOp::spec_forward(shift) {
+                match EncdecAddsubShift::spec_forward(shift) {
                     Some(shift) => {
                         match EncdecGpr::spec_forward(xm) {
                             Some(rm) => {
@@ -68,7 +68,7 @@ impl SpecMapping for EncdecAdd64AddsubShift {
     open spec fn spec_back(enc: EncAdd64AddsubShift) -> Option<Add64AddsubShift> {
         match match enc {
             EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd } => {
-                match EncdecAddAddsubShiftOp::spec_back(shift) {
+                match EncdecAddsubShift::spec_back(shift) {
                     Some(shift) => {
                         match EncdecGpr::spec_back(rm) {
                             Some(xm) => {
@@ -99,7 +99,7 @@ impl SpecMapping for EncdecAdd64AddsubShift {
     open spec fn preferred_left(asm: Add64AddsubShift) -> bool {
         match asm {
             Add64AddsubShift { xd, xn, xm, shift, amount } => {
-                &&& EncdecAddAddsubShiftOp::preferred_left(shift)
+                &&& EncdecAddsubShift::preferred_left(shift)
                 &&& EncdecGpr::preferred_left(xm)
                 &&& EncdecGpr::preferred_left(xn)
                 &&& EncdecGpr::preferred_left(xd)
@@ -110,7 +110,7 @@ impl SpecMapping for EncdecAdd64AddsubShift {
     open spec fn preferred_right(enc: EncAdd64AddsubShift) -> bool {
         match enc {
             EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd } => {
-                &&& EncdecAddAddsubShiftOp::preferred_right(shift)
+                &&& EncdecAddsubShift::preferred_right(shift)
                 &&& EncdecGpr::preferred_right(rm)
                 &&& EncdecGpr::preferred_right(rn)
                 &&& EncdecGpr::preferred_right(rd)
@@ -124,7 +124,7 @@ impl Mapping for EncdecAdd64AddsubShift {
         reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
         let enc = match asm {
             Add64AddsubShift { xd, xn, xm, shift, amount } => {
-                let shift = EncdecAddAddsubShiftOp::forward(shift)?;
+                let shift = EncdecAddsubShift::forward(shift)?;
                 let rm = EncdecGpr::forward(xm)?;
                 let rn = EncdecGpr::forward(xn)?;
                 let rd = EncdecGpr::forward(xd)?;
@@ -138,7 +138,7 @@ impl Mapping for EncdecAdd64AddsubShift {
         reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_back);
         let asm = match enc {
             EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd } => {
-                let shift = EncdecAddAddsubShiftOp::back(shift)?;
+                let shift = EncdecAddsubShift::back(shift)?;
                 let xm = EncdecGpr::back(rm)?;
                 let xn = EncdecGpr::back(rn)?;
                 let xd = EncdecGpr::back(rd)?;
@@ -155,7 +155,7 @@ impl RoundTripLeft for EncdecAdd64AddsubShift {
         reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_back);
         match asm {
             Add64AddsubShift { xd, xn, xm, shift, amount } => {
-                EncdecAddAddsubShiftOp::round_trip_left(shift);
+                EncdecAddsubShift::round_trip_left(shift);
                 EncdecGpr::round_trip_left(xm);
                 EncdecGpr::round_trip_left(xn);
                 EncdecGpr::round_trip_left(xd);
@@ -170,7 +170,7 @@ impl RoundTripRight for EncdecAdd64AddsubShift {
         reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
         match enc {
             EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd } => {
-                EncdecAddAddsubShiftOp::round_trip_right(shift);
+                EncdecAddsubShift::round_trip_right(shift);
                 EncdecGpr::round_trip_right(rm);
                 EncdecGpr::round_trip_right(rn);
                 EncdecGpr::round_trip_right(rd);
@@ -184,7 +184,7 @@ impl LandsRight for EncdecAdd64AddsubShift {
         reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
         match asm {
             Add64AddsubShift { xd, xn, xm, shift, amount } => {
-                EncdecAddAddsubShiftOp::lands_right(shift);
+                EncdecAddsubShift::lands_right(shift);
                 EncdecGpr::lands_right(xm);
                 EncdecGpr::lands_right(xn);
                 EncdecGpr::lands_right(xd);
@@ -198,7 +198,7 @@ impl LandsLeft for EncdecAdd64AddsubShift {
         reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_back);
         match enc {
             EncAdd64AddsubShift { shift, rm, imm6: amount, rn, rd } => {
-                EncdecAddAddsubShiftOp::lands_left(shift);
+                EncdecAddsubShift::lands_left(shift);
                 EncdecGpr::lands_left(rm);
                 EncdecGpr::lands_left(rn);
                 EncdecGpr::lands_left(rd);

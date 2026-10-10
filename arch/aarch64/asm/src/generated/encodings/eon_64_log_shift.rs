@@ -28,7 +28,7 @@ impl SpecMapping for EncdecEon64LogShift {
     open spec fn spec_forward(asm: Eon64LogShift) -> Option<EncEon64LogShift> {
         match match asm {
             Eon64LogShift { xd, xn, xm, shift, amount } => {
-                match EncdecEonOp::spec_forward(shift) {
+                match EncdecShift::spec_forward(shift) {
                     Some(shift) => {
                         match EncdecGpr::spec_forward(xm) {
                             Some(rm) => {
@@ -68,7 +68,7 @@ impl SpecMapping for EncdecEon64LogShift {
     open spec fn spec_back(enc: EncEon64LogShift) -> Option<Eon64LogShift> {
         match match enc {
             EncEon64LogShift { shift, rm, imm6: amount, rn, rd } => {
-                match EncdecEonOp::spec_back(shift) {
+                match EncdecShift::spec_back(shift) {
                     Some(shift) => {
                         match EncdecGpr::spec_back(rm) {
                             Some(xm) => {
@@ -99,7 +99,7 @@ impl SpecMapping for EncdecEon64LogShift {
     open spec fn preferred_left(asm: Eon64LogShift) -> bool {
         match asm {
             Eon64LogShift { xd, xn, xm, shift, amount } => {
-                &&& EncdecEonOp::preferred_left(shift)
+                &&& EncdecShift::preferred_left(shift)
                 &&& EncdecGpr::preferred_left(xm)
                 &&& EncdecGpr::preferred_left(xn)
                 &&& EncdecGpr::preferred_left(xd)
@@ -110,7 +110,7 @@ impl SpecMapping for EncdecEon64LogShift {
     open spec fn preferred_right(enc: EncEon64LogShift) -> bool {
         match enc {
             EncEon64LogShift { shift, rm, imm6: amount, rn, rd } => {
-                &&& EncdecEonOp::preferred_right(shift)
+                &&& EncdecShift::preferred_right(shift)
                 &&& EncdecGpr::preferred_right(rm)
                 &&& EncdecGpr::preferred_right(rn)
                 &&& EncdecGpr::preferred_right(rd)
@@ -124,7 +124,7 @@ impl Mapping for EncdecEon64LogShift {
         reveal(<EncdecEon64LogShift as SpecMapping>::spec_forward);
         let enc = match asm {
             Eon64LogShift { xd, xn, xm, shift, amount } => {
-                let shift = EncdecEonOp::forward(shift)?;
+                let shift = EncdecShift::forward(shift)?;
                 let rm = EncdecGpr::forward(xm)?;
                 let rn = EncdecGpr::forward(xn)?;
                 let rd = EncdecGpr::forward(xd)?;
@@ -138,7 +138,7 @@ impl Mapping for EncdecEon64LogShift {
         reveal(<EncdecEon64LogShift as SpecMapping>::spec_back);
         let asm = match enc {
             EncEon64LogShift { shift, rm, imm6: amount, rn, rd } => {
-                let shift = EncdecEonOp::back(shift)?;
+                let shift = EncdecShift::back(shift)?;
                 let xm = EncdecGpr::back(rm)?;
                 let xn = EncdecGpr::back(rn)?;
                 let xd = EncdecGpr::back(rd)?;
@@ -155,7 +155,7 @@ impl RoundTripLeft for EncdecEon64LogShift {
         reveal(<EncdecEon64LogShift as SpecMapping>::spec_back);
         match asm {
             Eon64LogShift { xd, xn, xm, shift, amount } => {
-                EncdecEonOp::round_trip_left(shift);
+                EncdecShift::round_trip_left(shift);
                 EncdecGpr::round_trip_left(xm);
                 EncdecGpr::round_trip_left(xn);
                 EncdecGpr::round_trip_left(xd);
@@ -170,7 +170,7 @@ impl RoundTripRight for EncdecEon64LogShift {
         reveal(<EncdecEon64LogShift as SpecMapping>::spec_forward);
         match enc {
             EncEon64LogShift { shift, rm, imm6: amount, rn, rd } => {
-                EncdecEonOp::round_trip_right(shift);
+                EncdecShift::round_trip_right(shift);
                 EncdecGpr::round_trip_right(rm);
                 EncdecGpr::round_trip_right(rn);
                 EncdecGpr::round_trip_right(rd);
@@ -184,7 +184,7 @@ impl LandsRight for EncdecEon64LogShift {
         reveal(<EncdecEon64LogShift as SpecMapping>::spec_forward);
         match asm {
             Eon64LogShift { xd, xn, xm, shift, amount } => {
-                EncdecEonOp::lands_right(shift);
+                EncdecShift::lands_right(shift);
                 EncdecGpr::lands_right(xm);
                 EncdecGpr::lands_right(xn);
                 EncdecGpr::lands_right(xd);
@@ -198,7 +198,7 @@ impl LandsLeft for EncdecEon64LogShift {
         reveal(<EncdecEon64LogShift as SpecMapping>::spec_back);
         match enc {
             EncEon64LogShift { shift, rm, imm6: amount, rn, rd } => {
-                EncdecEonOp::lands_left(shift);
+                EncdecShift::lands_left(shift);
                 EncdecGpr::lands_left(rm);
                 EncdecGpr::lands_left(rn);
                 EncdecGpr::lands_left(rd);

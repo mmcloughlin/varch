@@ -31,7 +31,7 @@ impl SpecMapping for EncdecBOnlyCondbranch {
             BOnlyCondbranch { cond, label } => {
                 match SignedI32InU32Repr::<4, 524287>::spec_forward(label) {
                     Some(imm19) => {
-                        match EncdecBCondOp::spec_forward(cond) {
+                        match EncdecCond::spec_forward(cond) {
                             Some(cond) => { Some(EncBOnlyCondbranch { imm19, cond }) },
                             _ => None,
                         }
@@ -49,7 +49,7 @@ impl SpecMapping for EncdecBOnlyCondbranch {
     open spec fn spec_back(enc: EncBOnlyCondbranch) -> Option<BOnlyCondbranch> {
         match match enc {
             EncBOnlyCondbranch { imm19, cond } => {
-                match EncdecBCondOp::spec_back(cond) {
+                match EncdecCond::spec_back(cond) {
                     Some(cond) => {
                         match SignedI32InU32Repr::<4, 524287>::spec_back(imm19) {
                             Some(label) => { Some(BOnlyCondbranch { cond, label }) },
@@ -69,7 +69,7 @@ impl SpecMapping for EncdecBOnlyCondbranch {
         match asm {
             BOnlyCondbranch { cond, label } => {
                 &&& SignedI32InU32Repr::<4, 524287>::preferred_left(label)
-                &&& EncdecBCondOp::preferred_left(cond)
+                &&& EncdecCond::preferred_left(cond)
             },
         }
     }
@@ -78,7 +78,7 @@ impl SpecMapping for EncdecBOnlyCondbranch {
         match enc {
             EncBOnlyCondbranch { imm19, cond } => {
                 &&& SignedI32InU32Repr::<4, 524287>::preferred_right(imm19)
-                &&& EncdecBCondOp::preferred_right(cond)
+                &&& EncdecCond::preferred_right(cond)
             },
         }
     }
@@ -90,7 +90,7 @@ impl Mapping for EncdecBOnlyCondbranch {
         let enc = match asm {
             BOnlyCondbranch { cond, label } => {
                 let imm19 = SignedI32InU32Repr::<4, 524287>::forward(label)?;
-                let cond = EncdecBCondOp::forward(cond)?;
+                let cond = EncdecCond::forward(cond)?;
                 Some(EncBOnlyCondbranch { imm19, cond })
             },
         }?;
@@ -101,7 +101,7 @@ impl Mapping for EncdecBOnlyCondbranch {
         reveal(<EncdecBOnlyCondbranch as SpecMapping>::spec_back);
         let asm = match enc {
             EncBOnlyCondbranch { imm19, cond } => {
-                let cond = EncdecBCondOp::back(cond)?;
+                let cond = EncdecCond::back(cond)?;
                 let label = SignedI32InU32Repr::<4, 524287>::back(imm19)?;
                 Some(BOnlyCondbranch { cond, label })
             },
@@ -117,7 +117,7 @@ impl RoundTripLeft for EncdecBOnlyCondbranch {
         match asm {
             BOnlyCondbranch { cond, label } => {
                 SignedI32InU32Repr::<4, 524287>::round_trip_left(label);
-                EncdecBCondOp::round_trip_left(cond);
+                EncdecCond::round_trip_left(cond);
             },
         }
     }
@@ -130,7 +130,7 @@ impl RoundTripRight for EncdecBOnlyCondbranch {
         match enc {
             EncBOnlyCondbranch { imm19, cond } => {
                 SignedI32InU32Repr::<4, 524287>::round_trip_right(imm19);
-                EncdecBCondOp::round_trip_right(cond);
+                EncdecCond::round_trip_right(cond);
             },
         }
     }
@@ -142,7 +142,7 @@ impl LandsRight for EncdecBOnlyCondbranch {
         match asm {
             BOnlyCondbranch { cond, label } => {
                 SignedI32InU32Repr::<4, 524287>::lands_right(label);
-                EncdecBCondOp::lands_right(cond);
+                EncdecCond::lands_right(cond);
             },
         }
     }
@@ -154,7 +154,7 @@ impl LandsLeft for EncdecBOnlyCondbranch {
         match enc {
             EncBOnlyCondbranch { imm19, cond } => {
                 SignedI32InU32Repr::<4, 524287>::lands_left(imm19);
-                EncdecBCondOp::lands_left(cond);
+                EncdecCond::lands_left(cond);
             },
         }
     }
