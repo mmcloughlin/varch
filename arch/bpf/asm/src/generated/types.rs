@@ -54,7 +54,7 @@ impl WellFormed for EncAddKAlu {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct JaKJmp {
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JaKJmp {
@@ -204,7 +204,7 @@ impl WellFormed for EncSubKAlu {
 pub struct JeqKJmp {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JeqKJmp {
@@ -234,7 +234,7 @@ impl WellFormed for EncJeqKJmp {
 pub struct JeqKJmp32 {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JeqKJmp32 {
@@ -316,7 +316,7 @@ impl WellFormed for EncSubXAlu {
 pub struct JeqXJmp {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JeqXJmp {
@@ -346,7 +346,7 @@ impl WellFormed for EncJeqXJmp {
 pub struct JeqXJmp32 {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JeqXJmp32 {
@@ -428,7 +428,7 @@ impl WellFormed for EncMulKAlu {
 pub struct JgtKJmp {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JgtKJmp {
@@ -458,7 +458,7 @@ impl WellFormed for EncJgtKJmp {
 pub struct JgtKJmp32 {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JgtKJmp32 {
@@ -540,7 +540,7 @@ impl WellFormed for EncMulXAlu {
 pub struct JgtXJmp {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JgtXJmp {
@@ -570,7 +570,7 @@ impl WellFormed for EncJgtXJmp {
 pub struct JgtXJmp32 {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JgtXJmp32 {
@@ -678,7 +678,7 @@ impl WellFormed for EncSdivKAlu {
 pub struct JgeKJmp {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JgeKJmp {
@@ -708,7 +708,7 @@ impl WellFormed for EncJgeKJmp {
 pub struct JgeKJmp32 {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JgeKJmp32 {
@@ -842,7 +842,7 @@ impl WellFormed for EncSdivXAlu {
 pub struct JgeXJmp {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JgeXJmp {
@@ -872,7 +872,7 @@ impl WellFormed for EncJgeXJmp {
 pub struct JgeXJmp32 {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JgeXJmp32 {
@@ -980,7 +980,7 @@ impl WellFormed for EncOrKAlu {
 pub struct JsetKJmp {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsetKJmp {
@@ -1010,7 +1010,7 @@ impl WellFormed for EncJsetKJmp {
 pub struct JsetKJmp32 {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsetKJmp32 {
@@ -1092,7 +1092,7 @@ impl WellFormed for EncOrXAlu {
 pub struct JsetXJmp {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsetXJmp {
@@ -1122,7 +1122,7 @@ impl WellFormed for EncJsetXJmp {
 pub struct JsetXJmp32 {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsetXJmp32 {
@@ -1204,7 +1204,7 @@ impl WellFormed for EncAndKAlu {
 pub struct JneKJmp {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JneKJmp {
@@ -1234,7 +1234,7 @@ impl WellFormed for EncJneKJmp {
 pub struct JneKJmp32 {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JneKJmp32 {
@@ -1316,7 +1316,7 @@ impl WellFormed for EncAndXAlu {
 pub struct JneXJmp {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JneXJmp {
@@ -1346,7 +1346,7 @@ impl WellFormed for EncJneXJmp {
 pub struct JneXJmp32 {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JneXJmp32 {
@@ -1402,7 +1402,7 @@ impl WellFormed for EncAndXAlu64 {
 pub struct MemWLdx {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for MemWLdx {
@@ -1431,7 +1431,7 @@ impl WellFormed for EncMemWLdx {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MemWSt {
     pub dst: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
     pub imm: b32,
 }
 
@@ -1461,7 +1461,7 @@ impl WellFormed for EncMemWSt {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MemWStx {
     pub dst: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
     pub src: Reg,
 }
 
@@ -1518,7 +1518,7 @@ impl WellFormed for EncLshKAlu {
 pub struct JsgtKJmp {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsgtKJmp {
@@ -1548,7 +1548,7 @@ impl WellFormed for EncJsgtKJmp {
 pub struct JsgtKJmp32 {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsgtKJmp32 {
@@ -1604,7 +1604,7 @@ impl WellFormed for EncLshKAlu64 {
 pub struct MemHLdx {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for MemHLdx {
@@ -1633,7 +1633,7 @@ impl WellFormed for EncMemHLdx {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MemHSt {
     pub dst: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
     pub imm: b32,
 }
 
@@ -1663,7 +1663,7 @@ impl WellFormed for EncMemHSt {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MemHStx {
     pub dst: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
     pub src: Reg,
 }
 
@@ -1720,7 +1720,7 @@ impl WellFormed for EncLshXAlu {
 pub struct JsgtXJmp {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsgtXJmp {
@@ -1750,7 +1750,7 @@ impl WellFormed for EncJsgtXJmp {
 pub struct JsgtXJmp32 {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsgtXJmp32 {
@@ -1806,7 +1806,7 @@ impl WellFormed for EncLshXAlu64 {
 pub struct MemBLdx {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for MemBLdx {
@@ -1835,7 +1835,7 @@ impl WellFormed for EncMemBLdx {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MemBSt {
     pub dst: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
     pub imm: b32,
 }
 
@@ -1865,7 +1865,7 @@ impl WellFormed for EncMemBSt {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MemBStx {
     pub dst: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
     pub src: Reg,
 }
 
@@ -1922,7 +1922,7 @@ impl WellFormed for EncRshKAlu {
 pub struct JsgeKJmp {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsgeKJmp {
@@ -1952,7 +1952,7 @@ impl WellFormed for EncJsgeKJmp {
 pub struct JsgeKJmp32 {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsgeKJmp32 {
@@ -2008,7 +2008,7 @@ impl WellFormed for EncRshKAlu64 {
 pub struct MemDwLdx {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for MemDwLdx {
@@ -2037,7 +2037,7 @@ impl WellFormed for EncMemDwLdx {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MemDwSt {
     pub dst: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
     pub imm: b32,
 }
 
@@ -2067,7 +2067,7 @@ impl WellFormed for EncMemDwSt {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MemDwStx {
     pub dst: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
     pub src: Reg,
 }
 
@@ -2124,7 +2124,7 @@ impl WellFormed for EncRshXAlu {
 pub struct JsgeXJmp {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsgeXJmp {
@@ -2154,7 +2154,7 @@ impl WellFormed for EncJsgeXJmp {
 pub struct JsgeXJmp32 {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsgeXJmp32 {
@@ -2568,7 +2568,7 @@ impl WellFormed for EncXorKAlu {
 pub struct JltKJmp {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JltKJmp {
@@ -2598,7 +2598,7 @@ impl WellFormed for EncJltKJmp {
 pub struct JltKJmp32 {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JltKJmp32 {
@@ -2680,7 +2680,7 @@ impl WellFormed for EncXorXAlu {
 pub struct JltXJmp {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JltXJmp {
@@ -2710,7 +2710,7 @@ impl WellFormed for EncJltXJmp {
 pub struct JltXJmp32 {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JltXJmp32 {
@@ -2792,7 +2792,7 @@ impl WellFormed for EncMovKAlu {
 pub struct JleKJmp {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JleKJmp {
@@ -2822,7 +2822,7 @@ impl WellFormed for EncJleKJmp {
 pub struct JleKJmp32 {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JleKJmp32 {
@@ -2956,7 +2956,7 @@ impl WellFormed for EncMovsx16XAlu {
 pub struct JleXJmp {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JleXJmp {
@@ -2986,7 +2986,7 @@ impl WellFormed for EncJleXJmp {
 pub struct JleXJmp32 {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JleXJmp32 {
@@ -3146,7 +3146,7 @@ impl WellFormed for EncArshKAlu {
 pub struct JsltKJmp {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsltKJmp {
@@ -3176,7 +3176,7 @@ impl WellFormed for EncJsltKJmp {
 pub struct JsltKJmp32 {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsltKJmp32 {
@@ -3258,7 +3258,7 @@ impl WellFormed for EncArshXAlu {
 pub struct JsltXJmp {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsltXJmp {
@@ -3288,7 +3288,7 @@ impl WellFormed for EncJsltXJmp {
 pub struct JsltXJmp32 {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsltXJmp32 {
@@ -3344,7 +3344,7 @@ impl WellFormed for EncArshXAlu64 {
 pub struct JsleKJmp {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsleKJmp {
@@ -3374,7 +3374,7 @@ impl WellFormed for EncJsleKJmp {
 pub struct JsleKJmp32 {
     pub dst: Reg,
     pub imm: b32,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsleKJmp32 {
@@ -3404,7 +3404,7 @@ impl WellFormed for EncJsleKJmp32 {
 pub struct JsleXJmp {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsleXJmp {
@@ -3434,7 +3434,7 @@ impl WellFormed for EncJsleXJmp {
 pub struct JsleXJmp32 {
     pub dst: Reg,
     pub src: Reg,
-    pub offset: b16,
+    pub offset: SignedI16InU16<1, 65535>,
 }
 
 impl WellFormed for JsleXJmp32 {

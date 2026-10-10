@@ -845,6 +845,16 @@ impl Primitive {
         Self::Bits(Bits { width })
     }
 
+    /// The primitive type of a signed `width`-bit value.
+    pub fn signed(width: u8) -> Result<Self> {
+        ensure!(
+            (1..=64).contains(&width),
+            "a signed field of {width} bits is not between 1 and 64 bits wide"
+        );
+        let max = i64::MAX >> (64 - width);
+        Ok(Progression::new(-max - 1, 1, max)?.into())
+    }
+
     /// The primitive type of the values from `min` to `max` in steps of
     /// `stride`.
     ///

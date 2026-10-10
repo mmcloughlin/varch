@@ -4,8 +4,8 @@ use std::cmp::Reverse;
 
 use anyhow::{Context as _, Result};
 use bidsl::bi::{
-    Apply, Clause, Decl, DeclKind, DeclMapping, Ends, File, Ident, Map, MappingParam, Signature,
-    Value, ValueField, ValueKind, ValueStruct,
+    Apply, Cast, Clause, Decl, DeclKind, DeclMapping, Ends, File, Ident, Map, MappingParam,
+    Operation, Signature, Value, ValueField, ValueKind, ValueStruct,
 };
 use bidsl::print;
 use bidsl::types::{BackingType, Int, Type};
@@ -119,9 +119,16 @@ pub fn encoding_mapping(entry: &Entry, operands: &[Operand]) -> Result<Mapping> 
 
 /// An operand's field in the IR end of the clause.
 fn ir_field(operand: &Operand) -> ValueField {
+    let value = match operand.field.kind {
+        FieldKind::Signed => Some(apply(
+            Map::Operation(Operation::Cast(Cast::Signed)),
+            var(&operand.name),
+        )),
+        FieldKind::Register | FieldKind::Value => None,
+    };
     ValueField {
         name: ident(&operand.name),
-        value: None,
+        value,
     }
 }
 
@@ -129,13 +136,12 @@ fn ir_field(operand: &Operand) -> ValueField {
 fn enc_field(operand: &Operand) -> ValueField {
     let value = match operand.field.kind {
         // Through the register mapping.
-        FieldKind::Register => Some(Value::synthetic(ValueKind::Apply(Apply {
-            map: Map::Declared(ident(REGISTER_MAPPING)),
-            arg: Box::new(var(&operand.name)),
-        }))),
-        // The shorthand writes the operand of the same name.
-        FieldKind::Value if operand.name == operand.field.name => None,
-        FieldKind::Value => Some(var(&operand.name)),
+        FieldKind::Register => Some(apply(
+            Map::Declared(ident(REGISTER_MAPPING)),
+            var(&operand.name),
+        )),
+        // The shorthand writes the operand, which keeps the field's name.
+        FieldKind::Value | FieldKind::Signed => None,
     };
     ValueField {
         name: ident(operand.field.name),
@@ -155,6 +161,13 @@ fn ident(name: &str) -> Ident {
 
 fn var(name: &str) -> Value {
     Value::synthetic(ValueKind::Var(ident(name)))
+}
+
+fn apply(map: Map, arg: Value) -> Value {
+    Value::synthetic(ValueKind::Apply(Apply {
+        map,
+        arg: Box::new(arg),
+    }))
 }
 
 fn structure(name: &str, fields: Vec<ValueField>) -> Value {
