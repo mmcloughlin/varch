@@ -455,6 +455,13 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldrh_32_ldst_regoff Ldrh32LdstRegoff (0xffe00c00u32, 0x78600800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldrsb_32_ldst_pos Ldrsb32LdstPos (0xffc00000u32, 0x39c00000u32) {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
@@ -470,13 +477,34 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldrsh_32_ldst_regoff Ldrsh32LdstRegoff (0xffe00c00u32, 0x78e00800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldrsh_64_ldst_pos Ldrsh64LdstPos (0xffc00000u32, 0x79800000u32) {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldrsh_64_ldst_regoff Ldrsh64LdstRegoff (0xffe00c00u32, 0x78a00800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldrsw_64_ldst_pos Ldrsw64LdstPos (0xffc00000u32, 0xb9800000u32) {
                 (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsw_64_ldst_regoff Ldrsw64LdstRegoff (0xffe00c00u32, 0xb8a00800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
@@ -489,12 +517,26 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldr_32_ldst_regoff Ldr32LdstRegoff (0xffe00c00u32, 0xb8600800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldr_32_loadlit Ldr32Loadlit (0xff000000u32, 0x18000000u32) {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),
             }
             ldr_64_ldst_pos Ldr64LdstPos (0xffc00000u32, 0xf9400000u32) {
                 (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldr_64_ldst_regoff Ldr64LdstRegoff (0xffe00c00u32, 0xf8600800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
@@ -938,13 +980,34 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            strh_32_ldst_regoff Strh32LdstRegoff (0xffe00c00u32, 0x78200800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             str_32_ldst_pos Str32LdstPos (0xffc00000u32, 0xb9000000u32) {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            str_32_ldst_regoff Str32LdstRegoff (0xffe00c00u32, 0xb8200800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             str_64_ldst_pos Str64LdstPos (0xffc00000u32, 0xf9000000u32) {
                 (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            str_64_ldst_regoff Str64LdstRegoff (0xffe00c00u32, 0xf8200800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }

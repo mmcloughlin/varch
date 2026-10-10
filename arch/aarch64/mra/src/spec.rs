@@ -863,6 +863,17 @@ pub enum Notation {
 pub struct Symbol(String);
 
 impl Symbol {
+    /// The symbol `<name>`.
+    ///
+    /// Provide `name` without its brackets: `Xd` for `<Xd>`. May provide
+    /// alternatives, e.g. `Xd|SP`. Errors if any alternative is empty.
+    pub fn new(name: &str) -> Result<Self> {
+        if name.split('|').any(str::is_empty) {
+            bail!("symbol has an empty alternative: {name:?}");
+        }
+        Ok(Self(name.to_string()))
+    }
+
     /// The symbol's name.
     pub fn name(&self) -> &str {
         &self.0
@@ -892,10 +903,7 @@ impl FromStr for Symbol {
             .with_context(|| format!("placeholder notation missing opening bracket: {s:?}"))?
             .strip_suffix('>')
             .with_context(|| format!("placeholder notation missing closing bracket: {s:?}"))?;
-        if name.split('|').any(str::is_empty) {
-            bail!("placeholder notation has an empty alternative: {s:?}");
-        }
-        Ok(Self(name.to_string()))
+        Self::new(name).with_context(|| format!("placeholder notation {s:?}"))
     }
 }
 

@@ -730,4 +730,360 @@ impl LandsLeft for EncdecCond {
     }
 }
 
+#[derive(Debug)]
+pub struct EncdecIndexExtend;
+
+impl SpecMapping for EncdecIndexExtend {
+    type Left = IndexExtend;
+
+    type Right = b3;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(op: IndexExtend) -> Option<b3> {
+        match match op {
+            IndexExtend::Uxtw => Some(b3::spec_from_bits(0b010)),
+            IndexExtend::Lsl => Some(b3::spec_from_bits(0b011)),
+            IndexExtend::Sxtw => Some(b3::spec_from_bits(0b110)),
+            IndexExtend::Sxtx => Some(b3::spec_from_bits(0b111)),
+            _ => None,
+        } {
+            Some(option) => { Some(option) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(option: b3) -> Option<IndexExtend> {
+        match match option@ {
+            0b010 => Some(IndexExtend::Uxtw),
+            0b011 => Some(IndexExtend::Lsl),
+            0b110 => Some(IndexExtend::Sxtw),
+            0b111 => Some(IndexExtend::Sxtx),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecIndexExtend {
+    fn forward(op: IndexExtend) -> Option<b3> {
+        reveal(<EncdecIndexExtend as SpecMapping>::spec_forward);
+        let option = match op {
+            IndexExtend::Uxtw => Some(b3::new(0b010)?),
+            IndexExtend::Lsl => Some(b3::new(0b011)?),
+            IndexExtend::Sxtw => Some(b3::new(0b110)?),
+            IndexExtend::Sxtx => Some(b3::new(0b111)?),
+            _ => None,
+        }?;
+        Some(option)
+    }
+
+    fn back(option: b3) -> Option<IndexExtend> {
+        reveal(<EncdecIndexExtend as SpecMapping>::spec_back);
+        let op = match option.value() {
+            0b010 => Some(IndexExtend::Uxtw),
+            0b011 => Some(IndexExtend::Lsl),
+            0b110 => Some(IndexExtend::Sxtw),
+            0b111 => Some(IndexExtend::Sxtx),
+            _ => None,
+        }?;
+        Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecIndexExtend {
+    proof fn round_trip_left(op: IndexExtend) {
+        reveal(<EncdecIndexExtend as SpecMapping>::spec_forward);
+        reveal(<EncdecIndexExtend as SpecMapping>::spec_back);
+        b3::lemma_view_of_from_bits(0b010);
+        b3::lemma_view_of_from_bits(0b011);
+        b3::lemma_view_of_from_bits(0b110);
+        b3::lemma_view_of_from_bits(0b111);
+    }
+}
+
+impl RoundTripRight for EncdecIndexExtend {
+    proof fn round_trip_right(option: b3) {
+        reveal(<EncdecIndexExtend as SpecMapping>::spec_back);
+        reveal(<EncdecIndexExtend as SpecMapping>::spec_forward);
+        option.lemma_from_bits_of_view();
+    }
+}
+
+impl LandsRight for EncdecIndexExtend {
+    proof fn lands_right(op: IndexExtend) {
+        reveal(<EncdecIndexExtend as SpecMapping>::spec_forward);
+        b3::lemma_view_of_from_bits(0b010);
+        b3::lemma_view_of_from_bits(0b011);
+        b3::lemma_view_of_from_bits(0b110);
+        b3::lemma_view_of_from_bits(0b111);
+    }
+}
+
+impl LandsLeft for EncdecIndexExtend {
+    proof fn lands_left(option: b3) {
+        reveal(<EncdecIndexExtend as SpecMapping>::spec_back);
+    }
+}
+
+#[derive(Debug)]
+pub struct EncdecIndexAmount1;
+
+impl SpecMapping for EncdecIndexAmount1 {
+    type Left = IndexAmount1;
+
+    type Right = b1;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(op: IndexAmount1) -> Option<b1> {
+        match match op {
+            IndexAmount1::Amount0 => Some(b1::spec_from_bits(0b0)),
+            IndexAmount1::Amount1 => Some(b1::spec_from_bits(0b1)),
+            _ => None,
+        } {
+            Some(s) => { Some(s) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(s: b1) -> Option<IndexAmount1> {
+        match match s@ {
+            0b0 => Some(IndexAmount1::Amount0),
+            0b1 => Some(IndexAmount1::Amount1),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecIndexAmount1 {
+    fn forward(op: IndexAmount1) -> Option<b1> {
+        reveal(<EncdecIndexAmount1 as SpecMapping>::spec_forward);
+        let s = match op {
+            IndexAmount1::Amount0 => Some(b1::new(0b0)?),
+            IndexAmount1::Amount1 => Some(b1::new(0b1)?),
+            _ => None,
+        }?;
+        Some(s)
+    }
+
+    fn back(s: b1) -> Option<IndexAmount1> {
+        reveal(<EncdecIndexAmount1 as SpecMapping>::spec_back);
+        let op = match s.value() {
+            0b0 => Some(IndexAmount1::Amount0),
+            0b1 => Some(IndexAmount1::Amount1),
+            _ => None,
+        }?;
+        Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecIndexAmount1 {
+    proof fn round_trip_left(op: IndexAmount1) {
+        reveal(<EncdecIndexAmount1 as SpecMapping>::spec_forward);
+        reveal(<EncdecIndexAmount1 as SpecMapping>::spec_back);
+        b1::lemma_view_of_from_bits(0b0);
+        b1::lemma_view_of_from_bits(0b1);
+    }
+}
+
+impl RoundTripRight for EncdecIndexAmount1 {
+    proof fn round_trip_right(s: b1) {
+        reveal(<EncdecIndexAmount1 as SpecMapping>::spec_back);
+        reveal(<EncdecIndexAmount1 as SpecMapping>::spec_forward);
+        s.lemma_from_bits_of_view();
+    }
+}
+
+impl LandsRight for EncdecIndexAmount1 {
+    proof fn lands_right(op: IndexAmount1) {
+        reveal(<EncdecIndexAmount1 as SpecMapping>::spec_forward);
+        b1::lemma_view_of_from_bits(0b0);
+        b1::lemma_view_of_from_bits(0b1);
+    }
+}
+
+impl LandsLeft for EncdecIndexAmount1 {
+    proof fn lands_left(s: b1) {
+        reveal(<EncdecIndexAmount1 as SpecMapping>::spec_back);
+    }
+}
+
+#[derive(Debug)]
+pub struct EncdecIndexAmount2;
+
+impl SpecMapping for EncdecIndexAmount2 {
+    type Left = IndexAmount2;
+
+    type Right = b1;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(op: IndexAmount2) -> Option<b1> {
+        match match op {
+            IndexAmount2::Amount0 => Some(b1::spec_from_bits(0b0)),
+            IndexAmount2::Amount2 => Some(b1::spec_from_bits(0b1)),
+            _ => None,
+        } {
+            Some(s) => { Some(s) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(s: b1) -> Option<IndexAmount2> {
+        match match s@ {
+            0b0 => Some(IndexAmount2::Amount0),
+            0b1 => Some(IndexAmount2::Amount2),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecIndexAmount2 {
+    fn forward(op: IndexAmount2) -> Option<b1> {
+        reveal(<EncdecIndexAmount2 as SpecMapping>::spec_forward);
+        let s = match op {
+            IndexAmount2::Amount0 => Some(b1::new(0b0)?),
+            IndexAmount2::Amount2 => Some(b1::new(0b1)?),
+            _ => None,
+        }?;
+        Some(s)
+    }
+
+    fn back(s: b1) -> Option<IndexAmount2> {
+        reveal(<EncdecIndexAmount2 as SpecMapping>::spec_back);
+        let op = match s.value() {
+            0b0 => Some(IndexAmount2::Amount0),
+            0b1 => Some(IndexAmount2::Amount2),
+            _ => None,
+        }?;
+        Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecIndexAmount2 {
+    proof fn round_trip_left(op: IndexAmount2) {
+        reveal(<EncdecIndexAmount2 as SpecMapping>::spec_forward);
+        reveal(<EncdecIndexAmount2 as SpecMapping>::spec_back);
+        b1::lemma_view_of_from_bits(0b0);
+        b1::lemma_view_of_from_bits(0b1);
+    }
+}
+
+impl RoundTripRight for EncdecIndexAmount2 {
+    proof fn round_trip_right(s: b1) {
+        reveal(<EncdecIndexAmount2 as SpecMapping>::spec_back);
+        reveal(<EncdecIndexAmount2 as SpecMapping>::spec_forward);
+        s.lemma_from_bits_of_view();
+    }
+}
+
+impl LandsRight for EncdecIndexAmount2 {
+    proof fn lands_right(op: IndexAmount2) {
+        reveal(<EncdecIndexAmount2 as SpecMapping>::spec_forward);
+        b1::lemma_view_of_from_bits(0b0);
+        b1::lemma_view_of_from_bits(0b1);
+    }
+}
+
+impl LandsLeft for EncdecIndexAmount2 {
+    proof fn lands_left(s: b1) {
+        reveal(<EncdecIndexAmount2 as SpecMapping>::spec_back);
+    }
+}
+
+#[derive(Debug)]
+pub struct EncdecIndexAmount3;
+
+impl SpecMapping for EncdecIndexAmount3 {
+    type Left = IndexAmount3;
+
+    type Right = b1;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(op: IndexAmount3) -> Option<b1> {
+        match match op {
+            IndexAmount3::Amount0 => Some(b1::spec_from_bits(0b0)),
+            IndexAmount3::Amount3 => Some(b1::spec_from_bits(0b1)),
+            _ => None,
+        } {
+            Some(s) => { Some(s) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(s: b1) -> Option<IndexAmount3> {
+        match match s@ {
+            0b0 => Some(IndexAmount3::Amount0),
+            0b1 => Some(IndexAmount3::Amount3),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecIndexAmount3 {
+    fn forward(op: IndexAmount3) -> Option<b1> {
+        reveal(<EncdecIndexAmount3 as SpecMapping>::spec_forward);
+        let s = match op {
+            IndexAmount3::Amount0 => Some(b1::new(0b0)?),
+            IndexAmount3::Amount3 => Some(b1::new(0b1)?),
+            _ => None,
+        }?;
+        Some(s)
+    }
+
+    fn back(s: b1) -> Option<IndexAmount3> {
+        reveal(<EncdecIndexAmount3 as SpecMapping>::spec_back);
+        let op = match s.value() {
+            0b0 => Some(IndexAmount3::Amount0),
+            0b1 => Some(IndexAmount3::Amount3),
+            _ => None,
+        }?;
+        Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecIndexAmount3 {
+    proof fn round_trip_left(op: IndexAmount3) {
+        reveal(<EncdecIndexAmount3 as SpecMapping>::spec_forward);
+        reveal(<EncdecIndexAmount3 as SpecMapping>::spec_back);
+        b1::lemma_view_of_from_bits(0b0);
+        b1::lemma_view_of_from_bits(0b1);
+    }
+}
+
+impl RoundTripRight for EncdecIndexAmount3 {
+    proof fn round_trip_right(s: b1) {
+        reveal(<EncdecIndexAmount3 as SpecMapping>::spec_back);
+        reveal(<EncdecIndexAmount3 as SpecMapping>::spec_forward);
+        s.lemma_from_bits_of_view();
+    }
+}
+
+impl LandsRight for EncdecIndexAmount3 {
+    proof fn lands_right(op: IndexAmount3) {
+        reveal(<EncdecIndexAmount3 as SpecMapping>::spec_forward);
+        b1::lemma_view_of_from_bits(0b0);
+        b1::lemma_view_of_from_bits(0b1);
+    }
+}
+
+impl LandsLeft for EncdecIndexAmount3 {
+    proof fn lands_left(s: b1) {
+        reveal(<EncdecIndexAmount3 as SpecMapping>::spec_back);
+    }
+}
+
 } // verus!

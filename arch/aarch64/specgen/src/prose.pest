@@ -6,7 +6,7 @@
 // to parse, so coverage is grown as new forms appear. Pins the operand
 // clause and leaves any trailing sentence unparsed (no EOI).
 
-description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label) }
+description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label | register_choice) }
 
 // `ADD_64_addsub_shift` states it as:
 // 
@@ -106,6 +106,17 @@ label = {
     "is the program label" ~ label_target ~ "." ~ "its offset from the address of this instruction" ~ "," ~ "in the range +/-" ~ reach ~ "," ~ encoded_as ~ "."
 }
 
+// `LDR_64_ldst_regoff` states its two choices of index register as:
+// 
+// When option<0> is set to 0, is the 32-bit name of the general-purpose
+// index register, encoded in the "Rm" field.
+// 
+// When option<0> is set to 1, is the 64-bit name of the general-purpose
+// index register, encoded in the "Rm" field.
+register_choice = {
+    "when" ~ field_bit ~ "is set to" ~ bit_value ~ "," ~ "is the" ~ bit_width ~ "name of the general-purpose index register" ~ "," ~ encoded_in ~ "."
+}
+
 signed         =  { "signed" }
 variant_prefix = _{ "for the" ~ "\"" ~ (ASCII_ALPHANUMERIC | "-")+ ~ "\"" ~ "variant" ~ ":" }
 range          =  { "in the range" ~ min ~ "to" ~ max }
@@ -117,6 +128,10 @@ multiple_of    = _{ "a multiple of" ~ multiple }
 divided_by     = _{ "as" ~ ("<pimm>/" | "<imm>/" | "<shift>/") ~ divisor }
 label_target   = _{ "to be unconditionally branched to" | "to be conditionally branched to" | "from which the data is to be loaded" }
 reach          =  { integer ~ byte_unit }
+field_bit      = ${ field_name ~ "<" ~ bit_index ~ ">" }
+field_name     =  { ASCII_ALPHA ~ ASCII_ALPHANUMERIC* }
+bit_index      =  { ASCII_DIGIT+ }
+bit_value      =  { "0" | "1" }
 byte_unit      =  { "kb" | "mb" }
 encoded_as     = _{ "is encoded as" ~ "\"" ~ ASCII_ALPHANUMERIC+ ~ "\"" ~ "times" ~ multiple }
 

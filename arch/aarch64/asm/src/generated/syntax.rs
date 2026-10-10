@@ -891,6 +891,28 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 pimm: (value),
             }
+            Ldrh32LdstRegoff SymLdrh32LdstRegoff [
+                "ldrh " wt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount1 {
+                    Amount0 => "#0",
+                    Amount1 => "#1",
+                }),
+            }
             Ldrsb32LdstPos SymLdrsb32LdstPos [
                 "ldrsb " wt ", [" xn ", #" pimm "]"
             ] {
@@ -912,6 +934,28 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 pimm: (value),
             }
+            Ldrsh32LdstRegoff SymLdrsh32LdstRegoff [
+                "ldrsh " wt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount1 {
+                    Amount0 => "#0",
+                    Amount1 => "#1",
+                }),
+            }
             Ldrsh64LdstPos SymLdrsh64LdstPos [
                 "ldrsh " xt ", [" xn ", #" pimm "]"
             ] {
@@ -919,12 +963,56 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 pimm: (value),
             }
+            Ldrsh64LdstRegoff SymLdrsh64LdstRegoff [
+                "ldrsh " xt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount1 {
+                    Amount0 => "#0",
+                    Amount1 => "#1",
+                }),
+            }
             Ldrsw64LdstPos SymLdrsw64LdstPos [
                 "ldrsw " xt ", [" xn ", #" pimm "]"
             ] {
                 xt: (register gpr_x),
                 xn: (register gpr_sp_x),
                 pimm: (value),
+            }
+            Ldrsw64LdstRegoff SymLdrsw64LdstRegoff [
+                "ldrsw " xt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount2 {
+                    Amount0 => "#0",
+                    Amount2 => "#2",
+                }),
             }
             Ldrsw64Loadlit SymLdrsw64Loadlit [
                 "ldrsw " xt ", " label
@@ -939,6 +1027,28 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 pimm: (value),
             }
+            Ldr32LdstRegoff SymLdr32LdstRegoff [
+                "ldr " wt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount2 {
+                    Amount0 => "#0",
+                    Amount2 => "#2",
+                }),
+            }
             Ldr32Loadlit SymLdr32Loadlit [
                 "ldr " wt ", " label
             ] {
@@ -951,6 +1061,28 @@ macro_rules! for_each_syntax {
                 xt: (register gpr_x),
                 xn: (register gpr_sp_x),
                 pimm: (value),
+            }
+            Ldr64LdstRegoff SymLdr64LdstRegoff [
+                "ldr " xt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount3 {
+                    Amount0 => "#0",
+                    Amount3 => "#3",
+                }),
             }
             Ldr64Loadlit SymLdr64Loadlit [
                 "ldr " xt ", " label
@@ -1550,6 +1682,28 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 pimm: (value),
             }
+            Strh32LdstRegoff SymStrh32LdstRegoff [
+                "strh " wt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount1 {
+                    Amount0 => "#0",
+                    Amount1 => "#1",
+                }),
+            }
             Str32LdstPos SymStr32LdstPos [
                 "str " wt ", [" xn ", #" pimm "]"
             ] {
@@ -1557,12 +1711,56 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 pimm: (value),
             }
+            Str32LdstRegoff SymStr32LdstRegoff [
+                "str " wt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount2 {
+                    Amount0 => "#0",
+                    Amount2 => "#2",
+                }),
+            }
             Str64LdstPos SymStr64LdstPos [
                 "str " xt ", [" xn ", #" pimm "]"
             ] {
                 xt: (register gpr_x),
                 xn: (register gpr_sp_x),
                 pimm: (value),
+            }
+            Str64LdstRegoff SymStr64LdstRegoff [
+                "str " xt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount3 {
+                    Amount0 => "#0",
+                    Amount3 => "#3",
+                }),
             }
             Sttrb32LdstUnpriv SymSttrb32LdstUnpriv [
                 "sttrb " wt ", [" xn ", #" simm "]"

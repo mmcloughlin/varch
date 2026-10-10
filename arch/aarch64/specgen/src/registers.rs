@@ -43,6 +43,14 @@ impl RegisterWidth {
             Self::X => 'x',
         }
     }
+
+    /// The width in bits.
+    pub fn bits(self) -> u32 {
+        match self {
+            Self::W => 32,
+            Self::X => 64,
+        }
+    }
 }
 
 /// The IR type of a register of `class`.
