@@ -81,10 +81,10 @@ pub open spec fn execute(i: Inst, state: Machine) -> Option<Execution> {
 /// allowed during arithmetic operations, meaning the 64-bit or 32-bit value
 /// will wrap".
 pub open spec fn ADD_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>) -> Execution {
-    let dst = state.r::<64>(dst_reg.uint());
-    let src = state.r::<64>(src_reg.uint());
+    let dst = state.r(dst_reg.uint());
+    let src = state.r(src_reg.uint());
     let result = dst.add(src);
-    Execution { state: state.set_r::<64>(dst_reg.uint(), result), outcome: Outcome::Retired }
+    Execution { state: state.set_r(dst_reg.uint(), result), outcome: Outcome::Retired }
 }
 
 /// `{MUL, X, ALU64}`, 64-bit multiplication with a register source.
@@ -94,10 +94,10 @@ pub open spec fn ADD_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>)
 /// allowed during arithmetic operations, meaning the 64-bit or 32-bit value
 /// will wrap".
 pub open spec fn MUL_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>) -> Execution {
-    let dst = state.r::<64>(dst_reg.uint());
-    let src = state.r::<64>(src_reg.uint());
+    let dst = state.r(dst_reg.uint());
+    let src = state.r(src_reg.uint());
     let result = Bits::<64>::trunc((dst.uint() * src.uint()) as int);
-    Execution { state: state.set_r::<64>(dst_reg.uint(), result), outcome: Outcome::Retired }
+    Execution { state: state.set_r(dst_reg.uint(), result), outcome: Outcome::Retired }
 }
 
 /// `{MOV, K, ALU64}`, 64-bit move of an immediate.
@@ -105,7 +105,7 @@ pub open spec fn MUL_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>)
 /// RFC 9669 Section 4.1: "dst = (s64)imm".
 pub open spec fn MOV_K_ALU64(state: Machine, imm: Bits<32>, dst_reg: Bits<4>) -> Execution {
     let result = imm.sign_extend::<64>();
-    Execution { state: state.set_r::<64>(dst_reg.uint(), result), outcome: Outcome::Retired }
+    Execution { state: state.set_r(dst_reg.uint(), result), outcome: Outcome::Retired }
 }
 
 } // verus!
@@ -128,17 +128,17 @@ mod spec_tests {
                         src_reg != dst_reg,
                 {
                     lemma2_to64();
-                    let state = state.set_r::<64>(dst_reg, Bits::<64>::new($dst));
-                    let state = state.set_r::<64>(src_reg, Bits::<64>::new($src));
+                    let state = state.set_r(dst_reg, Bits::<64>::new($dst));
+                    let state = state.set_r(src_reg, Bits::<64>::new($src));
                     // The registers the semantics reads are the ones written above.
                     assert(Bits::<4>::new(dst_reg).uint() == dst_reg);
                     assert(Bits::<4>::new(src_reg).uint() == src_reg);
                     // What those registers hold.
-                    assert(state.r::<64>(dst_reg).uint() == $dst);
-                    assert(state.r::<64>(src_reg).uint() == $src);
+                    assert(state.r(dst_reg).uint() == $dst);
+                    assert(state.r(src_reg).uint() == $src);
                     // The instruction, and what it leaves in the destination.
                     let exec = $op(state, Bits::<4>::new(src_reg), Bits::<4>::new(dst_reg));
-                    assert(exec.state.r::<64>(dst_reg).uint() == $want);
+                    assert(exec.state.r(dst_reg).uint() == $want);
                 }
             }
         };
@@ -163,7 +163,7 @@ mod spec_tests {
                     assert(Bits::<4>::new(dst_reg).uint() == dst_reg);
                     // The instruction, and what it leaves in the destination.
                     let exec = $op(state, Bits::<32>::new($imm), Bits::<4>::new(dst_reg));
-                    assert(exec.state.r::<64>(dst_reg).uint() == $want);
+                    assert(exec.state.r(dst_reg).uint() == $want);
                 }
             }
         };

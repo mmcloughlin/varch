@@ -13,7 +13,7 @@ use {
             embed_reg, embed_reg_num, spec_lower, spec_lower_add, spec_lower_mul,
             spec_materialize_const,
         },
-        machine::{Machine as BpfMachine, is_alu_width, num_regs},
+        machine::{Machine as BpfMachine, num_regs},
         semantics::execute as bpf_execute,
     },
     aarch64_asm::encodings::{
@@ -59,37 +59,32 @@ pub open spec fn states_match(bpf: BpfMachine, aarch64: Aarch64Machine) -> bool 
         n < num_regs() ==> (#[trigger] bpf.regs[n as int]) == aarch64.r[embed_reg_num(n) as int]
 }
 
-/// Matched machines read the same value from a register.
-proof fn lemma_matched_read<const W: u64>(bpf: BpfMachine, aarch64: Aarch64Machine, n: nat)
+/// Matched machines hold the same value in a register.
+proof fn lemma_matched_read(bpf: BpfMachine, aarch64: Aarch64Machine, n: nat)
     requires
         states_match(bpf, aarch64),
         n < num_regs(),
-        is_alu_width(W),
     ensures
-        bpf.r::<W>(n) == aarch64.x::<W>(embed_reg_num(n)),
+        bpf.r(n) == aarch64.r[embed_reg_num(n) as int],
+        bpf.r(n) == aarch64.x::<64>(embed_reg_num(n)),
 {
+    lemma2_to64();
     assert(bpf.regs[n as int] == aarch64.r[embed_reg_num(n) as int]);
 }
 
 /// Writing one value to the same register of each leaves them matched.
-proof fn lemma_matched_write<const W: u64>(
-    bpf: BpfMachine,
-    aarch64: Aarch64Machine,
-    n: nat,
-    v: Bits<W>,
-)
+proof fn lemma_matched_write(bpf: BpfMachine, aarch64: Aarch64Machine, n: nat, v: Bits<64>)
     requires
         states_match(bpf, aarch64),
         n < num_regs(),
-        is_alu_width(W),
         v.wf(),
     ensures
-        states_match(bpf.set_r::<W>(n, v), aarch64.set_x::<W>(embed_reg_num(n), v)),
+        states_match(bpf.set_r(n, v), aarch64.set_x::<64>(embed_reg_num(n), v)),
 {
-    let post_bpf = bpf.set_r::<W>(n, v);
-    let post_aarch64 = aarch64.set_x::<W>(embed_reg_num(n), v);
-    bpf.lemma_set_r_wf::<W>(n, v);
-    aarch64.lemma_set_x_wf::<W>(embed_reg_num(n), v);
+    let post_bpf = bpf.set_r(n, v);
+    let post_aarch64 = aarch64.set_x::<64>(embed_reg_num(n), v);
+    bpf.lemma_set_r_wf(n, v);
+    aarch64.lemma_set_x_wf::<64>(embed_reg_num(n), v);
     assert forall|m: nat| m < num_regs() implies (#[trigger] post_bpf.regs[m as int])
         == post_aarch64.r[embed_reg_num(m) as int] by {
         if m != n {
@@ -168,13 +163,13 @@ proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAl
     aarch64.x::<64>(embed_reg_num(s)).lemma_lsl_zero();
 
     // Both sides read the same operands.
-    lemma_matched_read::<64>(bpf, aarch64, d);
-    lemma_matched_read::<64>(bpf, aarch64, s);
+    lemma_matched_read(bpf, aarch64, d);
+    lemma_matched_read(bpf, aarch64, s);
 
     // Both sides write the same value to the destination.
-    let result = bpf.r::<64>(d).add(bpf.r::<64>(s));
-    bpf.r::<64>(d).lemma_add_wf(bpf.r::<64>(s));
-    lemma_matched_write::<64>(bpf, aarch64, d, result);
+    let result = bpf.r(d).add(bpf.r(s));
+    bpf.r(d).lemma_add_wf(bpf.r(s));
+    lemma_matched_write(bpf, aarch64, d, result);
 }
 
 /// The simulation for `{MUL, X, ALU64}`.
@@ -200,14 +195,14 @@ proof fn step_simulation_mul(bpf: BpfMachine, aarch64: Aarch64Machine, x: MulXAl
     let s = x.src.index@ as nat;
 
     // Both sides read the same operands.
-    lemma_matched_read::<64>(bpf, aarch64, d);
-    lemma_matched_read::<64>(bpf, aarch64, s);
+    lemma_matched_read(bpf, aarch64, d);
+    lemma_matched_read(bpf, aarch64, s);
 
     // Both sides write the same value to the destination.
-    let product = (bpf.r::<64>(d).uint() * bpf.r::<64>(s).uint()) as int;
+    let product = (bpf.r(d).uint() * bpf.r(s).uint()) as int;
     let result = Bits::<64>::trunc(product);
     Bits::<64>::lemma_trunc_wf(product);
-    lemma_matched_write::<64>(bpf, aarch64, d, result);
+    lemma_matched_write(bpf, aarch64, d, result);
 }
 
 /// The simulation for `{MOV, K, ALU64}`.
@@ -237,7 +232,7 @@ proof fn step_simulation_mov(bpf: BpfMachine, aarch64: Aarch64Machine, x: MovKAl
     lemma_materialize_const(embed_reg(x.dst), n, aarch64);
 
     // Both sides write the same value to the destination.
-    lemma_matched_write::<64>(bpf, aarch64, d, Bits::<64>::new(spec_sign_extend_32(n) as nat));
+    lemma_matched_write(bpf, aarch64, d, Bits::<64>::new(spec_sign_extend_32(n) as nat));
 }
 
 /// A 32-bit immediate sign extended to 64 bits.
