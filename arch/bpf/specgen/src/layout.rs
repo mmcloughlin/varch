@@ -59,12 +59,19 @@ pub enum FieldKind {
     Register,
     /// A value taken as it is.
     Value,
+    /// A signed integer, in two's complement.
+    Signed,
 }
 
 impl Field {
     // The fields of a basic instruction, most significant first.
+    //
+    // RFC 9669 Section 3.1: "offset: signed integer offset used with pointer
+    // arithmetic, except where otherwise specified (some arithmetic
+    // instructions reuse this field for other purposes)". The rows that reuse
+    // it fix its value, so an operand is always the signed offset.
     pub const IMM: Field = Field::new("imm", 32, 32, FieldKind::Value);
-    pub const OFFSET: Field = Field::new("offset", 16, 16, FieldKind::Value);
+    pub const OFFSET: Field = Field::new("offset", 16, 16, FieldKind::Signed);
     pub const SRC_REG: Field = Field::new("src_reg", 12, 4, FieldKind::Register);
     pub const DST_REG: Field = Field::new("dst_reg", 8, 4, FieldKind::Register);
     pub const OPCODE: Field = Field::new("opcode", 0, 8, FieldKind::Value);

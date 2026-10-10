@@ -845,6 +845,16 @@ impl Primitive {
         Self::Bits(Bits { width })
     }
 
+    /// The primitive type of a signed `width`-bit value.
+    pub fn signed(width: u8) -> Result<Self> {
+        ensure!(
+            (1..=64).contains(&width),
+            "a signed field of {width} bits is not between 1 and 64 bits wide"
+        );
+        let max = i64::MAX >> (64 - width);
+        Ok(Progression::new(-max - 1, 1, max)?.into())
+    }
+
     /// The primitive type of the values from `min` to `max` in steps of
     /// `stride`.
     ///
@@ -1303,4 +1313,19 @@ pub struct SpellingTable {
 pub struct SpellingRow {
     pub variant: String,
     pub text: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Primitive, Progression};
+
+    #[test]
+    fn test_signed() {
+        let offset = Progression::new(-32768, 1, 32767).unwrap();
+        assert_eq!(Primitive::signed(16).unwrap(), offset.into());
+        let word = Progression::new(i64::MIN, 1, i64::MAX).unwrap();
+        assert_eq!(Primitive::signed(64).unwrap(), word.into());
+        assert!(Primitive::signed(0).is_err());
+        assert!(Primitive::signed(65).is_err());
+    }
 }

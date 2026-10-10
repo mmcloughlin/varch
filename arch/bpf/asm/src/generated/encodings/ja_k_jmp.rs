@@ -11,6 +11,7 @@
 
 use super::super::types::*;
 use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
+use prim::*;
 use vstd::prelude::*;
 
 verus! {
@@ -26,7 +27,12 @@ impl SpecMapping for EncdecJaKJmp {
     #[verifier::opaque]
     open spec fn spec_forward(asm: JaKJmp) -> Option<EncJaKJmp> {
         match match asm {
-            JaKJmp { offset } => Some(EncJaKJmp { offset }),
+            JaKJmp { offset } => {
+                match SignedI16InU16Repr::<1, 65535>::spec_forward(offset) {
+                    Some(offset) => { Some(EncJaKJmp { offset }) },
+                    _ => None,
+                }
+            },
         } {
             Some(enc) => { Some(enc) },
             _ => None,
@@ -36,10 +42,27 @@ impl SpecMapping for EncdecJaKJmp {
     #[verifier::opaque]
     open spec fn spec_back(enc: EncJaKJmp) -> Option<JaKJmp> {
         match match enc {
-            EncJaKJmp { offset } => Some(JaKJmp { offset }),
+            EncJaKJmp { offset } => {
+                match SignedI16InU16Repr::<1, 65535>::spec_back(offset) {
+                    Some(offset) => { Some(JaKJmp { offset }) },
+                    _ => None,
+                }
+            },
         } {
             Some(asm) => { Some(asm) },
             _ => None,
+        }
+    }
+
+    open spec fn preferred_left(asm: JaKJmp) -> bool {
+        match asm {
+            JaKJmp { offset } => { SignedI16InU16Repr::<1, 65535>::preferred_left(offset) },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncJaKJmp) -> bool {
+        match enc {
+            EncJaKJmp { offset } => { SignedI16InU16Repr::<1, 65535>::preferred_right(offset) },
         }
     }
 }
@@ -48,7 +71,10 @@ impl Mapping for EncdecJaKJmp {
     fn forward(asm: JaKJmp) -> Option<EncJaKJmp> {
         reveal(<EncdecJaKJmp as SpecMapping>::spec_forward);
         let enc = match asm {
-            JaKJmp { offset } => Some(EncJaKJmp { offset }),
+            JaKJmp { offset } => {
+                let offset = SignedI16InU16Repr::<1, 65535>::forward(offset)?;
+                Some(EncJaKJmp { offset })
+            },
         }?;
         Some(enc)
     }
@@ -56,7 +82,10 @@ impl Mapping for EncdecJaKJmp {
     fn back(enc: EncJaKJmp) -> Option<JaKJmp> {
         reveal(<EncdecJaKJmp as SpecMapping>::spec_back);
         let asm = match enc {
-            EncJaKJmp { offset } => Some(JaKJmp { offset }),
+            EncJaKJmp { offset } => {
+                let offset = SignedI16InU16Repr::<1, 65535>::back(offset)?;
+                Some(JaKJmp { offset })
+            },
         }?;
         Some(asm)
     }
@@ -66,6 +95,11 @@ impl RoundTripLeft for EncdecJaKJmp {
     proof fn round_trip_left(asm: JaKJmp) {
         reveal(<EncdecJaKJmp as SpecMapping>::spec_forward);
         reveal(<EncdecJaKJmp as SpecMapping>::spec_back);
+        match asm {
+            JaKJmp { offset } => {
+                SignedI16InU16Repr::<1, 65535>::round_trip_left(offset);
+            },
+        }
     }
 }
 
@@ -73,18 +107,33 @@ impl RoundTripRight for EncdecJaKJmp {
     proof fn round_trip_right(enc: EncJaKJmp) {
         reveal(<EncdecJaKJmp as SpecMapping>::spec_back);
         reveal(<EncdecJaKJmp as SpecMapping>::spec_forward);
+        match enc {
+            EncJaKJmp { offset } => {
+                SignedI16InU16Repr::<1, 65535>::round_trip_right(offset);
+            },
+        }
     }
 }
 
 impl LandsRight for EncdecJaKJmp {
     proof fn lands_right(asm: JaKJmp) {
         reveal(<EncdecJaKJmp as SpecMapping>::spec_forward);
+        match asm {
+            JaKJmp { offset } => {
+                SignedI16InU16Repr::<1, 65535>::lands_right(offset);
+            },
+        }
     }
 }
 
 impl LandsLeft for EncdecJaKJmp {
     proof fn lands_left(enc: EncJaKJmp) {
         reveal(<EncdecJaKJmp as SpecMapping>::spec_back);
+        match enc {
+            EncJaKJmp { offset } => {
+                SignedI16InU16Repr::<1, 65535>::lands_left(offset);
+            },
+        }
     }
 }
 

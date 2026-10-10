@@ -10,7 +10,7 @@ use bpf_iana::spec::{Constraint, Description, Instruction};
 use heck::ToUpperCamelCase;
 use isaspec::{
     Bounded, Encoding, EncodingField, Entry, FieldType, FixedPattern, FixedSlice, FreePattern,
-    Module, Segment, Specification, StructType, Type, WordWidth,
+    Module, Primitive, Segment, Specification, StructType, Type, WordWidth,
 };
 
 use crate::decode_tree::build_decode_tree;
@@ -197,7 +197,7 @@ fn variable_segment(field: &Field) -> Result<Segment> {
         value: FreePattern::any(field.width)?,
         declared_ty: match field.kind {
             FieldKind::Register => Some(register_index_type()?.into()),
-            FieldKind::Value => None,
+            FieldKind::Value | FieldKind::Signed => None,
         },
     }))
 }
@@ -232,7 +232,7 @@ fn operands(instruction: &Instruction) -> Result<Vec<Operand>> {
             field_names(&free)
         );
     }
-    Ok(ordered.iter().map(field_operand).collect())
+    ordered.iter().map(field_operand).collect()
 }
 
 /// The layout field a notation field names.
@@ -253,9 +253,10 @@ fn field_names(fields: &[Field]) -> Vec<&'static str> {
 /// The operand a free field carries.
 ///
 /// A register field's operand drops the `_reg` and takes the register type.
-/// A value field keeps its name and width.
-fn field_operand(field: &Field) -> Operand {
-    match field.kind {
+/// A value field keeps its name and width. A signed field keeps its name,
+/// width and sign.
+fn field_operand(field: &Field) -> Result<Operand> {
+    Ok(match field.kind {
         FieldKind::Register => Operand {
             field: *field,
             name: field.name.trim_end_matches("_reg").to_string(),
@@ -266,7 +267,12 @@ fn field_operand(field: &Field) -> Operand {
             name: field.name.to_string(),
             ty: FieldType::bits(field.width),
         },
-    }
+        FieldKind::Signed => Operand {
+            field: *field,
+            name: field.name.to_string(),
+            ty: Primitive::signed(field.width)?.into(),
+        },
+    })
 }
 
 /// The IR struct with one field per operand.

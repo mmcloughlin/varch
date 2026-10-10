@@ -7,7 +7,7 @@ use bpf_specgen::layout;
 use bpf_specgen::naming::Tables;
 use bpf_specgen::spec::build;
 use bpf_specgen::standards::Standards;
-use isaspec::{Bounded, Field, FieldType, Module, StructType, Type};
+use isaspec::{Bounded, Field, FieldType, Module, Primitive, StructType, Type};
 
 /// The pinned standards the build downloaded.
 fn standards() -> Standards {
@@ -269,6 +269,13 @@ fn bits(name: &str, width: u8) -> Field {
     }
 }
 
+fn signed(name: &str, width: u8) -> Field {
+    Field {
+        name: name.to_string(),
+        ty: FieldType::Primitive(Primitive::signed(width).unwrap()),
+    }
+}
+
 fn ir(name: &str, fields: Vec<Field>) -> StructType {
     StructType {
         name: name.to_string(),
@@ -314,14 +321,14 @@ fn entry_cases() -> Vec<EntryCase> {
             value: 0x0000_0000_0000_0015,
             ir: ir(
                 "JeqKJmp",
-                vec![register("dst"), bits("imm", 32), bits("offset", 16)],
+                vec![register("dst"), bits("imm", 32), signed("offset", 16)],
             ),
         },
         EntryCase {
             name: "JA_K_JMP",
             mask: 0xffff_ffff_0000_ffff,
             value: 0x0000_0000_0000_0005,
-            ir: ir("JaKJmp", vec![bits("offset", 16)]),
+            ir: ir("JaKJmp", vec![signed("offset", 16)]),
         },
         // The operand of a call described in English is its one free field.
         EntryCase {
@@ -348,7 +355,7 @@ fn entry_cases() -> Vec<EntryCase> {
             value: 0x0000_0000_0000_0061,
             ir: ir(
                 "MemWLdx",
-                vec![register("dst"), register("src"), bits("offset", 16)],
+                vec![register("dst"), register("src"), signed("offset", 16)],
             ),
         },
         // A store names the address before the value it writes.
@@ -358,7 +365,7 @@ fn entry_cases() -> Vec<EntryCase> {
             value: 0x0000_0000_0000_0063,
             ir: ir(
                 "MemWStx",
-                vec![register("dst"), bits("offset", 16), register("src")],
+                vec![register("dst"), signed("offset", 16), register("src")],
             ),
         },
         EntryCase {
@@ -367,7 +374,7 @@ fn entry_cases() -> Vec<EntryCase> {
             value: 0x0000_0000_0000_0072,
             ir: ir(
                 "MemBSt",
-                vec![register("dst"), bits("offset", 16), bits("imm", 32)],
+                vec![register("dst"), signed("offset", 16), bits("imm", 32)],
             ),
         },
     ]
