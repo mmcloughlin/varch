@@ -29,6 +29,8 @@ pub enum Shape {
     /// A value table with a wildcard row, or with a symbol that makes no
     /// identifier.
     ValueTable,
+    /// A value table with no name selected for its IR type.
+    UnnamedValueTable,
     /// Operand prose the grammar does not recognise.
     Prose,
     /// A stated range from above zero.

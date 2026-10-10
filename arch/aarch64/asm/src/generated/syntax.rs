@@ -48,7 +48,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_sp_w),
                 wm: (register gpr_w),
-                extend: (table AddsAddsubExtOp {
+                extend: (table Extend {
                     Uxtb => "uxtb",
                     Uxth => "uxth",
                     Uxtw => "uxtw",
@@ -66,7 +66,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_sp_w),
                 imm: (value),
-                shift: (table AddsAddsubImmOp {
+                shift: (table ImmShift {
                     Lsl0 => "lsl #0",
                     Lsl12 => "lsl #12",
                 }),
@@ -77,7 +77,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                shift: (table AddsAddsubShiftOp {
+                shift: (table AddsubShift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -89,7 +89,7 @@ macro_rules! for_each_syntax {
             ] {
                 xd: (register gpr_x),
                 xn: (register gpr_sp_x),
-                m: (register by extend AddsAddsubExtOp {
+                m: (register by extend Extend {
                     Uxtb => gpr_w,
                     Uxth => gpr_w,
                     Uxtw => gpr_w,
@@ -99,7 +99,7 @@ macro_rules! for_each_syntax {
                     Sxtw => gpr_w,
                     Sxtx => gpr_x,
                 }),
-                extend: (table AddsAddsubExtOp {
+                extend: (table Extend {
                     Uxtb => "uxtb",
                     Uxth => "uxth",
                     Uxtw => "uxtw",
@@ -117,7 +117,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_sp_x),
                 imm: (value),
-                shift: (table AddsAddsubImmOp {
+                shift: (table ImmShift {
                     Lsl0 => "lsl #0",
                     Lsl12 => "lsl #12",
                 }),
@@ -128,7 +128,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                shift: (table AddsAddsubShiftOp {
+                shift: (table AddsubShift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -141,7 +141,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_sp_w),
                 wn: (register gpr_sp_w),
                 wm: (register gpr_w),
-                extend: (table AddAddsubExtOp {
+                extend: (table Extend {
                     Uxtb => "uxtb",
                     Uxth => "uxth",
                     Uxtw => "uxtw",
@@ -159,7 +159,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_sp_w),
                 wn: (register gpr_sp_w),
                 imm: (value),
-                shift: (table AddAddsubImmOp {
+                shift: (table ImmShift {
                     Lsl0 => "lsl #0",
                     Lsl12 => "lsl #12",
                 }),
@@ -170,7 +170,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                shift: (table AddAddsubShiftOp {
+                shift: (table AddsubShift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -182,7 +182,7 @@ macro_rules! for_each_syntax {
             ] {
                 xd: (register gpr_sp_x),
                 xn: (register gpr_sp_x),
-                m: (register by extend AddAddsubExtOp {
+                m: (register by extend Extend {
                     Uxtb => gpr_w,
                     Uxth => gpr_w,
                     Uxtw => gpr_w,
@@ -192,7 +192,7 @@ macro_rules! for_each_syntax {
                     Sxtw => gpr_w,
                     Sxtx => gpr_x,
                 }),
-                extend: (table AddAddsubExtOp {
+                extend: (table Extend {
                     Uxtb => "uxtb",
                     Uxth => "uxth",
                     Uxtw => "uxtw",
@@ -210,7 +210,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_sp_x),
                 xn: (register gpr_sp_x),
                 imm: (value),
-                shift: (table AddAddsubImmOp {
+                shift: (table ImmShift {
                     Lsl0 => "lsl #0",
                     Lsl12 => "lsl #12",
                 }),
@@ -221,7 +221,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                shift: (table AddAddsubShiftOp {
+                shift: (table AddsubShift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -241,7 +241,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                shift: (table AndsLogShiftOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -262,7 +262,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                shift: (table AndsLogShiftOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -283,7 +283,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                shift: (table AndLogShiftOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -304,7 +304,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                shift: (table AndLogShiftOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -348,7 +348,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                shift: (table BicsOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -362,7 +362,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                shift: (table BicsOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -376,7 +376,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                shift: (table BicLogShiftOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -390,7 +390,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                shift: (table BicLogShiftOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -421,7 +421,7 @@ macro_rules! for_each_syntax {
             BOnlyCondbranch SymBOnlyCondbranch [
                 "b." cond " " label
             ] {
-                cond: (table BCondOp {
+                cond: (table Cond {
                     Eq => "eq",
                     Ne => "ne",
                     Cs => "cs",
@@ -495,7 +495,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                cond: (table CselOp {
+                cond: (table Cond {
                     Eq => "eq",
                     Ne => "ne",
                     Cs => "cs",
@@ -520,7 +520,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                cond: (table CselOp {
+                cond: (table Cond {
                     Eq => "eq",
                     Ne => "ne",
                     Cs => "cs",
@@ -545,7 +545,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                cond: (table CsincOp {
+                cond: (table Cond {
                     Eq => "eq",
                     Ne => "ne",
                     Cs => "cs",
@@ -570,7 +570,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                cond: (table CsincOp {
+                cond: (table Cond {
                     Eq => "eq",
                     Ne => "ne",
                     Cs => "cs",
@@ -595,7 +595,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                cond: (table CsinvOp {
+                cond: (table Cond {
                     Eq => "eq",
                     Ne => "ne",
                     Cs => "cs",
@@ -620,7 +620,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                cond: (table CsinvOp {
+                cond: (table Cond {
                     Eq => "eq",
                     Ne => "ne",
                     Cs => "cs",
@@ -645,7 +645,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                cond: (table CsnegOp {
+                cond: (table Cond {
                     Eq => "eq",
                     Ne => "ne",
                     Cs => "cs",
@@ -670,7 +670,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                cond: (table CsnegOp {
+                cond: (table Cond {
                     Eq => "eq",
                     Ne => "ne",
                     Cs => "cs",
@@ -695,7 +695,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                shift: (table EonOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -709,7 +709,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                shift: (table EonOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -730,7 +730,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                shift: (table EorLogShiftOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -751,7 +751,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                shift: (table EorLogShiftOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -1230,7 +1230,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                shift: (table OrnLogShiftOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -1244,7 +1244,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                shift: (table OrnLogShiftOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -1265,7 +1265,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                shift: (table OrrLogShiftOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -1286,7 +1286,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                shift: (table OrrLogShiftOp {
+                shift: (table Shift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -1670,7 +1670,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_sp_w),
                 wm: (register gpr_w),
-                extend: (table SubsAddsubExtOp {
+                extend: (table Extend {
                     Uxtb => "uxtb",
                     Uxth => "uxth",
                     Uxtw => "uxtw",
@@ -1688,7 +1688,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_sp_w),
                 imm: (value),
-                shift: (table SubsAddsubImmOp {
+                shift: (table ImmShift {
                     Lsl0 => "lsl #0",
                     Lsl12 => "lsl #12",
                 }),
@@ -1699,7 +1699,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                shift: (table SubsAddsubShiftOp {
+                shift: (table AddsubShift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -1711,7 +1711,7 @@ macro_rules! for_each_syntax {
             ] {
                 xd: (register gpr_x),
                 xn: (register gpr_sp_x),
-                m: (register by extend SubsAddsubExtOp {
+                m: (register by extend Extend {
                     Uxtb => gpr_w,
                     Uxth => gpr_w,
                     Uxtw => gpr_w,
@@ -1721,7 +1721,7 @@ macro_rules! for_each_syntax {
                     Sxtw => gpr_w,
                     Sxtx => gpr_x,
                 }),
-                extend: (table SubsAddsubExtOp {
+                extend: (table Extend {
                     Uxtb => "uxtb",
                     Uxth => "uxth",
                     Uxtw => "uxtw",
@@ -1739,7 +1739,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_sp_x),
                 imm: (value),
-                shift: (table SubsAddsubImmOp {
+                shift: (table ImmShift {
                     Lsl0 => "lsl #0",
                     Lsl12 => "lsl #12",
                 }),
@@ -1750,7 +1750,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                shift: (table SubsAddsubShiftOp {
+                shift: (table AddsubShift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -1763,7 +1763,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_sp_w),
                 wn: (register gpr_sp_w),
                 wm: (register gpr_w),
-                extend: (table SubAddsubExtOp {
+                extend: (table Extend {
                     Uxtb => "uxtb",
                     Uxth => "uxth",
                     Uxtw => "uxtw",
@@ -1781,7 +1781,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_sp_w),
                 wn: (register gpr_sp_w),
                 imm: (value),
-                shift: (table SubAddsubImmOp {
+                shift: (table ImmShift {
                     Lsl0 => "lsl #0",
                     Lsl12 => "lsl #12",
                 }),
@@ -1792,7 +1792,7 @@ macro_rules! for_each_syntax {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
                 wm: (register gpr_w),
-                shift: (table SubAddsubShiftOp {
+                shift: (table AddsubShift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",
@@ -1804,7 +1804,7 @@ macro_rules! for_each_syntax {
             ] {
                 xd: (register gpr_sp_x),
                 xn: (register gpr_sp_x),
-                m: (register by extend SubAddsubExtOp {
+                m: (register by extend Extend {
                     Uxtb => gpr_w,
                     Uxth => gpr_w,
                     Uxtw => gpr_w,
@@ -1814,7 +1814,7 @@ macro_rules! for_each_syntax {
                     Sxtw => gpr_w,
                     Sxtx => gpr_x,
                 }),
-                extend: (table SubAddsubExtOp {
+                extend: (table Extend {
                     Uxtb => "uxtb",
                     Uxth => "uxth",
                     Uxtw => "uxtw",
@@ -1832,7 +1832,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_sp_x),
                 xn: (register gpr_sp_x),
                 imm: (value),
-                shift: (table SubAddsubImmOp {
+                shift: (table ImmShift {
                     Lsl0 => "lsl #0",
                     Lsl12 => "lsl #12",
                 }),
@@ -1843,7 +1843,7 @@ macro_rules! for_each_syntax {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
                 xm: (register gpr_x),
-                shift: (table SubAddsubShiftOp {
+                shift: (table AddsubShift {
                     Lsl => "lsl",
                     Lsr => "lsr",
                     Asr => "asr",

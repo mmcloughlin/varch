@@ -6,7 +6,7 @@ use alloc::{vec, vec::Vec};
 use aarch64_asm::{
     Inst as Aarch64Inst,
     types::{
-        Add64AddsubShift, AddAddsubShiftOp, Gpr, Madd64aDp3src, Movk64Movewide, Movn64Movewide,
+        Add64AddsubShift, AddsubShift, Gpr, Madd64aDp3src, Movk64Movewide, Movn64Movewide,
         Movz64Movewide,
     },
 };
@@ -53,7 +53,7 @@ pub open spec fn spec_lower_add(x: AddXAlu64) -> Aarch64Inst {
             xd: embed_reg(x.dst),
             xn: embed_reg(x.dst),
             xm: embed_reg(x.src),
-            shift: AddAddsubShiftOp::Lsl,
+            shift: AddsubShift::Lsl,
             amount: b6::spec_from_bits(0),
         },
     )
@@ -70,7 +70,7 @@ fn lower_add(x: AddXAlu64) -> Option<Aarch64Inst>
                 xd: lower_reg(&x.dst)?,
                 xn: lower_reg(&x.dst)?,
                 xm: lower_reg(&x.src)?,
-                shift: AddAddsubShiftOp::Lsl,
+                shift: AddsubShift::Lsl,
                 amount: b6::new(0)?,
             },
         ),

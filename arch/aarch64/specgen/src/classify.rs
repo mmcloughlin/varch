@@ -279,8 +279,6 @@ struct Classifier<'a> {
     encoding: &'a mra::spec::Encoding,
     field_settings: &'a FieldSettings,
     explanations: Vec<&'a Explanation>,
-    /// The id of the instruction form the encoding belongs to.
-    form_id: &'a str,
 }
 
 impl<'a> Classifier<'a> {
@@ -294,7 +292,6 @@ impl<'a> Classifier<'a> {
             encoding,
             field_settings,
             explanations: inst_form_sect.explanations_for(&encoding.name),
-            form_id: &inst_form_sect.id,
         }
     }
 
@@ -421,7 +418,7 @@ impl<'a> Classifier<'a> {
     ) -> Result<OperandKind> {
         match &explanation.kind {
             ExplanationKind::Definition(definition) => {
-                self.enum_operand(definition, free_field(layout, field)?)
+                self.enum_operand(&explanation.link, definition, free_field(layout, field)?)
             }
             ExplanationKind::Account(account) => {
                 self.account_operand(symbol, account, filled_field(layout, field)?)
@@ -477,7 +474,12 @@ impl<'a> Classifier<'a> {
     }
 
     /// An enumerable operand from its value-table definition.
-    fn enum_operand(&self, definition: &Definition, field: &EncodingField) -> Result<OperandKind> {
+    fn enum_operand(
+        &self,
+        link: &str,
+        definition: &Definition,
+        field: &EncodingField,
+    ) -> Result<OperandKind> {
         // Check the table is keyed on the operand's field.
         if definition.fields != [field.name.as_str()] {
             let keyed: Vec<String> = definition
@@ -521,8 +523,13 @@ impl<'a> Classifier<'a> {
                 });
             }
         }
+
+        // Name the type for the table's link.
+        let Some(type_name) = enum_type_name(link) else {
+            unsupported!(Shape::UnnamedValueTable, "`{link}`");
+        };
         Ok(OperandKind::Enum(EnumOperand {
-            type_name: format!("{}Op", self.form_id.to_upper_camel_case()),
+            type_name: type_name.to_string(),
             variants,
             field: field.name.clone(),
         }))
@@ -965,6 +972,32 @@ fn variant_row<'t>(table: &'t Definition, variant: &EnumVariant) -> Result<&'t C
         fail!("{} rows match variant `{}`", matching.len(), variant.ident);
     };
     Ok(row)
+}
+
+/// Select a name for a value table's IR type based on its symbol link.
+fn enum_type_name(link: &str) -> Option<&'static str> {
+    // This is a curated set of type names. The goal is to provide meaningful
+    // names that would make sense to an assembly programmer reading the MRA
+    // documentation. However, the challenge is that there are many overlapping
+    // value tables with slightly different sets of allowed variants. For
+    // example, the shift on `AND_64_log_shift` may be LSL, LSR, ASR or ROR,
+    // while `ADD_64_addsub_shift` does not allow ROR. Since we want to make
+    // invalid encodings unrepresentable, we need names for many similar but not
+    // identical value tables.
+    //
+    // In these cases, we try to reserve the natural name for the widest value
+    // table. Value tables covering a subset will get a longer name to
+    // disambiguate. So AND's table is `Shift`, and ADD's is `AddsubShift`.
+    Some(match link {
+        "cond_option" => "Cond",
+        "shift_option__3" => "Shift",
+        "shift_option__2" => "AddsubShift",
+        "shift_option" => "ImmShift",
+        "extend_option__5" | "extend_option__6" | "extend_option__7" | "extend_option__8" => {
+            "Extend"
+        }
+        _ => return None,
+    })
 }
 
 /// The spelling a value-table row's variant is named and printed by.

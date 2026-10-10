@@ -30,7 +30,7 @@ impl SpecMapping for EncdecAdd32AddsubExt {
             Add32AddsubExt { wd, wn, wm, extend, amount } => {
                 match EncdecGpr::spec_forward(wm) {
                     Some(rm) => {
-                        match EncdecAddAddsubExtOp::spec_forward(extend) {
+                        match EncdecExtend::spec_forward(extend) {
                             Some(option) => {
                                 match EncdecGprSp::spec_forward(wn) {
                                     Some(rn) => {
@@ -70,7 +70,7 @@ impl SpecMapping for EncdecAdd32AddsubExt {
             EncAdd32AddsubExt { rm, option, imm3: amount, rn, rd } => {
                 match EncdecGpr::spec_back(rm) {
                     Some(wm) => {
-                        match EncdecAddAddsubExtOp::spec_back(option) {
+                        match EncdecExtend::spec_back(option) {
                             Some(extend) => {
                                 match EncdecGprSp::spec_back(rn) {
                                     Some(wn) => {
@@ -100,7 +100,7 @@ impl SpecMapping for EncdecAdd32AddsubExt {
         match asm {
             Add32AddsubExt { wd, wn, wm, extend, amount } => {
                 &&& EncdecGpr::preferred_left(wm)
-                &&& EncdecAddAddsubExtOp::preferred_left(extend)
+                &&& EncdecExtend::preferred_left(extend)
                 &&& EncdecGprSp::preferred_left(wn)
                 &&& EncdecGprSp::preferred_left(wd)
             },
@@ -111,7 +111,7 @@ impl SpecMapping for EncdecAdd32AddsubExt {
         match enc {
             EncAdd32AddsubExt { rm, option, imm3: amount, rn, rd } => {
                 &&& EncdecGpr::preferred_right(rm)
-                &&& EncdecAddAddsubExtOp::preferred_right(option)
+                &&& EncdecExtend::preferred_right(option)
                 &&& EncdecGprSp::preferred_right(rn)
                 &&& EncdecGprSp::preferred_right(rd)
             },
@@ -125,7 +125,7 @@ impl Mapping for EncdecAdd32AddsubExt {
         let enc = match asm {
             Add32AddsubExt { wd, wn, wm, extend, amount } => {
                 let rm = EncdecGpr::forward(wm)?;
-                let option = EncdecAddAddsubExtOp::forward(extend)?;
+                let option = EncdecExtend::forward(extend)?;
                 let rn = EncdecGprSp::forward(wn)?;
                 let rd = EncdecGprSp::forward(wd)?;
                 Some(EncAdd32AddsubExt { rm, option, imm3: amount, rn, rd })
@@ -139,7 +139,7 @@ impl Mapping for EncdecAdd32AddsubExt {
         let asm = match enc {
             EncAdd32AddsubExt { rm, option, imm3: amount, rn, rd } => {
                 let wm = EncdecGpr::back(rm)?;
-                let extend = EncdecAddAddsubExtOp::back(option)?;
+                let extend = EncdecExtend::back(option)?;
                 let wn = EncdecGprSp::back(rn)?;
                 let wd = EncdecGprSp::back(rd)?;
                 Some(Add32AddsubExt { wd, wn, wm, extend, amount })
@@ -156,7 +156,7 @@ impl RoundTripLeft for EncdecAdd32AddsubExt {
         match asm {
             Add32AddsubExt { wd, wn, wm, extend, amount } => {
                 EncdecGpr::round_trip_left(wm);
-                EncdecAddAddsubExtOp::round_trip_left(extend);
+                EncdecExtend::round_trip_left(extend);
                 EncdecGprSp::round_trip_left(wn);
                 EncdecGprSp::round_trip_left(wd);
             },
@@ -171,7 +171,7 @@ impl RoundTripRight for EncdecAdd32AddsubExt {
         match enc {
             EncAdd32AddsubExt { rm, option, imm3: amount, rn, rd } => {
                 EncdecGpr::round_trip_right(rm);
-                EncdecAddAddsubExtOp::round_trip_right(option);
+                EncdecExtend::round_trip_right(option);
                 EncdecGprSp::round_trip_right(rn);
                 EncdecGprSp::round_trip_right(rd);
             },
@@ -185,7 +185,7 @@ impl LandsRight for EncdecAdd32AddsubExt {
         match asm {
             Add32AddsubExt { wd, wn, wm, extend, amount } => {
                 EncdecGpr::lands_right(wm);
-                EncdecAddAddsubExtOp::lands_right(extend);
+                EncdecExtend::lands_right(extend);
                 EncdecGprSp::lands_right(wn);
                 EncdecGprSp::lands_right(wd);
             },
@@ -199,7 +199,7 @@ impl LandsLeft for EncdecAdd32AddsubExt {
         match enc {
             EncAdd32AddsubExt { rm, option, imm3: amount, rn, rd } => {
                 EncdecGpr::lands_left(rm);
-                EncdecAddAddsubExtOp::lands_left(option);
+                EncdecExtend::lands_left(option);
                 EncdecGprSp::lands_left(rn);
                 EncdecGprSp::lands_left(rd);
             },

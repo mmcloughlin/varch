@@ -28,7 +28,7 @@ impl SpecMapping for EncdecSubs32sAddsubImm {
     open spec fn spec_forward(asm: Subs32sAddsubImm) -> Option<EncSubs32sAddsubImm> {
         match match asm {
             Subs32sAddsubImm { wd, wn, imm, shift } => {
-                match EncdecSubsAddsubImmOp::spec_forward(shift) {
+                match EncdecImmShift::spec_forward(shift) {
                     Some(sh) => {
                         match EncdecGprSp::spec_forward(wn) {
                             Some(rn) => {
@@ -55,7 +55,7 @@ impl SpecMapping for EncdecSubs32sAddsubImm {
     open spec fn spec_back(enc: EncSubs32sAddsubImm) -> Option<Subs32sAddsubImm> {
         match match enc {
             EncSubs32sAddsubImm { sh, imm12: imm, rn, rd } => {
-                match EncdecSubsAddsubImmOp::spec_back(sh) {
+                match EncdecImmShift::spec_back(sh) {
                     Some(shift) => {
                         match EncdecGprSp::spec_back(rn) {
                             Some(wn) => {
@@ -79,7 +79,7 @@ impl SpecMapping for EncdecSubs32sAddsubImm {
     open spec fn preferred_left(asm: Subs32sAddsubImm) -> bool {
         match asm {
             Subs32sAddsubImm { wd, wn, imm, shift } => {
-                &&& EncdecSubsAddsubImmOp::preferred_left(shift)
+                &&& EncdecImmShift::preferred_left(shift)
                 &&& EncdecGprSp::preferred_left(wn)
                 &&& EncdecGpr::preferred_left(wd)
             },
@@ -89,7 +89,7 @@ impl SpecMapping for EncdecSubs32sAddsubImm {
     open spec fn preferred_right(enc: EncSubs32sAddsubImm) -> bool {
         match enc {
             EncSubs32sAddsubImm { sh, imm12: imm, rn, rd } => {
-                &&& EncdecSubsAddsubImmOp::preferred_right(sh)
+                &&& EncdecImmShift::preferred_right(sh)
                 &&& EncdecGprSp::preferred_right(rn)
                 &&& EncdecGpr::preferred_right(rd)
             },
@@ -102,7 +102,7 @@ impl Mapping for EncdecSubs32sAddsubImm {
         reveal(<EncdecSubs32sAddsubImm as SpecMapping>::spec_forward);
         let enc = match asm {
             Subs32sAddsubImm { wd, wn, imm, shift } => {
-                let sh = EncdecSubsAddsubImmOp::forward(shift)?;
+                let sh = EncdecImmShift::forward(shift)?;
                 let rn = EncdecGprSp::forward(wn)?;
                 let rd = EncdecGpr::forward(wd)?;
                 Some(EncSubs32sAddsubImm { sh, imm12: imm, rn, rd })
@@ -115,7 +115,7 @@ impl Mapping for EncdecSubs32sAddsubImm {
         reveal(<EncdecSubs32sAddsubImm as SpecMapping>::spec_back);
         let asm = match enc {
             EncSubs32sAddsubImm { sh, imm12: imm, rn, rd } => {
-                let shift = EncdecSubsAddsubImmOp::back(sh)?;
+                let shift = EncdecImmShift::back(sh)?;
                 let wn = EncdecGprSp::back(rn)?;
                 let wd = EncdecGpr::back(rd)?;
                 Some(Subs32sAddsubImm { wd, wn, imm, shift })
@@ -131,7 +131,7 @@ impl RoundTripLeft for EncdecSubs32sAddsubImm {
         reveal(<EncdecSubs32sAddsubImm as SpecMapping>::spec_back);
         match asm {
             Subs32sAddsubImm { wd, wn, imm, shift } => {
-                EncdecSubsAddsubImmOp::round_trip_left(shift);
+                EncdecImmShift::round_trip_left(shift);
                 EncdecGprSp::round_trip_left(wn);
                 EncdecGpr::round_trip_left(wd);
             },
@@ -145,7 +145,7 @@ impl RoundTripRight for EncdecSubs32sAddsubImm {
         reveal(<EncdecSubs32sAddsubImm as SpecMapping>::spec_forward);
         match enc {
             EncSubs32sAddsubImm { sh, imm12: imm, rn, rd } => {
-                EncdecSubsAddsubImmOp::round_trip_right(sh);
+                EncdecImmShift::round_trip_right(sh);
                 EncdecGprSp::round_trip_right(rn);
                 EncdecGpr::round_trip_right(rd);
             },
@@ -158,7 +158,7 @@ impl LandsRight for EncdecSubs32sAddsubImm {
         reveal(<EncdecSubs32sAddsubImm as SpecMapping>::spec_forward);
         match asm {
             Subs32sAddsubImm { wd, wn, imm, shift } => {
-                EncdecSubsAddsubImmOp::lands_right(shift);
+                EncdecImmShift::lands_right(shift);
                 EncdecGprSp::lands_right(wn);
                 EncdecGpr::lands_right(wd);
             },
@@ -171,7 +171,7 @@ impl LandsLeft for EncdecSubs32sAddsubImm {
         reveal(<EncdecSubs32sAddsubImm as SpecMapping>::spec_back);
         match enc {
             EncSubs32sAddsubImm { sh, imm12: imm, rn, rd } => {
-                EncdecSubsAddsubImmOp::lands_left(sh);
+                EncdecImmShift::lands_left(sh);
                 EncdecGprSp::lands_left(rn);
                 EncdecGpr::lands_left(rd);
             },

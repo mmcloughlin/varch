@@ -1,11 +1,10 @@
 use aarch64_asm::Inst;
 use aarch64_asm::types::{
-    Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, AddAddsubExtOp, AddAddsubImmOp,
-    AddAddsubShiftOp, Adds64AddsubShift, AddsAddsubShiftOp, And32LogImm, And32LogShift,
-    And64LogImm, AndLogShiftOp, BCondOp, BOnlyBranchImm, BOnlyCondbranch, Bfm32mBitfield,
-    Bfm64mBitfield, Csel64Condsel, CselOp, Extr32Extract, Extr64Extract, Ldp64LdstpairOff,
+    Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, Adds64AddsubShift, AddsubShift, And32LogImm,
+    And32LogShift, And64LogImm, BOnlyBranchImm, BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield,
+    Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift, Ldp64LdstpairOff,
     Ldr64LdstPos, Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64,
-    Madd64aDp3src, Movk32Movewide, Movk64Movewide, StxrSr64Ldstexclr, UdfOnlyPermUndef,
+    Madd64aDp3src, Movk32Movewide, Movk64Movewide, Shift, StxrSr64Ldstexclr, UdfOnlyPermUndef,
     Umulh64Dp3src,
 };
 use prim::{
@@ -23,7 +22,7 @@ fn add_64_addsub_shift() {
         xd: gpr(1),
         xn: gpr(2),
         xm: gpr(3),
-        shift: AddAddsubShiftOp::Lsr,
+        shift: AddsubShift::Lsr,
         amount: U8Max::new(1).expect("amount in range"),
     });
     let bits = 0x8b430441u32;
@@ -38,7 +37,7 @@ fn adds_64_addsub_shift() {
         xd: gpr(1),
         xn: gpr(2),
         xm: gpr(3),
-        shift: AddsAddsubShiftOp::Lsr,
+        shift: AddsubShift::Lsr,
         amount: U8Max::new(1).expect("amount in range"),
     });
     let bits = 0xab430441u32;
@@ -53,7 +52,7 @@ fn and_32_log_shift() {
         wd: gpr(1),
         wn: gpr(2),
         wm: gpr(3),
-        shift: AndLogShiftOp::Lsr,
+        shift: Shift::Lsr,
         amount: U8Max::new(1).expect("in range"),
     });
     let bits = 0x0a430441u32;
@@ -68,7 +67,7 @@ fn add_64_addsub_imm() {
         xd: gpr_sp(1),
         xn: gpr_sp(2),
         imm: U16Max::new(0xabc).expect("imm12 in range"),
-        shift: AddAddsubImmOp::Lsl12,
+        shift: ImmShift::Lsl12,
     });
     let bits = 0x916af041u32;
     assert_eq!(inst.encode(), Some(bits));
@@ -129,7 +128,7 @@ fn add_64_addsub_ext() {
         xd: gpr_sp(1),
         xn: gpr_sp(2),
         m: gpr(3),
-        extend: AddAddsubExtOp::Uxtw,
+        extend: Extend::Uxtw,
         amount: U8Max::new(2).expect("in range"),
     });
     let bits = 0x8b234841u32;
@@ -144,7 +143,7 @@ fn add_64_addsub_ext_sp() {
         xd: gpr_sp(31),
         xn: gpr_sp(2),
         m: gpr(31),
-        extend: AddAddsubExtOp::Uxtx,
+        extend: Extend::Uxtx,
         amount: U8Max::new(3).expect("in range"),
     });
     let bits = 0x8b3f6c5fu32;
@@ -244,7 +243,7 @@ fn csel_64_condsel() {
         xd: gpr(1),
         xn: gpr(2),
         xm: gpr(3),
-        cond: CselOp::Eq,
+        cond: Cond::Eq,
     });
     let bits = 0x9a830041u32;
     assert_eq!(inst.encode(), Some(bits));
@@ -258,7 +257,7 @@ fn csel_64_condsel_zr() {
         xd: gpr(31),
         xn: gpr(31),
         xm: gpr(31),
-        cond: CselOp::Nv,
+        cond: Cond::Nv,
     });
     let bits = 0x9a9ff3ffu32;
     assert_eq!(inst.encode(), Some(bits));
@@ -270,7 +269,7 @@ fn csel_64_condsel_zr() {
 fn csel_64_condsel_conditions() {
     // The condition table is dense and in order, so a variant's position
     // in `ALL` is the pattern that encodes it, and every pattern decodes.
-    for (index, cond) in CselOp::ALL.into_iter().enumerate() {
+    for (index, cond) in Cond::ALL.into_iter().enumerate() {
         let value = u32::try_from(index).expect("condition index in range");
         let inst = Inst::Csel64Condsel(Csel64Condsel {
             xd: gpr(1),
@@ -398,7 +397,7 @@ fn b_only_branch_imm() {
 #[test]
 fn b_only_condbranch() {
     let inst = Inst::BOnlyCondbranch(BOnlyCondbranch {
-        cond: BCondOp::Ne,
+        cond: Cond::Ne,
         label: SignedI32InU32::new(-8).expect("offset in range"),
     });
     let bits = 0x54ffffc1u32;
@@ -525,7 +524,7 @@ fn decode_rejects_out_of_range_immediate() {
         xd: gpr_sp(1),
         xn: gpr_sp(2),
         m: gpr(3),
-        extend: AddAddsubExtOp::Uxtw,
+        extend: Extend::Uxtw,
         amount: U8Max::new(4).expect("in range"),
     })
     .encode()
@@ -537,7 +536,7 @@ fn decode_rejects_out_of_range_immediate() {
         wd: gpr(1),
         wn: gpr(2),
         wm: gpr(3),
-        shift: AndLogShiftOp::Lsr,
+        shift: Shift::Lsr,
         amount: U8Max::new(31).expect("in range"),
     })
     .encode()

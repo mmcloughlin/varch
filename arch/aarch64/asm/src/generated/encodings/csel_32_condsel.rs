@@ -30,7 +30,7 @@ impl SpecMapping for EncdecCsel32Condsel {
             Csel32Condsel { wd, wn, wm, cond } => {
                 match EncdecGpr::spec_forward(wm) {
                     Some(rm) => {
-                        match EncdecCselOp::spec_forward(cond) {
+                        match EncdecCond::spec_forward(cond) {
                             Some(cond) => {
                                 match EncdecGpr::spec_forward(wn) {
                                     Some(rn) => {
@@ -62,7 +62,7 @@ impl SpecMapping for EncdecCsel32Condsel {
             EncCsel32Condsel { rm, cond, rn, rd } => {
                 match EncdecGpr::spec_back(rm) {
                     Some(wm) => {
-                        match EncdecCselOp::spec_back(cond) {
+                        match EncdecCond::spec_back(cond) {
                             Some(cond) => {
                                 match EncdecGpr::spec_back(rn) {
                                     Some(wn) => {
@@ -91,7 +91,7 @@ impl SpecMapping for EncdecCsel32Condsel {
         match asm {
             Csel32Condsel { wd, wn, wm, cond } => {
                 &&& EncdecGpr::preferred_left(wm)
-                &&& EncdecCselOp::preferred_left(cond)
+                &&& EncdecCond::preferred_left(cond)
                 &&& EncdecGpr::preferred_left(wn)
                 &&& EncdecGpr::preferred_left(wd)
             },
@@ -102,7 +102,7 @@ impl SpecMapping for EncdecCsel32Condsel {
         match enc {
             EncCsel32Condsel { rm, cond, rn, rd } => {
                 &&& EncdecGpr::preferred_right(rm)
-                &&& EncdecCselOp::preferred_right(cond)
+                &&& EncdecCond::preferred_right(cond)
                 &&& EncdecGpr::preferred_right(rn)
                 &&& EncdecGpr::preferred_right(rd)
             },
@@ -116,7 +116,7 @@ impl Mapping for EncdecCsel32Condsel {
         let enc = match asm {
             Csel32Condsel { wd, wn, wm, cond } => {
                 let rm = EncdecGpr::forward(wm)?;
-                let cond = EncdecCselOp::forward(cond)?;
+                let cond = EncdecCond::forward(cond)?;
                 let rn = EncdecGpr::forward(wn)?;
                 let rd = EncdecGpr::forward(wd)?;
                 Some(EncCsel32Condsel { rm, cond, rn, rd })
@@ -130,7 +130,7 @@ impl Mapping for EncdecCsel32Condsel {
         let asm = match enc {
             EncCsel32Condsel { rm, cond, rn, rd } => {
                 let wm = EncdecGpr::back(rm)?;
-                let cond = EncdecCselOp::back(cond)?;
+                let cond = EncdecCond::back(cond)?;
                 let wn = EncdecGpr::back(rn)?;
                 let wd = EncdecGpr::back(rd)?;
                 Some(Csel32Condsel { wd, wn, wm, cond })
@@ -147,7 +147,7 @@ impl RoundTripLeft for EncdecCsel32Condsel {
         match asm {
             Csel32Condsel { wd, wn, wm, cond } => {
                 EncdecGpr::round_trip_left(wm);
-                EncdecCselOp::round_trip_left(cond);
+                EncdecCond::round_trip_left(cond);
                 EncdecGpr::round_trip_left(wn);
                 EncdecGpr::round_trip_left(wd);
             },
@@ -162,7 +162,7 @@ impl RoundTripRight for EncdecCsel32Condsel {
         match enc {
             EncCsel32Condsel { rm, cond, rn, rd } => {
                 EncdecGpr::round_trip_right(rm);
-                EncdecCselOp::round_trip_right(cond);
+                EncdecCond::round_trip_right(cond);
                 EncdecGpr::round_trip_right(rn);
                 EncdecGpr::round_trip_right(rd);
             },
@@ -176,7 +176,7 @@ impl LandsRight for EncdecCsel32Condsel {
         match asm {
             Csel32Condsel { wd, wn, wm, cond } => {
                 EncdecGpr::lands_right(wm);
-                EncdecCselOp::lands_right(cond);
+                EncdecCond::lands_right(cond);
                 EncdecGpr::lands_right(wn);
                 EncdecGpr::lands_right(wd);
             },
@@ -190,7 +190,7 @@ impl LandsLeft for EncdecCsel32Condsel {
         match enc {
             EncCsel32Condsel { rm, cond, rn, rd } => {
                 EncdecGpr::lands_left(rm);
-                EncdecCselOp::lands_left(cond);
+                EncdecCond::lands_left(cond);
                 EncdecGpr::lands_left(rn);
                 EncdecGpr::lands_left(rd);
             },
