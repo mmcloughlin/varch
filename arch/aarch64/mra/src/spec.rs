@@ -782,16 +782,6 @@ pub struct Asmtemplate {
     pub items: Vec<AsmtemplateItem>,
 }
 
-impl Asmtemplate {
-    /// Iterate placeholder items, skipping interleaved text runs.
-    pub fn placeholders(&self) -> impl Iterator<Item = &Placeholder> {
-        self.items.iter().filter_map(|item| match item {
-            AsmtemplateItem::Placeholder(p) => Some(p),
-            AsmtemplateItem::Text(_) => None,
-        })
-    }
-}
-
 /// Render the template as it appears in the MRA.
 impl fmt::Display for Asmtemplate {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

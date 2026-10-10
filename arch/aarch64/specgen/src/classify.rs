@@ -300,16 +300,14 @@ impl<'a> Classifier<'a> {
         // Lay out the word from the register diagram.
         let mut layout = self.layout()?;
 
-        // Classify the operands in the order the assembly template names them.
+        // Parse the assembly template.
         let template = &self.encoding.asmtemplate;
-        let mut operands = Vec::new();
-        for placeholder in template.placeholders() {
-            operands.extend(self.operand(placeholder, &layout).within(placeholder)?);
-        }
-        let operands = Operands(operands);
-
-        // Classify the assembly template's terms.
         let parsed = asmtemplate::parse(template).within(template)?;
+
+        // Classify the operands in the order the template names them.
+        let operands = Operands(self.operands(&parsed.terms, &layout)?);
+
+        // Classify the template's terms.
         let terms = self
             .syntax_terms(&parsed.terms, &operands)
             .within(template)?;
@@ -351,6 +349,28 @@ impl<'a> Classifier<'a> {
             segments.push(box_segment(field_setting)?);
         }
         Ok(Encoding { segments })
+    }
+
+    /// The operands a template's terms stand for, in the order they name them.
+    fn operands(&self, terms: &[asmtemplate::Term], layout: &Encoding) -> Result<Vec<Operand>> {
+        let mut operands = Vec::new();
+        for term in terms {
+            match term {
+                asmtemplate::Term::Text(_) => {}
+                asmtemplate::Term::Placeholder(placeholder) => {
+                    operands.extend(self.operand(placeholder, layout).within(*placeholder)?);
+                }
+                asmtemplate::Term::Optional(template) => {
+                    operands.extend(self.operands(&template.terms, layout)?);
+                }
+                asmtemplate::Term::Alternation(choices) => {
+                    for choice in choices {
+                        operands.extend(self.operands(&choice.terms, layout)?);
+                    }
+                }
+            }
+        }
+        Ok(operands)
     }
 
     /// The operand a placeholder stands for.
