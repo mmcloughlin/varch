@@ -10,6 +10,7 @@ verus! {
 use vstd::{
     arithmetic::{
         div_mod::{
+            lemma_add_mod_noop_right,
             lemma_div_basics,
             lemma_div_nonincreasing,
             lemma_mod_bound,
@@ -47,15 +48,21 @@ pub ghost struct Bits<const N: u64> {
 }
 
 impl<const N: u64> Bits<N> {
+    /// The modulus of `N`-bit arithmetic, `2^N`.
+    #[verifier::inline]
+    pub open spec fn modulus() -> nat {
+        pow2(N as nat)
+    }
+
     /// Reports whether the value fits the width.
     pub open spec fn wf(self) -> bool {
-        self.x < pow2(N as nat)
+        self.x < Bits::<N>::modulus()
     }
 
     /// The value holding the given bits.
     pub open spec fn new(x: nat) -> Bits<N>
         recommends
-            x < pow2(N as nat),
+            x < Bits::<N>::modulus(),
     {
         Bits { x }
     }
@@ -93,7 +100,7 @@ impl<const N: u64> Bits<N> {
         // Verus spec division is Euclidean with a non-negative remainder. At a
         // positive divisor here, this agrees with ASL's `DIVRM` and `MOD`, so a
         // negative value needs no sign case.
-        Bits::<N>::new(((v / pow2(OFF as nat) as int) % pow2(N as nat) as int) as nat)
+        Bits::<N>::new(((v / pow2(OFF as nat) as int) % Bits::<N>::modulus() as int) as nat)
     }
 
     /// A slice of an integer is well formed.
@@ -156,7 +163,7 @@ impl<const N: u64> Bits<N> {
             self.wf(),
     {
         if 1 <= N && self.x >= pow2((N - 1) as nat) {
-            self.x - pow2(N as nat)
+            self.x - Bits::<N>::modulus()
         } else {
             self.x as int
         }
@@ -391,6 +398,18 @@ impl<const N: u64> Bits<N> {
         Bits::<N>::lemma_trunc_wf(self.x as int + v);
     }
 
+    /// Adding an integer that keeps the value in range does not wrap.
+    pub proof fn lemma_add_int_in_range(self, v: int)
+        requires
+            0 <= self.x + v < Bits::<N>::modulus(),
+        ensures
+            self.add_int(v) == Bits::<N>::new((self.x + v) as nat),
+    {
+        lemma2_to64();
+        lemma_div_basics(self.x + v);
+        lemma_small_mod((self.x + v) as nat, Bits::<N>::modulus());
+    }
+
     /// Wrapping subtraction of an integer (ASL's `-`). Computes `self - v`,
     /// wrapping around at the boundary of the type.
     pub open spec fn sub_int(self, v: int) -> Bits<N> {
@@ -428,7 +447,7 @@ impl<const N: u64> Bits<N> {
             self.lsl(0) == self,
     {
         lemma2_to64();
-        lemma_small_mod(self.x, pow2(N as nat));
+        lemma_small_mod(self.x, Bits::<N>::modulus());
         lemma_mul_basics(self.x as int);
         lemma_div_basics(self.x as int);
     }
@@ -553,6 +572,21 @@ impl<const N: u64> Bits<N> {
             self.sign_extend::<M>().wf(),
     {
         Bits::<M>::lemma_trunc_wf(self.sint());
+    }
+
+    /// Adding a sign extension adds its signed value.
+    pub proof fn lemma_add_sign_extend<const M: u64>(self, offset: Bits<M>)
+        ensures
+            self.add(offset.sign_extend::<N>()) == self.add_int(offset.sint()),
+    {
+        lemma2_to64();
+        lemma_pow2_pos(N as nat);
+        let m = Bits::<N>::modulus() as int;
+        let s = offset.sint();
+        lemma_div_basics(s);
+        lemma_div_basics(self.x + s % m);
+        lemma_div_basics(self.x + s);
+        lemma_add_mod_noop_right(self.x as int, s, m);
     }
 }
 

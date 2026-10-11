@@ -172,7 +172,7 @@ macro_rules! define_signed_type {
                     Self::spec_new(v),
             {
                 proof {
-                    Self::lemma_new(v);
+                    Self::lemma_view_of_new(v);
                 }
                 if !Self::params_wf() {
                     return None;
@@ -209,10 +209,10 @@ macro_rules! define_signed_type {
                 }
             }
 
-            /// An element built from a value stands for that value.
-            proof fn lemma_new(v: $V)
+            /// An element built from a value is well formed and stands for that value.
+            pub broadcast proof fn lemma_view_of_new(v: $V)
                 ensures
-                    Self::spec_new(v) matches Some(m) ==> m@ == v,
+                    #[trigger] Self::spec_new(v) matches Some(m) ==> m.wf() && m@ == v,
             {
                 let h = (Self::modulus() / 2) as int;
                 let s = SCALE as int;
@@ -268,6 +268,7 @@ macro_rules! define_signed_type {
             }
 
             pub broadcast group group_lemmas {
+                $Ty::lemma_view_of_new,
                 $Ty::lemma_element_of_bits,
                 $Ty::lemma_bits_of_element,
             }
@@ -396,7 +397,8 @@ mod spec_tests {
             -134217728 <= v <= 134217724,
             v % 4 == 0,
     {
-        SignedI32InU32::<4, 67108863>::lemma_new(v);
+        broadcast use group_signed_lemmas;
+
         assert(SignedI32InU32::<4, 67108863>::spec_new(v) matches Some(m) && m@ == v);
     }
 

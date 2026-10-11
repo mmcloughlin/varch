@@ -4,7 +4,10 @@ use bidir::{
     WellFormed,
 };
 #[cfg(verus_keep_ghost)]
-use vstd::arithmetic::mul::{lemma_mul_inequality, lemma_mul_upper_bound};
+use vstd::arithmetic::{
+    div_mod::lemma_fundamental_div_mod,
+    mul::{lemma_mul_inequality, lemma_mul_is_commutative, lemma_mul_upper_bound},
+};
 use vstd::prelude::*;
 
 use paste::paste;
@@ -109,12 +112,17 @@ macro_rules! define_affine_type {
             }
 
             /// Constructs a value equal to `v`, if it belongs to the progression.
-            pub fn new(v: $V) -> Option<Self>
+            pub fn new(v: $V) -> (r: Option<Self>)
+                ensures
+                    r matches Some(m) ==> m@ == v,
                 returns
                     Self::spec_new(v),
             {
                 broadcast use $ITy::group_lemmas;
 
+                proof {
+                    Self::lemma_view_of_new(v);
+                }
                 if !Self::params_wf() || v < MIN {
                     return None;
                 }
@@ -129,6 +137,21 @@ macro_rules! define_affine_type {
                 match $ITy::<LAST_INDEX>::new(i) {
                     Some(i) => Some($Ty { i }),
                     None => None,
+                }
+            }
+
+            /// An element built from a value is well formed and stands for that value.
+            pub broadcast proof fn lemma_view_of_new(v: $V)
+                ensures
+                    #[trigger] Self::spec_new(v) matches Some(m) ==> m.wf() && m@ == v,
+            {
+                let s = STRIDE as int;
+                let u = v - MIN;
+                let i = u / s;
+                if Self::spec_new(v) is Some {
+                    $ITy::<LAST_INDEX>::lemma_view_of_from_bits(i as $I);
+                    lemma_fundamental_div_mod(u, s);
+                    lemma_mul_is_commutative(s, i);
                 }
             }
 
@@ -165,6 +188,7 @@ macro_rules! define_affine_type {
             }
 
             pub broadcast group group_lemmas {
+                $Ty::lemma_view_of_new,
                 $Ty::lemma_element_of_index,
                 $Ty::lemma_index_of_element,
             }
@@ -338,7 +362,6 @@ pub broadcast group group_affine_lemmas {
 mod spec_tests {
     use super::*;
     use bidir::assert_bijection;
-    use vstd::arithmetic::div_mod::lemma_fundamental_div_mod;
 
     /// A load offset in steps of eight, indexed by a twelve-bit field.
     proof fn test_scaled_offset() {
@@ -374,9 +397,8 @@ mod spec_tests {
             v % 8 == 0,
             v <= 32760,
     {
-        broadcast use U16Max::group_lemmas;
+        broadcast use group_affine_lemmas;
 
-        lemma_fundamental_div_mod(v as int, 8);
         assert(ScaledU16InU16::<8, 4095>::spec_new(v) matches Some(m) && m@ == v);
     }
 

@@ -48,6 +48,11 @@ fn check_program(test: &Test) -> Result<Completion> {
         Err(skip) => return Ok(Completion::ignored_with(skip)),
     };
 
+    // Skip a program with initial memory, which the harness does not supply.
+    if !test.memory.is_empty() {
+        return Ok(Completion::ignored_with("initial memory not supported"));
+    }
+
     // Find the runner.
     //
     // A missing runner fails the test in strict mode, and otherwise skips it.

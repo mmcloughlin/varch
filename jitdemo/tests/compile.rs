@@ -1,8 +1,11 @@
 //! Test cases for compiling a BPF program to AArch64 machine code.
 use bpf_asm::Inst;
-use bpf_asm::types::{AddKAlu64, AddXAlu64, MovKAlu64, MulXAlu64, Reg};
+use bpf_asm::types::{
+    AddKAlu64, AddXAlu64, MemBLdx, MemBStx, MemDwLdx, MemDwStx, MemHLdx, MemHStx, MemWLdx, MemWStx,
+    MovKAlu64, MulXAlu64, Reg,
+};
 use jitdemo::compile::compile;
-use prim::b32;
+use prim::{SignedI16InU16, b32};
 
 /// `r0 = (r0 + r1) * r2`.
 #[test]
@@ -72,5 +75,69 @@ fn test_compile_mov_negative() {
     assert_eq!(
         compile(&program).expect("program compiles"),
         vec![0x9280_0120, 0xf2bf_ffe0]
+    );
+}
+
+/// `r0 = *(u8 *)(r1 + 2)`, `r0 = *(u16 *)(r1 + 3)`, `r0 = *(u32 *)(r1 + 4)`,
+/// `r0 = *(u64 *)(r1 - 8)`.
+#[test]
+fn test_compile_load() {
+    let program = [
+        Inst::MemBLdx(MemBLdx {
+            dst: Reg::R0,
+            src: Reg::R1,
+            offset: SignedI16InU16::new(2).expect("offset in range"),
+        }),
+        Inst::MemHLdx(MemHLdx {
+            dst: Reg::R0,
+            src: Reg::R1,
+            offset: SignedI16InU16::new(3).expect("offset in range"),
+        }),
+        Inst::MemWLdx(MemWLdx {
+            dst: Reg::R0,
+            src: Reg::R1,
+            offset: SignedI16InU16::new(4).expect("offset in range"),
+        }),
+        Inst::MemDwLdx(MemDwLdx {
+            dst: Reg::R0,
+            src: Reg::R1,
+            offset: SignedI16InU16::new(-8).expect("offset in range"),
+        }),
+    ];
+    assert_eq!(
+        compile(&program).expect("program compiles"),
+        vec![0x3940_0820, 0x7840_3020, 0xb940_0420, 0xf85f_8020]
+    );
+}
+
+/// `*(u8 *)(r1 + 2) = r0`, `*(u16 *)(r1 + 3) = r0`, `*(u32 *)(r1 + 4) = r0`,
+/// `*(u64 *)(r1 - 8) = r0`.
+#[test]
+fn test_compile_store() {
+    let program = [
+        Inst::MemBStx(MemBStx {
+            dst: Reg::R1,
+            offset: SignedI16InU16::new(2).expect("offset in range"),
+            src: Reg::R0,
+        }),
+        Inst::MemHStx(MemHStx {
+            dst: Reg::R1,
+            offset: SignedI16InU16::new(3).expect("offset in range"),
+            src: Reg::R0,
+        }),
+        Inst::MemWStx(MemWStx {
+            dst: Reg::R1,
+            offset: SignedI16InU16::new(4).expect("offset in range"),
+            src: Reg::R0,
+        }),
+        Inst::MemDwStx(MemDwStx {
+            dst: Reg::R1,
+            offset: SignedI16InU16::new(-8).expect("offset in range"),
+            src: Reg::R0,
+        }),
+    ];
+    assert_eq!(
+        compile(&program).expect("program compiles"),
+        vec![0x3900_0820, 0x7800_3020, 0xb900_0420, 0xf81f_8020]
     );
 }
