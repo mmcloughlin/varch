@@ -196,7 +196,7 @@ fn materialize_const(xd: Gpr, n: u32) -> (r: Option<Vec<Aarch64Inst>>)
 /// offset from 0 to 4095 times the size in steps of the size. The unscaled
 /// form takes any other from -256 to 255. Any other offset lowers to nothing.
 #[verifier::opaque]
-pub open spec fn spec_lower_ldx(size: AccessSize, dst: Reg, src: Reg, offset: int) -> Option<
+pub open spec fn spec_lower_ldx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<
     Aarch64Inst,
 > {
     let t = embed_reg(dst);
@@ -208,14 +208,14 @@ pub open spec fn spec_lower_ldx(size: AccessSize, dst: Reg, src: Reg, offset: in
     };
     match scaled {
         Some(a) => Some(a),
-        None => spec_unscaled_load(size, t, n, offset as i16),
+        None => spec_unscaled_load(size, t, n, offset),
     }
 }
 
 /// Lower a load of `size` to AArch64.
 fn lower_ldx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<Aarch64Inst>
     returns
-        spec_lower_ldx(size, dst, src, offset as int),
+        spec_lower_ldx(size, dst, src, offset),
 {
     reveal(spec_lower_ldx);
     let t = lower_reg(&dst)?;
@@ -343,7 +343,7 @@ fn unscaled_load(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aarc
 /// offset from 0 to 4095 times the size in steps of the size. The unscaled
 /// form takes any other from -256 to 255. Any other offset lowers to nothing.
 #[verifier::opaque]
-pub open spec fn spec_lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: int) -> Option<
+pub open spec fn spec_lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<
     Aarch64Inst,
 > {
     let t = embed_reg(src);
@@ -355,14 +355,14 @@ pub open spec fn spec_lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: in
     };
     match scaled {
         Some(a) => Some(a),
-        None => spec_unscaled_store(size, t, n, offset as i16),
+        None => spec_unscaled_store(size, t, n, offset),
     }
 }
 
 /// Lower a store of `size` to AArch64.
 fn lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<Aarch64Inst>
     returns
-        spec_lower_stx(size, dst, src, offset as int),
+        spec_lower_stx(size, dst, src, offset),
 {
     reveal(spec_lower_stx);
     let t = lower_reg(&src)?;
@@ -493,35 +493,45 @@ pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
         BpfInst::AddXAlu64(x) => Some(seq![spec_lower_add(x)]),
         BpfInst::MulXAlu64(x) => Some(seq![spec_lower_mul(x)]),
         BpfInst::MovKAlu64(x) => Some(spec_materialize_const(embed_reg(x.dst), x.imm@)),
-        BpfInst::MemDwLdx(x) => match spec_lower_ldx(AccessSize::DW, x.dst, x.src, x.offset@) {
+        BpfInst::MemDwLdx(x) => match spec_lower_ldx(
+            AccessSize::DW,
+            x.dst,
+            x.src,
+            x.offset@ as i16,
+        ) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemDwStx(x) => match spec_lower_stx(AccessSize::DW, x.dst, x.src, x.offset@) {
+        BpfInst::MemDwStx(x) => match spec_lower_stx(
+            AccessSize::DW,
+            x.dst,
+            x.src,
+            x.offset@ as i16,
+        ) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemWLdx(x) => match spec_lower_ldx(AccessSize::W, x.dst, x.src, x.offset@) {
+        BpfInst::MemWLdx(x) => match spec_lower_ldx(AccessSize::W, x.dst, x.src, x.offset@ as i16) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemWStx(x) => match spec_lower_stx(AccessSize::W, x.dst, x.src, x.offset@) {
+        BpfInst::MemWStx(x) => match spec_lower_stx(AccessSize::W, x.dst, x.src, x.offset@ as i16) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemHLdx(x) => match spec_lower_ldx(AccessSize::H, x.dst, x.src, x.offset@) {
+        BpfInst::MemHLdx(x) => match spec_lower_ldx(AccessSize::H, x.dst, x.src, x.offset@ as i16) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemHStx(x) => match spec_lower_stx(AccessSize::H, x.dst, x.src, x.offset@) {
+        BpfInst::MemHStx(x) => match spec_lower_stx(AccessSize::H, x.dst, x.src, x.offset@ as i16) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemBLdx(x) => match spec_lower_ldx(AccessSize::B, x.dst, x.src, x.offset@) {
+        BpfInst::MemBLdx(x) => match spec_lower_ldx(AccessSize::B, x.dst, x.src, x.offset@ as i16) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemBStx(x) => match spec_lower_stx(AccessSize::B, x.dst, x.src, x.offset@) {
+        BpfInst::MemBStx(x) => match spec_lower_stx(AccessSize::B, x.dst, x.src, x.offset@ as i16) {
             Some(a) => Some(seq![a]),
             None => None,
         },
