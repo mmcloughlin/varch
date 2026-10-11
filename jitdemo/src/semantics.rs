@@ -292,9 +292,28 @@ pub open spec fn MEM_DW_LDX(
     ldx(state, AccessSize::DW, offset, src_reg, dst_reg)
 }
 
-/// `{MEM, B, STX}`, 8-bit store from a register.
+/// A store of `size` from a register.
 ///
 /// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
+pub open spec fn stx(
+    state: Machine,
+    size: AccessSize,
+    offset: Bits<16>,
+    src_reg: Bits<4>,
+    dst_reg: Bits<4>,
+) -> Execution {
+    let address = effective_address(state, dst_reg, offset);
+    let src = state.r(src_reg.uint());
+    let state = match size {
+        AccessSize::W => state.set_mem::<32>(address, src.slice::<0, 32>()),
+        AccessSize::H => state.set_mem::<16>(address, src.slice::<0, 16>()),
+        AccessSize::B => state.set_mem::<8>(address, src.slice::<0, 8>()),
+        AccessSize::DW => state.set_mem::<64>(address, src),
+    };
+    Execution { state, outcome: Outcome::Retired }
+}
+
+/// `{MEM, B, STX}`, 8-bit store from a register.
 #[verifier::opaque]
 pub open spec fn MEM_B_STX(
     state: Machine,
@@ -302,14 +321,10 @@ pub open spec fn MEM_B_STX(
     src_reg: Bits<4>,
     dst_reg: Bits<4>,
 ) -> Execution {
-    let address = effective_address(state, dst_reg, offset);
-    let value = state.r(src_reg.uint()).slice::<0, 8>();
-    Execution { state: state.set_mem::<8>(address, value), outcome: Outcome::Retired }
+    stx(state, AccessSize::B, offset, src_reg, dst_reg)
 }
 
 /// `{MEM, H, STX}`, 16-bit store from a register.
-///
-/// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
 #[verifier::opaque]
 pub open spec fn MEM_H_STX(
     state: Machine,
@@ -317,14 +332,10 @@ pub open spec fn MEM_H_STX(
     src_reg: Bits<4>,
     dst_reg: Bits<4>,
 ) -> Execution {
-    let address = effective_address(state, dst_reg, offset);
-    let value = state.r(src_reg.uint()).slice::<0, 16>();
-    Execution { state: state.set_mem::<16>(address, value), outcome: Outcome::Retired }
+    stx(state, AccessSize::H, offset, src_reg, dst_reg)
 }
 
 /// `{MEM, W, STX}`, 32-bit store from a register.
-///
-/// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
 #[verifier::opaque]
 pub open spec fn MEM_W_STX(
     state: Machine,
@@ -332,14 +343,10 @@ pub open spec fn MEM_W_STX(
     src_reg: Bits<4>,
     dst_reg: Bits<4>,
 ) -> Execution {
-    let address = effective_address(state, dst_reg, offset);
-    let value = state.r(src_reg.uint()).slice::<0, 32>();
-    Execution { state: state.set_mem::<32>(address, value), outcome: Outcome::Retired }
+    stx(state, AccessSize::W, offset, src_reg, dst_reg)
 }
 
 /// `{MEM, DW, STX}`, 64-bit store from a register.
-///
-/// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
 #[verifier::opaque]
 pub open spec fn MEM_DW_STX(
     state: Machine,
@@ -347,9 +354,7 @@ pub open spec fn MEM_DW_STX(
     src_reg: Bits<4>,
     dst_reg: Bits<4>,
 ) -> Execution {
-    let address = effective_address(state, dst_reg, offset);
-    let value = state.r(src_reg.uint());
-    Execution { state: state.set_mem::<64>(address, value), outcome: Outcome::Retired }
+    stx(state, AccessSize::DW, offset, src_reg, dst_reg)
 }
 
 } // verus!

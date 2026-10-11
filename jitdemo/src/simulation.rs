@@ -9,17 +9,22 @@ use {
             lemma_aarch64_run_one, lemma_step_ldr_32_ldst_pos, lemma_step_ldr_64_ldst_pos,
             lemma_step_ldrb_32_ldst_pos, lemma_step_ldrh_32_ldst_pos,
             lemma_step_ldur_32_ldst_unscaled, lemma_step_ldur_64_ldst_unscaled,
-            lemma_step_ldurb_32_ldst_unscaled, lemma_step_ldurh_32_ldst_unscaled, step_encoded,
+            lemma_step_ldurb_32_ldst_unscaled, lemma_step_ldurh_32_ldst_unscaled,
+            lemma_step_str_32_ldst_pos, lemma_step_str_64_ldst_pos, lemma_step_strb_32_ldst_pos,
+            lemma_step_strh_32_ldst_pos, lemma_step_stur_32_ldst_unscaled,
+            lemma_step_stur_64_ldst_unscaled, lemma_step_sturb_32_ldst_unscaled,
+            lemma_step_sturh_32_ldst_unscaled, step_encoded,
         },
         execution::{Execution as BpfExecution, Outcome as BpfOutcome},
         lower::{
             embed_reg, embed_reg_num, spec_lower, spec_lower_add, spec_lower_ldx, spec_lower_mul,
-            spec_materialize_const,
+            spec_lower_stx, spec_materialize_const,
         },
         machine::{Machine as BpfMachine, num_regs},
         semantics::{
-            ADD_X_ALU64, AccessSize, MEM_B_LDX, MEM_DW_LDX, MEM_H_LDX, MEM_W_LDX, MOV_K_ALU64,
-            MUL_X_ALU64, execute as bpf_execute, ldx,
+            ADD_X_ALU64, AccessSize, MEM_B_LDX, MEM_B_STX, MEM_DW_LDX, MEM_DW_STX, MEM_H_LDX,
+            MEM_H_STX, MEM_W_LDX, MEM_W_STX, MOV_K_ALU64, MUL_X_ALU64, execute as bpf_execute, ldx,
+            stx,
         },
     },
     aarch64_asm::Inst as Aarch64Inst,
@@ -42,9 +47,10 @@ use {
     bpf_asm::{
         Inst as BpfInst,
         encodings::{
-            add_x_alu64::EncdecAddXAlu64, mem_b_ldx::EncdecMemBLdx, mem_dw_ldx::EncdecMemDwLdx,
-            mem_h_ldx::EncdecMemHLdx, mem_w_ldx::EncdecMemWLdx, mov_k_alu64::EncdecMovKAlu64,
-            mul_x_alu64::EncdecMulXAlu64,
+            add_x_alu64::EncdecAddXAlu64, mem_b_ldx::EncdecMemBLdx, mem_b_stx::EncdecMemBStx,
+            mem_dw_ldx::EncdecMemDwLdx, mem_dw_stx::EncdecMemDwStx, mem_h_ldx::EncdecMemHLdx,
+            mem_h_stx::EncdecMemHStx, mem_w_ldx::EncdecMemWLdx, mem_w_stx::EncdecMemWStx,
+            mov_k_alu64::EncdecMovKAlu64, mul_x_alu64::EncdecMulXAlu64,
         },
         operands::EncdecReg,
         types::{AddXAlu64, MovKAlu64, MulXAlu64, Reg},
@@ -141,6 +147,38 @@ proof fn lemma_matched_load<const W: u64>(
     lemma_matched_write(bpf, aarch64, d, data.zero_extend::<64>());
 }
 
+/// A BPF store and the target's store of `W` bits at the same address leave
+/// the machines matched.
+proof fn lemma_matched_store<const W: u64>(
+    bpf: BpfMachine,
+    aarch64: Aarch64Machine,
+    d: nat,
+    offset: int,
+    s: nat,
+)
+    requires
+        states_match(bpf, aarch64),
+        d < num_regs(),
+        s < num_regs(),
+        is_access_width(W),
+        W <= 64,
+    ensures
+        states_match(
+            bpf.set_mem::<W>(bpf.r(d).add_int(offset), bpf.r(s).slice::<0, W>()),
+            fall_through(
+                properties::store::<W>(
+                    begin_step(aarch64),
+                    embed_reg_num(d),
+                    offset,
+                    embed_reg_num(s),
+                ).state,
+            ),
+        ),
+{
+    lemma_matched_read(bpf, aarch64, d);
+    lemma_matched_read(bpf, aarch64, s);
+}
+
 /// Reports whether a BPF execution and an AArch64 execution ended the same way.
 pub open spec fn outcomes_match(bpf: BpfOutcome, aarch64: Aarch64Outcome) -> bool {
     match bpf {
@@ -188,12 +226,30 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
                 lemma_aarch64_run_one(a, aarch64);
             }
         },
+        BpfInst::MemDwStx(x) => {
+            reveal(<EncdecMemDwStx as SpecMapping>::spec_forward);
+            reveal(MEM_DW_STX);
+            reveal(<EncdecReg as SpecMapping>::spec_forward);
+            step_simulation_stx(bpf, aarch64, AccessSize::DW, x.dst, x.src, x.offset);
+            if let Some(a) = spec_lower_stx(AccessSize::DW, x.dst, x.src, x.offset@) {
+                lemma_aarch64_run_one(a, aarch64);
+            }
+        },
         BpfInst::MemWLdx(x) => {
             reveal(<EncdecMemWLdx as SpecMapping>::spec_forward);
             reveal(MEM_W_LDX);
             reveal(<EncdecReg as SpecMapping>::spec_forward);
             step_simulation_ldx(bpf, aarch64, AccessSize::W, x.dst, x.src, x.offset);
             if let Some(a) = spec_lower_ldx(AccessSize::W, x.dst, x.src, x.offset@) {
+                lemma_aarch64_run_one(a, aarch64);
+            }
+        },
+        BpfInst::MemWStx(x) => {
+            reveal(<EncdecMemWStx as SpecMapping>::spec_forward);
+            reveal(MEM_W_STX);
+            reveal(<EncdecReg as SpecMapping>::spec_forward);
+            step_simulation_stx(bpf, aarch64, AccessSize::W, x.dst, x.src, x.offset);
+            if let Some(a) = spec_lower_stx(AccessSize::W, x.dst, x.src, x.offset@) {
                 lemma_aarch64_run_one(a, aarch64);
             }
         },
@@ -206,12 +262,30 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
                 lemma_aarch64_run_one(a, aarch64);
             }
         },
+        BpfInst::MemHStx(x) => {
+            reveal(<EncdecMemHStx as SpecMapping>::spec_forward);
+            reveal(MEM_H_STX);
+            reveal(<EncdecReg as SpecMapping>::spec_forward);
+            step_simulation_stx(bpf, aarch64, AccessSize::H, x.dst, x.src, x.offset);
+            if let Some(a) = spec_lower_stx(AccessSize::H, x.dst, x.src, x.offset@) {
+                lemma_aarch64_run_one(a, aarch64);
+            }
+        },
         BpfInst::MemBLdx(x) => {
             reveal(<EncdecMemBLdx as SpecMapping>::spec_forward);
             reveal(MEM_B_LDX);
             reveal(<EncdecReg as SpecMapping>::spec_forward);
             step_simulation_ldx(bpf, aarch64, AccessSize::B, x.dst, x.src, x.offset);
             if let Some(a) = spec_lower_ldx(AccessSize::B, x.dst, x.src, x.offset@) {
+                lemma_aarch64_run_one(a, aarch64);
+            }
+        },
+        BpfInst::MemBStx(x) => {
+            reveal(<EncdecMemBStx as SpecMapping>::spec_forward);
+            reveal(MEM_B_STX);
+            reveal(<EncdecReg as SpecMapping>::spec_forward);
+            step_simulation_stx(bpf, aarch64, AccessSize::B, x.dst, x.src, x.offset);
+            if let Some(a) = spec_lower_stx(AccessSize::B, x.dst, x.src, x.offset@) {
                 lemma_aarch64_run_one(a, aarch64);
             }
         },
@@ -374,6 +448,92 @@ proof fn step_simulation_ldx(
             SignedI16InU16::<1, 511>::lemma_view_of_new(o as i16);
             lemma_step_ldur_64_ldst_unscaled(a, aarch64);
             lemma_matched_load::<64>(bpf, aarch64, s, o, d);
+        },
+        _ => {},
+    }
+}
+
+/// The simulation for a store of `size`.
+proof fn step_simulation_stx(
+    bpf: BpfMachine,
+    aarch64: Aarch64Machine,
+    size: AccessSize,
+    dst: Reg,
+    src: Reg,
+    offset: SignedI16InU16<1, 65535>,
+)
+    requires
+        states_match(bpf, aarch64),
+        dst.wf(),
+        src.wf(),
+        offset.wf(),
+    ensures
+        spec_lower_stx(size, dst, src, offset@) matches Some(a) ==> aarch64_step(
+            a,
+            aarch64,
+        ) matches Some(r) && executions_match(
+            stx(
+                bpf,
+                size,
+                Bits::new(offset.spec_bits()@ as nat),
+                Bits::new(src.index@ as nat),
+                Bits::new(dst.index@ as nat),
+            ),
+            r,
+        ),
+{
+    broadcast use prim::group_umax_lemmas;
+
+    reveal(spec_lower_stx);
+
+    lemma2_to64();
+    let d = dst.index@ as nat;
+    let s = src.index@ as nat;
+    let o = offset@;
+
+    // The BPF address is the base plus the offset.
+    bpf.r(d).lemma_add_sign_extend(Bits::<16>::new(offset.spec_bits()@ as nat));
+
+    // Both sides store the same bits, in whichever form the lowering took.
+    match spec_lower_stx(size, dst, src, o) {
+        Some(Aarch64Inst::Str32LdstPos(a)) => {
+            ScaledU16InU16::<4, 4095>::lemma_view_of_new(o as u16);
+            lemma_step_str_32_ldst_pos(a, aarch64);
+            lemma_matched_store::<32>(bpf, aarch64, d, o, s);
+        },
+        Some(Aarch64Inst::Stur32LdstUnscaled(a)) => {
+            SignedI16InU16::<1, 511>::lemma_view_of_new(o as i16);
+            lemma_step_stur_32_ldst_unscaled(a, aarch64);
+            lemma_matched_store::<32>(bpf, aarch64, d, o, s);
+        },
+        Some(Aarch64Inst::Strh32LdstPos(a)) => {
+            ScaledU16InU16::<2, 4095>::lemma_view_of_new(o as u16);
+            lemma_step_strh_32_ldst_pos(a, aarch64);
+            lemma_matched_store::<16>(bpf, aarch64, d, o, s);
+        },
+        Some(Aarch64Inst::Sturh32LdstUnscaled(a)) => {
+            SignedI16InU16::<1, 511>::lemma_view_of_new(o as i16);
+            lemma_step_sturh_32_ldst_unscaled(a, aarch64);
+            lemma_matched_store::<16>(bpf, aarch64, d, o, s);
+        },
+        Some(Aarch64Inst::Strb32LdstPos(a)) => {
+            lemma_step_strb_32_ldst_pos(a, aarch64);
+            lemma_matched_store::<8>(bpf, aarch64, d, o, s);
+        },
+        Some(Aarch64Inst::Sturb32LdstUnscaled(a)) => {
+            SignedI16InU16::<1, 511>::lemma_view_of_new(o as i16);
+            lemma_step_sturb_32_ldst_unscaled(a, aarch64);
+            lemma_matched_store::<8>(bpf, aarch64, d, o, s);
+        },
+        Some(Aarch64Inst::Str64LdstPos(a)) => {
+            ScaledU16InU16::<8, 4095>::lemma_view_of_new(o as u16);
+            lemma_step_str_64_ldst_pos(a, aarch64);
+            lemma_matched_store::<64>(bpf, aarch64, d, o, s);
+        },
+        Some(Aarch64Inst::Stur64LdstUnscaled(a)) => {
+            SignedI16InU16::<1, 511>::lemma_view_of_new(o as i16);
+            lemma_step_stur_64_ldst_unscaled(a, aarch64);
+            lemma_matched_store::<64>(bpf, aarch64, d, o, s);
         },
         _ => {},
     }

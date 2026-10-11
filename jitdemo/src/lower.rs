@@ -10,6 +10,8 @@ use aarch64_asm::{
         Add64AddsubShift, AddsubShift, Gpr, GprSp, Ldr32LdstPos, Ldr64LdstPos, Ldrb32LdstPos,
         Ldrh32LdstPos, Ldur32LdstUnscaled, Ldur64LdstUnscaled, Ldurb32LdstUnscaled,
         Ldurh32LdstUnscaled, Madd64aDp3src, Movk64Movewide, Movn64Movewide, Movz64Movewide,
+        Str32LdstPos, Str64LdstPos, Strb32LdstPos, Strh32LdstPos, Stur32LdstUnscaled,
+        Stur64LdstUnscaled, Sturb32LdstUnscaled, Sturh32LdstUnscaled,
     },
 };
 use bpf_asm::{
@@ -200,13 +202,13 @@ pub open spec fn spec_lower_ldx(size: AccessSize, dst: Reg, src: Reg, offset: in
     let t = embed_reg(dst);
     let n = embed_base_addr_reg(src);
     let scaled = if offset >= 0 {
-        spec_ldr(size, t, n, offset as u16)
+        spec_scaled_load(size, t, n, offset as u16)
     } else {
         None
     };
     match scaled {
         Some(a) => Some(a),
-        None => spec_ldur(size, t, n, offset as i16),
+        None => spec_unscaled_load(size, t, n, offset as i16),
     }
 }
 
@@ -223,7 +225,7 @@ fn lower_ldx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<Aarch6
     let scaled = if offset >= 0 {
         #[expect(clippy::cast_sign_loss, reason = "the offset is non-negative")]
         let unsigned = offset as u16;
-        ldr(size, t, n, unsigned)
+        scaled_load(size, t, n, unsigned)
     } else {
         None
     };
@@ -231,13 +233,15 @@ fn lower_ldx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<Aarch6
     // Failing that, the unscaled form takes any offset from -256 to 255.
     match scaled {
         Some(a) => Some(a),
-        None => ldur(size, t, n, offset),
+        None => unscaled_load(size, t, n, offset),
     }
 }
 
 /// The load of `size` with a scaled immediate offset, where that form takes the
 /// offset.
-pub open spec fn spec_ldr(size: AccessSize, t: Gpr, n: GprSp, offset: u16) -> Option<Aarch64Inst> {
+pub open spec fn spec_scaled_load(size: AccessSize, t: Gpr, n: GprSp, offset: u16) -> Option<
+    Aarch64Inst,
+> {
     match size {
         AccessSize::W => match ScaledU16InU16::<4, 4095>::spec_new(offset) {
             Some(pimm) => Some(Aarch64Inst::Ldr32LdstPos(Ldr32LdstPos { wt: t, xn: n, pimm })),
@@ -259,9 +263,9 @@ pub open spec fn spec_ldr(size: AccessSize, t: Gpr, n: GprSp, offset: u16) -> Op
 }
 
 /// Build the load of `size` with a scaled immediate offset.
-fn ldr(size: AccessSize, t: Gpr, n: GprSp, offset: u16) -> Option<Aarch64Inst>
+fn scaled_load(size: AccessSize, t: Gpr, n: GprSp, offset: u16) -> Option<Aarch64Inst>
     returns
-        spec_ldr(size, t, n, offset),
+        spec_scaled_load(size, t, n, offset),
 {
     match size {
         AccessSize::W => {
@@ -285,7 +289,9 @@ fn ldr(size: AccessSize, t: Gpr, n: GprSp, offset: u16) -> Option<Aarch64Inst>
 
 /// The load of `size` with an unscaled immediate offset, where that form takes
 /// the offset.
-pub open spec fn spec_ldur(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aarch64Inst> {
+pub open spec fn spec_unscaled_load(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<
+    Aarch64Inst,
+> {
     match SignedI16InU16::<1, 511>::spec_new(offset) {
         Some(simm) => Some(
             match size {
@@ -308,9 +314,9 @@ pub open spec fn spec_ldur(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> O
 }
 
 /// Build the load of `size` with an unscaled immediate offset.
-fn ldur(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aarch64Inst>
+fn unscaled_load(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aarch64Inst>
     returns
-        spec_ldur(size, t, n, offset),
+        spec_unscaled_load(size, t, n, offset),
 {
     let simm = SignedI16InU16::<1, 511>::new(offset)?;
     Some(
@@ -331,6 +337,153 @@ fn ldur(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aarch64Inst>
     )
 }
 
+/// The AArch64 instruction a store of `size` lowers to.
+///
+/// The scaled form, whose unsigned offset is scaled by the size, takes an
+/// offset from 0 to 4095 times the size in steps of the size. The unscaled
+/// form takes any other from -256 to 255. Any other offset lowers to nothing.
+#[verifier::opaque]
+pub open spec fn spec_lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: int) -> Option<
+    Aarch64Inst,
+> {
+    let t = embed_reg(src);
+    let n = embed_base_addr_reg(dst);
+    let scaled = if offset >= 0 {
+        spec_scaled_store(size, t, n, offset as u16)
+    } else {
+        None
+    };
+    match scaled {
+        Some(a) => Some(a),
+        None => spec_unscaled_store(size, t, n, offset as i16),
+    }
+}
+
+/// Lower a store of `size` to AArch64.
+fn lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<Aarch64Inst>
+    returns
+        spec_lower_stx(size, dst, src, offset as int),
+{
+    reveal(spec_lower_stx);
+    let t = lower_reg(&src)?;
+    let n = lower_base_addr_reg(&dst)?;
+
+    // The scaled form takes a non-negative multiple of the size.
+    let scaled = if offset >= 0 {
+        #[expect(clippy::cast_sign_loss, reason = "the offset is non-negative")]
+        let unsigned = offset as u16;
+        scaled_store(size, t, n, unsigned)
+    } else {
+        None
+    };
+
+    // Failing that, the unscaled form takes any offset from -256 to 255.
+    match scaled {
+        Some(a) => Some(a),
+        None => unscaled_store(size, t, n, offset),
+    }
+}
+
+/// The store of `size` with a scaled immediate offset, where that form takes the
+/// offset.
+pub open spec fn spec_scaled_store(size: AccessSize, t: Gpr, n: GprSp, offset: u16) -> Option<
+    Aarch64Inst,
+> {
+    match size {
+        AccessSize::W => match ScaledU16InU16::<4, 4095>::spec_new(offset) {
+            Some(pimm) => Some(Aarch64Inst::Str32LdstPos(Str32LdstPos { wt: t, xn: n, pimm })),
+            None => None,
+        },
+        AccessSize::H => match ScaledU16InU16::<2, 4095>::spec_new(offset) {
+            Some(pimm) => Some(Aarch64Inst::Strh32LdstPos(Strh32LdstPos { wt: t, xn: n, pimm })),
+            None => None,
+        },
+        AccessSize::B => match b12::spec_new(offset) {
+            Some(pimm) => Some(Aarch64Inst::Strb32LdstPos(Strb32LdstPos { wt: t, xn: n, pimm })),
+            None => None,
+        },
+        AccessSize::DW => match ScaledU16InU16::<8, 4095>::spec_new(offset) {
+            Some(pimm) => Some(Aarch64Inst::Str64LdstPos(Str64LdstPos { xt: t, xn: n, pimm })),
+            None => None,
+        },
+    }
+}
+
+/// Build the store of `size` with a scaled immediate offset.
+fn scaled_store(size: AccessSize, t: Gpr, n: GprSp, offset: u16) -> Option<Aarch64Inst>
+    returns
+        spec_scaled_store(size, t, n, offset),
+{
+    match size {
+        AccessSize::W => {
+            let pimm = ScaledU16InU16::<4, 4095>::new(offset)?;
+            Some(Aarch64Inst::Str32LdstPos(Str32LdstPos { wt: t, xn: n, pimm }))
+        },
+        AccessSize::H => {
+            let pimm = ScaledU16InU16::<2, 4095>::new(offset)?;
+            Some(Aarch64Inst::Strh32LdstPos(Strh32LdstPos { wt: t, xn: n, pimm }))
+        },
+        AccessSize::B => {
+            let pimm = b12::new(offset)?;
+            Some(Aarch64Inst::Strb32LdstPos(Strb32LdstPos { wt: t, xn: n, pimm }))
+        },
+        AccessSize::DW => {
+            let pimm = ScaledU16InU16::<8, 4095>::new(offset)?;
+            Some(Aarch64Inst::Str64LdstPos(Str64LdstPos { xt: t, xn: n, pimm }))
+        },
+    }
+}
+
+/// The store of `size` with an unscaled immediate offset, where that form takes
+/// the offset.
+pub open spec fn spec_unscaled_store(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<
+    Aarch64Inst,
+> {
+    match SignedI16InU16::<1, 511>::spec_new(offset) {
+        Some(simm) => Some(
+            match size {
+                AccessSize::W => Aarch64Inst::Stur32LdstUnscaled(
+                    Stur32LdstUnscaled { wt: t, xn: n, simm },
+                ),
+                AccessSize::H => Aarch64Inst::Sturh32LdstUnscaled(
+                    Sturh32LdstUnscaled { wt: t, xn: n, simm },
+                ),
+                AccessSize::B => Aarch64Inst::Sturb32LdstUnscaled(
+                    Sturb32LdstUnscaled { wt: t, xn: n, simm },
+                ),
+                AccessSize::DW => Aarch64Inst::Stur64LdstUnscaled(
+                    Stur64LdstUnscaled { xt: t, xn: n, simm },
+                ),
+            },
+        ),
+        None => None,
+    }
+}
+
+/// Build the store of `size` with an unscaled immediate offset.
+fn unscaled_store(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aarch64Inst>
+    returns
+        spec_unscaled_store(size, t, n, offset),
+{
+    let simm = SignedI16InU16::<1, 511>::new(offset)?;
+    Some(
+        match size {
+            AccessSize::W => Aarch64Inst::Stur32LdstUnscaled(
+                Stur32LdstUnscaled { wt: t, xn: n, simm },
+            ),
+            AccessSize::H => Aarch64Inst::Sturh32LdstUnscaled(
+                Sturh32LdstUnscaled { wt: t, xn: n, simm },
+            ),
+            AccessSize::B => Aarch64Inst::Sturb32LdstUnscaled(
+                Sturb32LdstUnscaled { wt: t, xn: n, simm },
+            ),
+            AccessSize::DW => Aarch64Inst::Stur64LdstUnscaled(
+                Stur64LdstUnscaled { xt: t, xn: n, simm },
+            ),
+        },
+    )
+}
+
 /// The AArch64 instructions a BPF instruction lowers to.
 ///
 /// Nothing where the compiler does not cover the instruction. The simulation
@@ -344,7 +497,15 @@ pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
             Some(a) => Some(seq![a]),
             None => None,
         },
+        BpfInst::MemDwStx(x) => match spec_lower_stx(AccessSize::DW, x.dst, x.src, x.offset@) {
+            Some(a) => Some(seq![a]),
+            None => None,
+        },
         BpfInst::MemWLdx(x) => match spec_lower_ldx(AccessSize::W, x.dst, x.src, x.offset@) {
+            Some(a) => Some(seq![a]),
+            None => None,
+        },
+        BpfInst::MemWStx(x) => match spec_lower_stx(AccessSize::W, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
         },
@@ -352,7 +513,15 @@ pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
             Some(a) => Some(seq![a]),
             None => None,
         },
+        BpfInst::MemHStx(x) => match spec_lower_stx(AccessSize::H, x.dst, x.src, x.offset@) {
+            Some(a) => Some(seq![a]),
+            None => None,
+        },
         BpfInst::MemBLdx(x) => match spec_lower_ldx(AccessSize::B, x.dst, x.src, x.offset@) {
+            Some(a) => Some(seq![a]),
+            None => None,
+        },
+        BpfInst::MemBStx(x) => match spec_lower_stx(AccessSize::B, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
         },
@@ -378,14 +547,26 @@ pub fn lower(i: &BpfInst) -> (r: Option<Vec<Aarch64Inst>>)
         BpfInst::MemDwLdx(x) => Some(
             vec![lower_ldx(AccessSize::DW, x.dst, x.src, x.offset.value())?],
         ),
+        BpfInst::MemDwStx(x) => Some(
+            vec![lower_stx(AccessSize::DW, x.dst, x.src, x.offset.value())?],
+        ),
         BpfInst::MemWLdx(x) => Some(
             vec![lower_ldx(AccessSize::W, x.dst, x.src, x.offset.value())?],
+        ),
+        BpfInst::MemWStx(x) => Some(
+            vec![lower_stx(AccessSize::W, x.dst, x.src, x.offset.value())?],
         ),
         BpfInst::MemHLdx(x) => Some(
             vec![lower_ldx(AccessSize::H, x.dst, x.src, x.offset.value())?],
         ),
+        BpfInst::MemHStx(x) => Some(
+            vec![lower_stx(AccessSize::H, x.dst, x.src, x.offset.value())?],
+        ),
         BpfInst::MemBLdx(x) => Some(
             vec![lower_ldx(AccessSize::B, x.dst, x.src, x.offset.value())?],
+        ),
+        BpfInst::MemBStx(x) => Some(
+            vec![lower_stx(AccessSize::B, x.dst, x.src, x.offset.value())?],
         ),
         _ => None,
     }
