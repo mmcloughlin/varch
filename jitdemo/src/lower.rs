@@ -21,7 +21,7 @@ use bpf_asm::{
 use prim::{ScaledU8InU8, ScaledU16InU16, SignedI16InU16, b5, b6, b12, b16};
 
 #[cfg(verus_keep_ghost)]
-use bidir::WellFormed;
+use {crate::machine::num_regs, aarch64_sem::machine::num_gprs, bidir::WellFormed};
 
 verus! {
 
@@ -64,6 +64,34 @@ pub fn lower_base_addr_reg(r: &Reg) -> Option<GprSp>
         Some(embed_base_addr_reg(*r)),
 {
     Some(GprSp { index: b5::new(r.index.value())? })
+}
+
+/// The AArch64 register a lowering holds an intermediate value in.
+///
+/// It is outside the BPF register embedding
+/// ([`lemma_scratch_reg_outside_embedding`]). AAPCS64 names x16 an
+/// intra-procedure-call scratch register that a function need not preserve.
+pub open spec fn spec_scratch_reg() -> Gpr {
+    Gpr { index: b5::spec_from_bits(16) }
+}
+
+/// The scratch register, as an operand.
+fn scratch_reg() -> Option<Gpr>
+    returns
+        Some(spec_scratch_reg()),
+{
+    Some(Gpr { index: b5::new(16)? })
+}
+
+/// The scratch register is a general-purpose register outside the BPF register
+/// embedding.
+pub proof fn lemma_scratch_reg_outside_embedding()
+    ensures
+        spec_scratch_reg().index@ < num_gprs(),
+        forall|n: nat| n < num_regs() ==> embed_reg_num(n) != spec_scratch_reg().index@ as nat,
+{
+    broadcast use prim::group_umax_lemmas;
+
 }
 
 /// The AArch64 instruction `{ADD, X, ALU64}` lowers to.
@@ -190,7 +218,7 @@ fn materialize_const(xd: Gpr, n: u32) -> (r: Option<Vec<Aarch64Inst>>)
     Some(vec![base, movk])
 }
 
-/// The AArch64 instruction a load of `size` lowers to.
+/// The AArch64 instruction an `LDX` of `size` lowers to.
 ///
 /// The scaled form, whose unsigned offset is scaled by the size, takes an
 /// offset from 0 to 4095 times the size in steps of the size. The unscaled
@@ -212,7 +240,7 @@ pub open spec fn spec_lower_ldx(size: AccessSize, dst: Reg, src: Reg, offset: i1
     }
 }
 
-/// Lower a load of `size` to AArch64.
+/// Lower an `LDX` of `size` to AArch64.
 fn lower_ldx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<Aarch64Inst>
     returns
         spec_lower_ldx(size, dst, src, offset),
@@ -337,17 +365,63 @@ fn unscaled_load(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aarc
     )
 }
 
-/// The AArch64 instruction a store of `size` lowers to.
+/// The AArch64 instruction an `STX` of `size` lowers to.
+#[verifier::opaque]
+pub open spec fn spec_lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<
+    Aarch64Inst,
+> {
+    spec_store(size, embed_reg(src), embed_base_addr_reg(dst), offset)
+}
+
+/// Lower an `STX` of `size` to AArch64.
+fn lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<Aarch64Inst>
+    returns
+        spec_lower_stx(size, dst, src, offset),
+{
+    reveal(spec_lower_stx);
+    store(size, lower_reg(&src)?, lower_base_addr_reg(&dst)?, offset)
+}
+
+/// The AArch64 instructions an `ST` of `size` lowers to.
+///
+/// A64 has no store of an immediate, so the immediate is materialized in the
+/// scratch register and stored from there.
+#[verifier::opaque]
+pub open spec fn spec_lower_st(size: AccessSize, dst: Reg, offset: i16, imm: u32) -> Option<
+    Seq<Aarch64Inst>,
+> {
+    let t = spec_scratch_reg();
+    match spec_store(size, t, embed_base_addr_reg(dst), offset) {
+        Some(a) => Some(spec_materialize_const(t, imm) + seq![a]),
+        None => None,
+    }
+}
+
+/// Lower an `ST` of `size` to AArch64.
+fn lower_st(size: AccessSize, dst: Reg, offset: i16, imm: u32) -> (r: Option<Vec<Aarch64Inst>>)
+    ensures
+        spec_lower_st(size, dst, offset, imm) == match r {
+            Some(lowered) => Some(lowered@),
+            None => None,
+        },
+{
+    reveal(spec_lower_st);
+    let t = scratch_reg()?;
+    let a = store(size, t, lower_base_addr_reg(&dst)?, offset)?;
+    let mut insts = materialize_const(t, imm)?;
+    insts.push(a);
+    Some(insts)
+}
+
+/// The AArch64 instruction that stores `size` from `t` at `n` plus `offset`.
 ///
 /// The scaled form, whose unsigned offset is scaled by the size, takes an
 /// offset from 0 to 4095 times the size in steps of the size. The unscaled
 /// form takes any other from -256 to 255. Any other offset lowers to nothing.
 #[verifier::opaque]
-pub open spec fn spec_lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<
+pub open spec fn spec_store(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<
     Aarch64Inst,
 > {
-    let t = embed_reg(src);
-    let n = embed_base_addr_reg(dst);
     let scaled = if offset >= 0 {
         spec_scaled_store(size, t, n, offset as u16)
     } else {
@@ -359,14 +433,12 @@ pub open spec fn spec_lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i1
     }
 }
 
-/// Lower a store of `size` to AArch64.
-fn lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<Aarch64Inst>
+/// Build the store of `size` from `t` at `n` plus `offset`.
+fn store(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aarch64Inst>
     returns
-        spec_lower_stx(size, dst, src, offset),
+        spec_store(size, t, n, offset),
 {
-    reveal(spec_lower_stx);
-    let t = lower_reg(&src)?;
-    let n = lower_base_addr_reg(&dst)?;
+    reveal(spec_store);
 
     // The scaled form takes a non-negative multiple of the size.
     let scaled = if offset >= 0 {
@@ -502,6 +574,7 @@ pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
             Some(a) => Some(seq![a]),
             None => None,
         },
+        BpfInst::MemDwSt(x) => spec_lower_st(AccessSize::DW, x.dst, x.offset@, x.imm@),
         BpfInst::MemWLdx(x) => match spec_lower_ldx(AccessSize::W, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
@@ -510,6 +583,7 @@ pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
             Some(a) => Some(seq![a]),
             None => None,
         },
+        BpfInst::MemWSt(x) => spec_lower_st(AccessSize::W, x.dst, x.offset@, x.imm@),
         BpfInst::MemHLdx(x) => match spec_lower_ldx(AccessSize::H, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
@@ -518,6 +592,7 @@ pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
             Some(a) => Some(seq![a]),
             None => None,
         },
+        BpfInst::MemHSt(x) => spec_lower_st(AccessSize::H, x.dst, x.offset@, x.imm@),
         BpfInst::MemBLdx(x) => match spec_lower_ldx(AccessSize::B, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
@@ -526,6 +601,7 @@ pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
             Some(a) => Some(seq![a]),
             None => None,
         },
+        BpfInst::MemBSt(x) => spec_lower_st(AccessSize::B, x.dst, x.offset@, x.imm@),
         _ => None,
     }
 }
@@ -552,24 +628,28 @@ pub fn lower(i: &BpfInst) -> (r: Option<Vec<Aarch64Inst>>)
         BpfInst::MemDwStx(x) => Some(
             vec![lower_stx(AccessSize::DW, x.dst, x.src, x.offset.value())?],
         ),
+        BpfInst::MemDwSt(x) => lower_st(AccessSize::DW, x.dst, x.offset.value(), x.imm.value()),
         BpfInst::MemWLdx(x) => Some(
             vec![lower_ldx(AccessSize::W, x.dst, x.src, x.offset.value())?],
         ),
         BpfInst::MemWStx(x) => Some(
             vec![lower_stx(AccessSize::W, x.dst, x.src, x.offset.value())?],
         ),
+        BpfInst::MemWSt(x) => lower_st(AccessSize::W, x.dst, x.offset.value(), x.imm.value()),
         BpfInst::MemHLdx(x) => Some(
             vec![lower_ldx(AccessSize::H, x.dst, x.src, x.offset.value())?],
         ),
         BpfInst::MemHStx(x) => Some(
             vec![lower_stx(AccessSize::H, x.dst, x.src, x.offset.value())?],
         ),
+        BpfInst::MemHSt(x) => lower_st(AccessSize::H, x.dst, x.offset.value(), x.imm.value()),
         BpfInst::MemBLdx(x) => Some(
             vec![lower_ldx(AccessSize::B, x.dst, x.src, x.offset.value())?],
         ),
         BpfInst::MemBStx(x) => Some(
             vec![lower_stx(AccessSize::B, x.dst, x.src, x.offset.value())?],
         ),
+        BpfInst::MemBSt(x) => lower_st(AccessSize::B, x.dst, x.offset.value(), x.imm.value()),
         _ => None,
     }
 }
