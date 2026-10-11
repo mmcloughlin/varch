@@ -234,6 +234,35 @@ impl Machine {
         v.lemma_zero_extend_wf::<64>();
     }
 
+    /// Read the low `W` bits of register `n` or the stack pointer (`<Xn|SP>`).
+    ///
+    /// Register 31 reads as the stack pointer rather than as zero.
+    pub open spec fn x_sp<const W: u64>(self, n: nat) -> Bits<W>
+        recommends
+            n <= num_gprs(),
+            W == 32 || W == 64,
+    {
+        if n == num_gprs() {
+            self.sp::<W>()
+        } else {
+            self.x::<W>(n)
+        }
+    }
+
+    /// A base-register read is well formed.
+    pub proof fn lemma_x_sp_wf<const W: u64>(self, n: nat)
+        requires
+            n <= num_gprs(),
+        ensures
+            self.x_sp::<W>(n).wf(),
+    {
+        if n == num_gprs() {
+            self.lemma_sp_wf::<W>();
+        } else {
+            self.lemma_x_wf::<W>(n);
+        }
+    }
+
     /// Read `W` bits from memory at `address` (`Mem{W}(address, accdesc)`).
     pub open spec fn mem<const W: u64>(self, address: Bits<64>, _accdesc: AccessDescriptor) -> Bits<
         W,
