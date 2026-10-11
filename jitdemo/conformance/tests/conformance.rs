@@ -48,11 +48,6 @@ fn check_program(test: &Test) -> Result<Completion> {
         Err(skip) => return Ok(Completion::ignored_with(skip)),
     };
 
-    // Skip a program with initial memory, which the harness does not supply.
-    if !test.memory.is_empty() {
-        return Ok(Completion::ignored_with("initial memory not supported"));
-    }
-
     // Find the runner.
     //
     // A missing runner fails the test in strict mode, and otherwise skips it.
@@ -62,22 +57,23 @@ fn check_program(test: &Test) -> Result<Completion> {
         Err(err) => return Ok(Completion::ignored_with(format!("{err:#}"))),
     };
 
-    // Run its code in the harness.
+    // Run its code in the harness over its memory.
     let harness = Harness::new()?;
-    let exit = runner.run(&harness.executable(&compiled.code)?)?;
+    let exit = runner.run(&harness.executable(&compiled.code, &test.memory)?)?;
 
     // Compare its result with the suite's.
     //
     // The compiler keeps BPF's `r0` in `x0`.
     match exit {
         Exit::Returned(snapshot) if snapshot.x0 == test.result => Ok(Completion::Completed),
-        exit => bail!(failure_message(test.result, &exit, &compiled)),
+        exit => bail!(failure_message(test, &exit, &compiled)),
     }
 }
 
 /// The message for a failed test.
-fn failure_message(expected: u64, exit: &Exit, compiled: &Compiled) -> String {
+fn failure_message(test: &Test, exit: &Exit, compiled: &Compiled) -> String {
     // How the run ended.
+    let expected = test.result;
     let mut lines = match exit {
         Exit::Returned(snapshot) => {
             vec![format!("expected {expected:#x}, got {:#x}", snapshot.x0)]
@@ -95,8 +91,16 @@ fn failure_message(expected: u64, exit: &Exit, compiled: &Compiled) -> String {
         }
     };
 
-    // The program and its code.
+    // The program with its memory and code.
     lines.push(format!("program: {:?}", compiled.program));
+    if !test.memory.is_empty() {
+        let memory: Vec<String> = test
+            .memory
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        lines.push(format!("memory: {}", memory.join(" ")));
+    }
     let code: Vec<String> = compiled
         .code
         .iter()
