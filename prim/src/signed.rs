@@ -37,10 +37,10 @@ macro_rules! define_signed_type {
         }
 
         impl<const SCALE: $S, const LAST_INDEX: $I> View for $Ty<SCALE, LAST_INDEX> {
-            type V = int;
+            type V = $V;
 
-            open spec fn view(&self) -> int {
-                Self::signed(self.spec_bits()@ as nat) * SCALE as int
+            open spec fn view(&self) -> $V {
+                (Self::signed(self.spec_bits()@ as nat) * SCALE as int) as $V
             }
         }
 

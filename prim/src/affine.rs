@@ -38,10 +38,10 @@ macro_rules! define_affine_type {
             const STRIDE: $V,
             const LAST_INDEX: $I,
         > View for $Ty<MIN, STRIDE, LAST_INDEX> {
-            type V = nat;
+            type V = $V;
 
-            open spec fn view(&self) -> nat {
-                MIN as nat + self.spec_index()@ as nat * STRIDE as nat
+            open spec fn view(&self) -> $V {
+                (MIN as nat + self.spec_index()@ as nat * STRIDE as nat) as $V
             }
         }
 
@@ -403,7 +403,10 @@ mod spec_tests {
     }
 
     /// Forward yields the index the element is stored as.
-    proof fn test_index_of_element(m: ScaledU16InU16<8, 4095>) {
+    proof fn test_index_of_element(m: ScaledU16InU16<8, 4095>)
+        requires
+            m.wf(),
+    {
         assert(ScaledU16InU16Repr::<8, 4095>::spec_forward(m) matches Some(i) && i@ * 8 == m@);
     }
 
