@@ -11,14 +11,25 @@ const HARNESS: &[u8] = include_bytes!("../harness/harness.elf");
 /// Harness's section for JIT code.
 const JIT_CODE_SECTION: &str = ".jitcode";
 
+/// Harness's section for the code's memory.
+const JIT_MEMORY_SECTION: &str = ".jitmemory";
+
+/// Harness's section for the memory's length.
+const JIT_MEMORY_SIZE_SECTION: &str = ".jitmemorysize";
+
 /// A static AArch64 Linux executable that calls code placed in it.
 ///
-/// When the code returns, it reports the final state of `x0` to standard output
+/// The code is called with a memory placed beside it and a stack. When the
+/// code returns the harness reports the final state of `x0` to standard output
 /// and exits.
 #[derive(Debug)]
 pub struct Harness {
-    /// The file range the code goes in.
-    region: Range<usize>,
+    /// The file range of the code region.
+    code: Range<usize>,
+    /// The file range of the memory region.
+    memory: Range<usize>,
+    /// The file range of the memory's length.
+    memory_size: Range<usize>,
 }
 
 /// The machine's state when the code returns.
@@ -44,32 +55,62 @@ impl Harness {
             file.kind(),
         );
 
-        // Locate the byte range of the JIT code section.
-        let section = file
-            .section_by_name(JIT_CODE_SECTION)
-            .with_context(|| format!("the harness has no {JIT_CODE_SECTION} section"))?;
-        let (offset, size) = section
-            .file_range()
-            .with_context(|| format!("the harness's {JIT_CODE_SECTION} section has no contents"))?;
-        let start = usize::try_from(offset)?;
-        let end = start + usize::try_from(size)?;
+        // Locate the sections written per program.
+        let code = section_range(&file, JIT_CODE_SECTION)?;
+        let memory = section_range(&file, JIT_MEMORY_SECTION)?;
+        let memory_size = section_range(&file, JIT_MEMORY_SIZE_SECTION)?;
+        ensure!(
+            memory_size.len() == size_of::<u64>(),
+            "the harness's {JIT_MEMORY_SIZE_SECTION} section is {} bytes where a length is 8",
+            memory_size.len(),
+        );
 
-        Ok(Harness { region: start..end })
+        Ok(Harness {
+            code,
+            memory,
+            memory_size,
+        })
     }
 
-    /// Build an executable to run `code` under the harness.
-    pub fn executable(&self, code: &[u32]) -> Result<Vec<u8>> {
+    /// Build an executable to run `code` under the harness, over `memory`.
+    pub fn executable(&self, code: &[u32], memory: &[u8]) -> Result<Vec<u8>> {
+        let mut executable = HARNESS.to_vec();
+
+        // Place the code.
         let bytes: Vec<u8> = code.iter().flat_map(|word| word.to_le_bytes()).collect();
         ensure!(
-            bytes.len() < self.region.len(),
+            bytes.len() < self.code.len(),
             "the {}-byte code is too large for the harness's {}-byte region",
             bytes.len(),
-            self.region.len(),
+            self.code.len(),
         );
-        let mut executable = HARNESS.to_vec();
-        executable[self.region.start..][..bytes.len()].copy_from_slice(&bytes);
+        executable[self.code.start..][..bytes.len()].copy_from_slice(&bytes);
+
+        // Place the memory and its length.
+        ensure!(
+            memory.len() <= self.memory.len(),
+            "the {}-byte memory is too large for the harness's {}-byte region",
+            memory.len(),
+            self.memory.len(),
+        );
+        executable[self.memory.start..][..memory.len()].copy_from_slice(memory);
+        let size = u64::try_from(memory.len())?;
+        executable[self.memory_size.clone()].copy_from_slice(&size.to_le_bytes());
+
         Ok(executable)
     }
+}
+
+/// The file range of the harness's section `name`.
+fn section_range(file: &object::File<'_>, name: &str) -> Result<Range<usize>> {
+    let section = file
+        .section_by_name(name)
+        .with_context(|| format!("the harness has no {name} section"))?;
+    let (offset, size) = section
+        .file_range()
+        .with_context(|| format!("the harness's {name} section has no contents"))?;
+    let start = usize::try_from(offset)?;
+    Ok(start..start + usize::try_from(size)?)
 }
 
 /// Reads snapshot from harness standard output.
@@ -99,9 +140,9 @@ mod tests {
     }
 
     #[test]
-    fn test_region_is_ret() {
+    fn test_code_region_is_ret() {
         let harness = Harness::new().unwrap();
-        let region = words(&HARNESS[harness.region]);
+        let region = words(&HARNESS[harness.code]);
         assert!(!region.is_empty());
         assert!(region.iter().all(|&word| word == RET));
     }
@@ -109,18 +150,47 @@ mod tests {
     #[test]
     fn test_places_code() {
         let harness = Harness::new().unwrap();
-        let start = harness.region.start;
-        let executable = harness.executable(&[0xd280_0020]).unwrap();
+        let start = harness.code.start;
+        let executable = harness.executable(&[0xd280_0020], &[]).unwrap();
         assert_eq!(words(&executable[start..][..8]), [0xd280_0020, RET]);
         assert_eq!(executable[..start], HARNESS[..start]);
         assert_eq!(executable[start + 4..], HARNESS[start + 4..]);
     }
 
     #[test]
-    fn test_rejects_full_region() {
+    fn test_rejects_full_code_region() {
         let harness = Harness::new().unwrap();
-        let code = vec![0xd280_0020; harness.region.len() / 4];
-        assert!(harness.executable(&code).is_err());
+        let code = vec![0xd280_0020; harness.code.len() / 4];
+        assert!(harness.executable(&code, &[]).is_err());
+    }
+
+    #[test]
+    fn test_memory_region_is_fill() {
+        let harness = Harness::new().unwrap();
+        assert!(HARNESS[harness.memory].iter().all(|&byte| byte == 0xa5));
+    }
+
+    #[test]
+    fn test_places_memory() {
+        let harness = Harness::new().unwrap();
+        let executable = harness.executable(&[], &[0xaa, 0xbb, 0x11]).unwrap();
+        assert_eq!(executable[harness.memory.start..][..3], [0xaa, 0xbb, 0x11]);
+        assert_eq!(executable[harness.memory_size.clone()], 3_u64.to_le_bytes());
+
+        // Every other byte is the harness's.
+        for (i, (byte, original)) in executable.iter().zip(HARNESS).enumerate() {
+            if !harness.memory.contains(&i) && !harness.memory_size.contains(&i) {
+                assert_eq!(byte, original, "byte {i}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_rejects_oversized_memory() {
+        let harness = Harness::new().unwrap();
+        let size = harness.memory.len();
+        assert!(harness.executable(&[], &vec![0; size]).is_ok());
+        assert!(harness.executable(&[], &vec![0; size + 1]).is_err());
     }
 
     #[test]
