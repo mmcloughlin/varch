@@ -5,17 +5,30 @@ use vstd::prelude::*;
 use {
     aarch64_asm::Inst,
     aarch64_asm::encodings::{
-        add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
+        add_64_addsub_shift::EncdecAdd64AddsubShift, ldr_32_ldst_pos::EncdecLdr32LdstPos,
+        ldr_64_ldst_pos::EncdecLdr64LdstPos, ldrb_32_ldst_pos::EncdecLdrb32LdstPos,
+        ldrh_32_ldst_pos::EncdecLdrh32LdstPos, ldur_32_ldst_unscaled::EncdecLdur32LdstUnscaled,
+        ldur_64_ldst_unscaled::EncdecLdur64LdstUnscaled,
+        ldurb_32_ldst_unscaled::EncdecLdurb32LdstUnscaled,
+        ldurh_32_ldst_unscaled::EncdecLdurh32LdstUnscaled, madd_64a_dp_3src::EncdecMadd64aDp3src,
         movk_64_movewide::EncdecMovk64Movewide, movn_64_movewide::EncdecMovn64Movewide,
         movz_64_movewide::EncdecMovz64Movewide,
+    },
+    aarch64_asm::operands::{EncdecGpr, EncdecGprSp},
+    aarch64_asm::types::{
+        Ldr32LdstPos, Ldr64LdstPos, Ldrb32LdstPos, Ldrh32LdstPos, Ldur32LdstUnscaled,
+        Ldur64LdstUnscaled, Ldurb32LdstUnscaled, Ldurh32LdstUnscaled,
     },
     aarch64_sem::{
         execution::{Execution, Outcome},
         machine::Machine,
+        properties::{self, load},
         semantics::Semantics,
-        step::{fall_through_by, step},
+        step::{begin_step, fall_through, fall_through_by, step},
     },
-    bidir::SpecMapping,
+    aslstd::bits::Bits,
+    bidir::{SpecMapping, WellFormed},
+    vstd::arithmetic::power2::lemma2_to64,
 };
 
 verus! {
@@ -35,6 +48,14 @@ pub open spec fn step_encoded<M: SpecMapping>(x: M::Left, state: Machine) -> Opt
 pub open spec fn aarch64_step(a: Inst, state: Machine) -> Option<Execution> {
     match a {
         Inst::Add64AddsubShift(x) => step_encoded::<EncdecAdd64AddsubShift>(x, state),
+        Inst::Ldr32LdstPos(x) => step_encoded::<EncdecLdr32LdstPos>(x, state),
+        Inst::Ldr64LdstPos(x) => step_encoded::<EncdecLdr64LdstPos>(x, state),
+        Inst::Ldrb32LdstPos(x) => step_encoded::<EncdecLdrb32LdstPos>(x, state),
+        Inst::Ldrh32LdstPos(x) => step_encoded::<EncdecLdrh32LdstPos>(x, state),
+        Inst::Ldur32LdstUnscaled(x) => step_encoded::<EncdecLdur32LdstUnscaled>(x, state),
+        Inst::Ldur64LdstUnscaled(x) => step_encoded::<EncdecLdur64LdstUnscaled>(x, state),
+        Inst::Ldurb32LdstUnscaled(x) => step_encoded::<EncdecLdurb32LdstUnscaled>(x, state),
+        Inst::Ldurh32LdstUnscaled(x) => step_encoded::<EncdecLdurh32LdstUnscaled>(x, state),
         Inst::Madd64aDp3src(x) => step_encoded::<EncdecMadd64aDp3src>(x, state),
         Inst::Movk64Movewide(x) => step_encoded::<EncdecMovk64Movewide>(x, state),
         Inst::Movn64Movewide(x) => step_encoded::<EncdecMovn64Movewide>(x, state),
@@ -117,3 +138,85 @@ pub(crate) proof fn lemma_aarch64_run_append(prefix: Seq<Inst>, suffix: Seq<Inst
 }
 
 } // verus!
+/// Write a lemma that an instruction steps as a [`load`] of its fields.
+///
+/// The lemma is proved by the `properties` lemma named last, given the fields
+/// of the instruction's encoding.
+macro_rules! load_step_lemma {
+    (
+        $(#[$doc:meta])*
+        $name:ident($T:ident, $M:ident) == load::<$W:literal>($n:ident, $offset:ident, $t:ident)
+            by properties::$sem:ident($($field:ident),*);
+    ) => {
+        verus! {
+            $(#[$doc])*
+            pub proof fn $name(x: $T, state: Machine)
+                requires
+                    x.wf(),
+                ensures
+                    aarch64_step(Inst::$T(x), state) == Some(Execution::retired(fall_through(
+                        load::<$W>(begin_step(state), x.$n.index@ as nat, x.$offset@ as int, x.$t.index@ as nat).state,
+                    ))),
+            {
+                broadcast use prim::group_umax_lemmas;
+
+                reveal(<$M as SpecMapping>::spec_forward);
+                reveal(step_encoded::<$M>);
+                reveal(<EncdecGpr as SpecMapping>::spec_forward);
+                reveal(<EncdecGprSp as SpecMapping>::spec_forward);
+                lemma2_to64();
+                if let Some(enc) = <$M as SpecMapping>::spec_forward(x) {
+                    properties::$sem(begin_step(state), $(Bits::new(enc.$field@ as nat)),*);
+                }
+            }
+        }
+    };
+}
+
+load_step_lemma! {
+    /// `LDR` with a scaled offset steps as a doubleword [`load`].
+    lemma_step_ldr_64_ldst_pos(Ldr64LdstPos, EncdecLdr64LdstPos) == load::<64>(xn, pimm, xt)
+        by properties::lemma_ldr_64_ldst_pos_load(imm12, rn, rt);
+}
+
+load_step_lemma! {
+    /// `LDUR` steps as a doubleword [`load`].
+    lemma_step_ldur_64_ldst_unscaled(Ldur64LdstUnscaled, EncdecLdur64LdstUnscaled) == load::<64>(xn, simm, xt)
+        by properties::lemma_ldur_64_ldst_unscaled_load(imm9, rn, rt);
+}
+
+load_step_lemma! {
+    /// `LDR` with a scaled offset steps as a word [`load`].
+    lemma_step_ldr_32_ldst_pos(Ldr32LdstPos, EncdecLdr32LdstPos) == load::<32>(xn, pimm, wt)
+        by properties::lemma_ldr_32_ldst_pos_load(imm12, rn, rt);
+}
+
+load_step_lemma! {
+    /// `LDUR` steps as a word [`load`].
+    lemma_step_ldur_32_ldst_unscaled(Ldur32LdstUnscaled, EncdecLdur32LdstUnscaled) == load::<32>(xn, simm, wt)
+        by properties::lemma_ldur_32_ldst_unscaled_load(imm9, rn, rt);
+}
+
+load_step_lemma! {
+    /// `LDRH` with a scaled offset steps as a halfword [`load`].
+    lemma_step_ldrh_32_ldst_pos(Ldrh32LdstPos, EncdecLdrh32LdstPos) == load::<16>(xn, pimm, wt)
+        by properties::lemma_ldrh_32_ldst_pos_load(imm12, rn, rt);
+}
+
+load_step_lemma! {
+    /// `LDURH` steps as a halfword [`load`].
+    lemma_step_ldurh_32_ldst_unscaled(Ldurh32LdstUnscaled, EncdecLdurh32LdstUnscaled) == load::<16>(xn, simm, wt)
+        by properties::lemma_ldurh_32_ldst_unscaled_load(imm9, rn, rt);
+}
+
+load_step_lemma! {
+    /// `LDRB` with a scaled offset steps as a byte [`load`].
+    lemma_step_ldrb_32_ldst_pos(Ldrb32LdstPos, EncdecLdrb32LdstPos) == load::<8>(xn, pimm, wt)
+        by properties::lemma_ldrb_32_ldst_pos_load(imm12, rn, rt);
+}
+
+load_step_lemma! {
+    /// `LDURB` steps as a byte [`load`].
+    lemma_step_ldurb_32_ldst_unscaled(Ldurb32LdstUnscaled, EncdecLdurb32LdstUnscaled) == load::<8>(xn, simm, wt)
+        by properties::lemma_ldurb_32_ldst_unscaled_load(imm9, rn, rt);
+}

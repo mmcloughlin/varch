@@ -32,6 +32,18 @@ use crate::{
 
 verus! {
 
+/// The size of a memory access, as an opcode's size modifier gives it.
+///
+/// RFC 9669 Section 5, Table 9: `W` is a "word (4 bytes)", `H` a "half word (2
+/// bytes)", `B` a "byte" and `DW` a "double word (8 bytes)".
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AccessSize {
+    W,
+    H,
+    B,
+    DW,
+}
+
 /// The result of executing an instruction on `state`.
 ///
 /// Nothing for an instruction outside the covered subset.
@@ -215,10 +227,28 @@ pub open spec fn effective_address(state: Machine, base_reg: Bits<4>, offset: Bi
     state.r(base_reg.uint()).add(offset.sign_extend::<64>())
 }
 
-/// `{MEM, B, LDX}`, 8-bit load into a register.
+/// A load of `size` into a register.
 ///
 /// RFC 9669 Section 5.1: "dst = *(unsigned size *) (src + offset)", where
 /// "'unsigned size' is one of: u8, u16, u32, or u64".
+pub open spec fn ldx(
+    state: Machine,
+    size: AccessSize,
+    offset: Bits<16>,
+    src_reg: Bits<4>,
+    dst_reg: Bits<4>,
+) -> Execution {
+    let address = effective_address(state, src_reg, offset);
+    let value = match size {
+        AccessSize::W => state.mem::<32>(address).zero_extend::<64>(),
+        AccessSize::H => state.mem::<16>(address).zero_extend::<64>(),
+        AccessSize::B => state.mem::<8>(address).zero_extend::<64>(),
+        AccessSize::DW => state.mem::<64>(address),
+    };
+    Execution { state: state.set_r(dst_reg.uint(), value), outcome: Outcome::Retired }
+}
+
+/// `{MEM, B, LDX}`, 8-bit load into a register.
 #[verifier::opaque]
 pub open spec fn MEM_B_LDX(
     state: Machine,
@@ -226,15 +256,10 @@ pub open spec fn MEM_B_LDX(
     src_reg: Bits<4>,
     dst_reg: Bits<4>,
 ) -> Execution {
-    let address = effective_address(state, src_reg, offset);
-    let value = state.mem::<8>(address).zero_extend::<64>();
-    Execution { state: state.set_r(dst_reg.uint(), value), outcome: Outcome::Retired }
+    ldx(state, AccessSize::B, offset, src_reg, dst_reg)
 }
 
 /// `{MEM, H, LDX}`, 16-bit load into a register.
-///
-/// RFC 9669 Section 5.1: "dst = *(unsigned size *) (src + offset)", where
-/// "'unsigned size' is one of: u8, u16, u32, or u64".
 #[verifier::opaque]
 pub open spec fn MEM_H_LDX(
     state: Machine,
@@ -242,15 +267,10 @@ pub open spec fn MEM_H_LDX(
     src_reg: Bits<4>,
     dst_reg: Bits<4>,
 ) -> Execution {
-    let address = effective_address(state, src_reg, offset);
-    let value = state.mem::<16>(address).zero_extend::<64>();
-    Execution { state: state.set_r(dst_reg.uint(), value), outcome: Outcome::Retired }
+    ldx(state, AccessSize::H, offset, src_reg, dst_reg)
 }
 
 /// `{MEM, W, LDX}`, 32-bit load into a register.
-///
-/// RFC 9669 Section 5.1: "dst = *(unsigned size *) (src + offset)", where
-/// "'unsigned size' is one of: u8, u16, u32, or u64".
 #[verifier::opaque]
 pub open spec fn MEM_W_LDX(
     state: Machine,
@@ -258,15 +278,10 @@ pub open spec fn MEM_W_LDX(
     src_reg: Bits<4>,
     dst_reg: Bits<4>,
 ) -> Execution {
-    let address = effective_address(state, src_reg, offset);
-    let value = state.mem::<32>(address).zero_extend::<64>();
-    Execution { state: state.set_r(dst_reg.uint(), value), outcome: Outcome::Retired }
+    ldx(state, AccessSize::W, offset, src_reg, dst_reg)
 }
 
 /// `{MEM, DW, LDX}`, 64-bit load into a register.
-///
-/// RFC 9669 Section 5.1: "dst = *(unsigned size *) (src + offset)", where
-/// "'unsigned size' is one of: u8, u16, u32, or u64".
 #[verifier::opaque]
 pub open spec fn MEM_DW_LDX(
     state: Machine,
@@ -274,9 +289,7 @@ pub open spec fn MEM_DW_LDX(
     src_reg: Bits<4>,
     dst_reg: Bits<4>,
 ) -> Execution {
-    let address = effective_address(state, src_reg, offset);
-    let value = state.mem::<64>(address);
-    Execution { state: state.set_r(dst_reg.uint(), value), outcome: Outcome::Retired }
+    ldx(state, AccessSize::DW, offset, src_reg, dst_reg)
 }
 
 /// `{MEM, B, STX}`, 8-bit store from a register.
@@ -474,6 +487,7 @@ mod spec_tests {
                     // The instruction, and the one write it makes.
                     let exec = $op(state, offset, Bits::<4>::new(src_reg), Bits::<4>::new(dst_reg));
                     let write = Bits::<$w>::new($want);
+                    assert(state.r(src_reg).slice::<0, $w>() == write);
                     assert(exec.state == state.set_mem::<$w>(Bits::<64>::new($address), write));
                 }
             }

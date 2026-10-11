@@ -6,16 +6,23 @@ use {
     crate::{
         aarch64::{
             aarch64_run, aarch64_runs_straight_to, aarch64_step, lemma_aarch64_run_append,
-            lemma_aarch64_run_one, step_encoded,
+            lemma_aarch64_run_one, lemma_step_ldr_32_ldst_pos, lemma_step_ldr_64_ldst_pos,
+            lemma_step_ldrb_32_ldst_pos, lemma_step_ldrh_32_ldst_pos,
+            lemma_step_ldur_32_ldst_unscaled, lemma_step_ldur_64_ldst_unscaled,
+            lemma_step_ldurb_32_ldst_unscaled, lemma_step_ldurh_32_ldst_unscaled, step_encoded,
         },
         execution::{Execution as BpfExecution, Outcome as BpfOutcome},
         lower::{
-            embed_reg, embed_reg_num, spec_lower, spec_lower_add, spec_lower_mul,
+            embed_reg, embed_reg_num, spec_lower, spec_lower_add, spec_lower_ldx, spec_lower_mul,
             spec_materialize_const,
         },
         machine::{Machine as BpfMachine, num_regs},
-        semantics::{ADD_X_ALU64, MOV_K_ALU64, MUL_X_ALU64, execute as bpf_execute},
+        semantics::{
+            ADD_X_ALU64, AccessSize, MEM_B_LDX, MEM_DW_LDX, MEM_H_LDX, MEM_W_LDX, MOV_K_ALU64,
+            MUL_X_ALU64, execute as bpf_execute, ldx,
+        },
     },
+    aarch64_asm::Inst as Aarch64Inst,
     aarch64_asm::encodings::{
         add_64_addsub_shift::EncdecAdd64AddsubShift, madd_64a_dp_3src::EncdecMadd64aDp3src,
         movk_64_movewide::EncdecMovk64Movewide, movn_64_movewide::EncdecMovn64Movewide,
@@ -26,20 +33,23 @@ use {
     aarch64_sem::{
         execution::{Execution as Aarch64Execution, Outcome as Aarch64Outcome},
         machine::{Machine as Aarch64Machine, num_gprs},
+        memory::is_access_width,
         properties,
-        step::{fall_through, lemma_fall_through_by_compose},
+        step::{begin_step, fall_through, lemma_fall_through_by_compose},
     },
     aslstd::bits::Bits,
     bidir::{SpecMapping, WellFormed},
     bpf_asm::{
         Inst as BpfInst,
         encodings::{
-            add_x_alu64::EncdecAddXAlu64, mov_k_alu64::EncdecMovKAlu64,
+            add_x_alu64::EncdecAddXAlu64, mem_b_ldx::EncdecMemBLdx, mem_dw_ldx::EncdecMemDwLdx,
+            mem_h_ldx::EncdecMemHLdx, mem_w_ldx::EncdecMemWLdx, mov_k_alu64::EncdecMovKAlu64,
             mul_x_alu64::EncdecMulXAlu64,
         },
         operands::EncdecReg,
-        types::{AddXAlu64, MovKAlu64, MulXAlu64},
+        types::{AddXAlu64, MovKAlu64, MulXAlu64, Reg},
     },
+    prim::{ScaledU16InU16, SignedI16InU16},
     vstd::arithmetic::power2::lemma2_to64,
 };
 
@@ -95,6 +105,42 @@ proof fn lemma_matched_write(bpf: BpfMachine, aarch64: Aarch64Machine, n: nat, v
     }
 }
 
+/// A BPF load and the target's load of `W` bits at the same address leave the
+/// machines matched.
+proof fn lemma_matched_load<const W: u64>(
+    bpf: BpfMachine,
+    aarch64: Aarch64Machine,
+    s: nat,
+    offset: int,
+    d: nat,
+)
+    requires
+        states_match(bpf, aarch64),
+        s < num_regs(),
+        d < num_regs(),
+        is_access_width(W),
+        W <= 64,
+    ensures
+        states_match(
+            bpf.set_r(d, bpf.mem::<W>(bpf.r(s).add_int(offset)).zero_extend::<64>()),
+            fall_through(
+                properties::load::<W>(
+                    begin_step(aarch64),
+                    embed_reg_num(s),
+                    offset,
+                    embed_reg_num(d),
+                ).state,
+            ),
+        ),
+{
+    lemma_matched_read(bpf, aarch64, s);
+    let address = bpf.r(s).add_int(offset);
+    let data = bpf.mem::<W>(address);
+    bpf.memory.lemma_read_wf::<W>(address);
+    data.lemma_zero_extend_wf::<64>();
+    lemma_matched_write(bpf, aarch64, d, data.zero_extend::<64>());
+}
+
 /// Reports whether a BPF execution and an AArch64 execution ended the same way.
 pub open spec fn outcomes_match(bpf: BpfOutcome, aarch64: Aarch64Outcome) -> bool {
     match bpf {
@@ -133,6 +179,42 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
             lemma_aarch64_run_one(spec_lower_mul(x), aarch64);
         },
         BpfInst::MovKAlu64(x) => step_simulation_mov(bpf, aarch64, x),
+        BpfInst::MemDwLdx(x) => {
+            reveal(<EncdecMemDwLdx as SpecMapping>::spec_forward);
+            reveal(MEM_DW_LDX);
+            reveal(<EncdecReg as SpecMapping>::spec_forward);
+            step_simulation_ldx(bpf, aarch64, AccessSize::DW, x.dst, x.src, x.offset);
+            if let Some(a) = spec_lower_ldx(AccessSize::DW, x.dst, x.src, x.offset@) {
+                lemma_aarch64_run_one(a, aarch64);
+            }
+        },
+        BpfInst::MemWLdx(x) => {
+            reveal(<EncdecMemWLdx as SpecMapping>::spec_forward);
+            reveal(MEM_W_LDX);
+            reveal(<EncdecReg as SpecMapping>::spec_forward);
+            step_simulation_ldx(bpf, aarch64, AccessSize::W, x.dst, x.src, x.offset);
+            if let Some(a) = spec_lower_ldx(AccessSize::W, x.dst, x.src, x.offset@) {
+                lemma_aarch64_run_one(a, aarch64);
+            }
+        },
+        BpfInst::MemHLdx(x) => {
+            reveal(<EncdecMemHLdx as SpecMapping>::spec_forward);
+            reveal(MEM_H_LDX);
+            reveal(<EncdecReg as SpecMapping>::spec_forward);
+            step_simulation_ldx(bpf, aarch64, AccessSize::H, x.dst, x.src, x.offset);
+            if let Some(a) = spec_lower_ldx(AccessSize::H, x.dst, x.src, x.offset@) {
+                lemma_aarch64_run_one(a, aarch64);
+            }
+        },
+        BpfInst::MemBLdx(x) => {
+            reveal(<EncdecMemBLdx as SpecMapping>::spec_forward);
+            reveal(MEM_B_LDX);
+            reveal(<EncdecReg as SpecMapping>::spec_forward);
+            step_simulation_ldx(bpf, aarch64, AccessSize::B, x.dst, x.src, x.offset);
+            if let Some(a) = spec_lower_ldx(AccessSize::B, x.dst, x.src, x.offset@) {
+                lemma_aarch64_run_one(a, aarch64);
+            }
+        },
         _ => {},
     }
 }
@@ -211,6 +293,92 @@ proof fn step_simulation_mul(bpf: BpfMachine, aarch64: Aarch64Machine, x: MulXAl
     lemma_matched_write(bpf, aarch64, d, result);
 }
 
+/// The simulation for a load of `size`.
+proof fn step_simulation_ldx(
+    bpf: BpfMachine,
+    aarch64: Aarch64Machine,
+    size: AccessSize,
+    dst: Reg,
+    src: Reg,
+    offset: SignedI16InU16<1, 65535>,
+)
+    requires
+        states_match(bpf, aarch64),
+        dst.wf(),
+        src.wf(),
+        offset.wf(),
+    ensures
+        spec_lower_ldx(size, dst, src, offset@) matches Some(a) ==> aarch64_step(
+            a,
+            aarch64,
+        ) matches Some(r) && executions_match(
+            ldx(
+                bpf,
+                size,
+                Bits::new(offset.spec_bits()@ as nat),
+                Bits::new(src.index@ as nat),
+                Bits::new(dst.index@ as nat),
+            ),
+            r,
+        ),
+{
+    broadcast use prim::group_umax_lemmas;
+
+    reveal(spec_lower_ldx);
+
+    lemma2_to64();
+    let d = dst.index@ as nat;
+    let s = src.index@ as nat;
+    let o = offset@;
+
+    // The BPF address is the base plus the offset.
+    bpf.r(s).lemma_add_sign_extend(Bits::<16>::new(offset.spec_bits()@ as nat));
+
+    // Both sides load the same bits, in whichever form the lowering took.
+    match spec_lower_ldx(size, dst, src, o) {
+        Some(Aarch64Inst::Ldr32LdstPos(a)) => {
+            ScaledU16InU16::<4, 4095>::lemma_view_of_new(o as u16);
+            lemma_step_ldr_32_ldst_pos(a, aarch64);
+            lemma_matched_load::<32>(bpf, aarch64, s, o, d);
+        },
+        Some(Aarch64Inst::Ldur32LdstUnscaled(a)) => {
+            SignedI16InU16::<1, 511>::lemma_view_of_new(o as i16);
+            lemma_step_ldur_32_ldst_unscaled(a, aarch64);
+            lemma_matched_load::<32>(bpf, aarch64, s, o, d);
+        },
+        Some(Aarch64Inst::Ldrh32LdstPos(a)) => {
+            ScaledU16InU16::<2, 4095>::lemma_view_of_new(o as u16);
+            lemma_step_ldrh_32_ldst_pos(a, aarch64);
+            lemma_matched_load::<16>(bpf, aarch64, s, o, d);
+        },
+        Some(Aarch64Inst::Ldurh32LdstUnscaled(a)) => {
+            SignedI16InU16::<1, 511>::lemma_view_of_new(o as i16);
+            lemma_step_ldurh_32_ldst_unscaled(a, aarch64);
+            lemma_matched_load::<16>(bpf, aarch64, s, o, d);
+        },
+        Some(Aarch64Inst::Ldrb32LdstPos(a)) => {
+            lemma_step_ldrb_32_ldst_pos(a, aarch64);
+            lemma_matched_load::<8>(bpf, aarch64, s, o, d);
+        },
+        Some(Aarch64Inst::Ldurb32LdstUnscaled(a)) => {
+            SignedI16InU16::<1, 511>::lemma_view_of_new(o as i16);
+            lemma_step_ldurb_32_ldst_unscaled(a, aarch64);
+            lemma_matched_load::<8>(bpf, aarch64, s, o, d);
+        },
+        Some(Aarch64Inst::Ldr64LdstPos(a)) => {
+            ScaledU16InU16::<8, 4095>::lemma_view_of_new(o as u16);
+            lemma_step_ldr_64_ldst_pos(a, aarch64);
+            lemma_matched_load::<64>(bpf, aarch64, s, o, d);
+        },
+        Some(Aarch64Inst::Ldur64LdstUnscaled(a)) => {
+            SignedI16InU16::<1, 511>::lemma_view_of_new(o as i16);
+            lemma_step_ldur_64_ldst_unscaled(a, aarch64);
+            lemma_matched_load::<64>(bpf, aarch64, s, o, d);
+        },
+        _ => {},
+    }
+}
+
 /// The simulation for `{MOV, K, ALU64}`.
 proof fn step_simulation_mov(bpf: BpfMachine, aarch64: Aarch64Machine, x: MovKAlu64)
     requires
@@ -286,12 +454,10 @@ proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
     let after_base = fall_through(state.set_x(d, base_bits));
     if n >> 31u32 == 0 {
         // A non-negative value takes `MOVZ`, which writes zeros above.
-        reveal(step_encoded::<EncdecMovz64Movewide>);
         properties::lemma_movz_64_movewide_bitwise(state, Bits::new(0), Bits::new(lo as nat), rd);
         assert((lo as u64) << 0u64 == lo as u64) by (bit_vector);
     } else {
         // A negative value takes `MOVN` of the complement, which writes ones above.
-        reveal(step_encoded::<EncdecMovn64Movewide>);
         properties::lemma_movn_64_movewide_bitwise(
             state,
             Bits::new(0),
@@ -299,6 +465,11 @@ proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
             rd,
         );
         assert(!(((!lo) as u64) << 0u64) == 0xffff_ffff_ffff_0000 | lo as u64) by (bit_vector);
+    }
+    match insts[0] {
+        Aarch64Inst::Movz64Movewide(_) => reveal(step_encoded::<EncdecMovz64Movewide>),
+        Aarch64Inst::Movn64Movewide(_) => reveal(step_encoded::<EncdecMovn64Movewide>),
+        _ => {},
     }
     assert(aarch64_step(insts[0], state) == Some(Aarch64Execution::retired(after_base)));
 
