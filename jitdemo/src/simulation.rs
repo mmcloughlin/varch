@@ -147,8 +147,10 @@ proof fn lemma_matched_load<const W: u64>(
     lemma_matched_write(bpf, aarch64, d, data.zero_extend::<64>());
 }
 
-/// A BPF store of `v` and the target's store of `W` bits from a register
-/// holding `v`, at the same address, leave the machines matched.
+/// A BPF store and the target's store of `W` bits at the same address leave
+/// the machines matched.
+///
+/// The target stores `v` from register `t`.
 proof fn lemma_matched_store<const W: u64>(
     bpf: BpfMachine,
     aarch64: Aarch64Machine,
@@ -491,8 +493,7 @@ proof fn step_simulation_stx(
     step_simulation_store(bpf, aarch64, size, dst, offset, embed_reg(src), bpf.r(s));
 }
 
-/// The simulation for a store of `size` from AArch64 register `t`, which holds
-/// `v`.
+/// The simulation for a store of `size` from AArch64 register `t` holding `v`.
 proof fn step_simulation_store(
     bpf: BpfMachine,
     aarch64: Aarch64Machine,
