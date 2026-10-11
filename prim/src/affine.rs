@@ -140,10 +140,10 @@ macro_rules! define_affine_type {
                 }
             }
 
-            /// An element built from a value stands for that value.
+            /// An element built from a value is well formed and stands for that value.
             pub broadcast proof fn lemma_view_of_new(v: $V)
                 ensures
-                    #[trigger] Self::spec_new(v) matches Some(m) ==> m@ == v,
+                    #[trigger] Self::spec_new(v) matches Some(m) ==> m.wf() && m@ == v,
             {
                 let s = STRIDE as int;
                 let u = v - MIN;
