@@ -206,6 +206,7 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
             &&& executions_match(b, r)
         },
 {
+    reveal(spec_lower);
     reveal(<BpfInst as WellFormed>::wf);
     match i {
         BpfInst::AddXAlu64(x) => {
@@ -222,7 +223,7 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
             reveal(MEM_DW_LDX);
             reveal(<EncdecReg as SpecMapping>::spec_forward);
             step_simulation_ldx(bpf, aarch64, AccessSize::DW, x.dst, x.src, x.offset);
-            if let Some(a) = spec_lower_ldx(AccessSize::DW, x.dst, x.src, x.offset@ as i16) {
+            if let Some(a) = spec_lower_ldx(AccessSize::DW, x.dst, x.src, x.offset@) {
                 lemma_aarch64_run_one(a, aarch64);
             }
         },
@@ -231,7 +232,7 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
             reveal(MEM_DW_STX);
             reveal(<EncdecReg as SpecMapping>::spec_forward);
             step_simulation_stx(bpf, aarch64, AccessSize::DW, x.dst, x.src, x.offset);
-            if let Some(a) = spec_lower_stx(AccessSize::DW, x.dst, x.src, x.offset@ as i16) {
+            if let Some(a) = spec_lower_stx(AccessSize::DW, x.dst, x.src, x.offset@) {
                 lemma_aarch64_run_one(a, aarch64);
             }
         },
@@ -240,7 +241,7 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
             reveal(MEM_W_LDX);
             reveal(<EncdecReg as SpecMapping>::spec_forward);
             step_simulation_ldx(bpf, aarch64, AccessSize::W, x.dst, x.src, x.offset);
-            if let Some(a) = spec_lower_ldx(AccessSize::W, x.dst, x.src, x.offset@ as i16) {
+            if let Some(a) = spec_lower_ldx(AccessSize::W, x.dst, x.src, x.offset@) {
                 lemma_aarch64_run_one(a, aarch64);
             }
         },
@@ -249,7 +250,7 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
             reveal(MEM_W_STX);
             reveal(<EncdecReg as SpecMapping>::spec_forward);
             step_simulation_stx(bpf, aarch64, AccessSize::W, x.dst, x.src, x.offset);
-            if let Some(a) = spec_lower_stx(AccessSize::W, x.dst, x.src, x.offset@ as i16) {
+            if let Some(a) = spec_lower_stx(AccessSize::W, x.dst, x.src, x.offset@) {
                 lemma_aarch64_run_one(a, aarch64);
             }
         },
@@ -258,7 +259,7 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
             reveal(MEM_H_LDX);
             reveal(<EncdecReg as SpecMapping>::spec_forward);
             step_simulation_ldx(bpf, aarch64, AccessSize::H, x.dst, x.src, x.offset);
-            if let Some(a) = spec_lower_ldx(AccessSize::H, x.dst, x.src, x.offset@ as i16) {
+            if let Some(a) = spec_lower_ldx(AccessSize::H, x.dst, x.src, x.offset@) {
                 lemma_aarch64_run_one(a, aarch64);
             }
         },
@@ -267,7 +268,7 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
             reveal(MEM_H_STX);
             reveal(<EncdecReg as SpecMapping>::spec_forward);
             step_simulation_stx(bpf, aarch64, AccessSize::H, x.dst, x.src, x.offset);
-            if let Some(a) = spec_lower_stx(AccessSize::H, x.dst, x.src, x.offset@ as i16) {
+            if let Some(a) = spec_lower_stx(AccessSize::H, x.dst, x.src, x.offset@) {
                 lemma_aarch64_run_one(a, aarch64);
             }
         },
@@ -276,7 +277,7 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
             reveal(MEM_B_LDX);
             reveal(<EncdecReg as SpecMapping>::spec_forward);
             step_simulation_ldx(bpf, aarch64, AccessSize::B, x.dst, x.src, x.offset);
-            if let Some(a) = spec_lower_ldx(AccessSize::B, x.dst, x.src, x.offset@ as i16) {
+            if let Some(a) = spec_lower_ldx(AccessSize::B, x.dst, x.src, x.offset@) {
                 lemma_aarch64_run_one(a, aarch64);
             }
         },
@@ -285,7 +286,7 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
             reveal(MEM_B_STX);
             reveal(<EncdecReg as SpecMapping>::spec_forward);
             step_simulation_stx(bpf, aarch64, AccessSize::B, x.dst, x.src, x.offset);
-            if let Some(a) = spec_lower_stx(AccessSize::B, x.dst, x.src, x.offset@ as i16) {
+            if let Some(a) = spec_lower_stx(AccessSize::B, x.dst, x.src, x.offset@) {
                 lemma_aarch64_run_one(a, aarch64);
             }
         },
@@ -382,7 +383,7 @@ proof fn step_simulation_ldx(
         src.wf(),
         offset.wf(),
     ensures
-        spec_lower_ldx(size, dst, src, offset@ as i16) matches Some(a) ==> aarch64_step(
+        spec_lower_ldx(size, dst, src, offset@) matches Some(a) ==> aarch64_step(
             a,
             aarch64,
         ) matches Some(r) && executions_match(
@@ -403,7 +404,7 @@ proof fn step_simulation_ldx(
     lemma2_to64();
     let d = dst.index@ as nat;
     let s = src.index@ as nat;
-    let o = offset@ as i16;
+    let o = offset@;
 
     // The BPF address is the base plus the offset.
     bpf.r(s).lemma_add_sign_extend(Bits::<16>::new(offset.spec_bits()@ as nat));
@@ -468,7 +469,7 @@ proof fn step_simulation_stx(
         src.wf(),
         offset.wf(),
     ensures
-        spec_lower_stx(size, dst, src, offset@ as i16) matches Some(a) ==> aarch64_step(
+        spec_lower_stx(size, dst, src, offset@) matches Some(a) ==> aarch64_step(
             a,
             aarch64,
         ) matches Some(r) && executions_match(
@@ -489,7 +490,7 @@ proof fn step_simulation_stx(
     lemma2_to64();
     let d = dst.index@ as nat;
     let s = src.index@ as nat;
-    let o = offset@ as i16;
+    let o = offset@;
 
     // The BPF address is the base plus the offset.
     bpf.r(d).lemma_add_sign_extend(Bits::<16>::new(offset.spec_bits()@ as nat));
