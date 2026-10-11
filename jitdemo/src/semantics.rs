@@ -347,7 +347,7 @@ pub open spec fn MEM_DW_LDX(
 
 /// A store of `size` of `value`'s low bits.
 #[verifier::opaque]
-pub open spec fn store(
+pub open spec fn store_value(
     state: Machine,
     size: AccessSize,
     value: Bits<64>,
@@ -374,7 +374,7 @@ pub open spec fn stx(
     src_reg: Bits<4>,
     dst_reg: Bits<4>,
 ) -> Execution {
-    store(state, size, state.r(src_reg.uint()), offset, dst_reg)
+    store_value(state, size, state.r(src_reg.uint()), offset, dst_reg)
 }
 
 /// A store of `size` from an immediate.
@@ -390,7 +390,7 @@ pub open spec fn st(
     offset: Bits<16>,
     dst_reg: Bits<4>,
 ) -> Execution {
-    store(state, size, imm.sign_extend::<64>(), offset, dst_reg)
+    store_value(state, size, imm.sign_extend::<64>(), offset, dst_reg)
 }
 
 /// `{MEM, B, STX}`, 8-bit store from a register.
@@ -603,7 +603,7 @@ mod spec_tests {
                         src_reg != dst_reg,
                 {
                     reveal($op);
-                    reveal(store);
+                    reveal(store_value);
                     lemma2_to64();
                     let state = state.set_r(dst_reg, Bits::<64>::new($base));
                     let state = state.set_r(src_reg, Bits::<64>::new($value));
@@ -650,7 +650,7 @@ mod spec_tests {
                 {
                     reveal($op);
                     reveal(st);
-                    reveal(store);
+                    reveal(store_value);
                     lemma2_to64();
                     let state = state.set_r(dst_reg, Bits::<64>::new($base));
                     // The register the semantics names is the one written above.

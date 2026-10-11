@@ -1,8 +1,8 @@
 //! Test cases for compiling a BPF program to AArch64 machine code.
 use bpf_asm::Inst;
 use bpf_asm::types::{
-    AddKAlu64, AddXAlu64, MemBLdx, MemBStx, MemDwLdx, MemDwStx, MemHLdx, MemHStx, MemWLdx, MemWStx,
-    MovKAlu64, MulXAlu64, Reg,
+    AddKAlu64, AddXAlu64, MemBLdx, MemBSt, MemBStx, MemDwLdx, MemDwSt, MemDwStx, MemHLdx, MemHSt,
+    MemHStx, MemWLdx, MemWSt, MemWStx, MovKAlu64, MulXAlu64, Reg,
 };
 use jitdemo::compile::compile;
 use prim::{SignedI16InU16, b32};
@@ -139,5 +139,50 @@ fn test_compile_store() {
     assert_eq!(
         compile(&program).expect("program compiles"),
         vec![0x3900_0820, 0x7800_3020, 0xb900_0420, 0xf81f_8020]
+    );
+}
+
+/// `*(u8 *)(r1 + 2) = 0x11`, `*(u16 *)(r1 + 3) = 0x2211`,
+/// `*(u32 *)(r1 + 4) = 0x44332211`, `*(u64 *)(r1 - 8) = -2`.
+#[test]
+fn test_compile_store_immediate() {
+    let program = [
+        Inst::MemBSt(MemBSt {
+            dst: Reg::R1,
+            offset: SignedI16InU16::new(2).expect("offset in range"),
+            imm: b32::new(0x11).expect("immediate in range"),
+        }),
+        Inst::MemHSt(MemHSt {
+            dst: Reg::R1,
+            offset: SignedI16InU16::new(3).expect("offset in range"),
+            imm: b32::new(0x2211).expect("immediate in range"),
+        }),
+        Inst::MemWSt(MemWSt {
+            dst: Reg::R1,
+            offset: SignedI16InU16::new(4).expect("offset in range"),
+            imm: b32::new(0x4433_2211).expect("immediate in range"),
+        }),
+        Inst::MemDwSt(MemDwSt {
+            dst: Reg::R1,
+            offset: SignedI16InU16::new(-8).expect("offset in range"),
+            imm: b32::new((-2i32).cast_unsigned()).expect("immediate in range"),
+        }),
+    ];
+    assert_eq!(
+        compile(&program).expect("program compiles"),
+        vec![
+            0xd280_0230,
+            0xf2a0_0010,
+            0x3900_0830,
+            0xd284_4230,
+            0xf2a0_0010,
+            0x7800_3030,
+            0xd284_4230,
+            0xf2a8_8670,
+            0xb900_0430,
+            0x9280_0030,
+            0xf2bf_fff0,
+            0xf81f_8030
+        ]
     );
 }
