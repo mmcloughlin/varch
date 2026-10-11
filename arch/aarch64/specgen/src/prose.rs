@@ -1,6 +1,7 @@
-//! Parser for operand-account prose.
+//! Parser for the MRA prose that is read as data.
 
 use anyhow::{Context, Result, bail, ensure};
+use mra::spec::Symbol;
 use pest::Parser as _;
 use pest::iterators::Pair;
 use pest_derive::Parser;
@@ -77,6 +78,24 @@ pub struct RegisterChoice {
     pub width: u32,
 }
 
+/// A recognised closing statement of a value table, by prose shape.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClosingStatement {
+    /// The values the rows do not name are written as another symbol.
+    OtherEncodings(OtherEncodings),
+    /// `LSL` is preferred to a row's other spelling in some cases.
+    PreferredLsl,
+}
+
+/// The symbol a value table's other values are written as.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OtherEncodings {
+    /// The field, such as `Rt`.
+    pub field: String,
+    /// The symbol, such as `<imm5>`.
+    pub symbol: Symbol,
+}
+
 /// An inclusive `[min, max]` value range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Range {
@@ -116,8 +135,7 @@ impl Description {
 ///
 /// Returns `None` for prose the grammar does not recognise.
 pub fn parse(prose: &str) -> Result<Option<Description>> {
-    let lowered = prose.to_lowercase();
-    let description = match ProseParser::parse(Rule::description, &lowered) {
+    let description = match ProseParser::parse(Rule::description, prose) {
         Ok(mut pairs) => pairs.next().expect("description yields one pair"),
         Err(_) => return Ok(None),
     };
@@ -173,6 +191,27 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
     }))
 }
 
+/// Parse a value table's closing statement.
+///
+/// Returns `None` for prose the grammar does not recognise.
+pub fn parse_closing_statement(prose: &str) -> Result<Option<ClosingStatement>> {
+    let Ok(pairs) = ProseParser::parse(Rule::closing_statement, prose) else {
+        return Ok(None);
+    };
+    let shape = pairs
+        .flatten()
+        .find(|pair| matches!(pair.as_rule(), Rule::other_encodings | Rule::preferred_lsl))
+        .with_context(|| format!("closing statement {prose:?} has no shape"))?;
+    Ok(Some(match shape.as_rule() {
+        Rule::other_encodings => ClosingStatement::OtherEncodings(OtherEncodings {
+            field: inner_text(&shape, Rule::field_name)?.to_string(),
+            symbol: inner_text(&shape, Rule::symbol)?.parse()?,
+        }),
+        Rule::preferred_lsl => ClosingStatement::PreferredLsl,
+        other => unreachable!("unexpected closing rule: {other:?}"),
+    }))
+}
+
 /// The range and multiple a label states.
 ///
 /// The sentence states how far the label reaches either side of the
@@ -215,8 +254,8 @@ fn bytes(reach: Pair<'_, Rule>) -> Result<i64> {
         .as_str()
         .parse()?;
     let shift = match parts.next().context("reach states no unit")?.as_str() {
-        "kb" => 10,
-        "mb" => 20,
+        "KB" => 10,
+        "MB" => 20,
         unit => bail!("unexpected unit {unit}"),
     };
     Ok(count << shift)
@@ -326,6 +365,47 @@ mod tests {
             Some(Description::Label(label)) => label,
             other => panic!("expected a label, found {other:?}"),
         }
+    }
+
+    /// Each closing statement is read by its shape, and an unknown one is not.
+    #[test]
+    fn test_closing_statement() {
+        // `PRFM_P_ldst_pos`.
+        assert_eq!(
+            parse_closing_statement(r#"For other encodings of the "Rt" field, use <imm5>."#)
+                .unwrap(),
+            Some(ClosingStatement::OtherEncodings(OtherEncodings {
+                field: "Rt".to_string(),
+                symbol: Symbol::new("imm5").unwrap(),
+            }))
+        );
+
+        // `ADD_32_addsub_ext`.
+        assert_eq!(
+            parse_closing_statement(
+                r#"If "Rd" or "Rn" is '11111' (WSP) and "option" is '010' then LSL is preferred, but may be omitted when "imm3" is '000'. In all other cases <extend> is required and must be UXTW when "option" is '010'."#
+            )
+            .unwrap(),
+            Some(ClosingStatement::PreferredLsl)
+        );
+
+        // `ADDS_64S_addsub_ext`.
+        assert_eq!(
+            parse_closing_statement(
+                r#"If "Rn" is '11111' (SP) and "option" is '011' then LSL is preferred, but may be omitted when "imm3" is '000'. In all other cases <extend> is required and must be UXTX when "option" is '011'."#
+            )
+            .unwrap(),
+            Some(ClosingStatement::PreferredLsl)
+        );
+
+        // `DMB_BO_barriers`, its first sentence.
+        assert_eq!(
+            parse_closing_statement(
+                r#"All encodings of "CRm" that are listed as reserved can be encoded using the #<imm> syntax."#
+            )
+            .unwrap(),
+            None
+        );
     }
 
     /// Each register choice states the field bit selecting it and its width.

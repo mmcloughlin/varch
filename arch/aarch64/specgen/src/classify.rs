@@ -659,6 +659,9 @@ impl<'a> Classifier<'a> {
         }
         let width = field.value.width();
 
+        // Check the rows list every value the operand takes.
+        check_rows_complete(definition)?;
+
         // Read each row as a variant with its value and its text.
         let mut variants = Vec::new();
         let mut values = BTreeSet::new();
@@ -884,6 +887,15 @@ impl<'a> Classifier<'a> {
                 owner.symbol
             );
         };
+
+        // Check the table has no closing statement.
+        if let Some(after) = &table.after {
+            unsupported!(
+                Shape::WidthSpecifier,
+                "closing statement \"{}\"",
+                after.text()
+            );
+        }
 
         // Give each variant the file its row's width letter names.
         let mut rows = Vec::new();
@@ -1214,6 +1226,39 @@ fn variant_row<'t>(table: &'t Definition, variant: &EnumVariant) -> Result<&'t C
         fail!("{} rows match variant `{}`", matching.len(), variant.ident);
     };
     Ok(row)
+}
+
+/// The closing statement a value table's rows end with, if any.
+///
+/// A statement the grammar does not recognise is unsupported, since it may
+/// change what the rows mean.
+fn closing_statement(table: &Definition) -> Result<Option<prose::ClosingStatement>> {
+    let Some(after) = &table.after else {
+        return Ok(None);
+    };
+    let text = after.text();
+    let Some(statement) = prose::parse_closing_statement(&text)? else {
+        unsupported!(Shape::Prose, "{text}");
+    };
+    Ok(Some(statement))
+}
+
+/// Check a value table's rows list every value its field takes.
+///
+/// The closing statement may prefer one spelling to another, as the
+/// extended-register add's does. One saying to write other values as a
+/// number, as `PRFM`'s does, is unsupported.
+fn check_rows_complete(table: &Definition) -> Result<()> {
+    match closing_statement(table)? {
+        None | Some(prose::ClosingStatement::PreferredLsl) => Ok(()),
+        Some(prose::ClosingStatement::OtherEncodings(other)) => {
+            unsupported!(
+                Shape::ValueTable,
+                "other values are written as `{}`",
+                other.symbol
+            );
+        }
+    }
 }
 
 /// Select a name for a value table's IR type based on its symbol link.

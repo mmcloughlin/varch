@@ -26,8 +26,8 @@ pub enum Shape {
     PartlyFixedField,
     /// An operand no rule classifies.
     UnknownOperand,
-    /// A value table with a wildcard row, or with a symbol that makes no
-    /// identifier.
+    /// A value table with a wildcard row, a symbol that makes no identifier,
+    /// or a closing statement saying to write other values as a number.
     ValueTable,
     /// A value table with no name selected for its IR type.
     UnnamedValueTable,
@@ -41,8 +41,8 @@ pub enum Shape {
     /// A parenthesised choice other than a register in either of its widths,
     /// such as `PRFM`'s `(<prfop>|#<imm5>)`.
     Alternation,
-    /// A width specifier keyed on a field no enum operand occupies, such as
-    /// TBZ's `<R>`.
+    /// A width specifier keyed on a field no enum operand occupies, or whose
+    /// table closes with a statement, such as TBZ's `<R>`.
     WidthSpecifier,
 }
 
