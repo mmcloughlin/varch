@@ -190,7 +190,7 @@ fn materialize_const(xd: Gpr, n: u32) -> (r: Option<Vec<Aarch64Inst>>)
     Some(vec![base, movk])
 }
 
-/// The AArch64 instruction a load of `size` lowers to.
+/// The AArch64 instruction an `LDX` of `size` lowers to.
 ///
 /// The scaled form, whose unsigned offset is scaled by the size, takes an
 /// offset from 0 to 4095 times the size in steps of the size. The unscaled
@@ -212,7 +212,7 @@ pub open spec fn spec_lower_ldx(size: AccessSize, dst: Reg, src: Reg, offset: i1
     }
 }
 
-/// Lower a load of `size` to AArch64.
+/// Lower an `LDX` of `size` to AArch64.
 fn lower_ldx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<Aarch64Inst>
     returns
         spec_lower_ldx(size, dst, src, offset),
@@ -337,17 +337,32 @@ fn unscaled_load(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aarc
     )
 }
 
-/// The AArch64 instruction a store of `size` lowers to.
+/// The AArch64 instruction an `STX` of `size` lowers to.
+#[verifier::opaque]
+pub open spec fn spec_lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<
+    Aarch64Inst,
+> {
+    spec_store(size, embed_reg(src), embed_base_addr_reg(dst), offset)
+}
+
+/// Lower an `STX` of `size` to AArch64.
+fn lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<Aarch64Inst>
+    returns
+        spec_lower_stx(size, dst, src, offset),
+{
+    reveal(spec_lower_stx);
+    store(size, lower_reg(&src)?, lower_base_addr_reg(&dst)?, offset)
+}
+
+/// The AArch64 instruction that stores `size` from `t` at `n` plus `offset`.
 ///
 /// The scaled form, whose unsigned offset is scaled by the size, takes an
 /// offset from 0 to 4095 times the size in steps of the size. The unscaled
 /// form takes any other from -256 to 255. Any other offset lowers to nothing.
 #[verifier::opaque]
-pub open spec fn spec_lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<
+pub open spec fn spec_store(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<
     Aarch64Inst,
 > {
-    let t = embed_reg(src);
-    let n = embed_base_addr_reg(dst);
     let scaled = if offset >= 0 {
         spec_scaled_store(size, t, n, offset as u16)
     } else {
@@ -359,14 +374,12 @@ pub open spec fn spec_lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i1
     }
 }
 
-/// Lower a store of `size` to AArch64.
-fn lower_stx(size: AccessSize, dst: Reg, src: Reg, offset: i16) -> Option<Aarch64Inst>
+/// Build the store of `size` from `t` at `n` plus `offset`.
+fn store(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aarch64Inst>
     returns
-        spec_lower_stx(size, dst, src, offset),
+        spec_store(size, t, n, offset),
 {
-    reveal(spec_lower_stx);
-    let t = lower_reg(&src)?;
-    let n = lower_base_addr_reg(&dst)?;
+    reveal(spec_store);
 
     // The scaled form takes a non-negative multiple of the size.
     let scaled = if offset >= 0 {

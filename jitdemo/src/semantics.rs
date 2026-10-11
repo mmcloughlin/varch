@@ -292,6 +292,25 @@ pub open spec fn MEM_DW_LDX(
     ldx(state, AccessSize::DW, offset, src_reg, dst_reg)
 }
 
+/// A store of `size` of `value`'s low bits.
+#[verifier::opaque]
+pub open spec fn store(
+    state: Machine,
+    size: AccessSize,
+    value: Bits<64>,
+    offset: Bits<16>,
+    dst_reg: Bits<4>,
+) -> Execution {
+    let address = effective_address(state, dst_reg, offset);
+    let state = match size {
+        AccessSize::W => state.set_mem::<32>(address, value.slice::<0, 32>()),
+        AccessSize::H => state.set_mem::<16>(address, value.slice::<0, 16>()),
+        AccessSize::B => state.set_mem::<8>(address, value.slice::<0, 8>()),
+        AccessSize::DW => state.set_mem::<64>(address, value),
+    };
+    Execution { state, outcome: Outcome::Retired }
+}
+
 /// A store of `size` from a register.
 ///
 /// RFC 9669 Section 5.1: "*(size *) (dst + offset) = src".
@@ -302,15 +321,7 @@ pub open spec fn stx(
     src_reg: Bits<4>,
     dst_reg: Bits<4>,
 ) -> Execution {
-    let address = effective_address(state, dst_reg, offset);
-    let src = state.r(src_reg.uint());
-    let state = match size {
-        AccessSize::W => state.set_mem::<32>(address, src.slice::<0, 32>()),
-        AccessSize::H => state.set_mem::<16>(address, src.slice::<0, 16>()),
-        AccessSize::B => state.set_mem::<8>(address, src.slice::<0, 8>()),
-        AccessSize::DW => state.set_mem::<64>(address, src),
-    };
-    Execution { state, outcome: Outcome::Retired }
+    store(state, size, state.r(src_reg.uint()), offset, dst_reg)
 }
 
 /// `{MEM, B, STX}`, 8-bit store from a register.
@@ -479,6 +490,7 @@ mod spec_tests {
                         src_reg != dst_reg,
                 {
                     reveal($op);
+                    reveal(store);
                     lemma2_to64();
                     let state = state.set_r(dst_reg, Bits::<64>::new($base));
                     let state = state.set_r(src_reg, Bits::<64>::new($value));
