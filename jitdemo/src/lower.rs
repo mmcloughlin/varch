@@ -488,50 +488,41 @@ fn unscaled_store(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aar
 ///
 /// Nothing where the compiler does not cover the instruction. The simulation
 /// theorem is stated over this lowering, and [`lower`] computes it.
+#[verifier::opaque]
 pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
     match i {
         BpfInst::AddXAlu64(x) => Some(seq![spec_lower_add(x)]),
         BpfInst::MulXAlu64(x) => Some(seq![spec_lower_mul(x)]),
         BpfInst::MovKAlu64(x) => Some(spec_materialize_const(embed_reg(x.dst), x.imm@)),
-        BpfInst::MemDwLdx(x) => match spec_lower_ldx(
-            AccessSize::DW,
-            x.dst,
-            x.src,
-            x.offset@ as i16,
-        ) {
+        BpfInst::MemDwLdx(x) => match spec_lower_ldx(AccessSize::DW, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemDwStx(x) => match spec_lower_stx(
-            AccessSize::DW,
-            x.dst,
-            x.src,
-            x.offset@ as i16,
-        ) {
+        BpfInst::MemDwStx(x) => match spec_lower_stx(AccessSize::DW, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemWLdx(x) => match spec_lower_ldx(AccessSize::W, x.dst, x.src, x.offset@ as i16) {
+        BpfInst::MemWLdx(x) => match spec_lower_ldx(AccessSize::W, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemWStx(x) => match spec_lower_stx(AccessSize::W, x.dst, x.src, x.offset@ as i16) {
+        BpfInst::MemWStx(x) => match spec_lower_stx(AccessSize::W, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemHLdx(x) => match spec_lower_ldx(AccessSize::H, x.dst, x.src, x.offset@ as i16) {
+        BpfInst::MemHLdx(x) => match spec_lower_ldx(AccessSize::H, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemHStx(x) => match spec_lower_stx(AccessSize::H, x.dst, x.src, x.offset@ as i16) {
+        BpfInst::MemHStx(x) => match spec_lower_stx(AccessSize::H, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemBLdx(x) => match spec_lower_ldx(AccessSize::B, x.dst, x.src, x.offset@ as i16) {
+        BpfInst::MemBLdx(x) => match spec_lower_ldx(AccessSize::B, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
         },
-        BpfInst::MemBStx(x) => match spec_lower_stx(AccessSize::B, x.dst, x.src, x.offset@ as i16) {
+        BpfInst::MemBStx(x) => match spec_lower_stx(AccessSize::B, x.dst, x.src, x.offset@) {
             Some(a) => Some(seq![a]),
             None => None,
         },
@@ -550,6 +541,7 @@ pub fn lower(i: &BpfInst) -> (r: Option<Vec<Aarch64Inst>>)
             None => None,
         },
 {
+    reveal(spec_lower);
     match i {
         BpfInst::AddXAlu64(x) => Some(vec![lower_add(*x)?]),
         BpfInst::MulXAlu64(x) => Some(vec![lower_mul(*x)?]),
