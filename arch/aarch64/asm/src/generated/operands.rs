@@ -1086,4 +1086,536 @@ impl LandsLeft for EncdecIndexAmount3 {
     }
 }
 
+#[derive(Debug)]
+pub struct EncdecPrefetchOpIr;
+
+impl SpecMapping for EncdecPrefetchOpIr {
+    type Left = PrefetchOpIr;
+
+    type Right = b5;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(op: PrefetchOpIr) -> Option<b5> {
+        match match op {
+            PrefetchOpIr::Pldl1keep => Some(b5::spec_from_bits(0b00000)),
+            PrefetchOpIr::Pldl1strm => Some(b5::spec_from_bits(0b00001)),
+            PrefetchOpIr::Pldl2keep => Some(b5::spec_from_bits(0b00010)),
+            PrefetchOpIr::Pldl2strm => Some(b5::spec_from_bits(0b00011)),
+            PrefetchOpIr::Pldl3keep => Some(b5::spec_from_bits(0b00100)),
+            PrefetchOpIr::Pldl3strm => Some(b5::spec_from_bits(0b00101)),
+            PrefetchOpIr::Pldslckeep => Some(b5::spec_from_bits(0b00110)),
+            PrefetchOpIr::Pldslcstrm => Some(b5::spec_from_bits(0b00111)),
+            PrefetchOpIr::Plil1keep => Some(b5::spec_from_bits(0b01000)),
+            PrefetchOpIr::Plil1strm => Some(b5::spec_from_bits(0b01001)),
+            PrefetchOpIr::Plil2keep => Some(b5::spec_from_bits(0b01010)),
+            PrefetchOpIr::Plil2strm => Some(b5::spec_from_bits(0b01011)),
+            PrefetchOpIr::Plil3keep => Some(b5::spec_from_bits(0b01100)),
+            PrefetchOpIr::Plil3strm => Some(b5::spec_from_bits(0b01101)),
+            PrefetchOpIr::Plislckeep => Some(b5::spec_from_bits(0b01110)),
+            PrefetchOpIr::Plislcstrm => Some(b5::spec_from_bits(0b01111)),
+            PrefetchOpIr::Pstl1keep => Some(b5::spec_from_bits(0b10000)),
+            PrefetchOpIr::Pstl1strm => Some(b5::spec_from_bits(0b10001)),
+            PrefetchOpIr::Pstl2keep => Some(b5::spec_from_bits(0b10010)),
+            PrefetchOpIr::Pstl2strm => Some(b5::spec_from_bits(0b10011)),
+            PrefetchOpIr::Pstl3keep => Some(b5::spec_from_bits(0b10100)),
+            PrefetchOpIr::Pstl3strm => Some(b5::spec_from_bits(0b10101)),
+            PrefetchOpIr::Pstslckeep => Some(b5::spec_from_bits(0b10110)),
+            PrefetchOpIr::Pstslcstrm => Some(b5::spec_from_bits(0b10111)),
+            PrefetchOpIr::Ir => Some(b5::spec_from_bits(0b11000)),
+            PrefetchOpIr::Prfop25 => Some(b5::spec_from_bits(0b11001)),
+            PrefetchOpIr::Prfop26 => Some(b5::spec_from_bits(0b11010)),
+            PrefetchOpIr::Prfop27 => Some(b5::spec_from_bits(0b11011)),
+            PrefetchOpIr::Prfop28 => Some(b5::spec_from_bits(0b11100)),
+            PrefetchOpIr::Prfop29 => Some(b5::spec_from_bits(0b11101)),
+            PrefetchOpIr::Prfop30 => Some(b5::spec_from_bits(0b11110)),
+            PrefetchOpIr::Prfop31 => Some(b5::spec_from_bits(0b11111)),
+            _ => None,
+        } {
+            Some(rt) => { Some(rt) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(rt: b5) -> Option<PrefetchOpIr> {
+        match match rt@ {
+            0b00000 => Some(PrefetchOpIr::Pldl1keep),
+            0b00001 => Some(PrefetchOpIr::Pldl1strm),
+            0b00010 => Some(PrefetchOpIr::Pldl2keep),
+            0b00011 => Some(PrefetchOpIr::Pldl2strm),
+            0b00100 => Some(PrefetchOpIr::Pldl3keep),
+            0b00101 => Some(PrefetchOpIr::Pldl3strm),
+            0b00110 => Some(PrefetchOpIr::Pldslckeep),
+            0b00111 => Some(PrefetchOpIr::Pldslcstrm),
+            0b01000 => Some(PrefetchOpIr::Plil1keep),
+            0b01001 => Some(PrefetchOpIr::Plil1strm),
+            0b01010 => Some(PrefetchOpIr::Plil2keep),
+            0b01011 => Some(PrefetchOpIr::Plil2strm),
+            0b01100 => Some(PrefetchOpIr::Plil3keep),
+            0b01101 => Some(PrefetchOpIr::Plil3strm),
+            0b01110 => Some(PrefetchOpIr::Plislckeep),
+            0b01111 => Some(PrefetchOpIr::Plislcstrm),
+            0b10000 => Some(PrefetchOpIr::Pstl1keep),
+            0b10001 => Some(PrefetchOpIr::Pstl1strm),
+            0b10010 => Some(PrefetchOpIr::Pstl2keep),
+            0b10011 => Some(PrefetchOpIr::Pstl2strm),
+            0b10100 => Some(PrefetchOpIr::Pstl3keep),
+            0b10101 => Some(PrefetchOpIr::Pstl3strm),
+            0b10110 => Some(PrefetchOpIr::Pstslckeep),
+            0b10111 => Some(PrefetchOpIr::Pstslcstrm),
+            0b11000 => Some(PrefetchOpIr::Ir),
+            0b11001 => Some(PrefetchOpIr::Prfop25),
+            0b11010 => Some(PrefetchOpIr::Prfop26),
+            0b11011 => Some(PrefetchOpIr::Prfop27),
+            0b11100 => Some(PrefetchOpIr::Prfop28),
+            0b11101 => Some(PrefetchOpIr::Prfop29),
+            0b11110 => Some(PrefetchOpIr::Prfop30),
+            0b11111 => Some(PrefetchOpIr::Prfop31),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecPrefetchOpIr {
+    fn forward(op: PrefetchOpIr) -> Option<b5> {
+        reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_forward);
+        let rt = match op {
+            PrefetchOpIr::Pldl1keep => Some(b5::new(0b00000)?),
+            PrefetchOpIr::Pldl1strm => Some(b5::new(0b00001)?),
+            PrefetchOpIr::Pldl2keep => Some(b5::new(0b00010)?),
+            PrefetchOpIr::Pldl2strm => Some(b5::new(0b00011)?),
+            PrefetchOpIr::Pldl3keep => Some(b5::new(0b00100)?),
+            PrefetchOpIr::Pldl3strm => Some(b5::new(0b00101)?),
+            PrefetchOpIr::Pldslckeep => Some(b5::new(0b00110)?),
+            PrefetchOpIr::Pldslcstrm => Some(b5::new(0b00111)?),
+            PrefetchOpIr::Plil1keep => Some(b5::new(0b01000)?),
+            PrefetchOpIr::Plil1strm => Some(b5::new(0b01001)?),
+            PrefetchOpIr::Plil2keep => Some(b5::new(0b01010)?),
+            PrefetchOpIr::Plil2strm => Some(b5::new(0b01011)?),
+            PrefetchOpIr::Plil3keep => Some(b5::new(0b01100)?),
+            PrefetchOpIr::Plil3strm => Some(b5::new(0b01101)?),
+            PrefetchOpIr::Plislckeep => Some(b5::new(0b01110)?),
+            PrefetchOpIr::Plislcstrm => Some(b5::new(0b01111)?),
+            PrefetchOpIr::Pstl1keep => Some(b5::new(0b10000)?),
+            PrefetchOpIr::Pstl1strm => Some(b5::new(0b10001)?),
+            PrefetchOpIr::Pstl2keep => Some(b5::new(0b10010)?),
+            PrefetchOpIr::Pstl2strm => Some(b5::new(0b10011)?),
+            PrefetchOpIr::Pstl3keep => Some(b5::new(0b10100)?),
+            PrefetchOpIr::Pstl3strm => Some(b5::new(0b10101)?),
+            PrefetchOpIr::Pstslckeep => Some(b5::new(0b10110)?),
+            PrefetchOpIr::Pstslcstrm => Some(b5::new(0b10111)?),
+            PrefetchOpIr::Ir => Some(b5::new(0b11000)?),
+            PrefetchOpIr::Prfop25 => Some(b5::new(0b11001)?),
+            PrefetchOpIr::Prfop26 => Some(b5::new(0b11010)?),
+            PrefetchOpIr::Prfop27 => Some(b5::new(0b11011)?),
+            PrefetchOpIr::Prfop28 => Some(b5::new(0b11100)?),
+            PrefetchOpIr::Prfop29 => Some(b5::new(0b11101)?),
+            PrefetchOpIr::Prfop30 => Some(b5::new(0b11110)?),
+            PrefetchOpIr::Prfop31 => Some(b5::new(0b11111)?),
+            _ => None,
+        }?;
+        Some(rt)
+    }
+
+    fn back(rt: b5) -> Option<PrefetchOpIr> {
+        reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_back);
+        let op = match rt.value() {
+            0b00000 => Some(PrefetchOpIr::Pldl1keep),
+            0b00001 => Some(PrefetchOpIr::Pldl1strm),
+            0b00010 => Some(PrefetchOpIr::Pldl2keep),
+            0b00011 => Some(PrefetchOpIr::Pldl2strm),
+            0b00100 => Some(PrefetchOpIr::Pldl3keep),
+            0b00101 => Some(PrefetchOpIr::Pldl3strm),
+            0b00110 => Some(PrefetchOpIr::Pldslckeep),
+            0b00111 => Some(PrefetchOpIr::Pldslcstrm),
+            0b01000 => Some(PrefetchOpIr::Plil1keep),
+            0b01001 => Some(PrefetchOpIr::Plil1strm),
+            0b01010 => Some(PrefetchOpIr::Plil2keep),
+            0b01011 => Some(PrefetchOpIr::Plil2strm),
+            0b01100 => Some(PrefetchOpIr::Plil3keep),
+            0b01101 => Some(PrefetchOpIr::Plil3strm),
+            0b01110 => Some(PrefetchOpIr::Plislckeep),
+            0b01111 => Some(PrefetchOpIr::Plislcstrm),
+            0b10000 => Some(PrefetchOpIr::Pstl1keep),
+            0b10001 => Some(PrefetchOpIr::Pstl1strm),
+            0b10010 => Some(PrefetchOpIr::Pstl2keep),
+            0b10011 => Some(PrefetchOpIr::Pstl2strm),
+            0b10100 => Some(PrefetchOpIr::Pstl3keep),
+            0b10101 => Some(PrefetchOpIr::Pstl3strm),
+            0b10110 => Some(PrefetchOpIr::Pstslckeep),
+            0b10111 => Some(PrefetchOpIr::Pstslcstrm),
+            0b11000 => Some(PrefetchOpIr::Ir),
+            0b11001 => Some(PrefetchOpIr::Prfop25),
+            0b11010 => Some(PrefetchOpIr::Prfop26),
+            0b11011 => Some(PrefetchOpIr::Prfop27),
+            0b11100 => Some(PrefetchOpIr::Prfop28),
+            0b11101 => Some(PrefetchOpIr::Prfop29),
+            0b11110 => Some(PrefetchOpIr::Prfop30),
+            0b11111 => Some(PrefetchOpIr::Prfop31),
+            _ => None,
+        }?;
+        Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecPrefetchOpIr {
+    proof fn round_trip_left(op: PrefetchOpIr) {
+        reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_forward);
+        reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_back);
+        b5::lemma_view_of_from_bits(0b00000);
+        b5::lemma_view_of_from_bits(0b00001);
+        b5::lemma_view_of_from_bits(0b00010);
+        b5::lemma_view_of_from_bits(0b00011);
+        b5::lemma_view_of_from_bits(0b00100);
+        b5::lemma_view_of_from_bits(0b00101);
+        b5::lemma_view_of_from_bits(0b00110);
+        b5::lemma_view_of_from_bits(0b00111);
+        b5::lemma_view_of_from_bits(0b01000);
+        b5::lemma_view_of_from_bits(0b01001);
+        b5::lemma_view_of_from_bits(0b01010);
+        b5::lemma_view_of_from_bits(0b01011);
+        b5::lemma_view_of_from_bits(0b01100);
+        b5::lemma_view_of_from_bits(0b01101);
+        b5::lemma_view_of_from_bits(0b01110);
+        b5::lemma_view_of_from_bits(0b01111);
+        b5::lemma_view_of_from_bits(0b10000);
+        b5::lemma_view_of_from_bits(0b10001);
+        b5::lemma_view_of_from_bits(0b10010);
+        b5::lemma_view_of_from_bits(0b10011);
+        b5::lemma_view_of_from_bits(0b10100);
+        b5::lemma_view_of_from_bits(0b10101);
+        b5::lemma_view_of_from_bits(0b10110);
+        b5::lemma_view_of_from_bits(0b10111);
+        b5::lemma_view_of_from_bits(0b11000);
+        b5::lemma_view_of_from_bits(0b11001);
+        b5::lemma_view_of_from_bits(0b11010);
+        b5::lemma_view_of_from_bits(0b11011);
+        b5::lemma_view_of_from_bits(0b11100);
+        b5::lemma_view_of_from_bits(0b11101);
+        b5::lemma_view_of_from_bits(0b11110);
+        b5::lemma_view_of_from_bits(0b11111);
+    }
+}
+
+impl RoundTripRight for EncdecPrefetchOpIr {
+    proof fn round_trip_right(rt: b5) {
+        reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_back);
+        reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_forward);
+        rt.lemma_from_bits_of_view();
+    }
+}
+
+impl LandsRight for EncdecPrefetchOpIr {
+    proof fn lands_right(op: PrefetchOpIr) {
+        reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_forward);
+        b5::lemma_view_of_from_bits(0b00000);
+        b5::lemma_view_of_from_bits(0b00001);
+        b5::lemma_view_of_from_bits(0b00010);
+        b5::lemma_view_of_from_bits(0b00011);
+        b5::lemma_view_of_from_bits(0b00100);
+        b5::lemma_view_of_from_bits(0b00101);
+        b5::lemma_view_of_from_bits(0b00110);
+        b5::lemma_view_of_from_bits(0b00111);
+        b5::lemma_view_of_from_bits(0b01000);
+        b5::lemma_view_of_from_bits(0b01001);
+        b5::lemma_view_of_from_bits(0b01010);
+        b5::lemma_view_of_from_bits(0b01011);
+        b5::lemma_view_of_from_bits(0b01100);
+        b5::lemma_view_of_from_bits(0b01101);
+        b5::lemma_view_of_from_bits(0b01110);
+        b5::lemma_view_of_from_bits(0b01111);
+        b5::lemma_view_of_from_bits(0b10000);
+        b5::lemma_view_of_from_bits(0b10001);
+        b5::lemma_view_of_from_bits(0b10010);
+        b5::lemma_view_of_from_bits(0b10011);
+        b5::lemma_view_of_from_bits(0b10100);
+        b5::lemma_view_of_from_bits(0b10101);
+        b5::lemma_view_of_from_bits(0b10110);
+        b5::lemma_view_of_from_bits(0b10111);
+        b5::lemma_view_of_from_bits(0b11000);
+        b5::lemma_view_of_from_bits(0b11001);
+        b5::lemma_view_of_from_bits(0b11010);
+        b5::lemma_view_of_from_bits(0b11011);
+        b5::lemma_view_of_from_bits(0b11100);
+        b5::lemma_view_of_from_bits(0b11101);
+        b5::lemma_view_of_from_bits(0b11110);
+        b5::lemma_view_of_from_bits(0b11111);
+    }
+}
+
+impl LandsLeft for EncdecPrefetchOpIr {
+    proof fn lands_left(rt: b5) {
+        reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_back);
+    }
+}
+
+#[derive(Debug)]
+pub struct EncdecPrefetchOp;
+
+impl SpecMapping for EncdecPrefetchOp {
+    type Left = PrefetchOp;
+
+    type Right = b5;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(op: PrefetchOp) -> Option<b5> {
+        match match op {
+            PrefetchOp::Pldl1keep => Some(b5::spec_from_bits(0b00000)),
+            PrefetchOp::Pldl1strm => Some(b5::spec_from_bits(0b00001)),
+            PrefetchOp::Pldl2keep => Some(b5::spec_from_bits(0b00010)),
+            PrefetchOp::Pldl2strm => Some(b5::spec_from_bits(0b00011)),
+            PrefetchOp::Pldl3keep => Some(b5::spec_from_bits(0b00100)),
+            PrefetchOp::Pldl3strm => Some(b5::spec_from_bits(0b00101)),
+            PrefetchOp::Pldslckeep => Some(b5::spec_from_bits(0b00110)),
+            PrefetchOp::Pldslcstrm => Some(b5::spec_from_bits(0b00111)),
+            PrefetchOp::Plil1keep => Some(b5::spec_from_bits(0b01000)),
+            PrefetchOp::Plil1strm => Some(b5::spec_from_bits(0b01001)),
+            PrefetchOp::Plil2keep => Some(b5::spec_from_bits(0b01010)),
+            PrefetchOp::Plil2strm => Some(b5::spec_from_bits(0b01011)),
+            PrefetchOp::Plil3keep => Some(b5::spec_from_bits(0b01100)),
+            PrefetchOp::Plil3strm => Some(b5::spec_from_bits(0b01101)),
+            PrefetchOp::Plislckeep => Some(b5::spec_from_bits(0b01110)),
+            PrefetchOp::Plislcstrm => Some(b5::spec_from_bits(0b01111)),
+            PrefetchOp::Pstl1keep => Some(b5::spec_from_bits(0b10000)),
+            PrefetchOp::Pstl1strm => Some(b5::spec_from_bits(0b10001)),
+            PrefetchOp::Pstl2keep => Some(b5::spec_from_bits(0b10010)),
+            PrefetchOp::Pstl2strm => Some(b5::spec_from_bits(0b10011)),
+            PrefetchOp::Pstl3keep => Some(b5::spec_from_bits(0b10100)),
+            PrefetchOp::Pstl3strm => Some(b5::spec_from_bits(0b10101)),
+            PrefetchOp::Pstslckeep => Some(b5::spec_from_bits(0b10110)),
+            PrefetchOp::Pstslcstrm => Some(b5::spec_from_bits(0b10111)),
+            PrefetchOp::Prfop24 => Some(b5::spec_from_bits(0b11000)),
+            PrefetchOp::Prfop25 => Some(b5::spec_from_bits(0b11001)),
+            PrefetchOp::Prfop26 => Some(b5::spec_from_bits(0b11010)),
+            PrefetchOp::Prfop27 => Some(b5::spec_from_bits(0b11011)),
+            PrefetchOp::Prfop28 => Some(b5::spec_from_bits(0b11100)),
+            PrefetchOp::Prfop29 => Some(b5::spec_from_bits(0b11101)),
+            PrefetchOp::Prfop30 => Some(b5::spec_from_bits(0b11110)),
+            PrefetchOp::Prfop31 => Some(b5::spec_from_bits(0b11111)),
+            _ => None,
+        } {
+            Some(rt) => { Some(rt) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(rt: b5) -> Option<PrefetchOp> {
+        match match rt@ {
+            0b00000 => Some(PrefetchOp::Pldl1keep),
+            0b00001 => Some(PrefetchOp::Pldl1strm),
+            0b00010 => Some(PrefetchOp::Pldl2keep),
+            0b00011 => Some(PrefetchOp::Pldl2strm),
+            0b00100 => Some(PrefetchOp::Pldl3keep),
+            0b00101 => Some(PrefetchOp::Pldl3strm),
+            0b00110 => Some(PrefetchOp::Pldslckeep),
+            0b00111 => Some(PrefetchOp::Pldslcstrm),
+            0b01000 => Some(PrefetchOp::Plil1keep),
+            0b01001 => Some(PrefetchOp::Plil1strm),
+            0b01010 => Some(PrefetchOp::Plil2keep),
+            0b01011 => Some(PrefetchOp::Plil2strm),
+            0b01100 => Some(PrefetchOp::Plil3keep),
+            0b01101 => Some(PrefetchOp::Plil3strm),
+            0b01110 => Some(PrefetchOp::Plislckeep),
+            0b01111 => Some(PrefetchOp::Plislcstrm),
+            0b10000 => Some(PrefetchOp::Pstl1keep),
+            0b10001 => Some(PrefetchOp::Pstl1strm),
+            0b10010 => Some(PrefetchOp::Pstl2keep),
+            0b10011 => Some(PrefetchOp::Pstl2strm),
+            0b10100 => Some(PrefetchOp::Pstl3keep),
+            0b10101 => Some(PrefetchOp::Pstl3strm),
+            0b10110 => Some(PrefetchOp::Pstslckeep),
+            0b10111 => Some(PrefetchOp::Pstslcstrm),
+            0b11000 => Some(PrefetchOp::Prfop24),
+            0b11001 => Some(PrefetchOp::Prfop25),
+            0b11010 => Some(PrefetchOp::Prfop26),
+            0b11011 => Some(PrefetchOp::Prfop27),
+            0b11100 => Some(PrefetchOp::Prfop28),
+            0b11101 => Some(PrefetchOp::Prfop29),
+            0b11110 => Some(PrefetchOp::Prfop30),
+            0b11111 => Some(PrefetchOp::Prfop31),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecPrefetchOp {
+    fn forward(op: PrefetchOp) -> Option<b5> {
+        reveal(<EncdecPrefetchOp as SpecMapping>::spec_forward);
+        let rt = match op {
+            PrefetchOp::Pldl1keep => Some(b5::new(0b00000)?),
+            PrefetchOp::Pldl1strm => Some(b5::new(0b00001)?),
+            PrefetchOp::Pldl2keep => Some(b5::new(0b00010)?),
+            PrefetchOp::Pldl2strm => Some(b5::new(0b00011)?),
+            PrefetchOp::Pldl3keep => Some(b5::new(0b00100)?),
+            PrefetchOp::Pldl3strm => Some(b5::new(0b00101)?),
+            PrefetchOp::Pldslckeep => Some(b5::new(0b00110)?),
+            PrefetchOp::Pldslcstrm => Some(b5::new(0b00111)?),
+            PrefetchOp::Plil1keep => Some(b5::new(0b01000)?),
+            PrefetchOp::Plil1strm => Some(b5::new(0b01001)?),
+            PrefetchOp::Plil2keep => Some(b5::new(0b01010)?),
+            PrefetchOp::Plil2strm => Some(b5::new(0b01011)?),
+            PrefetchOp::Plil3keep => Some(b5::new(0b01100)?),
+            PrefetchOp::Plil3strm => Some(b5::new(0b01101)?),
+            PrefetchOp::Plislckeep => Some(b5::new(0b01110)?),
+            PrefetchOp::Plislcstrm => Some(b5::new(0b01111)?),
+            PrefetchOp::Pstl1keep => Some(b5::new(0b10000)?),
+            PrefetchOp::Pstl1strm => Some(b5::new(0b10001)?),
+            PrefetchOp::Pstl2keep => Some(b5::new(0b10010)?),
+            PrefetchOp::Pstl2strm => Some(b5::new(0b10011)?),
+            PrefetchOp::Pstl3keep => Some(b5::new(0b10100)?),
+            PrefetchOp::Pstl3strm => Some(b5::new(0b10101)?),
+            PrefetchOp::Pstslckeep => Some(b5::new(0b10110)?),
+            PrefetchOp::Pstslcstrm => Some(b5::new(0b10111)?),
+            PrefetchOp::Prfop24 => Some(b5::new(0b11000)?),
+            PrefetchOp::Prfop25 => Some(b5::new(0b11001)?),
+            PrefetchOp::Prfop26 => Some(b5::new(0b11010)?),
+            PrefetchOp::Prfop27 => Some(b5::new(0b11011)?),
+            PrefetchOp::Prfop28 => Some(b5::new(0b11100)?),
+            PrefetchOp::Prfop29 => Some(b5::new(0b11101)?),
+            PrefetchOp::Prfop30 => Some(b5::new(0b11110)?),
+            PrefetchOp::Prfop31 => Some(b5::new(0b11111)?),
+            _ => None,
+        }?;
+        Some(rt)
+    }
+
+    fn back(rt: b5) -> Option<PrefetchOp> {
+        reveal(<EncdecPrefetchOp as SpecMapping>::spec_back);
+        let op = match rt.value() {
+            0b00000 => Some(PrefetchOp::Pldl1keep),
+            0b00001 => Some(PrefetchOp::Pldl1strm),
+            0b00010 => Some(PrefetchOp::Pldl2keep),
+            0b00011 => Some(PrefetchOp::Pldl2strm),
+            0b00100 => Some(PrefetchOp::Pldl3keep),
+            0b00101 => Some(PrefetchOp::Pldl3strm),
+            0b00110 => Some(PrefetchOp::Pldslckeep),
+            0b00111 => Some(PrefetchOp::Pldslcstrm),
+            0b01000 => Some(PrefetchOp::Plil1keep),
+            0b01001 => Some(PrefetchOp::Plil1strm),
+            0b01010 => Some(PrefetchOp::Plil2keep),
+            0b01011 => Some(PrefetchOp::Plil2strm),
+            0b01100 => Some(PrefetchOp::Plil3keep),
+            0b01101 => Some(PrefetchOp::Plil3strm),
+            0b01110 => Some(PrefetchOp::Plislckeep),
+            0b01111 => Some(PrefetchOp::Plislcstrm),
+            0b10000 => Some(PrefetchOp::Pstl1keep),
+            0b10001 => Some(PrefetchOp::Pstl1strm),
+            0b10010 => Some(PrefetchOp::Pstl2keep),
+            0b10011 => Some(PrefetchOp::Pstl2strm),
+            0b10100 => Some(PrefetchOp::Pstl3keep),
+            0b10101 => Some(PrefetchOp::Pstl3strm),
+            0b10110 => Some(PrefetchOp::Pstslckeep),
+            0b10111 => Some(PrefetchOp::Pstslcstrm),
+            0b11000 => Some(PrefetchOp::Prfop24),
+            0b11001 => Some(PrefetchOp::Prfop25),
+            0b11010 => Some(PrefetchOp::Prfop26),
+            0b11011 => Some(PrefetchOp::Prfop27),
+            0b11100 => Some(PrefetchOp::Prfop28),
+            0b11101 => Some(PrefetchOp::Prfop29),
+            0b11110 => Some(PrefetchOp::Prfop30),
+            0b11111 => Some(PrefetchOp::Prfop31),
+            _ => None,
+        }?;
+        Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecPrefetchOp {
+    proof fn round_trip_left(op: PrefetchOp) {
+        reveal(<EncdecPrefetchOp as SpecMapping>::spec_forward);
+        reveal(<EncdecPrefetchOp as SpecMapping>::spec_back);
+        b5::lemma_view_of_from_bits(0b00000);
+        b5::lemma_view_of_from_bits(0b00001);
+        b5::lemma_view_of_from_bits(0b00010);
+        b5::lemma_view_of_from_bits(0b00011);
+        b5::lemma_view_of_from_bits(0b00100);
+        b5::lemma_view_of_from_bits(0b00101);
+        b5::lemma_view_of_from_bits(0b00110);
+        b5::lemma_view_of_from_bits(0b00111);
+        b5::lemma_view_of_from_bits(0b01000);
+        b5::lemma_view_of_from_bits(0b01001);
+        b5::lemma_view_of_from_bits(0b01010);
+        b5::lemma_view_of_from_bits(0b01011);
+        b5::lemma_view_of_from_bits(0b01100);
+        b5::lemma_view_of_from_bits(0b01101);
+        b5::lemma_view_of_from_bits(0b01110);
+        b5::lemma_view_of_from_bits(0b01111);
+        b5::lemma_view_of_from_bits(0b10000);
+        b5::lemma_view_of_from_bits(0b10001);
+        b5::lemma_view_of_from_bits(0b10010);
+        b5::lemma_view_of_from_bits(0b10011);
+        b5::lemma_view_of_from_bits(0b10100);
+        b5::lemma_view_of_from_bits(0b10101);
+        b5::lemma_view_of_from_bits(0b10110);
+        b5::lemma_view_of_from_bits(0b10111);
+        b5::lemma_view_of_from_bits(0b11000);
+        b5::lemma_view_of_from_bits(0b11001);
+        b5::lemma_view_of_from_bits(0b11010);
+        b5::lemma_view_of_from_bits(0b11011);
+        b5::lemma_view_of_from_bits(0b11100);
+        b5::lemma_view_of_from_bits(0b11101);
+        b5::lemma_view_of_from_bits(0b11110);
+        b5::lemma_view_of_from_bits(0b11111);
+    }
+}
+
+impl RoundTripRight for EncdecPrefetchOp {
+    proof fn round_trip_right(rt: b5) {
+        reveal(<EncdecPrefetchOp as SpecMapping>::spec_back);
+        reveal(<EncdecPrefetchOp as SpecMapping>::spec_forward);
+        rt.lemma_from_bits_of_view();
+    }
+}
+
+impl LandsRight for EncdecPrefetchOp {
+    proof fn lands_right(op: PrefetchOp) {
+        reveal(<EncdecPrefetchOp as SpecMapping>::spec_forward);
+        b5::lemma_view_of_from_bits(0b00000);
+        b5::lemma_view_of_from_bits(0b00001);
+        b5::lemma_view_of_from_bits(0b00010);
+        b5::lemma_view_of_from_bits(0b00011);
+        b5::lemma_view_of_from_bits(0b00100);
+        b5::lemma_view_of_from_bits(0b00101);
+        b5::lemma_view_of_from_bits(0b00110);
+        b5::lemma_view_of_from_bits(0b00111);
+        b5::lemma_view_of_from_bits(0b01000);
+        b5::lemma_view_of_from_bits(0b01001);
+        b5::lemma_view_of_from_bits(0b01010);
+        b5::lemma_view_of_from_bits(0b01011);
+        b5::lemma_view_of_from_bits(0b01100);
+        b5::lemma_view_of_from_bits(0b01101);
+        b5::lemma_view_of_from_bits(0b01110);
+        b5::lemma_view_of_from_bits(0b01111);
+        b5::lemma_view_of_from_bits(0b10000);
+        b5::lemma_view_of_from_bits(0b10001);
+        b5::lemma_view_of_from_bits(0b10010);
+        b5::lemma_view_of_from_bits(0b10011);
+        b5::lemma_view_of_from_bits(0b10100);
+        b5::lemma_view_of_from_bits(0b10101);
+        b5::lemma_view_of_from_bits(0b10110);
+        b5::lemma_view_of_from_bits(0b10111);
+        b5::lemma_view_of_from_bits(0b11000);
+        b5::lemma_view_of_from_bits(0b11001);
+        b5::lemma_view_of_from_bits(0b11010);
+        b5::lemma_view_of_from_bits(0b11011);
+        b5::lemma_view_of_from_bits(0b11100);
+        b5::lemma_view_of_from_bits(0b11101);
+        b5::lemma_view_of_from_bits(0b11110);
+        b5::lemma_view_of_from_bits(0b11111);
+    }
+}
+
+impl LandsLeft for EncdecPrefetchOp {
+    proof fn lands_left(rt: b5) {
+        reveal(<EncdecPrefetchOp as SpecMapping>::spec_back);
+    }
+}
+
 } // verus!

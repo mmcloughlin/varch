@@ -4,57 +4,49 @@
       "name": "gpr_w",
       "ty": "Gpr",
       "index": "index",
-      "spelling": {
-        "prefix": "w",
-        "names": [
-          {
-            "number": 31,
-            "name": "wzr"
-          }
-        ]
-      }
+      "prefix": "w",
+      "names": [
+        {
+          "index": 31,
+          "name": "wzr"
+        }
+      ]
     },
     {
       "name": "gpr_x",
       "ty": "Gpr",
       "index": "index",
-      "spelling": {
-        "prefix": "x",
-        "names": [
-          {
-            "number": 31,
-            "name": "xzr"
-          }
-        ]
-      }
+      "prefix": "x",
+      "names": [
+        {
+          "index": 31,
+          "name": "xzr"
+        }
+      ]
     },
     {
       "name": "gpr_sp_w",
       "ty": "GprSp",
       "index": "index",
-      "spelling": {
-        "prefix": "w",
-        "names": [
-          {
-            "number": 31,
-            "name": "wsp"
-          }
-        ]
-      }
+      "prefix": "w",
+      "names": [
+        {
+          "index": 31,
+          "name": "wsp"
+        }
+      ]
     },
     {
       "name": "gpr_sp_x",
       "ty": "GprSp",
       "index": "index",
-      "spelling": {
-        "prefix": "x",
-        "names": [
-          {
-            "number": 31,
-            "name": "sp"
-          }
-        ]
-      }
+      "prefix": "x",
+      "names": [
+        {
+          "index": 31,
+          "name": "sp"
+        }
+      ]
     }
   ],
   "templates": [
@@ -9896,108 +9888,135 @@
           "symbol": "prfop",
           "field": "prfop",
           "spelling": {
-            "kind": "number",
-            "prefix": "#",
-            "names": [
+            "kind": "table",
+            "rows": [
               {
-                "number": 0,
-                "name": "pldl1keep"
+                "variant": "Pldl1keep",
+                "text": "pldl1keep"
               },
               {
-                "number": 1,
-                "name": "pldl1strm"
+                "variant": "Pldl1strm",
+                "text": "pldl1strm"
               },
               {
-                "number": 2,
-                "name": "pldl2keep"
+                "variant": "Pldl2keep",
+                "text": "pldl2keep"
               },
               {
-                "number": 3,
-                "name": "pldl2strm"
+                "variant": "Pldl2strm",
+                "text": "pldl2strm"
               },
               {
-                "number": 4,
-                "name": "pldl3keep"
+                "variant": "Pldl3keep",
+                "text": "pldl3keep"
               },
               {
-                "number": 5,
-                "name": "pldl3strm"
+                "variant": "Pldl3strm",
+                "text": "pldl3strm"
               },
               {
-                "number": 6,
-                "name": "pldslckeep"
+                "variant": "Pldslckeep",
+                "text": "pldslckeep"
               },
               {
-                "number": 7,
-                "name": "pldslcstrm"
+                "variant": "Pldslcstrm",
+                "text": "pldslcstrm"
               },
               {
-                "number": 8,
-                "name": "plil1keep"
+                "variant": "Plil1keep",
+                "text": "plil1keep"
               },
               {
-                "number": 9,
-                "name": "plil1strm"
+                "variant": "Plil1strm",
+                "text": "plil1strm"
               },
               {
-                "number": 10,
-                "name": "plil2keep"
+                "variant": "Plil2keep",
+                "text": "plil2keep"
               },
               {
-                "number": 11,
-                "name": "plil2strm"
+                "variant": "Plil2strm",
+                "text": "plil2strm"
               },
               {
-                "number": 12,
-                "name": "plil3keep"
+                "variant": "Plil3keep",
+                "text": "plil3keep"
               },
               {
-                "number": 13,
-                "name": "plil3strm"
+                "variant": "Plil3strm",
+                "text": "plil3strm"
               },
               {
-                "number": 14,
-                "name": "plislckeep"
+                "variant": "Plislckeep",
+                "text": "plislckeep"
               },
               {
-                "number": 15,
-                "name": "plislcstrm"
+                "variant": "Plislcstrm",
+                "text": "plislcstrm"
               },
               {
-                "number": 16,
-                "name": "pstl1keep"
+                "variant": "Pstl1keep",
+                "text": "pstl1keep"
               },
               {
-                "number": 17,
-                "name": "pstl1strm"
+                "variant": "Pstl1strm",
+                "text": "pstl1strm"
               },
               {
-                "number": 18,
-                "name": "pstl2keep"
+                "variant": "Pstl2keep",
+                "text": "pstl2keep"
               },
               {
-                "number": 19,
-                "name": "pstl2strm"
+                "variant": "Pstl2strm",
+                "text": "pstl2strm"
               },
               {
-                "number": 20,
-                "name": "pstl3keep"
+                "variant": "Pstl3keep",
+                "text": "pstl3keep"
               },
               {
-                "number": 21,
-                "name": "pstl3strm"
+                "variant": "Pstl3strm",
+                "text": "pstl3strm"
               },
               {
-                "number": 22,
-                "name": "pstslckeep"
+                "variant": "Pstslckeep",
+                "text": "pstslckeep"
               },
               {
-                "number": 23,
-                "name": "pstslcstrm"
+                "variant": "Pstslcstrm",
+                "text": "pstslcstrm"
               },
               {
-                "number": 24,
-                "name": "ir"
+                "variant": "Ir",
+                "text": "ir"
+              },
+              {
+                "variant": "Prfop25",
+                "text": "#25"
+              },
+              {
+                "variant": "Prfop26",
+                "text": "#26"
+              },
+              {
+                "variant": "Prfop27",
+                "text": "#27"
+              },
+              {
+                "variant": "Prfop28",
+                "text": "#28"
+              },
+              {
+                "variant": "Prfop29",
+                "text": "#29"
+              },
+              {
+                "variant": "Prfop30",
+                "text": "#30"
+              },
+              {
+                "variant": "Prfop31",
+                "text": "#31"
               }
             ]
           }
@@ -10053,104 +10072,135 @@
           "symbol": "prfop",
           "field": "prfop",
           "spelling": {
-            "kind": "number",
-            "prefix": "#",
-            "names": [
+            "kind": "table",
+            "rows": [
               {
-                "number": 0,
-                "name": "pldl1keep"
+                "variant": "Pldl1keep",
+                "text": "pldl1keep"
               },
               {
-                "number": 1,
-                "name": "pldl1strm"
+                "variant": "Pldl1strm",
+                "text": "pldl1strm"
               },
               {
-                "number": 2,
-                "name": "pldl2keep"
+                "variant": "Pldl2keep",
+                "text": "pldl2keep"
               },
               {
-                "number": 3,
-                "name": "pldl2strm"
+                "variant": "Pldl2strm",
+                "text": "pldl2strm"
               },
               {
-                "number": 4,
-                "name": "pldl3keep"
+                "variant": "Pldl3keep",
+                "text": "pldl3keep"
               },
               {
-                "number": 5,
-                "name": "pldl3strm"
+                "variant": "Pldl3strm",
+                "text": "pldl3strm"
               },
               {
-                "number": 6,
-                "name": "pldslckeep"
+                "variant": "Pldslckeep",
+                "text": "pldslckeep"
               },
               {
-                "number": 7,
-                "name": "pldslcstrm"
+                "variant": "Pldslcstrm",
+                "text": "pldslcstrm"
               },
               {
-                "number": 8,
-                "name": "plil1keep"
+                "variant": "Plil1keep",
+                "text": "plil1keep"
               },
               {
-                "number": 9,
-                "name": "plil1strm"
+                "variant": "Plil1strm",
+                "text": "plil1strm"
               },
               {
-                "number": 10,
-                "name": "plil2keep"
+                "variant": "Plil2keep",
+                "text": "plil2keep"
               },
               {
-                "number": 11,
-                "name": "plil2strm"
+                "variant": "Plil2strm",
+                "text": "plil2strm"
               },
               {
-                "number": 12,
-                "name": "plil3keep"
+                "variant": "Plil3keep",
+                "text": "plil3keep"
               },
               {
-                "number": 13,
-                "name": "plil3strm"
+                "variant": "Plil3strm",
+                "text": "plil3strm"
               },
               {
-                "number": 14,
-                "name": "plislckeep"
+                "variant": "Plislckeep",
+                "text": "plislckeep"
               },
               {
-                "number": 15,
-                "name": "plislcstrm"
+                "variant": "Plislcstrm",
+                "text": "plislcstrm"
               },
               {
-                "number": 16,
-                "name": "pstl1keep"
+                "variant": "Pstl1keep",
+                "text": "pstl1keep"
               },
               {
-                "number": 17,
-                "name": "pstl1strm"
+                "variant": "Pstl1strm",
+                "text": "pstl1strm"
               },
               {
-                "number": 18,
-                "name": "pstl2keep"
+                "variant": "Pstl2keep",
+                "text": "pstl2keep"
               },
               {
-                "number": 19,
-                "name": "pstl2strm"
+                "variant": "Pstl2strm",
+                "text": "pstl2strm"
               },
               {
-                "number": 20,
-                "name": "pstl3keep"
+                "variant": "Pstl3keep",
+                "text": "pstl3keep"
               },
               {
-                "number": 21,
-                "name": "pstl3strm"
+                "variant": "Pstl3strm",
+                "text": "pstl3strm"
               },
               {
-                "number": 22,
-                "name": "pstslckeep"
+                "variant": "Pstslckeep",
+                "text": "pstslckeep"
               },
               {
-                "number": 23,
-                "name": "pstslcstrm"
+                "variant": "Pstslcstrm",
+                "text": "pstslcstrm"
+              },
+              {
+                "variant": "Prfop24",
+                "text": "#24"
+              },
+              {
+                "variant": "Prfop25",
+                "text": "#25"
+              },
+              {
+                "variant": "Prfop26",
+                "text": "#26"
+              },
+              {
+                "variant": "Prfop27",
+                "text": "#27"
+              },
+              {
+                "variant": "Prfop28",
+                "text": "#28"
+              },
+              {
+                "variant": "Prfop29",
+                "text": "#29"
+              },
+              {
+                "variant": "Prfop30",
+                "text": "#30"
+              },
+              {
+                "variant": "Prfop31",
+                "text": "#31"
               }
             ]
           }
@@ -10181,104 +10231,135 @@
           "symbol": "prfop",
           "field": "prfop",
           "spelling": {
-            "kind": "number",
-            "prefix": "#",
-            "names": [
+            "kind": "table",
+            "rows": [
               {
-                "number": 0,
-                "name": "pldl1keep"
+                "variant": "Pldl1keep",
+                "text": "pldl1keep"
               },
               {
-                "number": 1,
-                "name": "pldl1strm"
+                "variant": "Pldl1strm",
+                "text": "pldl1strm"
               },
               {
-                "number": 2,
-                "name": "pldl2keep"
+                "variant": "Pldl2keep",
+                "text": "pldl2keep"
               },
               {
-                "number": 3,
-                "name": "pldl2strm"
+                "variant": "Pldl2strm",
+                "text": "pldl2strm"
               },
               {
-                "number": 4,
-                "name": "pldl3keep"
+                "variant": "Pldl3keep",
+                "text": "pldl3keep"
               },
               {
-                "number": 5,
-                "name": "pldl3strm"
+                "variant": "Pldl3strm",
+                "text": "pldl3strm"
               },
               {
-                "number": 6,
-                "name": "pldslckeep"
+                "variant": "Pldslckeep",
+                "text": "pldslckeep"
               },
               {
-                "number": 7,
-                "name": "pldslcstrm"
+                "variant": "Pldslcstrm",
+                "text": "pldslcstrm"
               },
               {
-                "number": 8,
-                "name": "plil1keep"
+                "variant": "Plil1keep",
+                "text": "plil1keep"
               },
               {
-                "number": 9,
-                "name": "plil1strm"
+                "variant": "Plil1strm",
+                "text": "plil1strm"
               },
               {
-                "number": 10,
-                "name": "plil2keep"
+                "variant": "Plil2keep",
+                "text": "plil2keep"
               },
               {
-                "number": 11,
-                "name": "plil2strm"
+                "variant": "Plil2strm",
+                "text": "plil2strm"
               },
               {
-                "number": 12,
-                "name": "plil3keep"
+                "variant": "Plil3keep",
+                "text": "plil3keep"
               },
               {
-                "number": 13,
-                "name": "plil3strm"
+                "variant": "Plil3strm",
+                "text": "plil3strm"
               },
               {
-                "number": 14,
-                "name": "plislckeep"
+                "variant": "Plislckeep",
+                "text": "plislckeep"
               },
               {
-                "number": 15,
-                "name": "plislcstrm"
+                "variant": "Plislcstrm",
+                "text": "plislcstrm"
               },
               {
-                "number": 16,
-                "name": "pstl1keep"
+                "variant": "Pstl1keep",
+                "text": "pstl1keep"
               },
               {
-                "number": 17,
-                "name": "pstl1strm"
+                "variant": "Pstl1strm",
+                "text": "pstl1strm"
               },
               {
-                "number": 18,
-                "name": "pstl2keep"
+                "variant": "Pstl2keep",
+                "text": "pstl2keep"
               },
               {
-                "number": 19,
-                "name": "pstl2strm"
+                "variant": "Pstl2strm",
+                "text": "pstl2strm"
               },
               {
-                "number": 20,
-                "name": "pstl3keep"
+                "variant": "Pstl3keep",
+                "text": "pstl3keep"
               },
               {
-                "number": 21,
-                "name": "pstl3strm"
+                "variant": "Pstl3strm",
+                "text": "pstl3strm"
               },
               {
-                "number": 22,
-                "name": "pstslckeep"
+                "variant": "Pstslckeep",
+                "text": "pstslckeep"
               },
               {
-                "number": 23,
-                "name": "pstslcstrm"
+                "variant": "Pstslcstrm",
+                "text": "pstslcstrm"
+              },
+              {
+                "variant": "Prfop24",
+                "text": "#24"
+              },
+              {
+                "variant": "Prfop25",
+                "text": "#25"
+              },
+              {
+                "variant": "Prfop26",
+                "text": "#26"
+              },
+              {
+                "variant": "Prfop27",
+                "text": "#27"
+              },
+              {
+                "variant": "Prfop28",
+                "text": "#28"
+              },
+              {
+                "variant": "Prfop29",
+                "text": "#29"
+              },
+              {
+                "variant": "Prfop30",
+                "text": "#30"
+              },
+              {
+                "variant": "Prfop31",
+                "text": "#31"
               }
             ]
           }

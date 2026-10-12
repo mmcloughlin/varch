@@ -32,7 +32,12 @@ impl SpecMapping for EncdecPrfumPLdstUnscaled {
                 match SignedI16InU16Repr::<1, 511>::spec_forward(simm) {
                     Some(imm9) => {
                         match EncdecGprSp::spec_forward(xn) {
-                            Some(rn) => { Some(EncPrfumPLdstUnscaled { imm9, rn, rt: prfop }) },
+                            Some(rn) => {
+                                match EncdecPrefetchOp::spec_forward(prfop) {
+                                    Some(rt) => { Some(EncPrfumPLdstUnscaled { imm9, rn, rt }) },
+                                    _ => None,
+                                }
+                            },
                             _ => None,
                         }
                     },
@@ -48,11 +53,16 @@ impl SpecMapping for EncdecPrfumPLdstUnscaled {
     #[verifier::opaque]
     open spec fn spec_back(enc: EncPrfumPLdstUnscaled) -> Option<PrfumPLdstUnscaled> {
         match match enc {
-            EncPrfumPLdstUnscaled { imm9, rn, rt: prfop } => {
+            EncPrfumPLdstUnscaled { imm9, rn, rt } => {
                 match EncdecGprSp::spec_back(rn) {
                     Some(xn) => {
-                        match SignedI16InU16Repr::<1, 511>::spec_back(imm9) {
-                            Some(simm) => { Some(PrfumPLdstUnscaled { prfop, xn, simm }) },
+                        match EncdecPrefetchOp::spec_back(rt) {
+                            Some(prfop) => {
+                                match SignedI16InU16Repr::<1, 511>::spec_back(imm9) {
+                                    Some(simm) => { Some(PrfumPLdstUnscaled { prfop, xn, simm }) },
+                                    _ => None,
+                                }
+                            },
                             _ => None,
                         }
                     },
@@ -70,15 +80,17 @@ impl SpecMapping for EncdecPrfumPLdstUnscaled {
             PrfumPLdstUnscaled { prfop, xn, simm } => {
                 &&& SignedI16InU16Repr::<1, 511>::preferred_left(simm)
                 &&& EncdecGprSp::preferred_left(xn)
+                &&& EncdecPrefetchOp::preferred_left(prfop)
             },
         }
     }
 
     open spec fn preferred_right(enc: EncPrfumPLdstUnscaled) -> bool {
         match enc {
-            EncPrfumPLdstUnscaled { imm9, rn, rt: prfop } => {
+            EncPrfumPLdstUnscaled { imm9, rn, rt } => {
                 &&& SignedI16InU16Repr::<1, 511>::preferred_right(imm9)
                 &&& EncdecGprSp::preferred_right(rn)
+                &&& EncdecPrefetchOp::preferred_right(rt)
             },
         }
     }
@@ -91,7 +103,8 @@ impl Mapping for EncdecPrfumPLdstUnscaled {
             PrfumPLdstUnscaled { prfop, xn, simm } => {
                 let imm9 = SignedI16InU16Repr::<1, 511>::forward(simm)?;
                 let rn = EncdecGprSp::forward(xn)?;
-                Some(EncPrfumPLdstUnscaled { imm9, rn, rt: prfop })
+                let rt = EncdecPrefetchOp::forward(prfop)?;
+                Some(EncPrfumPLdstUnscaled { imm9, rn, rt })
             },
         }?;
         Some(enc)
@@ -100,8 +113,9 @@ impl Mapping for EncdecPrfumPLdstUnscaled {
     fn back(enc: EncPrfumPLdstUnscaled) -> Option<PrfumPLdstUnscaled> {
         reveal(<EncdecPrfumPLdstUnscaled as SpecMapping>::spec_back);
         let asm = match enc {
-            EncPrfumPLdstUnscaled { imm9, rn, rt: prfop } => {
+            EncPrfumPLdstUnscaled { imm9, rn, rt } => {
                 let xn = EncdecGprSp::back(rn)?;
+                let prfop = EncdecPrefetchOp::back(rt)?;
                 let simm = SignedI16InU16Repr::<1, 511>::back(imm9)?;
                 Some(PrfumPLdstUnscaled { prfop, xn, simm })
             },
@@ -118,6 +132,7 @@ impl RoundTripLeft for EncdecPrfumPLdstUnscaled {
             PrfumPLdstUnscaled { prfop, xn, simm } => {
                 SignedI16InU16Repr::<1, 511>::round_trip_left(simm);
                 EncdecGprSp::round_trip_left(xn);
+                EncdecPrefetchOp::round_trip_left(prfop);
             },
         }
     }
@@ -128,9 +143,10 @@ impl RoundTripRight for EncdecPrfumPLdstUnscaled {
         reveal(<EncdecPrfumPLdstUnscaled as SpecMapping>::spec_back);
         reveal(<EncdecPrfumPLdstUnscaled as SpecMapping>::spec_forward);
         match enc {
-            EncPrfumPLdstUnscaled { imm9, rn, rt: prfop } => {
+            EncPrfumPLdstUnscaled { imm9, rn, rt } => {
                 SignedI16InU16Repr::<1, 511>::round_trip_right(imm9);
                 EncdecGprSp::round_trip_right(rn);
+                EncdecPrefetchOp::round_trip_right(rt);
             },
         }
     }
@@ -143,6 +159,7 @@ impl LandsRight for EncdecPrfumPLdstUnscaled {
             PrfumPLdstUnscaled { prfop, xn, simm } => {
                 SignedI16InU16Repr::<1, 511>::lands_right(simm);
                 EncdecGprSp::lands_right(xn);
+                EncdecPrefetchOp::lands_right(prfop);
             },
         }
     }
@@ -152,9 +169,10 @@ impl LandsLeft for EncdecPrfumPLdstUnscaled {
     proof fn lands_left(enc: EncPrfumPLdstUnscaled) {
         reveal(<EncdecPrfumPLdstUnscaled as SpecMapping>::spec_back);
         match enc {
-            EncPrfumPLdstUnscaled { imm9, rn, rt: prfop } => {
+            EncPrfumPLdstUnscaled { imm9, rn, rt } => {
                 SignedI16InU16Repr::<1, 511>::lands_left(imm9);
                 EncdecGprSp::lands_left(rn);
+                EncdecPrefetchOp::lands_left(rt);
             },
         }
     }

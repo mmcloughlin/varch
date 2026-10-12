@@ -32,7 +32,12 @@ impl SpecMapping for EncdecPrfmPLdstPos {
                 match ScaledU16InU16Repr::<8, 4095>::spec_forward(pimm) {
                     Some(imm12) => {
                         match EncdecGprSp::spec_forward(xn) {
-                            Some(rn) => { Some(EncPrfmPLdstPos { imm12, rn, rt: prfop }) },
+                            Some(rn) => {
+                                match EncdecPrefetchOpIr::spec_forward(prfop) {
+                                    Some(rt) => { Some(EncPrfmPLdstPos { imm12, rn, rt }) },
+                                    _ => None,
+                                }
+                            },
                             _ => None,
                         }
                     },
@@ -48,11 +53,16 @@ impl SpecMapping for EncdecPrfmPLdstPos {
     #[verifier::opaque]
     open spec fn spec_back(enc: EncPrfmPLdstPos) -> Option<PrfmPLdstPos> {
         match match enc {
-            EncPrfmPLdstPos { imm12, rn, rt: prfop } => {
+            EncPrfmPLdstPos { imm12, rn, rt } => {
                 match ScaledU16InU16Repr::<8, 4095>::spec_back(imm12) {
                     Some(pimm) => {
                         match EncdecGprSp::spec_back(rn) {
-                            Some(xn) => { Some(PrfmPLdstPos { prfop, xn, pimm }) },
+                            Some(xn) => {
+                                match EncdecPrefetchOpIr::spec_back(rt) {
+                                    Some(prfop) => { Some(PrfmPLdstPos { prfop, xn, pimm }) },
+                                    _ => None,
+                                }
+                            },
                             _ => None,
                         }
                     },
@@ -70,15 +80,17 @@ impl SpecMapping for EncdecPrfmPLdstPos {
             PrfmPLdstPos { prfop, xn, pimm } => {
                 &&& ScaledU16InU16Repr::<8, 4095>::preferred_left(pimm)
                 &&& EncdecGprSp::preferred_left(xn)
+                &&& EncdecPrefetchOpIr::preferred_left(prfop)
             },
         }
     }
 
     open spec fn preferred_right(enc: EncPrfmPLdstPos) -> bool {
         match enc {
-            EncPrfmPLdstPos { imm12, rn, rt: prfop } => {
+            EncPrfmPLdstPos { imm12, rn, rt } => {
                 &&& ScaledU16InU16Repr::<8, 4095>::preferred_right(imm12)
                 &&& EncdecGprSp::preferred_right(rn)
+                &&& EncdecPrefetchOpIr::preferred_right(rt)
             },
         }
     }
@@ -91,7 +103,8 @@ impl Mapping for EncdecPrfmPLdstPos {
             PrfmPLdstPos { prfop, xn, pimm } => {
                 let imm12 = ScaledU16InU16Repr::<8, 4095>::forward(pimm)?;
                 let rn = EncdecGprSp::forward(xn)?;
-                Some(EncPrfmPLdstPos { imm12, rn, rt: prfop })
+                let rt = EncdecPrefetchOpIr::forward(prfop)?;
+                Some(EncPrfmPLdstPos { imm12, rn, rt })
             },
         }?;
         Some(enc)
@@ -100,9 +113,10 @@ impl Mapping for EncdecPrfmPLdstPos {
     fn back(enc: EncPrfmPLdstPos) -> Option<PrfmPLdstPos> {
         reveal(<EncdecPrfmPLdstPos as SpecMapping>::spec_back);
         let asm = match enc {
-            EncPrfmPLdstPos { imm12, rn, rt: prfop } => {
+            EncPrfmPLdstPos { imm12, rn, rt } => {
                 let pimm = ScaledU16InU16Repr::<8, 4095>::back(imm12)?;
                 let xn = EncdecGprSp::back(rn)?;
+                let prfop = EncdecPrefetchOpIr::back(rt)?;
                 Some(PrfmPLdstPos { prfop, xn, pimm })
             },
         }?;
@@ -118,6 +132,7 @@ impl RoundTripLeft for EncdecPrfmPLdstPos {
             PrfmPLdstPos { prfop, xn, pimm } => {
                 ScaledU16InU16Repr::<8, 4095>::round_trip_left(pimm);
                 EncdecGprSp::round_trip_left(xn);
+                EncdecPrefetchOpIr::round_trip_left(prfop);
             },
         }
     }
@@ -128,9 +143,10 @@ impl RoundTripRight for EncdecPrfmPLdstPos {
         reveal(<EncdecPrfmPLdstPos as SpecMapping>::spec_back);
         reveal(<EncdecPrfmPLdstPos as SpecMapping>::spec_forward);
         match enc {
-            EncPrfmPLdstPos { imm12, rn, rt: prfop } => {
+            EncPrfmPLdstPos { imm12, rn, rt } => {
                 ScaledU16InU16Repr::<8, 4095>::round_trip_right(imm12);
                 EncdecGprSp::round_trip_right(rn);
+                EncdecPrefetchOpIr::round_trip_right(rt);
             },
         }
     }
@@ -143,6 +159,7 @@ impl LandsRight for EncdecPrfmPLdstPos {
             PrfmPLdstPos { prfop, xn, pimm } => {
                 ScaledU16InU16Repr::<8, 4095>::lands_right(pimm);
                 EncdecGprSp::lands_right(xn);
+                EncdecPrefetchOpIr::lands_right(prfop);
             },
         }
     }
@@ -152,9 +169,10 @@ impl LandsLeft for EncdecPrfmPLdstPos {
     proof fn lands_left(enc: EncPrfmPLdstPos) {
         reveal(<EncdecPrfmPLdstPos as SpecMapping>::spec_back);
         match enc {
-            EncPrfmPLdstPos { imm12, rn, rt: prfop } => {
+            EncPrfmPLdstPos { imm12, rn, rt } => {
                 ScaledU16InU16Repr::<8, 4095>::lands_left(imm12);
                 EncdecGprSp::lands_left(rn);
+                EncdecPrefetchOpIr::lands_left(rt);
             },
         }
     }

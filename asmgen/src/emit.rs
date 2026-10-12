@@ -446,10 +446,10 @@ pub fn syntax_table(module: &Module, syntax: &Syntax) -> Result<String> {
 fn register_file_row(file: &RegisterFile) -> Result<String> {
     let mut row = format!(
         "            {} {} {} {:?} {{ ",
-        file.name, file.ty, file.index, file.spelling.prefix
+        file.name, file.ty, file.index, file.prefix
     );
-    for name in &file.spelling.names {
-        write!(row, "{} => {:?}, ", name.number, name.name)?;
+    for name in &file.names {
+        write!(row, "{} => {:?}, ", name.index, name.name)?;
     }
     writeln!(row, "}}")?;
     Ok(row)
@@ -522,21 +522,6 @@ fn placeholder_symbol(ir: &StructType, placeholder: &isaspec::Placeholder) -> Re
                     out,
                     "                    {} => {:?},",
                     row.variant, row.text
-                )?;
-            }
-            writeln!(out, "                }}),")?;
-        }
-        Spelling::Number(number) => {
-            writeln!(
-                out,
-                "                {field}: (number {:?} {{",
-                number.prefix
-            )?;
-            for name in &number.names {
-                writeln!(
-                    out,
-                    "                    {} => {:?},",
-                    name.number, name.name
                 )?;
             }
             writeln!(out, "                }}),")?;

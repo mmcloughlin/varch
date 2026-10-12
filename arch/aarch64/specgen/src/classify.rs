@@ -10,8 +10,8 @@ use heck::{ToSnakeCase, ToUpperCamelCase};
 use indexmap::IndexMap;
 use isaspec::{
     BitPattern, Concat, Encoding, EncodingField, FileChoice, FileRow, FileTable, FixedFile,
-    FixedSlice, NumberName, NumberSpelling, Optional, Primitive, RegisterSpelling, Segment,
-    SegmentType, Slice, Spelling, SpellingRow, SpellingTable, Text,
+    FixedSlice, Optional, Primitive, RegisterSpelling, Segment, SegmentType, Slice, Spelling,
+    SpellingRow, SpellingTable, Text,
 };
 use itertools::Itertools;
 use mra::encodedin::EncodedIn;
@@ -111,17 +111,6 @@ pub struct ImmediateOperand {
     pub field: String,
     /// The values the assembly programmer may write.
     pub values: Primitive,
-    pub form: ImmediateForm,
-}
-
-/// The form an immediate operand's symbol takes.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ImmediateForm {
-    /// Its value, such as `<pimm>`.
-    Value,
-    /// Its value, by name where a table gives one, such as
-    /// `(<prfop>|#<imm5>)`.
-    Named(NumberSpelling),
 }
 
 /// A struct grouping the parts of a split immediate.
@@ -577,7 +566,16 @@ impl<'a> Classifier<'a> {
 
     /// A number written by name where a table gives one, as
     /// `(<prfop>|#<imm5>)`.
+    ///
+    /// It is an enum: a variant for each row of the table, and one written as
+    /// the number for each value the rows do not name, such as `Prfop24` for
+    /// `#24`.
     fn named_number(&self, choices: &NumberChoices, layout: &Encoding) -> Result<Operand> {
+        // Take the named choice's symbol, `<prfop>`.
+        let Notation::Symbol(symbol) = &choices.named.notation else {
+            fail!("literal placeholder in a choice");
+        };
+
         // Classify the number, `<imm5>` in `Rt`.
         let Some(Operand {
             symbol: number_symbol,
@@ -593,13 +591,16 @@ impl<'a> Classifier<'a> {
             );
         };
 
-        // Check `<imm5>` takes every value of `Rt`, so each row's value is one.
+        // Check `<imm5>` takes every value of `Rt`, so each is a variant.
         let Primitive::Bits(bits) = &immediate.values else {
             unsupported!(
                 Shape::Alternation,
                 "`{number_symbol}` takes only some values of `{}`",
                 immediate.field
             );
+        };
+        let Some(count) = 1u32.checked_shl(u32::from(bits.width)) else {
+            fail!("`{}` is too wide to enumerate", immediate.field);
         };
 
         // Check the table's closing statement says to write the numbers its
@@ -621,31 +622,41 @@ impl<'a> Classifier<'a> {
             );
         }
 
-        // Name each number a row gives.
-        let mut names = Vec::new();
-        let numbers = row_values(table, &immediate.field, bits.width)?;
-        for (case, number) in table.cases.iter().zip(numbers) {
+        // Make each row a variant with its value and its text.
+        let mut variants = Vec::new();
+        let values = row_values(table, &immediate.field, bits.width)?;
+        for (case, &value) in table.cases.iter().zip(&values) {
             let CaseSymbol::Symbol(name) = &case.symbol else {
-                unsupported!(Shape::ValueTable, "row {number}");
+                unsupported!(Shape::ValueTable, "row {value}");
             };
-            names.push(NumberName {
-                number,
-                name: normalize_text(name),
+            variants.push(EnumVariant {
+                ident: variant_ident(symbol.name(), name)?,
+                value,
+                text: normalize_text(name),
             });
         }
 
-        // Take the named choice's symbol, `<prfop>`.
-        let Notation::Symbol(symbol) = &choices.named.notation else {
-            fail!("literal placeholder in a choice");
+        // Make each value the rows do not name a variant written as the
+        // number: `Prfop24` as `#24`.
+        for value in (0..count).filter(|value| !values.contains(value)) {
+            let text = format!("{}{value}", normalize_text(choices.prefix));
+            variants.push(EnumVariant {
+                ident: variant_ident(symbol.name(), &text)?,
+                value,
+                text,
+            });
+        }
+
+        // Name the type for the table's link.
+        let Some(type_name) = enum_type_name(&choices.named.link) else {
+            unsupported!(Shape::UnnamedValueTable, "`{}`", choices.named.link);
         };
         Ok(Operand {
             symbol: symbol.clone(),
-            kind: OperandKind::Immediate(ImmediateOperand {
-                form: ImmediateForm::Named(NumberSpelling {
-                    prefix: normalize_text(choices.prefix),
-                    names,
-                }),
-                ..immediate
+            kind: OperandKind::Enum(EnumOperand {
+                type_name: type_name.to_string(),
+                variants,
+                field: immediate.field,
             }),
         })
     }
@@ -767,7 +778,6 @@ impl<'a> Classifier<'a> {
             | "simm" => Ok(OperandKind::Immediate(ImmediateOperand {
                 values: self.immediate_values(account, field.value.width())?,
                 field: field.name.clone(),
-                form: ImmediateForm::Value,
             })),
             _ => unsupported!(Shape::UnknownOperand, "{}", account.prose.text()),
         }
@@ -896,9 +906,9 @@ impl<'a> Classifier<'a> {
                 }),
                 asmtemplate::Term::Alternation(choices) => {
                     isaspec::Term::Placeholder(match Alternation::from_choices(choices) {
-                        Some(Alternation::NamedNumber(number)) => {
-                            self.syntax_named_number(&number, operands)?
-                        }
+                        Some(Alternation::NamedNumber(number)) => self
+                            .syntax_placeholder(number.named, operands)
+                            .within(number.named)?,
                         Some(Alternation::SelectedRegister(registers)) => {
                             self.syntax_selected_register(registers, operands)?
                         }
@@ -938,11 +948,7 @@ impl<'a> Classifier<'a> {
                     })
                     .collect(),
             }),
-            OperandKind::Immediate(immediate) => match immediate.form {
-                ImmediateForm::Value => Spelling::Value,
-                ImmediateForm::Named(_) => fail!("named number outside an alternation"),
-            },
-            OperandKind::SplitImmediate(_) => Spelling::Value,
+            OperandKind::Immediate(_) | OperandKind::SplitImmediate(_) => Spelling::Value,
         };
         Ok(isaspec::Placeholder {
             symbol: operand.symbol.name().to_string(),
@@ -1038,27 +1044,6 @@ impl<'a> Classifier<'a> {
         Ok(FileTable {
             field: owner.ir_name(),
             rows,
-        })
-    }
-
-    /// The syntax of a named number, spelled by its names and its prefix.
-    fn syntax_named_number(
-        &self,
-        choices: &NumberChoices,
-        operands: &Operands,
-    ) -> Result<isaspec::Placeholder> {
-        let operand = operands.named_by(choices.named)?;
-        let OperandKind::Immediate(ImmediateOperand {
-            form: ImmediateForm::Named(spelling),
-            ..
-        }) = &operand.kind
-        else {
-            fail!("`{}` is not a named number", operand.symbol);
-        };
-        Ok(isaspec::Placeholder {
-            symbol: operand.symbol.name().to_string(),
-            field: operand.ir_name(),
-            spelling: Spelling::Number(spelling.clone()),
         })
     }
 
@@ -1463,6 +1448,10 @@ fn enum_type_name(link: &str) -> Option<&'static str> {
         "amount_option__2" => "IndexAmount1",
         "amount_option__4" => "IndexAmount2",
         "amount_option__6" => "IndexAmount3",
+        // The prefetch operation tables name the same values but for 24, which
+        // is IR on the unsigned-offset form alone.
+        "Rt_prfop" => "PrefetchOp",
+        "Rt_prfop__3" => "PrefetchOpIr",
         _ => return None,
     })
 }

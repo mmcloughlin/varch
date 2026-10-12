@@ -1218,8 +1218,6 @@ pub enum Spelling {
     Register(RegisterSpelling),
     /// An enum variant.
     Table(SpellingTable),
-    /// A number, or its name if it has one.
-    Number(NumberSpelling),
     /// The value itself.
     Value,
 }
@@ -1270,26 +1268,17 @@ pub struct RegisterFile {
     pub ty: String,
     /// The type's field that holds the register's index.
     pub index: String,
-    /// How the index is written.
-    pub spelling: NumberSpelling,
-}
-
-/// How a number is written in assembly, such as AArch64's register 31 as
-/// `xzr` and register 3 as `x3`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct NumberSpelling {
-    /// Written before a number with no name, as `r` in BPF's `r3`.
+    /// Written before the index, as `r` in BPF's `r3`.
     pub prefix: String,
-    /// The numbers written by name instead.
-    pub names: Vec<NumberName>,
+    /// Indices written by name instead.
+    pub names: Vec<RegisterName>,
 }
 
-/// A number written by name, such as AArch64's register 31 as `sp`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// An index written by name, such as AArch64's 31 as `sp`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct NumberName {
-    pub number: u32,
+pub struct RegisterName {
+    pub index: u8,
     pub name: String,
 }
 

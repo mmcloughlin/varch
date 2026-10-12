@@ -9,6 +9,7 @@
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
 
+use super::super::operands::*;
 use super::super::types::*;
 use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
 use prim::*;
@@ -29,7 +30,12 @@ impl SpecMapping for EncdecPrfmPLoadlit {
         match match asm {
             PrfmPLoadlit { prfop, label } => {
                 match SignedI32InU32Repr::<4, 524287>::spec_forward(label) {
-                    Some(imm19) => { Some(EncPrfmPLoadlit { imm19, rt: prfop }) },
+                    Some(imm19) => {
+                        match EncdecPrefetchOp::spec_forward(prfop) {
+                            Some(rt) => { Some(EncPrfmPLoadlit { imm19, rt }) },
+                            _ => None,
+                        }
+                    },
                     _ => None,
                 }
             },
@@ -42,9 +48,14 @@ impl SpecMapping for EncdecPrfmPLoadlit {
     #[verifier::opaque]
     open spec fn spec_back(enc: EncPrfmPLoadlit) -> Option<PrfmPLoadlit> {
         match match enc {
-            EncPrfmPLoadlit { imm19, rt: prfop } => {
-                match SignedI32InU32Repr::<4, 524287>::spec_back(imm19) {
-                    Some(label) => { Some(PrfmPLoadlit { prfop, label }) },
+            EncPrfmPLoadlit { imm19, rt } => {
+                match EncdecPrefetchOp::spec_back(rt) {
+                    Some(prfop) => {
+                        match SignedI32InU32Repr::<4, 524287>::spec_back(imm19) {
+                            Some(label) => { Some(PrfmPLoadlit { prfop, label }) },
+                            _ => None,
+                        }
+                    },
                     _ => None,
                 }
             },
@@ -57,15 +68,17 @@ impl SpecMapping for EncdecPrfmPLoadlit {
     open spec fn preferred_left(asm: PrfmPLoadlit) -> bool {
         match asm {
             PrfmPLoadlit { prfop, label } => {
-                SignedI32InU32Repr::<4, 524287>::preferred_left(label)
+                &&& SignedI32InU32Repr::<4, 524287>::preferred_left(label)
+                &&& EncdecPrefetchOp::preferred_left(prfop)
             },
         }
     }
 
     open spec fn preferred_right(enc: EncPrfmPLoadlit) -> bool {
         match enc {
-            EncPrfmPLoadlit { imm19, rt: prfop } => {
-                SignedI32InU32Repr::<4, 524287>::preferred_right(imm19)
+            EncPrfmPLoadlit { imm19, rt } => {
+                &&& SignedI32InU32Repr::<4, 524287>::preferred_right(imm19)
+                &&& EncdecPrefetchOp::preferred_right(rt)
             },
         }
     }
@@ -77,7 +90,8 @@ impl Mapping for EncdecPrfmPLoadlit {
         let enc = match asm {
             PrfmPLoadlit { prfop, label } => {
                 let imm19 = SignedI32InU32Repr::<4, 524287>::forward(label)?;
-                Some(EncPrfmPLoadlit { imm19, rt: prfop })
+                let rt = EncdecPrefetchOp::forward(prfop)?;
+                Some(EncPrfmPLoadlit { imm19, rt })
             },
         }?;
         Some(enc)
@@ -86,7 +100,8 @@ impl Mapping for EncdecPrfmPLoadlit {
     fn back(enc: EncPrfmPLoadlit) -> Option<PrfmPLoadlit> {
         reveal(<EncdecPrfmPLoadlit as SpecMapping>::spec_back);
         let asm = match enc {
-            EncPrfmPLoadlit { imm19, rt: prfop } => {
+            EncPrfmPLoadlit { imm19, rt } => {
+                let prfop = EncdecPrefetchOp::back(rt)?;
                 let label = SignedI32InU32Repr::<4, 524287>::back(imm19)?;
                 Some(PrfmPLoadlit { prfop, label })
             },
@@ -102,6 +117,7 @@ impl RoundTripLeft for EncdecPrfmPLoadlit {
         match asm {
             PrfmPLoadlit { prfop, label } => {
                 SignedI32InU32Repr::<4, 524287>::round_trip_left(label);
+                EncdecPrefetchOp::round_trip_left(prfop);
             },
         }
     }
@@ -112,8 +128,9 @@ impl RoundTripRight for EncdecPrfmPLoadlit {
         reveal(<EncdecPrfmPLoadlit as SpecMapping>::spec_back);
         reveal(<EncdecPrfmPLoadlit as SpecMapping>::spec_forward);
         match enc {
-            EncPrfmPLoadlit { imm19, rt: prfop } => {
+            EncPrfmPLoadlit { imm19, rt } => {
                 SignedI32InU32Repr::<4, 524287>::round_trip_right(imm19);
+                EncdecPrefetchOp::round_trip_right(rt);
             },
         }
     }
@@ -125,6 +142,7 @@ impl LandsRight for EncdecPrfmPLoadlit {
         match asm {
             PrfmPLoadlit { prfop, label } => {
                 SignedI32InU32Repr::<4, 524287>::lands_right(label);
+                EncdecPrefetchOp::lands_right(prfop);
             },
         }
     }
@@ -134,8 +152,9 @@ impl LandsLeft for EncdecPrfmPLoadlit {
     proof fn lands_left(enc: EncPrfmPLoadlit) {
         reveal(<EncdecPrfmPLoadlit as SpecMapping>::spec_back);
         match enc {
-            EncPrfmPLoadlit { imm19, rt: prfop } => {
+            EncPrfmPLoadlit { imm19, rt } => {
                 SignedI32InU32Repr::<4, 524287>::lands_left(imm19);
+                EncdecPrefetchOp::lands_left(rt);
             },
         }
     }

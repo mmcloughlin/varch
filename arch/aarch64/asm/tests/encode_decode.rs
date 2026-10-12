@@ -5,7 +5,7 @@ use aarch64_asm::types::{
     Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift, IndexAmount3, IndexExtend,
     Ldp64LdstpairOff, Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos, Ldur64LdstUnscaled,
     LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide,
-    PrfmPLdstPos, Shift, StxrSr64Ldstexclr, UdfOnlyPermUndef, Umulh64Dp3src,
+    PrefetchOpIr, PrfmPLdstPos, Shift, StxrSr64Ldstexclr, UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use prim::{
     ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b5,
@@ -452,7 +452,7 @@ fn ldrb_32_ldst_pos() {
 #[test]
 fn prfm_p_ldst_pos() {
     let inst = Inst::PrfmPLdstPos(PrfmPLdstPos {
-        prfop: b5::new(24).expect("operation in range"),
+        prfop: PrefetchOpIr::Ir,
         xn: gpr_sp(31),
         pimm: ScaledU16InU16::new(8).expect("offset in range"),
     });

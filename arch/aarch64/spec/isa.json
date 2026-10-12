@@ -170,6 +170,82 @@
         "Amount0",
         "Amount3"
       ]
+    },
+    {
+      "kind": "enum",
+      "name": "PrefetchOpIr",
+      "variants": [
+        "Pldl1keep",
+        "Pldl1strm",
+        "Pldl2keep",
+        "Pldl2strm",
+        "Pldl3keep",
+        "Pldl3strm",
+        "Pldslckeep",
+        "Pldslcstrm",
+        "Plil1keep",
+        "Plil1strm",
+        "Plil2keep",
+        "Plil2strm",
+        "Plil3keep",
+        "Plil3strm",
+        "Plislckeep",
+        "Plislcstrm",
+        "Pstl1keep",
+        "Pstl1strm",
+        "Pstl2keep",
+        "Pstl2strm",
+        "Pstl3keep",
+        "Pstl3strm",
+        "Pstslckeep",
+        "Pstslcstrm",
+        "Ir",
+        "Prfop25",
+        "Prfop26",
+        "Prfop27",
+        "Prfop28",
+        "Prfop29",
+        "Prfop30",
+        "Prfop31"
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "PrefetchOp",
+      "variants": [
+        "Pldl1keep",
+        "Pldl1strm",
+        "Pldl2keep",
+        "Pldl2strm",
+        "Pldl3keep",
+        "Pldl3strm",
+        "Pldslckeep",
+        "Pldslcstrm",
+        "Plil1keep",
+        "Plil1strm",
+        "Plil2keep",
+        "Plil2strm",
+        "Plil3keep",
+        "Plil3strm",
+        "Plislckeep",
+        "Plislcstrm",
+        "Pstl1keep",
+        "Pstl1strm",
+        "Pstl2keep",
+        "Pstl2strm",
+        "Pstl3keep",
+        "Pstl3strm",
+        "Pstslckeep",
+        "Pstslcstrm",
+        "Prfop24",
+        "Prfop25",
+        "Prfop26",
+        "Prfop27",
+        "Prfop28",
+        "Prfop29",
+        "Prfop30",
+        "Prfop31"
+      ]
     }
   ],
   "entries": [
@@ -11559,10 +11635,7 @@
         "fields": [
           {
             "name": "prfop",
-            "type": {
-              "kind": "bits",
-              "width": 5
-            }
+            "type": "PrefetchOpIr"
           },
           {
             "name": "xn",
@@ -11635,10 +11708,7 @@
         "fields": [
           {
             "name": "prfop",
-            "type": {
-              "kind": "bits",
-              "width": 5
-            }
+            "type": "PrefetchOp"
           },
           {
             "name": "label",
@@ -11729,10 +11799,7 @@
         "fields": [
           {
             "name": "prfop",
-            "type": {
-              "kind": "bits",
-              "width": 5
-            }
+            "type": "PrefetchOp"
           },
           {
             "name": "xn",
