@@ -5,7 +5,7 @@
 // grown as new forms appear.
 
 // An operand account, one rule per category.
-//
+// 
 // Pins the operand clause and leaves any trailing sentence unparsed (no
 // EOI).
 description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label | register_choice | prefetch_operation) }
@@ -125,8 +125,7 @@ register_choice = {
 // encoded in the "Rt" field. This syntax is only for encodings that are not
 // accessible using <prfop>.
 prefetch_operation = {
-    ^"is" ~ "the prefetch operation encoding as an immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." ~
-    "This syntax is only for encodings that are not accessible using <prfop>" ~ "."
+    ^"is" ~ "the prefetch operation encoding as an immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." ~ "This syntax is only for encodings that are not accessible using <prfop>" ~ "."
 }
 
 // A value table's closing statement, the prose after its rows, one rule
@@ -152,9 +151,7 @@ other_encodings = {
 // may be omitted when "imm3" is '000'. In all other cases <extend> is
 // required and must be UXTX when "option" is '011'.
 preferred_lsl = {
-    "If" ~ ("\"Rd\"" ~ "or")? ~ "\"Rn\"" ~ "is" ~ "'11111'" ~ ("(SP)" | "(WSP)") ~ "and" ~ "\"option\"" ~ "is" ~ bit_string ~
-    "then LSL is preferred" ~ "," ~ "but may be omitted when" ~ "\"imm3\"" ~ "is" ~ "'000'" ~ "." ~
-    "In all other cases <extend> is required and must be" ~ ("UXTW" | "UXTX") ~ "when" ~ "\"option\"" ~ "is" ~ bit_string ~ "."
+    "If" ~ ("\"Rd\"" ~ "or")? ~ "\"Rn\"" ~ "is" ~ "'11111'" ~ ("(SP)" | "(WSP)") ~ "and" ~ "\"option\"" ~ "is" ~ bit_string ~ "then LSL is preferred" ~ "," ~ "but may be omitted when" ~ "\"imm3\"" ~ "is" ~ "'000'" ~ "." ~ "In all other cases <extend> is required and must be" ~ ("UXTW" | "UXTX") ~ "when" ~ "\"option\"" ~ "is" ~ bit_string ~ "."
 }
 
 signed         =  { "signed" }

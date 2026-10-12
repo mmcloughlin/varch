@@ -1157,7 +1157,7 @@ pub struct Definition {
     pub fields: Vec<String>,
     pub cases: Vec<Case>,
     /// The prose after the table's rows, such as `PRFM`'s "For other
-    /// encodings of the "Rt" field, use <imm5>."
+    /// encodings of the "Rt" field, use `<imm5>`."
     pub after: Option<Inline>,
 }
 
