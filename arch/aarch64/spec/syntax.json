@@ -4,49 +4,57 @@
       "name": "gpr_w",
       "ty": "Gpr",
       "index": "index",
-      "prefix": "w",
-      "names": [
-        {
-          "index": 31,
-          "name": "wzr"
-        }
-      ]
+      "spelling": {
+        "prefix": "w",
+        "names": [
+          {
+            "number": 31,
+            "name": "wzr"
+          }
+        ]
+      }
     },
     {
       "name": "gpr_x",
       "ty": "Gpr",
       "index": "index",
-      "prefix": "x",
-      "names": [
-        {
-          "index": 31,
-          "name": "xzr"
-        }
-      ]
+      "spelling": {
+        "prefix": "x",
+        "names": [
+          {
+            "number": 31,
+            "name": "xzr"
+          }
+        ]
+      }
     },
     {
       "name": "gpr_sp_w",
       "ty": "GprSp",
       "index": "index",
-      "prefix": "w",
-      "names": [
-        {
-          "index": 31,
-          "name": "wsp"
-        }
-      ]
+      "spelling": {
+        "prefix": "w",
+        "names": [
+          {
+            "number": 31,
+            "name": "wsp"
+          }
+        ]
+      }
     },
     {
       "name": "gpr_sp_x",
       "ty": "GprSp",
       "index": "index",
-      "prefix": "x",
-      "names": [
-        {
-          "index": 31,
-          "name": "sp"
-        }
-      ]
+      "spelling": {
+        "prefix": "x",
+        "names": [
+          {
+            "number": 31,
+            "name": "sp"
+          }
+        ]
+      }
     }
   ],
   "templates": [

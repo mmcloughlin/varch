@@ -23,20 +23,20 @@ macro_rules! printer {
                 fn to_symbol(&self) -> Option<Self::Symbol>;
             }
 
-            /// A register's assembly representation.
+            /// A number's assembly representation, such as a register's.
             #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-            pub(crate) enum Register {
+            pub(crate) enum NumberSymbol {
                 /// By name.
                 Name(&'static str),
-                /// By its file's prefix and its index.
-                Number { prefix: &'static str, index: u8 },
+                /// By a prefix and the number, as `x3`.
+                Number { prefix: &'static str, number: u32 },
             }
 
-            impl fmt::Display for Register {
+            impl fmt::Display for NumberSymbol {
                 fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
                     match self {
-                        Register::Name(name) => f.write_str(name),
-                        Register::Number { prefix, index } => write!(f, "{prefix}{index}"),
+                        NumberSymbol::Name(name) => f.write_str(name),
+                        NumberSymbol::Number { prefix, number } => write!(f, "{prefix}{number}"),
                     }
                 }
             }
@@ -59,13 +59,23 @@ macro_rules! register_file_impl {
         )*
     ) => {
         $(
-            fn $file(register: &types::$ty) -> Register {
-                match register.$index.value() {
-                    $( $number => Register::Name($name), )*
-                    index => Register::Number { prefix: $prefix, index },
-                }
+            fn $file(register: &types::$ty) -> NumberSymbol {
+                $crate::number_symbol!(register.$index.value(), $prefix { $( $number => $name, )* })
             }
         )*
+    };
+}
+
+/// The assembly representation of the number `value`, such as `xzr` or
+/// `x3`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! number_symbol {
+    ($value:expr, $prefix:literal { $( $number:literal => $name:literal, )* }) => {
+        match u32::from($value) {
+            $( $number => NumberSymbol::Name($name), )*
+            number => NumberSymbol::Number { prefix: $prefix, number },
+        }
     };
 }
 
@@ -149,7 +159,7 @@ macro_rules! printer_impl {
 #[macro_export]
 macro_rules! symbol_type {
     ((register $( $rest:tt )*)) => {
-        Register
+        NumberSymbol
     };
     ((table $( $rest:tt )*)) => {
         &'static str

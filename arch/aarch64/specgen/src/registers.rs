@@ -1,7 +1,7 @@
 //! The register operands the specification declares.
 
 use heck::ToSnakeCase;
-use isaspec::{Field, FieldType, RegisterFile, RegisterName, StructType, Type};
+use isaspec::{Field, FieldType, NumberName, NumberSpelling, RegisterFile, StructType, Type};
 use strum::{EnumIter, EnumString, IntoEnumIterator};
 
 /// The name of the field holding a register type's index.
@@ -86,8 +86,8 @@ pub fn register_files() -> Vec<RegisterFile> {
 /// as the zero register otherwise.
 fn register_file(class: RegisterClass, width: RegisterWidth) -> RegisterFile {
     let prefix = width.prefix();
-    let register_31 = RegisterName {
-        index: 31,
+    let register_31 = NumberName {
+        number: 31,
         name: match (class, width) {
             (RegisterClass::Gpr, _) => format!("{prefix}zr"),
             (RegisterClass::GprSp, RegisterWidth::W) => "wsp".to_string(),
@@ -98,7 +98,9 @@ fn register_file(class: RegisterClass, width: RegisterWidth) -> RegisterFile {
         name: register_file_name(class, width),
         ty: class.type_name().to_string(),
         index: REGISTER_INDEX.to_string(),
-        prefix: prefix.to_string(),
-        names: vec![register_31],
+        spelling: NumberSpelling {
+            prefix: prefix.to_string(),
+            names: vec![register_31],
+        },
     }
 }

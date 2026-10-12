@@ -446,10 +446,10 @@ pub fn syntax_table(module: &Module, syntax: &Syntax) -> Result<String> {
 fn register_file_row(file: &RegisterFile) -> Result<String> {
     let mut row = format!(
         "            {} {} {} {:?} {{ ",
-        file.name, file.ty, file.index, file.prefix
+        file.name, file.ty, file.index, file.spelling.prefix
     );
-    for name in &file.names {
-        write!(row, "{} => {:?}, ", name.index, name.name)?;
+    for name in &file.spelling.names {
+        write!(row, "{} => {:?}, ", name.number, name.name)?;
     }
     writeln!(row, "}}")?;
     Ok(row)
