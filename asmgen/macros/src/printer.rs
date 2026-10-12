@@ -28,7 +28,7 @@ macro_rules! printer {
             pub(crate) enum NumberSymbol {
                 /// By name.
                 Name(&'static str),
-                /// By a prefix and the number, as `x3`.
+                /// By a prefix and the number, as `x3` or `#24`.
                 Number { prefix: &'static str, number: u32 },
             }
 
@@ -164,6 +164,9 @@ macro_rules! symbol_type {
     ((table $( $rest:tt )*)) => {
         &'static str
     };
+    ((number $( $rest:tt )*)) => {
+        NumberSymbol
+    };
     ((value)) => {
         i64
     };
@@ -194,6 +197,12 @@ macro_rules! symbol_value {
         match $inst.$field {
             $( types::$ty::$variant => $text, )*
         }
+    };
+    (
+        $inst:ident, $field:ident,
+        (number $prefix:literal { $( $number:literal => $name:literal, )* })
+    ) => {
+        $crate::number_symbol!($inst.$field.value(), $prefix { $( $number => $name, )* })
     };
     ($inst:ident, $field:ident, (value)) => {
         i64::from($inst.$field.value())

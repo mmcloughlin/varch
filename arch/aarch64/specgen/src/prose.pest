@@ -8,7 +8,7 @@
 //
 // Pins the operand clause and leaves any trailing sentence unparsed (no
 // EOI).
-description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label | register_choice) }
+description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label | register_choice | prefetch_operation) }
 
 // `ADD_64_addsub_shift` states it as:
 // 
@@ -117,6 +117,16 @@ label = {
 // index register, encoded in the "Rm" field.
 register_choice = {
     "When" ~ field_bit ~ "is set to" ~ bit_value ~ "," ~ "is the" ~ bit_width ~ "name of the general-purpose index register" ~ "," ~ encoded_in ~ "."
+}
+
+// `PRFM_P_ldst_pos` states the number a prefetch operation is written as:
+// 
+// Is the prefetch operation encoding as an immediate, in the range 0 to 31,
+// encoded in the "Rt" field. This syntax is only for encodings that are not
+// accessible using <prfop>.
+prefetch_operation = {
+    ^"is" ~ "the prefetch operation encoding as an immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." ~
+    "This syntax is only for encodings that are not accessible using <prfop>" ~ "."
 }
 
 // A value table's closing statement, the prose after its rows, one rule

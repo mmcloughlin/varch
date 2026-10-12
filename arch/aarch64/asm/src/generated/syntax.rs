@@ -1426,6 +1426,102 @@ macro_rules! for_each_syntax {
                 }),
                 amount: (value),
             }
+            PrfmPLdstPos SymPrfmPLdstPos [
+                "prfm " prfop ", [" xn ", #" pimm "]"
+            ] {
+                prfop: (number "#" {
+                    0 => "pldl1keep",
+                    1 => "pldl1strm",
+                    2 => "pldl2keep",
+                    3 => "pldl2strm",
+                    4 => "pldl3keep",
+                    5 => "pldl3strm",
+                    6 => "pldslckeep",
+                    7 => "pldslcstrm",
+                    8 => "plil1keep",
+                    9 => "plil1strm",
+                    10 => "plil2keep",
+                    11 => "plil2strm",
+                    12 => "plil3keep",
+                    13 => "plil3strm",
+                    14 => "plislckeep",
+                    15 => "plislcstrm",
+                    16 => "pstl1keep",
+                    17 => "pstl1strm",
+                    18 => "pstl2keep",
+                    19 => "pstl2strm",
+                    20 => "pstl3keep",
+                    21 => "pstl3strm",
+                    22 => "pstslckeep",
+                    23 => "pstslcstrm",
+                    24 => "ir",
+                }),
+                xn: (register gpr_sp_x),
+                pimm: (value),
+            }
+            PrfmPLoadlit SymPrfmPLoadlit [
+                "prfm " prfop ", " label
+            ] {
+                prfop: (number "#" {
+                    0 => "pldl1keep",
+                    1 => "pldl1strm",
+                    2 => "pldl2keep",
+                    3 => "pldl2strm",
+                    4 => "pldl3keep",
+                    5 => "pldl3strm",
+                    6 => "pldslckeep",
+                    7 => "pldslcstrm",
+                    8 => "plil1keep",
+                    9 => "plil1strm",
+                    10 => "plil2keep",
+                    11 => "plil2strm",
+                    12 => "plil3keep",
+                    13 => "plil3strm",
+                    14 => "plislckeep",
+                    15 => "plislcstrm",
+                    16 => "pstl1keep",
+                    17 => "pstl1strm",
+                    18 => "pstl2keep",
+                    19 => "pstl2strm",
+                    20 => "pstl3keep",
+                    21 => "pstl3strm",
+                    22 => "pstslckeep",
+                    23 => "pstslcstrm",
+                }),
+                label: (value),
+            }
+            PrfumPLdstUnscaled SymPrfumPLdstUnscaled [
+                "prfum " prfop ", [" xn ", #" simm "]"
+            ] {
+                prfop: (number "#" {
+                    0 => "pldl1keep",
+                    1 => "pldl1strm",
+                    2 => "pldl2keep",
+                    3 => "pldl2strm",
+                    4 => "pldl3keep",
+                    5 => "pldl3strm",
+                    6 => "pldslckeep",
+                    7 => "pldslcstrm",
+                    8 => "plil1keep",
+                    9 => "plil1strm",
+                    10 => "plil2keep",
+                    11 => "plil2strm",
+                    12 => "plil3keep",
+                    13 => "plil3strm",
+                    14 => "plislckeep",
+                    15 => "plislcstrm",
+                    16 => "pstl1keep",
+                    17 => "pstl1strm",
+                    18 => "pstl2keep",
+                    19 => "pstl2strm",
+                    20 => "pstl3keep",
+                    21 => "pstl3strm",
+                    22 => "pstslckeep",
+                    23 => "pstslcstrm",
+                }),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
             Rbit32Dp1src SymRbit32Dp1src [
                 "rbit " wd ", " wn
             ] {

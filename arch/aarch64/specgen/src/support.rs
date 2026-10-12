@@ -38,8 +38,9 @@ pub enum Shape {
     /// A choice between spellings in braces with no parentheses, such as
     /// ISB's `{<option>|#<imm>}`.
     BracedChoice,
-    /// A parenthesised choice other than a register in either of its widths,
-    /// such as `PRFM`'s `(<prfop>|#<imm5>)`.
+    /// A parenthesised choice other than a number written by name where a
+    /// table gives one or a register in either of its widths, such as `MRS`'s
+    /// `(<systemreg>|S<op0>_<op1>_<Cn>_<Cm>_<op2>)`.
     Alternation,
     /// A width specifier keyed on a field no enum operand occupies, or whose
     /// table closes with a statement, such as TBZ's `<R>`.

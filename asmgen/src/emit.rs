@@ -526,6 +526,21 @@ fn placeholder_symbol(ir: &StructType, placeholder: &isaspec::Placeholder) -> Re
             }
             writeln!(out, "                }}),")?;
         }
+        Spelling::Number(number) => {
+            writeln!(
+                out,
+                "                {field}: (number {:?} {{",
+                number.prefix
+            )?;
+            for name in &number.names {
+                writeln!(
+                    out,
+                    "                    {} => {:?},",
+                    name.number, name.name
+                )?;
+            }
+            writeln!(out, "                }}),")?;
+        }
         Spelling::Value => match ir_field_type(ir, field)? {
             FieldType::Primitive(_) => writeln!(out, "                {field}: (value),")?,
             FieldType::Named(name) => writeln!(out, "                {field}: (symbol {name}),")?,

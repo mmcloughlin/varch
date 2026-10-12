@@ -306,6 +306,12 @@ macro_rules! for_each_recommended {
             }
             orr_64_log_shift EncOrr64LogShift EncdecOrr64LogShift lemma_recommended_orr_64_log_shift {
             }
+            prfm_p_ldst_pos EncPrfmPLdstPos EncdecPrfmPLdstPos lemma_recommended_prfm_p_ldst_pos {
+            }
+            prfm_p_loadlit EncPrfmPLoadlit EncdecPrfmPLoadlit lemma_recommended_prfm_p_loadlit {
+            }
+            prfum_p_ldst_unscaled EncPrfumPLdstUnscaled EncdecPrfumPLdstUnscaled lemma_recommended_prfum_p_ldst_unscaled {
+            }
             rbit_32_dp_1src EncRbit32Dp1src EncdecRbit32Dp1src lemma_recommended_rbit_32_dp_1src {
             }
             rbit_64_dp_1src EncRbit64Dp1src EncdecRbit64Dp1src lemma_recommended_rbit_64_dp_1src {

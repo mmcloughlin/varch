@@ -9,10 +9,11 @@ use aarch64_asm::types::{
     Ldr32Loadlit, Ldr64LdstPos, Ldr64LdstRegoff, Ldr64Loadlit, Ldrb32LdstPos, Ldrh32LdstRegoff,
     Ldrsh32LdstRegoff, Ldrsh64LdstRegoff, Ldrsw64LdstRegoff, Ldrsw64Loadlit, Ldur64LdstUnscaled,
     LdxpLp64Ldstexclp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
-    Movk64Movewide, Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide,
-    Sbfm32mBitfield, Sbfm64mBitfield, Shift, StlxpSp32Ldstexclp, Stp64LdstpairOff, Str32LdstRegoff,
-    Str64LdstRegoff, Strh32LdstRegoff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm,
-    Ubfm32mBitfield, Ubfm64mBitfield, UdfOnlyPermUndef, Umulh64Dp3src,
+    Movk64Movewide, Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide, PrfmPLdstPos,
+    PrfmPLoadlit, PrfumPLdstUnscaled, Sbfm32mBitfield, Sbfm64mBitfield, Shift, StlxpSp32Ldstexclp,
+    Stp64LdstpairOff, Str32LdstRegoff, Str64LdstRegoff, Strh32LdstRegoff, StxrSr64Ldstexclr,
+    StxrbSr32Ldstexclr, Subs32sAddsubImm, Ubfm32mBitfield, Ubfm64mBitfield, UdfOnlyPermUndef,
+    Umulh64Dp3src,
 };
 use std::path::PathBuf;
 
@@ -34,6 +35,7 @@ fn diff_cases() -> Vec<Inst> {
         data_processing_register_cases(),
         load_store_cases(),
         register_offset_cases(),
+        prefetch_cases(),
         reserved_cases(),
     ]
     .concat()
@@ -546,6 +548,37 @@ fn register_offset_cases() -> Vec<Inst> {
                 ]);
             }
         }
+    }
+    cases
+}
+
+fn prefetch_cases() -> Vec<Inst> {
+    let mut cases = Vec::new();
+
+    // Named and numbered operations, at Rn of 0 and 31, with each offset at an
+    // extreme.
+    for (prfop, n) in [(0, 31), (6, 0), (23, 31), (24, 0), (25, 31), (31, 0)] {
+        let (prfop, xn) = (b5::new(prfop).expect("operation in range"), gpr_sp(n));
+        // LLVM 22 has no name for 24, which Arm's table names IR on the
+        // unsigned-offset form. The name is expected in LLVM 23.
+        if prfop.value() != 24 {
+            cases.push(Inst::PrfmPLdstPos(PrfmPLdstPos {
+                prfop,
+                xn,
+                pimm: ScaledU16InU16::new(32760).expect("offset in range"),
+            }));
+        }
+        cases.extend([
+            Inst::PrfumPLdstUnscaled(PrfumPLdstUnscaled {
+                prfop,
+                xn,
+                simm: SignedI16InU16::new(-256).expect("offset in range"),
+            }),
+            Inst::PrfmPLoadlit(PrfmPLoadlit {
+                prfop,
+                label: SignedI32InU32::new(-1048576).expect("offset in range"),
+            }),
+        ]);
     }
     cases
 }

@@ -11493,6 +11493,264 @@
       }
     },
     {
+      "name": "PRFM_P_ldst_pos",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 30,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 28,
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 24,
+            "value": "1"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 22,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "kind": "field",
+            "lsb": 10,
+            "name": "imm12",
+            "value": "xxxxxxxxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "PrfmPLdstPos",
+        "fields": [
+          {
+            "name": "prfop",
+            "type": {
+              "kind": "bits",
+              "width": 5
+            }
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "pimm",
+            "type": {
+              "kind": "progression",
+              "min": 0,
+              "stride": 8,
+              "max": 32760
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PRFM_P_loadlit",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 30,
+            "name": "opc",
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 28,
+            "value": "01"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 24,
+            "value": "0"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "imm19",
+            "value": "xxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "PrfmPLoadlit",
+        "fields": [
+          {
+            "name": "prfop",
+            "type": {
+              "kind": "bits",
+              "width": 5
+            }
+          },
+          {
+            "name": "label",
+            "type": {
+              "kind": "progression",
+              "min": -1048576,
+              "stride": 4,
+              "max": 1048572
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PRFUM_P_ldst_unscaled",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 30,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 28,
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 27,
+            "value": "1"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 25,
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 24,
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 22,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 21,
+            "value": "0"
+          },
+          {
+            "kind": "field",
+            "lsb": 12,
+            "name": "imm9",
+            "value": "xxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 10,
+            "value": "00"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "PrfumPLdstUnscaled",
+        "fields": [
+          {
+            "name": "prfop",
+            "type": {
+              "kind": "bits",
+              "width": 5
+            }
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "simm",
+            "type": {
+              "kind": "progression",
+              "min": -256,
+              "stride": 1,
+              "max": 255
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "RBIT_32_dp_1src",
       "encoding": {
         "segments": [
@@ -20557,6 +20815,16 @@
                             "kind": "leaf",
                             "entry": "LDRSW_64_loadlit"
                           }
+                        },
+                        {
+                          "patterns": [
+                            "11",
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "PRFM_P_loadlit"
+                          }
                         }
                       ]
                     }
@@ -20894,6 +21162,17 @@
                           "child": {
                             "kind": "leaf",
                             "entry": "LDUR_64_ldst_unscaled"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "11",
+                            "0",
+                            "10"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "PRFUM_P_ldst_unscaled"
                           }
                         }
                       ]
@@ -21403,6 +21682,17 @@
                           "child": {
                             "kind": "leaf",
                             "entry": "LDR_64_ldst_pos"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "11",
+                            "0",
+                            "10"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "PRFM_P_ldst_pos"
                           }
                         }
                       ]

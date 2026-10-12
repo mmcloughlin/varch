@@ -21,6 +21,7 @@ pub enum Description {
     BitPosition(BitPosition),
     Label(Label),
     RegisterChoice(RegisterChoice),
+    PrefetchOperation(PrefetchOperation),
 }
 
 /// A shift or rotate amount.
@@ -78,6 +79,12 @@ pub struct RegisterChoice {
     pub width: u32,
 }
 
+/// A prefetch operation, written as its number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrefetchOperation {
+    pub range: Range,
+}
+
 /// A recognised closing statement of a value table, by prose shape.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ClosingStatement {
@@ -113,6 +120,7 @@ impl Description {
             Description::ImmediateShift(s) => Some(s.range),
             Description::BitPosition(p) => Some(p.range),
             Description::Label(l) => Some(l.range),
+            Description::PrefetchOperation(o) => Some(o.range),
             Description::RegisterChoice(_) => None,
         }
     }
@@ -123,7 +131,8 @@ impl Description {
             Description::ShiftAmount(_)
             | Description::Immediate(_)
             | Description::BitPosition(_)
-            | Description::RegisterChoice(_) => None,
+            | Description::RegisterChoice(_)
+            | Description::PrefetchOperation(_) => None,
             Description::ByteOffset(o) => o.multiple,
             Description::ImmediateShift(s) => Some(s.multiple),
             Description::Label(l) => Some(l.multiple),
@@ -187,6 +196,7 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
                 .with_context(|| format!("operand prose {prose:?}"))?,
         }),
         Rule::bit_position => Description::BitPosition(BitPosition { range }),
+        Rule::prefetch_operation => Description::PrefetchOperation(PrefetchOperation { range }),
         other => unreachable!("unexpected category rule: {other:?}"),
     }))
 }
@@ -365,6 +375,31 @@ mod tests {
             Some(Description::Label(label)) => label,
             other => panic!("expected a label, found {other:?}"),
         }
+    }
+
+    /// A prefetch operation's number is read only with the sentence limiting
+    /// it to values with no name.
+    #[test]
+    fn test_prefetch_operation() {
+        // `PRFM_P_ldst_pos`.
+        assert_eq!(
+            parse(
+                r#"Is the prefetch operation encoding as an immediate, in the range 0 to 31, encoded in the "Rt" field. This syntax is only for encodings that are not accessible using <prfop>."#
+            )
+            .unwrap(),
+            Some(Description::PrefetchOperation(PrefetchOperation {
+                range: Range { min: 0, max: 31 },
+            }))
+        );
+
+        // `PRFM_P_ldst_pos`, its first sentence.
+        assert_eq!(
+            parse(
+                r#"Is the prefetch operation encoding as an immediate, in the range 0 to 31, encoded in the "Rt" field."#
+            )
+            .unwrap(),
+            None
+        );
     }
 
     /// Each closing statement is read by its shape, and an unknown one is not.

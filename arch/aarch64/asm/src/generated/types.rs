@@ -4675,6 +4675,92 @@ impl WellFormed for EncOrr64LogShift {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PrfmPLdstPos {
+    pub prfop: b5,
+    pub xn: GprSp,
+    pub pimm: ScaledU16InU16<8, 4095>,
+}
+
+impl WellFormed for PrfmPLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.prfop.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncPrfmPLdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncPrfmPLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PrfmPLoadlit {
+    pub prfop: b5,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for PrfmPLoadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.prfop.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncPrfmPLoadlit {
+    pub imm19: b19,
+    pub rt: b5,
+}
+
+impl WellFormed for EncPrfmPLoadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PrfumPLdstUnscaled {
+    pub prfop: b5,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for PrfumPLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.prfop.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncPrfumPLdstUnscaled {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncPrfumPLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rbit32Dp1src {
     pub wd: Gpr,
     pub wn: Gpr,

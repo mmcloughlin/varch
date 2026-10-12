@@ -9885,6 +9885,444 @@
       ]
     },
     {
+      "name": "PRFM_P_ldst_pos",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "prfm "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "prfop",
+          "field": "prfop",
+          "spelling": {
+            "kind": "number",
+            "prefix": "#",
+            "names": [
+              {
+                "number": 0,
+                "name": "pldl1keep"
+              },
+              {
+                "number": 1,
+                "name": "pldl1strm"
+              },
+              {
+                "number": 2,
+                "name": "pldl2keep"
+              },
+              {
+                "number": 3,
+                "name": "pldl2strm"
+              },
+              {
+                "number": 4,
+                "name": "pldl3keep"
+              },
+              {
+                "number": 5,
+                "name": "pldl3strm"
+              },
+              {
+                "number": 6,
+                "name": "pldslckeep"
+              },
+              {
+                "number": 7,
+                "name": "pldslcstrm"
+              },
+              {
+                "number": 8,
+                "name": "plil1keep"
+              },
+              {
+                "number": 9,
+                "name": "plil1strm"
+              },
+              {
+                "number": 10,
+                "name": "plil2keep"
+              },
+              {
+                "number": 11,
+                "name": "plil2strm"
+              },
+              {
+                "number": 12,
+                "name": "plil3keep"
+              },
+              {
+                "number": 13,
+                "name": "plil3strm"
+              },
+              {
+                "number": 14,
+                "name": "plislckeep"
+              },
+              {
+                "number": 15,
+                "name": "plislcstrm"
+              },
+              {
+                "number": 16,
+                "name": "pstl1keep"
+              },
+              {
+                "number": 17,
+                "name": "pstl1strm"
+              },
+              {
+                "number": 18,
+                "name": "pstl2keep"
+              },
+              {
+                "number": 19,
+                "name": "pstl2strm"
+              },
+              {
+                "number": 20,
+                "name": "pstl3keep"
+              },
+              {
+                "number": 21,
+                "name": "pstl3strm"
+              },
+              {
+                "number": 22,
+                "name": "pstslckeep"
+              },
+              {
+                "number": 23,
+                "name": "pstslcstrm"
+              },
+              {
+                "number": 24,
+                "name": "ir"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "pimm",
+              "field": "pimm",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "PRFM_P_loadlit",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "prfm "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "prfop",
+          "field": "prfop",
+          "spelling": {
+            "kind": "number",
+            "prefix": "#",
+            "names": [
+              {
+                "number": 0,
+                "name": "pldl1keep"
+              },
+              {
+                "number": 1,
+                "name": "pldl1strm"
+              },
+              {
+                "number": 2,
+                "name": "pldl2keep"
+              },
+              {
+                "number": 3,
+                "name": "pldl2strm"
+              },
+              {
+                "number": 4,
+                "name": "pldl3keep"
+              },
+              {
+                "number": 5,
+                "name": "pldl3strm"
+              },
+              {
+                "number": 6,
+                "name": "pldslckeep"
+              },
+              {
+                "number": 7,
+                "name": "pldslcstrm"
+              },
+              {
+                "number": 8,
+                "name": "plil1keep"
+              },
+              {
+                "number": 9,
+                "name": "plil1strm"
+              },
+              {
+                "number": 10,
+                "name": "plil2keep"
+              },
+              {
+                "number": 11,
+                "name": "plil2strm"
+              },
+              {
+                "number": 12,
+                "name": "plil3keep"
+              },
+              {
+                "number": 13,
+                "name": "plil3strm"
+              },
+              {
+                "number": 14,
+                "name": "plislckeep"
+              },
+              {
+                "number": 15,
+                "name": "plislcstrm"
+              },
+              {
+                "number": 16,
+                "name": "pstl1keep"
+              },
+              {
+                "number": 17,
+                "name": "pstl1strm"
+              },
+              {
+                "number": 18,
+                "name": "pstl2keep"
+              },
+              {
+                "number": 19,
+                "name": "pstl2strm"
+              },
+              {
+                "number": 20,
+                "name": "pstl3keep"
+              },
+              {
+                "number": 21,
+                "name": "pstl3strm"
+              },
+              {
+                "number": 22,
+                "name": "pstslckeep"
+              },
+              {
+                "number": 23,
+                "name": "pstslcstrm"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "PRFUM_P_ldst_unscaled",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "prfum "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "prfop",
+          "field": "prfop",
+          "spelling": {
+            "kind": "number",
+            "prefix": "#",
+            "names": [
+              {
+                "number": 0,
+                "name": "pldl1keep"
+              },
+              {
+                "number": 1,
+                "name": "pldl1strm"
+              },
+              {
+                "number": 2,
+                "name": "pldl2keep"
+              },
+              {
+                "number": 3,
+                "name": "pldl2strm"
+              },
+              {
+                "number": 4,
+                "name": "pldl3keep"
+              },
+              {
+                "number": 5,
+                "name": "pldl3strm"
+              },
+              {
+                "number": 6,
+                "name": "pldslckeep"
+              },
+              {
+                "number": 7,
+                "name": "pldslcstrm"
+              },
+              {
+                "number": 8,
+                "name": "plil1keep"
+              },
+              {
+                "number": 9,
+                "name": "plil1strm"
+              },
+              {
+                "number": 10,
+                "name": "plil2keep"
+              },
+              {
+                "number": 11,
+                "name": "plil2strm"
+              },
+              {
+                "number": 12,
+                "name": "plil3keep"
+              },
+              {
+                "number": 13,
+                "name": "plil3strm"
+              },
+              {
+                "number": 14,
+                "name": "plislckeep"
+              },
+              {
+                "number": 15,
+                "name": "plislcstrm"
+              },
+              {
+                "number": 16,
+                "name": "pstl1keep"
+              },
+              {
+                "number": 17,
+                "name": "pstl1strm"
+              },
+              {
+                "number": 18,
+                "name": "pstl2keep"
+              },
+              {
+                "number": 19,
+                "name": "pstl2strm"
+              },
+              {
+                "number": 20,
+                "name": "pstl3keep"
+              },
+              {
+                "number": 21,
+                "name": "pstl3strm"
+              },
+              {
+                "number": 22,
+                "name": "pstslckeep"
+              },
+              {
+                "number": 23,
+                "name": "pstslcstrm"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", #"
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "simm",
+              "field": "simm",
+              "spelling": {
+                "kind": "value"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
       "name": "RBIT_32_dp_1src",
       "terms": [
         {

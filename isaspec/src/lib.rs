@@ -1218,6 +1218,8 @@ pub enum Spelling {
     Register(RegisterSpelling),
     /// An enum variant.
     Table(SpellingTable),
+    /// A number, or its name if it has one.
+    Number(NumberSpelling),
     /// The value itself.
     Value,
 }

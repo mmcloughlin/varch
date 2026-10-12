@@ -4,8 +4,8 @@ use aarch64_asm::types::{
     And32LogShift, And64LogImm, BOnlyBranchImm, BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield,
     Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift, IndexAmount3, IndexExtend,
     Ldp64LdstpairOff, Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos, Ldur64LdstUnscaled,
-    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide, Shift,
-    StxrSr64Ldstexclr, UdfOnlyPermUndef, Umulh64Dp3src,
+    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide,
+    PrfmPLdstPos, Shift, StxrSr64Ldstexclr, UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use prim::{
     ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b5,
@@ -447,6 +447,19 @@ fn ldrb_32_ldst_pos() {
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
     assert_eq!(assembly_text(inst), "ldrb w1, [x2, #16]");
+}
+
+#[test]
+fn prfm_p_ldst_pos() {
+    let inst = Inst::PrfmPLdstPos(PrfmPLdstPos {
+        prfop: b5::new(24).expect("operation in range"),
+        xn: gpr_sp(31),
+        pimm: ScaledU16InU16::new(8).expect("offset in range"),
+    });
+    let bits = 0xf98007f8u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "prfm ir, [sp, #8]");
 }
 
 #[test]
