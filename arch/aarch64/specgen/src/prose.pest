@@ -1,12 +1,14 @@
-// Operand description prose grammar.
+// Grammar for the MRA prose that is read as data.
 // 
-// Full-sentence templates for the operand-account prose forms in the
-// corpus, one rule per category, parsed against the lowercased prose.
-// Matches only the forms that occur; an unrecognised description fails
-// to parse, so coverage is grown as new forms appear. Pins the operand
-// clause and leaves any trailing sentence unparsed (no EOI).
+// Full-sentence templates for the prose forms in the corpus. Matches only
+// the forms that occur; unrecognised prose fails to parse, so coverage is
+// grown as new forms appear.
 
-description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label | register_choice) }
+// An operand account, one rule per category.
+// 
+// Pins the operand clause and leaves any trailing sentence unparsed (no
+// EOI).
+description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label | register_choice | prefetch_operation) }
 
 // `ADD_64_addsub_shift` states it as:
 // 
@@ -18,7 +20,7 @@ description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | imme
 // For the "64-bit" variant: is the right rotate amount, in the range 0 to
 // 63, encoded in the "immr" field.
 shift_amount = {
-    "is the" ~ ("left"? ~ "shift" | "right rotate") ~ "amount" ~ "to be applied after extension"? ~ ","? ~ range ~ "," ~ defaulting? ~ encoded_in ~ "."
+    ^"is" ~ "the" ~ ("left"? ~ "shift" | "right rotate") ~ "amount" ~ "to be applied after extension"? ~ ","? ~ range ~ "," ~ defaulting? ~ encoded_in ~ "."
 }
 
 // `ADD_64_addsub_imm` states it as:
@@ -35,7 +37,7 @@ shift_amount = {
 // 
 // is a 16-bit unsigned immediate, in the range 0 to 65535, encoded in the
 // "imm16" field. The PE ignores the value of this constant.
-imm = { "is" ~ ("an" | "a" | "the") ~ bit_width? ~ "unsigned immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." }
+imm = { ^"is" ~ ("an" | "a" | "the") ~ bit_width? ~ "unsigned immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." }
 
 // `LDR_64_ldst_pos` states it as:
 // 
@@ -54,7 +56,7 @@ imm = { "is" ~ ("an" | "a" | "the") ~ bit_width? ~ "unsigned immediate" ~ "," ~ 
 // byte offset, a multiple of 8 in the range -512 to 504, defaulting to 0
 // and encoded in the "imm7" field as <imm>/8.
 byte_offset = {
-    "is the optional" ~ ("positive" | signed) ~ "immediate byte offset" ~ "," ~ multiple_of? ~ range ~ "," ~ defaulting ~ encoded_in ~ divided_by? ~ "."
+    ^"is" ~ "the optional" ~ ("positive" | signed) ~ "immediate byte offset" ~ "," ~ multiple_of? ~ range ~ "," ~ defaulting ~ encoded_in ~ divided_by? ~ "."
 }
 
 // `MOVK_64_movewide` states it as:
@@ -69,7 +71,7 @@ byte_offset = {
 // left, either 0 (the default) or 16, encoded in the "hw" field as
 // <shift>/16.
 immediate_shift = {
-    "is the amount by which to shift the immediate left" ~ "," ~ "either" ~ shift_values ~ "," ~ encoded_in ~ divided_by ~ "."
+    ^"is" ~ "the amount by which to shift the immediate left" ~ "," ~ "either" ~ shift_values ~ "," ~ encoded_in ~ divided_by ~ "."
 }
 
 // `EXTR_64_extract` states it as:
@@ -82,7 +84,7 @@ immediate_shift = {
 // For the "64-bit" variant: is the leftmost bit number to be moved from the
 // source, in the range 0 to 63, encoded in the "imms" field.
 bit_position = {
-    "is the" ~ ("least significant bit position from which to extract" | "leftmost bit number to be moved from the source") ~ "," ~ range ~ "," ~ encoded_in ~ "."
+    ^"is" ~ "the" ~ ("least significant bit position from which to extract" | "leftmost bit number to be moved from the source") ~ "," ~ range ~ "," ~ encoded_in ~ "."
 }
 
 // `B_only_branch_imm` states it as:
@@ -103,7 +105,7 @@ bit_position = {
 // the address of this instruction, in the range +/-1MB, is encoded as
 // "imm19" times 4.
 label = {
-    "is the program label" ~ label_target ~ "." ~ "its offset from the address of this instruction" ~ "," ~ "in the range +/-" ~ reach ~ "," ~ encoded_as ~ "."
+    ^"is" ~ "the program label" ~ label_target ~ "." ~ "Its offset from the address of this instruction" ~ "," ~ "in the range +/-" ~ reach ~ "," ~ encoded_as ~ "."
 }
 
 // `LDR_64_ldst_regoff` states its two choices of index register as:
@@ -114,11 +116,46 @@ label = {
 // When option<0> is set to 1, is the 64-bit name of the general-purpose
 // index register, encoded in the "Rm" field.
 register_choice = {
-    "when" ~ field_bit ~ "is set to" ~ bit_value ~ "," ~ "is the" ~ bit_width ~ "name of the general-purpose index register" ~ "," ~ encoded_in ~ "."
+    "When" ~ field_bit ~ "is set to" ~ bit_value ~ "," ~ "is the" ~ bit_width ~ "name of the general-purpose index register" ~ "," ~ encoded_in ~ "."
+}
+
+// `PRFM_P_ldst_pos` states the number a prefetch operation is written as:
+// 
+// Is the prefetch operation encoding as an immediate, in the range 0 to 31,
+// encoded in the "Rt" field. This syntax is only for encodings that are not
+// accessible using <prfop>.
+prefetch_operation = {
+    ^"is" ~ "the prefetch operation encoding as an immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." ~ "This syntax is only for encodings that are not accessible using <prfop>" ~ "."
+}
+
+// A value table's closing statement, the prose after its rows, one rule
+// per shape, parsed to its end.
+closing_statement = { SOI ~ (other_encodings | preferred_lsl) ~ EOI }
+
+// `PRFM_P_ldst_pos` closes its prefetch operations with:
+// 
+// For other encodings of the "Rt" field, use <imm5>.
+other_encodings = {
+    "For other encodings of the" ~ "\"" ~ field_name ~ "\"" ~ "field" ~ "," ~ "use" ~ symbol ~ "."
+}
+
+// `ADD_32_addsub_ext` closes its extensions with:
+// 
+// If "Rd" or "Rn" is '11111' (WSP) and "option" is '010' then LSL is
+// preferred, but may be omitted when "imm3" is '000'. In all other cases
+// <extend> is required and must be UXTW when "option" is '010'.
+// 
+// `ADDS_64S_addsub_ext` closes its extensions with:
+// 
+// If "Rn" is '11111' (SP) and "option" is '011' then LSL is preferred, but
+// may be omitted when "imm3" is '000'. In all other cases <extend> is
+// required and must be UXTX when "option" is '011'.
+preferred_lsl = {
+    "If" ~ ("\"Rd\"" ~ "or")? ~ "\"Rn\"" ~ "is" ~ "'11111'" ~ ("(SP)" | "(WSP)") ~ "and" ~ "\"option\"" ~ "is" ~ bit_string ~ "then LSL is preferred" ~ "," ~ "but may be omitted when" ~ "\"imm3\"" ~ "is" ~ "'000'" ~ "." ~ "In all other cases <extend> is required and must be" ~ ("UXTW" | "UXTX") ~ "when" ~ "\"option\"" ~ "is" ~ bit_string ~ "."
 }
 
 signed         =  { "signed" }
-variant_prefix = _{ "for the" ~ "\"" ~ (ASCII_ALPHANUMERIC | "-")+ ~ "\"" ~ "variant" ~ ":" }
+variant_prefix = _{ "For the" ~ "\"" ~ (ASCII_ALPHANUMERIC | "-")+ ~ "\"" ~ "variant" ~ ":" }
 range          =  { "in the range" ~ min ~ "to" ~ max }
 shift_values   =  { integer ~ "(the default)"? ~ ("," ~ integer)* ~ ","? ~ "or" ~ integer }
 bit_width      = _{ width ~ "-bit" }
@@ -130,10 +167,12 @@ label_target   = _{ "to be unconditionally branched to" | "to be conditionally b
 reach          =  { integer ~ byte_unit }
 field_bit      = ${ field_name ~ "<" ~ bit_index ~ ">" }
 field_name     =  { ASCII_ALPHA ~ ASCII_ALPHANUMERIC* }
+symbol         = @{ "<" ~ ASCII_ALPHA ~ ASCII_ALPHANUMERIC* ~ ">" }
 bit_index      =  { ASCII_DIGIT+ }
 bit_value      =  { "0" | "1" }
-byte_unit      =  { "kb" | "mb" }
+byte_unit      =  { "KB" | "MB" }
 encoded_as     = _{ "is encoded as" ~ "\"" ~ ASCII_ALPHANUMERIC+ ~ "\"" ~ "times" ~ multiple }
+bit_string     = @{ "'" ~ ASCII_BIN_DIGIT+ ~ "'" }
 
 min      = { integer }
 max      = { integer }

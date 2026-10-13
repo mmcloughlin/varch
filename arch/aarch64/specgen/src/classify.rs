@@ -3,7 +3,6 @@
 //! The specification and its mappings are both built from a
 //! classification.
 
-use std::collections::BTreeSet;
 use std::slice;
 
 use anyhow::{Context, bail};
@@ -318,6 +317,58 @@ struct WidthChoice {
     condition: prose::RegisterChoice,
 }
 
+/// An alternation, by the shapes classification supports.
+enum Alternation<'t> {
+    /// A number written by name where a table gives one, `(<prfop>|#<imm5>)`.
+    NamedNumber(NumberChoices<'t>),
+    /// A register written in either of its widths, `(<Wm>|<Xm>)`.
+    SelectedRegister([&'t Placeholder; 2]),
+}
+
+impl<'t> Alternation<'t> {
+    /// The alternation's shape, or `None` for one classification does not
+    /// support.
+    fn from_choices(choices: &[asmtemplate::Template<'t>]) -> Option<Self> {
+        // Split the two choices: `<prfop>` and `#<imm5>`, or `<Wm>` and `<Xm>`.
+        let [first, second] = choices else {
+            return None;
+        };
+
+        // Tell the shapes apart by their terms.
+        match (first.terms.as_slice(), second.terms.as_slice()) {
+            // A placeholder, then a prefix and a placeholder: `<prfop>` and
+            // `#<imm5>`.
+            (
+                [asmtemplate::Term::Placeholder(named)],
+                [
+                    asmtemplate::Term::Text(prefix),
+                    asmtemplate::Term::Placeholder(number),
+                ],
+            ) => Some(Self::NamedNumber(NumberChoices {
+                named,
+                prefix,
+                number,
+            })),
+            // Two placeholders: `<Wm>` and `<Xm>`.
+            ([asmtemplate::Term::Placeholder(first)], [asmtemplate::Term::Placeholder(second)]) => {
+                Some(Self::SelectedRegister([first, second]))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// The two choices of a number written by name where a table gives one:
+/// `<prfop>` and `#<imm5>`.
+struct NumberChoices<'t> {
+    /// The placeholder whose table names numbers, `<prfop>`.
+    named: &'t Placeholder,
+    /// The text written before the number, `#`.
+    prefix: &'t str,
+    /// The placeholder for the number, `<imm5>`.
+    number: &'t Placeholder,
+}
+
 /// A classifier for determining an encoding's operands and their correspondence
 /// to the IR.
 struct Classifier<'a> {
@@ -409,27 +460,29 @@ impl<'a> Classifier<'a> {
                     operands.extend(self.operands(&template.terms, layout)?);
                 }
                 asmtemplate::Term::Alternation(choices) => {
-                    operands.push(self.alternation_operand(choices, layout)?);
+                    operands.push(match Alternation::from_choices(choices) {
+                        Some(Alternation::NamedNumber(number)) => {
+                            self.named_number(&number, layout)?
+                        }
+                        Some(Alternation::SelectedRegister(registers)) => {
+                            self.selected_register(registers, layout)?
+                        }
+                        None => unsupported!(Shape::Alternation, "`{term}`"),
+                    });
                 }
             }
         }
         Ok(operands)
     }
 
-    /// The operand an alternation stands for.
-    ///
-    /// The one alternation supported is a register written in either of its
-    /// widths, as `(<Wm>|<Xm>)`.
-    fn alternation_operand(
+    /// A register written in either of its widths, as `(<Wm>|<Xm>)`.
+    fn selected_register(
         &self,
-        choices: &[asmtemplate::Template],
+        [first, second]: [&Placeholder; 2],
         layout: &Encoding,
     ) -> Result<Operand> {
         // Read the register and condition each choice names: `<Wm>` when
         // `option<0>` is 0, and `<Xm>` when it is 1.
-        let [first, second] = choices else {
-            unsupported!(Shape::Alternation, "{} choices", choices.len());
-        };
         let first = self.width_choice(first, layout)?;
         let second = self.width_choice(second, layout)?;
 
@@ -468,27 +521,25 @@ impl<'a> Classifier<'a> {
 
     /// The register one choice of an alternation names, and the condition its
     /// prose states for selecting it.
-    fn width_choice(
-        &self,
-        choice: &asmtemplate::Template,
-        layout: &Encoding,
-    ) -> Result<WidthChoice> {
-        // Classify the choice's one placeholder as a register named with its
-        // width: `<Wm>` as a 32-bit register in `Rm`.
-        let [asmtemplate::Term::Placeholder(placeholder)] = choice.terms.as_slice() else {
-            unsupported!(Shape::Alternation, "choice `{choice}`");
-        };
+    fn width_choice(&self, placeholder: &Placeholder, layout: &Encoding) -> Result<WidthChoice> {
+        // Classify the choice as a register named with its width: `<Wm>` as a
+        // 32-bit register in `Rm`.
         let Some(Operand {
             symbol,
             kind: OperandKind::Register(register),
-        }) = self.operand(placeholder, layout).within(*placeholder)?
+        }) = self.operand(placeholder, layout).within(placeholder)?
         else {
-            unsupported!(Shape::Alternation, "choice `{choice}` is not a register");
+            unsupported!(
+                Shape::Alternation,
+                "choice `{}` is not a register",
+                placeholder.notation
+            );
         };
         let RegisterForm::Name(width) = register.form else {
             unsupported!(
                 Shape::Alternation,
-                "choice `{choice}` is not a register name"
+                "choice `{}` is not a register name",
+                placeholder.notation
             );
         };
 
@@ -510,6 +561,103 @@ impl<'a> Classifier<'a> {
             field: register.field,
             width,
             condition,
+        })
+    }
+
+    /// A number written by name where a table gives one, as
+    /// `(<prfop>|#<imm5>)`.
+    ///
+    /// It is an enum: a variant for each row of the table, and one written as
+    /// the number for each value the rows do not name, such as `Prfop24` for
+    /// `#24`.
+    fn named_number(&self, choices: &NumberChoices, layout: &Encoding) -> Result<Operand> {
+        // Take the named choice's symbol, `<prfop>`.
+        let Notation::Symbol(symbol) = &choices.named.notation else {
+            fail!("literal placeholder in a choice");
+        };
+
+        // Classify the number, `<imm5>` in `Rt`.
+        let Some(Operand {
+            symbol: number_symbol,
+            kind: OperandKind::Immediate(immediate),
+        }) = self
+            .operand(choices.number, layout)
+            .within(choices.number)?
+        else {
+            unsupported!(
+                Shape::Alternation,
+                "`{}` is not an immediate",
+                choices.number.notation
+            );
+        };
+
+        // Check `<imm5>` takes every value of `Rt`, so each is a variant.
+        let Primitive::Bits(bits) = &immediate.values else {
+            unsupported!(
+                Shape::Alternation,
+                "`{number_symbol}` takes only some values of `{}`",
+                immediate.field
+            );
+        };
+        let Some(count) = 1u32.checked_shl(u32::from(bits.width)) else {
+            fail!("`{}` is too wide to enumerate", immediate.field);
+        };
+
+        // Check the table's closing statement says to write the numbers its
+        // rows do not name as `<imm5>`.
+        let table = self.value_table(choices.named)?;
+        let Some(prose::ClosingStatement::OtherEncodings(other)) = closing_statement(table)? else {
+            unsupported!(
+                Shape::Alternation,
+                "`{}` names every value",
+                choices.named.notation
+            );
+        };
+        if other.field != immediate.field || other.symbol != number_symbol {
+            fail!(
+                "the table says to write other values of `{}` as `{}`, not `{}` as `{number_symbol}`",
+                other.field,
+                other.symbol,
+                immediate.field
+            );
+        }
+
+        // Make each row a variant with its value and its text.
+        let mut variants = Vec::new();
+        let values = row_values(table, &immediate.field, bits.width)?;
+        for (case, &value) in table.cases.iter().zip(&values) {
+            let CaseSymbol::Symbol(name) = &case.symbol else {
+                unsupported!(Shape::ValueTable, "row {value}");
+            };
+            variants.push(EnumVariant {
+                ident: variant_ident(symbol.name(), name)?,
+                value,
+                text: normalize_text(name),
+            });
+        }
+
+        // Make each value the rows do not name a variant written as the
+        // number: `Prfop24` as `#24`.
+        for value in (0..count).filter(|value| !values.contains(value)) {
+            let text = format!("{}{value}", normalize_text(choices.prefix));
+            variants.push(EnumVariant {
+                ident: variant_ident(symbol.name(), &text)?,
+                value,
+                text,
+            });
+        }
+
+        // Name the type for the table's link.
+        let Some(type_name) = enum_type_name(&choices.named.link) else {
+            unsupported!(Shape::UnnamedValueTable, "`{}`", choices.named.link);
+        };
+        Ok(Operand {
+            symbol: symbol.clone(),
+            kind: OperandKind::Enum(EnumOperand {
+                type_name: type_name.to_string(),
+                variants,
+                field: immediate.field,
+            }),
         })
     }
 
@@ -626,12 +774,11 @@ impl<'a> Classifier<'a> {
                 field: field.name.clone(),
                 form: RegisterForm::Name(RegisterWidth::W),
             })),
-            "amount" | "imm" | "immr" | "imms" | "label" | "lsb" | "pimm" | "shift" | "simm" => {
-                Ok(OperandKind::Immediate(ImmediateOperand {
-                    values: self.immediate_values(account, field.value.width())?,
-                    field: field.name.clone(),
-                }))
-            }
+            "amount" | "imm" | "imm5" | "immr" | "imms" | "label" | "lsb" | "pimm" | "shift"
+            | "simm" => Ok(OperandKind::Immediate(ImmediateOperand {
+                values: self.immediate_values(account, field.value.width())?,
+                field: field.name.clone(),
+            })),
             _ => unsupported!(Shape::UnknownOperand, "{}", account.prose.text()),
         }
     }
@@ -644,45 +791,20 @@ impl<'a> Classifier<'a> {
         definition: &Definition,
         field: &EncodingField,
     ) -> Result<OperandKind> {
-        // Check the table is keyed on the operand's field.
-        if definition.fields != [field.name.as_str()] {
-            let keyed: Vec<String> = definition
-                .fields
-                .iter()
-                .map(|name| format!("`{name}`"))
-                .collect();
-            fail!(
-                "value table is keyed on {}, not `{}`",
-                keyed.join(" and "),
-                field.name
-            );
-        }
-        let width = field.value.width();
+        // Read the value each row gives.
+        let values = row_values(definition, &field.name, field.value.width())?;
 
-        // Read each row as a variant with its value and its text.
+        // Check the rows list every value the operand takes.
+        check_rows_complete(definition)?;
+
+        // Make each row a variant with its value and its text.
         let mut variants = Vec::new();
-        let mut values = BTreeSet::new();
-        for case in &definition.cases {
-            let [pattern] = case.patterns.as_slice() else {
-                unreachable!("a row has one pattern per keyed field");
-            };
-            if !pattern.concrete() {
-                unsupported!(Shape::ValueTable, "pattern `{pattern}`");
-            }
-            if pattern.bits.len() != usize::from(width) {
-                fail!(
-                    "pattern `{pattern}` is not the {width} bits of `{}`",
-                    field.name
-                );
-            }
-            if !values.insert(pattern.value()) {
-                fail!("pattern `{pattern}` appears twice");
-            }
+        for (case, value) in definition.cases.iter().zip(values) {
             // A reserved row is not a valid IR value and has no variant.
             if let Some(spelling) = row_spelling(&case.symbol) {
                 variants.push(EnumVariant {
                     ident: variant_ident(symbol, spelling)?,
-                    value: pattern.value(),
+                    value,
                     text: normalize_text(spelling),
                 });
             }
@@ -783,7 +905,15 @@ impl<'a> Classifier<'a> {
                     terms: self.syntax_terms(&template.terms, operands)?,
                 }),
                 asmtemplate::Term::Alternation(choices) => {
-                    isaspec::Term::Placeholder(self.syntax_alternation(choices, operands)?)
+                    isaspec::Term::Placeholder(match Alternation::from_choices(choices) {
+                        Some(Alternation::NamedNumber(number)) => self
+                            .syntax_placeholder(number.named, operands)
+                            .within(number.named)?,
+                        Some(Alternation::SelectedRegister(registers)) => {
+                            self.syntax_selected_register(registers, operands)?
+                        }
+                        None => fail!("`{term}` has no operand"),
+                    })
                 }
             });
         }
@@ -885,6 +1015,15 @@ impl<'a> Classifier<'a> {
             );
         };
 
+        // Check the table has no closing statement.
+        if let Some(after) = &table.after {
+            unsupported!(
+                Shape::WidthSpecifier,
+                "closing statement \"{}\"",
+                after.text()
+            );
+        }
+
         // Give each variant the file its row's width letter names.
         let mut rows = Vec::new();
         for variant in &enumerable.variants {
@@ -908,20 +1047,14 @@ impl<'a> Classifier<'a> {
         })
     }
 
-    /// The syntax of an alternation.
-    ///
-    /// The one alternation supported is a register written in either of its
-    /// widths. It is one placeholder, its file chosen by the enum operand
-    /// whose field selects the width.
-    fn syntax_alternation(
+    /// The syntax of a register written in either of its widths, its file
+    /// chosen by the enum operand whose field selects the width.
+    fn syntax_selected_register(
         &self,
-        choices: &[asmtemplate::Template],
+        [placeholder, _]: [&Placeholder; 2],
         operands: &Operands,
     ) -> Result<isaspec::Placeholder> {
         // Find the register the choices name, `m`.
-        let [asmtemplate::Term::Placeholder(placeholder)] = choices[0].terms.as_slice() else {
-            fail!("choice is not one placeholder");
-        };
         let Notation::Symbol(symbol) = &placeholder.notation else {
             fail!("literal placeholder in a choice");
         };
@@ -1216,6 +1349,77 @@ fn variant_row<'t>(table: &'t Definition, variant: &EnumVariant) -> Result<&'t C
     Ok(row)
 }
 
+/// The value each row of a value table gives, in row order.
+///
+/// The table is keyed on `field` alone, of `width` bits, and gives each value
+/// once.
+fn row_values(table: &Definition, field: &str, width: u8) -> Result<Vec<u32>> {
+    // Check the table is keyed on the field.
+    if table.fields != [field] {
+        let keyed: Vec<String> = table
+            .fields
+            .iter()
+            .map(|name| format!("`{name}`"))
+            .collect();
+        fail!(
+            "value table is keyed on {}, not `{field}`",
+            keyed.join(" and ")
+        );
+    }
+
+    // Read each row's pattern as a value of the field.
+    let mut values = Vec::new();
+    for case in &table.cases {
+        let [pattern] = case.patterns.as_slice() else {
+            unreachable!("a row has one pattern per keyed field");
+        };
+        if !pattern.concrete() {
+            unsupported!(Shape::ValueTable, "pattern `{pattern}`");
+        }
+        if pattern.bits.len() != usize::from(width) {
+            fail!("pattern `{pattern}` is not the {width} bits of `{field}`");
+        }
+        if values.contains(&pattern.value()) {
+            fail!("pattern `{pattern}` appears twice");
+        }
+        values.push(pattern.value());
+    }
+    Ok(values)
+}
+
+/// The closing statement a value table's rows end with, if any.
+///
+/// A statement the grammar does not recognise is unsupported, since it may
+/// change what the rows mean.
+fn closing_statement(table: &Definition) -> Result<Option<prose::ClosingStatement>> {
+    let Some(after) = &table.after else {
+        return Ok(None);
+    };
+    let text = after.text();
+    let Some(statement) = prose::parse_closing_statement(&text)? else {
+        unsupported!(Shape::Prose, "{text}");
+    };
+    Ok(Some(statement))
+}
+
+/// Check a value table's rows list every value its field takes.
+///
+/// The closing statement may prefer one spelling to another, as the
+/// extended-register add's does. One saying to write other values as a
+/// number, as `PRFM`'s does, is unsupported.
+fn check_rows_complete(table: &Definition) -> Result<()> {
+    match closing_statement(table)? {
+        None | Some(prose::ClosingStatement::PreferredLsl) => Ok(()),
+        Some(prose::ClosingStatement::OtherEncodings(other)) => {
+            unsupported!(
+                Shape::ValueTable,
+                "other values are written as `{}`",
+                other.symbol
+            );
+        }
+    }
+}
+
 /// Select a name for a value table's IR type based on its symbol link.
 fn enum_type_name(link: &str) -> Option<&'static str> {
     // This is a curated set of type names. The goal is to provide meaningful
@@ -1244,6 +1448,10 @@ fn enum_type_name(link: &str) -> Option<&'static str> {
         "amount_option__2" => "IndexAmount1",
         "amount_option__4" => "IndexAmount2",
         "amount_option__6" => "IndexAmount3",
+        // The prefetch operation tables name the same values but for 24, which
+        // is IR on the unsigned-offset form alone.
+        "Rt_prfop" => "PrefetchOp",
+        "Rt_prfop__3" => "PrefetchOpIr",
         _ => return None,
     })
 }

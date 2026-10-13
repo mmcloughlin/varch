@@ -243,6 +243,160 @@ impl WellFormed for IndexAmount3 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PrefetchOpIr {
+    Pldl1keep,
+    Pldl1strm,
+    Pldl2keep,
+    Pldl2strm,
+    Pldl3keep,
+    Pldl3strm,
+    Pldslckeep,
+    Pldslcstrm,
+    Plil1keep,
+    Plil1strm,
+    Plil2keep,
+    Plil2strm,
+    Plil3keep,
+    Plil3strm,
+    Plislckeep,
+    Plislcstrm,
+    Pstl1keep,
+    Pstl1strm,
+    Pstl2keep,
+    Pstl2strm,
+    Pstl3keep,
+    Pstl3strm,
+    Pstslckeep,
+    Pstslcstrm,
+    Ir,
+    Prfop25,
+    Prfop26,
+    Prfop27,
+    Prfop28,
+    Prfop29,
+    Prfop30,
+    Prfop31,
+}
+
+impl PrefetchOpIr {
+    pub const ALL: [Self; 32] = [
+        Self::Pldl1keep,
+        Self::Pldl1strm,
+        Self::Pldl2keep,
+        Self::Pldl2strm,
+        Self::Pldl3keep,
+        Self::Pldl3strm,
+        Self::Pldslckeep,
+        Self::Pldslcstrm,
+        Self::Plil1keep,
+        Self::Plil1strm,
+        Self::Plil2keep,
+        Self::Plil2strm,
+        Self::Plil3keep,
+        Self::Plil3strm,
+        Self::Plislckeep,
+        Self::Plislcstrm,
+        Self::Pstl1keep,
+        Self::Pstl1strm,
+        Self::Pstl2keep,
+        Self::Pstl2strm,
+        Self::Pstl3keep,
+        Self::Pstl3strm,
+        Self::Pstslckeep,
+        Self::Pstslcstrm,
+        Self::Ir,
+        Self::Prfop25,
+        Self::Prfop26,
+        Self::Prfop27,
+        Self::Prfop28,
+        Self::Prfop29,
+        Self::Prfop30,
+        Self::Prfop31,
+    ];
+}
+
+impl WellFormed for PrefetchOpIr {
+
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PrefetchOp {
+    Pldl1keep,
+    Pldl1strm,
+    Pldl2keep,
+    Pldl2strm,
+    Pldl3keep,
+    Pldl3strm,
+    Pldslckeep,
+    Pldslcstrm,
+    Plil1keep,
+    Plil1strm,
+    Plil2keep,
+    Plil2strm,
+    Plil3keep,
+    Plil3strm,
+    Plislckeep,
+    Plislcstrm,
+    Pstl1keep,
+    Pstl1strm,
+    Pstl2keep,
+    Pstl2strm,
+    Pstl3keep,
+    Pstl3strm,
+    Pstslckeep,
+    Pstslcstrm,
+    Prfop24,
+    Prfop25,
+    Prfop26,
+    Prfop27,
+    Prfop28,
+    Prfop29,
+    Prfop30,
+    Prfop31,
+}
+
+impl PrefetchOp {
+    pub const ALL: [Self; 32] = [
+        Self::Pldl1keep,
+        Self::Pldl1strm,
+        Self::Pldl2keep,
+        Self::Pldl2strm,
+        Self::Pldl3keep,
+        Self::Pldl3strm,
+        Self::Pldslckeep,
+        Self::Pldslcstrm,
+        Self::Plil1keep,
+        Self::Plil1strm,
+        Self::Plil2keep,
+        Self::Plil2strm,
+        Self::Plil3keep,
+        Self::Plil3strm,
+        Self::Plislckeep,
+        Self::Plislcstrm,
+        Self::Pstl1keep,
+        Self::Pstl1strm,
+        Self::Pstl2keep,
+        Self::Pstl2strm,
+        Self::Pstl3keep,
+        Self::Pstl3strm,
+        Self::Pstslckeep,
+        Self::Pstslcstrm,
+        Self::Prfop24,
+        Self::Prfop25,
+        Self::Prfop26,
+        Self::Prfop27,
+        Self::Prfop28,
+        Self::Prfop29,
+        Self::Prfop30,
+        Self::Prfop31,
+    ];
+}
+
+impl WellFormed for PrefetchOp {
+
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Adcs32AddsubCarry {
     pub wd: Gpr,
     pub wn: Gpr,
@@ -4671,6 +4825,92 @@ impl WellFormed for EncOrr64LogShift {
         &&& self.imm6.wf()
         &&& self.rn.wf()
         &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PrfmPLdstPos {
+    pub prfop: PrefetchOpIr,
+    pub xn: GprSp,
+    pub pimm: ScaledU16InU16<8, 4095>,
+}
+
+impl WellFormed for PrfmPLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.prfop.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncPrfmPLdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncPrfmPLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PrfmPLoadlit {
+    pub prfop: PrefetchOp,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for PrfmPLoadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.prfop.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncPrfmPLoadlit {
+    pub imm19: b19,
+    pub rt: b5,
+}
+
+impl WellFormed for EncPrfmPLoadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PrfumPLdstUnscaled {
+    pub prfop: PrefetchOp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for PrfumPLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.prfop.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncPrfumPLdstUnscaled {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncPrfumPLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
     }
 }
 

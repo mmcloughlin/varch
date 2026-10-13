@@ -1156,6 +1156,9 @@ pub struct Definition {
     /// Names of the fields the table is keyed on.
     pub fields: Vec<String>,
     pub cases: Vec<Case>,
+    /// The prose after the table's rows, such as `PRFM`'s "For other
+    /// encodings of the "Rt" field, use `<imm5>`."
+    pub after: Option<Inline>,
 }
 
 /// One row of the definition's value table.
@@ -1360,6 +1363,19 @@ impl TryFrom<&schema::Param> for Inline {
     }
 }
 
+impl TryFrom<&schema::After> for Inline {
+    type Error = anyhow::Error;
+
+    fn try_from(after: &schema::After) -> Result<Self> {
+        let spans = after
+            .content
+            .iter()
+            .map(TryInto::try_into)
+            .collect::<Result<_>>()?;
+        Ok(Inline { spans })
+    }
+}
+
 impl TryFrom<&schema::Content> for Inline {
     type Error = anyhow::Error;
 
@@ -1436,6 +1452,19 @@ impl TryFrom<&schema::ParamContent> for Span {
         Ok(match content {
             schema::ParamContent::CharData(text) => Span::Text(text.to_string()),
             schema::ParamContent::Hexnumber(hexnumber) => Span::HexNumber(hexnumber.to_string()),
+        })
+    }
+}
+
+/// Tag a closing statement's inline markup as a `Span`. The `<after>`
+/// content model admits only character data and binary literals.
+impl TryFrom<&schema::AfterContent> for Span {
+    type Error = anyhow::Error;
+
+    fn try_from(content: &schema::AfterContent) -> Result<Self> {
+        Ok(match content {
+            schema::AfterContent::CharData(text) => Span::Text(text.to_string()),
+            schema::AfterContent::Binarynumber(number) => Span::BinaryNumber(number.to_string()),
         })
     }
 }
@@ -1537,7 +1566,17 @@ impl TryFrom<&schema::Definition> for Definition {
             }
             cases.push(case);
         }
-        Ok(Self { fields, cases })
+
+        let after = definition
+            .after
+            .as_ref()
+            .map(Inline::try_from)
+            .transpose()?;
+        Ok(Self {
+            fields,
+            cases,
+            after,
+        })
     }
 }
 

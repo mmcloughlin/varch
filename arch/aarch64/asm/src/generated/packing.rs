@@ -785,6 +785,20 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            prfm_p_ldst_pos PrfmPLdstPos (0xffc00000u32, 0xf9800000u32) {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            prfm_p_loadlit PrfmPLoadlit (0xff000000u32, 0xd8000000u32) {
+                (imm19, 5, b19, u32, 0x7ffff),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            prfum_p_ldst_unscaled PrfumPLdstUnscaled (0xffe00c00u32, 0xf8800000u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             rbit_32_dp_1src Rbit32Dp1src (0xfffffc00u32, 0x5ac00000u32) {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),

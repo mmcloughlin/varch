@@ -9,10 +9,11 @@ use aarch64_asm::types::{
     Ldr32Loadlit, Ldr64LdstPos, Ldr64LdstRegoff, Ldr64Loadlit, Ldrb32LdstPos, Ldrh32LdstRegoff,
     Ldrsh32LdstRegoff, Ldrsh64LdstRegoff, Ldrsw64LdstRegoff, Ldrsw64Loadlit, Ldur64LdstUnscaled,
     LdxpLp64Ldstexclp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
-    Movk64Movewide, Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide,
-    Sbfm32mBitfield, Sbfm64mBitfield, Shift, StlxpSp32Ldstexclp, Stp64LdstpairOff, Str32LdstRegoff,
-    Str64LdstRegoff, Strh32LdstRegoff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm,
-    Ubfm32mBitfield, Ubfm64mBitfield, UdfOnlyPermUndef, Umulh64Dp3src,
+    Movk64Movewide, Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide, PrefetchOp,
+    PrefetchOpIr, PrfmPLdstPos, PrfmPLoadlit, PrfumPLdstUnscaled, Sbfm32mBitfield, Sbfm64mBitfield,
+    Shift, StlxpSp32Ldstexclp, Stp64LdstpairOff, Str32LdstRegoff, Str64LdstRegoff,
+    Strh32LdstRegoff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm, Ubfm32mBitfield,
+    Ubfm64mBitfield, UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use std::path::PathBuf;
 
@@ -34,6 +35,7 @@ fn diff_cases() -> Vec<Inst> {
         data_processing_register_cases(),
         load_store_cases(),
         register_offset_cases(),
+        prefetch_cases(),
         reserved_cases(),
     ]
     .concat()
@@ -546,6 +548,41 @@ fn register_offset_cases() -> Vec<Inst> {
                 ]);
             }
         }
+    }
+    cases
+}
+
+fn prefetch_cases() -> Vec<Inst> {
+    let mut cases = Vec::new();
+
+    // Every operation on the unsigned-offset form, at Rn of 31 and the largest
+    // offset.
+    for prfop in PrefetchOpIr::ALL {
+        // LLVM 22 has no `ir` operation, which Arm's table gives the
+        // unsigned-offset form. It is expected in LLVM 23.
+        if prfop != PrefetchOpIr::Ir {
+            cases.push(Inst::PrfmPLdstPos(PrfmPLdstPos {
+                prfop,
+                xn: gpr_sp(31),
+                pimm: ScaledU16InU16::new(32760).expect("offset in range"),
+            }));
+        }
+    }
+
+    // Every operation on the unscaled and literal forms, at Rn of 0 and the
+    // most negative offsets.
+    for prfop in PrefetchOp::ALL {
+        cases.extend([
+            Inst::PrfumPLdstUnscaled(PrfumPLdstUnscaled {
+                prfop,
+                xn: gpr_sp(0),
+                simm: SignedI16InU16::new(-256).expect("offset in range"),
+            }),
+            Inst::PrfmPLoadlit(PrfmPLoadlit {
+                prfop,
+                label: SignedI32InU32::new(-1048576).expect("offset in range"),
+            }),
+        ]);
     }
     cases
 }
