@@ -127,7 +127,6 @@ pub enum Primitive {
     LowestSetBitNz,
     ZeroExtend,
     SignExtend,
-    Extend,
     Replicate,
     Reverse,
     // Two helpers whose widths depend on an argument known only at runtime, so

@@ -141,12 +141,6 @@ fn cases() -> Vec<Case> {
             Some(bits(0b1111_1010, 8)),
         ),
         case(
-            Primitive::Extend,
-            &[8, 4],
-            vec![bits(0b1010, 4), Value::Bool(true)],
-            Some(bits(0b0000_1010, 8)),
-        ),
-        case(
             Primitive::Replicate,
             &[8, 4],
             vec![bits(0b1010, 4)],
