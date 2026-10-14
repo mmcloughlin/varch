@@ -10,7 +10,6 @@ use std::fmt;
 use std::path::PathBuf;
 
 use anyhow::{Context as _, bail};
-use asl::ast;
 use asl::program::Program;
 use heck::ToSnakeCase as _;
 use num_bigint::BigInt;
@@ -262,7 +261,7 @@ fn declarations<'a>(
     for name in named {
         // Every name here is an enumeration: a label belongs to one by
         // construction, and an encoding's fields are bitvectors.
-        let Some(ast::Ty::Enum(labels)) = program.named_type(name) else {
+        let Some(labels) = program.enum_labels(name) else {
             bail!("the semantics name {name}, which declares no enumeration");
         };
         items.push(Item::Enum(ItemEnum {

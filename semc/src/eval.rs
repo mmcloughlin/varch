@@ -316,10 +316,6 @@ impl Application<'_> {
         self.args.get(index)?.as_int()
     }
 
-    fn flag(&self, index: usize) -> Option<bool> {
-        self.args.get(index)?.as_bool()
-    }
-
     /// Two integer arguments, when both are known.
     fn pair(&self) -> Option<(&BigInt, &BigInt)> {
         Some((self.int(0)?, self.int(1)?))
@@ -344,7 +340,6 @@ pub fn primitive(op: Primitive, params: &[BigInt], args: &[Value]) -> Result<Opt
         Primitive::Len => call.bits(0).map(|bits| Value::Int(bits.width().into())),
         Primitive::ZeroExtend => zero_extend(&call)?,
         Primitive::SignExtend => sign_extend(&call)?,
-        Primitive::Extend => extend(&call)?,
         Primitive::Lsl => shift(&call, BitValue::shift_left)?,
         Primitive::Lsr => shift(&call, BitValue::shift_right)?,
         Primitive::Asr => shift_arithmetic(&call)?,
@@ -373,9 +368,7 @@ pub fn primitive(op: Primitive, params: &[BigInt], args: &[Value]) -> Result<Opt
             .map(|(left, right)| Value::Int(left.max(right).clone())),
         Primitive::Replicate => replicate(&call)?,
         Primitive::Reverse => reverse(&call)?,
-        // Both dispatch over the values their arguments can take, which is why
-        // they are calls in the first place.
-        Primitive::DecodeBitMasks | Primitive::ExtendReg => None,
+        Primitive::DecodeBitMasks => None,
     })
 }
 
@@ -403,15 +396,6 @@ fn extend_sign(target: u32, bits: &BitValue) -> Result<Option<Value>> {
     };
     let fill = if top { Fill::Ones } else { Fill::Zeros };
     Ok(Some(Value::Bits(bits.extend(target, fill)?)))
-}
-
-/// An extension whose sign an argument chooses.
-fn extend(call: &Application) -> Result<Option<Value>> {
-    match call.flag(1) {
-        Some(true) => zero_extend(call),
-        Some(false) => sign_extend(call),
-        None => Ok(None),
-    }
 }
 
 /// A shift amount the encoding settled, which the reference asserts is not

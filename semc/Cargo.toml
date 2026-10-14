@@ -15,6 +15,7 @@ aslgen = { workspace = true }
 clap = { workspace = true }
 heck = { workspace = true }
 isaspec = { workspace = true }
+itertools = { workspace = true }
 mra = { workspace = true }
 num-bigint = { workspace = true, features = ["rand_0_10"] }
 num-integer = { workspace = true }

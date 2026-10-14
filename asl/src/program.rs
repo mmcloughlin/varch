@@ -185,6 +185,14 @@ impl Program {
         self.types.get(name)
     }
 
+    /// The labels of the enumeration a type name refers to.
+    pub fn enum_labels(&self, name: &str) -> Option<&[Identifier]> {
+        match self.named_type(name)? {
+            Ty::Enum(labels) => Some(labels),
+            _ => None,
+        }
+    }
+
     /// The global storage a name declares.
     pub fn global(&self, name: &str) -> Option<&GlobalDecl> {
         self.globals.get(name)
@@ -340,6 +348,16 @@ mod tests {
             program.named_type("ESRType"),
             program.named_type("ShiftType")
         );
+    }
+
+    #[test]
+    fn test_lists_enum_labels() {
+        let program = program();
+        assert_eq!(
+            program.enum_labels("ShiftType"),
+            Some(["ShiftType_LSL".to_string(), "ShiftType_LSR".to_string()].as_slice())
+        );
+        assert!(program.enum_labels("AddWithCarry").is_none());
     }
 
     #[test]

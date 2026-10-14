@@ -495,11 +495,9 @@ fn defines_primitive(op: Primitive) -> bool {
         | Primitive::LowestSetBit
         | Primitive::HighestSetBitNz
         | Primitive::LowestSetBitNz
-        | Primitive::Extend
         | Primitive::Replicate
         | Primitive::Reverse
-        | Primitive::DecodeBitMasks
-        | Primitive::ExtendReg => false,
+        | Primitive::DecodeBitMasks => false,
     }
 }
 

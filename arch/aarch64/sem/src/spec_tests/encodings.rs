@@ -1,12 +1,15 @@
 //! Tests of the specifications derived for each encoding.
-use vstd::arithmetic::power2::lemma2_to64;
+use vstd::arithmetic::power2::{lemma2_to64, pow2};
 use vstd::prelude::*;
 
+use crate::encodings::add_64_addsub_ext::ADD_64_addsub_ext;
 use crate::encodings::add_64_addsub_shift::ADD_64_addsub_shift;
 use crate::encodings::b_only_branch_imm::B_only_branch_imm;
 use crate::encodings::b_only_condbranch::B_only_condbranch;
+use crate::encodings::ldr_64_ldst_regoff::LDR_64_ldst_regoff;
 use crate::execution::{Execution, Outcome};
 use crate::machine::Machine;
+use crate::memory::AccessDescriptor;
 use aslstd::bits::Bits;
 
 verus! {
@@ -61,6 +64,41 @@ proof fn test_add_64_addsub_shift_branch_taken(
     lemma2_to64();
     let exec = ADD_64_addsub_shift(state, shift, rm, imm6, rn, rd);
     assert(!exec.state.branch_taken);
+}
+
+/// A register-offset load written `LSL #0` reads memory at the base register
+/// plus the offset register.
+proof fn test_ldr_64_ldst_regoff_lsl_0(state: Machine, rm: Bits<5>, rn: Bits<5>, rt: Bits<5>)
+    requires
+        state.wf(),
+        rm.wf(),
+        rn.wf(),
+        rt.wf(),
+{
+    lemma2_to64();
+    let exec = LDR_64_ldst_regoff(state, rm, Bits::<3>::new(3), Bits::<1>::new(0), rn, rt);
+    let offset = state.x::<64>(rm.uint());
+    state.lemma_x_wf::<64>(rm.uint());
+    offset.lemma_lsl_zero();
+    let address = state.x_sp::<64>(rn.uint()).add(offset);
+    assert(exec.state == state.set_x::<64>(rt.uint(), state.mem::<64>(address, AccessDescriptor)));
+    assert(exec.outcome == Outcome::Retired);
+}
+
+/// An extended-register addition written `UXTW #2` adds the low word of the
+/// offset register, scaled by four.
+proof fn test_add_64_addsub_ext_uxtw_2(state: Machine, rm: Bits<5>, rn: Bits<5>, rd: Bits<5>)
+    requires
+        state.wf(),
+        rm.wf(),
+        rn.wf(),
+        rd.wf(),
+{
+    lemma2_to64();
+    let exec = ADD_64_addsub_ext(state, rm, Bits::<3>::new(2), Bits::<3>::new(2), rn, rd);
+    let low = state.x::<64>(rm.uint()).x % pow2(32);
+    let sum = (state.x_sp::<64>(rn.uint()).x + low * 4) % pow2(64);
+    assert(exec.state.x_sp::<64>(rd.uint()).x == sum);
 }
 
 } // verus!

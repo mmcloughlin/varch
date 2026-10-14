@@ -16,6 +16,18 @@ pub ghost enum EndOfInstructionReason {
     Exception,
 }
 
+/// The architecture's `ExtendType`.
+pub ghost enum ExtendType {
+    Sxtb,
+    Sxth,
+    Sxtw,
+    Sxtx,
+    Uxtb,
+    Uxth,
+    Uxtw,
+    Uxtx,
+}
+
 /// The architecture's `MBMaintenanceScope`.
 pub ghost enum MbMaintenanceScope {
     Nonshareable,

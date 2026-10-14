@@ -14,6 +14,7 @@ mod locals;
 use std::collections::BTreeSet;
 
 use anyhow::{Context as _, anyhow, bail};
+use itertools::Itertools as _;
 use num_bigint::{BigInt, BigUint};
 
 use asl::ast::{self, GlobalDeclKeyword, SubprogramType};
@@ -21,7 +22,7 @@ use asl::profile::TargetState;
 use asl::program::{Program, Resolution};
 
 use crate::bind::Binding;
-use crate::boundary::{Policy, PolicyTable, Primitive};
+use crate::boundary::{Policy, PolicyTable, Primitive, Split};
 use crate::eval;
 use crate::ir::{
     Access, Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind,
@@ -401,7 +402,56 @@ impl<'p> Specialization<'p> {
     /// The names inside the callee are its own, and the statements it emits
     /// land in the caller's block.
     fn inline(&mut self, invocation: Invocation) -> Result<Flow> {
-        // Find the callee, and check the call against it.
+        let func = self.declaration(&invocation)?;
+        self.frame(&func.name, |this| {
+            this.bind_arguments(func, invocation);
+            this.subprogram(&func.body)
+        })
+    }
+
+    /// Specializes a call by splitting on one of its arguments.
+    ///
+    /// Dispatches on that argument, each arm traversing the callee's body with
+    /// it fixed. If the argument is known, this behaves like inlining.
+    fn split(&mut self, invocation: Invocation, split: Split) -> Result<Flow> {
+        // Find the formal argument and the actual argument the call supplies.
+        let func = self.declaration(&invocation)?;
+        let found = func
+            .args
+            .iter()
+            .zip_eq(&invocation.args)
+            .find(|(formal, _)| formal.name == split.argument);
+        let Some((formal, actual)) = found else {
+            fail!(
+                "split {} on {}: no such argument",
+                func.name,
+                split.argument
+            );
+        };
+        let actual = actual.clone();
+
+        // Inline as usual when the argument is known.
+        if actual.is_known() {
+            return self.inline(invocation);
+        }
+
+        // Traverse the body in a frame of its own, once per value.
+        let Some(domain) = self.domain(&formal.ty) else {
+            fail!(
+                "split {} on {}: type has no domain",
+                func.name,
+                split.argument
+            );
+        };
+        self.frame(&func.name, |this| {
+            this.bind_arguments(func, invocation);
+            this.dispatch(&func.body, split.argument, &actual, &domain)
+        })
+    }
+
+    /// The subprogram a call reaches, checked against the call's parameters and
+    /// arguments.
+    fn declaration(&self, invocation: &Invocation) -> Result<&'p ast::Func> {
         let program = self.specializer.program;
         let Some(func) = program.func(&invocation.name) else {
             fail!("the export declares no function {}", invocation.name);
@@ -422,20 +472,61 @@ impl<'p> Specialization<'p> {
                 invocation.args.len()
             );
         }
+        Ok(func)
+    }
 
-        // Traverse the body in a frame of its own, with what the call supplies
-        // bound in it.
-        //
-        // Binding the parameters is what makes the widths inside the callee
-        // concrete.
-        self.frame(&func.name, |this| {
-            for (declared, value) in func.parameters.iter().zip(invocation.params) {
-                this.locals.set(&declared.name, Value::Int(value));
-            }
-            for (declared, value) in func.args.iter().zip(invocation.args) {
-                this.locals.set(&declared.name, value);
-            }
-            this.subprogram(&func.body)
+    /// Binds what a call supplies to the names its callee declares.
+    ///
+    /// Binding the parameters is what makes the widths inside the callee
+    /// concrete.
+    fn bind_arguments(&mut self, func: &ast::Func, invocation: Invocation) {
+        for (declared, value) in func.parameters.iter().zip_eq(invocation.params) {
+            self.locals.set(&declared.name, Value::Int(value));
+        }
+        for (formal, actual) in func.args.iter().zip_eq(invocation.args) {
+            self.locals.set(&formal.name, actual);
+        }
+    }
+
+    /// The values an argument of a type can take.
+    fn domain(&self, ty: &ast::Ty) -> Option<Vec<Value>> {
+        let enumeration = ty.as_named()?;
+        let labels = self.specializer.program.enum_labels(enumeration)?;
+        Some(
+            labels
+                .iter()
+                .map(|name| {
+                    Value::Label(Label {
+                        name: name.clone(),
+                        enumeration: enumeration.clone(),
+                    })
+                })
+                .collect(),
+        )
+    }
+
+    /// Specializes a body with an argument pinned to each value in turn, the
+    /// last without a test.
+    fn dispatch(
+        &mut self,
+        body: &ast::SubprogramBody,
+        argument: &str,
+        subject: &Value,
+        domain: &[Value],
+    ) -> Result<Flow> {
+        let Some((value, rest)) = domain.split_first() else {
+            fail!("split on {argument}: no values");
+        };
+        let case = |this: &mut Self| {
+            this.locals.set(argument, value.clone());
+            this.subprogram(body)
+        };
+        if rest.is_empty() {
+            return case(self);
+        }
+        let guard = self.compare(Binop::Eq, subject.clone(), value.clone())?;
+        self.conditional(guard, case, |this| {
+            this.dispatch(body, argument, subject, rest)
         })
     }
 
@@ -547,14 +638,24 @@ impl<'p> Specialization<'p> {
     }
 
     /// Specializes a conditional the encoding did not decide, which stays one.
-    ///
-    /// Both arms are specialized from the locals as they stand, and the names
-    /// they disagree about are bound by the conditional itself.
     fn conditional_statement(
         &mut self,
         guard: Value,
         then: &ast::Stmt,
         otherwise: &ast::Stmt,
+    ) -> Result<Flow> {
+        self.conditional(guard, |this| this.block(then), |this| this.block(otherwise))
+    }
+
+    /// Specializes a conditional whose arms the two closures specialize.
+    ///
+    /// Both arms are specialized from the locals as they stand, and the names
+    /// they disagree about are bound by the conditional itself.
+    fn conditional(
+        &mut self,
+        guard: Value,
+        then: impl FnOnce(&mut Self) -> Result<Flow>,
+        otherwise: impl FnOnce(&mut Self) -> Result<Flow>,
     ) -> Result<Flow> {
         // Specialize each arm into a statement list of its own, both starting
         // where the conditional does.
@@ -615,8 +716,8 @@ impl<'p> Specialization<'p> {
     /// A halt stops the arm rather than the traversal, since the conditional
     /// carries on through its other arm. That is why the flow comes back to be
     /// read here rather than propagating.
-    fn arm(&mut self, body: &ast::Stmt) -> Result<Arm> {
-        let (flow, stmts) = self.emitted(|this| Ok(this.block(body)))?;
+    fn arm(&mut self, body: impl FnOnce(&mut Self) -> Result<Flow>) -> Result<Arm> {
+        let (flow, stmts) = self.emitted(|this| Ok(body(this)))?;
         let exit = match flow {
             Ok(Flow::Next) => ArmExit::FallThrough(self.locals.capture()),
             Ok(Flow::Return(value)) => ArmExit::Return(value),
@@ -1096,6 +1197,10 @@ impl<'p> Specialization<'p> {
             Policy::Primitive(op) => {
                 fail!("the primitive {} was called for its effect", op.name())
             }
+            // Splits only apply to functions not procedures.
+            Policy::Split(_) => {
+                fail!("procedure {} cannot be split", call.name)
+            }
             Policy::Inline => match self.inline(invocation)? {
                 Flow::Next | Flow::Return(None) => Ok(Flow::Next),
                 Flow::Return(Some(_)) => fail!("{} is a procedure and returned a value", call.name),
@@ -1152,7 +1257,8 @@ impl<'p> Specialization<'p> {
                     return Ok(value);
                 }
             }
-            Policy::Inline => return self.inline_value(invocation),
+            Policy::Inline => return returned(&call.name, self.inline(invocation)?),
+            Policy::Split(split) => return returned(&call.name, self.split(invocation, split)?),
             // `Undefined` returns nothing, so ASL cannot call it for a value.
             Policy::Undefined => fail!("{} was called for a value", invocation.name),
             Policy::Boundary => {}
@@ -1167,16 +1273,6 @@ impl<'p> Specialization<'p> {
             args: exprs(invocation.args)?,
         };
         Ok(Value::from_expr(Expr::call(ty, call))?)
-    }
-
-    /// Specializes an inlined call made for its value.
-    fn inline_value(&mut self, invocation: Invocation) -> Result<Value> {
-        let name = invocation.name.clone();
-        match self.inline(invocation)? {
-            Flow::Return(Some(value)) => Ok(value),
-            Flow::Return(None) => fail!("{name} was called for a value and returned none"),
-            Flow::Next => fail!("{name} was called for a value and never returned"),
-        }
     }
 
     fn invocation(&mut self, call: &ast::Call) -> Result<Invocation> {
@@ -1982,6 +2078,15 @@ fn extract_range(value: &Value, range: BitRange) -> Result<BitValue> {
         Value::Symbolic(_) | Value::Bool(_) | Value::Label(_) | Value::Tuple(_) => {
             unsupported!(Construct::DynamicSlice, "a slice of {}", value.ty())
         }
+    }
+}
+
+/// The value an inlined call made for its value returned.
+fn returned(name: &str, flow: Flow) -> Result<Value> {
+    match flow {
+        Flow::Return(Some(value)) => Ok(value),
+        Flow::Return(None) => fail!("{name} was called for a value and returned none"),
+        Flow::Next => fail!("{name} was called for a value and never returned"),
     }
 }
 
