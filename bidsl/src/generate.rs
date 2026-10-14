@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
 use indexmap::IndexMap;
@@ -33,6 +34,28 @@ fn render_module_list(names: &[&str]) -> String {
         writeln!(out, "pub mod {name};").unwrap();
     }
     out
+}
+
+/// A header of extern declarations and the Rust path defining its items.
+#[derive(Clone, Debug)]
+pub struct Extern {
+    /// An absolute Rust path such as `crate::imm`.
+    pub rust_path: String,
+    /// The bidsl file declaring the module's items.
+    pub header: PathBuf,
+}
+
+/// Parsed from text of the form `crate::imm=src/imm.bi`.
+impl FromStr for Extern {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        let (rust_path, header) = s.split_once('=').context("expected <rust path>=<header>")?;
+        Ok(Self {
+            rust_path: rust_path.to_string(),
+            header: PathBuf::from(header),
+        })
+    }
 }
 
 /// A generated crate: the modules it is built from, and how each links to
@@ -77,15 +100,23 @@ impl Crate {
         self.place(name, id, Linkage::Compiled(dest))
     }
 
-    /// Parse `header` as the module `name`, defined in Rust at `rust_path`.
+    /// Parse the header of `external` as the module `name`.
     ///
-    /// Every module naming its items imports them from `rust_path`, so it is
-    /// absolute, as `crate::imm` is. An extern mapping's Rust is a type named
-    /// for it in upper camel case, implementing `Mapping` and the bidirectional
-    /// laws.
-    pub fn add_extern(&mut self, name: &str, header: PathBuf, rust_path: &str) -> Result<()> {
-        let id = self.program.add_file(name, header)?;
-        self.place(name, id, Linkage::Extern(rust_path.to_string()))
+    /// An extern mapping's Rust is a type named for it in upper camel case,
+    /// implementing `Mapping` and the bidirectional laws.
+    pub fn add_extern(&mut self, name: &str, external: &Extern) -> Result<()> {
+        let id = self.program.add_file(name, external.header.clone())?;
+        self.place(name, id, Linkage::Extern(external.rust_path.clone()))
+    }
+
+    /// The Rust path of the extern type `name` if a header declares it.
+    pub fn extern_type_path(&self, name: &str) -> Option<String> {
+        let Some(bi::DeclKind::ExternType(_)) = self.program.decl(name) else {
+            return None;
+        };
+        let module = self.program.declaring_module(name)?;
+        let rust_path = self.headers.get(module)?;
+        Some(format!("{rust_path}::{name}"))
     }
 
     /// Record how the module `name`, added to the program as `id`, links to
