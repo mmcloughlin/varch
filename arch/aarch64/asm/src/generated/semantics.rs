@@ -1205,6 +1205,38 @@ impl Semantics for EncOrr64LogShift {
     }
 }
 
+impl Semantics for EncPrfmPLdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::prfm_p_ldst_pos::PRFM_P_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncPrfmPLoadlit {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::prfm_p_loadlit::PRFM_P_loadlit(
+            state,
+            Bits::<19>::new(self.imm19@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncPrfumPLdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::prfum_p_ldst_unscaled::PRFUM_P_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncRbit32Dp1src {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::rbit_32_dp_1src::RBIT_32_dp_1src(
