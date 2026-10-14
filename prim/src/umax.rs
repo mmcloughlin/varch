@@ -35,6 +35,15 @@ macro_rules! define_umax {
                 self.wf()
             }
 
+            /// The modulus of the type's values: their exclusive upper bound, `MAX + 1`.
+            #[verifier::allow_in_spec]
+            pub const fn modulus() -> u64
+                returns
+                    (MAX + 1) as u64,
+            {
+                MAX as u64 + 1
+            }
+
             /// Specification twin of `new`.
             pub open spec fn spec_new(v: $B) -> Option<Self> {
                 if v <= MAX {

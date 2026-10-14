@@ -5,6 +5,7 @@
 mod affine;
 mod bits;
 mod signed;
+mod split;
 mod umax;
 
 pub use affine::{
