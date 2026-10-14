@@ -37,7 +37,7 @@ fn test_check_one_opcode() {
     assert_eq!(jump.reference.document, "rfc9669");
     assert_eq!(
         jump.reference.location,
-        "RFC9669, Section 4.3 (Jump Instructions)"
+        "RFC 9669, Section 4.3 (Jump Instructions)"
     );
 }
 
