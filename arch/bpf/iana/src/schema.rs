@@ -28,6 +28,8 @@ pub struct Xref {
     pub ty: String,
     #[serde(rename = "@data")]
     pub data: String,
+    #[serde(rename = "@section")]
+    pub section: Option<String>,
     #[serde(rename = "$text")]
     pub char_data: Option<String>,
 }

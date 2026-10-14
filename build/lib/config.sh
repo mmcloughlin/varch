@@ -90,8 +90,11 @@ BIASM_SYSREG_DATA_PATH="${BIASM_AARCH64_DATA_DIR}/${BIASM_SYSREG_DATA_NAME}/${BI
 BIASM_BPF_DATA_DIR="${BIASM_DATA_DIR}/bpf"
 
 # IANA BPF Instructions registry (id bpf-instructions, updated 2024-11-22).
+#
+# IANA has made superficial edits since without changing the registry's updated
+# date. The digest pins the file as served on 2026-10-13.
 BIASM_BPF_REGISTRY_URL="https://www.iana.org/assignments/bpf-instructions/bpf-instructions.xml"
-BIASM_BPF_REGISTRY_SHA256="7c1ade2ac0d174bc9ff01efc5ca95c0de4d14a991407ca92971565ea7d9e3449"
+BIASM_BPF_REGISTRY_SHA256="82e0104d3e38407de99d7762d273148b2777ad56c9b73748c61424a497f1ceac"
 BIASM_BPF_REGISTRY_PATH="${BIASM_BPF_DATA_DIR}/bpf-instructions.xml"
 
 # RFC 9669, the BPF instruction set specification, as published XML.
