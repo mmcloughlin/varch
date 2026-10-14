@@ -14,3 +14,15 @@ func CheckSPAlignment()
 begin
     return;
 end;
+
+// Stub out the prefetch hint.
+//
+// Arm's `Hint_Prefetch` says "any or all prefetch hints may be treated as a
+// NOP", and that a hint's "only effect on software-visible state should be on
+// caches and TLBs". The architecture pseudocode does not define cache or TLB
+// state, and `Hint_Prefetch` is implementation-defined with a fallback
+// definition that does nothing.
+func Prefetch(address : bits(64), prfop : bits(5), supports_ir : boolean)
+begin
+    return;
+end;
