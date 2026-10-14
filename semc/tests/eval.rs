@@ -159,12 +159,6 @@ fn cases() -> Vec<Case> {
             None,
         ),
         case(
-            Primitive::ExtendReg,
-            &[64],
-            vec![Value::int(0), Value::int(0), Value::int(0)],
-            None,
-        ),
-        case(
             Primitive::Lsl,
             &[8],
             vec![bits(0b0000_1111, 8), Value::int(2)],

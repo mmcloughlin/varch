@@ -49,6 +49,15 @@ consult the supplemental ASL for details such as the fetch-decode loop
 and the simplified definitions that make user-mode execution work
 ([`usermode.asl`](https://github.com/alastairreid/mra_tools/blob/81789536d7d2b036e588ec4f3d65bd635ff3e4c4/support/usermode.asl)).
 
+## Sail
+
+[Sail](https://github.com/rems-project/sail) (BSD-2-Clause), by the [REMS
+project](https://www.cl.cam.ac.uk/~pes20/rems/), is an ISA specification
+language similar to Arm's ASL. The Sail toolchain is a useful comparison point
+for transforming ISA semantics into alternative forms. For example, our
+case splits have an analogue in Sail's [monomorphisation
+splits](https://github.com/rems-project/sail/blob/eb8af69724828181bf0e91f1728399fe8a81e6f0/src/bin/sail.ml#L262-L273).
+
 ## Sail Arm ISA Specification
 
 [`sail-arm`](https://github.com/rems-project/sail-arm) (BSD-3-Clause-Clear), by

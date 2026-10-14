@@ -1,7 +1,7 @@
 //! The boundary table against the whole architecture's export.
 
 use asl::program::Program;
-use semc::boundary::{Policy, PolicyTable, Primitive};
+use semc::boundary::{Policy, PolicyTable, Primitive, Split};
 
 mod common;
 
@@ -19,6 +19,12 @@ fn test_checks_architecture() {
         assert_eq!(table.policy("X"), Policy::Boundary);
         assert_eq!(table.policy("Undefined"), Policy::Undefined);
         assert_eq!(table.policy("UInt"), Policy::Primitive(Primitive::UInt));
+        assert_eq!(
+            table.policy("ExtendReg"),
+            Policy::Split(Split {
+                argument: "exttype"
+            })
+        );
         assert_eq!(table.policy("AddWithCarry"), Policy::Inline);
     });
 }

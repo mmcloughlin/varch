@@ -368,9 +368,7 @@ pub fn primitive(op: Primitive, params: &[BigInt], args: &[Value]) -> Result<Opt
             .map(|(left, right)| Value::Int(left.max(right).clone())),
         Primitive::Replicate => replicate(&call)?,
         Primitive::Reverse => reverse(&call)?,
-        // Both dispatch over the values their arguments can take, which is why
-        // they are calls in the first place.
-        Primitive::DecodeBitMasks | Primitive::ExtendReg => None,
+        Primitive::DecodeBitMasks => None,
     })
 }
 
