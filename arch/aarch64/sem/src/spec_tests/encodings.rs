@@ -7,6 +7,7 @@ use crate::encodings::add_64_addsub_shift::ADD_64_addsub_shift;
 use crate::encodings::b_only_branch_imm::B_only_branch_imm;
 use crate::encodings::b_only_condbranch::B_only_condbranch;
 use crate::encodings::ldr_64_ldst_regoff::LDR_64_ldst_regoff;
+use crate::encodings::prfm_p_ldst_pos::PRFM_P_ldst_pos;
 use crate::execution::{Execution, Outcome};
 use crate::machine::Machine;
 use crate::memory::AccessDescriptor;
@@ -99,6 +100,11 @@ proof fn test_add_64_addsub_ext_uxtw_2(state: Machine, rm: Bits<5>, rn: Bits<5>,
     let low = state.x::<64>(rm.uint()).x % pow2(32);
     let sum = (state.x_sp::<64>(rn.uint()).x + low * 4) % pow2(64);
     assert(exec.state.x_sp::<64>(rd.uint()).x == sum);
+}
+
+/// A prefetch is a no-op.
+proof fn test_prfm_p_ldst_pos(state: Machine, imm12: Bits<12>, rn: Bits<5>, rt: Bits<5>) {
+    assert(PRFM_P_ldst_pos(state, imm12, rn, rt) == Execution { state, outcome: Outcome::Retired });
 }
 
 } // verus!
