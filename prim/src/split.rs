@@ -11,6 +11,7 @@ macro_rules! define_split {
     ($vis:vis $Ty:ident, $W:ident, $H:ident, $L:ident) => {
         const _: () = assert!(<$H>::modulus().is_power_of_two(), "high part must be a bits type");
         const _: () = assert!(<$L>::modulus().is_power_of_two(), "low part must be a bits type");
+        const _: () = assert!(<$W>::modulus() == <$H>::modulus() * <$L>::modulus(), "part widths must add up to the whole");
 
         ::vstd::prelude::verus! {
 
