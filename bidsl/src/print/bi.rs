@@ -152,8 +152,10 @@ impl<W: Write> Writer<W> {
         }
     }
 
-    /// A value an operator applies to, parenthesised where it is written with
-    /// an operator itself.
+    /// A value an operator applies to.
+    ///
+    /// Parentheses are added around the value if it is written with an
+    /// operator.
     fn operand(&mut self, v: &bi::ValueKind) -> fmt::Result {
         if v.is_operator() {
             write!(self.out, "(")?;

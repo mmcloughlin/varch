@@ -982,7 +982,7 @@ impl Split {
 /// A definition the crate itself supplies for a built-in operation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Builtin {
-    /// The split a concatenation of two fields runs: `Split19x2`.
+    /// The bitwise split mapping for two bit fields: `Split19x2`.
     Split(Split),
 }
 
