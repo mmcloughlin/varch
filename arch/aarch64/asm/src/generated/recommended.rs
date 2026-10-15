@@ -84,6 +84,22 @@ macro_rules! for_each_recommended {
             }
             cbz_64_compbranch EncCbz64Compbranch EncdecCbz64Compbranch lemma_recommended_cbz_64_compbranch {
             }
+            ccmn_32_condcmp_imm EncCcmn32CondcmpImm EncdecCcmn32CondcmpImm lemma_recommended_ccmn_32_condcmp_imm {
+            }
+            ccmn_32_condcmp_reg EncCcmn32CondcmpReg EncdecCcmn32CondcmpReg lemma_recommended_ccmn_32_condcmp_reg {
+            }
+            ccmn_64_condcmp_imm EncCcmn64CondcmpImm EncdecCcmn64CondcmpImm lemma_recommended_ccmn_64_condcmp_imm {
+            }
+            ccmn_64_condcmp_reg EncCcmn64CondcmpReg EncdecCcmn64CondcmpReg lemma_recommended_ccmn_64_condcmp_reg {
+            }
+            ccmp_32_condcmp_imm EncCcmp32CondcmpImm EncdecCcmp32CondcmpImm lemma_recommended_ccmp_32_condcmp_imm {
+            }
+            ccmp_32_condcmp_reg EncCcmp32CondcmpReg EncdecCcmp32CondcmpReg lemma_recommended_ccmp_32_condcmp_reg {
+            }
+            ccmp_64_condcmp_imm EncCcmp64CondcmpImm EncdecCcmp64CondcmpImm lemma_recommended_ccmp_64_condcmp_imm {
+            }
+            ccmp_64_condcmp_reg EncCcmp64CondcmpReg EncdecCcmp64CondcmpReg lemma_recommended_ccmp_64_condcmp_reg {
+            }
             cls_32_dp_1src EncCls32Dp1src EncdecCls32Dp1src lemma_recommended_cls_32_dp_1src {
             }
             cls_64_dp_1src EncCls64Dp1src EncdecCls64Dp1src lemma_recommended_cls_64_dp_1src {

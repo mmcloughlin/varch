@@ -418,6 +418,102 @@ impl Semantics for EncCbz64Compbranch {
     }
 }
 
+impl Semantics for EncCcmn32CondcmpImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ccmn_32_condcmp_imm::CCMN_32_condcmp_imm(
+            state,
+            Bits::<5>::new(self.imm5@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<4>::new(self.nzcv@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCcmn32CondcmpReg {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ccmn_32_condcmp_reg::CCMN_32_condcmp_reg(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<4>::new(self.nzcv@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCcmn64CondcmpImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ccmn_64_condcmp_imm::CCMN_64_condcmp_imm(
+            state,
+            Bits::<5>::new(self.imm5@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<4>::new(self.nzcv@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCcmn64CondcmpReg {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ccmn_64_condcmp_reg::CCMN_64_condcmp_reg(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<4>::new(self.nzcv@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCcmp32CondcmpImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ccmp_32_condcmp_imm::CCMP_32_condcmp_imm(
+            state,
+            Bits::<5>::new(self.imm5@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<4>::new(self.nzcv@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCcmp32CondcmpReg {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ccmp_32_condcmp_reg::CCMP_32_condcmp_reg(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<4>::new(self.nzcv@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCcmp64CondcmpImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ccmp_64_condcmp_imm::CCMP_64_condcmp_imm(
+            state,
+            Bits::<5>::new(self.imm5@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<4>::new(self.nzcv@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCcmp64CondcmpReg {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ccmp_64_condcmp_reg::CCMP_64_condcmp_reg(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<4>::new(self.cond@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<4>::new(self.nzcv@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncCsel32Condsel {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::csel_32_condsel::CSEL_32_condsel(

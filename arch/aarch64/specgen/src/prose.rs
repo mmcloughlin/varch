@@ -22,6 +22,7 @@ pub enum Description {
     Label(Label),
     RegisterChoice(RegisterChoice),
     PrefetchOperation(PrefetchOperation),
+    FlagSpecifier(FlagSpecifier),
 }
 
 /// A shift or rotate amount.
@@ -85,6 +86,12 @@ pub struct PrefetchOperation {
     pub range: Range,
 }
 
+/// A state of the condition flags, written as its number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FlagSpecifier {
+    pub range: Range,
+}
+
 /// A recognised closing statement of a value table, by prose shape.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ClosingStatement {
@@ -121,6 +128,7 @@ impl Description {
             Description::BitPosition(p) => Some(p.range),
             Description::Label(l) => Some(l.range),
             Description::PrefetchOperation(o) => Some(o.range),
+            Description::FlagSpecifier(f) => Some(f.range),
             Description::RegisterChoice(_) => None,
         }
     }
@@ -132,7 +140,8 @@ impl Description {
             | Description::Immediate(_)
             | Description::BitPosition(_)
             | Description::RegisterChoice(_)
-            | Description::PrefetchOperation(_) => None,
+            | Description::PrefetchOperation(_)
+            | Description::FlagSpecifier(_) => None,
             Description::ByteOffset(o) => o.multiple,
             Description::ImmediateShift(s) => Some(s.multiple),
             Description::Label(l) => Some(l.multiple),
@@ -197,6 +206,7 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
         }),
         Rule::bit_position => Description::BitPosition(BitPosition { range }),
         Rule::prefetch_operation => Description::PrefetchOperation(PrefetchOperation { range }),
+        Rule::flag_specifier => Description::FlagSpecifier(FlagSpecifier { range }),
         other => unreachable!("unexpected category rule: {other:?}"),
     }))
 }
@@ -271,6 +281,14 @@ fn bytes(reach: Pair<'_, Rule>) -> Result<i64> {
     Ok(count << shift)
 }
 
+/// The width a word states: "five" is 5.
+fn word_width(word: &str) -> Result<u32> {
+    Ok(match word {
+        "five" => 5,
+        _ => bail!("unexpected width {word}"),
+    })
+}
+
 /// The multiple a byte offset states.
 ///
 /// A scaled offset states it twice, as `a multiple of N` and as
@@ -339,8 +357,23 @@ fn check_width(category: Pair<'_, Rule>, range: Range) -> Result<()> {
 
 /// The range a category pair states.
 ///
-/// An immediate shift states it as the first and last of its values.
+/// An immediate shift states it as the first and last of its values, and an
+/// immediate stated by its width as every value the width holds.
 fn category_range(category: Pair<'_, Rule>) -> Result<Range> {
+    // Read a width stated in words.
+    if let Some(word) = category
+        .clone()
+        .into_inner()
+        .find(|pair| pair.as_rule() == Rule::width_word)
+    {
+        let width = word_width(word.as_str())?;
+        return Ok(Range {
+            min: 0,
+            max: (1 << width) - 1,
+        });
+    }
+
+    // Read the stated range.
     let range = category
         .into_inner()
         .find(|p| matches!(p.as_rule(), Rule::range | Rule::shift_values))
@@ -399,6 +432,34 @@ mod tests {
             )
             .unwrap(),
             None
+        );
+    }
+
+    /// An immediate stated by its width takes every value of that width.
+    #[test]
+    fn test_immediate_width() {
+        // `CCMP_64_condcmp_imm`.
+        assert_eq!(
+            parse(r#"Is a five bit unsigned (positive) immediate encoded in the "imm5" field."#)
+                .unwrap(),
+            Some(Description::Immediate(Immediate {
+                range: Range { min: 0, max: 31 },
+            }))
+        );
+    }
+
+    /// The flag specifier is read as a category of its own.
+    #[test]
+    fn test_flag_specifier() {
+        // `CCMP_64_condcmp_imm`.
+        assert_eq!(
+            parse(
+                r#"Is the flag bit specifier, an immediate in the range 0 to 15, giving the alternative state for the 4-bit NZCV condition flags, encoded in the "nzcv" field."#
+            )
+            .unwrap(),
+            Some(Description::FlagSpecifier(FlagSpecifier {
+                range: Range { min: 0, max: 15 },
+            }))
         );
     }
 

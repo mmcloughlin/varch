@@ -1739,6 +1739,278 @@ impl WellFormed for EncCbz64Compbranch {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ccmn32CondcmpImm {
+    pub wn: Gpr,
+    pub imm: b5,
+    pub nzcv: b4,
+    pub cond: Cond,
+}
+
+impl WellFormed for Ccmn32CondcmpImm {
+    open spec fn wf(self) -> bool {
+        &&& self.wn.wf()
+        &&& self.imm.wf()
+        &&& self.nzcv.wf()
+        &&& self.cond.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCcmn32CondcmpImm {
+    pub imm5: b5,
+    pub cond: b4,
+    pub rn: b5,
+    pub nzcv: b4,
+}
+
+impl WellFormed for EncCcmn32CondcmpImm {
+    open spec fn wf(self) -> bool {
+        &&& self.imm5.wf()
+        &&& self.cond.wf()
+        &&& self.rn.wf()
+        &&& self.nzcv.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ccmn32CondcmpReg {
+    pub wn: Gpr,
+    pub wm: Gpr,
+    pub nzcv: b4,
+    pub cond: Cond,
+}
+
+impl WellFormed for Ccmn32CondcmpReg {
+    open spec fn wf(self) -> bool {
+        &&& self.wn.wf()
+        &&& self.wm.wf()
+        &&& self.nzcv.wf()
+        &&& self.cond.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCcmn32CondcmpReg {
+    pub rm: b5,
+    pub cond: b4,
+    pub rn: b5,
+    pub nzcv: b4,
+}
+
+impl WellFormed for EncCcmn32CondcmpReg {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.cond.wf()
+        &&& self.rn.wf()
+        &&& self.nzcv.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ccmn64CondcmpImm {
+    pub xn: Gpr,
+    pub imm: b5,
+    pub nzcv: b4,
+    pub cond: Cond,
+}
+
+impl WellFormed for Ccmn64CondcmpImm {
+    open spec fn wf(self) -> bool {
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+        &&& self.nzcv.wf()
+        &&& self.cond.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCcmn64CondcmpImm {
+    pub imm5: b5,
+    pub cond: b4,
+    pub rn: b5,
+    pub nzcv: b4,
+}
+
+impl WellFormed for EncCcmn64CondcmpImm {
+    open spec fn wf(self) -> bool {
+        &&& self.imm5.wf()
+        &&& self.cond.wf()
+        &&& self.rn.wf()
+        &&& self.nzcv.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ccmn64CondcmpReg {
+    pub xn: Gpr,
+    pub xm: Gpr,
+    pub nzcv: b4,
+    pub cond: Cond,
+}
+
+impl WellFormed for Ccmn64CondcmpReg {
+    open spec fn wf(self) -> bool {
+        &&& self.xn.wf()
+        &&& self.xm.wf()
+        &&& self.nzcv.wf()
+        &&& self.cond.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCcmn64CondcmpReg {
+    pub rm: b5,
+    pub cond: b4,
+    pub rn: b5,
+    pub nzcv: b4,
+}
+
+impl WellFormed for EncCcmn64CondcmpReg {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.cond.wf()
+        &&& self.rn.wf()
+        &&& self.nzcv.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ccmp32CondcmpImm {
+    pub wn: Gpr,
+    pub imm: b5,
+    pub nzcv: b4,
+    pub cond: Cond,
+}
+
+impl WellFormed for Ccmp32CondcmpImm {
+    open spec fn wf(self) -> bool {
+        &&& self.wn.wf()
+        &&& self.imm.wf()
+        &&& self.nzcv.wf()
+        &&& self.cond.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCcmp32CondcmpImm {
+    pub imm5: b5,
+    pub cond: b4,
+    pub rn: b5,
+    pub nzcv: b4,
+}
+
+impl WellFormed for EncCcmp32CondcmpImm {
+    open spec fn wf(self) -> bool {
+        &&& self.imm5.wf()
+        &&& self.cond.wf()
+        &&& self.rn.wf()
+        &&& self.nzcv.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ccmp32CondcmpReg {
+    pub wn: Gpr,
+    pub wm: Gpr,
+    pub nzcv: b4,
+    pub cond: Cond,
+}
+
+impl WellFormed for Ccmp32CondcmpReg {
+    open spec fn wf(self) -> bool {
+        &&& self.wn.wf()
+        &&& self.wm.wf()
+        &&& self.nzcv.wf()
+        &&& self.cond.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCcmp32CondcmpReg {
+    pub rm: b5,
+    pub cond: b4,
+    pub rn: b5,
+    pub nzcv: b4,
+}
+
+impl WellFormed for EncCcmp32CondcmpReg {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.cond.wf()
+        &&& self.rn.wf()
+        &&& self.nzcv.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ccmp64CondcmpImm {
+    pub xn: Gpr,
+    pub imm: b5,
+    pub nzcv: b4,
+    pub cond: Cond,
+}
+
+impl WellFormed for Ccmp64CondcmpImm {
+    open spec fn wf(self) -> bool {
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+        &&& self.nzcv.wf()
+        &&& self.cond.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCcmp64CondcmpImm {
+    pub imm5: b5,
+    pub cond: b4,
+    pub rn: b5,
+    pub nzcv: b4,
+}
+
+impl WellFormed for EncCcmp64CondcmpImm {
+    open spec fn wf(self) -> bool {
+        &&& self.imm5.wf()
+        &&& self.cond.wf()
+        &&& self.rn.wf()
+        &&& self.nzcv.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ccmp64CondcmpReg {
+    pub xn: Gpr,
+    pub xm: Gpr,
+    pub nzcv: b4,
+    pub cond: Cond,
+}
+
+impl WellFormed for Ccmp64CondcmpReg {
+    open spec fn wf(self) -> bool {
+        &&& self.xn.wf()
+        &&& self.xm.wf()
+        &&& self.nzcv.wf()
+        &&& self.cond.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCcmp64CondcmpReg {
+    pub rm: b5,
+    pub cond: b4,
+    pub rn: b5,
+    pub nzcv: b4,
+}
+
+impl WellFormed for EncCcmp64CondcmpReg {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.cond.wf()
+        &&& self.rn.wf()
+        &&& self.nzcv.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cls32Dp1src {
     pub wd: Gpr,
     pub wn: Gpr,

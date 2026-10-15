@@ -238,6 +238,54 @@ macro_rules! for_each_packing {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ccmn_32_condcmp_imm Ccmn32CondcmpImm (0xffe00c10u32, 0x3a400800u32) {
+                (imm5, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (nzcv, 0, b4, u8, 0xf),
+            }
+            ccmn_32_condcmp_reg Ccmn32CondcmpReg (0xffe00c10u32, 0x3a400000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (nzcv, 0, b4, u8, 0xf),
+            }
+            ccmn_64_condcmp_imm Ccmn64CondcmpImm (0xffe00c10u32, 0xba400800u32) {
+                (imm5, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (nzcv, 0, b4, u8, 0xf),
+            }
+            ccmn_64_condcmp_reg Ccmn64CondcmpReg (0xffe00c10u32, 0xba400000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (nzcv, 0, b4, u8, 0xf),
+            }
+            ccmp_32_condcmp_imm Ccmp32CondcmpImm (0xffe00c10u32, 0x7a400800u32) {
+                (imm5, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (nzcv, 0, b4, u8, 0xf),
+            }
+            ccmp_32_condcmp_reg Ccmp32CondcmpReg (0xffe00c10u32, 0x7a400000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (nzcv, 0, b4, u8, 0xf),
+            }
+            ccmp_64_condcmp_imm Ccmp64CondcmpImm (0xffe00c10u32, 0xfa400800u32) {
+                (imm5, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (nzcv, 0, b4, u8, 0xf),
+            }
+            ccmp_64_condcmp_reg Ccmp64CondcmpReg (0xffe00c10u32, 0xfa400000u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (cond, 12, b4, u8, 0xf),
+                (rn, 5, b5, u8, 0x1f),
+                (nzcv, 0, b4, u8, 0xf),
+            }
             cls_32_dp_1src Cls32Dp1src (0xfffffc00u32, 0x5ac01400u32) {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),

@@ -3,25 +3,27 @@ use aarch64_asm::types::{
     Add32AddsubExt, Add32AddsubImm, Add64AddsubExt, Add64AddsubImm, Add64AddsubShift,
     Adds64AddsubShift, AddsubShift, And32LogImm, And32LogShift, And64LogImm, BOnlyBranchImm,
     BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield, BlOnlyBranchImm, Cbnz32Compbranch,
-    Cbnz64Compbranch, Cbz32Compbranch, Cbz64Compbranch, Cond, Csel64Condsel, Extend, Extr32Extract,
-    Extr64Extract, ImmShift, IndexAmount1, IndexAmount2, IndexAmount3, IndexExtend,
-    Ldnp64LdstnapairOffs, Ldp32LdstpairOff, Ldp64LdstpairOff, Ldpsw64LdstpairOff, Ldr32LdstRegoff,
-    Ldr32Loadlit, Ldr64LdstPos, Ldr64LdstRegoff, Ldr64Loadlit, Ldrb32LdstPos, Ldrh32LdstRegoff,
-    Ldrsh32LdstRegoff, Ldrsh64LdstRegoff, Ldrsw64LdstRegoff, Ldrsw64Loadlit, Ldur64LdstUnscaled,
-    LdxpLp64Ldstexclp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
-    Movk64Movewide, Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide, PrefetchOp,
-    PrefetchOpIr, PrfmPLdstPos, PrfmPLoadlit, PrfumPLdstUnscaled, Sbfm32mBitfield, Sbfm64mBitfield,
-    Shift, StlxpSp32Ldstexclp, Stp64LdstpairOff, Str32LdstRegoff, Str64LdstRegoff,
-    Strh32LdstRegoff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm, Ubfm32mBitfield,
-    Ubfm64mBitfield, UdfOnlyPermUndef, Umulh64Dp3src,
+    Cbnz64Compbranch, Cbz32Compbranch, Cbz64Compbranch, Ccmn32CondcmpImm, Ccmn32CondcmpReg,
+    Ccmn64CondcmpImm, Ccmn64CondcmpReg, Ccmp32CondcmpImm, Ccmp32CondcmpReg, Ccmp64CondcmpImm,
+    Ccmp64CondcmpReg, Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift,
+    IndexAmount1, IndexAmount2, IndexAmount3, IndexExtend, Ldnp64LdstnapairOffs, Ldp32LdstpairOff,
+    Ldp64LdstpairOff, Ldpsw64LdstpairOff, Ldr32LdstRegoff, Ldr32Loadlit, Ldr64LdstPos,
+    Ldr64LdstRegoff, Ldr64Loadlit, Ldrb32LdstPos, Ldrh32LdstRegoff, Ldrsh32LdstRegoff,
+    Ldrsh64LdstRegoff, Ldrsw64LdstRegoff, Ldrsw64Loadlit, Ldur64LdstUnscaled, LdxpLp64Ldstexclp,
+    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide,
+    Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide, PrefetchOp, PrefetchOpIr,
+    PrfmPLdstPos, PrfmPLoadlit, PrfumPLdstUnscaled, Sbfm32mBitfield, Sbfm64mBitfield, Shift,
+    StlxpSp32Ldstexclp, Stp64LdstpairOff, Str32LdstRegoff, Str64LdstRegoff, Strh32LdstRegoff,
+    StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm, Ubfm32mBitfield, Ubfm64mBitfield,
+    UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use std::path::PathBuf;
 
 use extasm::llvm::Llvm;
 use extasm::{Assembler, Target};
 use prim::{
-    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b5,
-    b6, b16,
+    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b4,
+    b5, b6, b16,
 };
 
 mod common;
@@ -324,6 +326,77 @@ fn data_processing_register_cases() -> Vec<Inst> {
             cond,
         })
     }));
+
+    // CCMP and CCMN with an immediate: Rn, the immediate and the flags at each end.
+    for (n, imm, nzcv, cond) in [
+        (0, 31, 15, Cond::Al),
+        (31, 0, 0, Cond::Nv),
+        (1, 2, 4, Cond::Ne),
+    ] {
+        let imm = b5::new(imm).expect("imm in range");
+        let nzcv = b4::new(nzcv).expect("nzcv in range");
+        cases.extend([
+            Inst::Ccmp64CondcmpImm(Ccmp64CondcmpImm {
+                xn: gpr(n),
+                imm,
+                nzcv,
+                cond,
+            }),
+            Inst::Ccmn64CondcmpImm(Ccmn64CondcmpImm {
+                xn: gpr(n),
+                imm,
+                nzcv,
+                cond,
+            }),
+            Inst::Ccmp32CondcmpImm(Ccmp32CondcmpImm {
+                wn: gpr(n),
+                imm,
+                nzcv,
+                cond,
+            }),
+            Inst::Ccmn32CondcmpImm(Ccmn32CondcmpImm {
+                wn: gpr(n),
+                imm,
+                nzcv,
+                cond,
+            }),
+        ]);
+    }
+
+    // CCMP and CCMN with a register: Rn, Rm and the flags at each end.
+    for (n, m, nzcv, cond) in [
+        (0, 31, 15, Cond::Al),
+        (31, 0, 0, Cond::Nv),
+        (1, 2, 4, Cond::Ne),
+    ] {
+        let nzcv = b4::new(nzcv).expect("nzcv in range");
+        cases.extend([
+            Inst::Ccmp64CondcmpReg(Ccmp64CondcmpReg {
+                xn: gpr(n),
+                xm: gpr(m),
+                nzcv,
+                cond,
+            }),
+            Inst::Ccmn64CondcmpReg(Ccmn64CondcmpReg {
+                xn: gpr(n),
+                xm: gpr(m),
+                nzcv,
+                cond,
+            }),
+            Inst::Ccmp32CondcmpReg(Ccmp32CondcmpReg {
+                wn: gpr(n),
+                wm: gpr(m),
+                nzcv,
+                cond,
+            }),
+            Inst::Ccmn32CondcmpReg(Ccmn32CondcmpReg {
+                wn: gpr(n),
+                wm: gpr(m),
+                nzcv,
+                cond,
+            }),
+        ]);
+    }
     cases
 }
 

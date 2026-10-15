@@ -2,14 +2,15 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, Adds64AddsubShift, AddsubShift, And32LogImm,
     And32LogShift, And64LogImm, BOnlyBranchImm, BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield,
-    Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift, IndexAmount3, IndexExtend,
-    Ldp64LdstpairOff, Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos, Ldur64LdstUnscaled,
-    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide,
-    PrefetchOpIr, PrfmPLdstPos, Shift, StxrSr64Ldstexclr, UdfOnlyPermUndef, Umulh64Dp3src,
+    Ccmp64CondcmpImm, Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift,
+    IndexAmount3, IndexExtend, Ldp64LdstpairOff, Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos,
+    Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
+    Movk64Movewide, PrefetchOpIr, PrfmPLdstPos, Shift, StxrSr64Ldstexclr, UdfOnlyPermUndef,
+    Umulh64Dp3src,
 };
 use prim::{
-    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b5,
-    b6, b16,
+    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b4,
+    b5, b6, b16,
 };
 
 mod common;
@@ -281,6 +282,25 @@ fn csel_64_condsel_conditions() {
         assert_eq!(inst.encode(), Some(bits), "cond = {value}");
         assert_eq!(Inst::decode(bits), Some(inst), "cond = {value}");
     }
+}
+
+#[test]
+fn ccmp_64_condcmp_imm() {
+    let inst = Inst::Ccmp64CondcmpImm(Ccmp64CondcmpImm {
+        xn: gpr(1),
+        imm: b5::new(2).expect("imm in range"),
+        nzcv: b4::new(4).expect("nzcv in range"),
+        cond: Cond::Ne,
+    });
+    let bits = 0xfa421824u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "ccmp x1, #2, #4, ne");
+
+    // The same word with o3, then o2, set, which the class leaves
+    // unallocated.
+    assert_eq!(Inst::decode(0xfa421834), None);
+    assert_eq!(Inst::decode(0xfa421c24), None);
 }
 
 #[test]
