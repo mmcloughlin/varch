@@ -69,7 +69,7 @@ macro_rules! packing_impl {
 
                     type Right = Word;
 
-                    open spec fn spec_forward(enc: types::$enc) -> Option<Word> {
+                    closed spec fn spec_forward(enc: types::$enc) -> Option<Word> {
                         Some(Word($value $( | ((enc.$field@ as Uint) << $lsb) )*))
                     }
 
