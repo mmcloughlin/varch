@@ -289,7 +289,8 @@ and stmt (s : AST.stmt) : Yojson.Safe.t =
       variant_n "while" [ expr cond; option expr limit; stmt body ]
   | S_Repeat (body, cond, limit) ->
       variant_n "repeat" [ stmt body; expr cond; option expr limit ]
-  | S_Throw (value, thrown) -> variant_n "throw" [ expr value; option ty thrown ]
+  | S_Throw (value, thrown) ->
+      variant_n "throw" [ expr value; option string thrown ]
   | S_Try (body, catchers, otherwise) ->
       variant_n "try" [ stmt body; list catcher catchers; option stmt otherwise ]
   | S_Print { args; newline; debug } ->
@@ -307,7 +308,7 @@ and catcher ((name, caught, handler) : AST.catcher) : Yojson.Safe.t =
   record
     [
       ("name", option string name);
-      ("ty", ty caught);
+      ("ty", string caught);
       ("handler", stmt handler);
     ]
 

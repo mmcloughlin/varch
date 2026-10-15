@@ -26,7 +26,7 @@ let args =
     {
       default_args with
       (* The dialect the bundle is type-checked in. *)
-      version_eac1 = true;
+      asl1_revision = AST.EAC1;
       (* What aslref itself sets when every input file is ASLv1. *)
       no_stdlib0 = true;
       (* Not a printing switch: this is what has the typechecker record
@@ -88,7 +88,10 @@ let parse_files inputs =
     Builder.
       {
         v0_use_split_chunks = args.Runner.v0_use_split_chunks;
-        version_eac1 = args.Runner.version_eac1;
+        version_eac1 =
+          (match args.Runner.asl1_revision with
+          | AST.EAC1 -> true
+          | AST.EAC2 | AST.DEV -> false);
       }
   in
   let add input asts =
@@ -130,6 +133,8 @@ module TypingConfig = struct
 
   let use_conflicting_side_effects_extension =
     args.Runner.use_conflicting_side_effects_extension
+
+  let asl1_revision = args.Runner.asl1_revision
 end
 
 module Annotate = Typing.Annotate (TypingConfig)
