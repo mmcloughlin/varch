@@ -62,8 +62,19 @@ imm = {
 // For the "Signed offset 64-bit" variant: is the optional signed immediate
 // byte offset, a multiple of 8 in the range -512 to 504, defaulting to 0
 // and encoded in the "imm7" field as <imm>/8.
+// 
+// `LDR_64_ldst_immpre` states a signed form that is not optional as:
+// 
+// Is the signed immediate byte offset, in the range -256 to 255, encoded in
+// the "imm9" field.
+// 
+// `LDP_64_ldstpair_pre` states one for two variants as:
+// 
+// For the "Post-index 64-bit" and "Pre-index 64-bit" variants: is the signed
+// immediate byte offset, a multiple of 8 in the range -512 to 504, encoded in
+// the "imm7" field as <imm>/8.
 byte_offset = {
-    ^"is" ~ "the optional" ~ ("positive" | signed) ~ "immediate byte offset" ~ "," ~ multiple_of? ~ range ~ "," ~ defaulting ~ encoded_in ~ divided_by? ~ "."
+    ^"is" ~ "the" ~ "optional"? ~ ("positive" | signed) ~ "immediate byte offset" ~ "," ~ multiple_of? ~ range ~ "," ~ defaulting? ~ encoded_in ~ divided_by? ~ "."
 }
 
 // `MOVK_64_movewide` states it as:
@@ -171,7 +182,8 @@ preferred_lsl = {
 }
 
 signed         =  { "signed" }
-variant_prefix = _{ "For the" ~ "\"" ~ (ASCII_ALPHANUMERIC | "-")+ ~ "\"" ~ "variant" ~ ":" }
+variant_prefix = _{ "For the" ~ (variant_name ~ "and" ~ variant_name ~ "variants" | variant_name ~ "variant") ~ ":" }
+variant_name   = _{ "\"" ~ (ASCII_ALPHANUMERIC | "-")+ ~ "\"" }
 range          =  { "in the range" ~ min ~ "to" ~ max }
 shift_values   =  { integer ~ "(the default)"? ~ ("," ~ integer)* ~ ","? ~ "or" ~ integer }
 bit_width      = _{ width ~ "-bit" }

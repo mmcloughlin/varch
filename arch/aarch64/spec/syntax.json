@@ -6624,6 +6624,140 @@
       ]
     },
     {
+      "name": "LDPSW_64_ldstpair_post",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldpsw "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LDPSW_64_ldstpair_pre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldpsw "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
+        }
+      ]
+    },
+    {
       "name": "LDP_32_ldstpair_off",
       "terms": [
         {
@@ -6694,6 +6828,140 @@
         {
           "kind": "text",
           "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDP_32_ldstpair_post",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt1",
+          "field": "wt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt2",
+          "field": "wt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LDP_32_ldstpair_pre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt1",
+          "field": "wt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt2",
+          "field": "wt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
         }
       ]
     },
@@ -6772,6 +7040,242 @@
       ]
     },
     {
+      "name": "LDP_64_ldstpair_post",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LDP_64_ldstpair_pre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
+        }
+      ]
+    },
+    {
+      "name": "LDRB_32_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LDRB_32_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
+        }
+      ]
+    },
+    {
       "name": "LDRB_32_ldst_pos",
       "terms": [
         {
@@ -6826,6 +7330,108 @@
         {
           "kind": "text",
           "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDRH_32_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrh "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LDRH_32_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrh "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
         }
       ]
     },
@@ -7025,6 +7631,108 @@
       ]
     },
     {
+      "name": "LDRSB_32_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LDRSB_32_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
+        }
+      ]
+    },
+    {
       "name": "LDRSB_32_ldst_pos",
       "terms": [
         {
@@ -7083,6 +7791,108 @@
       ]
     },
     {
+      "name": "LDRSB_64_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LDRSB_64_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
+        }
+      ]
+    },
+    {
       "name": "LDRSB_64_ldst_pos",
       "terms": [
         {
@@ -7137,6 +7947,108 @@
         {
           "kind": "text",
           "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDRSH_32_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsh "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LDRSH_32_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsh "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
         }
       ]
     },
@@ -7336,6 +8248,108 @@
       ]
     },
     {
+      "name": "LDRSH_64_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsh "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LDRSH_64_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsh "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
+        }
+      ]
+    },
+    {
       "name": "LDRSH_64_ldst_pos",
       "terms": [
         {
@@ -7527,6 +8541,108 @@
         {
           "kind": "text",
           "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDRSW_64_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsw "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LDRSW_64_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsw "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
         }
       ]
     },
@@ -7759,6 +8875,108 @@
       ]
     },
     {
+      "name": "LDR_32_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LDR_32_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
+        }
+      ]
+    },
+    {
       "name": "LDR_32_ldst_pos",
       "terms": [
         {
@@ -7983,6 +9201,108 @@
           "spelling": {
             "kind": "value"
           }
+        }
+      ]
+    },
+    {
+      "name": "LDR_64_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LDR_64_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
         }
       ]
     },
@@ -13276,6 +14596,140 @@
       ]
     },
     {
+      "name": "STP_32_ldstpair_post",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt1",
+          "field": "wt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt2",
+          "field": "wt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "STP_32_ldstpair_pre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt1",
+          "field": "wt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt2",
+          "field": "wt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
+        }
+      ]
+    },
+    {
       "name": "STP_64_ldstpair_off",
       "terms": [
         {
@@ -13350,6 +14804,242 @@
       ]
     },
     {
+      "name": "STP_64_ldstpair_post",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "STP_64_ldstpair_pre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt1",
+          "field": "xt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt2",
+          "field": "xt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
+        }
+      ]
+    },
+    {
+      "name": "STRB_32_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "strb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "STRB_32_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "strb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
+        }
+      ]
+    },
+    {
       "name": "STRB_32_ldst_pos",
       "terms": [
         {
@@ -13404,6 +15094,108 @@
         {
           "kind": "text",
           "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STRH_32_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "strh "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "STRH_32_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "strh "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
         }
       ]
     },
@@ -13603,6 +15395,108 @@
       ]
     },
     {
+      "name": "STR_32_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "str "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "STR_32_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "str "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
+        }
+      ]
+    },
+    {
       "name": "STR_32_ldst_pos",
       "terms": [
         {
@@ -13794,6 +15688,108 @@
         {
           "kind": "text",
           "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STR_64_ldst_immpost",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "str "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "STR_64_ldst_immpre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "str "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "simm",
+          "field": "simm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
         }
       ]
     },

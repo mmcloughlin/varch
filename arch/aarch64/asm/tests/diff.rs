@@ -7,15 +7,22 @@ use aarch64_asm::types::{
     Ccmn64CondcmpImm, Ccmn64CondcmpReg, Ccmp32CondcmpImm, Ccmp32CondcmpReg, Ccmp64CondcmpImm,
     Ccmp64CondcmpReg, Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift,
     IndexAmount1, IndexAmount2, IndexAmount3, IndexExtend, Ldnp64LdstnapairOffs, Ldp32LdstpairOff,
-    Ldp64LdstpairOff, Ldpsw64LdstpairOff, Ldr32LdstRegoff, Ldr32Loadlit, Ldr64LdstPos,
-    Ldr64LdstRegoff, Ldr64Loadlit, Ldrb32LdstPos, Ldrh32LdstRegoff, Ldrsh32LdstRegoff,
-    Ldrsh64LdstRegoff, Ldrsw64LdstRegoff, Ldrsw64Loadlit, Ldur64LdstUnscaled, LdxpLp64Ldstexclp,
-    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide,
-    Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide, PrefetchOp, PrefetchOpIr,
-    PrfmPLdstPos, PrfmPLoadlit, PrfumPLdstUnscaled, Sbfm32mBitfield, Sbfm64mBitfield, Shift,
-    StlxpSp32Ldstexclp, Stp64LdstpairOff, Str32LdstRegoff, Str64LdstRegoff, Strh32LdstRegoff,
-    StxrSr64Ldstexclr, StxrbSr32Ldstexclr, Subs32sAddsubImm, Ubfm32mBitfield, Ubfm64mBitfield,
-    UdfOnlyPermUndef, Umulh64Dp3src,
+    Ldp32LdstpairPost, Ldp32LdstpairPre, Ldp64LdstpairOff, Ldp64LdstpairPost, Ldp64LdstpairPre,
+    Ldpsw64LdstpairOff, Ldpsw64LdstpairPost, Ldpsw64LdstpairPre, Ldr32LdstImmpost, Ldr32LdstImmpre,
+    Ldr32LdstRegoff, Ldr32Loadlit, Ldr64LdstImmpost, Ldr64LdstImmpre, Ldr64LdstPos,
+    Ldr64LdstRegoff, Ldr64Loadlit, Ldrb32LdstImmpost, Ldrb32LdstImmpre, Ldrb32LdstPos,
+    Ldrh32LdstImmpost, Ldrh32LdstImmpre, Ldrh32LdstRegoff, Ldrsb32LdstImmpost, Ldrsb32LdstImmpre,
+    Ldrsb64LdstImmpost, Ldrsb64LdstImmpre, Ldrsh32LdstImmpost, Ldrsh32LdstImmpre,
+    Ldrsh32LdstRegoff, Ldrsh64LdstImmpost, Ldrsh64LdstImmpre, Ldrsh64LdstRegoff,
+    Ldrsw64LdstImmpost, Ldrsw64LdstImmpre, Ldrsw64LdstRegoff, Ldrsw64Loadlit, Ldur64LdstUnscaled,
+    LdxpLp64Ldstexclp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
+    Movk64Movewide, Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide, PrefetchOp,
+    PrefetchOpIr, PrfmPLdstPos, PrfmPLoadlit, PrfumPLdstUnscaled, Sbfm32mBitfield, Sbfm64mBitfield,
+    Shift, StlxpSp32Ldstexclp, Stp32LdstpairPost, Stp32LdstpairPre, Stp64LdstpairOff,
+    Stp64LdstpairPost, Stp64LdstpairPre, Str32LdstImmpost, Str32LdstImmpre, Str32LdstRegoff,
+    Str64LdstImmpost, Str64LdstImmpre, Str64LdstRegoff, Strb32LdstImmpost, Strb32LdstImmpre,
+    Strh32LdstImmpost, Strh32LdstImmpre, Strh32LdstRegoff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr,
+    Subs32sAddsubImm, Ubfm32mBitfield, Ubfm64mBitfield, UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use std::path::PathBuf;
 
@@ -36,6 +43,7 @@ fn diff_cases() -> Vec<Inst> {
         control_cases(),
         data_processing_register_cases(),
         load_store_cases(),
+        writeback_cases(),
         register_offset_cases(),
         prefetch_cases(),
         reserved_cases(),
@@ -528,6 +536,111 @@ fn load_store_cases() -> Vec<Inst> {
             Inst::Ldr32Loadlit(Ldr32Loadlit { wt: gpr(t), label }),
             Inst::Ldr64Loadlit(Ldr64Loadlit { xt: gpr(t), label }),
             Inst::Ldrsw64Loadlit(Ldrsw64Loadlit { xt: gpr(t), label }),
+        ]);
+    }
+    cases
+}
+
+fn writeback_cases() -> Vec<Inst> {
+    let mut cases = Vec::new();
+
+    // Pre- and post-indexed loads and stores: Rt, Rn and an offset from -256 to 255.
+    //
+    // Rt and Rn differ unless both are 31. Writing the base back over the
+    // transfer register is constrained unpredictable, and LLVM rejects it.
+    for (t, n, simm) in [(1, 2, -8), (0, 31, -256), (31, 0, 255), (31, 31, 0)] {
+        let (t, xn) = (gpr(t), gpr_sp(n));
+        let simm = SignedI16InU16::new(simm).expect("offset in range");
+        cases.extend([
+            Inst::Ldr64LdstImmpre(Ldr64LdstImmpre { xt: t, xn, simm }),
+            Inst::Ldr64LdstImmpost(Ldr64LdstImmpost { xt: t, xn, simm }),
+            Inst::Ldr32LdstImmpre(Ldr32LdstImmpre { wt: t, xn, simm }),
+            Inst::Ldr32LdstImmpost(Ldr32LdstImmpost { wt: t, xn, simm }),
+            Inst::Ldrb32LdstImmpre(Ldrb32LdstImmpre { wt: t, xn, simm }),
+            Inst::Ldrb32LdstImmpost(Ldrb32LdstImmpost { wt: t, xn, simm }),
+            Inst::Ldrh32LdstImmpre(Ldrh32LdstImmpre { wt: t, xn, simm }),
+            Inst::Ldrh32LdstImmpost(Ldrh32LdstImmpost { wt: t, xn, simm }),
+            Inst::Ldrsb64LdstImmpre(Ldrsb64LdstImmpre { xt: t, xn, simm }),
+            Inst::Ldrsb64LdstImmpost(Ldrsb64LdstImmpost { xt: t, xn, simm }),
+            Inst::Ldrsb32LdstImmpre(Ldrsb32LdstImmpre { wt: t, xn, simm }),
+            Inst::Ldrsb32LdstImmpost(Ldrsb32LdstImmpost { wt: t, xn, simm }),
+            Inst::Ldrsh64LdstImmpre(Ldrsh64LdstImmpre { xt: t, xn, simm }),
+            Inst::Ldrsh64LdstImmpost(Ldrsh64LdstImmpost { xt: t, xn, simm }),
+            Inst::Ldrsh32LdstImmpre(Ldrsh32LdstImmpre { wt: t, xn, simm }),
+            Inst::Ldrsh32LdstImmpost(Ldrsh32LdstImmpost { wt: t, xn, simm }),
+            Inst::Ldrsw64LdstImmpre(Ldrsw64LdstImmpre { xt: t, xn, simm }),
+            Inst::Ldrsw64LdstImmpost(Ldrsw64LdstImmpost { xt: t, xn, simm }),
+            Inst::Str64LdstImmpre(Str64LdstImmpre { xt: t, xn, simm }),
+            Inst::Str64LdstImmpost(Str64LdstImmpost { xt: t, xn, simm }),
+            Inst::Str32LdstImmpre(Str32LdstImmpre { wt: t, xn, simm }),
+            Inst::Str32LdstImmpost(Str32LdstImmpost { wt: t, xn, simm }),
+            Inst::Strb32LdstImmpre(Strb32LdstImmpre { wt: t, xn, simm }),
+            Inst::Strb32LdstImmpost(Strb32LdstImmpost { wt: t, xn, simm }),
+            Inst::Strh32LdstImmpre(Strh32LdstImmpre { wt: t, xn, simm }),
+            Inst::Strh32LdstImmpost(Strh32LdstImmpost { wt: t, xn, simm }),
+        ]);
+    }
+
+    // Pre- and post-indexed 64-bit LDP and STP: Rt, Rt2, Rn and an offset, a
+    // multiple of 8 from -512 to 504.
+    for (t1, t2, n, imm) in [
+        (29, 30, 31, -16),
+        (1, 2, 3, -512),
+        (1, 2, 3, 504),
+        (31, 0, 31, 0),
+    ] {
+        let (xt1, xt2, xn) = (gpr(t1), gpr(t2), gpr_sp(n));
+        let imm = SignedI16InU8::new(imm).expect("offset in range");
+        cases.extend([
+            Inst::Ldp64LdstpairPre(Ldp64LdstpairPre { xt1, xt2, xn, imm }),
+            Inst::Ldp64LdstpairPost(Ldp64LdstpairPost { xt1, xt2, xn, imm }),
+            Inst::Stp64LdstpairPre(Stp64LdstpairPre { xt1, xt2, xn, imm }),
+            Inst::Stp64LdstpairPost(Stp64LdstpairPost { xt1, xt2, xn, imm }),
+        ]);
+    }
+
+    // Pre- and post-indexed 32-bit LDP and STP, and LDPSW: Rt, Rt2, Rn and an
+    // offset, a multiple of 4 from -256 to 252.
+    for (t1, t2, n, imm) in [(1, 2, 31, -256), (1, 2, 3, 252), (31, 0, 4, 4)] {
+        let (t1, t2, xn) = (gpr(t1), gpr(t2), gpr_sp(n));
+        let imm = SignedI16InU8::new(imm).expect("offset in range");
+        cases.extend([
+            Inst::Ldp32LdstpairPre(Ldp32LdstpairPre {
+                wt1: t1,
+                wt2: t2,
+                xn,
+                imm,
+            }),
+            Inst::Ldp32LdstpairPost(Ldp32LdstpairPost {
+                wt1: t1,
+                wt2: t2,
+                xn,
+                imm,
+            }),
+            Inst::Stp32LdstpairPre(Stp32LdstpairPre {
+                wt1: t1,
+                wt2: t2,
+                xn,
+                imm,
+            }),
+            Inst::Stp32LdstpairPost(Stp32LdstpairPost {
+                wt1: t1,
+                wt2: t2,
+                xn,
+                imm,
+            }),
+            Inst::Ldpsw64LdstpairPre(Ldpsw64LdstpairPre {
+                xt1: t1,
+                xt2: t2,
+                xn,
+                imm,
+            }),
+            Inst::Ldpsw64LdstpairPost(Ldpsw64LdstpairPost {
+                xt1: t1,
+                xt2: t2,
+                xn,
+                imm,
+            }),
         ]);
     }
     cases

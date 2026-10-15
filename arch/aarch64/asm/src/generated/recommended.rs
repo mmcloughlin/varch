@@ -184,27 +184,67 @@ macro_rules! for_each_recommended {
             }
             ldpsw_64_ldstpair_off EncLdpsw64LdstpairOff EncdecLdpsw64LdstpairOff lemma_recommended_ldpsw_64_ldstpair_off {
             }
+            ldpsw_64_ldstpair_post EncLdpsw64LdstpairPost EncdecLdpsw64LdstpairPost lemma_recommended_ldpsw_64_ldstpair_post {
+            }
+            ldpsw_64_ldstpair_pre EncLdpsw64LdstpairPre EncdecLdpsw64LdstpairPre lemma_recommended_ldpsw_64_ldstpair_pre {
+            }
             ldp_32_ldstpair_off EncLdp32LdstpairOff EncdecLdp32LdstpairOff lemma_recommended_ldp_32_ldstpair_off {
+            }
+            ldp_32_ldstpair_post EncLdp32LdstpairPost EncdecLdp32LdstpairPost lemma_recommended_ldp_32_ldstpair_post {
+            }
+            ldp_32_ldstpair_pre EncLdp32LdstpairPre EncdecLdp32LdstpairPre lemma_recommended_ldp_32_ldstpair_pre {
             }
             ldp_64_ldstpair_off EncLdp64LdstpairOff EncdecLdp64LdstpairOff lemma_recommended_ldp_64_ldstpair_off {
             }
+            ldp_64_ldstpair_post EncLdp64LdstpairPost EncdecLdp64LdstpairPost lemma_recommended_ldp_64_ldstpair_post {
+            }
+            ldp_64_ldstpair_pre EncLdp64LdstpairPre EncdecLdp64LdstpairPre lemma_recommended_ldp_64_ldstpair_pre {
+            }
+            ldrb_32_ldst_immpost EncLdrb32LdstImmpost EncdecLdrb32LdstImmpost lemma_recommended_ldrb_32_ldst_immpost {
+            }
+            ldrb_32_ldst_immpre EncLdrb32LdstImmpre EncdecLdrb32LdstImmpre lemma_recommended_ldrb_32_ldst_immpre {
+            }
             ldrb_32_ldst_pos EncLdrb32LdstPos EncdecLdrb32LdstPos lemma_recommended_ldrb_32_ldst_pos {
+            }
+            ldrh_32_ldst_immpost EncLdrh32LdstImmpost EncdecLdrh32LdstImmpost lemma_recommended_ldrh_32_ldst_immpost {
+            }
+            ldrh_32_ldst_immpre EncLdrh32LdstImmpre EncdecLdrh32LdstImmpre lemma_recommended_ldrh_32_ldst_immpre {
             }
             ldrh_32_ldst_pos EncLdrh32LdstPos EncdecLdrh32LdstPos lemma_recommended_ldrh_32_ldst_pos {
             }
             ldrh_32_ldst_regoff EncLdrh32LdstRegoff EncdecLdrh32LdstRegoff lemma_recommended_ldrh_32_ldst_regoff {
             }
+            ldrsb_32_ldst_immpost EncLdrsb32LdstImmpost EncdecLdrsb32LdstImmpost lemma_recommended_ldrsb_32_ldst_immpost {
+            }
+            ldrsb_32_ldst_immpre EncLdrsb32LdstImmpre EncdecLdrsb32LdstImmpre lemma_recommended_ldrsb_32_ldst_immpre {
+            }
             ldrsb_32_ldst_pos EncLdrsb32LdstPos EncdecLdrsb32LdstPos lemma_recommended_ldrsb_32_ldst_pos {
             }
+            ldrsb_64_ldst_immpost EncLdrsb64LdstImmpost EncdecLdrsb64LdstImmpost lemma_recommended_ldrsb_64_ldst_immpost {
+            }
+            ldrsb_64_ldst_immpre EncLdrsb64LdstImmpre EncdecLdrsb64LdstImmpre lemma_recommended_ldrsb_64_ldst_immpre {
+            }
             ldrsb_64_ldst_pos EncLdrsb64LdstPos EncdecLdrsb64LdstPos lemma_recommended_ldrsb_64_ldst_pos {
+            }
+            ldrsh_32_ldst_immpost EncLdrsh32LdstImmpost EncdecLdrsh32LdstImmpost lemma_recommended_ldrsh_32_ldst_immpost {
+            }
+            ldrsh_32_ldst_immpre EncLdrsh32LdstImmpre EncdecLdrsh32LdstImmpre lemma_recommended_ldrsh_32_ldst_immpre {
             }
             ldrsh_32_ldst_pos EncLdrsh32LdstPos EncdecLdrsh32LdstPos lemma_recommended_ldrsh_32_ldst_pos {
             }
             ldrsh_32_ldst_regoff EncLdrsh32LdstRegoff EncdecLdrsh32LdstRegoff lemma_recommended_ldrsh_32_ldst_regoff {
             }
+            ldrsh_64_ldst_immpost EncLdrsh64LdstImmpost EncdecLdrsh64LdstImmpost lemma_recommended_ldrsh_64_ldst_immpost {
+            }
+            ldrsh_64_ldst_immpre EncLdrsh64LdstImmpre EncdecLdrsh64LdstImmpre lemma_recommended_ldrsh_64_ldst_immpre {
+            }
             ldrsh_64_ldst_pos EncLdrsh64LdstPos EncdecLdrsh64LdstPos lemma_recommended_ldrsh_64_ldst_pos {
             }
             ldrsh_64_ldst_regoff EncLdrsh64LdstRegoff EncdecLdrsh64LdstRegoff lemma_recommended_ldrsh_64_ldst_regoff {
+            }
+            ldrsw_64_ldst_immpost EncLdrsw64LdstImmpost EncdecLdrsw64LdstImmpost lemma_recommended_ldrsw_64_ldst_immpost {
+            }
+            ldrsw_64_ldst_immpre EncLdrsw64LdstImmpre EncdecLdrsw64LdstImmpre lemma_recommended_ldrsw_64_ldst_immpre {
             }
             ldrsw_64_ldst_pos EncLdrsw64LdstPos EncdecLdrsw64LdstPos lemma_recommended_ldrsw_64_ldst_pos {
             }
@@ -212,11 +252,19 @@ macro_rules! for_each_recommended {
             }
             ldrsw_64_loadlit EncLdrsw64Loadlit EncdecLdrsw64Loadlit lemma_recommended_ldrsw_64_loadlit {
             }
+            ldr_32_ldst_immpost EncLdr32LdstImmpost EncdecLdr32LdstImmpost lemma_recommended_ldr_32_ldst_immpost {
+            }
+            ldr_32_ldst_immpre EncLdr32LdstImmpre EncdecLdr32LdstImmpre lemma_recommended_ldr_32_ldst_immpre {
+            }
             ldr_32_ldst_pos EncLdr32LdstPos EncdecLdr32LdstPos lemma_recommended_ldr_32_ldst_pos {
             }
             ldr_32_ldst_regoff EncLdr32LdstRegoff EncdecLdr32LdstRegoff lemma_recommended_ldr_32_ldst_regoff {
             }
             ldr_32_loadlit EncLdr32Loadlit EncdecLdr32Loadlit lemma_recommended_ldr_32_loadlit {
+            }
+            ldr_64_ldst_immpost EncLdr64LdstImmpost EncdecLdr64LdstImmpost lemma_recommended_ldr_64_ldst_immpost {
+            }
+            ldr_64_ldst_immpre EncLdr64LdstImmpre EncdecLdr64LdstImmpre lemma_recommended_ldr_64_ldst_immpre {
             }
             ldr_64_ldst_pos EncLdr64LdstPos EncdecLdr64LdstPos lemma_recommended_ldr_64_ldst_pos {
             }
@@ -409,17 +457,41 @@ macro_rules! for_each_recommended {
             }
             stp_32_ldstpair_off EncStp32LdstpairOff EncdecStp32LdstpairOff lemma_recommended_stp_32_ldstpair_off {
             }
+            stp_32_ldstpair_post EncStp32LdstpairPost EncdecStp32LdstpairPost lemma_recommended_stp_32_ldstpair_post {
+            }
+            stp_32_ldstpair_pre EncStp32LdstpairPre EncdecStp32LdstpairPre lemma_recommended_stp_32_ldstpair_pre {
+            }
             stp_64_ldstpair_off EncStp64LdstpairOff EncdecStp64LdstpairOff lemma_recommended_stp_64_ldstpair_off {
             }
+            stp_64_ldstpair_post EncStp64LdstpairPost EncdecStp64LdstpairPost lemma_recommended_stp_64_ldstpair_post {
+            }
+            stp_64_ldstpair_pre EncStp64LdstpairPre EncdecStp64LdstpairPre lemma_recommended_stp_64_ldstpair_pre {
+            }
+            strb_32_ldst_immpost EncStrb32LdstImmpost EncdecStrb32LdstImmpost lemma_recommended_strb_32_ldst_immpost {
+            }
+            strb_32_ldst_immpre EncStrb32LdstImmpre EncdecStrb32LdstImmpre lemma_recommended_strb_32_ldst_immpre {
+            }
             strb_32_ldst_pos EncStrb32LdstPos EncdecStrb32LdstPos lemma_recommended_strb_32_ldst_pos {
+            }
+            strh_32_ldst_immpost EncStrh32LdstImmpost EncdecStrh32LdstImmpost lemma_recommended_strh_32_ldst_immpost {
+            }
+            strh_32_ldst_immpre EncStrh32LdstImmpre EncdecStrh32LdstImmpre lemma_recommended_strh_32_ldst_immpre {
             }
             strh_32_ldst_pos EncStrh32LdstPos EncdecStrh32LdstPos lemma_recommended_strh_32_ldst_pos {
             }
             strh_32_ldst_regoff EncStrh32LdstRegoff EncdecStrh32LdstRegoff lemma_recommended_strh_32_ldst_regoff {
             }
+            str_32_ldst_immpost EncStr32LdstImmpost EncdecStr32LdstImmpost lemma_recommended_str_32_ldst_immpost {
+            }
+            str_32_ldst_immpre EncStr32LdstImmpre EncdecStr32LdstImmpre lemma_recommended_str_32_ldst_immpre {
+            }
             str_32_ldst_pos EncStr32LdstPos EncdecStr32LdstPos lemma_recommended_str_32_ldst_pos {
             }
             str_32_ldst_regoff EncStr32LdstRegoff EncdecStr32LdstRegoff lemma_recommended_str_32_ldst_regoff {
+            }
+            str_64_ldst_immpost EncStr64LdstImmpost EncdecStr64LdstImmpost lemma_recommended_str_64_ldst_immpost {
+            }
+            str_64_ldst_immpre EncStr64LdstImmpre EncdecStr64LdstImmpre lemma_recommended_str_64_ldst_immpre {
             }
             str_64_ldst_pos EncStr64LdstPos EncdecStr64LdstPos lemma_recommended_str_64_ldst_pos {
             }
