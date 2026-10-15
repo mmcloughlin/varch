@@ -43,6 +43,14 @@ macro_rules! for_each_inst {
             Cbnz64Compbranch cbnz_64_compbranch;
             Cbz32Compbranch cbz_32_compbranch;
             Cbz64Compbranch cbz_64_compbranch;
+            Ccmn32CondcmpImm ccmn_32_condcmp_imm;
+            Ccmn32CondcmpReg ccmn_32_condcmp_reg;
+            Ccmn64CondcmpImm ccmn_64_condcmp_imm;
+            Ccmn64CondcmpReg ccmn_64_condcmp_reg;
+            Ccmp32CondcmpImm ccmp_32_condcmp_imm;
+            Ccmp32CondcmpReg ccmp_32_condcmp_reg;
+            Ccmp64CondcmpImm ccmp_64_condcmp_imm;
+            Ccmp64CondcmpReg ccmp_64_condcmp_reg;
             Cls32Dp1src cls_32_dp_1src;
             Cls64Dp1src cls_64_dp_1src;
             Clz32Dp1src clz_32_dp_1src;

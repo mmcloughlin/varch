@@ -3046,6 +3046,1006 @@
       ]
     },
     {
+      "name": "CCMN_32_condcmp_imm",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ccmn "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "nzcv",
+          "field": "nzcv",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "cond",
+          "field": "cond",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Eq",
+                "text": "eq"
+              },
+              {
+                "variant": "Ne",
+                "text": "ne"
+              },
+              {
+                "variant": "Cs",
+                "text": "cs"
+              },
+              {
+                "variant": "Cc",
+                "text": "cc"
+              },
+              {
+                "variant": "Mi",
+                "text": "mi"
+              },
+              {
+                "variant": "Pl",
+                "text": "pl"
+              },
+              {
+                "variant": "Vs",
+                "text": "vs"
+              },
+              {
+                "variant": "Vc",
+                "text": "vc"
+              },
+              {
+                "variant": "Hi",
+                "text": "hi"
+              },
+              {
+                "variant": "Ls",
+                "text": "ls"
+              },
+              {
+                "variant": "Ge",
+                "text": "ge"
+              },
+              {
+                "variant": "Lt",
+                "text": "lt"
+              },
+              {
+                "variant": "Gt",
+                "text": "gt"
+              },
+              {
+                "variant": "Le",
+                "text": "le"
+              },
+              {
+                "variant": "Al",
+                "text": "al"
+              },
+              {
+                "variant": "Nv",
+                "text": "nv"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CCMN_32_condcmp_reg",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ccmn "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wm",
+          "field": "wm",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "nzcv",
+          "field": "nzcv",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "cond",
+          "field": "cond",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Eq",
+                "text": "eq"
+              },
+              {
+                "variant": "Ne",
+                "text": "ne"
+              },
+              {
+                "variant": "Cs",
+                "text": "cs"
+              },
+              {
+                "variant": "Cc",
+                "text": "cc"
+              },
+              {
+                "variant": "Mi",
+                "text": "mi"
+              },
+              {
+                "variant": "Pl",
+                "text": "pl"
+              },
+              {
+                "variant": "Vs",
+                "text": "vs"
+              },
+              {
+                "variant": "Vc",
+                "text": "vc"
+              },
+              {
+                "variant": "Hi",
+                "text": "hi"
+              },
+              {
+                "variant": "Ls",
+                "text": "ls"
+              },
+              {
+                "variant": "Ge",
+                "text": "ge"
+              },
+              {
+                "variant": "Lt",
+                "text": "lt"
+              },
+              {
+                "variant": "Gt",
+                "text": "gt"
+              },
+              {
+                "variant": "Le",
+                "text": "le"
+              },
+              {
+                "variant": "Al",
+                "text": "al"
+              },
+              {
+                "variant": "Nv",
+                "text": "nv"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CCMN_64_condcmp_imm",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ccmn "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "nzcv",
+          "field": "nzcv",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "cond",
+          "field": "cond",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Eq",
+                "text": "eq"
+              },
+              {
+                "variant": "Ne",
+                "text": "ne"
+              },
+              {
+                "variant": "Cs",
+                "text": "cs"
+              },
+              {
+                "variant": "Cc",
+                "text": "cc"
+              },
+              {
+                "variant": "Mi",
+                "text": "mi"
+              },
+              {
+                "variant": "Pl",
+                "text": "pl"
+              },
+              {
+                "variant": "Vs",
+                "text": "vs"
+              },
+              {
+                "variant": "Vc",
+                "text": "vc"
+              },
+              {
+                "variant": "Hi",
+                "text": "hi"
+              },
+              {
+                "variant": "Ls",
+                "text": "ls"
+              },
+              {
+                "variant": "Ge",
+                "text": "ge"
+              },
+              {
+                "variant": "Lt",
+                "text": "lt"
+              },
+              {
+                "variant": "Gt",
+                "text": "gt"
+              },
+              {
+                "variant": "Le",
+                "text": "le"
+              },
+              {
+                "variant": "Al",
+                "text": "al"
+              },
+              {
+                "variant": "Nv",
+                "text": "nv"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CCMN_64_condcmp_reg",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ccmn "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xm",
+          "field": "xm",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "nzcv",
+          "field": "nzcv",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "cond",
+          "field": "cond",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Eq",
+                "text": "eq"
+              },
+              {
+                "variant": "Ne",
+                "text": "ne"
+              },
+              {
+                "variant": "Cs",
+                "text": "cs"
+              },
+              {
+                "variant": "Cc",
+                "text": "cc"
+              },
+              {
+                "variant": "Mi",
+                "text": "mi"
+              },
+              {
+                "variant": "Pl",
+                "text": "pl"
+              },
+              {
+                "variant": "Vs",
+                "text": "vs"
+              },
+              {
+                "variant": "Vc",
+                "text": "vc"
+              },
+              {
+                "variant": "Hi",
+                "text": "hi"
+              },
+              {
+                "variant": "Ls",
+                "text": "ls"
+              },
+              {
+                "variant": "Ge",
+                "text": "ge"
+              },
+              {
+                "variant": "Lt",
+                "text": "lt"
+              },
+              {
+                "variant": "Gt",
+                "text": "gt"
+              },
+              {
+                "variant": "Le",
+                "text": "le"
+              },
+              {
+                "variant": "Al",
+                "text": "al"
+              },
+              {
+                "variant": "Nv",
+                "text": "nv"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CCMP_32_condcmp_imm",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ccmp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "nzcv",
+          "field": "nzcv",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "cond",
+          "field": "cond",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Eq",
+                "text": "eq"
+              },
+              {
+                "variant": "Ne",
+                "text": "ne"
+              },
+              {
+                "variant": "Cs",
+                "text": "cs"
+              },
+              {
+                "variant": "Cc",
+                "text": "cc"
+              },
+              {
+                "variant": "Mi",
+                "text": "mi"
+              },
+              {
+                "variant": "Pl",
+                "text": "pl"
+              },
+              {
+                "variant": "Vs",
+                "text": "vs"
+              },
+              {
+                "variant": "Vc",
+                "text": "vc"
+              },
+              {
+                "variant": "Hi",
+                "text": "hi"
+              },
+              {
+                "variant": "Ls",
+                "text": "ls"
+              },
+              {
+                "variant": "Ge",
+                "text": "ge"
+              },
+              {
+                "variant": "Lt",
+                "text": "lt"
+              },
+              {
+                "variant": "Gt",
+                "text": "gt"
+              },
+              {
+                "variant": "Le",
+                "text": "le"
+              },
+              {
+                "variant": "Al",
+                "text": "al"
+              },
+              {
+                "variant": "Nv",
+                "text": "nv"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CCMP_32_condcmp_reg",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ccmp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wm",
+          "field": "wm",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "nzcv",
+          "field": "nzcv",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "cond",
+          "field": "cond",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Eq",
+                "text": "eq"
+              },
+              {
+                "variant": "Ne",
+                "text": "ne"
+              },
+              {
+                "variant": "Cs",
+                "text": "cs"
+              },
+              {
+                "variant": "Cc",
+                "text": "cc"
+              },
+              {
+                "variant": "Mi",
+                "text": "mi"
+              },
+              {
+                "variant": "Pl",
+                "text": "pl"
+              },
+              {
+                "variant": "Vs",
+                "text": "vs"
+              },
+              {
+                "variant": "Vc",
+                "text": "vc"
+              },
+              {
+                "variant": "Hi",
+                "text": "hi"
+              },
+              {
+                "variant": "Ls",
+                "text": "ls"
+              },
+              {
+                "variant": "Ge",
+                "text": "ge"
+              },
+              {
+                "variant": "Lt",
+                "text": "lt"
+              },
+              {
+                "variant": "Gt",
+                "text": "gt"
+              },
+              {
+                "variant": "Le",
+                "text": "le"
+              },
+              {
+                "variant": "Al",
+                "text": "al"
+              },
+              {
+                "variant": "Nv",
+                "text": "nv"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CCMP_64_condcmp_imm",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ccmp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "nzcv",
+          "field": "nzcv",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "cond",
+          "field": "cond",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Eq",
+                "text": "eq"
+              },
+              {
+                "variant": "Ne",
+                "text": "ne"
+              },
+              {
+                "variant": "Cs",
+                "text": "cs"
+              },
+              {
+                "variant": "Cc",
+                "text": "cc"
+              },
+              {
+                "variant": "Mi",
+                "text": "mi"
+              },
+              {
+                "variant": "Pl",
+                "text": "pl"
+              },
+              {
+                "variant": "Vs",
+                "text": "vs"
+              },
+              {
+                "variant": "Vc",
+                "text": "vc"
+              },
+              {
+                "variant": "Hi",
+                "text": "hi"
+              },
+              {
+                "variant": "Ls",
+                "text": "ls"
+              },
+              {
+                "variant": "Ge",
+                "text": "ge"
+              },
+              {
+                "variant": "Lt",
+                "text": "lt"
+              },
+              {
+                "variant": "Gt",
+                "text": "gt"
+              },
+              {
+                "variant": "Le",
+                "text": "le"
+              },
+              {
+                "variant": "Al",
+                "text": "al"
+              },
+              {
+                "variant": "Nv",
+                "text": "nv"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CCMP_64_condcmp_reg",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ccmp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xm",
+          "field": "xm",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "nzcv",
+          "field": "nzcv",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "cond",
+          "field": "cond",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Eq",
+                "text": "eq"
+              },
+              {
+                "variant": "Ne",
+                "text": "ne"
+              },
+              {
+                "variant": "Cs",
+                "text": "cs"
+              },
+              {
+                "variant": "Cc",
+                "text": "cc"
+              },
+              {
+                "variant": "Mi",
+                "text": "mi"
+              },
+              {
+                "variant": "Pl",
+                "text": "pl"
+              },
+              {
+                "variant": "Vs",
+                "text": "vs"
+              },
+              {
+                "variant": "Vc",
+                "text": "vc"
+              },
+              {
+                "variant": "Hi",
+                "text": "hi"
+              },
+              {
+                "variant": "Ls",
+                "text": "ls"
+              },
+              {
+                "variant": "Ge",
+                "text": "ge"
+              },
+              {
+                "variant": "Lt",
+                "text": "lt"
+              },
+              {
+                "variant": "Gt",
+                "text": "gt"
+              },
+              {
+                "variant": "Le",
+                "text": "le"
+              },
+              {
+                "variant": "Al",
+                "text": "al"
+              },
+              {
+                "variant": "Nv",
+                "text": "nv"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "CLS_32_dp_1src",
       "terms": [
         {

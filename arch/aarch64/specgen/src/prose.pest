@@ -8,7 +8,7 @@
 // 
 // Pins the operand clause and leaves any trailing sentence unparsed (no
 // EOI).
-description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label | register_choice | prefetch_operation) }
+description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label | register_choice | prefetch_operation | flag_specifier) }
 
 // `ADD_64_addsub_shift` states it as:
 // 
@@ -37,7 +37,14 @@ shift_amount = {
 // 
 // is a 16-bit unsigned immediate, in the range 0 to 65535, encoded in the
 // "imm16" field. The PE ignores the value of this constant.
-imm = { ^"is" ~ ("an" | "a" | "the") ~ bit_width? ~ "unsigned immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." }
+// 
+// `CCMP_64_condcmp_imm` states its width, in words, in place of a range:
+// 
+// Is a five bit unsigned (positive) immediate encoded in the "imm5" field.
+imm = {
+    ^"is" ~ ("an" | "a" | "the") ~ bit_width? ~ "unsigned immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "."
+  | ^"is" ~ "a" ~ width_word ~ "bit unsigned (positive) immediate" ~ encoded_in ~ "."
+}
 
 // `LDR_64_ldst_pos` states it as:
 // 
@@ -128,6 +135,15 @@ prefetch_operation = {
     ^"is" ~ "the prefetch operation encoding as an immediate" ~ "," ~ range ~ "," ~ encoded_in ~ "." ~ "This syntax is only for encodings that are not accessible using <prfop>" ~ "."
 }
 
+// `CCMP_64_condcmp_imm` states it as:
+// 
+// Is the flag bit specifier, an immediate in the range 0 to 15, giving the
+// alternative state for the 4-bit NZCV condition flags, encoded in the "nzcv"
+// field.
+flag_specifier = {
+    ^"is" ~ "the flag bit specifier" ~ "," ~ "an immediate" ~ range ~ "," ~ "giving the alternative state for the 4-bit NZCV condition flags" ~ "," ~ encoded_in ~ "."
+}
+
 // A value table's closing statement, the prose after its rows, one rule
 // per shape, parsed to its end.
 closing_statement = { SOI ~ (other_encodings | preferred_lsl) ~ EOI }
@@ -159,6 +175,7 @@ variant_prefix = _{ "For the" ~ "\"" ~ (ASCII_ALPHANUMERIC | "-")+ ~ "\"" ~ "var
 range          =  { "in the range" ~ min ~ "to" ~ max }
 shift_values   =  { integer ~ "(the default)"? ~ ("," ~ integer)* ~ ","? ~ "or" ~ integer }
 bit_width      = _{ width ~ "-bit" }
+width_word     =  { "five" }
 defaulting     = _{ "defaulting to" ~ integer ~ ("and" | ",") }
 encoded_in     = _{ "encoded in the" ~ "\"" ~ ASCII_ALPHANUMERIC+ ~ "\"" ~ "field" }
 multiple_of    = _{ "a multiple of" ~ multiple }

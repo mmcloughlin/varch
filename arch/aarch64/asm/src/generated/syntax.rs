@@ -465,6 +465,206 @@ macro_rules! for_each_syntax {
                 xt: (register gpr_x),
                 label: (value),
             }
+            Ccmn32CondcmpImm SymCcmn32CondcmpImm [
+                "ccmn " wn ", #" imm ", #" nzcv ", " cond
+            ] {
+                wn: (register gpr_w),
+                imm: (value),
+                nzcv: (value),
+                cond: (table Cond {
+                    Eq => "eq",
+                    Ne => "ne",
+                    Cs => "cs",
+                    Cc => "cc",
+                    Mi => "mi",
+                    Pl => "pl",
+                    Vs => "vs",
+                    Vc => "vc",
+                    Hi => "hi",
+                    Ls => "ls",
+                    Ge => "ge",
+                    Lt => "lt",
+                    Gt => "gt",
+                    Le => "le",
+                    Al => "al",
+                    Nv => "nv",
+                }),
+            }
+            Ccmn32CondcmpReg SymCcmn32CondcmpReg [
+                "ccmn " wn ", " wm ", #" nzcv ", " cond
+            ] {
+                wn: (register gpr_w),
+                wm: (register gpr_w),
+                nzcv: (value),
+                cond: (table Cond {
+                    Eq => "eq",
+                    Ne => "ne",
+                    Cs => "cs",
+                    Cc => "cc",
+                    Mi => "mi",
+                    Pl => "pl",
+                    Vs => "vs",
+                    Vc => "vc",
+                    Hi => "hi",
+                    Ls => "ls",
+                    Ge => "ge",
+                    Lt => "lt",
+                    Gt => "gt",
+                    Le => "le",
+                    Al => "al",
+                    Nv => "nv",
+                }),
+            }
+            Ccmn64CondcmpImm SymCcmn64CondcmpImm [
+                "ccmn " xn ", #" imm ", #" nzcv ", " cond
+            ] {
+                xn: (register gpr_x),
+                imm: (value),
+                nzcv: (value),
+                cond: (table Cond {
+                    Eq => "eq",
+                    Ne => "ne",
+                    Cs => "cs",
+                    Cc => "cc",
+                    Mi => "mi",
+                    Pl => "pl",
+                    Vs => "vs",
+                    Vc => "vc",
+                    Hi => "hi",
+                    Ls => "ls",
+                    Ge => "ge",
+                    Lt => "lt",
+                    Gt => "gt",
+                    Le => "le",
+                    Al => "al",
+                    Nv => "nv",
+                }),
+            }
+            Ccmn64CondcmpReg SymCcmn64CondcmpReg [
+                "ccmn " xn ", " xm ", #" nzcv ", " cond
+            ] {
+                xn: (register gpr_x),
+                xm: (register gpr_x),
+                nzcv: (value),
+                cond: (table Cond {
+                    Eq => "eq",
+                    Ne => "ne",
+                    Cs => "cs",
+                    Cc => "cc",
+                    Mi => "mi",
+                    Pl => "pl",
+                    Vs => "vs",
+                    Vc => "vc",
+                    Hi => "hi",
+                    Ls => "ls",
+                    Ge => "ge",
+                    Lt => "lt",
+                    Gt => "gt",
+                    Le => "le",
+                    Al => "al",
+                    Nv => "nv",
+                }),
+            }
+            Ccmp32CondcmpImm SymCcmp32CondcmpImm [
+                "ccmp " wn ", #" imm ", #" nzcv ", " cond
+            ] {
+                wn: (register gpr_w),
+                imm: (value),
+                nzcv: (value),
+                cond: (table Cond {
+                    Eq => "eq",
+                    Ne => "ne",
+                    Cs => "cs",
+                    Cc => "cc",
+                    Mi => "mi",
+                    Pl => "pl",
+                    Vs => "vs",
+                    Vc => "vc",
+                    Hi => "hi",
+                    Ls => "ls",
+                    Ge => "ge",
+                    Lt => "lt",
+                    Gt => "gt",
+                    Le => "le",
+                    Al => "al",
+                    Nv => "nv",
+                }),
+            }
+            Ccmp32CondcmpReg SymCcmp32CondcmpReg [
+                "ccmp " wn ", " wm ", #" nzcv ", " cond
+            ] {
+                wn: (register gpr_w),
+                wm: (register gpr_w),
+                nzcv: (value),
+                cond: (table Cond {
+                    Eq => "eq",
+                    Ne => "ne",
+                    Cs => "cs",
+                    Cc => "cc",
+                    Mi => "mi",
+                    Pl => "pl",
+                    Vs => "vs",
+                    Vc => "vc",
+                    Hi => "hi",
+                    Ls => "ls",
+                    Ge => "ge",
+                    Lt => "lt",
+                    Gt => "gt",
+                    Le => "le",
+                    Al => "al",
+                    Nv => "nv",
+                }),
+            }
+            Ccmp64CondcmpImm SymCcmp64CondcmpImm [
+                "ccmp " xn ", #" imm ", #" nzcv ", " cond
+            ] {
+                xn: (register gpr_x),
+                imm: (value),
+                nzcv: (value),
+                cond: (table Cond {
+                    Eq => "eq",
+                    Ne => "ne",
+                    Cs => "cs",
+                    Cc => "cc",
+                    Mi => "mi",
+                    Pl => "pl",
+                    Vs => "vs",
+                    Vc => "vc",
+                    Hi => "hi",
+                    Ls => "ls",
+                    Ge => "ge",
+                    Lt => "lt",
+                    Gt => "gt",
+                    Le => "le",
+                    Al => "al",
+                    Nv => "nv",
+                }),
+            }
+            Ccmp64CondcmpReg SymCcmp64CondcmpReg [
+                "ccmp " xn ", " xm ", #" nzcv ", " cond
+            ] {
+                xn: (register gpr_x),
+                xm: (register gpr_x),
+                nzcv: (value),
+                cond: (table Cond {
+                    Eq => "eq",
+                    Ne => "ne",
+                    Cs => "cs",
+                    Cc => "cc",
+                    Mi => "mi",
+                    Pl => "pl",
+                    Vs => "vs",
+                    Vc => "vc",
+                    Hi => "hi",
+                    Ls => "ls",
+                    Ge => "ge",
+                    Lt => "lt",
+                    Gt => "gt",
+                    Le => "le",
+                    Al => "al",
+                    Nv => "nv",
+                }),
+            }
             Cls32Dp1src SymCls32Dp1src [
                 "cls " wd ", " wn
             ] {
