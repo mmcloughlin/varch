@@ -37,6 +37,11 @@ pub ghost struct Machine {
     /// (src + offset)". The memory is the host's, so for code compiled to
     /// AArch64 it is AArch64's, in its byte order.
     pub memory: Memory,
+    /// The program counter.
+    ///
+    /// It counts 64-bit slots, the unit RFC 9669 Section 4.3 gives a jump's
+    /// offset in: "in units of 64-bit instructions".
+    pub pc: int,
 }
 
 impl Machine {

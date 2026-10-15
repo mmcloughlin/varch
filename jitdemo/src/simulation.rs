@@ -16,6 +16,7 @@ use {
             lemma_step_sturh_32_ldst_unscaled, step_encoded,
         },
         execution::{Execution as BpfExecution, Outcome as BpfOutcome},
+        layout::Layout,
         lower::{
             embed_base_addr_reg, embed_reg, embed_reg_num, lemma_scratch_reg_outside_embedding,
             spec_lower, spec_lower_add, spec_lower_ldx, spec_lower_mul, spec_lower_st,
@@ -25,7 +26,8 @@ use {
         semantics::{
             ADD_X_ALU64, AccessSize, MEM_B_LDX, MEM_B_ST, MEM_B_STX, MEM_DW_LDX, MEM_DW_ST,
             MEM_DW_STX, MEM_H_LDX, MEM_H_ST, MEM_H_STX, MEM_W_LDX, MEM_W_ST, MEM_W_STX,
-            MOV_K_ALU64, MUL_X_ALU64, execute as bpf_execute, ldx, st, store_value, stx,
+            MOV_K_ALU64, MUL_X_ALU64, execute as bpf_execute, ldx, st, step as bpf_step,
+            store_value, stx,
         },
     },
     aarch64_asm::Inst as Aarch64Inst,
@@ -37,7 +39,7 @@ use {
     aarch64_asm::operands::{EncdecAddsubShift, EncdecGpr},
     aarch64_asm::types::Gpr,
     aarch64_sem::{
-        execution::{Execution as Aarch64Execution, Outcome as Aarch64Outcome},
+        execution::Execution as Aarch64Execution,
         machine::{Machine as Aarch64Machine, num_gprs},
         memory::is_access_width,
         properties,
@@ -63,15 +65,14 @@ use {
 
 verus! {
 
-/// Reports whether BPF and AArch64 machine states are matching.
+/// Reports whether BPF and AArch64 registers and memory match.
 ///
-/// This defines the simulation relation between BPF and AArch64 machine states.
 /// Lowering embeds BPF state into AArch64 state: each BPF register in an
 /// AArch64 register, and BPF memory as AArch64 memory at the same addresses.
 /// This predicate checks that the two states are equal on the embedding. It
 /// also requires that both machine states are well formed, but otherwise
 /// asserts nothing outside of the embedding.
-pub open spec fn states_match(bpf: BpfMachine, aarch64: Aarch64Machine) -> bool {
+pub open spec fn data_match(bpf: BpfMachine, aarch64: Aarch64Machine) -> bool {
     &&& bpf.wf()
     &&& aarch64.wf()
     &&& forall|n: nat|
@@ -79,10 +80,21 @@ pub open spec fn states_match(bpf: BpfMachine, aarch64: Aarch64Machine) -> bool 
     &&& bpf.memory == aarch64.memory
 }
 
+/// Reports whether BPF and AArch64 machine states match under `layout`.
+///
+/// This defines the simulation relation between BPF and AArch64 machine
+/// states: their registers and memory match, and the AArch64 program counter
+/// is at the compiled code of the instruction at the BPF program counter.
+pub open spec fn states_match(bpf: BpfMachine, aarch64: Aarch64Machine, layout: Layout) -> bool {
+    &&& data_match(bpf, aarch64)
+    &&& layout.contains(bpf.pc)
+    &&& aarch64.pc == layout.address(bpf.pc)
+}
+
 /// Matched machines hold the same value in a register.
 proof fn lemma_matched_read(bpf: BpfMachine, aarch64: Aarch64Machine, n: nat)
     requires
-        states_match(bpf, aarch64),
+        data_match(bpf, aarch64),
         n < num_regs(),
     ensures
         bpf.r(n) == aarch64.r[embed_reg_num(n) as int],
@@ -95,11 +107,11 @@ proof fn lemma_matched_read(bpf: BpfMachine, aarch64: Aarch64Machine, n: nat)
 /// Writing one value to the same register of each leaves them matched.
 proof fn lemma_matched_write(bpf: BpfMachine, aarch64: Aarch64Machine, n: nat, v: Bits<64>)
     requires
-        states_match(bpf, aarch64),
+        data_match(bpf, aarch64),
         n < num_regs(),
         v.wf(),
     ensures
-        states_match(bpf.set_r(n, v), aarch64.set_x(embed_reg_num(n), v)),
+        data_match(bpf.set_r(n, v), aarch64.set_x(embed_reg_num(n), v)),
 {
     let post_bpf = bpf.set_r(n, v);
     let post_aarch64 = aarch64.set_x(embed_reg_num(n), v);
@@ -123,13 +135,13 @@ proof fn lemma_matched_load<const W: u64>(
     d: nat,
 )
     requires
-        states_match(bpf, aarch64),
+        data_match(bpf, aarch64),
         s < num_regs(),
         d < num_regs(),
         is_access_width(W),
         W <= 64,
     ensures
-        states_match(
+        data_match(
             bpf.set_r(d, bpf.mem::<W>(bpf.r(s).add_int(offset)).zero_extend::<64>()),
             fall_through(
                 properties::load::<W>(
@@ -162,14 +174,14 @@ proof fn lemma_matched_store<const W: u64>(
     v: Bits<64>,
 )
     requires
-        states_match(bpf, aarch64),
+        data_match(bpf, aarch64),
         d < num_regs(),
         t < num_gprs(),
         aarch64.r[t as int] == v,
         is_access_width(W),
         W <= 64,
     ensures
-        states_match(
+        data_match(
             bpf.set_mem::<W>(bpf.r(d).add_int(offset), v.slice::<0, W>()),
             fall_through(
                 properties::store::<W>(begin_step(aarch64), embed_reg_num(d), offset, t).state,
@@ -183,12 +195,12 @@ proof fn lemma_matched_store<const W: u64>(
 /// matched.
 proof fn lemma_matched_write_outside(bpf: BpfMachine, aarch64: Aarch64Machine, n: nat, v: Bits<64>)
     requires
-        states_match(bpf, aarch64),
+        data_match(bpf, aarch64),
         n < num_gprs(),
         forall|m: nat| m < num_regs() ==> embed_reg_num(m) != n,
         v.wf(),
     ensures
-        states_match(bpf, aarch64.set_x(n, v)),
+        data_match(bpf, aarch64.set_x(n, v)),
 {
     aarch64.lemma_set_x_wf(n, v);
     let post = aarch64.set_x(n, v);
@@ -198,31 +210,90 @@ proof fn lemma_matched_write_outside(bpf: BpfMachine, aarch64: Aarch64Machine, n
     }
 }
 
-/// Reports whether a BPF execution and an AArch64 execution ended the same way.
-pub open spec fn outcomes_match(bpf: BpfOutcome, aarch64: Aarch64Outcome) -> bool {
-    match bpf {
-        BpfOutcome::Retired => aarch64 is Retired,
+/// Reports whether a BPF execution and an AArch64 execution correspond under
+/// `layout`.
+pub open spec fn executions_match(
+    bpf: BpfExecution,
+    aarch64: Aarch64Execution,
+    layout: Layout,
+) -> bool {
+    &&& aarch64.outcome is Retired
+    &&& match bpf.outcome {
+        BpfOutcome::Retired => states_match(bpf.state, aarch64.state, layout),
     }
 }
 
-/// Reports whether a BPF execution and an AArch64 execution correspond.
-pub open spec fn executions_match(bpf: BpfExecution, aarch64: Aarch64Execution) -> bool {
-    &&& states_match(bpf.state, aarch64.state)
-    &&& outcomes_match(bpf.outcome, aarch64.outcome)
+/// Reports whether running `i`'s compiled code from `aarch64` simulates
+/// stepping `i` from `bpf`.
+///
+/// Where `i` lowers, and spans as many words in `layout` as it lowers to, both
+/// run and their executions match under `layout`.
+pub open spec fn step_simulates(
+    bpf: BpfMachine,
+    aarch64: Aarch64Machine,
+    i: BpfInst,
+    layout: Layout,
+) -> bool {
+    spec_lower(i) matches Some(block) ==> (layout.inst_spans(bpf.pc, block.len()) ==> {
+        &&& bpf_step(i, bpf) matches Some(b)
+        &&& aarch64_run(block, aarch64) matches Some(r)
+        &&& executions_match(b, r, layout)
+    })
 }
 
 /// A BPF instruction and the AArch64 instructions it lowers to take matched
 /// machines to matched machines.
-pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfInst)
+pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfInst, layout: Layout)
     requires
-        states_match(bpf, aarch64),
+        states_match(bpf, aarch64, layout),
         i.wf(),
     ensures
-        #![verifier::proof_note("simulation")]
-        spec_lower(i) matches Some(lowered) ==> {
+        step_simulates(bpf, aarch64, i, layout),
+{
+    // Both run straight, the BPF counter moved past the instruction first.
+    step_simulation_straight(BpfMachine { pc: bpf.pc + 1, ..bpf }, aarch64, i);
+
+    // The AArch64 counter lands where the next instruction's compiled code
+    // starts.
+    reveal(steps_match);
+    if let Some(block) = spec_lower(i) {
+        if layout.inst_spans(bpf.pc, block.len()) {
+            layout.lemma_address_next(bpf.pc, block.len());
+        }
+    }
+}
+
+/// Reports whether both executions retired with matching data, the BPF counter
+/// where it was and the AArch64 counter past `block`.
+#[verifier::opaque]
+spec fn steps_match(
+    b: BpfExecution,
+    r: Aarch64Execution,
+    bpf: BpfMachine,
+    aarch64: Aarch64Machine,
+    block: Seq<Aarch64Inst>,
+) -> bool {
+    &&& b.outcome is Retired
+    &&& r.outcome is Retired
+    &&& data_match(b.state, r.state)
+    &&& b.state.pc == bpf.pc
+    &&& r.state.pc == aarch64.pc.add_int(4 * block.len() as int)
+}
+
+/// A BPF instruction that falls through and the AArch64 instructions it lowers
+/// to take matching data to matching data.
+///
+/// Executing the BPF instruction leaves its counter where it was, since a step
+/// moves it first, and the AArch64 counter ends past the instructions.
+proof fn step_simulation_straight(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfInst)
+    requires
+        data_match(bpf, aarch64),
+        i.wf(),
+    ensures
+        spec_lower(i) matches Some(block) ==> {
             &&& bpf_execute(i, bpf) matches Some(b)
-            &&& aarch64_run(lowered, aarch64) matches Some(r)
-            &&& executions_match(b, r)
+            &&& aarch64_run(block, aarch64) matches Some(r)
+            &&& steps_match(b, r, bpf, aarch64, block)
         },
 {
     reveal(spec_lower);
@@ -340,16 +411,17 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
 /// The simulation for `{ADD, X, ALU64}`.
 proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAlu64)
     requires
-        states_match(bpf, aarch64),
+        data_match(bpf, aarch64),
         x.wf(),
     ensures
         bpf_execute(BpfInst::AddXAlu64(x), bpf) matches Some(b) && aarch64_step(
             spec_lower_add(x),
             aarch64,
-        ) matches Some(r) && executions_match(b, r),
+        ) matches Some(r) && steps_match(b, r, bpf, aarch64, seq![spec_lower_add(x)]),
 {
     broadcast use prim::group_umax_lemmas;
 
+    reveal(steps_match);
     reveal(<EncdecAddXAlu64 as SpecMapping>::spec_forward);
     reveal(ADD_X_ALU64);
     reveal(<EncdecReg as SpecMapping>::spec_forward);
@@ -379,16 +451,17 @@ proof fn step_simulation_add(bpf: BpfMachine, aarch64: Aarch64Machine, x: AddXAl
 /// The simulation for `{MUL, X, ALU64}`.
 proof fn step_simulation_mul(bpf: BpfMachine, aarch64: Aarch64Machine, x: MulXAlu64)
     requires
-        states_match(bpf, aarch64),
+        data_match(bpf, aarch64),
         x.wf(),
     ensures
         bpf_execute(BpfInst::MulXAlu64(x), bpf) matches Some(b) && aarch64_step(
             spec_lower_mul(x),
             aarch64,
-        ) matches Some(r) && executions_match(b, r),
+        ) matches Some(r) && steps_match(b, r, bpf, aarch64, seq![spec_lower_mul(x)]),
 {
     broadcast use prim::group_umax_lemmas;
 
+    reveal(steps_match);
     reveal(<EncdecMulXAlu64 as SpecMapping>::spec_forward);
     reveal(MUL_X_ALU64);
     reveal(<EncdecReg as SpecMapping>::spec_forward);
@@ -421,7 +494,7 @@ proof fn step_simulation_ldx(
     offset: SignedI16InU16<1, 65535>,
 )
     requires
-        states_match(bpf, aarch64),
+        data_match(bpf, aarch64),
         dst.wf(),
         src.wf(),
         offset.wf(),
@@ -429,7 +502,7 @@ proof fn step_simulation_ldx(
         spec_lower_ldx(size, dst, src, offset@) matches Some(a) ==> aarch64_step(
             a,
             aarch64,
-        ) matches Some(r) && executions_match(
+        ) matches Some(r) && steps_match(
             ldx(
                 bpf,
                 size,
@@ -438,10 +511,14 @@ proof fn step_simulation_ldx(
                 Bits::new(dst.index@ as nat),
             ),
             r,
+            bpf,
+            aarch64,
+            seq![a],
         ),
 {
     broadcast use prim::group_umax_lemmas;
 
+    reveal(steps_match);
     reveal(spec_lower_ldx);
 
     lemma2_to64();
@@ -507,7 +584,7 @@ proof fn step_simulation_stx(
     offset: SignedI16InU16<1, 65535>,
 )
     requires
-        states_match(bpf, aarch64),
+        data_match(bpf, aarch64),
         dst.wf(),
         src.wf(),
         offset.wf(),
@@ -515,7 +592,7 @@ proof fn step_simulation_stx(
         spec_lower_stx(size, dst, src, offset@) matches Some(a) ==> aarch64_step(
             a,
             aarch64,
-        ) matches Some(r) && executions_match(
+        ) matches Some(r) && steps_match(
             stx(
                 bpf,
                 size,
@@ -524,10 +601,14 @@ proof fn step_simulation_stx(
                 Bits::new(dst.index@ as nat),
             ),
             r,
+            bpf,
+            aarch64,
+            seq![a],
         ),
 {
     broadcast use prim::group_umax_lemmas;
 
+    reveal(steps_match);
     reveal(spec_lower_stx);
 
     lemma2_to64();
@@ -548,14 +629,14 @@ proof fn step_simulation_st(
     imm: u32,
 )
     requires
-        states_match(bpf, aarch64),
+        data_match(bpf, aarch64),
         dst.wf(),
         offset.wf(),
     ensures
         spec_lower_st(size, dst, offset@, imm) matches Some(lowered) ==> aarch64_run(
             lowered,
             aarch64,
-        ) matches Some(r) && executions_match(
+        ) matches Some(r) && steps_match(
             st(
                 bpf,
                 size,
@@ -564,10 +645,14 @@ proof fn step_simulation_st(
                 Bits::new(dst.index@ as nat),
             ),
             r,
+            bpf,
+            aarch64,
+            lowered,
         ),
 {
     broadcast use prim::group_umax_lemmas;
 
+    reveal(steps_match);
     reveal(spec_lower_st);
     reveal(st);
 
@@ -589,6 +674,7 @@ proof fn step_simulation_st(
     step_simulation_store_value(bpf, after, size, dst, offset, t, v);
 
     // The store runs from where the constant left off.
+    lemma_fall_through_by_compose(aarch64.set_x(ti, v), constant.len(), 1);
     if let Some(a) = spec_store(size, t, embed_base_addr_reg(dst), offset@) {
         lemma_aarch64_run_one(a, after);
         lemma_aarch64_run_append(constant, seq![a], aarch64);
@@ -606,7 +692,7 @@ proof fn step_simulation_store_value(
     v: Bits<64>,
 )
     requires
-        states_match(bpf, aarch64),
+        data_match(bpf, aarch64),
         dst.wf(),
         offset.wf(),
         t.wf(),
@@ -616,7 +702,7 @@ proof fn step_simulation_store_value(
         spec_store(size, t, embed_base_addr_reg(dst), offset@) matches Some(a) ==> aarch64_step(
             a,
             aarch64,
-        ) matches Some(r) && executions_match(
+        ) matches Some(r) && steps_match(
             store_value(
                 bpf,
                 size,
@@ -625,10 +711,14 @@ proof fn step_simulation_store_value(
                 Bits::new(dst.index@ as nat),
             ),
             r,
+            bpf,
+            aarch64,
+            seq![a],
         ),
 {
     broadcast use prim::group_umax_lemmas;
 
+    reveal(steps_match);
     reveal(spec_store);
     reveal(store_value);
 
@@ -692,16 +782,23 @@ proof fn step_simulation_store_value(
 /// The simulation for `{MOV, K, ALU64}`.
 proof fn step_simulation_mov(bpf: BpfMachine, aarch64: Aarch64Machine, x: MovKAlu64)
     requires
-        states_match(bpf, aarch64),
+        data_match(bpf, aarch64),
         x.wf(),
     ensures
         bpf_execute(BpfInst::MovKAlu64(x), bpf) matches Some(b) && aarch64_run(
             spec_materialize_const(embed_reg(x.dst), x.imm@),
             aarch64,
-        ) matches Some(r) && executions_match(b, r),
+        ) matches Some(r) && steps_match(
+            b,
+            r,
+            bpf,
+            aarch64,
+            spec_materialize_const(embed_reg(x.dst), x.imm@),
+        ),
 {
     broadcast use prim::group_umax_lemmas;
 
+    reveal(steps_match);
     reveal(<EncdecMovKAlu64 as SpecMapping>::spec_forward);
     reveal(MOV_K_ALU64);
     reveal(<EncdecReg as SpecMapping>::spec_forward);

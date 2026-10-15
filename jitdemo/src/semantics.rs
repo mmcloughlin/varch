@@ -234,6 +234,15 @@ pub open spec fn execute(i: Inst, state: Machine) -> Option<Execution> {
     }
 }
 
+/// The result of stepping `i` from `state`.
+///
+/// The counter moves past `i`, then `i` executes. RFC 9669 Section 4.3 counts
+/// a jump's offset "relative to the instruction following the jump
+/// instruction", so a jump adds its offset to the moved counter.
+pub open spec fn step(i: Inst, state: Machine) -> Option<Execution> {
+    execute(i, Machine { pc: state.pc + 1, ..state })
+}
+
 /// `{ADD, X, ALU64}`, 64-bit addition with a register source.
 ///
 /// RFC 9669 Section 4.1: "dst = dst + src", with "Underflow and overflow are
