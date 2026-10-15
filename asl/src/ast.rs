@@ -581,8 +581,8 @@ pub enum Stmt {
     },
     While(Box<Expr>, Option<Box<Expr>>, Box<Stmt>),
     Repeat(Box<Stmt>, Box<Expr>, Option<Box<Expr>>),
-    /// `throw e`. The thrown type is filled in by type checking.
-    Throw(Box<Expr>, Option<Ty>),
+    /// `throw e`. The name of the thrown type is filled in by type checking.
+    Throw(Box<Expr>, Option<Identifier>),
     /// `try s catch ... otherwise ...`, the otherwise optional.
     Try(Box<Stmt>, Vec<Catcher>, Option<Box<Stmt>>),
     Print {
@@ -600,8 +600,8 @@ pub enum Stmt {
 pub struct Catcher {
     /// The name the caught exception is bound to, when it is bound.
     pub name: Option<Identifier>,
-    /// The type this arm catches.
-    pub ty: Ty,
+    /// The name of the type this arm catches.
+    pub ty: Identifier,
     pub handler: Stmt,
 }
 
