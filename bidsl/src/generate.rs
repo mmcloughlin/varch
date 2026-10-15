@@ -1,5 +1,6 @@
 //! Generating a Rust crate from bidsl modules.
 
+use std::collections::BTreeSet;
 use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -21,6 +22,9 @@ pub(crate) const GENERATED_HEADER: &str = concat!(
     env!("CARGO_PKG_NAME"),
     "`. DO NOT EDIT.",
 );
+
+/// The module defining the builtins the crate's modules use.
+const BUILTINS_MODULE: &str = "builtins";
 
 /// Render the module index file declaring each of the given modules.
 fn render_module_list(names: &[&str]) -> String {
@@ -99,8 +103,14 @@ impl Crate {
         Ok(())
     }
 
-    /// Check that `dest` is not already claimed by another module.
+    /// Check that `dest` is not reserved or already claimed.
     fn check_dest(&self, name: &str, dest: &Path) -> Result<()> {
+        if dest == builtins_dest() {
+            bail!(
+                "module {name} is written to the reserved path {}",
+                dest.display(),
+            );
+        }
         if let Some(taken) = self.module_at(dest) {
             bail!(
                 "modules {taken} and {name} are both written to {}",
@@ -110,33 +120,35 @@ impl Crate {
         Ok(())
     }
 
-    /// Render every compiled module under `out_dir`.
+    /// Render the crate as Rust.
     ///
-    /// Creates parent directories as needed.
-    pub fn write(&self, out_dir: &Path) -> Result<()> {
-        let mut rendered: Vec<(PathBuf, String)> = Vec::new();
+    /// If any modules use builtins, an extra module is written to provide their
+    /// definitions.
+    pub fn render(&self) -> Result<Rendered> {
+        let mut files = IndexMap::new();
+        let mut builtins = BTreeSet::new();
         for (name, dest) in &self.dests {
-            let imports = self.imports(name, dest)?;
-            let text = self.render_module(name, &imports)?;
-            rendered.push((out_dir.join(dest), text));
-        }
-
-        for (path, text) in rendered {
-            if let Some(parent) = path.parent() {
-                fs::create_dir_all(parent)
-                    .with_context(|| format!("creating {}", parent.display()))?;
+            let used = self.builtins(name)?;
+            let mut imports = self.imports(name, dest)?;
+            if !used.is_empty() {
+                imports.modules.push(relative_path(dest, &builtins_dest()));
             }
-            fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
+            files.insert(dest.clone(), self.render_module(name, &imports)?);
+            builtins.extend(used);
         }
-        Ok(())
-    }
 
-    /// Write the file that declares every compiled module in the crate.
-    pub fn write_module_list(&self, path: &Path) -> Result<()> {
-        let mut names: Vec<&str> = self.dests.keys().map(String::as_str).collect();
-        names.sort_unstable();
-        fs::write(path, render_module_list(&names))
-            .with_context(|| format!("writing {}", path.display()))
+        // Define any required builtins in a separate module.
+        let mut extra = Vec::new();
+        if !builtins.is_empty() {
+            files.insert(builtins_dest(), rust::builtins_module(&builtins)?);
+            extra.push(BUILTINS_MODULE);
+        }
+
+        Ok(Rendered {
+            files,
+            placed: self.dests.keys().cloned().collect(),
+            extra,
+        })
     }
 
     /// The module `name` as Rust, with `imports` in scope.
@@ -147,6 +159,12 @@ impl Crate {
             .reported(self.program.files())
             .with_context(|| format!("generating module {name}"))?;
         Ok(buf)
+    }
+
+    /// The builtins the module `name` uses.
+    fn builtins(&self, name: &str) -> Result<BTreeSet<rust::Builtin>> {
+        let file = self.program.module(self.id(name));
+        rust::builtins(&self.program, file).reported(self.program.files())
     }
 
     /// What the module `name`, written at `dest`, brings into scope.
@@ -178,14 +196,7 @@ impl Crate {
             .dests
             .get(target)
             .expect("a module referred to is one the crate writes");
-        let ups = from.parent().map_or(0, |dir| dir.components().count()) + 1;
-        let mut path = vec!["super"; ups].join("::");
-        let stem = dest.with_extension("");
-        for part in stem.components() {
-            path.push_str("::");
-            path.push_str(&part.as_os_str().to_string_lossy());
-        }
-        path
+        relative_path(from, dest)
     }
 
     /// Which module is written at `dest`.
@@ -202,6 +213,64 @@ impl Crate {
             .id(name)
             .expect("a placed module was added to the program")
     }
+}
+
+/// A generated crate's modules, rendered as Rust.
+#[derive(Debug)]
+pub struct Rendered {
+    /// Each module's text, by its path relative to the output directory.
+    files: IndexMap<PathBuf, String>,
+    /// The modules the crate placed, by name.
+    placed: Vec<String>,
+    /// Extra supporting modules.
+    extra: Vec<&'static str>,
+}
+
+impl Rendered {
+    /// Write each module under `out_dir`, creating directories as needed.
+    pub fn write(&self, out_dir: &Path) -> Result<()> {
+        for (dest, text) in &self.files {
+            let path = out_dir.join(dest);
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent)
+                    .with_context(|| format!("creating {}", parent.display()))?;
+            }
+            fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
+        }
+        Ok(())
+    }
+
+    /// Write the file that declares every module.
+    pub fn write_module_list(&self, path: &Path) -> Result<()> {
+        let mut names: Vec<&str> = self.placed.iter().map(String::as_str).collect();
+        names.extend(&self.extra);
+        names.sort_unstable();
+        fs::write(path, render_module_list(&names))
+            .with_context(|| format!("writing {}", path.display()))
+    }
+
+    /// Extra supporting modules.
+    pub fn extra_modules(&self) -> &[&'static str] {
+        &self.extra
+    }
+}
+
+/// Path to the builtins module.
+fn builtins_dest() -> PathBuf {
+    PathBuf::from(format!("{BUILTINS_MODULE}.rs"))
+}
+
+/// The path by which a module written at `from` refers to the one written at
+/// `dest`, both relative to the output directory.
+fn relative_path(from: &Path, dest: &Path) -> String {
+    let ups = from.parent().map_or(0, |dir| dir.components().count()) + 1;
+    let mut path = vec!["super"; ups].join("::");
+    let stem = dest.with_extension("");
+    for part in stem.components() {
+        path.push_str("::");
+        path.push_str(&part.as_os_str().to_string_lossy());
+    }
+    path
 }
 
 /// Check that a header declares only extern items, and a compiled module none.

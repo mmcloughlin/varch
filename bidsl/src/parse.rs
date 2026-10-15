@@ -288,9 +288,26 @@ impl Parser {
             }
             Rule::value_call => return self.parse_call(inner),
             Rule::value_arith => return self.parse_arith(inner),
+            Rule::value_concat => return Ok(self.parse_concat(inner)),
             _ => unreachable!(),
         };
         Ok(Positioned::new(pos, kind))
+    }
+
+    /// A concatenation, as an operation applied to a tuple.
+    fn parse_concat(&self, pair: Pair<'_, Rule>) -> Value {
+        let pos = self.pos(&pair);
+        let parts = pair
+            .into_inner()
+            .map(|p| Positioned::new(self.pos(&p), ValueKind::Var(self.ident(&p))))
+            .collect();
+        Positioned::new(
+            pos,
+            ValueKind::Apply(Apply {
+                map: Map::Operation(Operation::Concat),
+                arg: Box::new(Positioned::new(pos, ValueKind::Tuple(parts))),
+            }),
+        )
     }
 
     /// A call, as the builtin operation or declared mapping it names applied
@@ -321,6 +338,7 @@ impl Parser {
         let atom = parts.next().unwrap().into_inner().next().unwrap();
         let arg = match atom.as_rule() {
             Rule::value_arith => self.parse_arith(atom)?,
+            Rule::value_concat => self.parse_concat(atom),
             Rule::value_call => self.parse_call(atom)?,
             Rule::value_var => Positioned::new(self.pos(&atom), ValueKind::Var(self.ident(&atom))),
             _ => unreachable!(),
