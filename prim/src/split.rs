@@ -1,18 +1,16 @@
-//! Bitwise split mapping between a bits value and high and low parts.
+//! Bitwise split mapping between a bits value and its high and low parts.
 //!
 //! The backwards mapping is bitwise concatenation.
 
 /// Define the bitwise split mapping `$Ty`.
 ///
-/// The split maps between a whole bits type `$W` and its high and low parts, of
-/// types `$H` and `$L`.
+/// The split maps between a whole bits type `$W` and its high `$H` and low `$L`
+/// parts.
 #[macro_export]
 macro_rules! define_split {
     ($vis:vis $Ty:ident, $W:ident, $H:ident, $L:ident) => {
-        const _: () = assert!(
-            <$H>::modulus().is_power_of_two() && <$L>::modulus().is_power_of_two(),
-            "a split's parts are bit fields",
-        );
+        const _: () = assert!(<$H>::modulus().is_power_of_two(), "high part must be a bits type");
+        const _: () = assert!(<$L>::modulus().is_power_of_two(), "low part must be a bits type");
 
         ::vstd::prelude::verus! {
 
@@ -109,8 +107,6 @@ macro_rules! define_split {
             }
         }
 
-        // The mapping prefers every value, so both stability properties hold:
-        // at the right by its own round trip, and at the left trivially.
         impl<M1: ::bidir::SpecMapping<Right = $W>> ::bidir::then::StableAtRight<M1> for $Ty {
             proof fn stable_at_right(m: $W) {
                 <$Ty as ::bidir::RoundTripLeft>::round_trip_left(m);
@@ -126,8 +122,7 @@ macro_rules! define_split {
     };
 }
 
-// Test module compiled under Verus so that the Split type instances are
-// verified.
+// Test module compiled under Verus so that the split instances are verified.
 #[cfg(any(test, verus_keep_ghost))]
 mod tests {
     use crate::{SignedI32InU32, SignedI32InU32Repr, b1, b2, b3, b5, b6, b9, b16, b19, b21, b32};
@@ -163,8 +158,7 @@ mod tests {
         (high.value(), low.value())
     }
 
-    /// An offset splits into the high and low bits of its two's complement,
-    /// and joins back.
+    /// Test the composition of signed representation and split.
     #[test]
     fn test_signed_offset_edges() {
         assert_eq!(split_offset(0), (0, 0));
@@ -180,10 +174,9 @@ mod tests {
         }
     }
 
-    /// Every field splits into its high bit and its low five bits, and joins
-    /// back.
+    /// Exhaustively test the 6-bit to 1x5-bit split and concatenate round trip.
     #[test]
-    fn test_byte_exhaustive() {
+    fn test_split1x5_exhaustive() {
         for v in 0..64u8 {
             let (high, low) = Split1x5::forward(b6::new(v).unwrap()).unwrap();
             assert_eq!((high.value(), low.value()), (v >> 5, v & 0x1f));
@@ -191,10 +184,9 @@ mod tests {
         }
     }
 
-    /// Every field splits into its high six bits and its low three bits, and
-    /// joins back.
+    /// Exhaustively test the 9-bit to 6x3-bit split and concatenate round trip.
     #[test]
-    fn test_halfword_exhaustive() {
+    fn test_split6x3_exhaustive() {
         for v in 0..512u16 {
             let (high, low) = Split6x3::forward(b9::new(v).unwrap()).unwrap();
             assert_eq!(
@@ -205,9 +197,9 @@ mod tests {
         }
     }
 
-    /// The largest word splits into the largest halves and joins back.
+    /// Test the 32-bit to 16x16-bit split on edge cases.
     #[test]
-    fn test_word_edges() {
+    fn test_split16x16_edges() {
         let (high, low) = Split16x16::forward(b32::new(u32::MAX).unwrap()).unwrap();
         assert_eq!((high.value(), low.value()), (u16::MAX, u16::MAX));
         assert_eq!(Split16x16::back((high, low)).unwrap().value(), u32::MAX);

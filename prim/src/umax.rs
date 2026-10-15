@@ -35,7 +35,7 @@ macro_rules! define_umax {
                 self.wf()
             }
 
-            /// The modulus of the type's values: their exclusive upper bound, `MAX + 1`.
+            /// The type's modulus, `MAX + 1`.
             #[verifier::allow_in_spec]
             pub const fn modulus() -> u64
                 returns
