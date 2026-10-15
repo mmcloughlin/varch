@@ -802,7 +802,7 @@ impl CalleeImpl {
             (types::Argument::Tuple(fields), [types::Operation::Concat, ops @ ..]) => {
                 let split = Split::new(fields)?;
                 match ops {
-                    [] => Some(split.run()),
+                    [] => split.callee(&map.result),
                     ops => split.then(&Self::operations(&split.whole()?, ops, &map.result)?),
                 }
             }
@@ -947,11 +947,17 @@ impl Split {
         }
     }
 
-    /// The split mapping as a Rust mapping call.
-    fn run(self) -> CalleeImpl {
-        CalleeImpl {
-            ty: self.type_name(),
-            flipped: true,
+    /// The split alone as a callee giving `result`.
+    ///
+    /// Returns `None` if `result` is not the whole bit field.
+    fn callee(self, result: &types::Int) -> Option<CalleeImpl> {
+        if self.whole()? == *result {
+            Some(CalleeImpl {
+                ty: self.type_name(),
+                flipped: true,
+            })
+        } else {
+            None
         }
     }
 
