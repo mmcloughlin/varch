@@ -13,7 +13,7 @@ macro_rules! define_split {
         const _: () = assert!(<$L>::modulus().is_power_of_two(), "low part must be a bits type");
         const _: () = assert!(<$W>::modulus() == <$H>::modulus() * <$L>::modulus(), "part widths must add up to the whole");
 
-        ::vstd::prelude::verus! {
+        $crate::__private::vstd::prelude::verus! {
 
         #[doc = concat!(
             "The mapping between a `", stringify!($W), "` and its high `", stringify!($H),
@@ -22,7 +22,7 @@ macro_rules! define_split {
         #[derive(Debug)]
         $vis struct $Ty;
 
-        impl ::bidir::SpecMapping for $Ty {
+        impl $crate::__private::bidir::SpecMapping for $Ty {
             type Left = $W;
 
             type Right = ($H, $L);
@@ -41,7 +41,7 @@ macro_rules! define_split {
             }
         }
 
-        impl ::bidir::Mapping for $Ty {
+        impl $crate::__private::bidir::Mapping for $Ty {
             fn forward(w: $W) -> Option<($H, $L)> {
                 let v = u64::from(w.value());
                 let high = <$H>::new((v / <$L>::modulus()).try_into().ok()?)?;
@@ -56,19 +56,19 @@ macro_rules! define_split {
             }
         }
 
-        impl ::bidir::RoundTripLeft for $Ty {
+        impl $crate::__private::bidir::RoundTripLeft for $Ty {
             proof fn round_trip_left(w: $W) {
                 broadcast use $crate::group_umax_lemmas;
-                ::vstd::arithmetic::div_mod::lemma_fundamental_div_mod(w@ as int, <$L>::modulus() as int);
-                ::vstd::arithmetic::div_mod::lemma_mod_bound(w@ as int, <$L>::modulus() as int);
+                $crate::__private::vstd::arithmetic::div_mod::lemma_fundamental_div_mod(w@ as int, <$L>::modulus() as int);
+                $crate::__private::vstd::arithmetic::div_mod::lemma_mod_bound(w@ as int, <$L>::modulus() as int);
             }
         }
 
-        impl ::bidir::RoundTripRight for $Ty {
+        impl $crate::__private::bidir::RoundTripRight for $Ty {
             proof fn round_trip_right(parts: ($H, $L)) {
                 broadcast use $crate::group_umax_lemmas;
                 let (high, low) = parts;
-                ::vstd::arithmetic::div_mod::lemma_fundamental_div_mod_converse(
+                $crate::__private::vstd::arithmetic::div_mod::lemma_fundamental_div_mod_converse(
                     high@ as int * <$L>::modulus() as int + low@ as int,
                     <$L>::modulus() as int,
                     high@ as int,
@@ -77,29 +77,29 @@ macro_rules! define_split {
             }
         }
 
-        impl ::bidir::LandsRight for $Ty {
+        impl $crate::__private::bidir::LandsRight for $Ty {
             proof fn lands_right(w: $W) {
                 broadcast use $crate::group_umax_lemmas;
             }
         }
 
-        impl ::bidir::LandsLeft for $Ty {
+        impl $crate::__private::bidir::LandsLeft for $Ty {
             proof fn lands_left(parts: ($H, $L)) {
                 broadcast use $crate::group_umax_lemmas;
             }
         }
 
-        impl ::bidir::TotalForward for $Ty {
+        impl $crate::__private::bidir::TotalForward for $Ty {
             proof fn total_forward(w: $W) {
-                ::vstd::arithmetic::div_mod::lemma_fundamental_div_mod(w@ as int, <$L>::modulus() as int);
-                ::vstd::arithmetic::div_mod::lemma_mod_bound(w@ as int, <$L>::modulus() as int);
+                $crate::__private::vstd::arithmetic::div_mod::lemma_fundamental_div_mod(w@ as int, <$L>::modulus() as int);
+                $crate::__private::vstd::arithmetic::div_mod::lemma_mod_bound(w@ as int, <$L>::modulus() as int);
             }
         }
 
-        impl ::bidir::TotalBackward for $Ty {
+        impl $crate::__private::bidir::TotalBackward for $Ty {
             proof fn total_backward(parts: ($H, $L)) {
                 let (high, low) = parts;
-                ::vstd::arithmetic::div_mod::lemma_fundamental_div_mod_converse(
+                $crate::__private::vstd::arithmetic::div_mod::lemma_fundamental_div_mod_converse(
                     high@ as int * <$L>::modulus() as int + low@ as int,
                     <$L>::modulus() as int,
                     high@ as int,
@@ -108,13 +108,13 @@ macro_rules! define_split {
             }
         }
 
-        impl<M1: ::bidir::SpecMapping<Right = $W>> ::bidir::then::StableAtRight<M1> for $Ty {
+        impl<M1: $crate::__private::bidir::SpecMapping<Right = $W>> $crate::__private::bidir::then::StableAtRight<M1> for $Ty {
             proof fn stable_at_right(m: $W) {
-                <$Ty as ::bidir::RoundTripLeft>::round_trip_left(m);
+                <$Ty as $crate::__private::bidir::RoundTripLeft>::round_trip_left(m);
             }
         }
 
-        impl<M1: ::bidir::SpecMapping<Right = $W>> ::bidir::then::StableAtLeft<M1> for $Ty {
+        impl<M1: $crate::__private::bidir::SpecMapping<Right = $W>> $crate::__private::bidir::then::StableAtLeft<M1> for $Ty {
             proof fn stable_at_left(m: $W) {
             }
         }

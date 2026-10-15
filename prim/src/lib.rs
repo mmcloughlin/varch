@@ -23,3 +23,13 @@ pub use signed::{
     SignedI32InU32Repr, group_signed_lemmas,
 };
 pub use umax::{U8Max, U16Max, U32Max, group_umax_lemmas};
+
+// Re-export the external crates that exported macros depend on.
+//
+// Macros refer to external crates through `$crate`. The paths then resolve
+// wherever the macros are invoked.
+#[doc(hidden)]
+pub mod __private {
+    pub use bidir;
+    pub use vstd;
+}
