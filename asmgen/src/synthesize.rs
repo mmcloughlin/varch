@@ -9,12 +9,11 @@ use bidsl::types::{
 };
 use heck::ToSnakeCase;
 
-/// Synthesise bidsl type declarations: named types, per-entry IR
-/// structs, and per-entry encoding structs.
+/// Synthesise a bidsl declaration of each type the specification defines.
 pub fn synthesize_types(module: &isaspec::Module) -> Result<File> {
     let mut decls = Vec::new();
     for ty in &module.types {
-        decls.push(decl_from_type(ty)?);
+        decls.extend(decl_from_type(ty)?);
     }
     for entry in &module.entries {
         decls.push(decl_struct(struct_from_isaspec(&entry.ir)?));
@@ -23,13 +22,18 @@ pub fn synthesize_types(module: &isaspec::Module) -> Result<File> {
     Ok(File { decls })
 }
 
-fn decl_from_type(ty: &isaspec::Type) -> Result<Decl> {
+/// The declaration of a named type.
+///
+/// Custom types have no declarations here, since they are defined outside
+/// the specification.
+fn decl_from_type(ty: &isaspec::Type) -> Result<Option<Decl>> {
     Ok(match ty {
-        isaspec::Type::Struct(s) => Decl::synthetic(DeclKind::Struct(struct_from_isaspec(s)?)),
-        isaspec::Type::Enum(e) => Decl::synthetic(DeclKind::Enum(DeclEnum {
+        isaspec::Type::Struct(s) => Some(decl_struct(struct_from_isaspec(s)?)),
+        isaspec::Type::Enum(e) => Some(Decl::synthetic(DeclKind::Enum(DeclEnum {
             name: Ident::synthetic(&e.name),
             variants: e.variants.iter().map(Ident::synthetic).collect(),
-        })),
+        }))),
+        isaspec::Type::Custom(_) => None,
     })
 }
 

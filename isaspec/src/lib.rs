@@ -118,14 +118,16 @@ impl Module {
 pub enum Type {
     Struct(StructType),
     Enum(EnumType),
+    Custom(CustomType),
 }
 
 impl Type {
-    /// The type's name, shared by both variants.
+    /// The type's name, shared by every variant.
     pub fn name(&self) -> &str {
         match self {
             Self::Struct(s) => &s.name,
             Self::Enum(e) => &e.name,
+            Self::Custom(c) => &c.name,
         }
     }
 }
@@ -151,6 +153,13 @@ impl StructType {
 pub struct EnumType {
     pub name: String,
     pub variants: Vec<String>,
+}
+
+/// A named type defined outside the specification.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CustomType {
+    pub name: String,
 }
 
 /// One concrete instruction encoding: bit layout paired with an
