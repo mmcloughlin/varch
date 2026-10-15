@@ -4,6 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
+use bidsl::generate;
 use clap::Parser;
 
 #[derive(Parser)]
@@ -17,6 +18,9 @@ struct Args {
     /// Remove the output directory before regenerating.
     #[arg(long)]
     clobber: bool,
+    /// A header of extern declarations and the Rust path defining its items.
+    #[arg(long = "extern", value_name = "RUST_PATH=HEADER")]
+    externs: Vec<generate::Extern>,
 }
 
 fn main() -> Result<()> {
@@ -26,5 +30,5 @@ fn main() -> Result<()> {
             .with_context(|| format!("removing {}", args.output_dir.display()))?;
     }
     let store = isaspec::store::Store::new(args.spec_dir);
-    asmgen::emit_crate(&store, &args.output_dir)
+    asmgen::emit_crate(&store, &args.output_dir, &args.externs)
 }

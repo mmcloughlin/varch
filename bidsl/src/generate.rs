@@ -309,10 +309,9 @@ fn check_declarations(file: &bi::File, linkage: &Linkage) -> Result<(), Error> {
     for decl in &file.decls {
         let name = decl.x.name();
         match (linkage, decl.x.is_extern()) {
-            (Linkage::Compiled(_), true) => fail!(
-                decl.pos,
-                "{name} is declared extern outside a header; declare it in a header added with --extern",
-            ),
+            (Linkage::Compiled(_), true) => {
+                fail!(decl.pos, "{name} is declared extern outside a header")
+            }
             (Linkage::Extern(_), false) => fail!(
                 decl.pos,
                 "{name} is defined in a header, which declares only extern items",
