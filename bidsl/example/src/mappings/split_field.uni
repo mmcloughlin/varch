@@ -1,0 +1,69 @@
+struct Adr {
+    xd: Gpr,
+    label: i32(-1048576..1048575 by 1),
+}
+
+struct EncAdr {
+    immlo: bits(2),
+    immhi: bits(19),
+    rd: bits(5),
+}
+
+fn encdec_adr_fwd(asm: Adr) -> EncAdr {
+    let enc = match asm {
+        Adr { xd: xd, label: label } => {
+            let (immhi, immlo) = (sint(bits(19) ++ bits(2)) <- i32(-1048576..1048575 by 1))(label);
+            let rd = encdec_gpr_fwd(xd);
+            EncAdr { immlo: immlo, immhi: immhi, rd: rd }
+        },
+    };
+    return enc;
+}
+
+fn encdec_adr_back(enc: EncAdr) -> Adr {
+    let asm = match enc {
+        EncAdr { immlo: immlo, immhi: immhi, rd: rd } => {
+            let xd = encdec_gpr_back(rd);
+            let label = (sint(bits(19) ++ bits(2)) -> i32(-1048576..1048575 by 1))((immhi, immlo));
+            Adr { xd: xd, label: label }
+        },
+    };
+    return asm;
+}
+
+struct Tbz {
+    rt: Gpr,
+    imm: bits(6),
+    label: i16(-32768..32764 by 4),
+}
+
+struct EncTbz {
+    b5: bits(1),
+    b40: bits(5),
+    imm14: bits(14),
+    rt: bits(5),
+}
+
+fn encdec_tbz_fwd(asm: Tbz) -> EncTbz {
+    let enc = match asm {
+        Tbz { rt: rt, imm: imm, label: label } => {
+            let (b5, b40) = (bits(1) ++ bits(5) <- bits(6))(imm);
+            let imm14 = (sint(bits(14)) * 4 <- i16(-32768..32764 by 4))(label);
+            let rt = encdec_gpr_fwd(rt);
+            EncTbz { b5: b5, b40: b40, imm14: imm14, rt: rt }
+        },
+    };
+    return enc;
+}
+
+fn encdec_tbz_back(enc: EncTbz) -> Tbz {
+    let asm = match enc {
+        EncTbz { b5: b5, b40: b40, imm14: imm14, rt: rt } => {
+            let rt = encdec_gpr_back(rt);
+            let imm = (bits(1) ++ bits(5) -> bits(6))((b5, b40));
+            let label = (sint(bits(14)) * 4 -> i16(-32768..32764 by 4))(imm14);
+            Tbz { rt: rt, imm: imm, label: label }
+        },
+    };
+    return asm;
+}

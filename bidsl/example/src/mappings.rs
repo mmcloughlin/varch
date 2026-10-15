@@ -3,6 +3,7 @@
 pub mod add_64_addsub_imm;
 pub mod add_64_addsub_shift;
 pub mod b_imm;
+pub mod builtins;
 pub mod call_arguments;
 pub mod call_sides;
 pub mod callee_preferred;
@@ -14,3 +15,4 @@ pub mod ldp_off;
 pub mod ldr_pos;
 pub mod ldur;
 pub mod operands;
+pub mod split_field;
