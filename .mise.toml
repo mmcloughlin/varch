@@ -13,13 +13,13 @@ VERUS_VERSION = "{{ vars.verus_version }}"
 
 [tools]
 actionlint = "1.7.12"
-opam = "2.6.0"
+opam = "2.6.1"
 python = "3.13.13"
-rumdl = "0.2.78"
+rumdl = "0.2.79"
 shellcheck = "0.11.0"
 shfmt = "3.14.1"
 "cargo:pest_fmt" = "0.2.5"
-"github:dyoshikawa/rulesync" = "26.0.0"
+"github:dyoshikawa/rulesync" = "33.0.0"
 "github:EmbarkStudios/cargo-deny" = "0.20.2"
 "github:verus-lang/verusfmt" = "0.7.2"
 

@@ -111,7 +111,7 @@ BIASM_BPF_RFC_TEXT_PATH="${BIASM_BPF_DATA_DIR}/rfc9669.txt"
 #
 # The opam root is keyed by version, since an upgrade can change the root
 # format that older versions then refuse.
-BIASM_OPAM_VERSION="2.6.0"
+BIASM_OPAM_VERSION="2.6.1"
 BIASM_OPAM_ROOT="${BIASM_TOOLS_DIR}/opam-${BIASM_OPAM_VERSION}"
 BIASM_OCAML_VERSION="5.3.0"
 
@@ -143,9 +143,9 @@ BIASM_ASL_REFERENCE_RESOURCE_ID="6a5fe5e3232dfa7a5117f4f4"
 BIASM_ASL_REFERENCE_SHA256="f0bc7db337e89cb8e5559132c32a49929fc9f508a326cb80ab00dccce0493d63"
 BIASM_ASL_REFERENCE_PATH="${BIASM_DOC_DIR}/asl-reference.pdf"
 
-# Architecture Specification Language Readers' Guide (docid 111069, version aa).
-BIASM_ASL_READERS_GUIDE_RESOURCE_ID="6901ca9402789941c1920b3a"
-BIASM_ASL_READERS_GUIDE_SHA256="5906cdc10c09a5e9557fc3e876115182e7a6131d2589404e86cfc7234af10695"
+# Architecture Specification Language Readers' Guide (docid 111069, version ba).
+BIASM_ASL_READERS_GUIDE_RESOURCE_ID="6a9a7cc912eca449e8068e38"
+BIASM_ASL_READERS_GUIDE_SHA256="58fc5f893e1ceea04e733341de1a3e47a50d15dd7575e2ee2c4180407e8d0f13"
 BIASM_ASL_READERS_GUIDE_PATH="${BIASM_DOC_DIR}/asl-readers-guide.pdf"
 
 # The typed tree exported from the ASL bundle.
