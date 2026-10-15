@@ -481,7 +481,31 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldpsw_64_ldstpair_post Ldpsw64LdstpairPost (0xffc00000u32, 0x68c00000u32) {
+                (imm7, 15, b7, u8, 0x7f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldpsw_64_ldstpair_pre Ldpsw64LdstpairPre (0xffc00000u32, 0x69c00000u32) {
+                (imm7, 15, b7, u8, 0x7f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldp_32_ldstpair_off Ldp32LdstpairOff (0xffc00000u32, 0x29400000u32) {
+                (imm7, 15, b7, u8, 0x7f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldp_32_ldstpair_post Ldp32LdstpairPost (0xffc00000u32, 0x28c00000u32) {
+                (imm7, 15, b7, u8, 0x7f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldp_32_ldstpair_pre Ldp32LdstpairPre (0xffc00000u32, 0x29c00000u32) {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
@@ -493,8 +517,40 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldp_64_ldstpair_post Ldp64LdstpairPost (0xffc00000u32, 0xa8c00000u32) {
+                (imm7, 15, b7, u8, 0x7f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldp_64_ldstpair_pre Ldp64LdstpairPre (0xffc00000u32, 0xa9c00000u32) {
+                (imm7, 15, b7, u8, 0x7f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrb_32_ldst_immpost Ldrb32LdstImmpost (0xffe00c00u32, 0x38400400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrb_32_ldst_immpre Ldrb32LdstImmpre (0xffe00c00u32, 0x38400c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldrb_32_ldst_pos Ldrb32LdstPos (0xffc00000u32, 0x39400000u32) {
                 (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrh_32_ldst_immpost Ldrh32LdstImmpost (0xffe00c00u32, 0x78400400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrh_32_ldst_immpre Ldrh32LdstImmpre (0xffe00c00u32, 0x78400c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
@@ -510,13 +566,43 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldrsb_32_ldst_immpost Ldrsb32LdstImmpost (0xffe00c00u32, 0x38c00400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsb_32_ldst_immpre Ldrsb32LdstImmpre (0xffe00c00u32, 0x38c00c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldrsb_32_ldst_pos Ldrsb32LdstPos (0xffc00000u32, 0x39c00000u32) {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldrsb_64_ldst_immpost Ldrsb64LdstImmpost (0xffe00c00u32, 0x38800400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsb_64_ldst_immpre Ldrsb64LdstImmpre (0xffe00c00u32, 0x38800c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldrsb_64_ldst_pos Ldrsb64LdstPos (0xffc00000u32, 0x39800000u32) {
                 (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsh_32_ldst_immpost Ldrsh32LdstImmpost (0xffe00c00u32, 0x78c00400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsh_32_ldst_immpre Ldrsh32LdstImmpre (0xffe00c00u32, 0x78c00c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
@@ -532,6 +618,16 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldrsh_64_ldst_immpost Ldrsh64LdstImmpost (0xffe00c00u32, 0x78800400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsh_64_ldst_immpre Ldrsh64LdstImmpre (0xffe00c00u32, 0x78800c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldrsh_64_ldst_pos Ldrsh64LdstPos (0xffc00000u32, 0x79800000u32) {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
@@ -541,6 +637,16 @@ macro_rules! for_each_packing {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsw_64_ldst_immpost Ldrsw64LdstImmpost (0xffe00c00u32, 0xb8800400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsw_64_ldst_immpre Ldrsw64LdstImmpre (0xffe00c00u32, 0xb8800c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
@@ -560,6 +666,16 @@ macro_rules! for_each_packing {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldr_32_ldst_immpost Ldr32LdstImmpost (0xffe00c00u32, 0xb8400400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldr_32_ldst_immpre Ldr32LdstImmpre (0xffe00c00u32, 0xb8400c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldr_32_ldst_pos Ldr32LdstPos (0xffc00000u32, 0xb9400000u32) {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
@@ -574,6 +690,16 @@ macro_rules! for_each_packing {
             }
             ldr_32_loadlit Ldr32Loadlit (0xff000000u32, 0x18000000u32) {
                 (imm19, 5, b19, u32, 0x7ffff),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldr_64_ldst_immpost Ldr64LdstImmpost (0xffe00c00u32, 0xf8400400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldr_64_ldst_immpre Ldr64LdstImmpre (0xffe00c00u32, 0xf8400c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
             ldr_64_ldst_pos Ldr64LdstPos (0xffc00000u32, 0xf9400000u32) {
@@ -1026,14 +1152,58 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            stp_32_ldstpair_post Stp32LdstpairPost (0xffc00000u32, 0x28800000u32) {
+                (imm7, 15, b7, u8, 0x7f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            stp_32_ldstpair_pre Stp32LdstpairPre (0xffc00000u32, 0x29800000u32) {
+                (imm7, 15, b7, u8, 0x7f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             stp_64_ldstpair_off Stp64LdstpairOff (0xffc00000u32, 0xa9000000u32) {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            stp_64_ldstpair_post Stp64LdstpairPost (0xffc00000u32, 0xa8800000u32) {
+                (imm7, 15, b7, u8, 0x7f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            stp_64_ldstpair_pre Stp64LdstpairPre (0xffc00000u32, 0xa9800000u32) {
+                (imm7, 15, b7, u8, 0x7f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            strb_32_ldst_immpost Strb32LdstImmpost (0xffe00c00u32, 0x38000400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            strb_32_ldst_immpre Strb32LdstImmpre (0xffe00c00u32, 0x38000c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             strb_32_ldst_pos Strb32LdstPos (0xffc00000u32, 0x39000000u32) {
                 (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            strh_32_ldst_immpost Strh32LdstImmpost (0xffe00c00u32, 0x78000400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            strh_32_ldst_immpre Strh32LdstImmpre (0xffe00c00u32, 0x78000c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
@@ -1049,6 +1219,16 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            str_32_ldst_immpost Str32LdstImmpost (0xffe00c00u32, 0xb8000400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            str_32_ldst_immpre Str32LdstImmpre (0xffe00c00u32, 0xb8000c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             str_32_ldst_pos Str32LdstPos (0xffc00000u32, 0xb9000000u32) {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
@@ -1058,6 +1238,16 @@ macro_rules! for_each_packing {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            str_64_ldst_immpost Str64LdstImmpost (0xffe00c00u32, 0xf8000400u32) {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            str_64_ldst_immpre Str64LdstImmpre (0xffe00c00u32, 0xf8000c00u32) {
+                (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }

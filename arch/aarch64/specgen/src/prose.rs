@@ -448,6 +448,49 @@ mod tests {
         );
     }
 
+    /// A byte offset is read whether or not it is optional.
+    #[test]
+    fn test_byte_offset() {
+        // `LDUR_64_ldst_unscaled`, an optional offset.
+        assert_eq!(
+            parse(
+                r#"Is the optional signed immediate byte offset, in the range -256 to 255, defaulting to 0 and encoded in the "imm9" field."#
+            )
+            .unwrap(),
+            Some(Description::ByteOffset(ByteOffset {
+                range: Range { min: -256, max: 255 },
+                multiple: None,
+            }))
+        );
+
+        // `LDR_64_ldst_immpre`, a required offset.
+        assert_eq!(
+            parse(
+                r#"Is the signed immediate byte offset, in the range -256 to 255, encoded in the "imm9" field."#
+            )
+            .unwrap(),
+            Some(Description::ByteOffset(ByteOffset {
+                range: Range { min: -256, max: 255 },
+                multiple: None,
+            }))
+        );
+
+        // `LDP_64_ldstpair_pre`, stated for two variants.
+        assert_eq!(
+            parse(
+                r#"For the "Post-index 64-bit" and "Pre-index 64-bit" variants: is the signed immediate byte offset, a multiple of 8 in the range -512 to 504, encoded in the "imm7" field as <imm>/8."#
+            )
+            .unwrap(),
+            Some(Description::ByteOffset(ByteOffset {
+                range: Range {
+                    min: -512,
+                    max: 504
+                },
+                multiple: Some(8),
+            }))
+        );
+    }
+
     /// The flag specifier is read as a category of its own.
     #[test]
     fn test_flag_specifier() {

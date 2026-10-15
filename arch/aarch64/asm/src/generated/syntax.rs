@@ -1061,8 +1061,40 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 imm: (value),
             }
+            Ldpsw64LdstpairPost SymLdpsw64LdstpairPost [
+                "ldpsw " xt1 ", " xt2 ", [" xn "], #" imm
+            ] {
+                xt1: (register gpr_x),
+                xt2: (register gpr_x),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            Ldpsw64LdstpairPre SymLdpsw64LdstpairPre [
+                "ldpsw " xt1 ", " xt2 ", [" xn ", #" imm "]!"
+            ] {
+                xt1: (register gpr_x),
+                xt2: (register gpr_x),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
             Ldp32LdstpairOff SymLdp32LdstpairOff [
                 "ldp " wt1 ", " wt2 ", [" xn ", #" imm "]"
+            ] {
+                wt1: (register gpr_w),
+                wt2: (register gpr_w),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            Ldp32LdstpairPost SymLdp32LdstpairPost [
+                "ldp " wt1 ", " wt2 ", [" xn "], #" imm
+            ] {
+                wt1: (register gpr_w),
+                wt2: (register gpr_w),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            Ldp32LdstpairPre SymLdp32LdstpairPre [
+                "ldp " wt1 ", " wt2 ", [" xn ", #" imm "]!"
             ] {
                 wt1: (register gpr_w),
                 wt2: (register gpr_w),
@@ -1077,12 +1109,56 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 imm: (value),
             }
+            Ldp64LdstpairPost SymLdp64LdstpairPost [
+                "ldp " xt1 ", " xt2 ", [" xn "], #" imm
+            ] {
+                xt1: (register gpr_x),
+                xt2: (register gpr_x),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            Ldp64LdstpairPre SymLdp64LdstpairPre [
+                "ldp " xt1 ", " xt2 ", [" xn ", #" imm "]!"
+            ] {
+                xt1: (register gpr_x),
+                xt2: (register gpr_x),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            Ldrb32LdstImmpost SymLdrb32LdstImmpost [
+                "ldrb " wt ", [" xn "], #" simm
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Ldrb32LdstImmpre SymLdrb32LdstImmpre [
+                "ldrb " wt ", [" xn ", #" simm "]!"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
             Ldrb32LdstPos SymLdrb32LdstPos [
                 "ldrb " wt ", [" xn ", #" pimm "]"
             ] {
                 wt: (register gpr_w),
                 xn: (register gpr_sp_x),
                 pimm: (value),
+            }
+            Ldrh32LdstImmpost SymLdrh32LdstImmpost [
+                "ldrh " wt ", [" xn "], #" simm
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Ldrh32LdstImmpre SymLdrh32LdstImmpre [
+                "ldrh " wt ", [" xn ", #" simm "]!"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
             }
             Ldrh32LdstPos SymLdrh32LdstPos [
                 "ldrh " wt ", [" xn ", #" pimm "]"
@@ -1113,6 +1189,20 @@ macro_rules! for_each_syntax {
                     Amount1 => "#1",
                 }),
             }
+            Ldrsb32LdstImmpost SymLdrsb32LdstImmpost [
+                "ldrsb " wt ", [" xn "], #" simm
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Ldrsb32LdstImmpre SymLdrsb32LdstImmpre [
+                "ldrsb " wt ", [" xn ", #" simm "]!"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
             Ldrsb32LdstPos SymLdrsb32LdstPos [
                 "ldrsb " wt ", [" xn ", #" pimm "]"
             ] {
@@ -1120,12 +1210,40 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 pimm: (value),
             }
+            Ldrsb64LdstImmpost SymLdrsb64LdstImmpost [
+                "ldrsb " xt ", [" xn "], #" simm
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Ldrsb64LdstImmpre SymLdrsb64LdstImmpre [
+                "ldrsb " xt ", [" xn ", #" simm "]!"
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
             Ldrsb64LdstPos SymLdrsb64LdstPos [
                 "ldrsb " xt ", [" xn ", #" pimm "]"
             ] {
                 xt: (register gpr_x),
                 xn: (register gpr_sp_x),
                 pimm: (value),
+            }
+            Ldrsh32LdstImmpost SymLdrsh32LdstImmpost [
+                "ldrsh " wt ", [" xn "], #" simm
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Ldrsh32LdstImmpre SymLdrsh32LdstImmpre [
+                "ldrsh " wt ", [" xn ", #" simm "]!"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
             }
             Ldrsh32LdstPos SymLdrsh32LdstPos [
                 "ldrsh " wt ", [" xn ", #" pimm "]"
@@ -1156,6 +1274,20 @@ macro_rules! for_each_syntax {
                     Amount1 => "#1",
                 }),
             }
+            Ldrsh64LdstImmpost SymLdrsh64LdstImmpost [
+                "ldrsh " xt ", [" xn "], #" simm
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Ldrsh64LdstImmpre SymLdrsh64LdstImmpre [
+                "ldrsh " xt ", [" xn ", #" simm "]!"
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
             Ldrsh64LdstPos SymLdrsh64LdstPos [
                 "ldrsh " xt ", [" xn ", #" pimm "]"
             ] {
@@ -1184,6 +1316,20 @@ macro_rules! for_each_syntax {
                     Amount0 => "#0",
                     Amount1 => "#1",
                 }),
+            }
+            Ldrsw64LdstImmpost SymLdrsw64LdstImmpost [
+                "ldrsw " xt ", [" xn "], #" simm
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Ldrsw64LdstImmpre SymLdrsw64LdstImmpre [
+                "ldrsw " xt ", [" xn ", #" simm "]!"
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                simm: (value),
             }
             Ldrsw64LdstPos SymLdrsw64LdstPos [
                 "ldrsw " xt ", [" xn ", #" pimm "]"
@@ -1220,6 +1366,20 @@ macro_rules! for_each_syntax {
                 xt: (register gpr_x),
                 label: (value),
             }
+            Ldr32LdstImmpost SymLdr32LdstImmpost [
+                "ldr " wt ", [" xn "], #" simm
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Ldr32LdstImmpre SymLdr32LdstImmpre [
+                "ldr " wt ", [" xn ", #" simm "]!"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
             Ldr32LdstPos SymLdr32LdstPos [
                 "ldr " wt ", [" xn ", #" pimm "]"
             ] {
@@ -1254,6 +1414,20 @@ macro_rules! for_each_syntax {
             ] {
                 wt: (register gpr_w),
                 label: (value),
+            }
+            Ldr64LdstImmpost SymLdr64LdstImmpost [
+                "ldr " xt ", [" xn "], #" simm
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Ldr64LdstImmpre SymLdr64LdstImmpre [
+                "ldr " xt ", [" xn ", #" simm "]!"
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                simm: (value),
             }
             Ldr64LdstPos SymLdr64LdstPos [
                 "ldr " xt ", [" xn ", #" pimm "]"
@@ -1979,6 +2153,22 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 imm: (value),
             }
+            Stp32LdstpairPost SymStp32LdstpairPost [
+                "stp " wt1 ", " wt2 ", [" xn "], #" imm
+            ] {
+                wt1: (register gpr_w),
+                wt2: (register gpr_w),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            Stp32LdstpairPre SymStp32LdstpairPre [
+                "stp " wt1 ", " wt2 ", [" xn ", #" imm "]!"
+            ] {
+                wt1: (register gpr_w),
+                wt2: (register gpr_w),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
             Stp64LdstpairOff SymStp64LdstpairOff [
                 "stp " xt1 ", " xt2 ", [" xn ", #" imm "]"
             ] {
@@ -1987,12 +2177,56 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 imm: (value),
             }
+            Stp64LdstpairPost SymStp64LdstpairPost [
+                "stp " xt1 ", " xt2 ", [" xn "], #" imm
+            ] {
+                xt1: (register gpr_x),
+                xt2: (register gpr_x),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            Stp64LdstpairPre SymStp64LdstpairPre [
+                "stp " xt1 ", " xt2 ", [" xn ", #" imm "]!"
+            ] {
+                xt1: (register gpr_x),
+                xt2: (register gpr_x),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            Strb32LdstImmpost SymStrb32LdstImmpost [
+                "strb " wt ", [" xn "], #" simm
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Strb32LdstImmpre SymStrb32LdstImmpre [
+                "strb " wt ", [" xn ", #" simm "]!"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
             Strb32LdstPos SymStrb32LdstPos [
                 "strb " wt ", [" xn ", #" pimm "]"
             ] {
                 wt: (register gpr_w),
                 xn: (register gpr_sp_x),
                 pimm: (value),
+            }
+            Strh32LdstImmpost SymStrh32LdstImmpost [
+                "strh " wt ", [" xn "], #" simm
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Strh32LdstImmpre SymStrh32LdstImmpre [
+                "strh " wt ", [" xn ", #" simm "]!"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
             }
             Strh32LdstPos SymStrh32LdstPos [
                 "strh " wt ", [" xn ", #" pimm "]"
@@ -2023,6 +2257,20 @@ macro_rules! for_each_syntax {
                     Amount1 => "#1",
                 }),
             }
+            Str32LdstImmpost SymStr32LdstImmpost [
+                "str " wt ", [" xn "], #" simm
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Str32LdstImmpre SymStr32LdstImmpre [
+                "str " wt ", [" xn ", #" simm "]!"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
             Str32LdstPos SymStr32LdstPos [
                 "str " wt ", [" xn ", #" pimm "]"
             ] {
@@ -2051,6 +2299,20 @@ macro_rules! for_each_syntax {
                     Amount0 => "#0",
                     Amount2 => "#2",
                 }),
+            }
+            Str64LdstImmpost SymStr64LdstImmpost [
+                "str " xt ", [" xn "], #" simm
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            Str64LdstImmpre SymStr64LdstImmpre [
+                "str " xt ", [" xn ", #" simm "]!"
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                simm: (value),
             }
             Str64LdstPos SymStr64LdstPos [
                 "str " xt ", [" xn ", #" pimm "]"

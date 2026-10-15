@@ -3,10 +3,11 @@ use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, Adds64AddsubShift, AddsubShift, And32LogImm,
     And32LogShift, And64LogImm, BOnlyBranchImm, BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield,
     Ccmp64CondcmpImm, Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift,
-    IndexAmount3, IndexExtend, Ldp64LdstpairOff, Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos,
-    Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
-    Movk64Movewide, PrefetchOpIr, PrfmPLdstPos, Shift, StxrSr64Ldstexclr, UdfOnlyPermUndef,
-    Umulh64Dp3src,
+    IndexAmount3, IndexExtend, Ldp64LdstpairOff, Ldp64LdstpairPost, Ldr64LdstImmpost,
+    Ldr64LdstImmpre, Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos, Ldur64LdstUnscaled,
+    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide,
+    PrefetchOpIr, PrfmPLdstPos, Shift, Stp64LdstpairPre, Str64LdstImmpre, StxrSr64Ldstexclr,
+    UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use prim::{
     ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b4,
@@ -514,6 +515,32 @@ fn ldur_64_ldst_unscaled() {
 }
 
 #[test]
+fn ldr_64_ldst_immpre() {
+    let inst = Inst::Ldr64LdstImmpre(Ldr64LdstImmpre {
+        xt: gpr(1),
+        xn: gpr_sp(2),
+        simm: SignedI16InU16::new(-8).expect("offset in range"),
+    });
+    let bits = 0xf85f8c41u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "ldr x1, [x2, #-8]!");
+}
+
+#[test]
+fn ldr_64_ldst_immpost() {
+    let inst = Inst::Ldr64LdstImmpost(Ldr64LdstImmpost {
+        xt: gpr(1),
+        xn: gpr_sp(2),
+        simm: SignedI16InU16::new(-8).expect("offset in range"),
+    });
+    let bits = 0xf85f8441u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "ldr x1, [x2], #-8");
+}
+
+#[test]
 fn ldp_64_ldstpair_off() {
     // LDP X1, X2, [X3, #-512]
     let inst = Inst::Ldp64LdstpairOff(Ldp64LdstpairOff {
@@ -525,6 +552,34 @@ fn ldp_64_ldstpair_off() {
     let bits = 0xa9600861u32;
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
+}
+
+#[test]
+fn stp_64_ldstpair_pre() {
+    let inst = Inst::Stp64LdstpairPre(Stp64LdstpairPre {
+        xt1: gpr(29),
+        xt2: gpr(30),
+        xn: gpr_sp(31),
+        imm: SignedI16InU8::new(-16).expect("offset in range"),
+    });
+    let bits = 0xa9bf7bfdu32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "stp x29, x30, [sp, #-16]!");
+}
+
+#[test]
+fn ldp_64_ldstpair_post() {
+    let inst = Inst::Ldp64LdstpairPost(Ldp64LdstpairPost {
+        xt1: gpr(29),
+        xt2: gpr(30),
+        xn: gpr_sp(31),
+        imm: SignedI16InU8::new(16).expect("offset in range"),
+    });
+    let bits = 0xa8c17bfdu32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "ldp x29, x30, [sp], #16");
 }
 
 #[test]
@@ -563,6 +618,24 @@ fn admits_register_overlap() {
     });
     assert_eq!(base.encode(), Some(0xc8017c22));
     assert_eq!(Inst::decode(0xc8017c22), Some(base));
+
+    // LDR X1, [X1, #8]! writes its base back over the register it loads.
+    let load = Inst::Ldr64LdstImmpre(Ldr64LdstImmpre {
+        xt: gpr(1),
+        xn: gpr_sp(1),
+        simm: SignedI16InU16::new(8).expect("offset in range"),
+    });
+    assert_eq!(load.encode(), Some(0xf8408c21));
+    assert_eq!(Inst::decode(0xf8408c21), Some(load));
+
+    // STR X1, [X1, #8]! stores the register it writes back as its base.
+    let store = Inst::Str64LdstImmpre(Str64LdstImmpre {
+        xt: gpr(1),
+        xn: gpr_sp(1),
+        simm: SignedI16InU16::new(8).expect("offset in range"),
+    });
+    assert_eq!(store.encode(), Some(0xf8008c21));
+    assert_eq!(Inst::decode(0xf8008c21), Some(store));
 }
 
 #[test]
