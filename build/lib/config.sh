@@ -111,7 +111,7 @@ BIASM_BPF_RFC_TEXT_PATH="${BIASM_BPF_DATA_DIR}/rfc9669.txt"
 #
 # The opam root is keyed by version, since an upgrade can change the root
 # format that older versions then refuse.
-BIASM_OPAM_VERSION="2.6.0"
+BIASM_OPAM_VERSION="2.6.1"
 BIASM_OPAM_ROOT="${BIASM_TOOLS_DIR}/opam-${BIASM_OPAM_VERSION}"
 BIASM_OCAML_VERSION="5.3.0"
 
