@@ -149,7 +149,7 @@ fn lower_mul(x: MulXAlu64) -> Option<Aarch64Inst>
                 xd: lower_reg(&x.dst)?,
                 xn: lower_reg(&x.dst)?,
                 xm: lower_reg(&x.src)?,
-                xa: Gpr::zr()?,
+                xa: Gpr::ZR,
             },
         ),
     )

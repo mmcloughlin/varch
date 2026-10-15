@@ -4,9 +4,10 @@ use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use crate::{
     encodings::{
-        ldr_32_ldst_pos::LDR_32_ldst_pos, ldr_64_ldst_pos::LDR_64_ldst_pos,
-        ldrb_32_ldst_pos::LDRB_32_ldst_pos, ldrh_32_ldst_pos::LDRH_32_ldst_pos,
-        ldur_32_ldst_unscaled::LDUR_32_ldst_unscaled, ldur_64_ldst_unscaled::LDUR_64_ldst_unscaled,
+        b_only_branch_imm::B_only_branch_imm, ldr_32_ldst_pos::LDR_32_ldst_pos,
+        ldr_64_ldst_pos::LDR_64_ldst_pos, ldrb_32_ldst_pos::LDRB_32_ldst_pos,
+        ldrh_32_ldst_pos::LDRH_32_ldst_pos, ldur_32_ldst_unscaled::LDUR_32_ldst_unscaled,
+        ldur_64_ldst_unscaled::LDUR_64_ldst_unscaled,
         ldurb_32_ldst_unscaled::LDURB_32_ldst_unscaled,
         ldurh_32_ldst_unscaled::LDURH_32_ldst_unscaled, movk_64_movewide::MOVK_64_movewide,
         movn_64_movewide::MOVN_64_movewide, movz_64_movewide::MOVZ_64_movewide,
@@ -414,6 +415,19 @@ pub proof fn lemma_sturb_32_ldst_unscaled_store(
 {
     lemma2_to64();
     state.x_sp::<64>(rn.uint()).lemma_add_sign_extend(imm9);
+}
+
+/// `B_only_branch_imm` branches to its own address plus the signed immediate
+/// scaled by four.
+pub proof fn lemma_b_only_branch_imm_branch(state: Machine, imm26: Bits<26>)
+    ensures
+        B_only_branch_imm(state, imm26) == Execution::retired(
+            Machine { branch_taken: true, pc: state.pc.add_int(imm26.sint() * 4), ..state },
+        ),
+{
+    lemma2_to64();
+    Bits::<28>::lemma_concat_zeros_sint::<26, 2>(imm26);
+    state.pc.lemma_add_sign_extend(Bits::<28>::concat::<26, 2>(imm26, Bits::<2>::new(0)));
 }
 
 /// A halfword placed at a shift is the halfword shifted left.
