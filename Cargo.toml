@@ -28,6 +28,7 @@ members = [
     "jitdemo/conformance",
     "prim",
     "semc",
+    "testing/testutil",
     "xmlschema",
 ]
 
@@ -87,6 +88,7 @@ mrsschema = { path = "arch/aarch64/mrsschema" }
 prim = { path = "prim" }
 semc = { path = "semc" }
 sysreg = { path = "arch/aarch64/sysreg" }
+testutil = { path = "testing/testutil" }
 xmlschema = { path = "xmlschema" }
 
 [workspace.lints.rust]

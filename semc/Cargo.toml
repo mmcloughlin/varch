@@ -24,3 +24,6 @@ rand_seeder = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 strum = { workspace = true }
+
+[dev-dependencies]
+testutil = { workspace = true }

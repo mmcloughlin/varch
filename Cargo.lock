@@ -1021,6 +1021,7 @@ dependencies = [
  "serde",
  "serde_json",
  "strum",
+ "testutil",
 ]
 
 [[package]]
@@ -1194,6 +1195,13 @@ dependencies = [
  "once_cell",
  "rustix",
  "windows-sys",
+]
+
+[[package]]
+name = "testutil"
+version = "0.1.0"
+dependencies = [
+ "rand",
 ]
 
 [[package]]
