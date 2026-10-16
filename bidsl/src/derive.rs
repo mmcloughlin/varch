@@ -1584,6 +1584,20 @@ mod tests {
     }
 
     #[test]
+    fn test_rejects_three_part_concat() {
+        assert_eq!(
+            refusal(
+                "struct A { v: bits(3) }
+                 struct E { hi: bits(1), mid: bits(1), lo: bits(1) }
+                 mapping m (a: A) <-> (e: E) {
+                     A { v: hi ++ mid ++ lo } <-> E { hi, mid, lo },
+                 }"
+            ),
+            "(hi, mid, lo): ++ concatenates exactly two fields",
+        );
+    }
+
+    #[test]
     fn test_spells_concat_in_error() {
         assert_eq!(
             refusal(&concat_source("(b5 ++ b40) / 2", "bits(5)")),

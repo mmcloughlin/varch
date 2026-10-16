@@ -526,15 +526,15 @@ impl Progression {
         })
     }
 
-    /// The values of whole fields concatenated, most significant first.
+    /// The values of two whole fields concatenated, most significant first.
     ///
     /// Fields of `n` and `m` bits concatenate to one of `n + m` bits.
     pub fn concat(parts: &[Self]) -> Result<Self> {
-        if parts.len() < 2 {
-            bail!("{} concatenates at least two fields", Operation::Concat);
-        }
+        let [high, low] = parts else {
+            bail!("{} concatenates exactly two fields", Operation::Concat);
+        };
         let mut width = 0;
-        for part in parts {
+        for part in [high, low] {
             let Some(n) = part.as_bits_width() else {
                 bail!(
                     "{part} is not a whole field for {} to concatenate",
