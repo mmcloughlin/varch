@@ -24,7 +24,7 @@ const INSTANCES_PER_ENCODING: usize = 32;
 fn test_agrees_with_pseudocode() {
     on_a_deep_stack(|| {
         // One seed decides the field values and the machine states alike.
-        let seed = testutil::seed();
+        let seed = testutil::seed().unwrap();
         let architecture = Architecture::open();
         let specializer = architecture.specializer();
         let specialization = Specialization::build(&architecture.spec, &specializer)
