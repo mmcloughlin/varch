@@ -10,7 +10,7 @@ use crate::bi::{
 };
 use crate::diag::{Error, diag, fail};
 use crate::program::Program;
-use crate::types::{ArithMap, Callee, Int, Operation, Progression, Type};
+use crate::types::{Argument, ArithMap, Callee, Int, Operation, Type, Values};
 
 /// One member of a value: a struct field or a tuple position.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -533,15 +533,18 @@ struct Application<'a> {
     /// What the mapping's value is called: the field it fills.
     binding: &'a Ident,
     arg: &'a Value,
-    /// The maps, innermost first.
-    maps: Vec<&'a Map>,
+    /// Each map applied, innermost first, with the value it applies to.
+    applies: Vec<&'a Apply>,
 }
 
 impl<'a> Application<'a> {
     /// The mapping it runs, where it applies one declared mapping alone.
     fn declared(&self) -> Option<&'a Ident> {
-        match self.maps[..] {
-            [Map::Declared(name)] => Some(name),
+        match self.applies[..] {
+            [apply] => match &apply.map {
+                Map::Declared(name) => Some(name),
+                Map::Operation(_) => None,
+            },
             _ => None,
         }
     }
@@ -549,8 +552,8 @@ impl<'a> Application<'a> {
     /// The operations it applies, where it applies operations alone.
     fn operations(&self) -> Result<Vec<Operation>, Error> {
         let mut ops = Vec::new();
-        for map in &self.maps {
-            match map {
+        for apply in &self.applies {
+            match &apply.map {
                 Map::Operation(op) => ops.push(*op),
                 Map::Declared(name) => fail!(
                     name.pos(),
@@ -649,15 +652,19 @@ impl<'a> EndWalk<'a> {
     fn step(&mut self, apply: &'a Apply, binding: &'a Ident) -> Result<(), Error> {
         // The maps applied in turn, innermost first, and the value they apply
         // to.
-        let mut maps = vec![&apply.map];
+        let mut applies = vec![apply];
         let mut arg: &'a Value = &apply.arg;
         while let ValueKind::Apply(inner) = &arg.x {
-            maps.push(&inner.map);
+            applies.push(inner);
             arg = &inner.arg;
         }
-        maps.reverse();
+        applies.reverse();
 
-        self.site(SiteKind::Apply(Application { binding, arg, maps }));
+        self.site(SiteKind::Apply(Application {
+            binding,
+            arg,
+            applies,
+        }));
         Ok(())
     }
 
@@ -771,11 +778,6 @@ fn steps_of<'a>(
         .collect()
 }
 
-/// `values` after every operation of `ops`, innermost first.
-fn apply_ops(values: Progression, ops: &[Operation]) -> anyhow::Result<Progression> {
-    ops.iter().try_fold(values, |values, op| values.apply(*op))
-}
-
 /// The integer the field `decl` declares.
 fn declared_int(program: &Program, decl: &StructField, name: &Ident) -> Result<Int, Error> {
     match program.field_ty(&decl.struct_name, &decl.field) {
@@ -791,20 +793,8 @@ fn declared_int(program: &Program, decl: &StructField, name: &Ident) -> Result<I
     }
 }
 
-/// The map the arithmetic at `at` stands for.
-fn arith_callee(
-    program: &Program,
-    at: &Path,
-    a: &Application<'_>,
-    other: &[Site<'_>],
-) -> Result<Callee, Error> {
-    let ops = a.operations()?;
-    let ValueKind::Var(name) = &a.arg.x else {
-        fail!(a.arg.pos, "arithmetic applies to a name");
-    };
-    let binding = a.binding;
-
-    // The integers the two ends declare, at the argument and at the position.
+/// The integer the other end declares where it binds `name`.
+fn bound_int(program: &Program, name: &Ident, other: &[Site<'_>]) -> Result<Int, Error> {
     let Some(at_other) = bound_at(other, name) else {
         fail!(name.pos(), "{name} is at no position of the other end");
     };
@@ -814,7 +804,47 @@ fn arith_callee(
             "{name} is bound at no struct field, so nothing declares its type"
         );
     };
-    let argument = declared_int(program, bound, name)?;
+    declared_int(program, bound, name)
+}
+
+/// What the other end declares where it binds `arg`, a name or a tuple of
+/// names.
+fn bound_argument(program: &Program, arg: &Value, other: &[Site<'_>]) -> Result<Argument, Error> {
+    match &arg.x {
+        ValueKind::Var(name) => Ok(Argument::Int(bound_int(program, name, other)?)),
+        ValueKind::Tuple(elems) => {
+            let mut ints = Vec::new();
+            for elem in elems {
+                let ValueKind::Var(name) = &elem.x else {
+                    fail!(elem.pos, "arithmetic applies to a name or a tuple of names");
+                };
+                ints.push(bound_int(program, name, other)?);
+            }
+            Ok(Argument::Tuple(ints))
+        }
+        ValueKind::BitsLit(_)
+        | ValueKind::Variant(_)
+        | ValueKind::Struct(_)
+        | ValueKind::Default(_)
+        | ValueKind::Apply(_) => Err(diag!(
+            arg.pos,
+            "arithmetic applies to a name or a tuple of names"
+        )),
+    }
+}
+
+/// The map the arithmetic at `at` stands for.
+fn arith_callee(
+    program: &Program,
+    at: &Path,
+    a: &Application<'_>,
+    other: &[Site<'_>],
+) -> Result<Callee, Error> {
+    let ops = a.operations()?;
+    let binding = a.binding;
+
+    // What the two ends declare, at the argument and at the position.
+    let argument = bound_argument(program, a.arg, other)?;
     let Some(filled) = at.field() else {
         fail!(
             binding.pos(),
@@ -825,7 +855,20 @@ fn arith_callee(
     let pos = binding.pos();
 
     // What the operations do to the argument's values.
-    let got = apply_ops(argument.refinement(), &ops).map_err(|e| diag!(pos, "{name}: {e}"))?;
+    let got = ops
+        .iter()
+        .zip(&a.applies)
+        .try_fold(argument.values(), |values, (op, apply)| {
+            values
+                .apply(*op)
+                .map_err(|e| diag!(pos, "{}: {e}", apply.arg.x))
+        })?;
+    let Values::Int(got) = got else {
+        fail!(
+            pos,
+            "the expression gives a tuple but {binding} is declared {position}"
+        );
+    };
     if got != position.refinement() {
         fail!(
             pos,
@@ -961,7 +1004,7 @@ mod tests {
         match &value.x {
             ValueKind::Var(name) => name.to_string(),
             ValueKind::Struct(s) => format!("{} {{ .. }}", s.name),
-            ValueKind::Tuple(_) => "( .. )".to_string(),
+            ValueKind::Tuple(_) => value.x.to_string(),
             other => format!("{other:?}"),
         }
     }
@@ -1476,6 +1519,114 @@ mod tests {
         assert_eq!(
             refusal(&signed("sint(imm7) * 4", "i16(-512..504 by 8)")),
             "the expression gives -256..252 by 4, and imm is declared i16(-512..504 by 8)",
+        );
+    }
+
+    /// A source declaring a bit number, the two fields holding it, and the
+    /// mapping between them, with `expr` written at the bit number and `low`
+    /// the low field's declared type.
+    fn concat_source(expr: &str, low: &str) -> String {
+        format!(
+            "struct Tbz {{ imm: bits(6) }}
+             struct EncTbz {{ b5: bits(1), b40: {low} }}
+             mapping m (a: Tbz) <-> (e: EncTbz) {{
+                 Tbz {{ imm: {expr} }} <-> EncTbz {{ b5, b40 }},
+             }}"
+        )
+    }
+
+    #[test]
+    fn test_resolves_concat() {
+        let program = program_of(&concat_source("b5 ++ b40", "bits(5)"));
+
+        assert_eq!(
+            steps_with(&program, defined(&program), Dir::Forward).unwrap(),
+            "(bits(1) ++ bits(5) <-> bits(6)) left.imm imm (b5, b40)",
+        );
+    }
+
+    #[test]
+    fn test_resolves_sint_of_concat() {
+        let program = program_of(
+            "struct Adr { label: i32(-1048576..1048575) }
+             struct EncAdr { immlo: bits(2), immhi: bits(19) }
+             mapping m (a: Adr) <-> (e: EncAdr) {
+                 Adr { label: sint(immhi ++ immlo) } <-> EncAdr { immlo, immhi },
+             }",
+        );
+
+        assert_eq!(
+            steps_with(&program, defined(&program), Dir::Forward).unwrap(),
+            "(sint(bits(19) ++ bits(2)) <-> i32(-1048576..1048575 by 1)) left.label label (immhi, immlo)",
+        );
+    }
+
+    #[test]
+    fn test_rejects_partial_concat() {
+        assert_eq!(
+            refusal(&concat_source("b5 ++ b40", "u8(30)")),
+            "(b5, b40): 0..30 by 1 is not a whole field for ++ to concatenate",
+        );
+    }
+
+    #[test]
+    fn test_rejects_wide_concat() {
+        assert_eq!(
+            refusal(
+                "struct A { v: bits(32) }
+                 struct E { hi: bits(20), lo: bits(13) }
+                 mapping m (a: A) <-> (e: E) {
+                     A { v: hi ++ lo } <-> E { hi, lo },
+                 }"
+            ),
+            "(hi, lo): the concatenation's 33 bits exceed the thirty-two an integer holds",
+        );
+    }
+
+    #[test]
+    fn test_rejects_three_part_concat() {
+        assert_eq!(
+            refusal(
+                "struct A { v: bits(3) }
+                 struct E { hi: bits(1), mid: bits(1), lo: bits(1) }
+                 mapping m (a: A) <-> (e: E) {
+                     A { v: hi ++ mid ++ lo } <-> E { hi, mid, lo },
+                 }"
+            ),
+            "(hi, mid, lo): ++ concatenates exactly two fields",
+        );
+    }
+
+    #[test]
+    fn test_spells_concat_in_error() {
+        assert_eq!(
+            refusal(&concat_source("(b5 ++ b40) / 2", "bits(5)")),
+            "b5 ++ b40: 2 does not divide every value of 0..63 by 1",
+        );
+    }
+
+    #[test]
+    fn test_rejects_concat_in_call() {
+        assert_eq!(
+            refusal(&concat_source("f(b5 ++ b40)", "bits(5)")),
+            "composing f with other maps is unsupported",
+        );
+        assert_eq!(
+            refusal(&concat_source("f((b5 ++ b40, b5))", "bits(5)")),
+            "a call or arithmetic in another step's argument is unsupported",
+        );
+    }
+
+    #[test]
+    fn test_rejects_concat_outside_field() {
+        assert_eq!(
+            refusal(
+                "struct EncTbz { b5: bits(1), b40: bits(5) }
+                 mapping m (a: bits(6)) <-> (e: EncTbz) {
+                     b5 ++ b40 <-> EncTbz { b5, b40 },
+                 }"
+            ),
+            "a call or arithmetic anywhere but a struct field's value is unsupported",
         );
     }
 }

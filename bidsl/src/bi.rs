@@ -8,8 +8,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 pub use crate::source::{FileId, Ident, LineCol, Loc, Pos, Positioned};
 pub use crate::types::{
-    BackingType, Cast, DeclEnum, DeclStruct, Dir, Ends, Field, Int, Operation, Progression, Side,
-    Type,
+    BackingType, Cast, DeclEnum, DeclStruct, Dir, Ends, Field, Fixity, Int, Operation, Progression,
+    Side, Type,
 };
 
 pub type Decl = Positioned<DeclKind>;
@@ -228,11 +228,11 @@ impl ValueKind {
         matches!(self, Self::Apply(_))
     }
 
-    /// Reports whether the source writes this value as an operator after its
-    /// argument: `pimm / 8`.
-    pub fn is_infix(&self) -> bool {
+    /// Reports whether the source writes this value with an operator:
+    /// `pimm / 8`, `immhi ++ immlo`.
+    pub fn is_operator(&self) -> bool {
         match self {
-            Self::Apply(apply) => apply.map.is_infix(),
+            Self::Apply(apply) => apply.map.fixity().is_operator(),
             _ => false,
         }
     }
@@ -251,17 +251,16 @@ pub struct Apply {
 pub enum Map {
     /// A mapping the program declares: `encdec_gpr`.
     Declared(Ident),
-    /// An operation the language defines: `/ 8`, `sint`.
+    /// An operation the language defines: `/ 8`, `sint`, `++`.
     Operation(Operation),
 }
 
 impl Map {
-    /// Reports whether the source writes it after the value it applies to:
-    /// `/ 8`.
-    pub fn is_infix(&self) -> bool {
+    /// How the mapping is written in syntax.
+    pub fn fixity(&self) -> Fixity {
         match self {
-            Self::Declared(_) => false,
-            Self::Operation(op) => op.is_infix(),
+            Self::Declared(_) => Fixity::Prefix,
+            Self::Operation(op) => op.fixity(),
         }
     }
 }

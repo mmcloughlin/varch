@@ -124,8 +124,9 @@ fn generate(args: &GenerateArgs) -> Result<()> {
         generated.add_file(&name, input.clone(), dest)?;
     }
 
-    generated.write(&args.out_dir)?;
-    generated.write_module_list(&args.module_list)
+    let rendered = generated.render()?;
+    rendered.write(&args.out_dir)?;
+    rendered.write_module_list(&args.module_list)
 }
 
 /// The properties each mapping the module defines is claimed to have.

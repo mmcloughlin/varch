@@ -130,21 +130,40 @@ impl<W: Write> Writer<W> {
 
     /// A map applied to its argument, parenthesised as the grammar requires.
     fn apply(&mut self, apply: &bi::Apply) -> fmt::Result {
-        if !apply.map.is_infix() {
-            write!(self.out, "{}(", apply.map)?;
-            self.value(&apply.arg.x)?;
-            return write!(self.out, ")");
+        match (apply.map.fixity(), &apply.arg.x) {
+            (bi::Fixity::Postfix, arg) => {
+                self.operand(arg)?;
+                write!(self.out, " {}", apply.map)
+            }
+            (bi::Fixity::Infix, bi::ValueKind::Tuple(elems)) => {
+                for (i, elem) in elems.iter().enumerate() {
+                    if i > 0 {
+                        write!(self.out, " {} ", apply.map)?;
+                    }
+                    self.operand(&elem.x)?;
+                }
+                Ok(())
+            }
+            (bi::Fixity::Prefix | bi::Fixity::Infix, arg) => {
+                write!(self.out, "{}(", apply.map)?;
+                self.value(arg)?;
+                write!(self.out, ")")
+            }
         }
+    }
 
-        // An operator after another takes parentheses.
-        if apply.arg.x.is_infix() {
+    /// A value an operator applies to.
+    ///
+    /// Parentheses are added around the value if it is written with an
+    /// operator.
+    fn operand(&mut self, v: &bi::ValueKind) -> fmt::Result {
+        if v.is_operator() {
             write!(self.out, "(")?;
-            self.value(&apply.arg.x)?;
-            write!(self.out, ")")?;
+            self.value(v)?;
+            write!(self.out, ")")
         } else {
-            self.value(&apply.arg.x)?;
+            self.value(v)
         }
-        write!(self.out, " {}", apply.map)
     }
 
     fn expr(&mut self, e: &bi::Expr) -> fmt::Result {

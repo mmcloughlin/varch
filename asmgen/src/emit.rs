@@ -66,7 +66,11 @@ pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
         }
         generated.add_file(&name, mapping.path, dest)?;
     }
-    generated.write(output_dir)?;
+    let rendered = generated.render()?;
+    rendered.write(output_dir)?;
+    for name in rendered.extra_modules() {
+        tree.declare(name, Visibility::Crate);
+    }
 
     // The integer type holding the word.
     tree.write("word", Visibility::Crate, &word(&module)?)?;

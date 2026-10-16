@@ -1,5 +1,6 @@
 //! Emitting a single bidsl module as Verus-checked Rust.
 
+use std::collections::BTreeSet;
 use std::fmt::{self, Write};
 
 use heck::ToUpperCamelCase;
@@ -791,34 +792,50 @@ impl CalleeImpl {
         }
     }
 
-    /// The `prim` mapping implementing an arithmetic map, if it has one.
+    /// The mapping implementing an arithmetic map, if there is one.
     ///
-    /// The call runs the map from its argument to its result, so the `prim`
-    /// mapping is flipped where its value is the result.
+    /// The call runs the map from its argument to its result, so the mapping
+    /// is flipped where its value is the result.
     fn arith(map: &types::ArithMap) -> Option<Self> {
-        let (argument, result) = (map.argument, map.result);
+        match (&map.argument, &map.ops[..]) {
+            (types::Argument::Int(argument), ops) => Self::operations(argument, ops, &map.result),
+            (types::Argument::Tuple(fields), [types::Operation::Concat, ops @ ..]) => {
+                let split = Split::new(fields)?;
+                match ops {
+                    [] => split.callee(&map.result),
+                    ops => split.then(&Self::operations(&split.whole()?, ops, &map.result)?),
+                }
+            }
+            (types::Argument::Tuple(_), _) => None,
+        }
+    }
 
+    /// The `prim` mapping implementing `ops` from `argument` to `result`, if
+    /// it has one.
+    fn operations(
+        argument: &types::Int,
+        ops: &[types::Operation],
+        result: &types::Int,
+    ) -> Option<Self> {
         // Take the end holding the value, the one holding its index or field,
         // and the type prim spells the mapping between them as.
-        let (value, index, flipped, ty) = if let Some((
-            types::Operation::Cast(types::Cast::Signed),
-            rest,
-        )) = map.ops.split_first()
-            && preserve_order(rest)
-        {
-            // A field cast to signed, then operations keeping the order.
-            (result, argument, true, signed_repr_ty(&result)?)
-        } else if !preserve_order(&map.ops) {
-            return None;
-        } else if result.refinement() == argument.refinement().indices() {
-            // Operations keeping the order, from an integer to its index.
-            (argument, result, false, repr_ty(&argument)?)
-        } else if argument.refinement() == result.refinement().indices() {
-            // Operations keeping the order, from an index to its integer.
-            (result, argument, true, repr_ty(&result)?)
-        } else {
-            return None;
-        };
+        let (value, index, flipped, ty) =
+            if let Some((types::Operation::Cast(types::Cast::Signed), rest)) = ops.split_first()
+                && preserve_order(rest)
+            {
+                // A field cast to signed, then operations keeping the order.
+                (result, argument, true, signed_repr_ty(result)?)
+            } else if !preserve_order(ops) {
+                return None;
+            } else if result.refinement() == argument.refinement().indices() {
+                // Operations keeping the order, from an integer to its index.
+                (argument, result, false, repr_ty(argument)?)
+            } else if argument.refinement() == result.refinement().indices() {
+                // Operations keeping the order, from an index to its integer.
+                (result, argument, true, repr_ty(result)?)
+            } else {
+                return None;
+            };
 
         // Check that end is declared in the integer prim holds it in, which
         // is the narrowest that fits.
@@ -827,7 +844,7 @@ impl CalleeImpl {
         }
 
         // Check prim has a type for the value end.
-        if !has_prim_type(&value) {
+        if !has_prim_type(value) {
             return None;
         }
 
@@ -894,6 +911,132 @@ fn signed_repr_ty(int: &types::Int) -> Option<String> {
         "Signed{value}In{}Repr::<{stride}, {last_index}>",
         index_ty(last_index),
     ))
+}
+
+/// The bitwise split mapping for two concrete bit widths.
+///
+/// The `prim` module provides a macro `define_split!` to define one per shape.
+/// All required splits must be declared in the emitted crate's builtins.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Split {
+    high: u8,
+    low: u8,
+}
+
+impl Split {
+    /// The split mapping for the concatenation of `fields`.
+    ///
+    /// Returns `None` if the fields are not two whole bit fields.
+    fn new(fields: &[types::Int]) -> Option<Self> {
+        let [high, low] = fields else {
+            return None;
+        };
+        let (types::IntKind::Bits(high), types::IntKind::Bits(low)) = (high.kind(), low.kind())
+        else {
+            return None;
+        };
+        Some(Self { high, low })
+    }
+
+    /// The split for the concatenation `map` starts with, if it concatenates
+    /// two whole bit fields.
+    fn concatenating(map: &types::ArithMap) -> Option<Self> {
+        match (&map.argument, &map.ops[..]) {
+            (types::Argument::Tuple(fields), [types::Operation::Concat, ..]) => Self::new(fields),
+            (types::Argument::Int(_) | types::Argument::Tuple(_), _) => None,
+        }
+    }
+
+    /// The split alone as a callee giving `result`.
+    ///
+    /// Returns `None` if `result` is not the whole bit field.
+    fn callee(self, result: &types::Int) -> Option<CalleeImpl> {
+        if self.whole()? == *result {
+            Some(CalleeImpl {
+                ty: self.type_name(),
+                flipped: true,
+            })
+        } else {
+            None
+        }
+    }
+
+    /// Compose this concatenation with a sequence of operations on the whole
+    /// bit field.
+    fn then(self, ops: &CalleeImpl) -> Option<CalleeImpl> {
+        if ops.flipped {
+            Some(CalleeImpl {
+                ty: format!("bidir::then::Then::<{}, {}>", ops.ty, self.type_name()),
+                flipped: true,
+            })
+        } else {
+            None
+        }
+    }
+
+    /// The field the two concatenate to.
+    fn whole(self) -> Option<types::Int> {
+        types::Int::bits(self.high.checked_add(self.low)?).ok()
+    }
+
+    /// The type standing for it: `Split19x2`.
+    fn type_name(self) -> String {
+        format!("Split{}x{}", self.high, self.low)
+    }
+}
+
+/// A definition the crate itself supplies for a built-in operation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Builtin {
+    /// The bitwise split mapping for two bit fields: `Split19x2`.
+    Split(Split),
+}
+
+/// The definition as Rust: `prim::define_split!(pub(crate) Split19x2, b21, b19, b2);`.
+impl fmt::Display for Builtin {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Split(split) => write!(
+                f,
+                "prim::define_split!(pub(crate) {}, b{}, b{}, b{});",
+                split.type_name(),
+                split.high + split.low,
+                split.high,
+                split.low,
+            ),
+        }
+    }
+}
+
+/// The builtins required by `file`.
+pub(crate) fn builtins(program: &Program, file: &bi::File) -> Result<BTreeSet<Builtin>, Error> {
+    let mut used = BTreeSet::new();
+    for clause in file.defined_mappings().flat_map(|m| &m.clauses) {
+        for step in derive::sites(program, clause)?.calls() {
+            if let types::Callee::Arith(map) = &step.callee {
+                used.extend(Split::concatenating(map).map(Builtin::Split));
+            }
+        }
+    }
+    Ok(used)
+}
+
+/// The module defining each of `builtins`.
+pub(crate) fn builtins_module(builtins: &BTreeSet<Builtin>) -> Result<String, fmt::Error> {
+    let mut out = String::new();
+    writeln!(out, "{GENERATED_HEADER}")?;
+    writeln!(out)?;
+    writeln!(out, "use prim::*;")?;
+    writeln!(out, "use vstd::prelude::*;")?;
+    writeln!(out)?;
+    writeln!(out, "verus! {{")?;
+    writeln!(out)?;
+    for builtin in builtins {
+        writeln!(out, "{builtin}")?;
+    }
+    writeln!(out)?;
+    writeln!(out, "}} // verus!")?;
+    Ok(out)
 }
 
 /// Check that `prim` has a mapping for the arithmetic of every clause `file`

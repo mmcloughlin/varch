@@ -248,14 +248,7 @@ impl Int {
 
     /// Returns the bit width `n` if this refinement takes the `bits(n)` form.
     fn as_bits_width(self) -> Option<u8> {
-        if self.refinement.min != 0 || self.refinement.stride != 1 {
-            return None;
-        }
-        let count = u64::from(self.refinement.last_index) + 1;
-        if !count.is_power_of_two() {
-            return None;
-        }
-        let n = u8::try_from(count.trailing_zeros()).expect("a count of at most 2^32");
+        let n = self.refinement.as_bits_width()?;
         if BackingType::for_bits(n).ok() != Some(self.backing) {
             return None;
         }
@@ -521,8 +514,7 @@ impl Progression {
     /// A field of `n` bits holds `0..2^n-1`, which cast to signed are
     /// `-2^(n-1)..2^(n-1)-1`.
     pub fn cast_signed(self) -> Result<Self> {
-        let count = u64::from(self.last_index) + 1;
-        if self.min != 0 || self.stride != 1 || !count.is_power_of_two() {
+        if self.as_bits_width().is_none() {
             bail!(
                 "{} casts a whole field, and {self} is not one",
                 Cast::Signed
@@ -534,15 +526,77 @@ impl Progression {
         })
     }
 
+    /// The values of two whole fields concatenated, most significant first.
+    ///
+    /// Fields of `n` and `m` bits concatenate to one of `n + m` bits.
+    pub fn concat(parts: &[Self]) -> Result<Self> {
+        let [high, low] = parts else {
+            bail!("{} concatenates exactly two fields", Operation::Concat);
+        };
+        let mut width = 0;
+        for part in [high, low] {
+            let Some(n) = part.as_bits_width() else {
+                bail!(
+                    "{part} is not a whole field for {} to concatenate",
+                    Operation::Concat
+                );
+            };
+            if n == 0 {
+                bail!(
+                    "{} concatenates fields of one bit or more",
+                    Operation::Concat
+                );
+            }
+            width += u32::from(n);
+        }
+        if width > 32 {
+            bail!("the concatenation's {width} bits exceed the thirty-two an integer holds");
+        }
+        Ok(Self::bounded(u32::MAX >> (32 - width)))
+    }
+
+    /// The `n` of `bits(n)`, where these are its values: `0..2^n-1`.
+    fn as_bits_width(self) -> Option<u8> {
+        let count = u64::from(self.last_index) + 1;
+        if self.min != 0 || self.stride != 1 || !count.is_power_of_two() {
+            return None;
+        }
+        u8::try_from(count.trailing_zeros()).ok()
+    }
+}
+
+/// The values an operation applies to, or gives.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Values {
+    /// One integer's: `0..63 by 1`.
+    Int(Progression),
+    /// Each field's, for a tuple of them.
+    Tuple(Vec<Progression>),
+}
+
+impl Values {
     /// These values after `op`.
     pub fn apply(self, op: Operation) -> Result<Self> {
-        match op {
-            Operation::Divide(k) => self.divide(k),
-            Operation::Subtract(m) => self.subtract(m),
-            Operation::Multiply(k) => self.multiply(k),
-            Operation::Offset(m) => self.offset(m),
-            Operation::Cast(Cast::Signed) => self.cast_signed(),
-        }
+        let values = match (op, self) {
+            (Operation::Divide(k), Self::Int(values)) => values.divide(k),
+            (Operation::Subtract(m), Self::Int(values)) => values.subtract(m),
+            (Operation::Multiply(k), Self::Int(values)) => values.multiply(k),
+            (Operation::Offset(m), Self::Int(values)) => values.offset(m),
+            (Operation::Cast(Cast::Signed), Self::Int(values)) => values.cast_signed(),
+            (Operation::Concat, Self::Tuple(parts)) => Progression::concat(&parts),
+            (Operation::Concat, Self::Int(values)) => {
+                bail!("{op} concatenates a tuple of fields rather than the integer {values}")
+            }
+            (
+                Operation::Divide(_)
+                | Operation::Subtract(_)
+                | Operation::Multiply(_)
+                | Operation::Offset(_)
+                | Operation::Cast(_),
+                Self::Tuple(_),
+            ) => bail!("{op} applies to one integer rather than a tuple"),
+        }?;
+        Ok(Self::Int(values))
     }
 }
 
@@ -576,8 +630,8 @@ impl fmt::Display for Callee {
 /// Its operations take the argument's values to the result's.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArithMap {
-    /// The integer the operations apply to.
-    pub argument: Int,
+    /// What the operations apply to: an integer, or a tuple of them.
+    pub argument: Argument,
     /// The operations, innermost first.
     pub ops: Vec<Operation>,
     /// The integer they give, at the position it fills.
@@ -585,21 +639,30 @@ pub struct ArithMap {
 }
 
 impl ArithMap {
-    /// The argument's integer with the operations applied, written as the
-    /// source writes them: `sint(bits(7)) * 8`.
+    /// The argument with the operations applied, written as the source writes
+    /// them: `sint(bits(7)) * 8`.
     pub fn argument_expression(&self) -> String {
         let mut spelled = self.argument.to_string();
-        // Whether `spelled` ends in an operator, so another takes parentheses.
-        let mut nested = false;
+        // The fields `spelled` is a tuple of, until an operation applies.
+        let mut fields = match &self.argument {
+            Argument::Tuple(ints) => Some(ints),
+            Argument::Int(_) => None,
+        };
+        // Whether `spelled` is written with an operator, so another takes
+        // parentheses.
+        let mut operator = false;
         for op in &self.ops {
-            spelled = if !op.is_infix() {
-                format!("{op}({spelled})")
-            } else if nested {
-                format!("({spelled}) {op}")
-            } else {
-                format!("{spelled} {op}")
+            spelled = match (op.fixity(), fields.take()) {
+                (Fixity::Infix, Some(ints)) => ints
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(&format!(" {op} ")),
+                (Fixity::Prefix | Fixity::Infix, _) => format!("{op}({spelled})"),
+                (Fixity::Postfix, _) if operator => format!("({spelled}) {op}"),
+                (Fixity::Postfix, _) => format!("{spelled} {op}"),
             };
-            nested = op.is_infix();
+            operator = op.fixity().is_operator();
         }
         spelled
     }
@@ -608,6 +671,44 @@ impl ArithMap {
 impl fmt::Display for ArithMap {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "({} <-> {})", self.argument_expression(), self.result)
+    }
+}
+
+/// What an arithmetic map's operations apply to.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+pub enum Argument {
+    /// An integer: `pimm` in `pimm / 8`.
+    Int(Int),
+    /// A tuple of them: `immhi` and `immlo` in `immhi ++ immlo`.
+    Tuple(Vec<Int>),
+}
+
+impl Argument {
+    /// The values the operations start from.
+    pub fn values(&self) -> Values {
+        match self {
+            Self::Int(int) => Values::Int(int.refinement()),
+            Self::Tuple(ints) => Values::Tuple(ints.iter().copied().map(Int::refinement).collect()),
+        }
+    }
+}
+
+impl fmt::Display for Argument {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Int(int) => write!(f, "{int}"),
+            Self::Tuple(ints) => {
+                write!(f, "(")?;
+                for (i, int) in ints.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    write!(f, "{int}")?;
+                }
+                write!(f, ")")
+            }
+        }
     }
 }
 
@@ -625,6 +726,8 @@ pub enum Operation {
     Offset(u32),
     /// Every value cast: `sint(imm9)`.
     Cast(Cast),
+    /// Whole fields concatenated, most significant first: `immhi ++ immlo`.
+    Concat,
 }
 
 impl Operation {
@@ -632,16 +735,18 @@ impl Operation {
     pub fn preserves_order(&self) -> bool {
         match self {
             Self::Divide(_) | Self::Subtract(_) | Self::Multiply(_) | Self::Offset(_) => true,
-            Self::Cast(_) => false,
+            Self::Cast(_) | Self::Concat => false,
         }
     }
 
-    /// Reports whether the source writes it after the value it applies to:
-    /// `/ 8`.
-    pub fn is_infix(&self) -> bool {
+    /// Where the source writes it, relative to what it applies to.
+    pub fn fixity(&self) -> Fixity {
         match self {
-            Self::Divide(_) | Self::Subtract(_) | Self::Multiply(_) | Self::Offset(_) => true,
-            Self::Cast(_) => false,
+            Self::Divide(_) | Self::Subtract(_) | Self::Multiply(_) | Self::Offset(_) => {
+                Fixity::Postfix
+            }
+            Self::Cast(_) => Fixity::Prefix,
+            Self::Concat => Fixity::Infix,
         }
     }
 }
@@ -654,6 +759,29 @@ impl fmt::Display for Operation {
             Self::Multiply(k) => write!(f, "* {k}"),
             Self::Offset(m) => write!(f, "+ {m}"),
             Self::Cast(cast) => write!(f, "{cast}"),
+            Self::Concat => write!(f, "++"),
+        }
+    }
+}
+
+/// Where the source writes a map, relative to what it applies to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fixity {
+    /// Before it, as a call: `encdec_gpr(xd)`, `sint(imm9)`.
+    Prefix,
+    /// After it: `pimm / 8`.
+    Postfix,
+    /// Between the fields of the tuple it applies to: `immhi ++ immlo`.
+    Infix,
+}
+
+impl Fixity {
+    /// Reports whether the source writes the map as an operator rather than a
+    /// call: `pimm / 8`, `immhi ++ immlo`.
+    pub fn is_operator(self) -> bool {
+        match self {
+            Self::Prefix => false,
+            Self::Postfix | Self::Infix => true,
         }
     }
 }

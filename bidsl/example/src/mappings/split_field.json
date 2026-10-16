@@ -1,0 +1,415 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Adr",
+      "fields": [
+        {
+          "name": "xd",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "label",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "i32",
+              "refinement": {
+                "min": -1048576,
+                "stride": 1,
+                "last_index": 2097151
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EncAdr",
+      "fields": [
+        {
+          "name": "immlo",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 3
+              }
+            }
+          }
+        },
+        {
+          "name": "immhi",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u32",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 524287
+              }
+            }
+          }
+        },
+        {
+          "name": "rd",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_adr",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "Adr"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncAdr"
+        }
+      },
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Adr",
+              "fields": [
+                {
+                  "name": "xd",
+                  "value": null
+                },
+                {
+                  "name": "label",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "operation",
+                        "value": {
+                          "kind": "cast",
+                          "value": "signed"
+                        }
+                      },
+                      "arg": {
+                        "kind": "apply",
+                        "value": {
+                          "map": {
+                            "kind": "operation",
+                            "value": {
+                              "kind": "concat"
+                            }
+                          },
+                          "arg": {
+                            "kind": "tuple",
+                            "value": [
+                              {
+                                "kind": "var",
+                                "value": "immhi"
+                              },
+                              {
+                                "kind": "var",
+                                "value": "immlo"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncAdr",
+              "fields": [
+                {
+                  "name": "immlo",
+                  "value": null
+                },
+                {
+                  "name": "immhi",
+                  "value": null
+                },
+                {
+                  "name": "rd",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "xd"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Tbz",
+      "fields": [
+        {
+          "name": "rt",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "imm",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 63
+              }
+            }
+          }
+        },
+        {
+          "name": "label",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "i16",
+              "refinement": {
+                "min": -32768,
+                "stride": 4,
+                "last_index": 16383
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EncTbz",
+      "fields": [
+        {
+          "name": "b5",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 1
+              }
+            }
+          }
+        },
+        {
+          "name": "b40",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        },
+        {
+          "name": "imm14",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u16",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 16383
+              }
+            }
+          }
+        },
+        {
+          "name": "rt",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_tbz",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "Tbz"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncTbz"
+        }
+      },
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Tbz",
+              "fields": [
+                {
+                  "name": "rt",
+                  "value": null
+                },
+                {
+                  "name": "imm",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "operation",
+                        "value": {
+                          "kind": "concat"
+                        }
+                      },
+                      "arg": {
+                        "kind": "tuple",
+                        "value": [
+                          {
+                            "kind": "var",
+                            "value": "b5"
+                          },
+                          {
+                            "kind": "var",
+                            "value": "b40"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "label",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "operation",
+                        "value": {
+                          "kind": "multiply",
+                          "value": 4
+                        }
+                      },
+                      "arg": {
+                        "kind": "apply",
+                        "value": {
+                          "map": {
+                            "kind": "operation",
+                            "value": {
+                              "kind": "cast",
+                              "value": "signed"
+                            }
+                          },
+                          "arg": {
+                            "kind": "var",
+                            "value": "imm14"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncTbz",
+              "fields": [
+                {
+                  "name": "b5",
+                  "value": null
+                },
+                {
+                  "name": "b40",
+                  "value": null
+                },
+                {
+                  "name": "imm14",
+                  "value": null
+                },
+                {
+                  "name": "rt",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "rt"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
