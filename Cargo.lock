@@ -180,6 +180,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "asmtest"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "isaspec",
+ "rand",
+ "rand_seeder",
+]
+
+[[package]]
 name = "assert-json-diff"
 version = "2.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
