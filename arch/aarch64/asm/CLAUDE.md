@@ -13,8 +13,7 @@ Bidirectional assembler/disassembler for AArch64.
 - `src/spec_tests.rs` - specification tests of the assembler's
   behavior.
 - `tests/encode_decode.rs` - test cases for encode and decode.
-- `tests/diff.rs` - differential tests against external
-  assemblers via the extasm crate.
+- `tests/diff.rs` - differential tests against LLVM.
 
 ## Rules
 

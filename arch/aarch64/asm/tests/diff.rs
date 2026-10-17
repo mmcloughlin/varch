@@ -1,806 +1,476 @@
-use aarch64_asm::Inst;
-use aarch64_asm::types::{
-    Add32AddsubExt, Add32AddsubImm, Add64AddsubExt, Add64AddsubImm, Add64AddsubShift,
-    Adds64AddsubShift, AddsubShift, And32LogImm, And32LogShift, And64LogImm, BOnlyBranchImm,
-    BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield, BlOnlyBranchImm, Cbnz32Compbranch,
-    Cbnz64Compbranch, Cbz32Compbranch, Cbz64Compbranch, Ccmn32CondcmpImm, Ccmn32CondcmpReg,
-    Ccmn64CondcmpImm, Ccmn64CondcmpReg, Ccmp32CondcmpImm, Ccmp32CondcmpReg, Ccmp64CondcmpImm,
-    Ccmp64CondcmpReg, Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift,
-    IndexAmount1, IndexAmount2, IndexAmount3, IndexExtend, Ldnp64LdstnapairOffs, Ldp32LdstpairOff,
-    Ldp32LdstpairPost, Ldp32LdstpairPre, Ldp64LdstpairOff, Ldp64LdstpairPost, Ldp64LdstpairPre,
-    Ldpsw64LdstpairOff, Ldpsw64LdstpairPost, Ldpsw64LdstpairPre, Ldr32LdstImmpost, Ldr32LdstImmpre,
-    Ldr32LdstRegoff, Ldr32Loadlit, Ldr64LdstImmpost, Ldr64LdstImmpre, Ldr64LdstPos,
-    Ldr64LdstRegoff, Ldr64Loadlit, Ldrb32LdstImmpost, Ldrb32LdstImmpre, Ldrb32LdstPos,
-    Ldrh32LdstImmpost, Ldrh32LdstImmpre, Ldrh32LdstRegoff, Ldrsb32LdstImmpost, Ldrsb32LdstImmpre,
-    Ldrsb64LdstImmpost, Ldrsb64LdstImmpre, Ldrsh32LdstImmpost, Ldrsh32LdstImmpre,
-    Ldrsh32LdstRegoff, Ldrsh64LdstImmpost, Ldrsh64LdstImmpre, Ldrsh64LdstRegoff,
-    Ldrsw64LdstImmpost, Ldrsw64LdstImmpre, Ldrsw64LdstRegoff, Ldrsw64Loadlit, Ldur64LdstUnscaled,
-    LdxpLp64Ldstexclp, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
-    Movk64Movewide, Movn32Movewide, Movn64Movewide, Movz32Movewide, Movz64Movewide, PrefetchOp,
-    PrefetchOpIr, PrfmPLdstPos, PrfmPLoadlit, PrfumPLdstUnscaled, Sbfm32mBitfield, Sbfm64mBitfield,
-    Shift, StlxpSp32Ldstexclp, Stp32LdstpairPost, Stp32LdstpairPre, Stp64LdstpairOff,
-    Stp64LdstpairPost, Stp64LdstpairPre, Str32LdstImmpost, Str32LdstImmpre, Str32LdstRegoff,
-    Str64LdstImmpost, Str64LdstImmpre, Str64LdstRegoff, Strb32LdstImmpost, Strb32LdstImmpre,
-    Strh32LdstImmpost, Strh32LdstImmpre, Strh32LdstRegoff, StxrSr64Ldstexclr, StxrbSr32Ldstexclr,
-    Subs32sAddsubImm, Ubfm32mBitfield, Ubfm64mBitfield, UdfOnlyPermUndef, Umulh64Dp3src,
-};
+//! Differential tests against LLVM's assembler and disassembler.
+//!
+//! We compare against LLVM's MC layer via the [`extasm::llvm::Llvm`] interface.
+//! Words are sampled at random from the register diagrams of every encoding the
+//! assembler covers, as taken from its [ISA specification](`isaspec::Module`).
+//!
+//! For every sampled word, we decode the word into an instruction and print its
+//! assembly. We check for consistency with LLVM's assembler and disassembler.
+//! Due to feature gaps and deliberate design choices, we also tolerate known
+//! differences and do not treat them as failures.
+
+use std::collections::BTreeSet;
+use std::fmt;
 use std::path::PathBuf;
 
-use extasm::llvm::Llvm;
-use extasm::{Assembler, Target};
-use prim::{
-    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b4,
-    b5, b6, b16,
+use aarch64_asm::Inst;
+use aarch64_asm::types::{
+    And32LogImm, And64LogImm, Ands32sLogImm, Ands64sLogImm, Eor32LogImm, Eor64LogImm,
+    LogicalImmediate32, LogicalImmediate64, Orr32LogImm, Orr64LogImm, PrefetchOpIr, PrfmPLdstPos,
 };
+use anyhow::{Context, Result, ensure};
+use asmtest::EncodingSpace;
+use extasm::llvm::{Instruction, Llvm};
+use extasm::{Assembler, AssemblyText, Disassembler, MachineCode, Rejected, Response, Target};
+use isaspec::Module;
+use isaspec::store::Store;
+use itertools::zip_eq;
+use strum::{Display, VariantArray};
 
-mod common;
+/// Number of words sampled from each encoding.
+const WORDS_PER_ENCODING: usize = 1024;
 
-use common::{assembly_text, gpr, gpr_sp};
-
-fn diff_cases() -> Vec<Inst> {
-    [
-        data_processing_immediate_cases(),
-        control_cases(),
-        data_processing_register_cases(),
-        load_store_cases(),
-        writeback_cases(),
-        register_offset_cases(),
-        prefetch_cases(),
-        reserved_cases(),
-    ]
-    .concat()
+/// A sampled word and the decoding results from our assembler.
+#[derive(Debug)]
+struct Decoding {
+    /// The encoding the word was sampled from.
+    encoding: String,
+    word: u32,
+    inst: Option<Inst>,
+    /// The word we encode the instruction to.
+    reencoded: Option<u32>,
+    /// Our assembly text for the instruction.
+    text: Option<String>,
 }
 
-fn data_processing_immediate_cases() -> Vec<Inst> {
-    let mut cases = vec![
-        Inst::Add64AddsubImm(Add64AddsubImm {
-            xd: gpr_sp(1),
-            xn: gpr_sp(2),
-            imm: U16Max::new(0xabc).expect("imm12 in range"),
-            shift: ImmShift::Lsl0,
-        }),
-        Inst::Add64AddsubImm(Add64AddsubImm {
-            xd: gpr_sp(3),
-            xn: gpr_sp(31),
-            imm: U16Max::new(0x123).expect("imm12 in range"),
-            shift: ImmShift::Lsl12,
-        }),
-        Inst::Add32AddsubImm(Add32AddsubImm {
-            wd: gpr_sp(31),
-            wn: gpr_sp(31),
-            imm: U16Max::new(0xfff).expect("imm12 in range"),
-            shift: ImmShift::Lsl12,
-        }),
-        Inst::Subs32sAddsubImm(Subs32sAddsubImm {
-            wd: gpr(1),
-            wn: gpr_sp(31),
-            imm: U16Max::new(1).expect("imm12 in range"),
-            shift: ImmShift::Lsl0,
-        }),
-        Inst::And64LogImm(And64LogImm {
-            xd: gpr_sp(31),
-            xn: gpr(31),
-            imm: LogicalImmediate64::from_u64(0xff).expect("valid logical immediate"),
-        }),
-        Inst::And64LogImm(And64LogImm {
-            xd: gpr_sp(5),
-            xn: gpr(6),
-            imm: LogicalImmediate64::from_u64(0x0f0f_0f0f_0f0f_0f0f)
-                .expect("valid logical immediate"),
-        }),
-        Inst::And64LogImm(And64LogImm {
-            xd: gpr_sp(1),
-            xn: gpr(2),
-            imm: LogicalImmediate64::from_u64(0xffff_ffff_ffff_fffe)
-                .expect("valid logical immediate"),
-        }),
-        Inst::And32LogImm(And32LogImm {
-            wd: gpr_sp(31),
-            wn: gpr(31),
-            imm: LogicalImmediate32::from_u32(0xff).expect("valid logical immediate"),
-        }),
-        Inst::And32LogImm(And32LogImm {
-            wd: gpr_sp(5),
-            wn: gpr(6),
-            imm: LogicalImmediate32::from_u32(0x0f0f_0f0f).expect("valid logical immediate"),
-        }),
-        Inst::And32LogImm(And32LogImm {
-            wd: gpr_sp(1),
-            wn: gpr(2),
-            imm: LogicalImmediate32::from_u32(0xffff_fffe).expect("valid logical immediate"),
-        }),
-    ];
-
-    // 64-bit MOVZ, MOVN and MOVK: Rd, a 16-bit immediate and a shift of 0, 16, 32 or 48.
-    for (d, imm, shift) in [
-        (0, 0, 0),
-        (31, 0xffff, 48),
-        (1, 0x1234, 16),
-        (2, 0x8000, 32),
-    ] {
-        let xd = gpr(d);
-        let imm = b16::new(imm).expect("imm16 in range");
-        let shift = ScaledU8InU8::new(shift).expect("shift in range");
-        cases.extend([
-            Inst::Movz64Movewide(Movz64Movewide { xd, imm, shift }),
-            Inst::Movn64Movewide(Movn64Movewide { xd, imm, shift }),
-            Inst::Movk64Movewide(Movk64Movewide { xd, imm, shift }),
-        ]);
-    }
-
-    // 32-bit MOVZ, MOVN and MOVK: Wd, a 16-bit immediate and a shift of 0 or 16.
-    for (d, imm, shift) in [(0, 0, 0), (31, 0xffff, 16), (1, 0x1234, 16), (2, 0x8000, 0)] {
-        let wd = gpr(d);
-        let imm = b16::new(imm).expect("imm16 in range");
-        let shift = ScaledU8InU8::new(shift).expect("shift in range");
-        cases.extend([
-            Inst::Movz32Movewide(Movz32Movewide { wd, imm, shift }),
-            Inst::Movn32Movewide(Movn32Movewide { wd, imm, shift }),
-            Inst::Movk32Movewide(Movk32Movewide { wd, imm, shift }),
-        ]);
-    }
-
-    // 64-bit EXTR: Rd, Rn, Rm and a bit position from 0 to 63.
-    for (d, n, m, lsb) in [(0, 31, 1, 0), (31, 0, 30, 63), (3, 3, 3, 13)] {
-        cases.push(Inst::Extr64Extract(Extr64Extract {
-            xd: gpr(d),
-            xn: gpr(n),
-            xm: gpr(m),
-            lsb: b6::new(lsb).expect("lsb in range"),
-        }));
-    }
-
-    // 32-bit EXTR: Wd, Wn, Wm and a bit position from 0 to 31.
-    for (d, n, m, lsb) in [(0, 31, 1, 0), (31, 0, 30, 31), (3, 3, 3, 13)] {
-        cases.push(Inst::Extr32Extract(Extr32Extract {
-            wd: gpr(d),
-            wn: gpr(n),
-            wm: gpr(m),
-            lsb: b5::new(lsb).expect("lsb in range"),
-        }));
-    }
-
-    // 64-bit BFM, SBFM and UBFM: Rd, Rn, a rotate and a bit number from 0 to 63.
-    for (d, n, immr, imms) in [(0, 31, 0, 63), (31, 0, 63, 0), (3, 3, 61, 60)] {
-        let xd = gpr(d);
-        let xn = gpr(n);
-        let immr = b6::new(immr).expect("immr in range");
-        let imms = b6::new(imms).expect("imms in range");
-        cases.extend([
-            Inst::Bfm64mBitfield(Bfm64mBitfield { xd, xn, immr, imms }),
-            Inst::Sbfm64mBitfield(Sbfm64mBitfield { xd, xn, immr, imms }),
-            Inst::Ubfm64mBitfield(Ubfm64mBitfield { xd, xn, immr, imms }),
-        ]);
-    }
-
-    // 32-bit BFM, SBFM and UBFM: Wd, Wn, a rotate and a bit number from 0 to 31.
-    for (d, n, immr, imms) in [(0, 31, 0, 31), (31, 0, 31, 0), (3, 3, 29, 28)] {
-        let wd = gpr(d);
-        let wn = gpr(n);
-        let immr = b5::new(immr).expect("immr in range");
-        let imms = b5::new(imms).expect("imms in range");
-        cases.extend([
-            Inst::Bfm32mBitfield(Bfm32mBitfield { wd, wn, immr, imms }),
-            Inst::Sbfm32mBitfield(Sbfm32mBitfield { wd, wn, immr, imms }),
-            Inst::Ubfm32mBitfield(Ubfm32mBitfield { wd, wn, immr, imms }),
-        ]);
-    }
-    cases
-}
-
-fn control_cases() -> Vec<Inst> {
-    let mut cases = Vec::new();
-
-    // B and BL: an offset, a multiple of 4 from -134217728 to 134217724.
-    for label in [0, 4, -4, -134217728, 134217724] {
-        let label = SignedI32InU32::new(label).expect("offset in range");
-        cases.extend([
-            Inst::BOnlyBranchImm(BOnlyBranchImm { label }),
-            Inst::BlOnlyBranchImm(BlOnlyBranchImm { label }),
-        ]);
-    }
-
-    // B.cond: a condition and an offset, a multiple of 4 from -1048576 to 1048572.
-    for (cond, label) in [
-        (Cond::Eq, 0),
-        (Cond::Ne, 4),
-        (Cond::Ge, -4),
-        (Cond::Al, -1048576),
-        (Cond::Nv, 1048572),
-    ] {
-        let label = SignedI32InU32::new(label).expect("offset in range");
-        cases.push(Inst::BOnlyCondbranch(BOnlyCondbranch { cond, label }));
-    }
-
-    // CBZ and CBNZ: Rt and an offset, a multiple of 4 from -1048576 to 1048572.
-    for (t, label) in [(0, 0), (31, 4), (1, -4), (30, -1048576), (2, 1048572)] {
-        let label = SignedI32InU32::new(label).expect("offset in range");
-        cases.extend([
-            Inst::Cbz32Compbranch(Cbz32Compbranch { wt: gpr(t), label }),
-            Inst::Cbz64Compbranch(Cbz64Compbranch { xt: gpr(t), label }),
-            Inst::Cbnz32Compbranch(Cbnz32Compbranch { wt: gpr(t), label }),
-            Inst::Cbnz64Compbranch(Cbnz64Compbranch { xt: gpr(t), label }),
-        ]);
-    }
-    cases
-}
-
-fn data_processing_register_cases() -> Vec<Inst> {
-    let mut cases = vec![
-        Inst::Add64AddsubShift(Add64AddsubShift {
-            xd: gpr(1),
-            xn: gpr(2),
-            xm: gpr(31),
-            shift: AddsubShift::Lsr,
-            amount: U8Max::new(1).expect("amount in range"),
-        }),
-        Inst::Adds64AddsubShift(Adds64AddsubShift {
-            xd: gpr(1),
-            xn: gpr(2),
-            xm: gpr(31),
-            shift: AddsubShift::Lsr,
-            amount: U8Max::new(1).expect("amount in range"),
-        }),
-        Inst::And32LogShift(And32LogShift {
-            wd: gpr(1),
-            wn: gpr(2),
-            wm: gpr(31),
-            shift: Shift::Lsr,
-            amount: U8Max::new(1).expect("in range"),
-        }),
-        Inst::Add64AddsubExt(Add64AddsubExt {
-            xd: gpr_sp(1),
-            xn: gpr_sp(2),
-            m: gpr(3),
-            extend: Extend::Uxtw,
-            amount: U8Max::new(2).expect("in range"),
-        }),
-        Inst::Add64AddsubExt(Add64AddsubExt {
-            xd: gpr_sp(5),
-            xn: gpr_sp(6),
-            m: gpr(7),
-            extend: Extend::Uxtx,
-            amount: U8Max::new(3).expect("in range"),
-        }),
-        Inst::Add64AddsubExt(Add64AddsubExt {
-            xd: gpr_sp(31),
-            xn: gpr_sp(2),
-            m: gpr(3),
-            extend: Extend::Uxtb,
-            amount: U8Max::new(0).expect("in range"),
-        }),
-        Inst::Add64AddsubExt(Add64AddsubExt {
-            xd: gpr_sp(1),
-            xn: gpr_sp(31),
-            m: gpr(31),
-            extend: Extend::Sxth,
-            amount: U8Max::new(4).expect("in range"),
-        }),
-        Inst::Add64AddsubExt(Add64AddsubExt {
-            xd: gpr_sp(1),
-            xn: gpr_sp(2),
-            m: gpr(3),
-            extend: Extend::Sxtx,
-            amount: U8Max::new(1).expect("in range"),
-        }),
-        Inst::Add32AddsubExt(Add32AddsubExt {
-            wd: gpr_sp(1),
-            wn: gpr_sp(31),
-            wm: gpr(2),
-            extend: Extend::Uxtw,
-            amount: U8Max::new(0).expect("in range"),
-        }),
-        Inst::Add32AddsubExt(Add32AddsubExt {
-            wd: gpr_sp(31),
-            wn: gpr_sp(3),
-            wm: gpr(31),
-            extend: Extend::Sxth,
-            amount: U8Max::new(4).expect("in range"),
-        }),
-        Inst::Umulh64Dp3src(Umulh64Dp3src {
-            xd: gpr(3),
-            xn: gpr(5),
-            xm: gpr(7),
-        }),
-        Inst::Umulh64Dp3src(Umulh64Dp3src {
-            xd: gpr(31),
-            xn: gpr(31),
-            xm: gpr(31),
-        }),
-        Inst::Madd64aDp3src(Madd64aDp3src {
-            xd: gpr(1),
-            xn: gpr(2),
-            xm: gpr(3),
-            xa: gpr(4),
-        }),
-        Inst::Madd64aDp3src(Madd64aDp3src {
-            xd: gpr(0),
-            xn: gpr(0),
-            xm: gpr(0),
-            xa: gpr(31),
-        }),
-        Inst::Madd64aDp3src(Madd64aDp3src {
-            xd: gpr(31),
-            xn: gpr(31),
-            xm: gpr(31),
-            xa: gpr(31),
-        }),
-    ];
-    cases.extend(Cond::ALL.map(|cond| {
-        Inst::Csel64Condsel(Csel64Condsel {
-            xd: gpr(1),
-            xn: gpr(2),
-            xm: gpr(31),
-            cond,
-        })
-    }));
-
-    // CCMP and CCMN with an immediate: Rn, the immediate and the flags at each end.
-    for (n, imm, nzcv, cond) in [
-        (0, 31, 15, Cond::Al),
-        (31, 0, 0, Cond::Nv),
-        (1, 2, 4, Cond::Ne),
-    ] {
-        let imm = b5::new(imm).expect("imm in range");
-        let nzcv = b4::new(nzcv).expect("nzcv in range");
-        cases.extend([
-            Inst::Ccmp64CondcmpImm(Ccmp64CondcmpImm {
-                xn: gpr(n),
-                imm,
-                nzcv,
-                cond,
-            }),
-            Inst::Ccmn64CondcmpImm(Ccmn64CondcmpImm {
-                xn: gpr(n),
-                imm,
-                nzcv,
-                cond,
-            }),
-            Inst::Ccmp32CondcmpImm(Ccmp32CondcmpImm {
-                wn: gpr(n),
-                imm,
-                nzcv,
-                cond,
-            }),
-            Inst::Ccmn32CondcmpImm(Ccmn32CondcmpImm {
-                wn: gpr(n),
-                imm,
-                nzcv,
-                cond,
-            }),
-        ]);
-    }
-
-    // CCMP and CCMN with a register: Rn, Rm and the flags at each end.
-    for (n, m, nzcv, cond) in [
-        (0, 31, 15, Cond::Al),
-        (31, 0, 0, Cond::Nv),
-        (1, 2, 4, Cond::Ne),
-    ] {
-        let nzcv = b4::new(nzcv).expect("nzcv in range");
-        cases.extend([
-            Inst::Ccmp64CondcmpReg(Ccmp64CondcmpReg {
-                xn: gpr(n),
-                xm: gpr(m),
-                nzcv,
-                cond,
-            }),
-            Inst::Ccmn64CondcmpReg(Ccmn64CondcmpReg {
-                xn: gpr(n),
-                xm: gpr(m),
-                nzcv,
-                cond,
-            }),
-            Inst::Ccmp32CondcmpReg(Ccmp32CondcmpReg {
-                wn: gpr(n),
-                wm: gpr(m),
-                nzcv,
-                cond,
-            }),
-            Inst::Ccmn32CondcmpReg(Ccmn32CondcmpReg {
-                wn: gpr(n),
-                wm: gpr(m),
-                nzcv,
-                cond,
-            }),
-        ]);
-    }
-    cases
-}
-
-fn load_store_cases() -> Vec<Inst> {
-    let mut cases = vec![
-        Inst::Ldr64LdstPos(Ldr64LdstPos {
-            xt: gpr(1),
-            xn: gpr_sp(2),
-            pimm: ScaledU16InU16::new(16).expect("offset in range"),
-        }),
-        Inst::Ldr64LdstPos(Ldr64LdstPos {
-            xt: gpr(31),
-            xn: gpr_sp(31),
-            pimm: ScaledU16InU16::new(32760).expect("offset in range"),
-        }),
-        Inst::Ldr64LdstPos(Ldr64LdstPos {
-            xt: gpr(0),
-            xn: gpr_sp(0),
-            pimm: ScaledU16InU16::new(0).expect("offset in range"),
-        }),
-        Inst::Ldrb32LdstPos(Ldrb32LdstPos {
-            wt: gpr(1),
-            xn: gpr_sp(2),
-            pimm: U16Max::new(16).expect("offset in range"),
-        }),
-        Inst::Ldrb32LdstPos(Ldrb32LdstPos {
-            wt: gpr(31),
-            xn: gpr_sp(31),
-            pimm: U16Max::new(4095).expect("offset in range"),
-        }),
-        Inst::Ldrb32LdstPos(Ldrb32LdstPos {
-            wt: gpr(0),
-            xn: gpr_sp(0),
-            pimm: U16Max::new(0).expect("offset in range"),
-        }),
-        Inst::Ldur64LdstUnscaled(Ldur64LdstUnscaled {
-            xt: gpr(1),
-            xn: gpr_sp(2),
-            simm: SignedI16InU16::new(-8).expect("offset in range"),
-        }),
-        Inst::Ldur64LdstUnscaled(Ldur64LdstUnscaled {
-            xt: gpr(31),
-            xn: gpr_sp(31),
-            simm: SignedI16InU16::new(-256).expect("offset in range"),
-        }),
-        Inst::Ldur64LdstUnscaled(Ldur64LdstUnscaled {
-            xt: gpr(0),
-            xn: gpr_sp(0),
-            simm: SignedI16InU16::new(255).expect("offset in range"),
-        }),
-        Inst::Ldur64LdstUnscaled(Ldur64LdstUnscaled {
-            xt: gpr(1),
-            xn: gpr_sp(2),
-            simm: SignedI16InU16::new(0).expect("offset in range"),
-        }),
-        Inst::LdxpLp64Ldstexclp(LdxpLp64Ldstexclp {
-            xt1: gpr(1),
-            xt2: gpr(2),
-            xn: gpr_sp(3),
-        }),
-        Inst::LdxpLp64Ldstexclp(LdxpLp64Ldstexclp {
-            xt1: gpr(31),
-            xt2: gpr(0),
-            xn: gpr_sp(31),
-        }),
-        Inst::StxrSr64Ldstexclr(StxrSr64Ldstexclr {
-            ws: gpr(1),
-            xt: gpr(2),
-            xn: gpr_sp(3),
-        }),
-        Inst::StxrSr64Ldstexclr(StxrSr64Ldstexclr {
-            ws: gpr(31),
-            xt: gpr(30),
-            xn: gpr_sp(31),
-        }),
-        Inst::StxrbSr32Ldstexclr(StxrbSr32Ldstexclr {
-            ws: gpr(4),
-            wt: gpr(5),
-            xn: gpr_sp(6),
-        }),
-        Inst::StlxpSp32Ldstexclp(StlxpSp32Ldstexclp {
-            ws: gpr(1),
-            wt1: gpr(2),
-            wt2: gpr(3),
-            xn: gpr_sp(4),
-        }),
-    ];
-
-    // 64-bit LDP, STP and LDNP: Rt, Rt2, Rn and an offset, a multiple of 8 from -512 to 504.
-    for (t1, t2, n, imm) in [
-        (1, 2, 3, -512),
-        (1, 2, 3, 504),
-        (31, 0, 31, 0),
-        (5, 6, 7, -8),
-    ] {
-        let (xt1, xt2, xn) = (gpr(t1), gpr(t2), gpr_sp(n));
-        let imm = SignedI16InU8::new(imm).expect("offset in range");
-        cases.extend([
-            Inst::Ldp64LdstpairOff(Ldp64LdstpairOff { xt1, xt2, xn, imm }),
-            Inst::Stp64LdstpairOff(Stp64LdstpairOff { xt1, xt2, xn, imm }),
-            Inst::Ldnp64LdstnapairOffs(Ldnp64LdstnapairOffs { xt1, xt2, xn, imm }),
-        ]);
-    }
-
-    // 32-bit LDP and LDPSW: Rt, Rt2, Rn and an offset, a multiple of 4 from -256 to 252.
-    for (t1, t2, n, imm) in [(1, 2, 31, -256), (1, 2, 3, 252), (31, 0, 0, 4)] {
-        let (t1, t2, xn) = (gpr(t1), gpr(t2), gpr_sp(n));
-        let imm = SignedI16InU8::new(imm).expect("offset in range");
-        cases.extend([
-            Inst::Ldp32LdstpairOff(Ldp32LdstpairOff {
-                wt1: t1,
-                wt2: t2,
-                xn,
-                imm,
-            }),
-            Inst::Ldpsw64LdstpairOff(Ldpsw64LdstpairOff {
-                xt1: t1,
-                xt2: t2,
-                xn,
-                imm,
-            }),
-        ]);
-    }
-
-    // LDR and LDRSW (literal): Rt and an offset, a multiple of 4 from -1048576 to 1048572.
-    for (t, label) in [(0, 0), (31, 4), (1, -4), (30, -1048576), (2, 1048572)] {
-        let label = SignedI32InU32::new(label).expect("offset in range");
-        cases.extend([
-            Inst::Ldr32Loadlit(Ldr32Loadlit { wt: gpr(t), label }),
-            Inst::Ldr64Loadlit(Ldr64Loadlit { xt: gpr(t), label }),
-            Inst::Ldrsw64Loadlit(Ldrsw64Loadlit { xt: gpr(t), label }),
-        ]);
-    }
-    cases
-}
-
-fn writeback_cases() -> Vec<Inst> {
-    let mut cases = Vec::new();
-
-    // Pre- and post-indexed loads and stores: Rt, Rn and an offset from -256 to 255.
-    //
-    // Rt and Rn differ unless both are 31. Writing the base back over the
-    // transfer register is constrained unpredictable, and LLVM rejects it.
-    for (t, n, simm) in [(1, 2, -8), (0, 31, -256), (31, 0, 255), (31, 31, 0)] {
-        let (t, xn) = (gpr(t), gpr_sp(n));
-        let simm = SignedI16InU16::new(simm).expect("offset in range");
-        cases.extend([
-            Inst::Ldr64LdstImmpre(Ldr64LdstImmpre { xt: t, xn, simm }),
-            Inst::Ldr64LdstImmpost(Ldr64LdstImmpost { xt: t, xn, simm }),
-            Inst::Ldr32LdstImmpre(Ldr32LdstImmpre { wt: t, xn, simm }),
-            Inst::Ldr32LdstImmpost(Ldr32LdstImmpost { wt: t, xn, simm }),
-            Inst::Ldrb32LdstImmpre(Ldrb32LdstImmpre { wt: t, xn, simm }),
-            Inst::Ldrb32LdstImmpost(Ldrb32LdstImmpost { wt: t, xn, simm }),
-            Inst::Ldrh32LdstImmpre(Ldrh32LdstImmpre { wt: t, xn, simm }),
-            Inst::Ldrh32LdstImmpost(Ldrh32LdstImmpost { wt: t, xn, simm }),
-            Inst::Ldrsb64LdstImmpre(Ldrsb64LdstImmpre { xt: t, xn, simm }),
-            Inst::Ldrsb64LdstImmpost(Ldrsb64LdstImmpost { xt: t, xn, simm }),
-            Inst::Ldrsb32LdstImmpre(Ldrsb32LdstImmpre { wt: t, xn, simm }),
-            Inst::Ldrsb32LdstImmpost(Ldrsb32LdstImmpost { wt: t, xn, simm }),
-            Inst::Ldrsh64LdstImmpre(Ldrsh64LdstImmpre { xt: t, xn, simm }),
-            Inst::Ldrsh64LdstImmpost(Ldrsh64LdstImmpost { xt: t, xn, simm }),
-            Inst::Ldrsh32LdstImmpre(Ldrsh32LdstImmpre { wt: t, xn, simm }),
-            Inst::Ldrsh32LdstImmpost(Ldrsh32LdstImmpost { wt: t, xn, simm }),
-            Inst::Ldrsw64LdstImmpre(Ldrsw64LdstImmpre { xt: t, xn, simm }),
-            Inst::Ldrsw64LdstImmpost(Ldrsw64LdstImmpost { xt: t, xn, simm }),
-            Inst::Str64LdstImmpre(Str64LdstImmpre { xt: t, xn, simm }),
-            Inst::Str64LdstImmpost(Str64LdstImmpost { xt: t, xn, simm }),
-            Inst::Str32LdstImmpre(Str32LdstImmpre { wt: t, xn, simm }),
-            Inst::Str32LdstImmpost(Str32LdstImmpost { wt: t, xn, simm }),
-            Inst::Strb32LdstImmpre(Strb32LdstImmpre { wt: t, xn, simm }),
-            Inst::Strb32LdstImmpost(Strb32LdstImmpost { wt: t, xn, simm }),
-            Inst::Strh32LdstImmpre(Strh32LdstImmpre { wt: t, xn, simm }),
-            Inst::Strh32LdstImmpost(Strh32LdstImmpost { wt: t, xn, simm }),
-        ]);
-    }
-
-    // Pre- and post-indexed 64-bit LDP and STP: Rt, Rt2, Rn and an offset, a
-    // multiple of 8 from -512 to 504.
-    for (t1, t2, n, imm) in [
-        (29, 30, 31, -16),
-        (1, 2, 3, -512),
-        (1, 2, 3, 504),
-        (31, 0, 31, 0),
-    ] {
-        let (xt1, xt2, xn) = (gpr(t1), gpr(t2), gpr_sp(n));
-        let imm = SignedI16InU8::new(imm).expect("offset in range");
-        cases.extend([
-            Inst::Ldp64LdstpairPre(Ldp64LdstpairPre { xt1, xt2, xn, imm }),
-            Inst::Ldp64LdstpairPost(Ldp64LdstpairPost { xt1, xt2, xn, imm }),
-            Inst::Stp64LdstpairPre(Stp64LdstpairPre { xt1, xt2, xn, imm }),
-            Inst::Stp64LdstpairPost(Stp64LdstpairPost { xt1, xt2, xn, imm }),
-        ]);
-    }
-
-    // Pre- and post-indexed 32-bit LDP and STP, and LDPSW: Rt, Rt2, Rn and an
-    // offset, a multiple of 4 from -256 to 252.
-    for (t1, t2, n, imm) in [(1, 2, 31, -256), (1, 2, 3, 252), (31, 0, 4, 4)] {
-        let (t1, t2, xn) = (gpr(t1), gpr(t2), gpr_sp(n));
-        let imm = SignedI16InU8::new(imm).expect("offset in range");
-        cases.extend([
-            Inst::Ldp32LdstpairPre(Ldp32LdstpairPre {
-                wt1: t1,
-                wt2: t2,
-                xn,
-                imm,
-            }),
-            Inst::Ldp32LdstpairPost(Ldp32LdstpairPost {
-                wt1: t1,
-                wt2: t2,
-                xn,
-                imm,
-            }),
-            Inst::Stp32LdstpairPre(Stp32LdstpairPre {
-                wt1: t1,
-                wt2: t2,
-                xn,
-                imm,
-            }),
-            Inst::Stp32LdstpairPost(Stp32LdstpairPost {
-                wt1: t1,
-                wt2: t2,
-                xn,
-                imm,
-            }),
-            Inst::Ldpsw64LdstpairPre(Ldpsw64LdstpairPre {
-                xt1: t1,
-                xt2: t2,
-                xn,
-                imm,
-            }),
-            Inst::Ldpsw64LdstpairPost(Ldpsw64LdstpairPost {
-                xt1: t1,
-                xt2: t2,
-                xn,
-                imm,
-            }),
-        ]);
-    }
-    cases
-}
-
-fn register_offset_cases() -> Vec<Inst> {
-    let mut cases = Vec::new();
-
-    // Each extension and amount, at Rt, Rn and Rm of 0 and 31.
-    for (t, n, m) in [(0, 31, 0), (31, 0, 31)] {
-        let (rt, xn, m) = (gpr(t), gpr_sp(n), gpr(m));
-        for extend in IndexExtend::ALL {
-            // Halfword accesses: LDRH, LDRSH and STRH.
-            for amount in IndexAmount1::ALL {
-                cases.extend([
-                    Inst::Ldrh32LdstRegoff(Ldrh32LdstRegoff {
-                        wt: rt,
-                        xn,
-                        m,
-                        extend,
-                        amount,
-                    }),
-                    Inst::Ldrsh32LdstRegoff(Ldrsh32LdstRegoff {
-                        wt: rt,
-                        xn,
-                        m,
-                        extend,
-                        amount,
-                    }),
-                    Inst::Ldrsh64LdstRegoff(Ldrsh64LdstRegoff {
-                        xt: rt,
-                        xn,
-                        m,
-                        extend,
-                        amount,
-                    }),
-                    Inst::Strh32LdstRegoff(Strh32LdstRegoff {
-                        wt: rt,
-                        xn,
-                        m,
-                        extend,
-                        amount,
-                    }),
-                ]);
-            }
-
-            // Word accesses: 32-bit LDR and STR, and LDRSW.
-            for amount in IndexAmount2::ALL {
-                cases.extend([
-                    Inst::Ldr32LdstRegoff(Ldr32LdstRegoff {
-                        wt: rt,
-                        xn,
-                        m,
-                        extend,
-                        amount,
-                    }),
-                    Inst::Ldrsw64LdstRegoff(Ldrsw64LdstRegoff {
-                        xt: rt,
-                        xn,
-                        m,
-                        extend,
-                        amount,
-                    }),
-                    Inst::Str32LdstRegoff(Str32LdstRegoff {
-                        wt: rt,
-                        xn,
-                        m,
-                        extend,
-                        amount,
-                    }),
-                ]);
-            }
-
-            // Doubleword accesses: 64-bit LDR and STR.
-            for amount in IndexAmount3::ALL {
-                cases.extend([
-                    Inst::Ldr64LdstRegoff(Ldr64LdstRegoff {
-                        xt: rt,
-                        xn,
-                        m,
-                        extend,
-                        amount,
-                    }),
-                    Inst::Str64LdstRegoff(Str64LdstRegoff {
-                        xt: rt,
-                        xn,
-                        m,
-                        extend,
-                        amount,
-                    }),
-                ]);
-            }
-        }
-    }
-    cases
-}
-
-fn prefetch_cases() -> Vec<Inst> {
-    let mut cases = Vec::new();
-
-    // Every operation on the unsigned-offset form, at Rn of 31 and the largest
-    // offset.
-    for prfop in PrefetchOpIr::ALL {
-        // LLVM 22 has no `ir` operation, which Arm's table gives the
-        // unsigned-offset form. It is expected in LLVM 23.
-        if prfop != PrefetchOpIr::Ir {
-            cases.push(Inst::PrfmPLdstPos(PrfmPLdstPos {
-                prfop,
-                xn: gpr_sp(31),
-                pimm: ScaledU16InU16::new(32760).expect("offset in range"),
-            }));
+impl Decoding {
+    /// Decode a word sampled from an encoding.
+    fn new(encoding: &str, word: u32) -> Self {
+        let inst = Inst::decode(word);
+        let (reencoded, text) = match inst {
+            Some(inst) => (
+                inst.encode(),
+                inst.symbols().map(|symbols| symbols.to_string()),
+            ),
+            None => (None, None),
+        };
+        Self {
+            encoding: encoding.to_string(),
+            word,
+            inst,
+            reencoded,
+            text,
         }
     }
 
-    // Every operation on the unscaled and literal forms, at Rn of 0 and the
-    // most negative offsets.
-    for prfop in PrefetchOp::ALL {
-        cases.extend([
-            Inst::PrfumPLdstUnscaled(PrfumPLdstUnscaled {
-                prfop,
-                xn: gpr_sp(0),
-                simm: SignedI16InU16::new(-256).expect("offset in range"),
-            }),
-            Inst::PrfmPLoadlit(PrfmPLoadlit {
-                prfop,
-                label: SignedI32InU32::new(-1048576).expect("offset in range"),
-            }),
-        ]);
+    /// Reports whether LLVM accepted an input as the word we encode the
+    /// instruction to.
+    fn agrees_with(&self, response: &Response<Instruction>) -> bool {
+        match response {
+            Response::Accepted(accepted) => match self.reencoded {
+                Some(reencoded) => accepted.value.machine_code() == reencoded.to_le_bytes(),
+                None => false,
+            },
+            Response::Rejected(_) => false,
+        }
     }
-    cases
 }
 
-fn reserved_cases() -> Vec<Inst> {
-    vec![
-        Inst::UdfOnlyPermUndef(UdfOnlyPermUndef {
-            imm: b16::new(0).expect("imm16 in range"),
-        }),
-        Inst::UdfOnlyPermUndef(UdfOnlyPermUndef {
-            imm: b16::new(0xffff).expect("imm16 in range"),
-        }),
-    ]
+impl fmt::Display for Decoding {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.inst.is_none() {
+            return write!(f, "none");
+        }
+        match self.reencoded {
+            Some(reencoded) => write!(f, "{reencoded:08x}")?,
+            None => write!(f, "none")?,
+        }
+        match &self.text {
+            Some(text) => write!(f, " {text:?}"),
+            None => write!(f, " none"),
+        }
+    }
 }
 
-fn extasm_llvm_path() -> PathBuf {
-    std::env::var_os("BIASM_EXTASM_LLVM_PATH")
-        .expect("BIASM_EXTASM_LLVM_PATH is not set")
-        .into()
+/// One sampled word and the results from both our assembler and LLVM.
+#[derive(Debug)]
+struct Case {
+    decoding: Decoding,
+    /// LLVM's response to our text where we print one.
+    assembly: Option<Response<Instruction>>,
+    /// LLVM's response to the word.
+    disassembly: Response<Instruction>,
+}
+
+impl Case {
+    /// The known difference the case falls in, if any.
+    fn known_difference(&self) -> Option<KnownDifference> {
+        // Classify by our instruction.
+        if let Some(inst) = self.decoding.inst
+            && let Some(difference) = KnownDifference::from_instruction(inst)
+        {
+            return Some(difference);
+        }
+
+        // Otherwise, by LLVM's rejection reasons.
+        match &self.assembly {
+            Some(Response::Rejected(rejected)) => KnownDifference::from_rejection(rejected),
+            Some(Response::Accepted(_)) | None => None,
+        }
+    }
+
+    /// The known difference that explains a failing check.
+    fn explaining_difference(&self, check: Check) -> Option<KnownDifference> {
+        let difference = self.known_difference()?;
+        if difference.failed_checks().contains(&check) {
+            Some(difference)
+        } else {
+            None
+        }
+    }
+}
+
+impl fmt::Display for Case {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let decoding = &self.decoding;
+        let assembly = match &self.assembly {
+            Some(assembly) => describe_response(assembly),
+            None => "none".to_string(),
+        };
+        write!(f, "{} {:08x}", decoding.encoding, decoding.word)?;
+        for (label, value) in [
+            ("decoded:", decoding.to_string()),
+            ("llvm asm:", assembly),
+            ("llvm disasm:", describe_response(&self.disassembly)),
+        ] {
+            write!(f, "\n  {label:<12} {value}")?;
+        }
+        Ok(())
+    }
+}
+
+/// A one-line description of LLVM's response.
+fn describe_response(response: &Response<Instruction>) -> String {
+    match response {
+        Response::Accepted(accepted) => {
+            let code = accepted.value.machine_code();
+            let word = match <[u8; 4]>::try_from(code) {
+                Ok(bytes) => format!("{:08x}", u32::from_le_bytes(bytes)),
+                Err(_) => format!("{code:02x?}"),
+            };
+            let text = accepted.value.assembly_text();
+            if accepted.warnings.is_empty() {
+                format!("{word} {text:?}")
+            } else {
+                format!("{word} {text:?} warnings: {}", accepted.warnings.join("; "))
+            }
+        }
+        Response::Rejected(rejected) => rejected.to_string(),
+    }
+}
+
+/// A property checked between our assembler and LLVM.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Display, VariantArray)]
+#[strum(serialize_all = "lowercase")]
+enum Check {
+    /// LLVM assembles our assembly text to our encoding.
+    Assembles,
+    /// LLVM decodes the word and re-encodes it to our encoding.
+    Disassembles,
+    /// When our assembler rejects the word, LLVM also does.
+    Rejects,
+}
+
+impl Check {
+    /// The result of the check on a case.
+    fn status(self, case: &Case) -> Status {
+        let decoding = &case.decoding;
+        match self {
+            Check::Assembles => {
+                if decoding.inst.is_none() {
+                    return Status::NotApplicable;
+                }
+                match &case.assembly {
+                    Some(assembly) => Status::from(decoding.agrees_with(assembly)),
+                    None => Status::Fail,
+                }
+            }
+            Check::Disassembles => {
+                if decoding.inst.is_none() {
+                    return Status::NotApplicable;
+                }
+                Status::from(decoding.agrees_with(&case.disassembly))
+            }
+            Check::Rejects => {
+                if decoding.inst.is_some() {
+                    return Status::NotApplicable;
+                }
+                match case.disassembly {
+                    Response::Accepted(_) => Status::Fail,
+                    Response::Rejected(_) => Status::Pass,
+                }
+            }
+        }
+    }
+}
+
+/// The result of a check on a case.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Status {
+    /// The check holds.
+    Pass,
+    /// The check does not hold.
+    Fail,
+    /// The check does not apply to the case.
+    NotApplicable,
+}
+
+impl From<bool> for Status {
+    fn from(holds: bool) -> Self {
+        if holds { Status::Pass } else { Status::Fail }
+    }
+}
+
+/// A known way we and LLVM differ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, VariantArray)]
+enum KnownDifference {
+    /// A logical immediate with no value is UNDEFINED. We decode it but should
+    /// not.
+    UndefinedLogicalImmediate,
+    /// LLVM encodes a logical immediate's value as its canonical triple. We
+    /// keep the triple we decoded.
+    RedundantLogicalImmediate,
+    /// LLVM 22 has no name for the `ir` prefetch operation.
+    UnnamedPrefetch,
+    /// LLVM does not assemble some text whose registers overlap where the
+    /// architecture leaves the result constrained unpredictable. It assembles
+    /// the rest.
+    UnpredictableOverlap,
+}
+
+impl KnownDifference {
+    /// The known difference an instruction falls in, if any.
+    fn from_instruction(inst: Inst) -> Option<Self> {
+        match inst {
+            // A 64-bit logical immediate is UNDEFINED with no value, and
+            // redundant where its value has another canonical encoding.
+            Inst::And64LogImm(And64LogImm { imm, .. })
+            | Inst::Ands64sLogImm(Ands64sLogImm { imm, .. })
+            | Inst::Eor64LogImm(Eor64LogImm { imm, .. })
+            | Inst::Orr64LogImm(Orr64LogImm { imm, .. }) => match imm.value() {
+                None => Some(KnownDifference::UndefinedLogicalImmediate),
+                Some(value) => {
+                    if LogicalImmediate64::from_u64(value) == Some(imm) {
+                        None
+                    } else {
+                        Some(KnownDifference::RedundantLogicalImmediate)
+                    }
+                }
+            },
+
+            // The 32-bit forms, likewise.
+            Inst::And32LogImm(And32LogImm { imm, .. })
+            | Inst::Ands32sLogImm(Ands32sLogImm { imm, .. })
+            | Inst::Eor32LogImm(Eor32LogImm { imm, .. })
+            | Inst::Orr32LogImm(Orr32LogImm { imm, .. }) => match imm.value() {
+                None => Some(KnownDifference::UndefinedLogicalImmediate),
+                Some(value) => {
+                    if LogicalImmediate32::from_u32(value) == Some(imm) {
+                        None
+                    } else {
+                        Some(KnownDifference::RedundantLogicalImmediate)
+                    }
+                }
+            },
+
+            // The prefetch operation name LLVM 22 doesn't support.
+            Inst::PrfmPLdstPos(PrfmPLdstPos {
+                prfop: PrefetchOpIr::Ir,
+                ..
+            }) => Some(KnownDifference::UnnamedPrefetch),
+
+            // Every other instruction should pass all checks.
+            _ => None,
+        }
+    }
+
+    /// The known difference behind a rejection.
+    ///
+    /// Multiple rejection reasons must all match the same known difference.
+    fn from_rejection(rejected: &Rejected) -> Option<Self> {
+        let (first, rest) = rejected.reasons.split_first()?;
+        let difference = Self::from_reason(first)?;
+        for reason in rest {
+            if Self::from_reason(reason) != Some(difference) {
+                return None;
+            }
+        }
+        Some(difference)
+    }
+
+    /// The known difference behind one of LLVM's rejection reasons.
+    fn from_reason(reason: &str) -> Option<Self> {
+        // To keep tolerated differences deliberate and explicit, we match full
+        // reasons exactly.
+        match reason {
+            // `Unpredictable_LDPOVERLAP`: a pair load into one register.
+            "unpredictable LDP instruction, Rt2==Rt"
+            // `Unpredictable_WBOVERLAP`: a writeback base that is also a data
+            // register.
+            | "unpredictable LDP instruction, writeback base is also a destination"
+            | "unpredictable LDR instruction, writeback base is also a source"
+            | "unpredictable STP instruction, writeback base is also a source"
+            | "unpredictable STR instruction, writeback base is also a source"
+            // `Unpredictable_DATAOVERLAP` and `Unpredictable_BASEOVERLAP`: an
+            // exclusive store whose status register is also its data or its
+            // base.
+            | "unpredictable STXP instruction, status is also a source"
+            | "unpredictable STXR instruction, status is also a source" => {
+                Some(KnownDifference::UnpredictableOverlap)
+            }
+            _ => None,
+        }
+    }
+
+    /// The checks that are expected to fail under this known difference.
+    fn failed_checks(self) -> &'static [Check] {
+        match self {
+            // We print no text for it and LLVM does not decode it.
+            KnownDifference::UndefinedLogicalImmediate => &[Check::Assembles, Check::Disassembles],
+            KnownDifference::RedundantLogicalImmediate
+            | KnownDifference::UnnamedPrefetch
+            | KnownDifference::UnpredictableOverlap => &[Check::Assembles],
+        }
+    }
 }
 
 #[test]
-fn diff_llvm() {
-    let llvm = Llvm::new(extasm_llvm_path(), Target::Aarch64);
-    for inst in diff_cases() {
-        let our_bits = inst.encode().unwrap();
-        let text = assembly_text(inst);
-        let llvm_bytes = llvm.assemble(&text).unwrap();
-        assert_eq!(
-            llvm_bytes,
-            our_bits.to_le_bytes(),
-            "us and LLVM disagree for {text}"
-        );
+fn test_diff_llvm() -> Result<()> {
+    /// Maximum number of failures printed.
+    const MAX_PRINTED_FAILURES: usize = 50;
+
+    let seed = testutil::seed()?;
+
+    // Check every case. Print each failure and record each known difference seen.
+    let mut failures = 0;
+    let mut seen_differences = BTreeSet::new();
+    for case in run_llvm(decode_random_words(seed)?)? {
+        for &check in Check::VARIANTS {
+            if check.status(&case) != Status::Fail {
+                continue;
+            }
+            if let Some(difference) = case.explaining_difference(check) {
+                seen_differences.insert(difference);
+                continue;
+            }
+            if failures < MAX_PRINTED_FAILURES {
+                println!("{check} {case}");
+            }
+            failures += 1;
+        }
     }
+
+    // Fail on any failure.
+    ensure!(
+        failures == 0,
+        "seed {seed}: {failures} failures ({} printed)",
+        failures.min(MAX_PRINTED_FAILURES)
+    );
+
+    // Fail on any known difference not seen.
+    let unseen_differences: Vec<KnownDifference> = KnownDifference::VARIANTS
+        .iter()
+        .copied()
+        .filter(|difference| !seen_differences.contains(difference))
+        .collect();
+    ensure!(
+        unseen_differences.is_empty(),
+        "seed {seed}: unseen known differences {unseen_differences:?}"
+    );
+    Ok(())
+}
+
+/// Some sampled word of every encoding decodes and encodes back into the
+/// encoding.
+#[test]
+fn test_decodes_every_encoding() -> Result<()> {
+    let seed = testutil::seed()?;
+    let mut missing = Vec::new();
+    for space in EncodingSpace::from_module(&aarch64_module()?)? {
+        let mut found = false;
+        for word in space.random_words(seed).take(WORDS_PER_ENCODING) {
+            let Some(inst) = Inst::decode(u32::try_from(word)?) else {
+                continue;
+            };
+            let Some(reencoded) = inst.encode() else {
+                continue;
+            };
+            if space.contains(reencoded.into()) {
+                found = true;
+                break;
+            }
+        }
+        if !found {
+            missing.push(space.name().to_string());
+        }
+    }
+    ensure!(
+        missing.is_empty(),
+        "seed {seed}: no sampled word decodes into {missing:?}"
+    );
+    Ok(())
+}
+
+/// The specification of every encoding the assembler covers.
+fn aarch64_module() -> Result<Module> {
+    Store::new(path_from_env("BIASM_AARCH64_SPEC_DIR")?).module()
+}
+
+/// Sample words at random from every encoding and decode each.
+fn decode_random_words(seed: u64) -> Result<Vec<Decoding>> {
+    let mut decodings = Vec::new();
+    for space in EncodingSpace::from_module(&aarch64_module()?)? {
+        for word in space.random_words(seed).take(WORDS_PER_ENCODING) {
+            decodings.push(Decoding::new(space.name(), u32::try_from(word)?));
+        }
+    }
+    Ok(decodings)
+}
+
+/// Put every word and every text we print to LLVM in one batch each way.
+fn run_llvm(decodings: Vec<Decoding>) -> Result<Vec<Case>> {
+    let llvm = Llvm::new(path_from_env("BIASM_EXTASM_LLVM_PATH")?, Target::Aarch64);
+
+    // Disassemble every word.
+    let disassemblies =
+        llvm.disassembly_responses(decodings.iter().map(|decoding| decoding.word.to_le_bytes()))?;
+    let mut cases: Vec<Case> = zip_eq(decodings, disassemblies)
+        .map(|(decoding, disassembly)| Case {
+            decoding,
+            assembly: None,
+            disassembly,
+        })
+        .collect();
+
+    // Assemble every text we print and pair each response with its case.
+    let printed: Vec<&mut Case> = cases
+        .iter_mut()
+        .filter(|case| case.decoding.text.is_some())
+        .collect();
+    let assemblies = llvm.assembly_responses(
+        printed
+            .iter()
+            .filter_map(|case| case.decoding.text.as_deref()),
+    )?;
+    for (case, assembly) in zip_eq(printed, assemblies) {
+        case.assembly = Some(assembly);
+    }
+    Ok(cases)
+}
+
+/// The path set in an environment variable.
+fn path_from_env(variable: &str) -> Result<PathBuf> {
+    let path = std::env::var_os(variable)
+        .with_context(|| format!("{variable} is not set; run the build pipeline"))?;
+    Ok(path.into())
 }

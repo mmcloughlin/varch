@@ -3,7 +3,7 @@
 use std::iter;
 
 use anyhow::{Result, ensure};
-use isaspec::{Entry, Fixed, WordWidth};
+use isaspec::{Entry, Fixed, Module, WordWidth};
 use rand::RngExt;
 use rand::rngs::StdRng;
 use rand_seeder::Seeder;
@@ -26,7 +26,7 @@ pub struct EncodingSpace {
 
 impl EncodingSpace {
     /// The space of `width`-bit words matching `fixed`.
-    pub fn new(name: impl Into<String>, fixed: Fixed, width: WordWidth) -> Result<EncodingSpace> {
+    pub fn new(name: impl Into<String>, fixed: Fixed, width: WordWidth) -> Result<Self> {
         let name = name.into();
         let outside = fixed.mask & !width.mask();
         ensure!(
@@ -34,7 +34,7 @@ impl EncodingSpace {
             "{name} fixes bits {outside:#x} outside a {}-bit word",
             width.bits()
         );
-        Ok(EncodingSpace {
+        Ok(Self {
             name,
             fixed,
             free: width.mask() & !fixed.mask,
@@ -45,8 +45,17 @@ impl EncodingSpace {
     ///
     /// Bits the encoding leaves to a should-be value are free, since a decoder
     /// accepts either value there.
-    pub fn from_entry(entry: &Entry, width: WordWidth) -> Result<EncodingSpace> {
-        EncodingSpace::new(entry.name.clone(), entry.encoding.fixed()?, width)
+    pub fn from_entry(entry: &Entry, width: WordWidth) -> Result<Self> {
+        Self::new(entry.name.clone(), entry.encoding.fixed()?, width)
+    }
+
+    /// The space of every encoding in a module.
+    pub fn from_module(module: &Module) -> Result<Vec<Self>> {
+        module
+            .entries
+            .iter()
+            .map(|entry| Self::from_entry(entry, module.word_width))
+            .collect()
     }
 
     /// The encoding's name.

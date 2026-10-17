@@ -7,11 +7,17 @@ name = "aarch64-asm"
 version = "0.1.0"
 dependencies = [
  "aarch64-sem",
+ "anyhow",
  "aslstd",
  "asmgen-macros",
+ "asmtest",
  "bidir",
  "extasm",
+ "isaspec",
+ "itertools",
  "prim",
+ "strum",
+ "testutil",
  "vstd",
 ]
 

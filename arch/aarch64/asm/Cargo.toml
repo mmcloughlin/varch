@@ -20,4 +20,10 @@ aslstd = { workspace = true }
 vstd = { workspace = true }
 
 [dev-dependencies]
+anyhow = { workspace = true }
+asmtest = { workspace = true }
 extasm = { workspace = true }
+isaspec = { workspace = true }
+itertools = { workspace = true }
+strum = { workspace = true }
+testutil = { workspace = true }
