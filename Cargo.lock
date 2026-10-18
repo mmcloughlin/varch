@@ -7,11 +7,17 @@ name = "aarch64-asm"
 version = "0.1.0"
 dependencies = [
  "aarch64-sem",
+ "anyhow",
  "aslstd",
  "asmgen-macros",
+ "asmtest",
  "bidir",
  "extasm",
+ "isaspec",
+ "itertools",
  "prim",
+ "strum",
+ "testutil",
  "vstd",
 ]
 
@@ -177,6 +183,16 @@ dependencies = [
  "paste",
  "prim",
  "vstd",
+]
+
+[[package]]
+name = "asmtest"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "isaspec",
+ "rand",
+ "rand_seeder",
 ]
 
 [[package]]
@@ -1021,6 +1037,7 @@ dependencies = [
  "serde",
  "serde_json",
  "strum",
+ "testutil",
 ]
 
 [[package]]
@@ -1194,6 +1211,14 @@ dependencies = [
  "once_cell",
  "rustix",
  "windows-sys",
+]
+
+[[package]]
+name = "testutil"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "rand",
 ]
 
 [[package]]

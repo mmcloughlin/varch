@@ -25,5 +25,6 @@ semantics, for high-assurance code generation.
 - `prim/` - primitive types with verified properties.
 - `semc/` - derives the semantics of an encoding from Arm's ASL
   pseudocode.
+- `testing/` - crates that support tests.
 - `xmlschema/` - infers Rust schema types for the mra, sysreg,
   bpf-iana and bpf-rfc crates from sample XML.

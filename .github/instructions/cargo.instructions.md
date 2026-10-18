@@ -21,6 +21,9 @@ applyTo: '**/*.rs,**/Cargo.toml'
   expected to reach for; declaring it centrally settles the version
   before that happens. A niche or single-purpose crate stays in its
   own manifest until a second consumer arrives.
+- **Crates under `testing/` are dev-dependencies only.**
+  They support tests, so a crate outside `testing/` takes one only
+  under `[dev-dependencies]`.
 - **Cargo features are additive.**
   Enabling a feature only adds capability, never removes it.
   No `no-std` flags; have a `std` feature that defaults on.

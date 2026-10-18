@@ -12,7 +12,7 @@ use semc::differential::{Case, Cases, Sampler};
 
 mod common;
 
-use common::{Architecture, aslref_path, on_a_deep_stack, target_machine, test_seed};
+use common::{Architecture, aslref_path, on_a_deep_stack, target_machine};
 
 /// Number of encodings that specialize.
 const EXPECTED_CASES: usize = 4324;
@@ -24,7 +24,7 @@ const INSTANCES_PER_ENCODING: usize = 32;
 fn test_agrees_with_pseudocode() {
     on_a_deep_stack(|| {
         // One seed decides the field values and the machine states alike.
-        let seed = test_seed();
+        let seed = testutil::seed().unwrap();
         let architecture = Architecture::open();
         let specializer = architecture.specializer();
         let specialization = Specialization::build(&architecture.spec, &specializer)

@@ -50,24 +50,6 @@ pub(crate) fn aslref_path() -> PathBuf {
     file_from_env("BIASM_ASLREF_PATH")
 }
 
-/// The environment variable a seed is replayed from.
-const TEST_SEED_ENV_VAR: &str = "BIASM_TEST_SEED";
-
-/// The random seed a test draws its values from, printed as it runs.
-///
-/// Drawn afresh by default, so runs explore new values over time, and read
-/// from `BIASM_TEST_SEED` to replay one that failed.
-pub(crate) fn test_seed() -> u64 {
-    let seed = match std::env::var(TEST_SEED_ENV_VAR) {
-        Ok(value) => value
-            .parse()
-            .unwrap_or_else(|err| panic!("{TEST_SEED_ENV_VAR} is not a seed: {err}")),
-        Err(_) => rand::random(),
-    };
-    println!("seed: {seed} (replay with {TEST_SEED_ENV_VAR}={seed})");
-    seed
-}
-
 /// The target machine, as the reference implementation runs it.
 ///
 /// Arm's pseudocode without the profile's overrides. Therefore, the comparison

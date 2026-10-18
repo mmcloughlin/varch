@@ -28,6 +28,8 @@ members = [
     "jitdemo/conformance",
     "prim",
     "semc",
+    "testing/asmtest",
+    "testing/testutil",
     "xmlschema",
 ]
 
@@ -71,6 +73,7 @@ aslgen = { path = "arch/aarch64/aslgen" }
 aslstd = { path = "aslstd" }
 asmgen = { path = "asmgen" }
 asmgen-macros = { path = "asmgen/macros" }
+asmtest = { path = "testing/asmtest" }
 bidir = { path = "bidir" }
 bidsl = { path = "bidsl" }
 bpf-asm = { path = "arch/bpf/asm" }
@@ -87,6 +90,7 @@ mrsschema = { path = "arch/aarch64/mrsschema" }
 prim = { path = "prim" }
 semc = { path = "semc" }
 sysreg = { path = "arch/aarch64/sysreg" }
+testutil = { path = "testing/testutil" }
 xmlschema = { path = "xmlschema" }
 
 [workspace.lints.rust]
