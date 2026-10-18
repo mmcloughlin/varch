@@ -90,6 +90,7 @@ proof fn test_ldr_64_ldst_regoff_lsl_0(state: Machine, rm: Bits<5>, rn: Bits<5>,
 
 /// An extended-register addition written `UXTW #2` adds the low word of the
 /// offset register, scaled by four.
+#[verifier::spinoff_prover]
 proof fn test_add_64_addsub_ext_uxtw_2(state: Machine, rm: Bits<5>, rn: Bits<5>, rd: Bits<5>)
     requires
         state.wf(),
