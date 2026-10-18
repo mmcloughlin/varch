@@ -6,8 +6,10 @@ use crate::encodings::add_64_addsub_ext::ADD_64_addsub_ext;
 use crate::encodings::add_64_addsub_shift::ADD_64_addsub_shift;
 use crate::encodings::b_only_branch_imm::B_only_branch_imm;
 use crate::encodings::b_only_condbranch::B_only_condbranch;
+use crate::encodings::ldr_64_ldst_immpre::LDR_64_ldst_immpre;
 use crate::encodings::ldr_64_ldst_regoff::LDR_64_ldst_regoff;
 use crate::encodings::prfm_p_ldst_pos::PRFM_P_ldst_pos;
+use crate::encodings::str_64_ldst_immpre::STR_64_ldst_immpre;
 use crate::execution::{Execution, Outcome};
 use crate::machine::Machine;
 use crate::memory::AccessDescriptor;
@@ -88,6 +90,7 @@ proof fn test_ldr_64_ldst_regoff_lsl_0(state: Machine, rm: Bits<5>, rn: Bits<5>,
 
 /// An extended-register addition written `UXTW #2` adds the low word of the
 /// offset register, scaled by four.
+#[verifier::spinoff_prover]
 proof fn test_add_64_addsub_ext_uxtw_2(state: Machine, rm: Bits<5>, rn: Bits<5>, rd: Bits<5>)
     requires
         state.wf(),
@@ -105,6 +108,44 @@ proof fn test_add_64_addsub_ext_uxtw_2(state: Machine, rm: Bits<5>, rn: Bits<5>,
 /// A prefetch is a no-op.
 proof fn test_prfm_p_ldst_pos(state: Machine, imm12: Bits<12>, rn: Bits<5>, rt: Bits<5>) {
     assert(PRFM_P_ldst_pos(state, imm12, rn, rt) == Execution { state, outcome: Outcome::Retired });
+}
+
+/// A pre-indexed load with overlapping base and destination is undefined.
+proof fn test_ldr_64_ldst_immpre_overlap(state: Machine, imm9: Bits<9>, rt: Bits<5>)
+    requires
+        rt.uint() != 31,
+{
+    assert(LDR_64_ldst_immpre(state, imm9, rt, rt) == Execution {
+        state,
+        outcome: Outcome::Undefined,
+    });
+}
+
+/// A pre-indexed store with overlapping base and source is undefined.
+proof fn test_str_64_ldst_immpre_overlap(state: Machine, imm9: Bits<9>, rt: Bits<5>)
+    requires
+        rt.uint() != 31,
+{
+    assert(STR_64_ldst_immpre(state, imm9, rt, rt) == Execution {
+        state,
+        outcome: Outcome::Undefined,
+    });
+}
+
+/// A pre-indexed load reads at the base plus the offset, then writes the
+/// address back to the base.
+proof fn test_ldr_64_ldst_immpre(state: Machine, imm9: Bits<9>, rn: Bits<5>, rt: Bits<5>)
+    requires
+        state.wf(),
+        rn.wf(),
+        rt.wf(),
+        rn != rt,
+        rn.uint() != 31,
+{
+    let exec = LDR_64_ldst_immpre(state, imm9, rn, rt);
+    let address = state.x::<64>(rn.uint()).add(imm9.sign_extend::<64>());
+    let loaded = state.set_x::<64>(rt.uint(), state.mem::<64>(address, AccessDescriptor));
+    assert(exec == Execution::retired(loaded.set_x::<64>(rn.uint(), address)));
 }
 
 } // verus!

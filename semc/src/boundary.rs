@@ -24,13 +24,9 @@ const BOUNDARY_NAMES: &[&str] = &[
     // counter translates, since its accessor's body is a read and nothing else.
     "X",
     "SP",
-    // Ending an instruction, and the choices left unpredictable.
+    // Ending an instruction.
     "BranchTargetCheck",
     "EndOfInstruction",
-    "ConstrainUnpredictable",
-    "ConstrainUnpredictableBits",
-    "ConstrainUnpredictableBool",
-    "ConstrainUnpredictableInteger",
     // Memory, where translation stops.
     "Mem",
     "MemAtomic",
