@@ -15,6 +15,19 @@ begin
     return;
 end;
 
+// Report every data access as little-endian.
+//
+// The target machine state pins `SCTLR_EL1.E0E` to 0, so data accesses in
+// `EL0` are little-endian.
+func BigEndian(acctype : AccessType) => boolean
+begin
+    // Without FEAT_MixedEndEL0 or FEAT_BigEndEL0, `SCTLR_EL1.E0E` is RES0. If
+    // the feature set changes, these assertions will prompt a decision.
+    assert !IsFeatureImplemented(FEAT_MixedEndEL0);
+    assert !IsFeatureImplemented(FEAT_BigEndEL0);
+    return FALSE;
+end;
+
 // Stub out the prefetch hint.
 //
 // Arm's `Hint_Prefetch` says "any or all prefetch hints may be treated as a

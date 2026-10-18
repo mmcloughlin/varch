@@ -21,7 +21,10 @@ This project uses Arm's ASL reference implementation, developed in
 BSD-3-Clause. We use its [ASL bundling
 tools](https://github.com/herd/herdtools7/tree/4101bc614642b3456f1ca9e3f5fd1c39f538c561/herd/libdir/asl-pseudocode)
 alongside our own extraction of the per-instruction ASL, which follows
-the conventions its bundling script established.
+the conventions its bundling script established. Its
+[patches](https://github.com/herd/herdtools7/blob/4101bc614642b3456f1ca9e3f5fd1c39f538c561/herd/libdir/asl-pseudocode/patches.asl)
+to Arm's definitions also informed our machine profile, for example the
+override of `BigEndian`.
 
 ## ASLp
 

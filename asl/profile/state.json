@@ -82,6 +82,13 @@
           "reason": [
             "The profile assumes the stack pointer's alignment is not checked. Real systems such as Linux do check it. However, code following the Arm procedure call standard (AAPCS64) is unaffected, since it requires an aligned SP."
           ]
+        },
+        "E0E": {
+          "value": { "bits": "'0'" },
+          "description": "Endianness of data accesses at EL0: 0b0 = Explicit data accesses at EL0 are little-endian.",
+          "reason": [
+            "Without FEAT_MixedEndEL0 or FEAT_BigEndEL0, which add big-endian data at EL0, this bit is RES0, so data accesses at EL0 are little-endian. The `BigEndian` override relies on it."
+          ]
         }
       }
     }
