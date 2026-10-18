@@ -28,6 +28,11 @@ impl EncodingSpace {
     /// The space of `width`-bit words matching `fixed`.
     pub fn new(name: impl Into<String>, fixed: Fixed, width: WordWidth) -> Result<Self> {
         let name = name.into();
+        let stray = fixed.value & !fixed.mask;
+        ensure!(
+            stray == 0,
+            "{name} sets value bits {stray:#x} outside its mask"
+        );
         let outside = fixed.mask & !width.mask();
         ensure!(
             outside == 0,
@@ -147,6 +152,15 @@ mod tests {
             value: 0x1200_8000,
         };
         assert!(EncodingSpace::new("a", fixed, WordWidth::new(16).unwrap()).is_err());
+    }
+
+    #[test]
+    fn test_rejects_value_outside_mask() {
+        let fixed = Fixed {
+            mask: 0xff00_0000,
+            value: 0x1200_0001,
+        };
+        assert!(EncodingSpace::new("a", fixed, WordWidth::new(32).unwrap()).is_err());
     }
 
     #[test]
