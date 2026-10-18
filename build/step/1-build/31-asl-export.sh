@@ -15,7 +15,7 @@ exporter_dir="asl/aslexport"
 #
 # A count, not a digest: the bundler orders its output
 # non-deterministically and the export inherits that.
-expected_decls=27921
+expected_decls=27922
 
 # Scratch space for the exporter's build tree and its output.
 mkdir -p "${BIASM_TMP_DIR}"

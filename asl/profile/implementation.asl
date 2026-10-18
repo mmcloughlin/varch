@@ -27,3 +27,37 @@ begin
     BranchTaken = TRUE;
     return;
 end;
+
+// The outcomes of CONSTRAINED UNPREDICTABLE behaviors are left implementation
+// defined by the architecture. This function determines which permitted
+// outcome the implementation adopts.
+//
+// The target profile provides a choice for the behaviors its instructions
+// reach. Any other instance encountered causes an assertion failure.
+readonly implementation func ConstrainUnpredictable(which : Unpredictable) => Constraint
+begin
+    case which of
+        // Behavior when two register operands overlap.
+        when Unpredictable_LDPOVERLAP, Unpredictable_DATAOVERLAP,
+             Unpredictable_BASEOVERLAP, Unpredictable_WBOVERLAPLD,
+             Unpredictable_WBOVERLAPST =>
+            // Every overlap permits UNDEFINED. Of the permitted outcomes, it is
+            // the only one that does not retire.
+            return Constraint_UNDEF;
+
+        // Whether Checked Pointer Arithmetic (CPA) applies to an address
+        // increment.
+        when Unpredictable_CPACHECK =>
+            // The target profile does not implement FEAT_CPA2. Therefore this
+            // choice does not make any difference. If the feature set changes,
+            // this assertion will prompt a decision.
+            assert !IsFeatureImplemented(FEAT_CPA2);
+            return Constraint_FALSE;
+
+        // Any other case fails loudly. Each new instance of CONSTRAINED
+        // UNPREDICTABLE behavior then needs a deliberate choice.
+        otherwise =>
+            assert FALSE;
+            unreachable;
+    end;
+end;
