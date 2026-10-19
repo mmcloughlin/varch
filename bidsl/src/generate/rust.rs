@@ -1110,9 +1110,11 @@ fn has_prim_type(int: &types::Int) -> bool {
         types::IntKind::Scaled { .. }
         | types::IntKind::Offset { .. }
         | types::IntKind::Affine { .. } => has_prim_progressions(backing),
-        types::IntKind::Signed { last_index, .. } => {
-            has_prim_signed(backing, types::BackingType::for_value(last_index))
-        }
+        types::IntKind::Signed { stride, last_index } => has_prim_signed(
+            backing,
+            types::BackingType::for_value(last_index),
+            types::BackingType::for_value(stride),
+        ),
     }
 }
 
@@ -1121,8 +1123,17 @@ fn has_prim_progressions(backing: types::BackingType) -> bool {
     matches!(backing, types::BackingType::U8 | types::BackingType::U16)
 }
 
-/// Reports whether `prim` has a signed `backing` stored in `index`.
-fn has_prim_signed(backing: types::BackingType, index: types::BackingType) -> bool {
+/// Reports whether `prim` has a signed `backing` stored in `index` and scaled
+/// by `scale`.
+fn has_prim_signed(
+    backing: types::BackingType,
+    index: types::BackingType,
+    scale: types::BackingType,
+) -> bool {
+    // Every signed type is scaled by a `u16`.
+    if !matches!(scale, types::BackingType::U8 | types::BackingType::U16) {
+        return false;
+    }
     match backing {
         types::BackingType::I16 => {
             matches!(index, types::BackingType::U8 | types::BackingType::U16)
