@@ -1,4 +1,9 @@
 //! Refined types for signed integers stored as two's complement.
+#![expect(
+    trivial_numeric_casts,
+    reason = "casts within macro-generated types can be no-ops"
+)]
+
 use bidir::{
     LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalForward,
     WellFormed,
@@ -178,15 +183,19 @@ macro_rules! define_signed_type {
                     return None;
                 }
 
-                // The element's distance from the smallest.
-                let smallest = -((i64::from(LAST_INDEX) + 1) / 2 * i64::from(SCALE));
-                let Ok(u) = u64::try_from(i64::from(v) - smallest) else {
+                // The element's distance from the smallest, which is
+                // `-(half * scale)`.
+                //
+                // The sum is in `i128`, since for an `i64` value it can need 65
+                // bits.
+                let scale = u64::from(SCALE);
+                let modulus = u64::from(LAST_INDEX) + 1;
+                let half = modulus / 2;
+                let Ok(u) = u64::try_from(i128::from(v) + i128::from(half * scale)) else {
                     return None;
                 };
 
                 // Its index.
-                let scale = u64::from(SCALE);
-                let modulus = u64::from(LAST_INDEX) + 1;
                 if u % scale != 0 {
                     return None;
                 }
@@ -196,7 +205,6 @@ macro_rules! define_signed_type {
                 }
 
                 // The bits holding that index.
-                let half = modulus / 2;
                 let Ok(b) = $I::try_from(if i < half { i + half } else { i - half }) else {
                     return None;
                 };
@@ -245,7 +253,7 @@ macro_rules! define_signed_type {
                     lemma_mul_inequality(q as int, half - 1, scale as int);
                 }
                 let v = q * scale;
-                #[expect(
+                #[allow(
                     clippy::cast_possible_truncation,
                     reason = "Verus proves the cast exact"
                 )]
@@ -378,6 +386,7 @@ macro_rules! define_signed {
 define_signed!(i16 in u8 by u16);
 define_signed!(i16 in u16 by u16);
 define_signed!(i32 in u32 by u16);
+define_signed!(i64 in u32 by u16);
 
 verus! {
 
@@ -385,6 +394,7 @@ pub broadcast group group_signed_lemmas {
     SignedI16InU8::group_lemmas,
     SignedI16InU16::group_lemmas,
     SignedI32InU32::group_lemmas,
+    SignedI64InU32::group_lemmas,
 }
 
 #[cfg(verus_keep_ghost)]
@@ -400,6 +410,17 @@ mod spec_tests {
         broadcast use group_signed_lemmas;
 
         assert(SignedI32InU32::<4, 67108863>::spec_new(v) matches Some(m) && m@ == v);
+    }
+
+    /// An `i64` element holds the value it was built from.
+    proof fn test_element_of_new_i64(v: i64)
+        requires
+            -4294967296 <= v <= 4294963200,
+            v % 4096 == 0,
+    {
+        broadcast use group_signed_lemmas;
+
+        assert(SignedI64InU32::<4096, 2097151>::spec_new(v) matches Some(m) && m@ == v);
     }
 
 }
@@ -482,6 +503,9 @@ mod tests {
         assert!(!SignedI32InU32::<65, 67108863>::params_wf());
         assert!(SignedI32InU32::<1, { u32::MAX }>::params_wf());
         assert!(!SignedI32InU32::<2, { u32::MAX }>::params_wf());
+
+        // An `i64` at 32 bits, where every scale fits.
+        assert!(SignedI64InU32::<{ u16::MAX }, { u32::MAX }>::params_wf());
     }
 
     /// The bits take a power of two values other than one.

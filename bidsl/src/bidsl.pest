@@ -23,7 +23,7 @@ ty         =  { ty_bits | ty_int | ty_tuple | ty_named }
 ty_bits    =  { "bits" ~ "(" ~ number ~ ")" }
 ty_int     =  { backing ~ "(" ~ refinement ~ ")" }
 refinement =  { signed_number ~ ".." ~ signed_number ~ ("by" ~ number)? | number }
-backing    = @{ "u8" | "u16" | "u32" | "i8" | "i16" | "i32" }
+backing    = @{ "u8" | "u16" | "u32" | "i8" | "i16" | "i32" | "i64" }
 ty_tuple   =  { "(" ~ ty ~ ("," ~ ty)+ ~ ","? ~ ")" }
 ty_named   = @{ ident }
 

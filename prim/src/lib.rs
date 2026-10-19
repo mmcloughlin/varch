@@ -20,7 +20,7 @@ pub use bits::{
 };
 pub use signed::{
     SignedI16InU8, SignedI16InU8Repr, SignedI16InU16, SignedI16InU16Repr, SignedI32InU32,
-    SignedI32InU32Repr, group_signed_lemmas,
+    SignedI32InU32Repr, SignedI64InU32, SignedI64InU32Repr, group_signed_lemmas,
 };
 pub use umax::{U8Max, U16Max, U32Max, group_umax_lemmas};
 

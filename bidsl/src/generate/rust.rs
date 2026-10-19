@@ -1127,7 +1127,7 @@ fn has_prim_signed(backing: types::BackingType, index: types::BackingType) -> bo
         types::BackingType::I16 => {
             matches!(index, types::BackingType::U8 | types::BackingType::U16)
         }
-        types::BackingType::I32 => index == types::BackingType::U32,
+        types::BackingType::I32 | types::BackingType::I64 => index == types::BackingType::U32,
         types::BackingType::U8
         | types::BackingType::U16
         | types::BackingType::U32
