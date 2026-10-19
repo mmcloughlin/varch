@@ -315,6 +315,25 @@ impl Machine {
     ) -> AccessDescriptor {
         AccessDescriptor
     }
+
+    /// Describe a general-purpose register pair load or store (`CreateAccDescGPR`).
+    ///
+    /// Arm's function creates an "Access descriptor for general purpose register
+    /// loads/stores without exclusive or ordering semantics". The descriptor's
+    /// fields are not read in our target profile, so this returns the stub
+    /// [`AccessDescriptor`].
+    pub open spec fn create_acc_desc_gpr_pair(
+        self,
+        _memop: MemOp,
+        _nontemporal: bool,
+        _privileged: bool,
+        _tagchecked: bool,
+        _ispair: bool,
+        _rt: nat,
+        _rt2: nat,
+    ) -> AccessDescriptor {
+        AccessDescriptor
+    }
 }
 
 #[cfg(verus_keep_ghost)]

@@ -686,6 +686,138 @@ impl Semantics for EncExtr64Extract {
     }
 }
 
+impl Semantics for EncLdnp32LdstnapairOffs {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldnp_32_ldstnapair_offs::LDNP_32_ldstnapair_offs(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdnp64LdstnapairOffs {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldnp_64_ldstnapair_offs::LDNP_64_ldstnapair_offs(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdpsw64LdstpairOff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldpsw_64_ldstpair_off::LDPSW_64_ldstpair_off(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdpsw64LdstpairPost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldpsw_64_ldstpair_post::LDPSW_64_ldstpair_post(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdpsw64LdstpairPre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldpsw_64_ldstpair_pre::LDPSW_64_ldstpair_pre(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdp32LdstpairOff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_32_ldstpair_off::LDP_32_ldstpair_off(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdp32LdstpairPost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_32_ldstpair_post::LDP_32_ldstpair_post(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdp32LdstpairPre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_32_ldstpair_pre::LDP_32_ldstpair_pre(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdp64LdstpairOff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_64_ldstpair_off::LDP_64_ldstpair_off(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdp64LdstpairPost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_64_ldstpair_post::LDP_64_ldstpair_post(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdp64LdstpairPre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_64_ldstpair_pre::LDP_64_ldstpair_pre(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncLdrb32LdstImmpost {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ldrb_32_ldst_immpost::LDRB_32_ldst_immpost(
@@ -1680,6 +1812,102 @@ impl Semantics for EncSmulh64Dp3src {
             Bits::<5>::new(self.ra@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStnp32LdstnapairOffs {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stnp_32_ldstnapair_offs::STNP_32_ldstnapair_offs(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStnp64LdstnapairOffs {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stnp_64_ldstnapair_offs::STNP_64_ldstnapair_offs(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStp32LdstpairOff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_32_ldstpair_off::STP_32_ldstpair_off(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStp32LdstpairPost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_32_ldstpair_post::STP_32_ldstpair_post(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStp32LdstpairPre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_32_ldstpair_pre::STP_32_ldstpair_pre(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStp64LdstpairOff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_64_ldstpair_off::STP_64_ldstpair_off(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStp64LdstpairPost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_64_ldstpair_post::STP_64_ldstpair_post(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStp64LdstpairPre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_64_ldstpair_pre::STP_64_ldstpair_pre(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
         )
     }
 }

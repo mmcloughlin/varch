@@ -13,11 +13,12 @@ use std::str::FromStr as _;
 use anyhow::{Result, bail};
 use asl::program::Program;
 use heck::{ToSnakeCase as _, ToUpperCamelCase as _};
+use itertools::Itertools as _;
 use num_bigint::BigInt;
 use strum::IntoStaticStr;
 
 use crate::boundary::Primitive;
-use crate::ir::{FuncName, Ty};
+use crate::ir::{FuncName, Overload, Ty};
 use crate::verus::{Path, PathSegment, Type, Use};
 
 /// The width the library defines its bitwise operations at, by casting to a
@@ -165,11 +166,20 @@ enum Subprogram {
     /// An accessor read through a method of its name and written through
     /// `set_` and its name: `X`.
     Accessor(&'static str),
-    /// One overload of a function, called as a method of the function's name.
+    /// One overload of a function, called as a method.
     ///
-    /// A Verus method has one signature, so the machine defines a method for
-    /// one overload of a name, and a call to any other is unsupported.
-    Function(FuncName),
+    /// Verus has no overloading, so the machine defines a method per overload,
+    /// with names distinguished by a suffix.  A call to an overload it does not
+    /// define is unsupported.
+    Overload(OverloadMethod),
+}
+
+/// An overload of a function the machine defines a method for.
+#[derive(Debug, Clone)]
+struct OverloadMethod {
+    overload: Overload,
+    /// Suffix appended to the function name to distinguish overloads.
+    suffix: Option<&'static str>,
 }
 
 /// The boundary subprograms the machine defines a method for.
@@ -180,8 +190,34 @@ fn machine_subprograms() -> Vec<Subprogram> {
         Subprogram::Accessor("Mem"),
         // `CreateAccDescGPR(memop, nontemporal, privileged, tagchecked, Rt)`,
         // the overload the single-register loads and stores call.
-        Subprogram::Function(FuncName::overloaded("CreateAccDescGPR", 1)),
+        Subprogram::Overload(OverloadMethod {
+            overload: Overload {
+                name: "CreateAccDescGPR".to_string(),
+                index: 1,
+            },
+            suffix: None,
+        }),
+        // `CreateAccDescGPR(memop, nontemporal, privileged, tagchecked, ispair,
+        // Rt, Rt2)`, the overload the pair loads and stores call.
+        Subprogram::Overload(OverloadMethod {
+            overload: Overload {
+                name: "CreateAccDescGPR".to_string(),
+                index: 0,
+            },
+            suffix: Some("pair"),
+        }),
     ]
+}
+
+impl OverloadMethod {
+    /// The method's name: the function's, then the suffix if there is one.
+    fn name(&self) -> String {
+        let name = subprogram_name(&self.overload.name);
+        match self.suffix {
+            None => name,
+            Some(suffix) => format!("{name}_{suffix}"),
+        }
+    }
 }
 
 impl Subprogram {
@@ -189,8 +225,29 @@ impl Subprogram {
     fn is_accessor(&self, name: &str) -> bool {
         match self {
             Subprogram::Accessor(accessor) => *accessor == name,
-            Subprogram::Function(_) => false,
+            Subprogram::Overload(_) => false,
         }
+    }
+
+    /// The machine method a call to it is written as.
+    fn method(&self) -> String {
+        match self {
+            Subprogram::Accessor(name) => subprogram_name(name),
+            Subprogram::Overload(method) => method.name(),
+        }
+    }
+
+    /// Check that no two subprograms are called through one method.
+    fn check_methods(subprograms: &[Subprogram]) -> Result<()> {
+        if let Some(method) = subprograms
+            .iter()
+            .map(Subprogram::method)
+            .duplicates()
+            .next()
+        {
+            bail!("two subprograms are called through the method {method}");
+        }
+        Ok(())
     }
 
     /// Reports whether a call is to this subprogram.
@@ -199,7 +256,10 @@ impl Subprogram {
             // An accessor's overloads are its getter and setter, which a read
             // and a write already tell apart.
             Subprogram::Accessor(name) => callee.name() == name,
-            Subprogram::Function(function) => callee == function,
+            Subprogram::Overload(method) => match callee {
+                FuncName::Overloaded(called) => *called == method.overload,
+                FuncName::Plain(_) => false,
+            },
         }
     }
 
@@ -213,7 +273,8 @@ impl Subprogram {
                     );
                 }
             }
-            Subprogram::Function(function) => {
+            Subprogram::Overload(method) => {
+                let function = FuncName::Overloaded(method.overload.clone());
                 if !function.is_declared_in(program) {
                     bail!("the machine defines {function:?}, which the program does not declare");
                 }
@@ -309,19 +370,20 @@ impl Library {
         for subprogram in &library.subprograms {
             subprogram.check(program)?;
         }
+        Subprogram::check_methods(&library.subprograms)?;
         Ok(library)
     }
 
     /// How the library spells a call, or nothing where it defines none.
     pub fn call(&self, callee: &FuncName, args: &[Ty], result: &Ty) -> Option<Target> {
-        let name = callee.name();
-        if self
+        if let Some(subprogram) = self
             .subprograms
             .iter()
-            .any(|subprogram| subprogram.matches(callee))
+            .find(|subprogram| subprogram.matches(callee))
         {
-            return Some(Target::Machine(subprogram_name(name)));
+            return Some(Target::Machine(subprogram.method()));
         }
+        let name = callee.name();
         if !defines_primitive(Primitive::from_str(name).ok()?) {
             return None;
         }
@@ -504,10 +566,10 @@ fn defines_primitive(op: Primitive) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{
-        GLOBALS, Integer, Library, Target, bits_path, label_name, machine_subprograms,
-        subprogram_name, type_name,
+        GLOBALS, Integer, Library, OverloadMethod, Subprogram, Target, bits_path, label_name,
+        machine_subprograms, subprogram_name, type_name,
     };
-    use crate::ir::{ConstraintKind, FuncName, Ty};
+    use crate::ir::{ConstraintKind, FuncName, Overload, Ty};
 
     /// The library as the crate defines it, unchecked against a program.
     fn library() -> Library {
@@ -545,6 +607,29 @@ mod tests {
     }
 
     #[test]
+    fn test_check_methods() {
+        Subprogram::check_methods(&machine_subprograms()).unwrap();
+        // Two overloads of one name, neither with a suffix.
+        let unsuffixed = [
+            Subprogram::Overload(OverloadMethod {
+                overload: Overload {
+                    name: "CreateAccDescGPR".to_string(),
+                    index: 0,
+                },
+                suffix: None,
+            }),
+            Subprogram::Overload(OverloadMethod {
+                overload: Overload {
+                    name: "CreateAccDescGPR".to_string(),
+                    index: 1,
+                },
+                suffix: None,
+            }),
+        ];
+        assert!(Subprogram::check_methods(&unsuffixed).is_err());
+    }
+
+    #[test]
     fn test_targets() {
         let accdesc = Ty::Named("AccessDescriptor".to_string());
         let create_acc_desc_gpr = vec![
@@ -552,6 +637,15 @@ mod tests {
             Ty::Bool,
             Ty::Bool,
             Ty::Bool,
+            Ty::int(),
+        ];
+        let create_acc_desc_gpr_pair = vec![
+            Ty::Named("MemOp".to_string()),
+            Ty::Bool,
+            Ty::Bool,
+            Ty::Bool,
+            Ty::Bool,
+            Ty::int(),
             Ty::int(),
         ];
         let calls = [
@@ -567,12 +661,18 @@ mod tests {
                 Ty::Bits(64),
                 Some(Target::Machine("mem".into())),
             ),
-            // The overload the machine defines, and one it does not.
+            // The two overloads the machine defines, and one it does not.
             (
                 FuncName::overloaded("CreateAccDescGPR", 1),
                 create_acc_desc_gpr.clone(),
                 accdesc.clone(),
                 Some(Target::Machine("create_acc_desc_gpr".into())),
+            ),
+            (
+                FuncName::overloaded("CreateAccDescGPR", 0),
+                create_acc_desc_gpr_pair,
+                accdesc.clone(),
+                Some(Target::Machine("create_acc_desc_gpr_pair".into())),
             ),
             (
                 FuncName::overloaded("CreateAccDescGPR", 2),

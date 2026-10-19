@@ -76,4 +76,11 @@ begin
     // procedure call standard (AAPCS64) is unaffected, since it requires an
     // aligned SP.
     _SCTLR_EL1.SA0 = '0';
+    // Endianness of data accesses at EL0: 0b0 = Explicit data accesses at EL0
+    // are little-endian.
+    //
+    // Without FEAT_MixedEndEL0 or FEAT_BigEndEL0, which add big-endian data at
+    // EL0, this bit is RES0, so data accesses at EL0 are little-endian. The
+    // `BigEndian` override relies on it.
+    _SCTLR_EL1.E0E = '0';
 end;

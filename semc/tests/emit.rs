@@ -23,11 +23,10 @@ use common::{Architecture, asl_export_path, on_a_deep_stack, verusfmt};
 const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// How many of the encodings the architecture defines emit a specification.
-const EXPECTED_EMITTED: usize = 230;
+const EXPECTED_EMITTED: usize = 249;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
-    ("callee: CreateAccDescGPR", 19),
     ("tuple-binding", 14),
     ("callee: CreateAccDescAcqRel", 8),
     ("callee: CreateAccDescExLDST", 24),
@@ -506,6 +505,22 @@ fn call_cases() -> Vec<ExprCase> {
             shape: "the descriptor of a load",
             expr: describe_access("MemOp_LOAD"),
             printed: "state.create_acc_desc_gpr(MemOp::Load, false, false, true, d)",
+        },
+        ExprCase {
+            shape: "the descriptor of a pair load",
+            expr: create_acc_desc_gpr(
+                0,
+                vec![
+                    label("MemOp", "MemOp_LOAD"),
+                    Expr::bool(false),
+                    Expr::bool(false),
+                    Expr::bool(true),
+                    Expr::bool(true),
+                    var("d", nat()),
+                    var("n", nat()),
+                ],
+            ),
+            printed: "state.create_acc_desc_gpr_pair(MemOp::Load, false, false, true, true, d, n)",
         },
         ExprCase {
             shape: "a shift",
