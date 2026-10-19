@@ -6,9 +6,11 @@ use crate::encodings::add_64_addsub_ext::ADD_64_addsub_ext;
 use crate::encodings::add_64_addsub_shift::ADD_64_addsub_shift;
 use crate::encodings::b_only_branch_imm::B_only_branch_imm;
 use crate::encodings::b_only_condbranch::B_only_condbranch;
+use crate::encodings::ldp_64_ldstpair_off::LDP_64_ldstpair_off;
 use crate::encodings::ldr_64_ldst_immpre::LDR_64_ldst_immpre;
 use crate::encodings::ldr_64_ldst_regoff::LDR_64_ldst_regoff;
 use crate::encodings::prfm_p_ldst_pos::PRFM_P_ldst_pos;
+use crate::encodings::stp_64_ldstpair_off::STP_64_ldstpair_off;
 use crate::encodings::str_64_ldst_immpre::STR_64_ldst_immpre;
 use crate::execution::{Execution, Outcome};
 use crate::machine::Machine;
@@ -146,6 +148,60 @@ proof fn test_ldr_64_ldst_immpre(state: Machine, imm9: Bits<9>, rn: Bits<5>, rt:
     let address = state.x::<64>(rn.uint()).add(imm9.sign_extend::<64>());
     let loaded = state.set_x::<64>(rt.uint(), state.mem::<64>(address, AccessDescriptor));
     assert(exec == Execution::retired(loaded.set_x::<64>(rn.uint(), address)));
+}
+
+/// A pair load puts the low half of its read in `Rt` and the high half in `Rt2`.
+proof fn test_ldp_64_ldstpair_off(
+    state: Machine,
+    imm7: Bits<7>,
+    rt2: Bits<5>,
+    rn: Bits<5>,
+    rt: Bits<5>,
+)
+    requires
+        rt != rt2,
+        rn.uint() != 31,
+{
+    let offset = Bits::<64>::concat::<61, 3>(
+        imm7.sign_extend::<64>().slice::<0, 61>(),
+        Bits::<3>::new(0),
+    );
+    let address = state.x::<64>(rn.uint()).add(offset);
+    let data = state.mem::<128>(address, AccessDescriptor);
+    let lower = data.slice::<0, 64>();
+    let upper = data.slice::<64, 64>();
+    let loaded = state.set_x::<64>(rt.uint(), lower).set_x::<64>(rt2.uint(), upper);
+    assert(LDP_64_ldstpair_off(state, imm7, rt2, rn, rt) == Execution::retired(loaded));
+}
+
+/// A pair load into one register twice is undefined.
+proof fn test_ldp_64_ldstpair_off_overlap(state: Machine, imm7: Bits<7>, rn: Bits<5>, rt: Bits<5>) {
+    assert(LDP_64_ldstpair_off(state, imm7, rt, rn, rt) == Execution {
+        state,
+        outcome: Outcome::Undefined,
+    });
+}
+
+/// A pair store writes `Rt` as the low half and `Rt2` as the high half.
+proof fn test_stp_64_ldstpair_off(
+    state: Machine,
+    imm7: Bits<7>,
+    rt2: Bits<5>,
+    rn: Bits<5>,
+    rt: Bits<5>,
+)
+    requires
+        rn.uint() != 31,
+{
+    let offset = Bits::<64>::concat::<61, 3>(
+        imm7.sign_extend::<64>().slice::<0, 61>(),
+        Bits::<3>::new(0),
+    );
+    let address = state.x::<64>(rn.uint()).add(offset);
+    let data = Bits::<128>::concat::<64, 64>(state.x::<64>(rt2.uint()), state.x::<64>(rt.uint()));
+    assert(STP_64_ldstpair_off(state, imm7, rt2, rn, rt) == Execution::retired(
+        state.set_mem::<128>(address, AccessDescriptor, data),
+    ));
 }
 
 } // verus!
