@@ -1,4 +1,4 @@
-// A64 ADR, and TBZ's bit number.
+// A64 ADR and ADRP, and TBZ's bit number.
 //
 // Each stores one operand in two fields, and the clause concatenates them as
 // the decode pseudocode does, the high part first.
@@ -16,6 +16,16 @@ struct EncAdr {
 
 mapping encdec_adr (asm: Adr) <-> (enc: EncAdr) {
     Adr { xd, label: sint(immhi ++ immlo) }
+      <-> EncAdr { immlo, immhi, rd: encdec_gpr(xd) },
+}
+
+struct Adrp {
+    xd: Gpr,
+    label: i64(-4294967296..4294963200 by 4096),
+}
+
+mapping encdec_adrp (asm: Adrp) <-> (enc: EncAdr) {
+    Adrp { xd, label: sint(immhi ++ immlo) * 4096 }
       <-> EncAdr { immlo, immhi, rd: encdec_gpr(xd) },
 }
 

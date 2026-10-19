@@ -182,6 +182,150 @@
     },
     {
       "kind": "struct",
+      "name": "Adrp",
+      "fields": [
+        {
+          "name": "xd",
+          "ty": {
+            "kind": "named",
+            "value": "Gpr"
+          }
+        },
+        {
+          "name": "label",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "i64",
+              "refinement": {
+                "min": -4294967296,
+                "stride": 4096,
+                "last_index": 2097151
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_adrp",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "Adrp"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncAdr"
+        }
+      },
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "Adrp",
+              "fields": [
+                {
+                  "name": "xd",
+                  "value": null
+                },
+                {
+                  "name": "label",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "operation",
+                        "value": {
+                          "kind": "multiply",
+                          "value": 4096
+                        }
+                      },
+                      "arg": {
+                        "kind": "apply",
+                        "value": {
+                          "map": {
+                            "kind": "operation",
+                            "value": {
+                              "kind": "cast",
+                              "value": "signed"
+                            }
+                          },
+                          "arg": {
+                            "kind": "apply",
+                            "value": {
+                              "map": {
+                                "kind": "operation",
+                                "value": {
+                                  "kind": "concat"
+                                }
+                              },
+                              "arg": {
+                                "kind": "tuple",
+                                "value": [
+                                  {
+                                    "kind": "var",
+                                    "value": "immhi"
+                                  },
+                                  {
+                                    "kind": "var",
+                                    "value": "immlo"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncAdr",
+              "fields": [
+                {
+                  "name": "immlo",
+                  "value": null
+                },
+                {
+                  "name": "immhi",
+                  "value": null
+                },
+                {
+                  "name": "rd",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_gpr"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "xd"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
       "name": "Tbz",
       "fields": [
         {

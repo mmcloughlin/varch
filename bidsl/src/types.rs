@@ -318,6 +318,7 @@ pub enum BackingType {
     I8,
     I16,
     I32,
+    I64,
 }
 
 impl BackingType {
@@ -327,6 +328,7 @@ impl BackingType {
             Self::U8 | Self::I8 => 8,
             Self::U16 | Self::I16 => 16,
             Self::U32 | Self::I32 => 32,
+            Self::I64 => 64,
         }
     }
 
@@ -334,7 +336,7 @@ impl BackingType {
     pub fn is_signed(self) -> bool {
         match self {
             Self::U8 | Self::U16 | Self::U32 => false,
-            Self::I8 | Self::I16 | Self::I32 => true,
+            Self::I8 | Self::I16 | Self::I32 | Self::I64 => true,
         }
     }
 
@@ -345,6 +347,7 @@ impl BackingType {
             Self::I8 => i64::from(i8::MIN),
             Self::I16 => i64::from(i16::MIN),
             Self::I32 => i64::from(i32::MIN),
+            Self::I64 => i64::MIN,
         }
     }
 
@@ -357,6 +360,7 @@ impl BackingType {
             Self::I8 => i128::from(i8::MAX),
             Self::I16 => i128::from(i16::MAX),
             Self::I32 => i128::from(i32::MAX),
+            Self::I64 => i128::from(i64::MAX),
         }
     }
 
@@ -918,6 +922,10 @@ mod tests {
             int(BackingType::I16, -512, 504, 8).to_string(),
             "i16(-512..504 by 8)",
         );
+        assert_eq!(
+            int(BackingType::I64, -4294967296, 4294963200, 4096).to_string(),
+            "i64(-4294967296..4294963200 by 4096)",
+        );
     }
 
     #[test]
@@ -966,6 +974,13 @@ mod tests {
             IntKind::Signed {
                 stride: 8,
                 last_index: 127,
+            },
+        );
+        assert_eq!(
+            int(BackingType::I64, -4294967296, 4294963200, 4096).kind(),
+            IntKind::Signed {
+                stride: 4096,
+                last_index: 2097151,
             },
         );
         assert_eq!(

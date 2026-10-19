@@ -216,6 +216,190 @@ impl LandsLeft for EncdecAdr {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Adrp {
+    pub xd: Gpr,
+    pub label: SignedI64InU32<4096, 2097151>,
+}
+
+impl WellFormed for Adrp {
+    open spec fn wf(self) -> bool {
+        &&& self.xd.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Debug)]
+pub struct EncdecAdrp;
+
+impl SpecMapping for EncdecAdrp {
+    type Left = Adrp;
+
+    type Right = EncAdr;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(asm: Adrp) -> Option<EncAdr> {
+        match match asm {
+            Adrp { xd, label } => {
+                match bidir::then::Then::<
+                    SignedI64InU32Repr::<4096, 2097151>,
+                    Split19x2,
+                >::spec_forward(label) {
+                    Some((immhi, immlo)) => {
+                        match EncdecGpr::spec_forward(xd) {
+                            Some(rd) => { Some(EncAdr { immlo, immhi, rd }) },
+                            _ => None,
+                        }
+                    },
+                    _ => None,
+                }
+            },
+        } {
+            Some(enc) => { Some(enc) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(enc: EncAdr) -> Option<Adrp> {
+        match match enc {
+            EncAdr { immlo, immhi, rd } => {
+                match EncdecGpr::spec_back(rd) {
+                    Some(xd) => {
+                        match bidir::then::Then::<
+                            SignedI64InU32Repr::<4096, 2097151>,
+                            Split19x2,
+                        >::spec_back((immhi, immlo)) {
+                            Some(label) => { Some(Adrp { xd, label }) },
+                            _ => None,
+                        }
+                    },
+                    _ => None,
+                }
+            },
+        } {
+            Some(asm) => { Some(asm) },
+            _ => None,
+        }
+    }
+
+    open spec fn preferred_left(asm: Adrp) -> bool {
+        match asm {
+            Adrp { xd, label } => {
+                &&& bidir::then::Then::<
+                    SignedI64InU32Repr::<4096, 2097151>,
+                    Split19x2,
+                >::preferred_left(label)
+                &&& EncdecGpr::preferred_left(xd)
+            },
+        }
+    }
+
+    open spec fn preferred_right(enc: EncAdr) -> bool {
+        match enc {
+            EncAdr { immlo, immhi, rd } => {
+                &&& bidir::then::Then::<
+                    SignedI64InU32Repr::<4096, 2097151>,
+                    Split19x2,
+                >::preferred_right((immhi, immlo))
+                &&& EncdecGpr::preferred_right(rd)
+            },
+        }
+    }
+}
+
+impl Mapping for EncdecAdrp {
+    fn forward(asm: Adrp) -> Option<EncAdr> {
+        reveal(<EncdecAdrp as SpecMapping>::spec_forward);
+        let enc = match asm {
+            Adrp { xd, label } => {
+                let (immhi, immlo) = bidir::then::Then::<
+                    SignedI64InU32Repr::<4096, 2097151>,
+                    Split19x2,
+                >::forward(label)?;
+                let rd = EncdecGpr::forward(xd)?;
+                Some(EncAdr { immlo, immhi, rd })
+            },
+        }?;
+        Some(enc)
+    }
+
+    fn back(enc: EncAdr) -> Option<Adrp> {
+        reveal(<EncdecAdrp as SpecMapping>::spec_back);
+        let asm = match enc {
+            EncAdr { immlo, immhi, rd } => {
+                let xd = EncdecGpr::back(rd)?;
+                let label = bidir::then::Then::<
+                    SignedI64InU32Repr::<4096, 2097151>,
+                    Split19x2,
+                >::back((immhi, immlo))?;
+                Some(Adrp { xd, label })
+            },
+        }?;
+        Some(asm)
+    }
+}
+
+impl RoundTripLeft for EncdecAdrp {
+    proof fn round_trip_left(asm: Adrp) {
+        reveal(<EncdecAdrp as SpecMapping>::spec_forward);
+        reveal(<EncdecAdrp as SpecMapping>::spec_back);
+        match asm {
+            Adrp { xd, label } => {
+                bidir::then::Then::<
+                    SignedI64InU32Repr::<4096, 2097151>,
+                    Split19x2,
+                >::round_trip_left(label);
+                EncdecGpr::round_trip_left(xd);
+            },
+        }
+    }
+}
+
+impl RoundTripRight for EncdecAdrp {
+    proof fn round_trip_right(enc: EncAdr) {
+        reveal(<EncdecAdrp as SpecMapping>::spec_back);
+        reveal(<EncdecAdrp as SpecMapping>::spec_forward);
+        match enc {
+            EncAdr { immlo, immhi, rd } => {
+                bidir::then::Then::<
+                    SignedI64InU32Repr::<4096, 2097151>,
+                    Split19x2,
+                >::round_trip_right((immhi, immlo));
+                EncdecGpr::round_trip_right(rd);
+            },
+        }
+    }
+}
+
+impl LandsRight for EncdecAdrp {
+    proof fn lands_right(asm: Adrp) {
+        reveal(<EncdecAdrp as SpecMapping>::spec_forward);
+        match asm {
+            Adrp { xd, label } => {
+                bidir::then::Then::<SignedI64InU32Repr::<4096, 2097151>, Split19x2>::lands_right(
+                    label,
+                );
+                EncdecGpr::lands_right(xd);
+            },
+        }
+    }
+}
+
+impl LandsLeft for EncdecAdrp {
+    proof fn lands_left(enc: EncAdr) {
+        reveal(<EncdecAdrp as SpecMapping>::spec_back);
+        match enc {
+            EncAdr { immlo, immhi, rd } => {
+                bidir::then::Then::<SignedI64InU32Repr::<4096, 2097151>, Split19x2>::lands_left(
+                    (immhi, immlo),
+                );
+                EncdecGpr::lands_left(rd);
+            },
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Tbz {
     pub rt: Gpr,
     pub imm: b6,

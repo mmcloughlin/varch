@@ -31,6 +31,33 @@ fn encdec_adr_back(enc: EncAdr) -> Adr {
     return asm;
 }
 
+struct Adrp {
+    xd: Gpr,
+    label: i64(-4294967296..4294963200 by 4096),
+}
+
+fn encdec_adrp_fwd(asm: Adrp) -> EncAdr {
+    let enc = match asm {
+        Adrp { xd: xd, label: label } => {
+            let (immhi, immlo) = (sint(bits(19) ++ bits(2)) * 4096 <- i64(-4294967296..4294963200 by 4096))(label);
+            let rd = encdec_gpr_fwd(xd);
+            EncAdr { immlo: immlo, immhi: immhi, rd: rd }
+        },
+    };
+    return enc;
+}
+
+fn encdec_adrp_back(enc: EncAdr) -> Adrp {
+    let asm = match enc {
+        EncAdr { immlo: immlo, immhi: immhi, rd: rd } => {
+            let xd = encdec_gpr_back(rd);
+            let label = (sint(bits(19) ++ bits(2)) * 4096 -> i64(-4294967296..4294963200 by 4096))((immhi, immlo));
+            Adrp { xd: xd, label: label }
+        },
+    };
+    return asm;
+}
+
 struct Tbz {
     rt: Gpr,
     imm: bits(6),
