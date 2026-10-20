@@ -172,7 +172,7 @@ pub enum Policy {
     /// Where that argument is not known at the call, the body is inlined once
     /// per value it can take.
     Split(Split),
-    /// The architecture's answer where an encoding is not an instruction.
+    /// The architecture's answer where an instruction is undefined.
     /// The call becomes a statement of its own, and the path ends there.
     Undefined,
 }

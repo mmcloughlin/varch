@@ -89,6 +89,11 @@ pub(crate) fn isa_data_path() -> PathBuf {
     directory_from_env("BIASM_ISA_DATA_PATH")
 }
 
+/// The specification the AArch64 assembler is generated from.
+pub(crate) fn aarch64_spec_dir() -> PathBuf {
+    directory_from_env("BIASM_AARCH64_SPEC_DIR")
+}
+
 /// The ASL files `aslref` type checks together, which is the whole bundle.
 ///
 /// The reference takes its inputs in order, and the bundle's own build gives

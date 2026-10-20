@@ -2323,6 +2323,15 @@ impl Semantics for EncSub64AddsubShift {
     }
 }
 
+impl Semantics for EncUdfOnlyPermUndef {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::udf_only_perm_undef::UDF_only_perm_undef(
+            state,
+            Bits::<16>::new(self.imm16@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncUdiv32Dp2src {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::udiv_32_dp_2src::UDIV_32_dp_2src(

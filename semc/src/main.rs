@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use asl::profile::TargetState;
 use asl::program::Program;
+use isaspec::store::Store;
 use mra::spec::Spec;
 use mra::xml;
 use semc::architecture::{Coverage, Entry, Specialization};
@@ -101,7 +102,7 @@ struct EmitOptions {
     /// Directory the generated tree is written to.
     #[arg(long = "output-dir")]
     output_dir: PathBuf,
-    /// The specification tree to record the derived encodings in.
+    /// The target's specification tree.
     #[arg(long = "spec-dir", env = "BIASM_AARCH64_SPEC_DIR")]
     spec_dir: PathBuf,
     /// Remove the output directory before writing it.
@@ -110,13 +111,16 @@ struct EmitOptions {
 }
 
 impl EmitOptions {
+    fn store(&self) -> Store {
+        Store::new(self.spec_dir.clone())
+    }
+
     /// Write the manifest of derived encodings into the bundle.
     fn write_manifest(&self, specifications: &Specifications) -> Result<()> {
         let semantics = isaspec::Semantics {
             derived_encodings: specifications.encodings().keys().cloned().collect(),
         };
-        let store = isaspec::store::Store::new(self.spec_dir.clone());
-        store.write_semantics(&semantics)
+        self.store().write_semantics(&semantics)
     }
 
     /// Write each file of the tree, under the directory it is rooted at.
@@ -262,7 +266,9 @@ fn emit(options: &EmitOptions) -> Result<()> {
     let program = options.inputs.program()?;
     let specialization = options.inputs.specialization(&program)?;
     let library = Library::checked(&program)?;
-    let specifications = Emitter::new(&library).architecture(&program, specialization.defined())?;
+    let module = options.store().module()?;
+    let specifications =
+        Emitter::new(&library).architecture(&program, specialization.specified(&module))?;
     options.write_tree(&specifications)?;
     options.write_manifest(&specifications)
 }

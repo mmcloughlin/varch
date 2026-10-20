@@ -242,6 +242,7 @@ pub mod subs_64_addsub_shift;
 pub mod subs_64s_addsub_ext;
 pub mod subs_64s_addsub_imm;
 pub mod tsb_hc_hints;
+pub mod udf_only_perm_undef;
 pub mod udiv_32_dp_2src;
 pub mod udiv_64_dp_2src;
 pub mod umaddl_64wa_dp_3src;

@@ -2,19 +2,19 @@
 use vstd::arithmetic::power2::{lemma2_to64, pow2};
 use vstd::prelude::*;
 
-use crate::encodings::add_64_addsub_ext::ADD_64_addsub_ext;
-use crate::encodings::add_64_addsub_shift::ADD_64_addsub_shift;
-use crate::encodings::b_only_branch_imm::B_only_branch_imm;
-use crate::encodings::b_only_condbranch::B_only_condbranch;
-use crate::encodings::ldp_64_ldstpair_off::LDP_64_ldstpair_off;
-use crate::encodings::ldr_64_ldst_immpre::LDR_64_ldst_immpre;
-use crate::encodings::ldr_64_ldst_regoff::LDR_64_ldst_regoff;
-use crate::encodings::prfm_p_ldst_pos::PRFM_P_ldst_pos;
-use crate::encodings::stp_64_ldstpair_off::STP_64_ldstpair_off;
-use crate::encodings::str_64_ldst_immpre::STR_64_ldst_immpre;
-use crate::execution::{Execution, Outcome};
-use crate::machine::Machine;
-use crate::memory::AccessDescriptor;
+use crate::{
+    encodings::{
+        add_64_addsub_ext::ADD_64_addsub_ext, add_64_addsub_shift::ADD_64_addsub_shift,
+        b_only_branch_imm::B_only_branch_imm, b_only_condbranch::B_only_condbranch,
+        ldp_64_ldstpair_off::LDP_64_ldstpair_off, ldr_64_ldst_immpre::LDR_64_ldst_immpre,
+        ldr_64_ldst_regoff::LDR_64_ldst_regoff, prfm_p_ldst_pos::PRFM_P_ldst_pos,
+        stp_64_ldstpair_off::STP_64_ldstpair_off, str_64_ldst_immpre::STR_64_ldst_immpre,
+        udf_only_perm_undef::UDF_only_perm_undef,
+    },
+    execution::{Execution, Outcome},
+    machine::Machine,
+    memory::AccessDescriptor,
+};
 use aslstd::bits::Bits;
 
 verus! {
@@ -110,6 +110,11 @@ proof fn test_add_64_addsub_ext_uxtw_2(state: Machine, rm: Bits<5>, rn: Bits<5>,
 /// A prefetch is a no-op.
 proof fn test_prfm_p_ldst_pos(state: Machine, imm12: Bits<12>, rn: Bits<5>, rt: Bits<5>) {
     assert(PRFM_P_ldst_pos(state, imm12, rn, rt) == Execution { state, outcome: Outcome::Retired });
+}
+
+/// A permanently undefined instruction takes an exception and preserves state.
+proof fn test_udf_only_perm_undef(state: Machine, imm16: Bits<16>) {
+    assert(UDF_only_perm_undef(state, imm16) == Execution { state, outcome: Outcome::Undefined });
 }
 
 /// A pre-indexed load with overlapping base and destination is undefined.

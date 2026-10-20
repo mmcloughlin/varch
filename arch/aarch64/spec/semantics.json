@@ -242,6 +242,7 @@
     "SUB_64_addsub_imm",
     "SUB_64_addsub_shift",
     "TSB_HC_hints",
+    "UDF_only_perm_undef",
     "UDIV_32_dp_2src",
     "UDIV_64_dp_2src",
     "UMADDL_64WA_dp_3src",
