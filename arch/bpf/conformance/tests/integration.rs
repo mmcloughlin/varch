@@ -37,7 +37,7 @@ fn test_check_one_program() {
             0x00000000_00000095
         ]
     );
-    assert!(test.memory.is_empty());
+    assert_eq!(test.memory.len(), 0);
     assert_eq!(test.result, 0x1_0000_0004);
 }
 
