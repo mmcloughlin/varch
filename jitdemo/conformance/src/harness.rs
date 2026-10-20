@@ -135,7 +135,7 @@ mod tests {
 
     fn words(bytes: &[u8]) -> Vec<u32> {
         let (words, rest) = bytes.as_chunks::<4>();
-        assert!(rest.is_empty());
+        assert_eq!(rest, []);
         words.iter().map(|&word| u32::from_le_bytes(word)).collect()
     }
 
@@ -143,7 +143,7 @@ mod tests {
     fn test_code_region_is_ret() {
         let harness = Harness::new().unwrap();
         let region = words(&HARNESS[harness.code]);
-        assert!(!region.is_empty());
+        assert_ne!(region, []);
         assert!(region.iter().all(|&word| word == RET));
     }
 

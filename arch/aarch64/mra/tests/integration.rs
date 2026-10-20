@@ -53,7 +53,7 @@ fn doctype_name(doctype: &str) -> Option<&str> {
 #[test]
 fn test_parse_all_xml() {
     let xml_files = mra_xml_files().unwrap();
-    assert!(!xml_files.is_empty());
+    assert_ne!(xml_files.len(), 0);
     for xml_file in xml_files {
         println!("parsing: {:?}", xml_file.file_name().unwrap());
 
@@ -188,7 +188,7 @@ fn test_pseudocode_lifts() {
         for ps_section in section.ps_section.iter().chain(class_sections) {
             for ps in &ps_section.ps {
                 let code = spec::Pseudocode::try_from(&ps.pstext).unwrap();
-                assert!(!code.text().trim().is_empty());
+                assert_ne!(code.text().trim(), "");
                 pieces += 1;
             }
         }
