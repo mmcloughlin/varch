@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::path::{Path as FilePath, PathBuf};
 
 use asl::program::Program;
+use isaspec::store::Store;
 
 use semc::architecture::Specialization;
 use semc::emit::library::Library;
@@ -17,13 +18,13 @@ use semc::verus;
 
 mod common;
 
-use common::{Architecture, asl_export_path, on_a_deep_stack, verusfmt};
+use common::{Architecture, aarch64_spec_dir, asl_export_path, on_a_deep_stack, verusfmt};
 
 /// Directory holding the file each encoding case emits.
 const EXPECTED_PATH: &str = "tests/data/emit";
 
-/// How many of the encodings the architecture defines emit a specification.
-const EXPECTED_EMITTED: usize = 249;
+/// How many encodings emit a specification.
+const EXPECTED_EMITTED: usize = 250;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
@@ -195,9 +196,10 @@ fn test_emits_architecture() {
         let specializer = architecture.specializer();
         let specialization = Specialization::build(&architecture.spec, &specializer)
             .unwrap_or_else(|err| panic!("{err:#}"));
+        let module = Store::new(aarch64_spec_dir()).module().unwrap();
         let library = library(&architecture.program);
         let specifications = Emitter::new(&library)
-            .architecture(&architecture.program, specialization.defined())
+            .architecture(&architecture.program, specialization.specified(&module))
             .unwrap_or_else(|err| panic!("{err:#}"));
 
         assert_eq!(specifications.encodings().len(), EXPECTED_EMITTED);
@@ -212,9 +214,9 @@ fn test_emits_architecture() {
             .collect();
         assert_eq!(unsupported, expected);
 
-        // Confirm the two account for every encoding the architecture defines.
+        // Confirm the two account for every encoding that gets a specification.
         let total: usize = EXPECTED_EMITTED + expected.values().sum::<usize>();
-        assert_eq!(total, specialization.defined().count());
+        assert_eq!(total, specialization.specified(&module).count());
     });
 }
 

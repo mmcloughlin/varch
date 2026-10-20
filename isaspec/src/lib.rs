@@ -99,6 +99,18 @@ pub struct Module {
     pub decode_tree: DecodeTree,
 }
 
+impl Module {
+    /// The entry for the encoding named `name`, if any.
+    pub fn entry(&self, name: &str) -> Option<&Entry> {
+        self.entries.iter().find(|entry| entry.name == name)
+    }
+
+    /// Reports whether the module has an entry for the encoding named `name`.
+    pub fn has_entry(&self, name: &str) -> bool {
+        self.entry(name).is_some()
+    }
+}
+
 /// A named IR type.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]

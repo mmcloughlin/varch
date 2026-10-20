@@ -836,7 +836,7 @@ pub enum Stmt {
     Assert(Expr),
     /// A case the architecture says cannot arise, which ends the path here.
     Unreachable,
-    /// An encoding that is not an instruction, which ends the path here.
+    /// An undefined instruction, which ends the path here.
     Undefined,
 }
 

@@ -19,9 +19,7 @@ use crate::support::Construct;
 pub enum Bucket {
     /// An encoding specialization built semantics for.
     Semantics,
-    /// An encoding the semantics leave undefined.
-    ///
-    /// Typically an encoding the target machine profile does not implement.
+    /// An encoding whose semantics end undefined on every path.
     Undefined,
     /// An encoding specialization declined, and what stopped it.
     Declined(Construct),
@@ -124,14 +122,20 @@ impl Specialization {
         &self.entries
     }
 
-    /// The semantics of every encoding the target machine executes.
-    pub fn defined(&self) -> impl Iterator<Item = &Semantics> {
+    /// The semantics to specify.
+    ///
+    /// Every encoding in the `Semantics` bucket is specified. An encoding in
+    /// `Undefined` is specified only where `module` has an entry for it: its
+    /// specification says only that it traps, and an entry is what uses it.
+    pub fn specified<'a>(
+        &'a self,
+        module: &'a isaspec::Module,
+    ) -> impl Iterator<Item = &'a Semantics> {
         self.entries
             .iter()
-            .filter_map(|entry| match entry.bucket() {
+            .filter_map(move |entry| match entry.bucket() {
                 Bucket::Semantics => entry.semantics(),
-                // An encoding left undefined carries semantics too, of a body that
-                // takes an exception, so it has to be excluded by name.
+                Bucket::Undefined if module.has_entry(&entry.binding.encoding) => entry.semantics(),
                 Bucket::Undefined | Bucket::Declined(_) => None,
             })
     }
