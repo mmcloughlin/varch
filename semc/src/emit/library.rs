@@ -206,6 +206,33 @@ fn machine_subprograms() -> Vec<Subprogram> {
             },
             suffix: Some("pair"),
         }),
+        // `CreateAccDescExLDST(memop, acqrel, tagchecked, privileged, Rt)`,
+        // the overload the single-register exclusives call.
+        Subprogram::Overload(OverloadMethod {
+            overload: Overload {
+                name: "CreateAccDescExLDST".to_string(),
+                index: 1,
+            },
+            suffix: None,
+        }),
+        // `CreateAccDescExLDST(memop, acqrel, tagchecked, privileged, ispair,
+        // Rt, Rt2)`, the overload the exclusive pairs call.
+        Subprogram::Overload(OverloadMethod {
+            overload: Overload {
+                name: "CreateAccDescExLDST".to_string(),
+                index: 0,
+            },
+            suffix: Some("pair"),
+        }),
+        // `CreateAccDescAcqRel(memop, tagchecked, acqsc, Rt)`, the overload the
+        // load-acquires and store-releases call.
+        Subprogram::Overload(OverloadMethod {
+            overload: Overload {
+                name: "CreateAccDescAcqRel".to_string(),
+                index: 1,
+            },
+            suffix: None,
+        }),
     ]
 }
 
