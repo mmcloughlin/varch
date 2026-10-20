@@ -3,11 +3,11 @@
 //! The specification and its mappings are both built from a
 //! classification.
 
+use std::collections::HashSet;
 use std::slice;
 
 use anyhow::{Context, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
-use indexmap::IndexMap;
 use isaspec::{
     BitPattern, Concat, Encoding, EncodingField, FileChoice, FileRow, FileTable, FixedFile,
     FixedSlice, Optional, Primitive, RegisterSpelling, Segment, SegmentType, Slice, Spelling,
@@ -142,6 +142,62 @@ impl Operand {
         // Heuristic: the first spelling, lowercased.
         self.symbol.first_alternative().to_ascii_lowercase()
     }
+
+    /// How the instruction word represents the operand's value.
+    pub fn representation(&self) -> Representation<'_> {
+        match &self.kind {
+            OperandKind::Register(RegisterOperand {
+                class,
+                field,
+                form: _,
+            }) => Representation::Typed {
+                type_name: class.type_name(),
+                field,
+            },
+            OperandKind::Enum(EnumOperand {
+                type_name,
+                variants: _,
+                field,
+            }) => Representation::Typed { type_name, field },
+            OperandKind::Immediate(ImmediateOperand { field, values }) => match values {
+                Primitive::Bits(_) | Primitive::Bounded(_) => Representation::Direct { field },
+                Primitive::Progression(progression) => {
+                    let stride = progression.stride();
+                    if progression.min() < 0 {
+                        Representation::Signed { stride, field }
+                    } else {
+                        Representation::Scaled { stride, field }
+                    }
+                }
+            },
+            OperandKind::SplitImmediate(SplitImmediate { type_name, fields }) => {
+                Representation::Parts { type_name, fields }
+            }
+        }
+    }
+}
+
+/// How the instruction word represents an operand's value.
+#[derive(Debug)]
+pub enum Representation<'a> {
+    /// The field holds the value: `MOVZ_64_movewide`'s `<imm>` in `imm16`.
+    Direct { field: &'a str },
+    /// The field holds the value divided by the stride: `LDR_64_ldst_pos`'s
+    /// `<pimm>`, a multiple of 8, in `imm12`.
+    Scaled { stride: u32, field: &'a str },
+    /// The field holds the value divided by the stride, as two's complement:
+    /// `B_only_branch_imm`'s `<label>`, a multiple of 4, in `imm26`.
+    Signed { stride: u32, field: &'a str },
+    /// The field holds the value as its type represents it: a register's
+    /// number, as `<Xd>` in `Rd`, or an enum's code, as
+    /// `ADD_64_addsub_shift`'s `<shift>` in `shift`.
+    Typed { type_name: &'a str, field: &'a str },
+    /// The fields hold the named struct's parts, one each: the logical
+    /// immediate's `N`, `immr` and `imms`.
+    Parts {
+        type_name: &'a str,
+        fields: &'a [String],
+    },
 }
 
 /// An encoding's operands in assembly-template order.
@@ -217,50 +273,8 @@ pub struct Classification {
     ///
     /// The specification records it as the entry's encoding.
     pub layout: Encoding,
-    /// The source of each field of the encoding struct, by field name.
-    pub sources: IndexMap<String, Source>,
     /// The assembly template's syntax terms.
     pub terms: Vec<isaspec::Term>,
-}
-
-impl Classification {
-    /// The source of the field of the encoding struct named `field`.
-    pub fn source(&self, field: &str) -> anyhow::Result<&Source> {
-        self.sources
-            .get(field)
-            .with_context(|| format!("no source for field `{field}`"))
-    }
-}
-
-/// The source of an encoding field's value.
-#[derive(Debug)]
-pub enum Source {
-    /// An IR field taken directly.
-    Direct(String),
-    /// An IR field encoded by a mapping.
-    Mapped(Mapped),
-    /// One part of a split IR field.
-    Part(String),
-    /// The field's recommended value according to should-be bits.
-    Recommended,
-}
-
-/// An IR field and the mapping that encodes it.
-#[derive(Debug)]
-pub struct Mapped {
-    pub ir: String,
-    pub callee: Callee,
-}
-
-/// The mapping between an IR field and its encoding field.
-#[derive(Debug)]
-pub enum Callee {
-    /// The mapping of the named IR type.
-    Type(String),
-    /// Division by the values' stride.
-    Scale(u32),
-    /// The field's signed cast, times the values' stride.
-    Signed(u32),
 }
 
 /// The outcome of classifying one encoding.
@@ -408,29 +422,24 @@ impl<'a> Classifier<'a> {
             .syntax_terms(&parsed.terms, &operands)
             .within(template)?;
 
-        // Source each field from the operand occupying it, and give it the type
-        // the operand declares.
+        // Give each field the type the operand occupying it declares.
         //
         // A field is occupied by one operand, or by none where its bits are
         // all should-be.
-        let mut sources = IndexMap::new();
+        let mut names = HashSet::new();
         for field in layout.fields_mut() {
-            let source = match operands.occupant(&field.name)? {
-                Some(operand) => {
-                    field.declared_ty = declared_type(operand);
-                    operand_source(operand, &field.name)
-                }
-                None => unoccupied_source(&field.name, field.value.as_pattern())?,
-            };
-            if sources.insert(field.name.clone(), source).is_some() {
+            if !names.insert(field.name.clone()) {
                 fail!("field `{}` appears twice", field.name);
+            }
+            match operands.occupant(&field.name)? {
+                Some(operand) => field.declared_ty = declared_type(operand),
+                None => check_unoccupied(&field.name, field.value.as_pattern())?,
             }
         }
         Ok(Classification {
             name: self.encoding.name.clone(),
             operands,
             layout,
-            sources,
             terms,
         })
     }
@@ -1267,50 +1276,15 @@ fn declared_type(operand: &Operand) -> Option<SegmentType> {
     }
 }
 
-/// The source of a field an operand occupies.
-fn operand_source(operand: &Operand, field: &str) -> Source {
-    let ir = operand.ir_name();
-    match &operand.kind {
-        OperandKind::Register(register) => Source::Mapped(Mapped {
-            ir,
-            callee: Callee::Type(register.class.type_name().to_string()),
-        }),
-        OperandKind::Enum(enumerable) => Source::Mapped(Mapped {
-            ir,
-            callee: Callee::Type(enumerable.type_name.clone()),
-        }),
-        OperandKind::Immediate(ImmediateOperand { values, .. }) => match values {
-            // The field holds the value unchanged.
-            Primitive::Bits(_) | Primitive::Bounded(_) => Source::Direct(ir),
-            // The field holds the value divided by the stride.  Two's
-            // complement where the minimum is negative.
-            Primitive::Progression(progression) => {
-                let stride = progression.stride();
-                let callee = if progression.min() < 0 {
-                    Callee::Signed(stride)
-                } else {
-                    Callee::Scale(stride)
-                };
-                Source::Mapped(Mapped { ir, callee })
-            }
-        },
-        OperandKind::SplitImmediate(_) => Source::Part(part_name(field)),
-    }
-}
-
-/// The source of a field no operand occupies.
-///
-/// Only a wholly should-be field may go unoccupied.
-fn unoccupied_source(field: &str, value: &BitPattern) -> anyhow::Result<Source> {
+/// Check a field no operand occupies is all should-be.
+fn check_unoccupied(field: &str, value: &BitPattern) -> anyhow::Result<()> {
     if value.has_unconstrained_bit() {
         bail!("field `{field}` is free and no operand occupies it");
     }
     if value.recommended().is_none() {
-        bail!(
-            "field `{field}` is `{value}`, which no operand occupies and is not wholly should-be"
-        );
+        bail!("field `{field}` is `{value}`, which no operand occupies and is not all should-be");
     }
-    Ok(Source::Recommended)
+    Ok(())
 }
 
 /// The symbol of the register an alternation's choice names, less its width
