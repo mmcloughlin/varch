@@ -35,8 +35,6 @@ const BOUNDARY_NAMES: &[&str] = &[
     "MemStore64B",
     "MemStore64BWithRet",
     "MemStore64BWithRetStatus",
-    "AArch64_ExclusiveMonitorsPass",
-    "AArch64_SetExclusiveMonitors",
     // Choices the machine makes that the architecture does not. Each takes the
     // choice's name as a string, so what it returns is a property of the target
     // rather than of the pseudocode.

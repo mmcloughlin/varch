@@ -1,10 +1,10 @@
 // Arm pseudocode overrides specialized to the target profile.
 //
 // Patched over the ASL bundle after `processor.asl` in the export the
-// specializer reads. Each function must behave the same as Arm's original
-// definition under the machine profile. These overrides are not included in
-// the reference ASL that semantics are tested against, so that agreement with
-// the original ASL is checked.
+// specializer reads. Each must leave every instruction that calls it behaving
+// as Arm's original definition does under the machine profile. These overrides
+// are not included in the reference ASL that semantics are tested against, so
+// that agreement with the original ASL is checked.
 
 // Stub out the stack pointer alignment check.
 //
@@ -38,4 +38,26 @@ end;
 func Prefetch(address : bits(64), prfop : bits(5), supports_ir : boolean)
 begin
     return;
+end;
+
+// Stub out setting the exclusive monitors.
+//
+// The profile does not model the exclusive monitor. The architecture
+// pseudocode does an alignment check, but every call is followed by a `Mem`
+// access that repeats the check.
+func AArch64_SetExclusiveMonitors(address : bits(64), size : integer{1, 2, 4, 8, 16, 32},
+                                  accdesc : AccessDescriptor)
+begin
+    return;
+end;
+
+// Pass every exclusive monitor check.
+//
+// The profile does not model the exclusive monitor. The architecture
+// pseudocode does an alignment check, but every call is followed by a `Mem`
+// access that repeats the check.
+func AArch64_ExclusiveMonitorsPass(address : bits(64), size : integer{1, 2, 4, 8, 16, 32},
+                                   accdesc : AccessDescriptor) => boolean
+begin
+    return TRUE;
 end;

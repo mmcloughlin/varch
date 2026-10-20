@@ -61,3 +61,14 @@ begin
             unreachable;
     end;
 end;
+
+// Whether the local exclusive monitor covers an address region is
+// implementation defined.
+//
+// The profile does not model the exclusive monitor, and makes a simplifying
+// assumption that every store-exclusive succeeds.
+implementation func IsExclusiveLocal(paddress : FullAddress, processorid : integer,
+                                     size : integer) => boolean
+begin
+    return TRUE;
+end;
