@@ -9,8 +9,8 @@ verus! {
 pub ghost enum Outcome {
     /// Ran to completion.
     Retired,
-    /// Took an exception, because the encoding is not an instruction this
-    /// machine executes.
+    /// Took an exception, because the instruction is undefined on this
+    /// machine.
     Undefined,
 }
 
