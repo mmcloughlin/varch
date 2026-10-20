@@ -125,23 +125,10 @@ impl Operand {
     /// The encoding fields the operand occupies.
     pub fn fields(&self) -> &[String] {
         match &self.kind {
-            OperandKind::Register(RegisterOperand {
-                class: _,
-                field,
-                form: _,
-            })
-            | OperandKind::Enum(EnumOperand {
-                type_name: _,
-                variants: _,
-                field,
-            })
-            | OperandKind::Immediate(ImmediateOperand { field, values: _ }) => {
-                slice::from_ref(field)
-            }
-            OperandKind::SplitImmediate(SplitImmediate {
-                type_name: _,
-                fields,
-            }) => fields,
+            OperandKind::Register(RegisterOperand { field, .. })
+            | OperandKind::Enum(EnumOperand { field, .. })
+            | OperandKind::Immediate(ImmediateOperand { field, .. }) => slice::from_ref(field),
+            OperandKind::SplitImmediate(SplitImmediate { fields, .. }) => fields,
         }
     }
 
