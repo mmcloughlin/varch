@@ -299,12 +299,8 @@ impl Machine {
         Machine { memory: self.memory.write::<W>(address, v), ..self }
     }
 
-    /// Describe a general-purpose register load or store (`CreateAccDescGPR`).
-    ///
-    /// Arm's function creates an "Access descriptor for general purpose register
-    /// loads/stores without exclusive or ordering semantics". The descriptor's
-    /// fields are not read in our target profile, so this returns the stub
-    /// [`AccessDescriptor`].
+    /// Access descriptor for a general-purpose register load or store without
+    /// exclusive or ordering semantics (`CreateAccDescGPR`).
     pub open spec fn create_acc_desc_gpr(
         self,
         _memop: MemOp,
@@ -316,12 +312,8 @@ impl Machine {
         AccessDescriptor
     }
 
-    /// Describe a general-purpose register pair load or store (`CreateAccDescGPR`).
-    ///
-    /// Arm's function creates an "Access descriptor for general purpose register
-    /// loads/stores without exclusive or ordering semantics". The descriptor's
-    /// fields are not read in our target profile, so this returns the stub
-    /// [`AccessDescriptor`].
+    /// Access descriptor for a general-purpose register pair load or store
+    /// without exclusive or ordering semantics (`CreateAccDescGPR`).
     pub open spec fn create_acc_desc_gpr_pair(
         self,
         _memop: MemOp,
@@ -331,6 +323,46 @@ impl Machine {
         _ispair: bool,
         _rt: nat,
         _rt2: nat,
+    ) -> AccessDescriptor {
+        AccessDescriptor
+    }
+
+    /// Access descriptor for a general-purpose register load or store with
+    /// exclusive semantics (`CreateAccDescExLDST`).
+    pub open spec fn create_acc_desc_ex_ldst(
+        self,
+        _memop: MemOp,
+        _acqrel: bool,
+        _tagchecked: bool,
+        _privileged: bool,
+        _rt: nat,
+    ) -> AccessDescriptor {
+        AccessDescriptor
+    }
+
+    /// Access descriptor for a general-purpose register pair load or store with
+    /// exclusive semantics (`CreateAccDescExLDST`).
+    pub open spec fn create_acc_desc_ex_ldst_pair(
+        self,
+        _memop: MemOp,
+        _acqrel: bool,
+        _tagchecked: bool,
+        _privileged: bool,
+        _ispair: bool,
+        _rt: nat,
+        _rt2: nat,
+    ) -> AccessDescriptor {
+        AccessDescriptor
+    }
+
+    /// Access descriptor for a general-purpose register load or store with
+    /// ordering semantics (`CreateAccDescAcqRel`).
+    pub open spec fn create_acc_desc_acq_rel(
+        self,
+        _memop: MemOp,
+        _tagchecked: bool,
+        _acqsc: bool,
+        _rt: nat,
     ) -> AccessDescriptor {
         AccessDescriptor
     }

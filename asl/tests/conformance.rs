@@ -13,16 +13,16 @@ mod common;
 use common::asl_export_path;
 
 /// Declarations the export holds. The build pipeline pins the same count.
-const EXPECTED_DECLARATIONS: usize = 27_922;
+const EXPECTED_DECLARATIONS: usize = 27_923;
 
 /// Subprograms among those declarations.
-const EXPECTED_SUBPROGRAMS: usize = 8_392;
+const EXPECTED_SUBPROGRAMS: usize = 8_393;
 
 /// Names those subprograms were written with, counting a name's overloads once.
-const EXPECTED_SOURCE_NAMES: usize = 6_643;
+const EXPECTED_SOURCE_NAMES: usize = 6_644;
 
 /// Subprograms whose name ASL declares once.
-const EXPECTED_PLAIN: usize = 4_911;
+const EXPECTED_PLAIN: usize = 4_912;
 
 fn open() -> Reader<BufReader<File>> {
     let path = asl_export_path();

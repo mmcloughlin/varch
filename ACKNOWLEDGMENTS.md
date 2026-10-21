@@ -66,10 +66,12 @@ splits](https://github.com/rems-project/sail/blob/eb8af69724828181bf0e91f1728399
 [`sail-arm`](https://github.com/rems-project/sail-arm) (BSD-3-Clause-Clear), by
 Arm and the REMS project, is a Sail translation of Arm's ASL. Like `mra_tools`
 it also contains supplemental logic to enable generation of an executable
-simulator, which we consult for details missing in the MRA. For example the
-[fetch](https://github.com/rems-project/sail-arm/blob/1bf2e5574ba9d704639a28401b6a387dcb113cae/arm-v9.4-a/src/fetch.sail)
-and [implementation-defined
-behavior](https://github.com/rems-project/sail-arm/blob/1bf2e5574ba9d704639a28401b6a387dcb113cae/arm-v9.4-a/src/impdefs.sail).
+simulator, which we consult for details missing in the MRA, such as the
+[fetch](https://github.com/rems-project/sail-arm/blob/1bf2e5574ba9d704639a28401b6a387dcb113cae/arm-v9.4-a/src/fetch.sail).
+Its [implementation-defined
+choices](https://github.com/rems-project/sail-arm/blob/1bf2e5574ba9d704639a28401b6a387dcb113cae/arm-v9.4-a/src/impdefs.sail)
+also informed our machine profile, for example in not modelling the exclusive
+monitor.
 
 ## CakeML
 

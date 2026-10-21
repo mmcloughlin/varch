@@ -686,6 +686,126 @@ impl Semantics for EncExtr64Extract {
     }
 }
 
+impl Semantics for EncLdarbLr32Ldstord {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldarb_lr32_ldstord::LDARB_LR32_ldstord(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdarhLr32Ldstord {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldarh_lr32_ldstord::LDARH_LR32_ldstord(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdarLr32Ldstord {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldar_lr32_ldstord::LDAR_LR32_ldstord(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdarLr64Ldstord {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldar_lr64_ldstord::LDAR_LR64_ldstord(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdaxpLp32Ldstexclp {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldaxp_lp32_ldstexclp::LDAXP_LP32_ldstexclp(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdaxpLp64Ldstexclp {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldaxp_lp64_ldstexclp::LDAXP_LP64_ldstexclp(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdaxrbLr32Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldaxrb_lr32_ldstexclr::LDAXRB_LR32_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdaxrhLr32Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldaxrh_lr32_ldstexclr::LDAXRH_LR32_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdaxrLr32Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldaxr_lr32_ldstexclr::LDAXR_LR32_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdaxrLr64Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldaxr_lr64_ldstexclr::LDAXR_LR64_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncLdnp32LdstnapairOffs {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ldnp_32_ldstnapair_offs::LDNP_32_ldstnapair_offs(
@@ -1421,6 +1541,78 @@ impl Semantics for EncLdur64LdstUnscaled {
     }
 }
 
+impl Semantics for EncLdxpLp32Ldstexclp {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldxp_lp32_ldstexclp::LDXP_LP32_ldstexclp(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdxpLp64Ldstexclp {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldxp_lp64_ldstexclp::LDXP_LP64_ldstexclp(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdxrbLr32Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldxrb_lr32_ldstexclr::LDXRB_LR32_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdxrhLr32Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldxrh_lr32_ldstexclr::LDXRH_LR32_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdxrLr32Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldxr_lr32_ldstexclr::LDXR_LR32_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdxrLr64Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldxr_lr64_ldstexclr::LDXR_LR64_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncLslv32Dp2src {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::lslv_32_dp_2src::LSLV_32_dp_2src(
@@ -1816,6 +2008,126 @@ impl Semantics for EncSmulh64Dp3src {
     }
 }
 
+impl Semantics for EncStlrbSl32Ldstord {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stlrb_sl32_ldstord::STLRB_SL32_ldstord(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStlrhSl32Ldstord {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stlrh_sl32_ldstord::STLRH_SL32_ldstord(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStlrSl32Ldstord {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stlr_sl32_ldstord::STLR_SL32_ldstord(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStlrSl64Ldstord {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stlr_sl64_ldstord::STLR_SL64_ldstord(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStlxpSp32Ldstexclp {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stlxp_sp32_ldstexclp::STLXP_SP32_ldstexclp(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStlxpSp64Ldstexclp {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stlxp_sp64_ldstexclp::STLXP_SP64_ldstexclp(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStlxrbSr32Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stlxrb_sr32_ldstexclr::STLXRB_SR32_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStlxrhSr32Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stlxrh_sr32_ldstexclr::STLXRH_SR32_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStlxrSr32Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stlxr_sr32_ldstexclr::STLXR_SR32_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStlxrSr64Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stlxr_sr64_ldstexclr::STLXR_SR64_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncStnp32LdstnapairOffs {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::stnp_32_ldstnapair_offs::STNP_32_ldstnapair_offs(
@@ -2165,6 +2477,78 @@ impl Semantics for EncStur64LdstUnscaled {
         aarch64_sem::encodings::stur_64_ldst_unscaled::STUR_64_ldst_unscaled(
             state,
             Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStxpSp32Ldstexclp {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stxp_sp32_ldstexclp::STXP_SP32_ldstexclp(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStxpSp64Ldstexclp {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stxp_sp64_ldstexclp::STXP_SP64_ldstexclp(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStxrbSr32Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stxrb_sr32_ldstexclr::STXRB_SR32_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStxrhSr32Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stxrh_sr32_ldstexclr::STXRH_SR32_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStxrSr32Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stxr_sr32_ldstexclr::STXR_SR32_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStxrSr64Ldstexclr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stxr_sr64_ldstexclr::STXR_SR64_ldstexclr(
+            state,
+            Bits::<5>::new(self.rs@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rt@ as nat),
         )
