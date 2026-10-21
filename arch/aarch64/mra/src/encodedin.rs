@@ -1,6 +1,7 @@
 //! Parser for the MRA `encodedin` attribute.
 
 use std::fmt;
+use std::slice;
 use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
@@ -22,12 +23,18 @@ pub enum EncodedIn {
 }
 
 impl EncodedIn {
-    /// The field the expression names whole, if it is one identifier.
-    pub fn as_field(&self) -> Option<&str> {
-        match self {
-            EncodedIn::Part(Part::Ident(name)) => Some(name),
-            EncodedIn::Part(Part::Slice(_)) | EncodedIn::Concat(_) => None,
+    /// The fields the expression names, most significant first, where it
+    /// names only whole fields.
+    pub fn fields(&self) -> Option<Vec<&str>> {
+        let parts = match self {
+            EncodedIn::Part(part) => slice::from_ref(part),
+            EncodedIn::Concat(parts) => parts.as_slice(),
+        };
+        let mut fields = Vec::new();
+        for part in parts {
+            fields.push(part.as_ident()?);
         }
+        Some(fields)
     }
 }
 
@@ -38,6 +45,16 @@ pub enum Part {
     Ident(String),
     /// Bit slice from a named field.
     Slice(Slice),
+}
+
+impl Part {
+    /// The field the part names, if it names it whole.
+    pub fn as_ident(&self) -> Option<&str> {
+        match self {
+            Part::Ident(name) => Some(name),
+            Part::Slice(_) => None,
+        }
+    }
 }
 
 /// A slice into a named field's bits.
@@ -221,6 +238,23 @@ mod tests {
                 name: "imm".into(),
                 bits: SliceBits::Bit(5),
             })),
+        );
+    }
+
+    #[test]
+    fn lists_whole_fields() {
+        // ADR_only_pcreladdr's label.
+        assert_eq!(
+            "(immhi :: immlo)".parse::<EncodedIn>().unwrap().fields(),
+            Some(vec!["immhi", "immlo"]),
+        );
+        assert_eq!(
+            "imm12".parse::<EncodedIn>().unwrap().fields(),
+            Some(vec!["imm12"]),
+        );
+        assert_eq!(
+            "(size[0] :: Q)".parse::<EncodedIn>().unwrap().fields(),
+            None,
         );
     }
 

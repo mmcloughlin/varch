@@ -957,6 +957,62 @@ impl WellFormed for EncAdd64AddsubShift {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AdrpOnlyPcreladdr {
+    pub xd: Gpr,
+    pub label: SignedI64InU32<4096, 2097151>,
+}
+
+impl WellFormed for AdrpOnlyPcreladdr {
+    open spec fn wf(self) -> bool {
+        &&& self.xd.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAdrpOnlyPcreladdr {
+    pub immlo: b2,
+    pub immhi: b19,
+    pub rd: b5,
+}
+
+impl WellFormed for EncAdrpOnlyPcreladdr {
+    open spec fn wf(self) -> bool {
+        &&& self.immlo.wf()
+        &&& self.immhi.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AdrOnlyPcreladdr {
+    pub xd: Gpr,
+    pub label: SignedI32InU32<1, 2097151>,
+}
+
+impl WellFormed for AdrOnlyPcreladdr {
+    open spec fn wf(self) -> bool {
+        &&& self.xd.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAdrOnlyPcreladdr {
+    pub immlo: b2,
+    pub immhi: b19,
+    pub rd: b5,
+}
+
+impl WellFormed for EncAdrOnlyPcreladdr {
+    open spec fn wf(self) -> bool {
+        &&& self.immlo.wf()
+        &&& self.immhi.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ands32sLogImm {
     pub wd: Gpr,
     pub wn: Gpr,

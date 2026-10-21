@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::fmt;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use bidsl::bi::{
     Apply, BitsLit, Cast, Clause, Decl, DeclKind, DeclMapping, Ends, Expr, ExprKind, File, Ident,
     Map, MappingParam, Operation, Signature, Value, ValueField, ValueKind, ValueStruct, Variant,
@@ -181,7 +181,7 @@ fn encoding_mapping(entry: &Entry, classification: &Classification) -> Result<Ma
     let mut ir_fields = Vec::new();
     let mut enc_by_name = HashMap::new();
     for operand in &classification.operands {
-        let fields = operand_fields(operand);
+        let fields = operand_fields(operand)?;
         ir_fields.push(fields.ir);
         for field in fields.enc {
             enc_by_name.insert(field.name.as_str().to_string(), field);
@@ -239,31 +239,46 @@ struct OperandFields {
 
 /// An operand's field of the IR struct, and the fields of the encoding struct
 /// it occupies.
-fn operand_fields(operand: &Operand) -> OperandFields {
+fn operand_fields(operand: &Operand) -> Result<OperandFields> {
     let ir = operand.ir_name();
-    match operand.representation() {
-        // The field holds the IR field: `imm16: imm`.
-        Representation::Direct { field } => OperandFields {
+    Ok(match operand.representation() {
+        // One field holds the IR field: `imm16: imm`.
+        Representation::Direct { fields: [field] } => OperandFields {
             ir: shorthand_field(&ir),
             enc: vec![struct_field(&enc_field_name(field), var(&ir))],
         },
+        // The IR field is the fields concatenated: `imm: b5 ++ b40`.
+        Representation::Direct { fields } => OperandFields {
+            ir: struct_field(&ir, concatenation(fields)),
+            enc: fields
+                .iter()
+                .map(|field| shorthand_field(&enc_field_name(field)))
+                .collect(),
+        },
         // The field holds the IR field divided by the stride: `imm12: pimm / 8`.
-        Representation::Scaled { stride, field } => {
+        Representation::Scaled { stride, fields } => {
+            let [field] = fields else {
+                bail!(
+                    "`{}` is a scaled value in {} fields",
+                    operand.symbol,
+                    fields.len()
+                );
+            };
             let value = apply(Map::Operation(Operation::Divide(stride)), var(&ir));
             OperandFields {
                 ir: shorthand_field(&ir),
                 enc: vec![struct_field(&enc_field_name(field), value)],
             }
         }
-        // The IR field is the field's signed cast, times the stride:
-        // `label: sint(imm26) * 4`.
-        Representation::Signed { stride, field } => {
-            let field = enc_field_name(field);
-            OperandFields {
-                ir: struct_field(&ir, signed_cast(var(&field), stride)),
-                enc: vec![shorthand_field(&field)],
-            }
-        }
+        // The IR field is the fields' signed cast, times the stride:
+        // `label: sint(imm26) * 4`, or `label: sint(immhi ++ immlo) * 4096`.
+        Representation::Signed { stride, fields } => OperandFields {
+            ir: struct_field(&ir, signed_cast(concatenation(fields), stride)),
+            enc: fields
+                .iter()
+                .map(|field| shorthand_field(&enc_field_name(field)))
+                .collect(),
+        },
         // The field holds the IR field through its type's mapping:
         // `rd: encdec_gpr(xd)`, `shift: encdec_addsub_shift(shift)`.
         Representation::Typed { type_name, field } => {
@@ -289,7 +304,23 @@ fn operand_fields(operand: &Operand) -> OperandFields {
                 enc,
             }
         }
+    })
+}
+
+/// The concatenation of the fields, most significant first: `immhi ++
+/// immlo`, or `imm26` alone.
+fn concatenation(fields: &[String]) -> Value {
+    if let [field] = fields {
+        return var(&enc_field_name(field));
     }
+    let parts = fields
+        .iter()
+        .map(|field| var(&enc_field_name(field)))
+        .collect();
+    apply(
+        Map::Operation(Operation::Concat),
+        Value::synthetic(ValueKind::Tuple(parts)),
+    )
 }
 
 /// A value cast to signed, times `stride`: `sint(imm7) * 8`.

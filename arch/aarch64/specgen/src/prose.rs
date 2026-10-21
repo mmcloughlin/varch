@@ -178,10 +178,7 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
     let range = category_range(category.clone())?;
 
     // Check the sentence says "signed" exactly when the minimum is negative.
-    let signed = category
-        .clone()
-        .into_inner()
-        .any(|pair| pair.as_rule() == Rule::signed);
+    let signed = inner(&category, Rule::signed).is_some();
     ensure!(
         signed == (range.min < 0),
         "operand prose {prose:?}: its word disagrees with a range from {}",
@@ -191,7 +188,7 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
     Ok(Some(match category.as_rule() {
         Rule::shift_amount => Description::ShiftAmount(ShiftAmount { range }),
         Rule::imm => {
-            check_width(category, range).with_context(|| format!("operand prose {prose:?}"))?;
+            check_width(&category, range).with_context(|| format!("operand prose {prose:?}"))?;
             Description::Immediate(Immediate { range })
         }
         Rule::byte_offset => Description::ByteOffset(ByteOffset {
@@ -236,16 +233,22 @@ pub fn parse_closing_statement(prose: &str) -> Result<Option<ClosingStatement>> 
 ///
 /// The sentence states how far the label reaches either side of the
 /// instruction, so the range runs from `-reach` to the last multiple below
-/// `reach`: +/-1MB times 4 is -1048576 to 1048572.
+/// `reach`: +/-1MB times 4 is -1048576 to 1048572. A label stating no
+/// multiple is a multiple of 1, and a page label one of 4096.
 fn label(category: &Pair<'_, Rule>) -> Result<Label> {
-    let reach = bytes(
-        category
-            .clone()
-            .into_inner()
-            .find(|pair| pair.as_rule() == Rule::reach)
-            .context("label states no reach")?,
-    )?;
-    let multiple: u32 = inner_text(category, Rule::multiple)?.parse()?;
+    // Read the reach and the multiple.
+    let reach = bytes(inner(category, Rule::reach).context("label states no reach")?)?;
+    let multiple = match inner(category, Rule::multiple) {
+        Some(multiple) => multiple.as_str().parse()?,
+        None => 1,
+    };
+
+    // Check a page label is a multiple of the page.
+    let page = inner(category, Rule::page).is_some();
+    ensure!(
+        !page || multiple == 4096,
+        "a page label is a multiple of 4096, not {multiple}"
+    );
     Ok(Label {
         range: Range {
             min: -reach,
@@ -265,7 +268,7 @@ fn register_choice(category: &Pair<'_, Rule>) -> Result<RegisterChoice> {
     })
 }
 
-/// The bytes a reach states, in binary units: 1MB is 2^20.
+/// The bytes a reach states, in binary units: 1MB is 2^20 and 1GB 2^30.
 fn bytes(reach: Pair<'_, Rule>) -> Result<i64> {
     let mut parts = reach.into_inner();
     let count: i64 = parts
@@ -276,6 +279,7 @@ fn bytes(reach: Pair<'_, Rule>) -> Result<i64> {
     let shift = match parts.next().context("reach states no unit")?.as_str() {
         "KB" => 10,
         "MB" => 20,
+        "GB" => 30,
         unit => bail!("unexpected unit {unit}"),
     };
     Ok(count << shift)
@@ -335,11 +339,8 @@ fn shift_multiple(category: Pair<'_, Rule>) -> Result<u32> {
 }
 
 /// Check the width an immediate states, if any, against its range.
-fn check_width(category: Pair<'_, Rule>, range: Range) -> Result<()> {
-    let Some(width) = category
-        .into_inner()
-        .find(|pair| pair.as_rule() == Rule::width)
-    else {
+fn check_width(category: &Pair<'_, Rule>, range: Range) -> Result<()> {
+    let Some(width) = inner(category, Rule::width) else {
         return Ok(());
     };
     let width: u32 = width.as_str().parse()?;
@@ -361,11 +362,7 @@ fn check_width(category: Pair<'_, Rule>, range: Range) -> Result<()> {
 /// immediate stated by its width as every value the width holds.
 fn category_range(category: Pair<'_, Rule>) -> Result<Range> {
     // Read a width stated in words.
-    if let Some(word) = category
-        .clone()
-        .into_inner()
-        .find(|pair| pair.as_rule() == Rule::width_word)
-    {
+    if let Some(word) = inner(&category, Rule::width_word) {
         let width = word_width(word.as_str())?;
         return Ok(Range {
             min: 0,
@@ -388,14 +385,18 @@ fn category_range(category: Pair<'_, Rule>) -> Result<Range> {
     Ok(Range { min, max })
 }
 
-/// The text of the first pair of `rule` anywhere within `pair`.
-fn inner_text<'i>(pair: &Pair<'i, Rule>, rule: Rule) -> Result<&'i str> {
+/// The first pair of `rule` anywhere within `pair`.
+fn inner<'i>(pair: &Pair<'i, Rule>, rule: Rule) -> Option<Pair<'i, Rule>> {
     pair.clone()
         .into_inner()
         .flatten()
-        .find(|inner| inner.as_rule() == rule)
-        .map(|inner| inner.as_str())
-        .with_context(|| format!("no {rule:?} in {:?}", pair.as_str()))
+        .find(|candidate| candidate.as_rule() == rule)
+}
+
+/// The text of the first pair of `rule` anywhere within `pair`.
+fn inner_text<'i>(pair: &Pair<'i, Rule>, rule: Rule) -> Result<&'i str> {
+    let found = inner(pair, rule).with_context(|| format!("no {rule:?} in {:?}", pair.as_str()))?;
+    Ok(found.as_str())
 }
 
 #[cfg(test)]
@@ -636,6 +637,34 @@ mod tests {
                     max: 32764
                 },
                 multiple: 4,
+            }
+        );
+
+        // `ADR_only_pcreladdr`, which states no multiple.
+        assert_eq!(
+            parse_label(
+                r#"Is the program label whose address is to be calculated. Its offset from the address of this instruction, in the range +/-1MB, is encoded in "immhi:immlo"."#
+            ),
+            Label {
+                range: Range {
+                    min: -1048576,
+                    max: 1048575
+                },
+                multiple: 1,
+            }
+        );
+
+        // `ADRP_only_pcreladdr`, a page offset stated in gigabytes.
+        assert_eq!(
+            parse_label(
+                r#"Is the program label whose 4KB page address is to be calculated. Its offset from the page address of this instruction, in the range +/-4GB, is encoded as "immhi:immlo" times 4096."#
+            ),
+            Label {
+                range: Range {
+                    min: -4294967296,
+                    max: 4294963200
+                },
+                multiple: 4096,
             }
         );
     }

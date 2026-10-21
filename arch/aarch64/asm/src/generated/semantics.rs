@@ -206,6 +206,28 @@ impl Semantics for EncAdd64AddsubShift {
     }
 }
 
+impl Semantics for EncAdrpOnlyPcreladdr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::adrp_only_pcreladdr::ADRP_only_pcreladdr(
+            state,
+            Bits::<2>::new(self.immlo@ as nat),
+            Bits::<19>::new(self.immhi@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAdrOnlyPcreladdr {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::adr_only_pcreladdr::ADR_only_pcreladdr(
+            state,
+            Bits::<2>::new(self.immlo@ as nat),
+            Bits::<19>::new(self.immhi@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncAnds32LogShift {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ands_32_log_shift::ANDS_32_log_shift(

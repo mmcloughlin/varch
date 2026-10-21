@@ -108,7 +108,9 @@ pub struct EnumVariant {
 /// An immediate.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImmediateOperand {
-    pub field: String,
+    /// The fields holding the value, most significant first: `imm12`, `hw_0`
+    /// for `hw` at `0x`, or `immhi` and `immlo`.
+    pub fields: Vec<String>,
     /// The values the assembly programmer may write.
     pub values: Primitive,
 }
@@ -126,9 +128,9 @@ impl Operand {
     pub fn fields(&self) -> &[String] {
         match &self.kind {
             OperandKind::Register(RegisterOperand { field, .. })
-            | OperandKind::Enum(EnumOperand { field, .. })
-            | OperandKind::Immediate(ImmediateOperand { field, .. }) => slice::from_ref(field),
-            OperandKind::SplitImmediate(SplitImmediate { fields, .. }) => fields,
+            | OperandKind::Enum(EnumOperand { field, .. }) => slice::from_ref(field),
+            OperandKind::Immediate(ImmediateOperand { fields, .. })
+            | OperandKind::SplitImmediate(SplitImmediate { fields, .. }) => fields,
         }
     }
 
@@ -159,14 +161,14 @@ impl Operand {
                 variants: _,
                 field,
             }) => Representation::Typed { type_name, field },
-            OperandKind::Immediate(ImmediateOperand { field, values }) => match values {
-                Primitive::Bits(_) | Primitive::Bounded(_) => Representation::Direct { field },
+            OperandKind::Immediate(ImmediateOperand { fields, values }) => match values {
+                Primitive::Bits(_) | Primitive::Bounded(_) => Representation::Direct { fields },
                 Primitive::Progression(progression) => {
                     let stride = progression.stride();
                     if progression.min() < 0 {
-                        Representation::Signed { stride, field }
+                        Representation::Signed { stride, fields }
                     } else {
-                        Representation::Scaled { stride, field }
+                        Representation::Scaled { stride, fields }
                     }
                 }
             },
@@ -180,14 +182,15 @@ impl Operand {
 /// How the instruction word represents an operand's value.
 #[derive(Debug)]
 pub enum Representation<'a> {
-    /// The field holds the value: `MOVZ_64_movewide`'s `<imm>` in `imm16`.
-    Direct { field: &'a str },
-    /// The field holds the value divided by the stride: `LDR_64_ldst_pos`'s
+    /// The fields hold the value: `MOVZ_64_movewide`'s `<imm>` in `imm16`.
+    Direct { fields: &'a [String] },
+    /// The fields hold the value divided by the stride: `LDR_64_ldst_pos`'s
     /// `<pimm>`, a multiple of 8, in `imm12`.
-    Scaled { stride: u32, field: &'a str },
-    /// The field holds the value divided by the stride, as two's complement:
-    /// `B_only_branch_imm`'s `<label>`, a multiple of 4, in `imm26`.
-    Signed { stride: u32, field: &'a str },
+    Scaled { stride: u32, fields: &'a [String] },
+    /// The fields hold the value divided by the stride, as two's complement:
+    /// `B_only_branch_imm`'s `<label>`, a multiple of 4, in `imm26`, and
+    /// `ADRP_only_pcreladdr`'s, a multiple of 4096, in `immhi` and `immlo`.
+    Signed { stride: u32, fields: &'a [String] },
     /// The field holds the value as its type represents it: a register's
     /// number, as `<Xd>` in `Rd`, or an enum's code, as
     /// `ADD_64_addsub_shift`'s `<shift>` in `shift`.
@@ -600,16 +603,22 @@ impl<'a> Classifier<'a> {
             );
         };
 
-        // Check `<imm5>` takes every value of `Rt`, so each is a variant.
+        // Check `<imm5>` is one field and takes every value of it, so each is a
+        // variant.
+        let [field] = immediate.fields.as_slice() else {
+            unsupported!(
+                Shape::Alternation,
+                "`{number_symbol}` is encoded in several fields"
+            );
+        };
         let Primitive::Bits(bits) = &immediate.values else {
             unsupported!(
                 Shape::Alternation,
-                "`{number_symbol}` takes only some values of `{}`",
-                immediate.field
+                "`{number_symbol}` takes only some values of `{field}`"
             );
         };
         let Some(count) = 1u32.checked_shl(u32::from(bits.width)) else {
-            fail!("`{}` is too wide to enumerate", immediate.field);
+            fail!("`{field}` is too wide to enumerate");
         };
 
         // Check the table's closing statement says to write the numbers its
@@ -622,18 +631,17 @@ impl<'a> Classifier<'a> {
                 choices.named.notation
             );
         };
-        if other.field != immediate.field || other.symbol != number_symbol {
+        if other.field != *field || other.symbol != number_symbol {
             fail!(
-                "the table says to write other values of `{}` as `{}`, not `{}` as `{number_symbol}`",
+                "the table says to write other values of `{}` as `{}`, not `{field}` as `{number_symbol}`",
                 other.field,
-                other.symbol,
-                immediate.field
+                other.symbol
             );
         }
 
         // Make each row a variant with its value and its text.
         let mut variants = Vec::new();
-        let values = row_values(table, &immediate.field, bits.width)?;
+        let values = row_values(table, field, bits.width)?;
         for (case, &value) in table.cases.iter().zip(&values) {
             let CaseSymbol::Symbol(name) = &case.symbol else {
                 unsupported!(Shape::ValueTable, "row {value}");
@@ -665,7 +673,7 @@ impl<'a> Classifier<'a> {
             kind: OperandKind::Enum(EnumOperand {
                 type_name: type_name.to_string(),
                 variants,
-                field: immediate.field,
+                field: field.clone(),
             }),
         })
     }
@@ -690,8 +698,7 @@ impl<'a> Classifier<'a> {
         let kind = if placeholder.link == "imm__bitmask" {
             self.logical_immediate(encodedin, layout)?
         } else {
-            let field = self.encoded_field(encodedin)?;
-            self.kind(symbol.name(), explanation, &field, layout)?
+            self.kind(symbol.name(), explanation, encodedin, layout)?
         };
         Ok(Some(Operand {
             symbol: symbol.clone(),
@@ -717,20 +724,11 @@ impl<'a> Classifier<'a> {
         Ok(explanation)
     }
 
-    /// The field an operand's encoding expression names.
-    fn encoded_field(&self, encodedin: &EncodedIn) -> Result<String> {
-        // Read the expression as one whole field.
-        let Some(field) = encodedin.as_field() else {
-            unsupported!(Shape::FieldExpression, "encoded in `{encodedin}`");
-        };
-        Ok(field.to_string())
-    }
-
     fn kind(
         &self,
         symbol: &str,
         explanation: &Explanation,
-        field: &str,
+        encodedin: &EncodedIn,
         layout: &Encoding,
     ) -> Result<OperandKind> {
         match &explanation.kind {
@@ -738,10 +736,10 @@ impl<'a> Classifier<'a> {
                 symbol,
                 &explanation.link,
                 definition,
-                free_field(layout, field)?,
+                free_field(layout, one_field(encodedin)?)?,
             ),
             ExplanationKind::Account(account) => {
-                self.account_operand(symbol, account, filled_field(layout, field)?)
+                self.account_operand(symbol, account, encodedin, layout)
             }
         }
     }
@@ -751,45 +749,76 @@ impl<'a> Classifier<'a> {
         &self,
         symbol: &str,
         account: &Account,
-        field: &EncodingField,
+        encodedin: &EncodedIn,
+        layout: &Encoding,
     ) -> Result<OperandKind> {
-        match symbol {
+        // Classify the operand by its symbol: a register's class and form, or
+        // an immediate.
+        let (class, form) = match symbol {
             "Xd" | "Xn" | "Xm" | "Xa" | "Xt" | "Xt1" | "Xt2" => {
-                Ok(OperandKind::Register(RegisterOperand {
-                    class: RegisterClass::Gpr,
-                    field: field.name.clone(),
-                    form: RegisterForm::Name(RegisterWidth::X),
-                }))
+                (RegisterClass::Gpr, RegisterForm::Name(RegisterWidth::X))
             }
             "Wd" | "Wn" | "Wm" | "Wa" | "Wt" | "Wt1" | "Wt2" | "Ws" => {
-                Ok(OperandKind::Register(RegisterOperand {
-                    class: RegisterClass::Gpr,
-                    field: field.name.clone(),
-                    form: RegisterForm::Name(RegisterWidth::W),
-                }))
+                (RegisterClass::Gpr, RegisterForm::Name(RegisterWidth::W))
             }
-            "m" => Ok(OperandKind::Register(RegisterOperand {
-                class: RegisterClass::Gpr,
-                field: field.name.clone(),
-                form: RegisterForm::Number,
-            })),
-            "Xd|SP" | "Xn|SP" | "Xm|SP" => Ok(OperandKind::Register(RegisterOperand {
-                class: RegisterClass::GprSp,
-                field: field.name.clone(),
-                form: RegisterForm::Name(RegisterWidth::X),
-            })),
-            "Wd|WSP" | "Wn|WSP" => Ok(OperandKind::Register(RegisterOperand {
-                class: RegisterClass::GprSp,
-                field: field.name.clone(),
-                form: RegisterForm::Name(RegisterWidth::W),
-            })),
+            "m" => (RegisterClass::Gpr, RegisterForm::Number),
+            "Xd|SP" | "Xn|SP" | "Xm|SP" => {
+                (RegisterClass::GprSp, RegisterForm::Name(RegisterWidth::X))
+            }
+            "Wd|WSP" | "Wn|WSP" => (RegisterClass::GprSp, RegisterForm::Name(RegisterWidth::W)),
             "amount" | "imm" | "imm5" | "immr" | "imms" | "label" | "lsb" | "nzcv" | "pimm"
-            | "shift" | "simm" => Ok(OperandKind::Immediate(ImmediateOperand {
-                values: self.immediate_values(account, field.value.width())?,
-                field: field.name.clone(),
-            })),
+            | "shift" | "simm" => return self.immediate_operand(account, encodedin, layout),
             _ => unsupported!(Shape::UnknownOperand, "{}", account.prose.text()),
+        };
+
+        // Find the field holding the register's number.
+        let field = filled_field(layout, one_field(encodedin)?)?;
+        Ok(OperandKind::Register(RegisterOperand {
+            class,
+            field: field.name.clone(),
+            form,
+        }))
+    }
+
+    /// An immediate held in one field, or in several whole fields
+    /// concatenated.
+    fn immediate_operand(
+        &self,
+        account: &Account,
+        encodedin: &EncodedIn,
+        layout: &Encoding,
+    ) -> Result<OperandKind> {
+        // Find the field or fields holding the value: `imm12`, `hw_0` for
+        // `hw` at `0x`, or `immhi` and `immlo`.
+        let names = encoded_fields(encodedin)?;
+        let mut fields = Vec::new();
+        if let [name] = names.as_slice() {
+            fields.push(filled_field(layout, name)?);
+        } else {
+            for name in names {
+                fields.push(free_field(layout, name)?);
+            }
         }
+
+        // Read the values the account states over the fields' width.
+        let width = fields.iter().map(|field| field.value.width()).sum();
+        let values = self.immediate_values(account, width)?;
+
+        // Check a value over several fields is whole or signed.
+        if fields.len() > 1 {
+            match &values {
+                Primitive::Bits(_) => {}
+                Primitive::Progression(progression) if progression.min() < 0 => {}
+                Primitive::Bounded(_) | Primitive::Progression(_) => unsupported!(
+                    Shape::FieldExpression,
+                    "`{encodedin}` holds a bounded or unsigned scaled value"
+                ),
+            }
+        }
+        Ok(OperandKind::Immediate(ImmediateOperand {
+            fields: fields.iter().map(|field| field.name.clone()).collect(),
+            values,
+        }))
     }
 
     /// An enumerable operand from its value-table definition.
@@ -1136,6 +1165,23 @@ pub(crate) fn encoding_field<'a>(
     layout
         .field(name)
         .with_context(|| format!("no encoding field named `{name}`"))
+}
+
+/// The one whole field a register or a value table is encoded in.
+fn one_field(encodedin: &EncodedIn) -> Result<&str> {
+    if let Some([field]) = encodedin.fields().as_deref() {
+        return Ok(field);
+    }
+    unsupported!(Shape::FieldExpression, "encoded in `{encodedin}`");
+}
+
+/// The whole fields an operand's encoding expression names, most
+/// significant first.
+fn encoded_fields(encodedin: &EncodedIn) -> Result<Vec<&str>> {
+    let Some(fields) = encodedin.fields() else {
+        unsupported!(Shape::FieldExpression, "encoded in `{encodedin}`");
+    };
+    Ok(fields)
 }
 
 /// The field of the encoding struct that is the whole diagram field `name`.

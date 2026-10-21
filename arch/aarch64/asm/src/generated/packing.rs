@@ -102,6 +102,16 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            adrp_only_pcreladdr AdrpOnlyPcreladdr (0x9f000000u32, 0x90000000u32) {
+                (immlo, 29, b2, u8, 0x3),
+                (immhi, 5, b19, u32, 0x7ffff),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            adr_only_pcreladdr AdrOnlyPcreladdr (0x9f000000u32, 0x10000000u32) {
+                (immlo, 29, b2, u8, 0x3),
+                (immhi, 5, b19, u32, 0x7ffff),
+                (rd, 0, b5, u8, 0x1f),
+            }
             ands_32s_log_imm Ands32sLogImm (0xffc00000u32, 0x72000000u32) {
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),

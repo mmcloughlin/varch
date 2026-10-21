@@ -15,6 +15,8 @@ pub mod adds_32s_addsub_imm;
 pub mod adds_64_addsub_shift;
 pub mod adds_64s_addsub_ext;
 pub mod adds_64s_addsub_imm;
+pub mod adr_only_pcreladdr;
+pub mod adrp_only_pcreladdr;
 pub mod and_32_log_imm;
 pub mod and_32_log_shift;
 pub mod and_64_log_imm;
