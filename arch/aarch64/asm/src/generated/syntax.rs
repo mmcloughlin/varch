@@ -228,6 +228,18 @@ macro_rules! for_each_syntax {
                 }),
                 amount: (value),
             }
+            AdrpOnlyPcreladdr SymAdrpOnlyPcreladdr [
+                "adrp " xd ", " label
+            ] {
+                xd: (register gpr_x),
+                label: (value),
+            }
+            AdrOnlyPcreladdr SymAdrOnlyPcreladdr [
+                "adr " xd ", " label
+            ] {
+                xd: (register gpr_x),
+                label: (value),
+            }
             Ands32sLogImm SymAnds32sLogImm [
                 "ands " wd ", " wn ", #" imm
             ] {

@@ -1519,6 +1519,72 @@
       ]
     },
     {
+      "name": "ADRP_only_pcreladdr",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "adrp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xd",
+          "field": "xd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADR_only_pcreladdr",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "adr "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xd",
+          "field": "xd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
       "name": "ANDS_32S_log_imm",
       "terms": [
         {

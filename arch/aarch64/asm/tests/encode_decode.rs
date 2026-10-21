@@ -1,17 +1,17 @@
 use aarch64_asm::Inst;
 use aarch64_asm::types::{
-    Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, Adds64AddsubShift, AddsubShift, And32LogImm,
-    And32LogShift, And64LogImm, BOnlyBranchImm, BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield,
-    Ccmp64CondcmpImm, Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift,
-    IndexAmount3, IndexExtend, Ldp64LdstpairOff, Ldp64LdstpairPost, Ldr64LdstImmpost,
-    Ldr64LdstImmpre, Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos, Ldur64LdstUnscaled,
-    LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide,
-    PrefetchOpIr, PrfmPLdstPos, Shift, Stp64LdstpairPre, Str64LdstImmpre, StxrSr64Ldstexclr,
-    UdfOnlyPermUndef, Umulh64Dp3src,
+    Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, Adds64AddsubShift, AddsubShift,
+    AdrOnlyPcreladdr, AdrpOnlyPcreladdr, And32LogImm, And32LogShift, And64LogImm, BOnlyBranchImm,
+    BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield, Ccmp64CondcmpImm, Cond, Csel64Condsel, Extend,
+    Extr32Extract, Extr64Extract, ImmShift, IndexAmount3, IndexExtend, Ldp64LdstpairOff,
+    Ldp64LdstpairPost, Ldr64LdstImmpost, Ldr64LdstImmpre, Ldr64LdstPos, Ldr64LdstRegoff,
+    Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
+    Movk32Movewide, Movk64Movewide, PrefetchOpIr, PrfmPLdstPos, Shift, Stp64LdstpairPre,
+    Str64LdstImmpre, StxrSr64Ldstexclr, UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use prim::{
-    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, U8Max, U16Max, b4,
-    b5, b6, b16,
+    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, SignedI64InU32,
+    U8Max, U16Max, b4, b5, b6, b16,
 };
 
 mod common;
@@ -425,6 +425,30 @@ fn b_only_condbranch() {
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
     assert_eq!(assembly_text(inst), "b.ne -8");
+}
+
+#[test]
+fn adr_only_pcreladdr() {
+    let inst = Inst::AdrOnlyPcreladdr(AdrOnlyPcreladdr {
+        xd: gpr(1),
+        label: SignedI32InU32::new(5).expect("offset in range"),
+    });
+    let bits = 0x30000021u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "adr x1, 5");
+}
+
+#[test]
+fn adrp_only_pcreladdr() {
+    let inst = Inst::AdrpOnlyPcreladdr(AdrpOnlyPcreladdr {
+        xd: gpr(1),
+        label: SignedI64InU32::new(20480).expect("offset in range"),
+    });
+    let bits = 0xb0000021u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "adrp x1, 20480");
 }
 
 #[test]

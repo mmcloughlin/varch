@@ -16,7 +16,7 @@ pub enum Shape {
     Placeholder,
     /// An operand the instruction word does not encode.
     Unencoded,
-    /// An operand encoded in an expression over fields.
+    /// An operand encoded in slices of fields, or in several it cannot span.
     FieldExpression,
     /// A field setting the conversion to a bit pattern fails on, such as a
     /// `!=` constraint.

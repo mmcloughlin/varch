@@ -1646,6 +1646,124 @@
       }
     },
     {
+      "name": "ADRP_only_pcreladdr",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 31,
+            "name": "op",
+            "value": "1"
+          },
+          {
+            "kind": "field",
+            "lsb": 29,
+            "name": "immlo",
+            "value": "xx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 26,
+            "value": "100"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "immhi",
+            "value": "xxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AdrpOnlyPcreladdr",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "Gpr"
+          },
+          {
+            "name": "label",
+            "type": {
+              "kind": "progression",
+              "min": -4294967296,
+              "stride": 4096,
+              "max": 4294963200
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ADR_only_pcreladdr",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 31,
+            "name": "op",
+            "value": "0"
+          },
+          {
+            "kind": "field",
+            "lsb": 29,
+            "name": "immlo",
+            "value": "xx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 26,
+            "value": "100"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "immhi",
+            "value": "xxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AdrOnlyPcreladdr",
+        "fields": [
+          {
+            "name": "xd",
+            "type": "Gpr"
+          },
+          {
+            "name": "label",
+            "type": {
+              "kind": "progression",
+              "min": -1048576,
+              "stride": 1,
+              "max": 1048575
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "ANDS_32S_log_imm",
       "encoding": {
         "segments": [
@@ -22274,6 +22392,45 @@
                 }
               ],
               "edges": [
+                {
+                  "patterns": [
+                    "xx",
+                    "00xx"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "pcreladdr",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "op",
+                          "lsb": 31,
+                          "width": 1
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADR_only_pcreladdr"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ADRP_only_pcreladdr"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
                 {
                   "patterns": [
                     "xx",

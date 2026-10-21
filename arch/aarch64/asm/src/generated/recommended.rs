@@ -34,6 +34,10 @@ macro_rules! for_each_recommended {
             }
             add_64_addsub_shift EncAdd64AddsubShift EncdecAdd64AddsubShift lemma_recommended_add_64_addsub_shift {
             }
+            adrp_only_pcreladdr EncAdrpOnlyPcreladdr EncdecAdrpOnlyPcreladdr lemma_recommended_adrp_only_pcreladdr {
+            }
+            adr_only_pcreladdr EncAdrOnlyPcreladdr EncdecAdrOnlyPcreladdr lemma_recommended_adr_only_pcreladdr {
+            }
             ands_32s_log_imm EncAnds32sLogImm EncdecAnds32sLogImm lemma_recommended_ands_32s_log_imm {
             }
             ands_32_log_shift EncAnds32LogShift EncdecAnds32LogShift lemma_recommended_ands_32_log_shift {

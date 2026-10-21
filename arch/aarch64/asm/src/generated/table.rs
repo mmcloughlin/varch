@@ -18,6 +18,8 @@ macro_rules! for_each_inst {
             Add64AddsubExt add_64_addsub_ext;
             Add64AddsubImm add_64_addsub_imm;
             Add64AddsubShift add_64_addsub_shift;
+            AdrpOnlyPcreladdr adrp_only_pcreladdr;
+            AdrOnlyPcreladdr adr_only_pcreladdr;
             Ands32sLogImm ands_32s_log_imm;
             Ands32LogShift ands_32_log_shift;
             Ands64sLogImm ands_64s_log_imm;

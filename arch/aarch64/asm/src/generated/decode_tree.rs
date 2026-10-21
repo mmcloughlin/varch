@@ -12,12 +12,17 @@ macro_rules! for_each_route_node {
             reserved regions [] {
                 [(op0, 29, 0b11, 0b00), (op1, 16, 0b111111111, 0b000000000)] => (leaf UdfOnlyPermUndef);
             }
-            dpimm regions [addsub_imm log_imm movewide bitfield extract] {
+            dpimm regions [pcreladdr addsub_imm log_imm movewide bitfield extract] {
+                [(op1, 22, 0b1100, 0b0000)] => (region pcreladdr);
                 [(op1, 22, 0b1110, 0b0100)] => (region addsub_imm);
                 [(op1, 22, 0b1110, 0b1000)] => (region log_imm);
                 [(op1, 22, 0b1110, 0b1010)] => (region movewide);
                 [(op1, 22, 0b1110, 0b1100)] => (region bitfield);
                 [(op1, 22, 0b1110, 0b1110)] => (region extract);
+            }
+            pcreladdr regions [] {
+                [(op, 31, 0b1, 0b0)] => (leaf AdrOnlyPcreladdr);
+                [(op, 31, 0b1, 0b1)] => (leaf AdrpOnlyPcreladdr);
             }
             addsub_imm regions [] {
                 [(sf, 31, 0b1, 0b0), (op, 30, 0b1, 0b0), (s, 29, 0b1, 0b0)] => (leaf Add32AddsubImm);
@@ -402,6 +407,60 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
+            AdrOnlyPcreladdr lemma_route_adr_only_pcreladdr (0x9f000000u32, 0x10000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1100, 0b0000)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                        [(op1, 22, 0b1110, 0b1000)],
+                        [(op1, 22, 0b1110, 0b1010)],
+                        [(op1, 22, 0b1110, 0b1100)],
+                        [(op1, 22, 0b1110, 0b1110)],
+                    ]
+                }
+                {
+                    take [(op, 31, 0b1, 0b0)]
+                    not [
+                        [(op, 31, 0b1, 0b1)],
+                    ]
+                }
+            }
+            AdrpOnlyPcreladdr lemma_route_adrp_only_pcreladdr (0x9f000000u32, 0x90000000u32) {
+                {
+                    take [(op1, 25, 0b1110, 0b1000)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0101, 0b0100)],
+                    ]
+                }
+                {
+                    take [(op1, 22, 0b1100, 0b0000)]
+                    not [
+                        [(op1, 22, 0b1110, 0b0100)],
+                        [(op1, 22, 0b1110, 0b1000)],
+                        [(op1, 22, 0b1110, 0b1010)],
+                        [(op1, 22, 0b1110, 0b1100)],
+                        [(op1, 22, 0b1110, 0b1110)],
+                    ]
+                }
+                {
+                    take [(op, 31, 0b1, 0b1)]
+                    not [
+                        [(op, 31, 0b1, 0b0)],
+                    ]
+                }
+            }
             Add32AddsubImm lemma_route_add_32_addsub_imm (0xff800000u32, 0x11000000u32) {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
@@ -415,6 +474,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b0100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -447,6 +507,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b0100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -479,6 +540,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b0100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -511,6 +573,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b0100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -543,6 +606,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b0100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -575,6 +639,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b0100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -607,6 +672,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b0100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -639,6 +705,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b0100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -671,6 +738,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1000)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -703,6 +771,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1000)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -735,6 +804,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1000)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -767,6 +837,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1000)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -799,6 +870,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1000)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -831,6 +903,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1000)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -863,6 +936,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1000)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -895,6 +969,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1000)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1010)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -927,6 +1002,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1010)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -957,6 +1033,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1010)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -987,6 +1064,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1010)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -1017,6 +1095,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1010)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -1047,6 +1126,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1010)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -1077,6 +1157,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1010)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1100)],
@@ -1107,6 +1188,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
@@ -1137,6 +1219,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
@@ -1167,6 +1250,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
@@ -1197,6 +1281,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
@@ -1227,6 +1312,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
@@ -1257,6 +1343,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1100)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
@@ -1287,6 +1374,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1110)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
@@ -1313,6 +1401,7 @@ macro_rules! for_each_route_leaf {
                 {
                     take [(op1, 22, 0b1110, 0b1110)]
                     not [
+                        [(op1, 22, 0b1100, 0b0000)],
                         [(op1, 22, 0b1110, 0b0100)],
                         [(op1, 22, 0b1110, 0b1000)],
                         [(op1, 22, 0b1110, 0b1010)],
