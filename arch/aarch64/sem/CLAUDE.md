@@ -21,3 +21,9 @@ the encoding semantics act on.
 - `src/properties.rs` - properties that facilitate proofs about the derived
   semantics.
 - `src/spec_tests/` - checks expected behaviors of derived specifications.
+
+## Rules
+
+- **Spec tests assert only outcomes the architecture permits.**
+  Where a simplifying assumption of the profile goes beyond them, such as
+  every store-exclusive succeeding, test the contract real processors share.

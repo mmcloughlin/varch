@@ -6,10 +6,11 @@ use crate::{
     encodings::{
         add_64_addsub_ext::ADD_64_addsub_ext, add_64_addsub_shift::ADD_64_addsub_shift,
         b_only_branch_imm::B_only_branch_imm, b_only_condbranch::B_only_condbranch,
-        ldp_64_ldstpair_off::LDP_64_ldstpair_off, ldr_64_ldst_immpre::LDR_64_ldst_immpre,
-        ldr_64_ldst_regoff::LDR_64_ldst_regoff, prfm_p_ldst_pos::PRFM_P_ldst_pos,
+        ldaxr_lr64_ldstexclr::LDAXR_LR64_ldstexclr, ldp_64_ldstpair_off::LDP_64_ldstpair_off,
+        ldr_64_ldst_immpre::LDR_64_ldst_immpre, ldr_64_ldst_regoff::LDR_64_ldst_regoff,
+        prfm_p_ldst_pos::PRFM_P_ldst_pos, stlxp_sp64_ldstexclp::STLXP_SP64_ldstexclp,
         stp_64_ldstpair_off::STP_64_ldstpair_off, str_64_ldst_immpre::STR_64_ldst_immpre,
-        udf_only_perm_undef::UDF_only_perm_undef,
+        stxr_sr64_ldstexclr::STXR_SR64_ldstexclr, udf_only_perm_undef::UDF_only_perm_undef,
     },
     execution::{Execution, Outcome},
     machine::Machine,
@@ -206,6 +207,71 @@ proof fn test_stp_64_ldstpair_off(
     let data = Bits::<128>::concat::<64, 64>(state.x::<64>(rt2.uint()), state.x::<64>(rt.uint()));
     assert(STP_64_ldstpair_off(state, imm7, rt2, rn, rt) == Execution::retired(
         state.set_mem::<128>(address, AccessDescriptor, data),
+    ));
+}
+
+/// A store-exclusive that reports success has stored `Rt`.
+proof fn test_stxr_sr64_ldstexclr(
+    state: Machine,
+    rs: Bits<5>,
+    rt2: Bits<5>,
+    rn: Bits<5>,
+    rt: Bits<5>,
+)
+    requires
+        rs != rt,
+        rs != rn,
+        rn.uint() != 31,
+{
+    let exec = STXR_SR64_ldstexclr(state, rs, rt2, rn, rt);
+    let succeeded = exec.state.x::<32>(rs.uint()) == Bits::<32>::new(0);
+    let address = state.x::<64>(rn.uint());
+    let stored = state.set_mem::<64>(address, AccessDescriptor, state.x::<64>(rt.uint()));
+    assert(succeeded ==> exec == Execution::retired(
+        stored.set_x::<32>(rs.uint(), Bits::<32>::new(0)),
+    ));
+}
+
+/// A load-acquire exclusive reads what a plain load reads.
+proof fn test_ldaxr_lr64_ldstexclr(
+    state: Machine,
+    rs: Bits<5>,
+    rt2: Bits<5>,
+    rn: Bits<5>,
+    rt: Bits<5>,
+)
+    requires
+        rn.uint() != 31,
+{
+    let address = state.x::<64>(rn.uint());
+    let data = state.mem::<64>(address, AccessDescriptor);
+    assert(LDAXR_LR64_ldstexclr(state, rs, rt2, rn, rt) == Execution::retired(
+        state.set_x::<64>(rt.uint(), data),
+    ));
+}
+
+/// A store-release exclusive pair that reports success has written `Rt` as the
+/// low half and `Rt2` as the high half.
+proof fn test_stlxp_sp64_ldstexclp(
+    state: Machine,
+    rs: Bits<5>,
+    rt2: Bits<5>,
+    rn: Bits<5>,
+    rt: Bits<5>,
+)
+    requires
+        rs != rt,
+        rs != rt2,
+        rs != rn,
+        rn.uint() != 31,
+{
+    let exec = STLXP_SP64_ldstexclp(state, rs, rt2, rn, rt);
+    let succeeded = exec.state.x::<32>(rs.uint()) == Bits::<32>::new(0);
+    let address = state.x::<64>(rn.uint());
+    let data = Bits::<128>::concat::<64, 64>(state.x::<64>(rt2.uint()), state.x::<64>(rt.uint()));
+    let stored = state.set_mem::<128>(address, AccessDescriptor, data);
+    assert(succeeded ==> exec == Execution::retired(
+        stored.set_x::<32>(rs.uint(), Bits::<32>::new(0)),
     ));
 }
 
