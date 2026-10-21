@@ -2641,6 +2641,20 @@ macro_rules! for_each_syntax {
                 }),
                 amount: (value),
             }
+            TbnzOnlyTestbranch SymTbnzOnlyTestbranch [
+                "tbnz " t ", #" imm ", " label
+            ] {
+                t: (register by imm bit 5 { gpr_w, gpr_x }),
+                imm: (value),
+                label: (value),
+            }
+            TbzOnlyTestbranch SymTbzOnlyTestbranch [
+                "tbz " t ", #" imm ", " label
+            ] {
+                t: (register by imm bit 5 { gpr_w, gpr_x }),
+                imm: (value),
+                label: (value),
+            }
             Ubfm32mBitfield SymUbfm32mBitfield [
                 "ubfm " wd ", " wn ", #" immr ", #" imms
             ] {

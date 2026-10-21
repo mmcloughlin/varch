@@ -42,8 +42,8 @@ pub enum Shape {
     /// table gives one or a register in either of its widths, such as `MRS`'s
     /// `(<systemreg>|S<op0>_<op1>_<Cn>_<Cm>_<op2>)`.
     Alternation,
-    /// A width specifier keyed on a field no enum operand occupies, or whose
-    /// table closes with a statement, such as TBZ's `<R>`.
+    /// A width specifier keyed other than on an enum or one bit of an
+    /// immediate, or whose table closes with another statement.
     WidthSpecifier,
 }
 

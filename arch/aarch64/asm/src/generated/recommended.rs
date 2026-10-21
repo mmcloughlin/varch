@@ -557,6 +557,10 @@ macro_rules! for_each_recommended {
             }
             sub_64_addsub_shift EncSub64AddsubShift EncdecSub64AddsubShift lemma_recommended_sub_64_addsub_shift {
             }
+            tbnz_only_testbranch EncTbnzOnlyTestbranch EncdecTbnzOnlyTestbranch lemma_recommended_tbnz_only_testbranch {
+            }
+            tbz_only_testbranch EncTbzOnlyTestbranch EncdecTbzOnlyTestbranch lemma_recommended_tbz_only_testbranch {
+            }
             ubfm_32m_bitfield EncUbfm32mBitfield EncdecUbfm32mBitfield lemma_recommended_ubfm_32m_bitfield {
             }
             ubfm_64m_bitfield EncUbfm64mBitfield EncdecUbfm64mBitfield lemma_recommended_ubfm_64m_bitfield {

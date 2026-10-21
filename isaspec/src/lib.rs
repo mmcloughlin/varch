@@ -1249,6 +1249,9 @@ pub enum FileChoice {
     Fixed(FixedFile),
     /// A file for each variant of another field, such as AArch64's extend.
     Table(FileTable),
+    /// A file for each value of one bit of a bits field, such as
+    /// AArch64's `TBZ`, whose bit number's bit 5 chooses `w` or `x`.
+    Bit(FileBit),
 }
 
 impl FileChoice {
@@ -1257,6 +1260,7 @@ impl FileChoice {
         match self {
             Self::Fixed(fixed) => vec![fixed.file.as_str()],
             Self::Table(table) => table.rows.iter().map(|row| row.file.as_str()).collect(),
+            Self::Bit(bit) => vec![bit.clear.as_str(), bit.set.as_str()],
         }
     }
 }
@@ -1310,6 +1314,20 @@ pub struct FileRow {
     pub variant: String,
     /// The name of the register file.
     pub file: String,
+}
+
+/// The register file for each value of one bit of a bits field.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FileBit {
+    /// The IR field whose bit chooses the file.
+    pub field: String,
+    /// The bit's position in the field's value.
+    pub bit: u8,
+    /// The name of the register file when the bit is 0.
+    pub clear: String,
+    /// The name of the register file when the bit is 1.
+    pub set: String,
 }
 
 /// The spelling of an enum's variants.

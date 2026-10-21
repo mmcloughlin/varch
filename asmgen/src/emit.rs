@@ -5,14 +5,14 @@ use std::fmt::{self, Display, Write};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use bidsl::generate;
 use bidsl::types::BackingType;
 use heck::ToSnakeCase;
 use isaspec::store::Store;
 use isaspec::{
     Child, Discriminator, Edge, EncodingField, Entry, FieldType, FileChoice, MappingRole, Module,
-    Node, RegisterFile, Spelling, StructType, Syntax, WordWidth,
+    Node, Primitive, RegisterFile, Spelling, StructType, Syntax, WordWidth,
 };
 
 use crate::synthesize::{field_name, synthesize_types, type_from_primitive};
@@ -516,6 +516,25 @@ fn placeholder_symbol(ir: &StructType, placeholder: &isaspec::Placeholder) -> Re
                     writeln!(out, "                    {} => {},", row.variant, row.file)?;
                 }
                 writeln!(out, "                }}),")?;
+            }
+            FileChoice::Bit(choice) => {
+                // Check the key is bits wide enough to have the bit.
+                let FieldType::Primitive(Primitive::Bits(bits)) = ir_field_type(ir, &choice.field)?
+                else {
+                    bail!("field `{}` is not bits", choice.field);
+                };
+                ensure!(
+                    choice.bit < bits.width,
+                    "field `{}` has {} bits, so no bit {}",
+                    choice.field,
+                    bits.width,
+                    choice.bit,
+                );
+                writeln!(
+                    out,
+                    "                {field}: (register by {} bit {} {{ {}, {} }}),",
+                    choice.field, choice.bit, choice.clear, choice.set,
+                )?;
             }
         },
         Spelling::Table(table) => {

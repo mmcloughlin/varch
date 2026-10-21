@@ -101,8 +101,13 @@ immediate_shift = {
 // 
 // For the "64-bit" variant: is the leftmost bit number to be moved from the
 // source, in the range 0 to 63, encoded in the "imms" field.
+// 
+// `TBZ_only_testbranch` states the bit to test, in two fields, as:
+// 
+// Is the bit number to be tested, in the range 0 to 63, encoded in
+// "b5:b40".
 bit_position = {
-    ^"is" ~ "the" ~ ("least significant bit position from which to extract" | "leftmost bit number to be moved from the source") ~ "," ~ range ~ "," ~ encoded_in ~ "."
+    ^"is" ~ "the" ~ ("least significant bit position from which to extract" | "leftmost bit number to be moved from the source" | "bit number to be tested") ~ "," ~ range ~ "," ~ (encoded_in | encoded_in_fields) ~ "."
 }
 
 // `B_only_branch_imm` states it as:
@@ -169,7 +174,7 @@ flag_specifier = {
 
 // A value table's closing statement, the prose after its rows, one rule
 // per shape, parsed to its end.
-closing_statement = { SOI ~ (other_encodings | preferred_lsl) ~ EOI }
+closing_statement = { SOI ~ (other_encodings | preferred_lsl | w_specifier_permitted) ~ EOI }
 
 // `PRFM_P_ldst_pos` closes its prefetch operations with:
 // 
@@ -191,6 +196,14 @@ other_encodings = {
 // required and must be UXTX when "option" is '011'.
 preferred_lsl = {
     "If" ~ ("\"Rd\"" ~ "or")? ~ "\"Rn\"" ~ "is" ~ "'11111'" ~ ("(SP)" | "(WSP)") ~ "and" ~ "\"option\"" ~ "is" ~ bit_string ~ "then LSL is preferred" ~ "," ~ "but may be omitted when" ~ "\"imm3\"" ~ "is" ~ "'000'" ~ "." ~ "In all other cases <extend> is required and must be" ~ ("UXTW" | "UXTX") ~ "when" ~ "\"option\"" ~ "is" ~ bit_string ~ "."
+}
+
+// `TBZ_only_testbranch` closes its width specifiers with:
+// 
+// In assembler source code an 'X' specifier is always permitted, but a 'W'
+// specifier is only permitted when the bit number is less than 32.
+w_specifier_permitted = {
+    "In assembler source code an 'X' specifier is always permitted" ~ "," ~ "but a 'W' specifier is only permitted when the bit number is less than 32" ~ "."
 }
 
 signed            =  { "signed" }

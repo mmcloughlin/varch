@@ -4,6 +4,8 @@ use vstd::prelude::*;
 
 verus! {
 
+prim::define_split!(pub(crate) Split1x5, b6, b1, b5);
+
 prim::define_split!(pub(crate) Split19x2, b21, b19, b2);
 
 } // verus!

@@ -21666,6 +21666,160 @@
       }
     },
     {
+      "name": "TBNZ_only_testbranch",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 31,
+            "name": "b5",
+            "value": "x"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 29,
+            "value": "01"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 26,
+            "value": "101"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 25,
+            "value": "1"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 24,
+            "name": "op",
+            "value": "1"
+          },
+          {
+            "kind": "field",
+            "lsb": 19,
+            "name": "b40",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "imm14",
+            "value": "xxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "TbnzOnlyTestbranch",
+        "fields": [
+          {
+            "name": "t",
+            "type": "Gpr"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 6
+            }
+          },
+          {
+            "name": "label",
+            "type": {
+              "kind": "progression",
+              "min": -32768,
+              "stride": 4,
+              "max": 32764
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "TBZ_only_testbranch",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 31,
+            "name": "b5",
+            "value": "x"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 29,
+            "value": "01"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 26,
+            "value": "101"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 25,
+            "value": "1"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 24,
+            "name": "op",
+            "value": "0"
+          },
+          {
+            "kind": "field",
+            "lsb": 19,
+            "name": "b40",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "imm14",
+            "value": "xxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "TbzOnlyTestbranch",
+        "fields": [
+          {
+            "name": "t",
+            "type": "Gpr"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 6
+            }
+          },
+          {
+            "name": "label",
+            "type": {
+              "kind": "progression",
+              "min": -32768,
+              "stride": 4,
+              "max": 32764
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "UBFM_32M_bitfield",
       "encoding": {
         "segments": [
@@ -23174,6 +23328,46 @@
                           "child": {
                             "kind": "leaf",
                             "entry": "CBNZ_64_compbranch"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "x01",
+                    "1xxxxxxxxxxxxx",
+                    "xxxxx"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "testbranch",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "op",
+                          "lsb": 24,
+                          "width": 1
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "TBZ_only_testbranch"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "1"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "TBNZ_only_testbranch"
                           }
                         }
                       ]
