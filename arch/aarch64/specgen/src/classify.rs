@@ -4,20 +4,21 @@
 //! classification.
 
 use std::collections::HashSet;
+use std::ops::Range;
 use std::slice;
 
 use anyhow::{Context, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
 use isaspec::{
-    BitPattern, Concat, Encoding, EncodingField, FileChoice, FileRow, FileTable, FixedFile,
-    FixedSlice, Optional, Primitive, RegisterSpelling, Segment, SegmentType, Slice, Spelling,
-    SpellingRow, SpellingTable, Text,
+    BitPattern, Concat, Encoding, EncodingField, FileBit, FileChoice, FileRow, FileTable,
+    FixedFile, FixedSlice, Optional, Primitive, RegisterSpelling, Segment, SegmentType, Slice,
+    Spelling, SpellingRow, SpellingTable, Text,
 };
 use itertools::Itertools;
 use mra::encodedin::EncodedIn;
 use mra::spec::{
-    Account, Case, CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting,
-    FieldSettings, InstFormSect, Notation, Placeholder, Symbol,
+    Account, CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting, FieldSettings,
+    InstFormSect, Notation, Placeholder, Symbol,
 };
 
 use crate::asmtemplate;
@@ -110,9 +111,49 @@ pub struct EnumVariant {
 pub struct ImmediateOperand {
     /// The fields holding the value, most significant first: `imm12`, `hw_0`
     /// for `hw` at `0x`, or `immhi` and `immlo`.
-    pub fields: Vec<String>,
+    pub fields: Vec<ImmediateField>,
     /// The values the assembly programmer may write.
     pub values: Primitive,
+}
+
+/// A field of the encoding struct holding part of an immediate's value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImmediateField {
+    pub name: String,
+    pub width: u8,
+}
+
+impl From<&EncodingField> for ImmediateField {
+    fn from(field: &EncodingField) -> ImmediateField {
+        ImmediateField {
+            name: field.name.clone(),
+            width: field.value.width(),
+        }
+    }
+}
+
+impl ImmediateOperand {
+    /// The field holding the value, if it is held in just one.
+    pub fn field(&self) -> Option<&str> {
+        if let [field] = self.fields.as_slice() {
+            return Some(&field.name);
+        }
+        None
+    }
+
+    /// The bits of the value the field `name` holds: `TBZ_only_testbranch`'s
+    /// `b5` holds bit 5 of `b5:b40`.
+    pub fn bits(&self, name: &str) -> Option<Range<u8>> {
+        let mut lsb = 0;
+        for field in self.fields.iter().rev() {
+            let end = lsb + field.width;
+            if field.name == name {
+                return Some(lsb..end);
+            }
+            lsb = end;
+        }
+        None
+    }
 }
 
 /// A struct grouping the parts of a split immediate.
@@ -124,19 +165,22 @@ pub struct SplitImmediate {
 }
 
 impl Operand {
-    /// The encoding fields the operand occupies.
-    pub fn fields(&self) -> &[String] {
-        match &self.kind {
-            OperandKind::Register(RegisterOperand { field, .. })
-            | OperandKind::Enum(EnumOperand { field, .. }) => slice::from_ref(field),
-            OperandKind::Immediate(ImmediateOperand { fields, .. })
-            | OperandKind::SplitImmediate(SplitImmediate { fields, .. }) => fields,
-        }
-    }
-
     /// Reports whether the operand occupies the named field.
     pub fn occupies(&self, field: &str) -> bool {
-        self.fields().iter().any(|occupied| occupied == field)
+        match &self.kind {
+            OperandKind::Register(RegisterOperand {
+                field: occupied, ..
+            })
+            | OperandKind::Enum(EnumOperand {
+                field: occupied, ..
+            }) => occupied == field,
+            OperandKind::Immediate(ImmediateOperand { fields, .. }) => {
+                fields.iter().any(|occupied| occupied.name == field)
+            }
+            OperandKind::SplitImmediate(SplitImmediate { fields, .. }) => {
+                fields.iter().any(|occupied| occupied == field)
+            }
+        }
     }
 
     /// The name of the operand's IR field.
@@ -183,14 +227,20 @@ impl Operand {
 #[derive(Debug)]
 pub enum Representation<'a> {
     /// The fields hold the value: `MOVZ_64_movewide`'s `<imm>` in `imm16`.
-    Direct { fields: &'a [String] },
+    Direct { fields: &'a [ImmediateField] },
     /// The fields hold the value divided by the stride: `LDR_64_ldst_pos`'s
     /// `<pimm>`, a multiple of 8, in `imm12`.
-    Scaled { stride: u32, fields: &'a [String] },
+    Scaled {
+        stride: u32,
+        fields: &'a [ImmediateField],
+    },
     /// The fields hold the value divided by the stride, as two's complement:
     /// `B_only_branch_imm`'s `<label>`, a multiple of 4, in `imm26`, and
     /// `ADRP_only_pcreladdr`'s, a multiple of 4096, in `immhi` and `immlo`.
-    Signed { stride: u32, fields: &'a [String] },
+    Signed {
+        stride: u32,
+        fields: &'a [ImmediateField],
+    },
     /// The field holds the value as its type represents it: a register's
     /// number, as `<Xd>` in `Rd`, or an enum's code, as
     /// `ADD_64_addsub_shift`'s `<shift>` in `shift`.
@@ -605,7 +655,7 @@ impl<'a> Classifier<'a> {
 
         // Check `<imm5>` is one field and takes every value of it, so each is a
         // variant.
-        let [field] = immediate.fields.as_slice() else {
+        let Some(field) = immediate.field() else {
             unsupported!(
                 Shape::Alternation,
                 "`{number_symbol}` is encoded in several fields"
@@ -631,7 +681,7 @@ impl<'a> Classifier<'a> {
                 choices.named.notation
             );
         };
-        if other.field != *field || other.symbol != number_symbol {
+        if other.field != field || other.symbol != number_symbol {
             fail!(
                 "the table says to write other values of `{}` as `{}`, not `{field}` as `{number_symbol}`",
                 other.field,
@@ -673,7 +723,7 @@ impl<'a> Classifier<'a> {
             kind: OperandKind::Enum(EnumOperand {
                 type_name: type_name.to_string(),
                 variants,
-                field: field.clone(),
+                field: field.to_string(),
             }),
         })
     }
@@ -761,7 +811,7 @@ impl<'a> Classifier<'a> {
             "Wd" | "Wn" | "Wm" | "Wa" | "Wt" | "Wt1" | "Wt2" | "Ws" => {
                 (RegisterClass::Gpr, RegisterForm::Name(RegisterWidth::W))
             }
-            "m" => (RegisterClass::Gpr, RegisterForm::Number),
+            "m" | "t" => (RegisterClass::Gpr, RegisterForm::Number),
             "Xd|SP" | "Xn|SP" | "Xm|SP" => {
                 (RegisterClass::GprSp, RegisterForm::Name(RegisterWidth::X))
             }
@@ -816,7 +866,7 @@ impl<'a> Classifier<'a> {
             }
         }
         Ok(OperandKind::Immediate(ImmediateOperand {
-            fields: fields.iter().map(|field| field.name.clone()).collect(),
+            fields: fields.into_iter().map(ImmediateField::from).collect(),
             values,
         }))
     }
@@ -1017,8 +1067,8 @@ impl<'a> Classifier<'a> {
             );
         }
 
-        // Choose its register file by the enum operand.
-        let file = FileChoice::Table(self.file_table(specifier, register, operands)?);
+        // Choose its register file by the operand the specifier is keyed on.
+        let file = self.file_choice(specifier, register, operands)?;
         Ok(isaspec::Placeholder {
             symbol: operand.symbol.name().to_string(),
             field: operand.ir_name(),
@@ -1026,15 +1076,17 @@ impl<'a> Classifier<'a> {
         })
     }
 
-    /// The register file for each variant of the enum operand a width
-    /// specifier is keyed on.
-    fn file_table(
+    /// The register file a width specifier chooses, by the operand occupying
+    /// the field its table is keyed on.
+    fn file_choice(
         &self,
         specifier: &Placeholder,
         register: &RegisterOperand,
         operands: &Operands,
-    ) -> Result<FileTable> {
-        // Find the enum operand occupying the field the specifier is keyed on.
+    ) -> Result<FileChoice> {
+        // Find the operand occupying the field the specifier is keyed on:
+        // `ADD_64_addsub_ext`'s `extend` on `option`, or
+        // `TBZ_only_testbranch`'s `imm` on `b5`.
         let table = self.value_table(specifier)?;
         let [key] = table.fields.as_slice() else {
             fail!("value table keyed on {} fields", table.fields.len());
@@ -1045,44 +1097,21 @@ impl<'a> Classifier<'a> {
                 "keyed on `{key}`, which no operand occupies"
             );
         };
-        let OperandKind::Enum(enumerable) = &owner.kind else {
-            unsupported!(
+
+        // Choose by each variant of an enum, or by one bit of an immediate.
+        match &owner.kind {
+            OperandKind::Enum(enumerable) => Ok(FileChoice::Table(file_table(
+                table, register, owner, enumerable,
+            )?)),
+            OperandKind::Immediate(immediate) => Ok(FileChoice::Bit(file_bit(
+                table, key, register, owner, immediate,
+            )?)),
+            OperandKind::Register(_) | OperandKind::SplitImmediate(_) => unsupported!(
                 Shape::WidthSpecifier,
                 "keyed on `{key}`, which `{}` occupies",
                 owner.symbol
-            );
-        };
-
-        // Check the table has no closing statement.
-        if let Some(after) = &table.after {
-            unsupported!(
-                Shape::WidthSpecifier,
-                "closing statement \"{}\"",
-                after.text()
-            );
+            ),
         }
-
-        // Give each variant the file its row's width letter names.
-        let mut rows = Vec::new();
-        for variant in &enumerable.variants {
-            let CaseSymbol::Symbol(letter) = &variant_row(table, variant)?.symbol else {
-                fail!(
-                    "the row matching variant `{}` has no one symbol",
-                    variant.ident
-                );
-            };
-            let width = letter
-                .parse()
-                .with_context(|| format!("width `{letter}` of variant `{}`", variant.ident))?;
-            rows.push(FileRow {
-                variant: variant.ident.clone(),
-                file: register_file_name(register.class, width),
-            });
-        }
-        Ok(FileTable {
-            field: owner.ir_name(),
-            rows,
-        })
     }
 
     /// The syntax of a register written in either of its widths, its file
@@ -1350,23 +1379,105 @@ fn is_width_specifier(placeholder: &Placeholder) -> bool {
     }
 }
 
-/// The one row of `table` that `variant`'s value matches.
+/// The register file for each variant of the enum operand a width specifier
+/// is keyed on.
+fn file_table(
+    table: &Definition,
+    register: &RegisterOperand,
+    owner: &Operand,
+    enumerable: &EnumOperand,
+) -> Result<FileTable> {
+    // Check the table has no closing statement.
+    if let Some(after) = &table.after {
+        unsupported!(
+            Shape::WidthSpecifier,
+            "closing statement \"{}\"",
+            after.text()
+        );
+    }
+
+    // Give each variant the file its row's width letter names.
+    let mut rows = Vec::new();
+    for variant in &enumerable.variants {
+        let width = row_width(table, variant.value)?;
+        rows.push(FileRow {
+            variant: variant.ident.clone(),
+            file: register_file_name(register.class, width),
+        });
+    }
+    Ok(FileTable {
+        field: owner.ir_name(),
+        rows,
+    })
+}
+
+/// The register file a width specifier chooses by one bit of an immediate:
+/// `TBZ_only_testbranch`'s `<R>` on `b5`, bit 5 of its bit number.
+fn file_bit(
+    table: &Definition,
+    key: &str,
+    register: &RegisterOperand,
+    owner: &Operand,
+    immediate: &ImmediateOperand,
+) -> Result<FileBit> {
+    // Find the key's bits in the immediate's value, and check it is one bit.
+    let Some(bits) = immediate.bits(key) else {
+        fail!("`{key}` is not a field of `{}`", owner.symbol);
+    };
+    if bits.len() != 1 {
+        unsupported!(
+            Shape::WidthSpecifier,
+            "keyed on `{key}`, {} bits of `{}`",
+            bits.len(),
+            owner.symbol
+        );
+    }
+
+    // Check the closing statement, if any, says only which letter an
+    // assembler accepts.
+    if let Some(statement) = closing_statement(table)?
+        && statement != prose::ClosingStatement::WSpecifierPermitted
+    {
+        unsupported!(Shape::WidthSpecifier, "closing statement {statement:?}");
+    }
+
+    // Read the width each value of the bit selects: `W` at 0 and `X` at 1.
+    let clear = row_width(table, 0)?;
+    let set = row_width(table, 1)?;
+    Ok(FileBit {
+        field: owner.ir_name(),
+        bit: bits.start,
+        clear: register_file_name(register.class, clear),
+        set: register_file_name(register.class, set),
+    })
+}
+
+/// The register width a width specifier's table gives one value of its key:
+/// `TBZ_only_testbranch`'s `W` for `b5` at 0.
 ///
 /// The table is keyed on one field.
-fn variant_row<'t>(table: &'t Definition, variant: &EnumVariant) -> Result<&'t Case> {
+fn row_width(table: &Definition, value: u32) -> Result<RegisterWidth> {
+    // Find the one row the value matches.
     let mut matching = Vec::new();
     for case in &table.cases {
         let [pattern] = case.patterns.as_slice() else {
             unreachable!("a row has one pattern per keyed field");
         };
-        if pattern.matches(variant.value) {
+        if pattern.matches(value) {
             matching.push(case);
         }
     }
     let [row] = matching.as_slice() else {
-        fail!("{} rows match variant `{}`", matching.len(), variant.ident);
+        fail!("{} rows match the value {value}", matching.len());
     };
-    Ok(row)
+
+    // Read its width letter.
+    let CaseSymbol::Symbol(letter) = &row.symbol else {
+        fail!("the row matching the value {value} has no one symbol");
+    };
+    Ok(letter
+        .parse()
+        .with_context(|| format!("width `{letter}` at the value {value}"))?)
 }
 
 /// The value each row of a value table gives, in row order.
@@ -1429,7 +1540,10 @@ fn closing_statement(table: &Definition) -> Result<Option<prose::ClosingStatemen
 /// number, as `PRFM`'s does, is unsupported.
 fn check_rows_complete(table: &Definition) -> Result<()> {
     match closing_statement(table)? {
-        None | Some(prose::ClosingStatement::PreferredLsl) => Ok(()),
+        None
+        | Some(
+            prose::ClosingStatement::PreferredLsl | prose::ClosingStatement::WSpecifierPermitted,
+        ) => Ok(()),
         Some(prose::ClosingStatement::OtherEncodings(other)) => {
             unsupported!(
                 Shape::ValueTable,

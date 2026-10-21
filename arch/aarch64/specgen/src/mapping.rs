@@ -16,8 +16,8 @@ use indexmap::{IndexMap, map};
 use isaspec::{EncodingField, Entry, Mapping, MappingRole};
 
 use crate::classify::{
-    Classification, EnumOperand, EnumVariant, Operand, OperandKind, Representation, encoding_field,
-    part_name,
+    Classification, EnumOperand, EnumVariant, ImmediateField, Operand, OperandKind, Representation,
+    encoding_field, part_name,
 };
 
 const CODE_GENERATION_WARNING: &str = concat!(
@@ -245,14 +245,14 @@ fn operand_fields(operand: &Operand) -> Result<OperandFields> {
         // One field holds the IR field: `imm16: imm`.
         Representation::Direct { fields: [field] } => OperandFields {
             ir: shorthand_field(&ir),
-            enc: vec![struct_field(&enc_field_name(field), var(&ir))],
+            enc: vec![struct_field(&enc_field_name(&field.name), var(&ir))],
         },
         // The IR field is the fields concatenated: `imm: b5 ++ b40`.
         Representation::Direct { fields } => OperandFields {
             ir: struct_field(&ir, concatenation(fields)),
             enc: fields
                 .iter()
-                .map(|field| shorthand_field(&enc_field_name(field)))
+                .map(|field| shorthand_field(&enc_field_name(&field.name)))
                 .collect(),
         },
         // The field holds the IR field divided by the stride: `imm12: pimm / 8`.
@@ -267,7 +267,7 @@ fn operand_fields(operand: &Operand) -> Result<OperandFields> {
             let value = apply(Map::Operation(Operation::Divide(stride)), var(&ir));
             OperandFields {
                 ir: shorthand_field(&ir),
-                enc: vec![struct_field(&enc_field_name(field), value)],
+                enc: vec![struct_field(&enc_field_name(&field.name), value)],
             }
         }
         // The IR field is the fields' signed cast, times the stride:
@@ -276,7 +276,7 @@ fn operand_fields(operand: &Operand) -> Result<OperandFields> {
             ir: struct_field(&ir, signed_cast(concatenation(fields), stride)),
             enc: fields
                 .iter()
-                .map(|field| shorthand_field(&enc_field_name(field)))
+                .map(|field| shorthand_field(&enc_field_name(&field.name)))
                 .collect(),
         },
         // The field holds the IR field through its type's mapping:
@@ -309,13 +309,13 @@ fn operand_fields(operand: &Operand) -> Result<OperandFields> {
 
 /// The concatenation of the fields, most significant first: `immhi ++
 /// immlo`, or `imm26` alone.
-fn concatenation(fields: &[String]) -> Value {
+fn concatenation(fields: &[ImmediateField]) -> Value {
     if let [field] = fields {
-        return var(&enc_field_name(field));
+        return var(&enc_field_name(&field.name));
     }
     let parts = fields
         .iter()
-        .map(|field| var(&enc_field_name(field)))
+        .map(|field| var(&enc_field_name(&field.name)))
         .collect();
     apply(
         Map::Operation(Operation::Concat),

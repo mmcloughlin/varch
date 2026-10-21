@@ -8537,6 +8537,70 @@ impl WellFormed for EncSub64AddsubShift {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TbnzOnlyTestbranch {
+    pub t: Gpr,
+    pub imm: b6,
+    pub label: SignedI16InU16<4, 16383>,
+}
+
+impl WellFormed for TbnzOnlyTestbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.t.wf()
+        &&& self.imm.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncTbnzOnlyTestbranch {
+    pub b5: b1,
+    pub b40: b5,
+    pub imm14: b14,
+    pub rt: b5,
+}
+
+impl WellFormed for EncTbnzOnlyTestbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.b5.wf()
+        &&& self.b40.wf()
+        &&& self.imm14.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TbzOnlyTestbranch {
+    pub t: Gpr,
+    pub imm: b6,
+    pub label: SignedI16InU16<4, 16383>,
+}
+
+impl WellFormed for TbzOnlyTestbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.t.wf()
+        &&& self.imm.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncTbzOnlyTestbranch {
+    pub b5: b1,
+    pub b40: b5,
+    pub imm14: b14,
+    pub rt: b5,
+}
+
+impl WellFormed for EncTbzOnlyTestbranch {
+    open spec fn wf(self) -> bool {
+        &&& self.b5.wf()
+        &&& self.b40.wf()
+        &&& self.imm14.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ubfm32mBitfield {
     pub wd: Gpr,
     pub wn: Gpr,

@@ -7,7 +7,8 @@ use aarch64_asm::types::{
     Ldp64LdstpairPost, Ldr64LdstImmpost, Ldr64LdstImmpre, Ldr64LdstPos, Ldr64LdstRegoff,
     Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
     Movk32Movewide, Movk64Movewide, PrefetchOpIr, PrfmPLdstPos, Shift, Stp64LdstpairPre,
-    Str64LdstImmpre, StxrSr64Ldstexclr, UdfOnlyPermUndef, Umulh64Dp3src,
+    Str64LdstImmpre, StxrSr64Ldstexclr, TbnzOnlyTestbranch, TbzOnlyTestbranch, UdfOnlyPermUndef,
+    Umulh64Dp3src,
 };
 use prim::{
     ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, SignedI64InU32,
@@ -449,6 +450,32 @@ fn adrp_only_pcreladdr() {
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
     assert_eq!(assembly_text(inst), "adrp x1, 20480");
+}
+
+#[test]
+fn tbz_only_testbranch() {
+    let inst = Inst::TbzOnlyTestbranch(TbzOnlyTestbranch {
+        t: gpr(1),
+        imm: b6::new(3).expect("bit number in range"),
+        label: SignedI16InU16::new(8).expect("offset in range"),
+    });
+    let bits = 0x36180041u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "tbz w1, #3, 8");
+}
+
+#[test]
+fn tbnz_only_testbranch() {
+    let inst = Inst::TbnzOnlyTestbranch(TbnzOnlyTestbranch {
+        t: gpr(1),
+        imm: b6::new(35).expect("bit number in range"),
+        label: SignedI16InU16::new(-8).expect("offset in range"),
+    });
+    let bits = 0xb71fffc1u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "tbnz x1, #35, -8");
 }
 
 #[test]

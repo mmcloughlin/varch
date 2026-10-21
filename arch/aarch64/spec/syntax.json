@@ -18203,6 +18203,102 @@
       ]
     },
     {
+      "name": "TBNZ_only_testbranch",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "tbnz "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "t",
+          "field": "t",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "bit",
+              "field": "imm",
+              "bit": 5,
+              "clear": "gpr_w",
+              "set": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TBZ_only_testbranch",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "tbz "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "t",
+          "field": "t",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "bit",
+              "field": "imm",
+              "bit": 5,
+              "clear": "gpr_w",
+              "set": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "label",
+          "field": "label",
+          "spelling": {
+            "kind": "value"
+          }
+        }
+      ]
+    },
+    {
       "name": "UBFM_32M_bitfield",
       "terms": [
         {

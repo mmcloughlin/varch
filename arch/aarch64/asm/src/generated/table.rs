@@ -257,6 +257,8 @@ macro_rules! for_each_inst {
             Sub64AddsubExt sub_64_addsub_ext;
             Sub64AddsubImm sub_64_addsub_imm;
             Sub64AddsubShift sub_64_addsub_shift;
+            TbnzOnlyTestbranch tbnz_only_testbranch;
+            TbzOnlyTestbranch tbz_only_testbranch;
             Ubfm32mBitfield ubfm_32m_bitfield;
             Ubfm64mBitfield ubfm_64m_bitfield;
             UdfOnlyPermUndef udf_only_perm_undef;

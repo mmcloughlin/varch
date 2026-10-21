@@ -1429,6 +1429,18 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            tbnz_only_testbranch TbnzOnlyTestbranch (0x7f000000u32, 0x37000000u32) {
+                (b5, 31, b1, u8, 0x1),
+                (b40, 19, b5, u8, 0x1f),
+                (imm14, 5, b14, u16, 0x3fff),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            tbz_only_testbranch TbzOnlyTestbranch (0x7f000000u32, 0x36000000u32) {
+                (b5, 31, b1, u8, 0x1),
+                (b40, 19, b5, u8, 0x1f),
+                (imm14, 5, b14, u16, 0x3fff),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ubfm_32m_bitfield Ubfm32mBitfield (0xffc00000u32, 0x53000000u32) {
                 (immr, 16, b5, u8, 0x3f),
                 (imms, 10, b5, u8, 0x3f),

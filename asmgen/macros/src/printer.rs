@@ -171,6 +171,16 @@ macro_rules! symbol_value {
     };
     (
         $inst:ident, $field:ident,
+        (register by $key:ident bit $bit:literal { $clear:ident, $set:ident })
+    ) => {
+        if (($inst.$key.value() >> $bit) & 1) == 0 {
+            $clear(&$inst.$field)
+        } else {
+            $set(&$inst.$field)
+        }
+    };
+    (
+        $inst:ident, $field:ident,
         (register by $key:ident $ty:ident { $( $variant:ident => $file:ident, )* })
     ) => {
         match $inst.$key {

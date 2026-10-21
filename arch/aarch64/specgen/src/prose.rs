@@ -99,6 +99,8 @@ pub enum ClosingStatement {
     OtherEncodings(OtherEncodings),
     /// `LSL` is preferred to a row's other spelling in some cases.
     PreferredLsl,
+    /// `X` is permitted in place of the table's `W` in assembler source.
+    WSpecifierPermitted,
 }
 
 /// The symbol a value table's other values are written as.
@@ -215,18 +217,19 @@ pub fn parse_closing_statement(prose: &str) -> Result<Option<ClosingStatement>> 
     let Ok(pairs) = ProseParser::parse(Rule::closing_statement, prose) else {
         return Ok(None);
     };
-    let shape = pairs
-        .flatten()
-        .find(|pair| matches!(pair.as_rule(), Rule::other_encodings | Rule::preferred_lsl))
-        .with_context(|| format!("closing statement {prose:?} has no shape"))?;
-    Ok(Some(match shape.as_rule() {
-        Rule::other_encodings => ClosingStatement::OtherEncodings(OtherEncodings {
-            field: inner_text(&shape, Rule::field_name)?.to_string(),
-            symbol: inner_text(&shape, Rule::symbol)?.parse()?,
-        }),
-        Rule::preferred_lsl => ClosingStatement::PreferredLsl,
-        other => unreachable!("unexpected closing rule: {other:?}"),
-    }))
+    for pair in pairs.flatten() {
+        return Ok(Some(match pair.as_rule() {
+            Rule::other_encodings => ClosingStatement::OtherEncodings(OtherEncodings {
+                field: inner_text(&pair, Rule::field_name)?.to_string(),
+                symbol: inner_text(&pair, Rule::symbol)?.parse()?,
+            }),
+            Rule::preferred_lsl => ClosingStatement::PreferredLsl,
+            Rule::w_specifier_permitted => ClosingStatement::WSpecifierPermitted,
+            // The statement itself, and the rules within it.
+            _ => continue,
+        }));
+    }
+    bail!("unknown closing statement {prose:?}");
 }
 
 /// The range and multiple a label states.
@@ -536,6 +539,15 @@ mod tests {
             )
             .unwrap(),
             Some(ClosingStatement::PreferredLsl)
+        );
+
+        // `TBZ_only_testbranch`.
+        assert_eq!(
+            parse_closing_statement(
+                r"In assembler source code an 'X' specifier is always permitted, but a 'W' specifier is only permitted when the bit number is less than 32."
+            )
+            .unwrap(),
+            Some(ClosingStatement::WSpecifierPermitted)
         );
 
         // `DMB_BO_barriers`, its first sentence.
