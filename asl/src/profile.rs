@@ -1,14 +1,14 @@
-//! State fixed by the target machine profile.
+//! The configuration of Arm's pseudocode that defines the target machine.
 //!
-//! The rest of the profile is written in ASL. The state is a table instead, so
-//! that one description serves two readers. A specializer reads the values from
-//! the table directly. The ASL that sets the same state is generated from it,
-//! for the reference implementation to run (see [`crate::differential`]).
+//! The state it fixes is a table, so that one description serves two readers.
+//! A specializer reads the values from the table directly. The ASL that sets
+//! the same state is generated from it, for the reference implementation to
+//! run (see [`crate::differential`]).
 
 use std::fmt::Write as _;
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::BufReader;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use indexmap::IndexMap;
@@ -16,6 +16,64 @@ use serde::Deserialize;
 
 use crate::ast::{BitVector, Identifier, Literal};
 use crate::program::Program;
+
+/// The target machine profile's files.
+#[derive(Debug, Clone)]
+pub struct Profile {
+    dir: PathBuf,
+}
+
+impl Profile {
+    pub fn new(dir: PathBuf) -> Profile {
+        Profile { dir }
+    }
+
+    /// The target state table.
+    pub fn state_table(&self) -> PathBuf {
+        self.dir.join("state.json")
+    }
+
+    /// The ASL generated from the state table.
+    pub fn state(&self) -> PathBuf {
+        self.dir.join("sources").join("state.asl")
+    }
+
+    /// The target machine as the reference runs it, without the overrides.
+    pub fn machine(&self, pseudocode: Vec<PathBuf>) -> Result<Machine> {
+        let mut sources = pseudocode;
+        sources.extend(self.asl_files("sources")?);
+        Ok(Machine {
+            sources,
+            patches: self.asl_files("patches")?,
+        })
+    }
+
+    /// The ASL files in one of the profile's directories, sorted.
+    fn asl_files(&self, name: &str) -> Result<Vec<PathBuf>> {
+        let dir = self.dir.join(name);
+        let mut files = Vec::new();
+        for entry in fs::read_dir(&dir).with_context(|| format!("reading {}", dir.display()))? {
+            let path = entry
+                .with_context(|| format!("reading {}", dir.display()))?
+                .path();
+            if path.extension().is_some_and(|extension| extension == "asl") {
+                files.push(path);
+            }
+        }
+        files.sort();
+        Ok(files)
+    }
+}
+
+/// The machine the reference implementation runs.
+#[derive(Debug, Clone)]
+pub struct Machine {
+    /// The architecture's ASL, which every run type checks.
+    pub sources: Vec<PathBuf>,
+    /// Declarations replacing ones the sources already hold, the target
+    /// profile among them.
+    pub patches: Vec<PathBuf>,
+}
 
 /// Configuration of state fixed by the target machine.
 #[derive(Debug, Clone, Deserialize)]

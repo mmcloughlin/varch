@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Args, Parser as ClapParser, Subcommand};
 use serde::Serialize;
 
-use asl::profile::TargetState;
+use asl::profile::{Profile, TargetState};
 use asl::program::Program;
 use isaspec::store::Store;
 use mra::spec::Spec;
@@ -57,9 +57,9 @@ struct Inputs {
     /// The typed tree exported from the ASL bundle.
     #[arg(long = "asl-export-path", env = "BIASM_ASL_EXPORT_PATH")]
     asl_export: PathBuf,
-    /// The table describing the state the target machine runs in.
-    #[arg(long = "target-state-path", env = "BIASM_ASL_PROFILE_STATE_TABLE_PATH")]
-    target_state: PathBuf,
+    /// The target machine profile.
+    #[arg(long = "profile-dir", env = "BIASM_ASL_PROFILE_DIR")]
+    profile_dir: PathBuf,
 }
 
 impl Inputs {
@@ -73,7 +73,8 @@ impl Inputs {
     fn specialization(&self, program: &Program) -> Result<Specialization> {
         let spec = Spec::from_xml(&xml::Spec::new(self.mra.clone()))
             .context("reading the architecture")?;
-        let target = TargetState::open(&self.target_state)?;
+        let profile = Profile::new(self.profile_dir.clone());
+        let target = TargetState::open(&profile.state_table())?;
         let specializer = Specializer::new(program, &target)?;
         Specialization::build(&spec, &specializer)
     }

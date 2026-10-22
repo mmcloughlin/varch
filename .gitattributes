@@ -16,7 +16,7 @@
 /arch/aarch64/aarchmrs/src/instructions.rs linguist-generated
 
 # aslstate
-/asl/profile/state.asl linguist-generated
+/asl/profile/sources/state.asl linguist-generated
 
 # aarch64-specgen, bpf-specgen
 /arch/*/spec/isa.json linguist-generated

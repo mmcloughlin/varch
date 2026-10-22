@@ -6,22 +6,20 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use clap::Parser as ClapParser;
 
-use asl::profile::TargetState;
+use asl::profile::{Profile, TargetState};
 
 #[derive(ClapParser, Debug)]
 #[command(version, about = "Writes the state the target machine runs in as ASL.")]
 struct Options {
-    /// The table describing the state the target machine runs in.
-    #[arg(long = "table-path", env = "BIASM_ASL_PROFILE_STATE_TABLE_PATH")]
-    table_path: PathBuf,
-    /// The ASL file to write.
-    #[arg(long = "output-path", env = "BIASM_ASL_PROFILE_STATE_PATH")]
-    output_path: PathBuf,
+    /// The target machine profile.
+    #[arg(long = "profile-dir", env = "BIASM_ASL_PROFILE_DIR")]
+    profile_dir: PathBuf,
 }
 
 fn main() -> Result<()> {
     let options = Options::parse();
-    let target = TargetState::open(&options.table_path)?;
-    fs::write(&options.output_path, target.asl())
-        .with_context(|| format!("writing {}", options.output_path.display()))
+    let profile = Profile::new(options.profile_dir);
+    let target = TargetState::open(&profile.state_table())?;
+    let output = profile.state();
+    fs::write(&output, target.asl()).with_context(|| format!("writing {}", output.display()))
 }
