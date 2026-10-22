@@ -16,6 +16,8 @@ use anyhow::{Context as _, Result, bail, ensure};
 use rand::rngs::StdRng;
 use rand_seeder::Seeder;
 
+use crate::profile::Machine;
+
 use state::{Layout, Place, Slot, Snapshot};
 use stream::Stream;
 
@@ -158,16 +160,6 @@ impl Outcome {
             (false, true) => bail!("the interpreter exited cleanly but the stream did not end"),
         }
     }
-}
-
-/// The machine a comparison runs on.
-#[derive(Debug, Clone)]
-pub struct Machine {
-    /// The architecture's ASL, which every run type checks.
-    pub sources: Vec<PathBuf>,
-    /// Declarations replacing ones the sources already hold, the target
-    /// profile among them.
-    pub patches: Vec<PathBuf>,
 }
 
 /// The program under test, and what to run against it.

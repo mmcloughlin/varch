@@ -6,11 +6,13 @@ Arm's Architecture Specification Language (ASL) library.
 
 - `aslexport/` - OCaml tool exporting the reference's typed AST as JSON.
 - `profile/` - configuration of Arm's pseudocode that defines the target
-  machine, with overrides specialized to it.
+  machine. The reference and the export both read `sources/` and
+  `patches/`, and only the export patches in `overrides/`.
 - `src/ast.rs` - the AST.
 - `src/reader.rs` - reads an exported program into the AST.
 - `src/program.rs` - an exported program's declarations, indexed by name.
-- `src/profile.rs` - the target state table and the ASL printed from it.
+- `src/profile.rs` - the profile's files and the machine they make, and the
+  target state table and the ASL printed from it.
 - `src/differential.rs` - compares two ASL calls under the reference.
 - `src/differential/state.rs` - machine state as a single snapshot of
   bytes, and the ASL that serializes and deserializes it.

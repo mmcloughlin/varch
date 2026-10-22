@@ -39,6 +39,17 @@ if [[ "${#bundle[@]}" -eq 0 ]]; then
     log_fatal "no ASL bundle in ${BIASM_ASL_DIR}"
 fi
 
+# The exporter's inputs: the bundle and the profile's sources, then its
+# patches and overrides.
+#
+# A patch replaces declarations in the tree built from the files named before
+# it, where an `implementation` function stands beside the `impdef` it
+# overrides and so has to be a source.
+inputs=("${bundle[@]}" "${BIASM_ASL_PROFILE_DIR}"/sources/*.asl)
+for patch in "${BIASM_ASL_PROFILE_DIR}"/{patches,overrides}/*.asl; do
+    inputs+=(--patch "${patch}")
+done
+
 # Stamp file recording what produced the export.
 #
 # The binary's digest stands for everything compiled into it, sources and
@@ -47,11 +58,7 @@ fi
 # since the generator producing part of it can move while every pin stays put.
 stamp="${BIASM_ASL_DIR}/.exported"
 exporter_sha256="$("${BIASM_SHA256SUM}" "${exporter}" | cut -d ' ' -f 1)"
-profile_sha256="$(canonical_sha256 \
-    "${BIASM_ASL_PROFILE_PROCESSOR_PATH}" \
-    "${BIASM_ASL_PROFILE_IMPLEMENTATION_PATH}" \
-    "${BIASM_ASL_PROFILE_STATE_PATH}" \
-    "${BIASM_ASL_PROFILE_OVERRIDE_PATH}")"
+profile_sha256="$(canonical_sha256 "${BIASM_ASL_PROFILE_DIR}"/*/*.asl)"
 bundle_sha256="$(canonical_sha256 "${bundle[@]}")"
 stamp_content="release=${BIASM_SPEC_RELEASE} aslexport=${exporter_sha256} profile=${profile_sha256} bundle=${bundle_sha256}"
 
@@ -67,19 +74,8 @@ fi
 # Write into the scratch space first, to avoid leaving partial output on
 # failure.  OCaml garbage collector settings are tuned to mitigate the large
 # memory usage of the exporter.
-#
-# The profile's state and implementation-defined behavior join the bundle as
-# sources, and its processor and then its overrides come last: a patch replaces
-# declarations in the tree built from the files named before it, where an
-# `implementation` function stands beside the `impdef` it overrides and so has
-# to be a source.
 export_path="${scratch}/export.jsonl"
-OCAMLRUNPARAM="o=20,s=8M" "${exporter}" --output "${export_path}" \
-    "${bundle[@]}" \
-    "${BIASM_ASL_PROFILE_STATE_PATH}" \
-    "${BIASM_ASL_PROFILE_IMPLEMENTATION_PATH}" \
-    --patch "${BIASM_ASL_PROFILE_PROCESSOR_PATH}" \
-    --patch "${BIASM_ASL_PROFILE_OVERRIDE_PATH}"
+OCAMLRUNPARAM="o=20,s=8M" "${exporter}" --output "${export_path}" "${inputs[@]}"
 
 # Check the number of declarations exported.
 #
