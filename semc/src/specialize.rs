@@ -99,21 +99,11 @@ impl<'a> Specializer<'a> {
     }
 
     fn build(&self, binding: &Binding) -> anyhow::Result<Outcome> {
-        // Find the function the binding calls, and check it against the call.
+        // Confirm binding and function argument names agree.
         let func = self
             .program
             .func(&binding.function)
             .ok_or_else(|| anyhow!("the export declares no function {}", binding.function))?;
-        if func.args.len() != binding.args.len() {
-            bail!(
-                "{} takes {} arguments and the binding supplies {}",
-                binding.function,
-                func.args.len(),
-                binding.args.len()
-            );
-        }
-
-        // Confirm binding and function argument names agree.
         for (declared, bound) in func.args.iter().zip(&binding.args) {
             if declared.name != bound.name {
                 bail!(
@@ -125,17 +115,14 @@ impl<'a> Specializer<'a> {
             }
         }
 
-        // Specialize its body against the bits the encoding fixes.
+        // Specialize the call against the bits the encoding fixes.
         let params = binding.params();
         let mut specialization = Specialization::new(self, &params);
-        let ended = specialization.inline(Invocation::from_binding(binding));
+        let ended = specialization.procedure(Invocation::from_binding(binding));
 
         // Collect what that emitted into the encoding's semantics.
         let body = match ended {
-            Ok(Flow::Next | Flow::Return(None)) => Block::plain(specialization.builder.finish()),
-            Ok(Flow::Return(Some(_))) => {
-                bail!("{} is a procedure and returned a value", binding.function)
-            }
+            Ok(()) => Block::plain(specialization.builder.finish()),
             Err(Stop::Halted) => Block::halting(specialization.builder.finish()),
             Err(Stop::Unsupported(unsupported)) => return Ok(Outcome::Unsupported(unsupported)),
             Err(Stop::Failed(err)) => return Err(err),
@@ -1174,7 +1161,11 @@ impl<'p> Specialization<'p> {
 
     fn call_statement(&mut self, call: &ast::Call) -> Result<Flow> {
         match call.call_type {
-            SubprogramType::Procedure => self.procedure(call),
+            SubprogramType::Procedure => {
+                let invocation = self.invocation(call)?;
+                self.procedure(invocation)?;
+                Ok(Flow::Next)
+            }
             // A setter is written as an assignment and desugars to a call whose
             // first argument is the value assigned.
             SubprogramType::Setter => self.setter(call),
@@ -1185,9 +1176,10 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    fn procedure(&mut self, call: &ast::Call) -> Result<Flow> {
-        let invocation = self.invocation(call)?;
-        match self.policy(&invocation.name)? {
+    /// Specializes a procedure call according to its callee's policy.
+    fn procedure(&mut self, invocation: Invocation) -> Result<()> {
+        let name = invocation.name.clone();
+        match self.policy(&name)? {
             Policy::Undefined => {
                 self.builder.emit(Stmt::Undefined);
                 Err(Stop::Halted)
@@ -1199,15 +1191,12 @@ impl<'p> Specialization<'p> {
             }
             // Splits only apply to functions not procedures.
             Policy::Split(_) => {
-                fail!("procedure {} cannot be split", call.name)
+                fail!("procedure {name} cannot be split")
             }
-            Policy::Inline => match self.inline(invocation)? {
-                Flow::Next | Flow::Return(None) => Ok(Flow::Next),
-                Flow::Return(Some(_)) => fail!("{} is a procedure and returned a value", call.name),
-            },
+            Policy::Inline => finished(&name, &self.inline(invocation)?),
             Policy::Boundary => match self.emit_call(invocation)? {
                 Effect::NoReturn => Err(Stop::Halted),
-                Effect::Pure | Effect::ReadOnly | Effect::Unrestricted => Ok(Flow::Next),
+                Effect::Pure | Effect::ReadOnly | Effect::Unrestricted => Ok(()),
             },
         }
     }
@@ -2081,12 +2070,20 @@ fn extract_range(value: &Value, range: BitRange) -> Result<BitValue> {
     }
 }
 
-/// The value an inlined call made for its value returned.
+/// The value an inlined function returned.
 fn returned(name: &str, flow: Flow) -> Result<Value> {
     match flow {
         Flow::Return(Some(value)) => Ok(value),
-        Flow::Return(None) => fail!("{name} was called for a value and returned none"),
-        Flow::Next => fail!("{name} was called for a value and never returned"),
+        Flow::Return(None) => fail!("{name} returned no value"),
+        Flow::Next => fail!("{name} ended without returning a value"),
+    }
+}
+
+/// Checks that an inlined procedure returned no value.
+fn finished(name: &str, flow: &Flow) -> Result<()> {
+    match flow {
+        Flow::Next | Flow::Return(None) => Ok(()),
+        Flow::Return(Some(_)) => fail!("procedure {name} returned a value"),
     }
 }
 
