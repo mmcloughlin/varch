@@ -56,6 +56,11 @@ mapping encdec_cond (op: Cond) <-> (cond: bits(4)) {
     Cond::Nv <-> 0b1111,
 }
 
+mapping encdec_index_amount0 (op: IndexAmount0) <-> (s: bits(1)) {
+    IndexAmount0::Absent <-> 0b0,
+    IndexAmount0::Amount0 <-> 0b1,
+}
+
 mapping encdec_index_extend (op: IndexExtend) <-> (option: bits(3)) {
     IndexExtend::Uxtw <-> 0b010,
     IndexExtend::Lsl <-> 0b011,

@@ -28,6 +28,50 @@ pub enum Term<'a> {
     Alternation(Vec<Template<'a>>),
 }
 
+impl<'a> Template<'a> {
+    /// The template with `text` in place of each occurrence of `placeholder`.
+    #[must_use]
+    pub fn substitute(&self, placeholder: &Placeholder, text: &'a str) -> Self {
+        Self {
+            terms: self
+                .terms
+                .iter()
+                .map(|term| term.substitute(placeholder, text))
+                .collect(),
+        }
+    }
+
+    /// The template's text, or `None` where a term is not literal text.
+    pub fn literal_text(&self) -> Option<String> {
+        let mut text = String::new();
+        for term in &self.terms {
+            let Term::Text(literal) = term else {
+                return None;
+            };
+            text.push_str(literal);
+        }
+        Some(text)
+    }
+}
+
+impl<'a> Term<'a> {
+    /// The term with `text` in place of each occurrence of `placeholder`.
+    fn substitute(&self, placeholder: &Placeholder, text: &'a str) -> Self {
+        match self {
+            Self::Placeholder(found) if *found == placeholder => Self::Text(text),
+            Self::Text(literal) => Self::Text(literal),
+            Self::Placeholder(found) => Self::Placeholder(found),
+            Self::Optional(group) => Self::Optional(group.substitute(placeholder, text)),
+            Self::Alternation(choices) => Self::Alternation(
+                choices
+                    .iter()
+                    .map(|choice| choice.substitute(placeholder, text))
+                    .collect(),
+            ),
+        }
+    }
+}
+
 /// Render the template as it appears in the MRA.
 impl fmt::Display for Template<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

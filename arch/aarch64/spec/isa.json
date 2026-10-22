@@ -139,6 +139,14 @@
     },
     {
       "kind": "enum",
+      "name": "IndexAmount0",
+      "variants": [
+        "Absent",
+        "Amount0"
+      ]
+    },
+    {
+      "kind": "enum",
       "name": "IndexExtend",
       "variants": [
         "Uxtw",
@@ -7838,6 +7846,102 @@
       }
     },
     {
+      "name": "LDRB_32BL_ldst_regoff",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 22,
+            "name": "opc",
+            "value": "01"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 13,
+            "name": "option",
+            "value": "011"
+          },
+          {
+            "kind": "field",
+            "lsb": 12,
+            "name": "S",
+            "value": "x"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldrb32blLdstRegoff",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "xm",
+            "type": "Gpr"
+          },
+          {
+            "name": "amount",
+            "type": "IndexAmount0"
+          }
+        ]
+      }
+    },
+    {
       "name": "LDRB_32_ldst_immpost",
       "encoding": {
         "segments": [
@@ -8496,6 +8600,102 @@
       }
     },
     {
+      "name": "LDRSB_32BL_ldst_regoff",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 22,
+            "name": "opc",
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 13,
+            "name": "option",
+            "value": "011"
+          },
+          {
+            "kind": "field",
+            "lsb": 12,
+            "name": "S",
+            "value": "x"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldrsb32blLdstRegoff",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "xm",
+            "type": "Gpr"
+          },
+          {
+            "name": "amount",
+            "type": "IndexAmount0"
+          }
+        ]
+      }
+    },
+    {
       "name": "LDRSB_32_ldst_immpost",
       "encoding": {
         "segments": [
@@ -8734,6 +8934,102 @@
               "kind": "bits",
               "width": 12
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LDRSB_64BL_ldst_regoff",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 22,
+            "name": "opc",
+            "value": "10"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 13,
+            "name": "option",
+            "value": "011"
+          },
+          {
+            "kind": "field",
+            "lsb": 12,
+            "name": "S",
+            "value": "x"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Ldrsb64blLdstRegoff",
+        "fields": [
+          {
+            "name": "xt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "xm",
+            "type": "Gpr"
+          },
+          {
+            "name": "amount",
+            "type": "IndexAmount0"
           }
         ]
       }
@@ -17968,6 +18264,102 @@
       }
     },
     {
+      "name": "STRB_32BL_ldst_regoff",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 30,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 27,
+            "value": "111"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 26,
+            "name": "VR",
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 24,
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 22,
+            "name": "opc",
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 21,
+            "value": "1"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "Rm",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 13,
+            "name": "option",
+            "value": "011"
+          },
+          {
+            "kind": "field",
+            "lsb": 12,
+            "name": "S",
+            "value": "x"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 10,
+            "value": "10"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rt",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Strb32blLdstRegoff",
+        "fields": [
+          {
+            "name": "wt",
+            "type": "Gpr"
+          },
+          {
+            "name": "xn",
+            "type": "GprSp"
+          },
+          {
+            "name": "xm",
+            "type": "Gpr"
+          },
+          {
+            "name": "amount",
+            "type": "IndexAmount0"
+          }
+        ]
+      }
+    },
+    {
       "name": "STRB_32_ldst_immpost",
       "encoding": {
         "segments": [
@@ -26476,6 +26868,58 @@
                         }
                       ],
                       "edges": [
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "00",
+                            "011",
+                            "xxxxx"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "STRB_32BL_ldst_regoff"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "01",
+                            "011",
+                            "xxxxx"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDRB_32BL_ldst_regoff"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "10",
+                            "011",
+                            "xxxxx"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDRSB_64BL_ldst_regoff"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00",
+                            "0",
+                            "11",
+                            "011",
+                            "xxxxx"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "LDRSB_32BL_ldst_regoff"
+                          }
+                        },
                         {
                           "patterns": [
                             "01",

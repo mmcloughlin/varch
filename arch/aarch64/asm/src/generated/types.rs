@@ -185,6 +185,20 @@ impl WellFormed for Cond {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IndexAmount0 {
+    Absent,
+    Amount0,
+}
+
+impl IndexAmount0 {
+    pub const ALL: [Self; 2] = [Self::Absent, Self::Amount0];
+}
+
+impl WellFormed for IndexAmount0 {
+
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IndexExtend {
     Uxtw,
     Lsl,
@@ -3407,6 +3421,40 @@ impl WellFormed for EncLdp64LdstpairPre {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ldrb32blLdstRegoff {
+    pub wt: Gpr,
+    pub xn: GprSp,
+    pub xm: Gpr,
+    pub amount: IndexAmount0,
+}
+
+impl WellFormed for Ldrb32blLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.wt.wf()
+        &&& self.xn.wf()
+        &&& self.xm.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrb32blLdstRegoff {
+    pub rm: b5,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrb32blLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ldrb32LdstImmpost {
     pub wt: Gpr,
     pub xn: GprSp,
@@ -3625,6 +3673,40 @@ impl WellFormed for EncLdrh32LdstRegoff {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ldrsb32blLdstRegoff {
+    pub wt: Gpr,
+    pub xn: GprSp,
+    pub xm: Gpr,
+    pub amount: IndexAmount0,
+}
+
+impl WellFormed for Ldrsb32blLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.wt.wf()
+        &&& self.xn.wf()
+        &&& self.xm.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrsb32blLdstRegoff {
+    pub rm: b5,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrsb32blLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ldrsb32LdstImmpost {
     pub wt: Gpr,
     pub xn: GprSp,
@@ -3709,6 +3791,40 @@ pub struct EncLdrsb32LdstPos {
 impl WellFormed for EncLdrsb32LdstPos {
     open spec fn wf(self) -> bool {
         &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ldrsb64blLdstRegoff {
+    pub xt: Gpr,
+    pub xn: GprSp,
+    pub xm: Gpr,
+    pub amount: IndexAmount0,
+}
+
+impl WellFormed for Ldrsb64blLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.xt.wf()
+        &&& self.xn.wf()
+        &&& self.xm.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrsb64blLdstRegoff {
+    pub rm: b5,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrsb64blLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.s.wf()
         &&& self.rn.wf()
         &&& self.rt.wf()
     }
@@ -7181,6 +7297,40 @@ impl WellFormed for EncStp64LdstpairPre {
     open spec fn wf(self) -> bool {
         &&& self.imm7.wf()
         &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Strb32blLdstRegoff {
+    pub wt: Gpr,
+    pub xn: GprSp,
+    pub xm: Gpr,
+    pub amount: IndexAmount0,
+}
+
+impl WellFormed for Strb32blLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.wt.wf()
+        &&& self.xn.wf()
+        &&& self.xm.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrb32blLdstRegoff {
+    pub rm: b5,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrb32blLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.s.wf()
         &&& self.rn.wf()
         &&& self.rt.wf()
     }

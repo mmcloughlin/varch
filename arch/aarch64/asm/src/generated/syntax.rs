@@ -1137,6 +1137,17 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 imm: (value),
             }
+            Ldrb32blLdstRegoff SymLdrb32blLdstRegoff [
+                "ldrb " wt ", [" xn ", " xm amount "]"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                xm: (register gpr_x),
+                amount: (table IndexAmount0 {
+                    Absent => "",
+                    Amount0 => ", lsl #0",
+                }),
+            }
             Ldrb32LdstImmpost SymLdrb32LdstImmpost [
                 "ldrb " wt ", [" xn "], #" simm
             ] {
@@ -1201,6 +1212,17 @@ macro_rules! for_each_syntax {
                     Amount1 => "#1",
                 }),
             }
+            Ldrsb32blLdstRegoff SymLdrsb32blLdstRegoff [
+                "ldrsb " wt ", [" xn ", " xm amount "]"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                xm: (register gpr_x),
+                amount: (table IndexAmount0 {
+                    Absent => "",
+                    Amount0 => ", lsl #0",
+                }),
+            }
             Ldrsb32LdstImmpost SymLdrsb32LdstImmpost [
                 "ldrsb " wt ", [" xn "], #" simm
             ] {
@@ -1221,6 +1243,17 @@ macro_rules! for_each_syntax {
                 wt: (register gpr_w),
                 xn: (register gpr_sp_x),
                 pimm: (value),
+            }
+            Ldrsb64blLdstRegoff SymLdrsb64blLdstRegoff [
+                "ldrsb " xt ", [" xn ", " xm amount "]"
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                xm: (register gpr_x),
+                amount: (table IndexAmount0 {
+                    Absent => "",
+                    Amount0 => ", lsl #0",
+                }),
             }
             Ldrsb64LdstImmpost SymLdrsb64LdstImmpost [
                 "ldrsb " xt ", [" xn "], #" simm
@@ -2204,6 +2237,17 @@ macro_rules! for_each_syntax {
                 xt2: (register gpr_x),
                 xn: (register gpr_sp_x),
                 imm: (value),
+            }
+            Strb32blLdstRegoff SymStrb32blLdstRegoff [
+                "strb " wt ", [" xn ", " xm amount "]"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                xm: (register gpr_x),
+                amount: (table IndexAmount0 {
+                    Absent => "",
+                    Amount0 => ", lsl #0",
+                }),
             }
             Strb32LdstImmpost SymStrb32LdstImmpost [
                 "strb " wt ", [" xn "], #" simm

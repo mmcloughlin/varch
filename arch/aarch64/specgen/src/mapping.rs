@@ -144,7 +144,7 @@ fn value_table(type_name: &str, table: &ValueTable) -> Result<DeclMapping> {
         clauses.push(Clause::synthetic(Ends {
             left: Value::synthetic(ValueKind::Variant(Variant {
                 enum_name: ident(type_name),
-                variant: ident(&variant.ident),
+                variant: ident(variant.ident()),
             })),
             right: Value::synthetic(ValueKind::BitsLit(literal(variant.value, encoding.width)?)),
         }));
