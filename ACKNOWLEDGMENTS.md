@@ -71,7 +71,10 @@ simulator, which we consult for details missing in the MRA, such as the
 Its [implementation-defined
 choices](https://github.com/rems-project/sail-arm/blob/1bf2e5574ba9d704639a28401b6a387dcb113cae/arm-v9.4-a/src/impdefs.sail)
 also informed our machine profile, for example in not modelling the exclusive
-monitor.
+monitor. Its [rewrite of
+`DecodeBitMasks`](https://github.com/rems-project/sail-arm/blob/1bf2e5574ba9d704639a28401b6a387dcb113cae/arm-v9.4-a/src/lem-patches/DecodeBitMasks.sail)
+at literal widths, for its theorem-prover builds, supported our choice to
+override the same function in our profile.
 
 ## CakeML
 

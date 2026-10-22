@@ -153,12 +153,6 @@ fn cases() -> Vec<Case> {
             Some(bits(0b0011_1010, 8)),
         ),
         case(
-            Primitive::DecodeBitMasks,
-            &[64],
-            vec![bits(0, 1), bits(0, 6), bits(0, 6)],
-            None,
-        ),
-        case(
             Primitive::Lsl,
             &[8],
             vec![bits(0b0000_1111, 8), Value::int(2)],

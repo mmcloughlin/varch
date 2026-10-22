@@ -332,29 +332,24 @@ impl Runner {
 
     /// Runs one batch's generated program under the interpreter.
     fn run_aslref(&self, batch_path: &Path) -> Result<Outcome> {
-        let mut command = Command::new(&self.aslref_path);
-        command.arg("--version-eac1").args(&self.machine.sources);
+        // Add the harness and the batch to the machine's files.
+        let dir = self.harness_dir();
+        let mut machine = self.machine.clone();
         for name in [
             Self::STATE_FILE,
             Self::PRELUDE_FILE,
             Self::DECLARATIONS_FILE,
         ] {
-            command.arg(self.harness_dir().join(name));
+            machine.sources.push(dir.join(name));
         }
-        command.arg(batch_path);
-
-        // Patches must be last to override declarations in prior source files.
-        for patch in self
-            .machine
-            .patches
-            .iter()
-            .chain([&self.harness_dir().join(Self::PATCH_FILE)])
-        {
-            command.arg("--patch").arg(patch);
-        }
+        machine.sources.push(batch_path.to_path_buf());
+        machine.patches.push(dir.join(Self::PATCH_FILE));
 
         // Run the interpreter and analyze its output.
-        let output = command.output().context("running aslref")?;
+        let output = Command::new(&self.aslref_path)
+            .args(machine.aslref_args())
+            .output()
+            .context("running aslref")?;
         Outcome::read(&output)
     }
 

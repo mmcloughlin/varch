@@ -1,10 +1,12 @@
-// Arm pseudocode overrides specialized to the target profile.
+// Arm pseudocode overrides.
 //
 // Patched over the ASL bundle after `processor.asl` in the export the
-// specializer reads. Each must leave every instruction that calls it behaving
-// as Arm's original definition does under the machine profile. These overrides
-// are not included in the reference ASL that semantics are tested against, so
-// that agreement with the original ASL is checked.
+// specializer reads. Most specialize a definition to the target profile, and
+// others substitute an alternative friendlier to specialization. Each must
+// leave every instruction that calls it behaving as Arm's original definition
+// does under the machine profile. These overrides are not included in the
+// reference ASL that semantics are tested against, so each is checked against
+// the definition it replaces.
 
 // Stub out the stack pointer alignment check.
 //
@@ -60,4 +62,11 @@ func AArch64_ExclusiveMonitorsPass(address : bits(64), size : integer{1, 2, 4, 8
                                    accdesc : AccessDescriptor) => boolean
 begin
     return TRUE;
+end;
+
+// Decode a bitmask immediate with its alternative.
+func DecodeBitMasks{M}(immN : bit, imms : bits(6), immr : bits(6),
+                       immediate : boolean) => (bits(M), bits(M))
+begin
+    return DecodeBitMasksBySize{M}(immN, imms, immr, immediate);
 end;

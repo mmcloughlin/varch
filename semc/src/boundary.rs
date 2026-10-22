@@ -124,9 +124,6 @@ pub enum Primitive {
     SignExtend,
     Replicate,
     Reverse,
-    // A helper whose widths depend on an argument known only at runtime, so
-    // inlining it produces a width that is not a literal.
-    DecodeBitMasks,
     #[strum(serialize = "LSL")]
     Lsl,
     #[strum(serialize = "LSR")]
