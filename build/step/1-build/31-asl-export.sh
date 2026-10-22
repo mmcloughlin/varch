@@ -56,9 +56,11 @@ done
 # libraries alike. ocamlopt's output is reproducible, so dune decides what to
 # rebuild and this identifies the result. The bundle is digested as well,
 # since the generator producing part of it can move while every pin stays put.
+# The profile is digested with its paths, since a file's directory decides how
+# the export reads it.
 stamp="${BIASM_ASL_DIR}/.exported"
 exporter_sha256="$("${BIASM_SHA256SUM}" "${exporter}" | cut -d ' ' -f 1)"
-profile_sha256="$(canonical_sha256 "${BIASM_ASL_PROFILE_DIR}"/*/*.asl)"
+profile_sha256="$(files_sha256 "${BIASM_ASL_PROFILE_DIR}"/*/*.asl)"
 bundle_sha256="$(canonical_sha256 "${bundle[@]}")"
 stamp_content="release=${BIASM_SPEC_RELEASE} aslexport=${exporter_sha256} profile=${profile_sha256} bundle=${bundle_sha256}"
 

@@ -154,3 +154,8 @@ function extract_archive() {
 function canonical_sha256() {
     LC_ALL=C sort "${@}" | "${BIASM_SHA256SUM}" | cut -d ' ' -f 1
 }
+
+# Digest over the given files' paths and contents, in the order given.
+function files_sha256() {
+    "${BIASM_SHA256SUM}" "${@}" | "${BIASM_SHA256SUM}" | cut -d ' ' -f 1
+}
