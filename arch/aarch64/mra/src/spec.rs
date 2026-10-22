@@ -828,7 +828,7 @@ impl TryFrom<&schema::AsmtemplateContent> for AsmtemplateItem {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Placeholder {
     pub link: String,
     pub notation: Notation,

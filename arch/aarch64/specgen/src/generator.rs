@@ -175,7 +175,7 @@ fn split_part(layout: &Encoding, field: &str) -> Result<Field> {
 fn enum_type(name: &str, variants: &[EnumVariant]) -> Type {
     Type::Enum(EnumType {
         name: name.to_string(),
-        variants: variants.iter().map(|v| v.ident.clone()).collect(),
+        variants: variants.iter().map(|v| v.ident().to_string()).collect(),
     })
 }
 

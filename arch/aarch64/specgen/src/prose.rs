@@ -21,6 +21,7 @@ pub enum Description {
     BitPosition(BitPosition),
     Label(Label),
     RegisterChoice(RegisterChoice),
+    AmountPresence(AmountPresence),
     PrefetchOperation(PrefetchOperation),
     FlagSpecifier(FlagSpecifier),
 }
@@ -80,6 +81,17 @@ pub struct RegisterChoice {
     pub width: u32,
 }
 
+/// An amount of `#0` whose presence a bit records.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AmountPresence {
+    /// The field holding the bit, such as `S`.
+    pub field: String,
+    /// The bit's value where the amount is omitted.
+    pub absent: u8,
+    /// The bit's value where the amount is written.
+    pub present: u8,
+}
+
 /// A prefetch operation, written as its number.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PrefetchOperation {
@@ -131,7 +143,7 @@ impl Description {
             Description::Label(l) => Some(l.range),
             Description::PrefetchOperation(o) => Some(o.range),
             Description::FlagSpecifier(f) => Some(f.range),
-            Description::RegisterChoice(_) => None,
+            Description::RegisterChoice(_) | Description::AmountPresence(_) => None,
         }
     }
 
@@ -142,6 +154,7 @@ impl Description {
             | Description::Immediate(_)
             | Description::BitPosition(_)
             | Description::RegisterChoice(_)
+            | Description::AmountPresence(_)
             | Description::PrefetchOperation(_)
             | Description::FlagSpecifier(_) => None,
             Description::ByteOffset(o) => o.multiple,
@@ -175,6 +188,13 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
         let choice =
             register_choice(&category).with_context(|| format!("operand prose {prose:?}"))?;
         return Ok(Some(Description::RegisterChoice(choice)));
+    }
+
+    // Read an amount's presence.
+    if category.as_rule() == Rule::amount_presence {
+        let presence =
+            amount_presence(&category).with_context(|| format!("operand prose {prose:?}"))?;
+        return Ok(Some(Description::AmountPresence(presence)));
     }
 
     let range = category_range(category.clone())?;
@@ -269,6 +289,21 @@ fn register_choice(category: &Pair<'_, Rule>) -> Result<RegisterChoice> {
         value: inner_text(category, Rule::bit_value)?.parse()?,
         width: inner_text(category, Rule::width)?.parse()?,
     })
+}
+
+/// The presence of an amount a category pair states.
+fn amount_presence(category: &Pair<'_, Rule>) -> Result<AmountPresence> {
+    let presence = AmountPresence {
+        field: inner_text(category, Rule::field_name)?.to_string(),
+        absent: inner_text(category, Rule::absent_value)?.parse()?,
+        present: inner_text(category, Rule::present_value)?.parse()?,
+    };
+    ensure!(
+        presence.absent != presence.present,
+        "the amount is encoded as {} both where it is omitted and where it is written",
+        presence.absent,
+    );
+    Ok(presence)
 }
 
 /// The bytes a reach states, in binary units: 1MB is 2^20 and 1GB 2^30.
@@ -589,6 +624,35 @@ mod tests {
                 value: 1,
                 width: 64,
             }))
+        );
+    }
+
+    /// An amount's presence is read with the field and the value for each
+    /// spelling.
+    #[test]
+    fn test_amount_presence() {
+        let presence = Some(Description::AmountPresence(AmountPresence {
+            field: "S".to_string(),
+            absent: 0,
+            present: 1,
+        }));
+
+        // `LDRB_32BL_ldst_regoff`.
+        assert_eq!(
+            parse(
+                r#"Is the index shift amount, it must be #0, encoded in "S" as 0 if omitted, or as 1 if present."#
+            )
+            .unwrap(),
+            presence
+        );
+
+        // `LDR_BL_ldst_regoff`, stated for two variants.
+        assert_eq!(
+            parse(
+                r#"For the "8-bit with extended register offset" and "8-bit with shifted register offset" variants: is the index shift amount, it must be #0, encoded in "S" as 0 if omitted, or as 1 if present."#
+            )
+            .unwrap(),
+            presence
         );
     }
 

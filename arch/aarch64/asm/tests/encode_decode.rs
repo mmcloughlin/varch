@@ -3,12 +3,12 @@ use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, Adds64AddsubShift, AddsubShift,
     AdrOnlyPcreladdr, AdrpOnlyPcreladdr, And32LogImm, And32LogShift, And64LogImm, BOnlyBranchImm,
     BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield, Ccmp64CondcmpImm, Cond, Csel64Condsel, Extend,
-    Extr32Extract, Extr64Extract, ImmShift, IndexAmount3, IndexExtend, Ldp64LdstpairOff,
-    Ldp64LdstpairPost, Ldr64LdstImmpost, Ldr64LdstImmpre, Ldr64LdstPos, Ldr64LdstRegoff,
-    Ldrb32LdstPos, Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src,
-    Movk32Movewide, Movk64Movewide, PrefetchOpIr, PrfmPLdstPos, Shift, Stp64LdstpairPre,
-    Str64LdstImmpre, StxrSr64Ldstexclr, TbnzOnlyTestbranch, TbzOnlyTestbranch, UdfOnlyPermUndef,
-    Umulh64Dp3src,
+    Extr32Extract, Extr64Extract, ImmShift, IndexAmount0, IndexAmount3, IndexExtend,
+    Ldp64LdstpairOff, Ldp64LdstpairPost, Ldr64LdstImmpost, Ldr64LdstImmpre, Ldr64LdstPos,
+    Ldr64LdstRegoff, Ldrb32LdstPos, Ldrb32blLdstRegoff, Ldur64LdstUnscaled, LogicalImmediate32,
+    LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide, PrefetchOpIr, PrfmPLdstPos,
+    Shift, Stp64LdstpairPre, Str64LdstImmpre, StxrSr64Ldstexclr, TbnzOnlyTestbranch,
+    TbzOnlyTestbranch, UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use prim::{
     ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, SignedI64InU32,
@@ -550,6 +550,32 @@ fn ldr_64_ldst_regoff() {
 
     // The same word with option at 000, which the decode makes UNDEFINED.
     assert_eq!(Inst::decode(0xf8631841), None);
+}
+
+#[test]
+fn ldrb_32bl_ldst_regoff() {
+    let inst = Inst::Ldrb32blLdstRegoff(Ldrb32blLdstRegoff {
+        wt: gpr(1),
+        xn: gpr_sp(2),
+        xm: gpr(3),
+        amount: IndexAmount0::Absent,
+    });
+    let bits = 0x38636841u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "ldrb w1, [x2, x3]");
+
+    // The same word with `S` set, which writes the amount.
+    let inst = Inst::Ldrb32blLdstRegoff(Ldrb32blLdstRegoff {
+        wt: gpr(1),
+        xn: gpr_sp(2),
+        xm: gpr(3),
+        amount: IndexAmount0::Amount0,
+    });
+    let bits = 0x38637841u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "ldrb w1, [x2, x3, lsl #0]");
 }
 
 #[test]

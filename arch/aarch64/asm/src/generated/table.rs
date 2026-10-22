@@ -94,6 +94,7 @@ macro_rules! for_each_inst {
             Ldp64LdstpairOff ldp_64_ldstpair_off;
             Ldp64LdstpairPost ldp_64_ldstpair_post;
             Ldp64LdstpairPre ldp_64_ldstpair_pre;
+            Ldrb32blLdstRegoff ldrb_32bl_ldst_regoff;
             Ldrb32LdstImmpost ldrb_32_ldst_immpost;
             Ldrb32LdstImmpre ldrb_32_ldst_immpre;
             Ldrb32LdstPos ldrb_32_ldst_pos;
@@ -101,9 +102,11 @@ macro_rules! for_each_inst {
             Ldrh32LdstImmpre ldrh_32_ldst_immpre;
             Ldrh32LdstPos ldrh_32_ldst_pos;
             Ldrh32LdstRegoff ldrh_32_ldst_regoff;
+            Ldrsb32blLdstRegoff ldrsb_32bl_ldst_regoff;
             Ldrsb32LdstImmpost ldrsb_32_ldst_immpost;
             Ldrsb32LdstImmpre ldrsb_32_ldst_immpre;
             Ldrsb32LdstPos ldrsb_32_ldst_pos;
+            Ldrsb64blLdstRegoff ldrsb_64bl_ldst_regoff;
             Ldrsb64LdstImmpost ldrsb_64_ldst_immpost;
             Ldrsb64LdstImmpre ldrsb_64_ldst_immpre;
             Ldrsb64LdstPos ldrsb_64_ldst_pos;
@@ -216,6 +219,7 @@ macro_rules! for_each_inst {
             Stp64LdstpairOff stp_64_ldstpair_off;
             Stp64LdstpairPost stp_64_ldstpair_post;
             Stp64LdstpairPre stp_64_ldstpair_pre;
+            Strb32blLdstRegoff strb_32bl_ldst_regoff;
             Strb32LdstImmpost strb_32_ldst_immpost;
             Strb32LdstImmpre strb_32_ldst_immpre;
             Strb32LdstPos strb_32_ldst_pos;

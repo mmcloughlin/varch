@@ -96,14 +96,86 @@ pub struct EnumOperand {
     pub field: String,
 }
 
+impl EnumOperand {
+    /// Reports whether the operand has an `Absent` variant.
+    fn has_absent(&self) -> bool {
+        self.variants
+            .iter()
+            .any(|variant| variant.spelling == VariantSpelling::Absent)
+    }
+
+    /// The table spelling each variant by its text.
+    ///
+    /// Fails on an `Absent` variant, which has no text.
+    fn table(&self) -> Result<SpellingTable> {
+        let mut rows = Vec::new();
+        for variant in &self.variants {
+            let VariantSpelling::Text(written) = &variant.spelling else {
+                fail!("variant `{}` has no text", variant.ident());
+            };
+            rows.push(SpellingRow {
+                variant: written.ident.clone(),
+                text: written.text.clone(),
+            });
+        }
+        Ok(SpellingTable { rows })
+    }
+}
+
 /// One variant of an enum operand.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnumVariant {
-    pub ident: String,
     /// The field value that encodes it.
     pub value: u32,
-    /// The text it prints as.
+    pub spelling: VariantSpelling,
+}
+
+/// How a variant is written in assembly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VariantSpelling {
+    /// As text, such as `#0`.
+    Text(VariantText),
+    /// By omitting the operand's optional group.
+    Absent,
+}
+
+/// The text a variant is written as, and the name made from it: `#0` and
+/// `Amount0`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VariantText {
+    pub ident: String,
     pub text: String,
+}
+
+impl EnumVariant {
+    /// A variant of the operand `symbol` written as `spelling`, with a name
+    /// made from it: `#0` under `<amount>` is `Amount0`.
+    fn new(symbol: &str, value: u32, spelling: &str) -> Result<Self> {
+        Ok(Self {
+            value,
+            spelling: VariantSpelling::Text(VariantText {
+                ident: variant_ident(symbol, spelling)?,
+                text: normalize_text(spelling),
+            }),
+        })
+    }
+
+    /// A variant whose assembly omits the operand's optional group.
+    fn absent(value: u32) -> Self {
+        Self {
+            value,
+            spelling: VariantSpelling::Absent,
+        }
+    }
+
+    /// The variant's name in the IR's enum: the one made from its text, or
+    /// `Absent`.
+    pub fn ident(&self) -> &str {
+        match &self.spelling {
+            VariantSpelling::Text(written) => &written.ident,
+            VariantSpelling::Absent => "Absent",
+        }
+    }
 }
 
 /// An immediate.
@@ -696,22 +768,14 @@ impl<'a> Classifier<'a> {
             let CaseSymbol::Symbol(name) = &case.symbol else {
                 unsupported!(Shape::ValueTable, "row {value}");
             };
-            variants.push(EnumVariant {
-                ident: variant_ident(symbol.name(), name)?,
-                value,
-                text: normalize_text(name),
-            });
+            variants.push(EnumVariant::new(symbol.name(), value, name)?);
         }
 
         // Make each value the rows do not name a variant written as the
         // number: `Prfop24` as `#24`.
         for value in (0..count).filter(|value| !values.contains(value)) {
             let text = format!("{}{value}", normalize_text(choices.prefix));
-            variants.push(EnumVariant {
-                ident: variant_ident(symbol.name(), &text)?,
-                value,
-                text,
-            });
+            variants.push(EnumVariant::new(symbol.name(), value, &text)?);
         }
 
         // Name the type for the table's link.
@@ -788,9 +852,13 @@ impl<'a> Classifier<'a> {
                 definition,
                 free_field(layout, one_field(encodedin)?)?,
             ),
-            ExplanationKind::Account(account) => {
-                self.account_operand(symbol, account, encodedin, layout)
-            }
+            ExplanationKind::Account(account) => match prose::parse(&account.prose.text())? {
+                // An amount whose presence the encoding records is an enum.
+                Some(prose::Description::AmountPresence(presence)) => {
+                    self.presence_operand(symbol, &explanation.link, &presence, encodedin, layout)
+                }
+                _ => self.account_operand(symbol, account, encodedin, layout),
+            },
         }
     }
 
@@ -890,15 +958,48 @@ impl<'a> Classifier<'a> {
         for (case, value) in definition.cases.iter().zip(values) {
             // A reserved row is not a valid IR value and has no variant.
             if let Some(spelling) = row_spelling(&case.symbol) {
-                variants.push(EnumVariant {
-                    ident: variant_ident(symbol, spelling)?,
-                    value,
-                    text: normalize_text(spelling),
-                });
+                variants.push(EnumVariant::new(symbol, value, spelling)?);
             }
         }
 
         // Name the type for the table's link.
+        let Some(type_name) = enum_type_name(link) else {
+            unsupported!(Shape::UnnamedValueTable, "`{link}`");
+        };
+        Ok(OperandKind::Enum(EnumOperand {
+            type_name: type_name.to_string(),
+            variants,
+            field: field.name.clone(),
+        }))
+    }
+
+    /// An amount whose presence the encoding records, as an enum.
+    ///
+    /// Its assembly omits the group for `Absent` and is `#0` for `Amount0`:
+    /// `LDRB_32BL_ldst_regoff`'s `<amount>` is `Absent` where `S` is clear.
+    fn presence_operand(
+        &self,
+        symbol: &str,
+        link: &str,
+        presence: &prose::AmountPresence,
+        encodedin: &EncodedIn,
+        layout: &Encoding,
+    ) -> Result<OperandKind> {
+        // Check the sentence names the one-bit field the account is encoded in.
+        let field = free_field(layout, one_field(encodedin)?)?;
+        if presence.field != field.name || field.value.width() != 1 {
+            fail!(
+                "the amount is encoded in `{}`, not one-bit `{}`",
+                presence.field,
+                field.name
+            );
+        }
+
+        // Make a variant for each spelling, and name the type for the link.
+        let variants = vec![
+            EnumVariant::absent(presence.absent.into()),
+            EnumVariant::new(symbol, presence.present.into(), "#0")?,
+        ];
         let Some(type_name) = enum_type_name(link) else {
             unsupported!(Shape::UnnamedValueTable, "`{link}`");
         };
@@ -938,8 +1039,6 @@ impl<'a> Classifier<'a> {
     }
 
     /// The values the account states an immediate takes.
-    ///
-    /// Without a stated range, an immediate takes every value its field holds.
     fn immediate_values(&self, account: &Account, width: u8) -> Result<Primitive> {
         // Read the range and multiple the account states.
         let text = account.prose.text();
@@ -947,7 +1046,7 @@ impl<'a> Classifier<'a> {
             unsupported!(Shape::Prose, "{text}");
         };
         let Some(range) = description.range() else {
-            return Ok(Primitive::bits(width));
+            fail!("the immediate's prose has no range: {text}");
         };
         if range.min > 0 {
             unsupported!(Shape::PositiveMinimum, "range from {}", range.min);
@@ -989,9 +1088,16 @@ impl<'a> Classifier<'a> {
                     self.syntax_placeholder(placeholder, operands)
                         .within(*placeholder)?,
                 ),
-                asmtemplate::Term::Optional(template) => isaspec::Term::Optional(Optional {
-                    terms: self.syntax_terms(&template.terms, operands)?,
-                }),
+                asmtemplate::Term::Optional(template) => {
+                    match presence_placeholder(template, operands)? {
+                        // Write a group whose presence the encoding records as its
+                        // operand's placeholder, which spells the whole group.
+                        Some(placeholder) => isaspec::Term::Placeholder(placeholder),
+                        None => isaspec::Term::Optional(Optional {
+                            terms: self.syntax_terms(&template.terms, operands)?,
+                        }),
+                    }
+                }
                 asmtemplate::Term::Alternation(choices) => {
                     isaspec::Term::Placeholder(match Alternation::from_choices(choices) {
                         Some(Alternation::NamedNumber(number)) => self
@@ -1026,16 +1132,7 @@ impl<'a> Classifier<'a> {
                     }),
                 })
             }
-            OperandKind::Enum(enumerable) => Spelling::Table(SpellingTable {
-                rows: enumerable
-                    .variants
-                    .iter()
-                    .map(|variant| SpellingRow {
-                        variant: variant.ident.clone(),
-                        text: variant.text.clone(),
-                    })
-                    .collect(),
-            }),
+            OperandKind::Enum(enumerable) => Spelling::Table(enumerable.table()?),
             OperandKind::Immediate(_) | OperandKind::SplitImmediate(_) => Spelling::Value,
         };
         Ok(isaspec::Placeholder {
@@ -1161,7 +1258,7 @@ impl<'a> Classifier<'a> {
         let mut rows = Vec::new();
         for variant in &enumerable.variants {
             rows.push(FileRow {
-                variant: variant.ident.clone(),
+                variant: variant.ident().to_string(),
                 file: register_file_name(*class, selection.width(variant.value)),
             });
         }
@@ -1401,7 +1498,7 @@ fn file_table(
     for variant in &enumerable.variants {
         let width = row_width(table, variant.value)?;
         rows.push(FileRow {
-            variant: variant.ident.clone(),
+            variant: variant.ident().to_string(),
             file: register_file_name(register.class, width),
         });
     }
@@ -1582,6 +1679,8 @@ fn enum_type_name(link: &str) -> Option<&'static str> {
         "amount_option__2" => "IndexAmount1",
         "amount_option__4" => "IndexAmount2",
         "amount_option__6" => "IndexAmount3",
+        // The byte forms' amount is always `#0`, written or not.
+        "amount" => "IndexAmount0",
         // The prefetch operation tables name the same values but for 24, which
         // is IR on the unsigned-offset form alone.
         "Rt_prfop" => "PrefetchOp",
@@ -1615,6 +1714,63 @@ fn normalize_text(text: &str) -> String {
         normalized.push(c.to_ascii_lowercase());
     }
     normalized
+}
+
+/// A group as the placeholder of the operand that records whether it is
+/// written, or `None` where no operand directly in it does.
+///
+/// The placeholder spells the whole group, and the operand's `Absent` variant
+/// spells nothing: `LDRB_32BL_ldst_regoff`'s `{, LSL <amount>}` is `amount`,
+/// spelled `, lsl #0` or nothing.
+fn presence_placeholder(
+    group: &asmtemplate::Template,
+    operands: &Operands,
+) -> Result<Option<isaspec::Placeholder>> {
+    for term in &group.terms {
+        // Find an operand directly in the group with an `Absent` variant.
+        let asmtemplate::Term::Placeholder(placeholder) = term else {
+            continue;
+        };
+        if is_width_specifier(placeholder) {
+            continue;
+        }
+        let operand = operands.named_by(placeholder).within(*placeholder)?;
+        let OperandKind::Enum(enumerable) = &operand.kind else {
+            continue;
+        };
+        if !enumerable.has_absent() {
+            continue;
+        }
+
+        // Spell the group for each variant: the group with the variant's text
+        // in its placeholder's place, or nothing for `Absent`.
+        let mut rows = Vec::new();
+        for variant in &enumerable.variants {
+            let text = match &variant.spelling {
+                VariantSpelling::Text(written) => {
+                    let spelled = group.substitute(placeholder, &written.text);
+                    let Some(text) = spelled.literal_text() else {
+                        fail!(
+                            "the group `{group}` holds more than text and `{}`",
+                            operand.symbol
+                        );
+                    };
+                    normalize_text(&text)
+                }
+                VariantSpelling::Absent => String::new(),
+            };
+            rows.push(SpellingRow {
+                variant: variant.ident().to_string(),
+                text,
+            });
+        }
+        return Ok(Some(isaspec::Placeholder {
+            symbol: operand.symbol.name().to_string(),
+            field: operand.ir_name(),
+            spelling: Spelling::Table(SpellingTable { rows }),
+        }));
+    }
+    Ok(None)
 }
 
 /// The identifier of a value-table row's variant, from its spelling.

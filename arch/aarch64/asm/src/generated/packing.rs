@@ -539,6 +539,12 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldrb_32bl_ldst_regoff Ldrb32blLdstRegoff (0xffe0ec00u32, 0x38606800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldrb_32_ldst_immpost Ldrb32LdstImmpost (0xffe00c00u32, 0x38400400u32) {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
@@ -576,6 +582,12 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            ldrsb_32bl_ldst_regoff Ldrsb32blLdstRegoff (0xffe0ec00u32, 0x38e06800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
             ldrsb_32_ldst_immpost Ldrsb32LdstImmpost (0xffe00c00u32, 0x38c00400u32) {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
@@ -588,6 +600,12 @@ macro_rules! for_each_packing {
             }
             ldrsb_32_ldst_pos Ldrsb32LdstPos (0xffc00000u32, 0x39c00000u32) {
                 (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsb_64bl_ldst_regoff Ldrsb64blLdstRegoff (0xffe0ec00u32, 0x38a06800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
@@ -1189,6 +1207,12 @@ macro_rules! for_each_packing {
             stp_64_ldstpair_pre Stp64LdstpairPre (0xffc00000u32, 0xa9800000u32) {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            strb_32bl_ldst_regoff Strb32blLdstRegoff (0xffe0ec00u32, 0x38206800u32) {
+                (rm, 16, b5, u8, 0x1f),
+                (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }

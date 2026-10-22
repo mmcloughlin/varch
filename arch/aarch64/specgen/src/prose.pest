@@ -8,7 +8,7 @@
 // 
 // Pins the operand clause and leaves any trailing sentence unparsed (no
 // EOI).
-description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label | register_choice | prefetch_operation | flag_specifier) }
+description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label | register_choice | amount_presence | prefetch_operation | flag_specifier) }
 
 // `ADD_64_addsub_shift` states it as:
 // 
@@ -154,6 +154,20 @@ register_choice = {
     "When" ~ field_bit ~ "is set to" ~ bit_value ~ "," ~ "is the" ~ bit_width ~ "name of the general-purpose index register" ~ "," ~ encoded_in ~ "."
 }
 
+// `LDRB_32BL_ldst_regoff` states it as:
+// 
+// Is the index shift amount, it must be #0, encoded in "S" as 0 if omitted,
+// or as 1 if present.
+// 
+// `LDR_BL_ldst_regoff` states it for two variants as:
+// 
+// For the "8-bit with extended register offset" and "8-bit with shifted
+// register offset" variants: is the index shift amount, it must be #0,
+// encoded in "S" as 0 if omitted, or as 1 if present.
+amount_presence = {
+    ^"is" ~ "the index shift amount" ~ "," ~ "it must be #0" ~ "," ~ "encoded in" ~ "\"" ~ field_name ~ "\"" ~ "as" ~ absent_value ~ "if omitted" ~ "," ~ "or as" ~ present_value ~ "if present" ~ "."
+}
+
 // `PRFM_P_ldst_pos` states the number a prefetch operation is written as:
 // 
 // Is the prefetch operation encoding as an immediate, in the range 0 to 31,
@@ -225,6 +239,8 @@ field_name        =  { ASCII_ALPHA ~ ASCII_ALPHANUMERIC* }
 symbol            = @{ "<" ~ ASCII_ALPHA ~ ASCII_ALPHANUMERIC* ~ ">" }
 bit_index         =  { ASCII_DIGIT+ }
 bit_value         =  { "0" | "1" }
+absent_value      =  { bit_value }
+present_value     =  { bit_value }
 byte_unit         =  { "KB" | "MB" | "GB" }
 encoded_as        = _{ "encoded as" ~ quoted_fields ~ "times" ~ multiple }
 encoded_in_fields = _{ "encoded in" ~ quoted_fields }
