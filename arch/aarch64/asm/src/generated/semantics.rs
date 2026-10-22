@@ -228,6 +228,18 @@ impl Semantics for EncAdrOnlyPcreladdr {
     }
 }
 
+impl Semantics for EncAnds32sLogImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ands_32s_log_imm::ANDS_32S_log_imm(
+            state,
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncAnds32LogShift {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ands_32_log_shift::ANDS_32_log_shift(
@@ -235,6 +247,19 @@ impl Semantics for EncAnds32LogShift {
             Bits::<2>::new(self.shift@ as nat),
             Bits::<5>::new(self.rm@ as nat),
             Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAnds64sLogImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ands_64s_log_imm::ANDS_64S_log_imm(
+            state,
+            Bits::<1>::new(self.n@ as nat),
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
         )
@@ -254,6 +279,18 @@ impl Semantics for EncAnds64LogShift {
     }
 }
 
+impl Semantics for EncAnd32LogImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::and_32_log_imm::AND_32_log_imm(
+            state,
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncAnd32LogShift {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::and_32_log_shift::AND_32_log_shift(
@@ -261,6 +298,19 @@ impl Semantics for EncAnd32LogShift {
             Bits::<2>::new(self.shift@ as nat),
             Bits::<5>::new(self.rm@ as nat),
             Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncAnd64LogImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::and_64_log_imm::AND_64_log_imm(
+            state,
+            Bits::<1>::new(self.n@ as nat),
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
         )
@@ -296,6 +346,30 @@ impl Semantics for EncAsrv64Dp2src {
         aarch64_sem::encodings::asrv_64_dp_2src::ASRV_64_dp_2src(
             state,
             Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncBfm32mBitfield {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::bfm_32m_bitfield::BFM_32M_bitfield(
+            state,
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncBfm64mBitfield {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::bfm_64m_bitfield::BFM_64M_bitfield(
+            state,
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
         )
@@ -658,6 +732,18 @@ impl Semantics for EncEon64LogShift {
     }
 }
 
+impl Semantics for EncEor32LogImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::eor_32_log_imm::EOR_32_log_imm(
+            state,
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncEor32LogShift {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::eor_32_log_shift::EOR_32_log_shift(
@@ -665,6 +751,19 @@ impl Semantics for EncEor32LogShift {
             Bits::<2>::new(self.shift@ as nat),
             Bits::<5>::new(self.rm@ as nat),
             Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncEor64LogImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::eor_64_log_imm::EOR_64_log_imm(
+            state,
+            Bits::<1>::new(self.n@ as nat),
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
         )
@@ -1855,6 +1954,18 @@ impl Semantics for EncOrn64LogShift {
     }
 }
 
+impl Semantics for EncOrr32LogImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::orr_32_log_imm::ORR_32_log_imm(
+            state,
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncOrr32LogShift {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::orr_32_log_shift::ORR_32_log_shift(
@@ -1862,6 +1973,19 @@ impl Semantics for EncOrr32LogShift {
             Bits::<2>::new(self.shift@ as nat),
             Bits::<5>::new(self.rm@ as nat),
             Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncOrr64LogImm {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::orr_64_log_imm::ORR_64_log_imm(
+            state,
+            Bits::<1>::new(self.n@ as nat),
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
         )
@@ -2002,6 +2126,30 @@ impl Semantics for EncSbc64AddsubCarry {
         aarch64_sem::encodings::sbc_64_addsub_carry::SBC_64_addsub_carry(
             state,
             Bits::<5>::new(self.rm@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSbfm32mBitfield {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sbfm_32m_bitfield::SBFM_32M_bitfield(
+            state,
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSbfm64mBitfield {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::sbfm_64m_bitfield::SBFM_64M_bitfield(
+            state,
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
         )
@@ -2771,6 +2919,30 @@ impl Semantics for EncSub64AddsubShift {
             Bits::<2>::new(self.shift@ as nat),
             Bits::<5>::new(self.rm@ as nat),
             Bits::<6>::new(self.imm6@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncUbfm32mBitfield {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ubfm_32m_bitfield::UBFM_32M_bitfield(
+            state,
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncUbfm64mBitfield {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ubfm_64m_bitfield::UBFM_64M_bitfield(
+            state,
+            Bits::<6>::new(self.immr@ as nat),
+            Bits::<6>::new(self.imms@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rd@ as nat),
         )

@@ -572,6 +572,7 @@ fn defines_primitive(op: Primitive) -> bool {
         | Primitive::Abs
         | Primitive::ZeroExtend
         | Primitive::SignExtend
+        | Primitive::Replicate
         | Primitive::Lsl
         | Primitive::Lsr
         | Primitive::Asr
@@ -584,9 +585,7 @@ fn defines_primitive(op: Primitive) -> bool {
         | Primitive::LowestSetBit
         | Primitive::HighestSetBitNz
         | Primitive::LowestSetBitNz
-        | Primitive::Replicate
-        | Primitive::Reverse
-        | Primitive::DecodeBitMasks => false,
+        | Primitive::Reverse => false,
     }
 }
 
@@ -734,6 +733,13 @@ mod tests {
                 vec![Ty::Bits(32), Ty::int()],
                 Ty::Bits(32),
                 Some(Target::Method("lsl".into())),
+            ),
+            // A method whose result is wider than its argument.
+            (
+                "Replicate".into(),
+                vec![Ty::Bits(8)],
+                Ty::Bits(64),
+                Some(Target::Method("replicate".into())),
             ),
             // One the library has no definition for, and one it never sees.
             ("Reverse".into(), vec![Ty::Bits(32)], Ty::Bits(32), None),

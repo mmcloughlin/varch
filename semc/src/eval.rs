@@ -368,7 +368,6 @@ pub fn primitive(op: Primitive, params: &[BigInt], args: &[Value]) -> Result<Opt
             .map(|(left, right)| Value::Int(left.max(right).clone())),
         Primitive::Replicate => replicate(&call)?,
         Primitive::Reverse => reverse(&call)?,
-        Primitive::DecodeBitMasks => None,
     })
 }
 
