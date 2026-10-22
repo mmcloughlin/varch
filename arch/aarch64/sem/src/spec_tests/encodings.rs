@@ -1,16 +1,18 @@
 //! Tests of the specifications derived for each encoding.
+use vstd::arithmetic::power::pow;
 use vstd::arithmetic::power2::{lemma2_to64, pow2};
 use vstd::prelude::*;
 
 use crate::{
     encodings::{
         add_64_addsub_ext::ADD_64_addsub_ext, add_64_addsub_shift::ADD_64_addsub_shift,
-        b_only_branch_imm::B_only_branch_imm, b_only_condbranch::B_only_condbranch,
-        ldaxr_lr64_ldstexclr::LDAXR_LR64_ldstexclr, ldp_64_ldstpair_off::LDP_64_ldstpair_off,
-        ldr_64_ldst_immpre::LDR_64_ldst_immpre, ldr_64_ldst_regoff::LDR_64_ldst_regoff,
-        prfm_p_ldst_pos::PRFM_P_ldst_pos, stlxp_sp64_ldstexclp::STLXP_SP64_ldstexclp,
-        stp_64_ldstpair_off::STP_64_ldstpair_off, str_64_ldst_immpre::STR_64_ldst_immpre,
-        stxr_sr64_ldstexclr::STXR_SR64_ldstexclr, udf_only_perm_undef::UDF_only_perm_undef,
+        and_64_log_imm::AND_64_log_imm, b_only_branch_imm::B_only_branch_imm,
+        b_only_condbranch::B_only_condbranch, ldaxr_lr64_ldstexclr::LDAXR_LR64_ldstexclr,
+        ldp_64_ldstpair_off::LDP_64_ldstpair_off, ldr_64_ldst_immpre::LDR_64_ldst_immpre,
+        ldr_64_ldst_regoff::LDR_64_ldst_regoff, prfm_p_ldst_pos::PRFM_P_ldst_pos,
+        stlxp_sp64_ldstexclp::STLXP_SP64_ldstexclp, stp_64_ldstpair_off::STP_64_ldstpair_off,
+        str_64_ldst_immpre::STR_64_ldst_immpre, stxr_sr64_ldstexclr::STXR_SR64_ldstexclr,
+        udf_only_perm_undef::UDF_only_perm_undef,
     },
     execution::{Execution, Outcome},
     machine::Machine,
@@ -273,6 +275,27 @@ proof fn test_stlxp_sp64_ldstexclp(
     assert(succeeded ==> exec == Execution::retired(
         stored.set_x::<32>(rs.uint(), Bits::<32>::new(0)),
     ));
+}
+
+/// `AND` with the immediate `0xff` keeps the low byte.
+proof fn test_and_64_log_imm_low_byte(state: Machine, rn: Bits<5>, rd: Bits<5>)
+    requires
+        rd.uint() < 31,
+{
+    reveal(pow);
+    assert(AND_64_log_imm(state, Bits::<1>::new(1), Bits::<6>::new(0), Bits::<6>::new(7), rn, rd)
+        == Execution::retired(
+        state.set_x::<64>(rd.uint(), state.x::<64>(rn.uint()).and(Bits::<64>::new(0xff))),
+    )) by (compute);
+}
+
+/// A logical immediate whose element is all ones is undefined.
+proof fn test_and_64_log_imm_all_ones(state: Machine, immr: Bits<6>, rn: Bits<5>, rd: Bits<5>) {
+    reveal(pow);
+    assert(AND_64_log_imm(state, Bits::<1>::new(1), immr, Bits::<6>::new(63), rn, rd) == Execution {
+        state,
+        outcome: Outcome::Undefined,
+    }) by (compute_only);
 }
 
 } // verus!
