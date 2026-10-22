@@ -5,6 +5,7 @@
 //! the same state is generated from it, for the reference implementation to
 //! run (see [`crate::differential`]).
 
+use std::ffi::OsString;
 use std::fmt::Write as _;
 use std::fs::{self, File};
 use std::io::BufReader;
@@ -73,6 +74,24 @@ pub struct Machine {
     /// Declarations replacing ones the sources already hold, the target
     /// profile among them.
     pub patches: Vec<PathBuf>,
+}
+
+impl Machine {
+    /// The arguments for `aslref` to run the machine.
+    ///
+    /// A patch replaces declarations in the files named before it, so every
+    /// patch follows every source.
+    pub fn aslref_args(&self) -> Vec<OsString> {
+        let mut args = vec![OsString::from("--version-eac1")];
+        for source in &self.sources {
+            args.push(source.into());
+        }
+        for patch in &self.patches {
+            args.push("--patch".into());
+            args.push(patch.into());
+        }
+        args
+    }
 }
 
 /// Configuration of state fixed by the target machine.

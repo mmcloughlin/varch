@@ -102,17 +102,13 @@ fn type_check(source: &str) {
     let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("semantics.asl");
     fs::write(&path, source).expect("writing the semantics");
 
-    // Patches go last, to replace declarations in the sources before them.
-    let machine = target_machine();
-    let mut command = Command::new(aslref_path());
-    command
-        .args(["--no-exec", "--version-eac1"])
-        .args(&machine.sources)
-        .arg(&path);
-    for patch in &machine.patches {
-        command.arg("--patch").arg(patch);
-    }
-    let output = command.output().expect("running aslref");
+    let mut machine = target_machine();
+    machine.sources.push(path.clone());
+    let output = Command::new(aslref_path())
+        .arg("--no-exec")
+        .args(machine.aslref_args())
+        .output()
+        .expect("running aslref");
     assert!(
         output.status.success(),
         "aslref rejected the semantics in {}:\n{}",

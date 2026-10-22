@@ -26,6 +26,8 @@ Arm's Architecture Specification Language (ASL) library.
   architecture's exported tree.
 - `tests/differential.rs` - a self-test of the harness, on trivial ASL
   with a known answer.
+- `tests/alternatives.rs` - checks the profile's alternatives against Arm's
+  definitions.
 - `tests/common/` - shared helpers for accessing test dependencies.
 
 ## Rules
