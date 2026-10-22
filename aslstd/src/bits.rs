@@ -1,7 +1,7 @@
 //! Arbitrary-width bitvectors, corresponding to ASL's `bits(N)`.
 //!
-//! The operations mirror ASL's own, so an encoding's derived semantics can be
-//! written in terms of them.
+//! The operations mirror ASL's own, so ASL pseudocode can be written in terms
+//! of them.
 use vstd::prelude::*;
 
 verus! {
@@ -13,7 +13,9 @@ use vstd::{
             lemma_add_mod_noop_right,
             lemma_div_basics,
             lemma_div_nonincreasing,
+            lemma_fundamental_div_mod,
             lemma_mod_bound,
+            lemma_mod_pos_bound,
             lemma_multiply_divide_lt,
             lemma_small_mod,
         },
@@ -21,6 +23,7 @@ use vstd::{
             lemma_mul_basics,
             lemma_mul_inequality,
             lemma_mul_is_distributive_add_other_way,
+            lemma_mul_is_distributive_sub,
             lemma_mul_strict_inequality,
         },
         power2::{lemma2_to64, lemma_pow2_adds, lemma_pow2_pos, lemma_pow2_strictly_increases, pow2},
@@ -588,6 +591,83 @@ impl<const N: u64> Bits<N> {
         lemma_div_basics(self.x + s);
         lemma_add_mod_noop_right(self.x as int, s, m);
     }
+
+    /// Replication (ASL's `Replicate`).
+    ///
+    /// Repeats `self` `M / N` times.
+    pub open spec fn replicate<const M: u64>(self) -> Bits<M>
+        recommends
+            1 <= N,
+            M % N == 0,
+            self.wf(),
+    {
+        Bits::<M>::new(self.repeat((M / N) as nat))
+    }
+
+    /// Concatenate `k` copies of the value.
+    pub open spec fn repeat(self, k: nat) -> nat
+        decreases k,
+    {
+        if k == 0 {
+            0
+        } else {
+            self.repeat((k - 1) as nat) * pow2(N as nat) + self.x
+        }
+    }
+
+    /// A repeated well-formed value fits within `k` times its width.
+    proof fn lemma_repeat_bound(self, k: nat)
+        requires
+            self.wf(),
+        ensures
+            self.repeat(k) < pow2(N as nat * k),
+        decreases k,
+    {
+        lemma2_to64();
+        lemma_mul_basics(N as int);
+        if k > 0 {
+            let below = (N as nat * (k - 1)) as nat;
+            let c = self.repeat((k - 1) as nat);
+            self.lemma_repeat_bound((k - 1) as nat);
+            lemma_mul_is_distributive_sub(N as int, k as int, 1);
+            lemma_pow2_adds(below, N as nat);
+            lemma_mul_inequality(c as int + 1, pow2(below) as int, pow2(N as nat) as int);
+            lemma_mul_is_distributive_add_other_way(pow2(N as nat) as int, c as int, 1);
+        }
+    }
+
+    /// A replication of a well-formed value is well formed.
+    pub proof fn lemma_replicate_wf<const M: u64>(self)
+        requires
+            1 <= N,
+            self.wf(),
+        ensures
+            self.replicate::<M>().wf(),
+    {
+        // The copies fill no more than the width.
+        let k = (M / N) as nat;
+        self.lemma_repeat_bound(k);
+        lemma_fundamental_div_mod(M as int, N as int);
+        lemma_mod_pos_bound(M as int, N as int);
+        if N as nat * k < M {
+            lemma_pow2_strictly_increases(N as nat * k, M as nat);
+        }
+    }
+
+    /// A replication into its own width leaves a well-formed value unchanged.
+    pub proof fn lemma_replicate_same_width(self)
+        requires
+            1 <= N,
+            self.wf(),
+        ensures
+            self.replicate::<N>() == self,
+    {
+        lemma_div_basics(N as int);
+        assert(self.repeat(1) == self.x) by {
+            reveal_with_fuel(Bits::repeat, 2);
+            lemma_mul_basics(pow2(N as nat) as int);
+        }
+    }
 }
 
 /// Masking a value that fits the width leaves it unchanged.
@@ -870,6 +950,7 @@ verus! {
 
 #[cfg(verus_keep_ghost)]
 mod spec_tests {
+    use vstd::arithmetic::power::pow;
     use vstd::bits::lemma_low_bits_mask_values;
     use super::*;
 
@@ -1077,6 +1158,40 @@ mod spec_tests {
         assert(Bits::<8>::new(0b0001_0110).sign_extend::<16>().uint() == 0b0000_0000_0001_0110);
         assert(Bits::<9>::new(0b1_1111_0110).sign_extend::<64>().uint() == 0xffff_ffff_ffff_fff6);
         assert(Bits::<9>::new(0b0_1111_0110).sign_extend::<64>().uint() == 0xf6);
+    }
+
+    /// A replication puts a copy of the value in each slot.
+    proof fn test_replicate() {
+        reveal(pow);
+        assert(Bits::<4>::new(0b1010).replicate::<8>().uint() == 0b1010_1010) by (compute_only);
+        assert(Bits::<1>::new(1).replicate::<8>().uint() == 0b1111_1111) by (compute_only);
+        assert(Bits::<1>::new(0).replicate::<8>().uint() == 0) by (compute_only);
+    }
+
+    /// A replication fills 32 or 64 bits from any power-of-two width that fits.
+    proof fn test_replicate_widths() {
+        reveal(pow);
+        assert(Bits::<64>::new(0x0123_4567_89ab_cdef).replicate::<64>().uint()
+            == 0x0123_4567_89ab_cdef) by (compute_only);
+        assert(Bits::<32>::new(0x89ab_cdef).replicate::<64>().uint() == 0x89ab_cdef_89ab_cdef)
+            by (compute_only);
+        assert(Bits::<16>::new(0xcdef).replicate::<64>().uint() == 0xcdef_cdef_cdef_cdef)
+            by (compute_only);
+        assert(Bits::<8>::new(0xa5).replicate::<64>().uint() == 0xa5a5_a5a5_a5a5_a5a5)
+            by (compute_only);
+        assert(Bits::<4>::new(0x9).replicate::<64>().uint() == 0x9999_9999_9999_9999)
+            by (compute_only);
+        assert(Bits::<2>::new(0b01).replicate::<64>().uint() == 0x5555_5555_5555_5555)
+            by (compute_only);
+        assert(Bits::<1>::new(1).replicate::<64>().uint() == 0xffff_ffff_ffff_ffff)
+            by (compute_only);
+        assert(Bits::<32>::new(0x89ab_cdef).replicate::<32>().uint() == 0x89ab_cdef)
+            by (compute_only);
+        assert(Bits::<16>::new(0xcdef).replicate::<32>().uint() == 0xcdef_cdef) by (compute_only);
+        assert(Bits::<8>::new(0xa5).replicate::<32>().uint() == 0xa5a5_a5a5) by (compute_only);
+        assert(Bits::<4>::new(0x9).replicate::<32>().uint() == 0x9999_9999) by (compute_only);
+        assert(Bits::<2>::new(0b01).replicate::<32>().uint() == 0x5555_5555) by (compute_only);
+        assert(Bits::<1>::new(1).replicate::<32>().uint() == 0xffff_ffff) by (compute_only);
     }
 
 }
