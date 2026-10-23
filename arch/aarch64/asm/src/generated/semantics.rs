@@ -2066,6 +2066,56 @@ impl Semantics for EncRet64rBranchReg {
     }
 }
 
+impl Semantics for EncRev1632Dp1src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::rev16_32_dp_1src::REV16_32_dp_1src(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncRev1664Dp1src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::rev16_64_dp_1src::REV16_64_dp_1src(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncRev3264Dp1src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::rev32_64_dp_1src::REV32_64_dp_1src(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncRev32Dp1src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::rev_32_dp_1src::REV_32_dp_1src(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncRev64Dp1src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::rev_64_dp_1src::REV_64_dp_1src(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncRorv32Dp2src {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::rorv_32_dp_2src::RORV_32_dp_2src(

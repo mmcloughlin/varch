@@ -122,7 +122,6 @@ pub enum Primitive {
     ZeroExtend,
     SignExtend,
     Replicate,
-    Reverse,
     #[strum(serialize = "LSL")]
     Lsl,
     #[strum(serialize = "LSR")]

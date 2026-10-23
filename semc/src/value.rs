@@ -417,20 +417,6 @@ impl BitValue {
         Ok(BitValue::join((0..target / source).map(|_| self.clone())))
     }
 
-    /// A copy with the order of its elements of a width reversed.
-    pub fn reverse(&self, element: u32) -> Result<BitValue> {
-        let width = self.width();
-        if element == 0 || !width.is_multiple_of(element) {
-            bail!("reversing {width} bits in elements of {element}");
-        }
-        // Taken from the least significant element upwards and joined most
-        // significant first, which is the reversal.
-        let elements = (0..width / element)
-            .map(|index| self.slice(BitRange::new(index * element, element)))
-            .collect::<Result<Vec<_>>>()?;
-        Ok(BitValue::join(elements))
-    }
-
     /// The expression this bitvector denotes.
     pub fn into_expr(self) -> Result<Expr> {
         let width = self.width();

@@ -24,11 +24,10 @@ use common::{Architecture, aarch64_spec_dir, asl_export_path, on_a_deep_stack, v
 const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// How many encodings emit a specification.
-const EXPECTED_EMITTED: usize = 298;
+const EXPECTED_EMITTED: usize = 303;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
-    ("callee: Reverse", 5),
     ("callee: HighestSetBit", 4),
     ("callee: Unimplemented", 4),
     ("state: EventRegister", 2),
@@ -567,8 +566,8 @@ fn expr_unsupported() -> Vec<ExprUnsupported> {
     vec![
         ExprUnsupported {
             shape: "a subprogram the library does not define",
-            expr: parameterized("Reverse", &[32], vec![var("v", Ty::Bits(32))], Ty::Bits(32)),
-            construct: Unsupported::Callee("Reverse".to_string()),
+            expr: parameterized("BitCount", &[32], vec![var("v", Ty::Bits(32))], Ty::int()),
+            construct: Unsupported::Callee("BitCount".to_string()),
         },
         ExprUnsupported {
             shape: "an overload the library does not define",
