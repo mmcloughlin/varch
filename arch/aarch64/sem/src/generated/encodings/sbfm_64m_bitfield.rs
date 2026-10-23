@@ -33,7 +33,7 @@ pub open spec fn SBFM_64M_bitfield(
         let tmask = telem.replicate::<64>();
         let src = state.x::<64>(n);
         let bot = src.ror(r).and(wmask);
-        let top = src.lsr(s).slice::<0, 1>().replicate::<64>();
+        let top = src.bit(s).replicate::<64>();
         let state = state.set_x(d, top.and(tmask.not()).or(bot.and(tmask)));
         Execution { state, outcome: Outcome::Retired }
     }

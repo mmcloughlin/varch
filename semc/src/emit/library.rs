@@ -105,6 +105,8 @@ pub const BITS_XOR: &str = "xor";
 pub const BITS_ADD: &str = "add";
 /// `-`, as a method on a bitvector.
 pub const BITS_SUB: &str = "sub";
+/// `v[i]`, as a method on a bitvector.
+pub const BITS_BIT: &str = "bit";
 
 /// `DIVRM`, as a function on an integer.
 pub const INT_DIVRM: &str = "divrm";

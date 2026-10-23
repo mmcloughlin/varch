@@ -547,6 +547,7 @@ impl<'a> Emitter<'a> {
             ir::ExprKind::Atc(value) => self.atc(value, &expr.ty),
             ir::ExprKind::Call(call) => self.call(call, &expr.ty),
             ir::ExprKind::Slice(slice) => self.slice(slice, &expr.ty),
+            ir::ExprKind::Bit(bit) => self.bit(bit),
             ir::ExprKind::Concat(parts) => self.concat(parts),
             ir::ExprKind::Read(read) => self.read(read),
             ir::ExprKind::Arbitrary => Ok(Expr::Arbitrary),
@@ -743,6 +744,13 @@ impl<'a> Emitter<'a> {
                 slice.value.ty
             ),
         }
+    }
+
+    /// One bit of a bitvector at a position known only at runtime.
+    fn bit(&self, bit: &ir::Bit) -> Result<Expr> {
+        let value = self.expr(&bit.value)?;
+        let index = self.integer_expr(&bit.index, Integer::Nat)?;
+        Ok(Expr::method(value, library::BITS_BIT, [], vec![index]))
     }
 
     /// Bitvectors concatenated into one value.

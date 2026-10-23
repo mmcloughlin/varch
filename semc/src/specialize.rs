@@ -25,9 +25,9 @@ use crate::bind::Binding;
 use crate::boundary::{Policy, PolicyTable, Primitive, Split};
 use crate::eval;
 use crate::ir::{
-    Access, Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind,
-    Field, FuncName, GetField, If, IntConstraint, Interval, LetTuple, Name, Semantics, Slice, Stmt,
-    Ty, Unop, Write,
+    Access, Assign, Binder, Binop, Bit, BitRange, Block, Call, ConstraintKind, Effect, Expr,
+    ExprKind, Field, FuncName, GetField, If, IntConstraint, Interval, LetTuple, Name, Semantics,
+    Slice, Stmt, Ty, Unop, Write,
 };
 use crate::print::Fields;
 use crate::support::{Construct, Unsupported};
@@ -1689,7 +1689,8 @@ impl<'p> Specialization<'p> {
 
             // A symbolic offset is rewritten as a shift and a slice at zero.
             // The shift is a primitive call, in which the shift amount taken
-            // from the offset may be symbolic.
+            // from the offset may be symbolic. A single bit stays an index, as
+            // ASL writes it.
             Offset::Symbolic(offset) => {
                 let Some(bits) = value.as_bits() else {
                     unsupported!(
@@ -1698,6 +1699,14 @@ impl<'p> Specialization<'p> {
                         value.ty()
                     );
                 };
+                if bounds.width == 1 {
+                    let bit = Bit {
+                        value: Box::new(bits.clone().into_expr()?),
+                        index: Box::new(offset),
+                    };
+                    let expr = Expr::new(Ty::Bits(1), ExprKind::Bit(bit));
+                    return Ok(BitValue::from_expr(expr)?);
+                }
                 let shifted = self.shift(Primitive::Lsr, bits.clone(), offset)?;
                 extract_range(&shifted, BitRange::new(0, bounds.width))
             }

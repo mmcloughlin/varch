@@ -394,6 +394,14 @@ pub struct Slice {
     pub range: BitRange,
 }
 
+/// One bit taken out of a bitvector at a position known only at runtime.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bit {
+    pub value: Box<Expr>,
+    pub index: Box<Expr>,
+}
+
 /// A unary operation.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -469,6 +477,11 @@ pub enum ExprKind {
     /// and an accessor write is [`Stmt::Assign`].
     Call(Call),
     Slice(Slice),
+    /// One bit of a bitvector at a position known only at runtime.
+    ///
+    /// A run at a fixed position is a slice, and a wider run at a runtime
+    /// position is a shift sliced at zero.
+    Bit(Bit),
     /// Bitvectors joined, most significant first.
     Concat(Vec<Expr>),
     GetField(GetField),
@@ -569,6 +582,7 @@ impl Expr {
             ExprKind::Atc(value) => vec![value],
             ExprKind::Call(call) => call.args.iter().collect(),
             ExprKind::Slice(slice) => vec![&slice.value],
+            ExprKind::Bit(bit) => vec![&bit.value, &bit.index],
             ExprKind::Concat(parts) => parts.iter().collect(),
             ExprKind::GetField(field) => vec![&field.value],
             ExprKind::Int(_)

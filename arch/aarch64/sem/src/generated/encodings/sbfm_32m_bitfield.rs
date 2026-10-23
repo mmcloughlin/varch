@@ -91,7 +91,7 @@ pub open spec fn SBFM_32M_bitfield(
             };
             let src = state.x::<32>(n);
             let bot = src.ror(r).and(wmask_8);
-            let top = src.lsr(s).slice::<0, 1>().replicate::<32>();
+            let top = src.bit(s).replicate::<32>();
             let state = state.set_x(d, top.and(tmask_8.not()).or(bot.and(tmask_8)));
             Execution { state, outcome: Outcome::Retired }
         }

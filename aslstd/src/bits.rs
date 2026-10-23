@@ -344,15 +344,15 @@ impl<const N: u64> Bits<N> {
     /// The index is a value rather than a const generic argument, so it can be
     /// relative to the width, such as the top bit. [`Bits::slice`] takes a
     /// constant offset instead.
-    pub open spec fn bit(self, i: u64) -> Bits<1>
+    pub open spec fn bit(self, i: nat) -> Bits<1>
         recommends
             i < N,
     {
-        Bits::<1>::new((self.x / pow2(i as nat)) % 2)
+        Bits::<1>::new((self.x / pow2(i)) % 2)
     }
 
     /// A single bit is well formed.
-    pub proof fn lemma_bit_wf(self, i: u64)
+    pub proof fn lemma_bit_wf(self, i: nat)
         ensures
             self.bit(i).wf(),
     {
