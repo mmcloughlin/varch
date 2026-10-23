@@ -147,12 +147,6 @@ fn cases() -> Vec<Case> {
             Some(bits(0b1010_1010, 8)),
         ),
         case(
-            Primitive::Reverse,
-            &[8],
-            vec![bits(0b1010_0011, 8), Value::int(4)],
-            Some(bits(0b0011_1010, 8)),
-        ),
-        case(
             Primitive::Lsl,
             &[8],
             vec![bits(0b0000_1111, 8), Value::int(2)],

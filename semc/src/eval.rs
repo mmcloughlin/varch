@@ -367,7 +367,6 @@ pub fn primitive(op: Primitive, params: &[BigInt], args: &[Value]) -> Result<Opt
             .pair()
             .map(|(left, right)| Value::Int(left.max(right).clone())),
         Primitive::Replicate => replicate(&call)?,
-        Primitive::Reverse => reverse(&call)?,
     })
 }
 
@@ -499,17 +498,6 @@ fn replicate(call: &Application) -> Result<Option<Value>> {
         return Ok(None);
     };
     Ok(Some(Value::Bits(bits.replicate(target)?)))
-}
-
-/// A value with the order of its elements reversed, on the same terms.
-fn reverse(call: &Application) -> Result<Option<Value>> {
-    let (Some(bits), Some(size)) = (call.bits(0).filter(|bits| bits.is_literal()), call.int(1))
-    else {
-        return Ok(None);
-    };
-    let element =
-        u32::try_from(size).map_err(|_| anyhow!("reversing in elements of {size} bits"))?;
-    Ok(Some(Value::Bits(bits.reverse(element)?)))
 }
 
 #[cfg(test)]

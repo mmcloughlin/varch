@@ -586,8 +586,7 @@ fn defines_primitive(op: Primitive) -> bool {
         | Primitive::HighestSetBit
         | Primitive::LowestSetBit
         | Primitive::HighestSetBitNz
-        | Primitive::LowestSetBitNz
-        | Primitive::Reverse => false,
+        | Primitive::LowestSetBitNz => false,
     }
 }
 
@@ -744,7 +743,7 @@ mod tests {
                 Some(Target::Method("replicate".into())),
             ),
             // One the library has no definition for, and one it never sees.
-            ("Reverse".into(), vec![Ty::Bits(32)], Ty::Bits(32), None),
+            ("BitCount".into(), vec![Ty::Bits(32)], Ty::int(), None),
             (
                 "AddWithCarry".into(),
                 vec![Ty::Bits(32)],
