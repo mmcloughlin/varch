@@ -572,6 +572,7 @@ fn defines_primitive(op: Primitive) -> bool {
         | Primitive::Zeros
         | Primitive::Ones
         | Primitive::Abs
+        | Primitive::HighestSetBit
         | Primitive::ZeroExtend
         | Primitive::SignExtend
         | Primitive::Replicate
@@ -583,7 +584,6 @@ fn defines_primitive(op: Primitive) -> bool {
         | Primitive::BitCount
         | Primitive::Min
         | Primitive::Max
-        | Primitive::HighestSetBit
         | Primitive::LowestSetBit
         | Primitive::HighestSetBitNz
         | Primitive::LowestSetBitNz => false,

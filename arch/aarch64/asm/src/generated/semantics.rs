@@ -610,6 +610,46 @@ impl Semantics for EncCcmp64CondcmpReg {
     }
 }
 
+impl Semantics for EncCls32Dp1src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::cls_32_dp_1src::CLS_32_dp_1src(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncCls64Dp1src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::cls_64_dp_1src::CLS_64_dp_1src(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncClz32Dp1src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::clz_32_dp_1src::CLZ_32_dp_1src(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncClz64Dp1src {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::clz_64_dp_1src::CLZ_64_dp_1src(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncCsel32Condsel {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::csel_32_condsel::CSEL_32_condsel(
