@@ -285,6 +285,8 @@ pub mod subs_32s_addsub_imm;
 pub mod subs_64_addsub_shift;
 pub mod subs_64s_addsub_ext;
 pub mod subs_64s_addsub_imm;
+pub mod tbnz_only_testbranch;
+pub mod tbz_only_testbranch;
 pub mod tsb_hc_hints;
 pub mod ubfm_32m_bitfield;
 pub mod ubfm_64m_bitfield;

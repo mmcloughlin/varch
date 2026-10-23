@@ -24,7 +24,7 @@ use common::{Architecture, aarch64_spec_dir, asl_export_path, on_a_deep_stack, v
 const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// How many encodings emit a specification.
-const EXPECTED_EMITTED: usize = 296;
+const EXPECTED_EMITTED: usize = 298;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[

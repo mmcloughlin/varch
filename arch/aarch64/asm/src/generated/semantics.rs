@@ -2925,6 +2925,30 @@ impl Semantics for EncSub64AddsubShift {
     }
 }
 
+impl Semantics for EncTbnzOnlyTestbranch {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::tbnz_only_testbranch::TBNZ_only_testbranch(
+            state,
+            Bits::<1>::new(self.b5@ as nat),
+            Bits::<5>::new(self.b40@ as nat),
+            Bits::<14>::new(self.imm14@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncTbzOnlyTestbranch {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::tbz_only_testbranch::TBZ_only_testbranch(
+            state,
+            Bits::<1>::new(self.b5@ as nat),
+            Bits::<5>::new(self.b40@ as nat),
+            Bits::<14>::new(self.imm14@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncUbfm32mBitfield {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ubfm_32m_bitfield::UBFM_32M_bitfield(

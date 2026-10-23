@@ -149,6 +149,9 @@ const SPLIT: &[(&str, Split)] = &[
             argument: "exttype",
         },
     ),
+    // `b5` decides the width the register is read at.
+    ("instr_tbz", Split { argument: "b5" }),
+    ("instr_tbnz", Split { argument: "b5" }),
 ];
 
 /// What specialization does with a call.

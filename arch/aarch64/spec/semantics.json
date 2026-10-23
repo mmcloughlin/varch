@@ -285,6 +285,8 @@
     "SUB_64_addsub_ext",
     "SUB_64_addsub_imm",
     "SUB_64_addsub_shift",
+    "TBNZ_only_testbranch",
+    "TBZ_only_testbranch",
     "TSB_HC_hints",
     "UBFM_32M_bitfield",
     "UBFM_64M_bitfield",
