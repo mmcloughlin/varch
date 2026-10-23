@@ -4,9 +4,9 @@ use std::path::Path;
 use std::process::Command;
 
 use semc::ir::{
-    Access, Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind,
-    Field, FuncName, GetField, If, IntConstraint, Let, LetTuple, Read, Semantics, Slice, Stmt, Ty,
-    Unary, Unop, Write,
+    Access, Assign, Binder, Binop, Bit, BitRange, Block, Call, ConstraintKind, Effect, Expr,
+    ExprKind, Field, FuncName, GetField, If, IntConstraint, Let, LetTuple, Read, Semantics, Slice,
+    Stmt, Ty, Unary, Unop, Write,
 };
 
 mod common;
@@ -476,6 +476,18 @@ fn vocabulary() -> Case {
                     ]),
                 ),
             ),
+            // One bit at a position known only at runtime.
+            let_(
+                "picked",
+                Ty::Bits(1),
+                Expr::new(
+                    Ty::Bits(1),
+                    ExprKind::Bit(Bit {
+                        value: Box::new(Expr::var("lo", word())),
+                        index: Box::new(n()),
+                    }),
+                ),
+            ),
             // The three unary operators and the operators no case reaches.
             let_(
                 "flipped",
@@ -555,6 +567,7 @@ begin
     let (lo, -) = SplitWide{32}(n);
     let inverted : bits(4) = NOT lo[0 +: 4];
     let joined : bits(8) = ('0000' :: inverted);
+    let picked : bits(1) = lo[n];
     let flipped : boolean = !(n == 0);
     let negated : integer = -n;
     let scaled : integer = ((n DIVRM 2) MOD 3);

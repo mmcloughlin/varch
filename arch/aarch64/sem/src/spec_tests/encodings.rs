@@ -12,7 +12,7 @@ use crate::{
         ldr_64_ldst_regoff::LDR_64_ldst_regoff, prfm_p_ldst_pos::PRFM_P_ldst_pos,
         stlxp_sp64_ldstexclp::STLXP_SP64_ldstexclp, stp_64_ldstpair_off::STP_64_ldstpair_off,
         str_64_ldst_immpre::STR_64_ldst_immpre, stxr_sr64_ldstexclr::STXR_SR64_ldstexclr,
-        udf_only_perm_undef::UDF_only_perm_undef,
+        tbz_only_testbranch::TBZ_only_testbranch, udf_only_perm_undef::UDF_only_perm_undef,
     },
     execution::{Execution, Outcome},
     machine::Machine,
@@ -37,7 +37,9 @@ spec fn expected_b_only_branch_imm(state: Machine, imm26: Bits<26>) -> Execution
 /// The derived branch computes a relative target from a scaled offset.
 proof fn test_b_only_branch_imm(state: Machine, imm26: Bits<26>) {
     lemma2_to64();
-    assert(Bits::<28>::concat::<26, 2>(imm26, Bits::<2>::new(0)).sint() == imm26.sint() * 4);
+    let offset = Bits::<28>::concat::<26, 2>(imm26, Bits::<2>::new(0));
+    assert(offset.sint() == imm26.sint() * 4);
+    state.pc.lemma_add_sign_extend(offset);
     assert(imm26.wf() ==> B_only_branch_imm(state, imm26) == expected_b_only_branch_imm(
         state,
         imm26,
@@ -54,6 +56,32 @@ proof fn test_b_only_condbranch_branch_taken(state: Machine, imm19: Bits<19>)
     let cond_eq = Bits::<4>::new(0);
     let exec = B_only_condbranch(state, imm19, cond_eq);
     assert(exec.state.branch_taken == (state.pstate.z == Bits::<1>::new(1)));
+}
+
+/// Testing bit 40 of an X register branches when the bit is zero.
+proof fn test_tbz_only_testbranch_x(state: Machine, imm14: Bits<14>, rt: Bits<5>)
+    requires
+        state.wf(),
+        rt.wf(),
+        !state.branch_taken,
+{
+    lemma2_to64();
+    let exec = TBZ_only_testbranch(state, Bits::<1>::new(1), Bits::<5>::new(8), imm14, rt);
+    let bit = state.x::<64>(rt.uint()).bit(40);
+    assert(exec.state.branch_taken == (bit == Bits::<1>::new(0)));
+}
+
+/// Testing bit 5 of a W register branches when the bit is zero.
+proof fn test_tbz_only_testbranch_w(state: Machine, imm14: Bits<14>, rt: Bits<5>)
+    requires
+        state.wf(),
+        rt.wf(),
+        !state.branch_taken,
+{
+    lemma2_to64();
+    let exec = TBZ_only_testbranch(state, Bits::<1>::new(0), Bits::<5>::new(5), imm14, rt);
+    let bit = state.x::<32>(rt.uint()).bit(5);
+    assert(exec.state.branch_taken == (bit == Bits::<1>::new(0)));
 }
 
 /// A non-branching instruction such as addition does not set `branch_taken`.

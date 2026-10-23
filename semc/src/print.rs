@@ -222,6 +222,7 @@ impl Display for Expr {
                 "{}[{} +: {}]",
                 slice.value, slice.range.offset, slice.range.width
             ),
+            ExprKind::Bit(bit) => write!(f, "{}[{}]", bit.value, bit.index),
             ExprKind::Concat(parts) => {
                 f.write_char('(')?;
                 separated(f, parts, " :: ", |out, part| write!(out, "{part}"))?;

@@ -13,7 +13,7 @@ mod locals;
 
 use std::collections::BTreeSet;
 
-use anyhow::{Context as _, anyhow, bail};
+use anyhow::{Context as _, anyhow, bail, ensure};
 use itertools::Itertools as _;
 use num_bigint::{BigInt, BigUint};
 
@@ -25,9 +25,9 @@ use crate::bind::Binding;
 use crate::boundary::{Policy, PolicyTable, Primitive, Split};
 use crate::eval;
 use crate::ir::{
-    Access, Assign, Binder, Binop, BitRange, Block, Call, ConstraintKind, Effect, Expr, ExprKind,
-    Field, FuncName, GetField, If, IntConstraint, Interval, LetTuple, Name, Semantics, Slice, Stmt,
-    Ty, Unop, Write,
+    Access, Assign, Binder, Binop, Bit, BitRange, Block, Call, ConstraintKind, Effect, Expr,
+    ExprKind, Field, FuncName, GetField, If, IntConstraint, Interval, LetTuple, Name, Semantics,
+    Slice, Stmt, Ty, Unop, Write,
 };
 use crate::print::Fields;
 use crate::support::{Construct, Unsupported};
@@ -45,6 +45,11 @@ const UNROLL_LIMIT: u32 = 256;
 // How deep calls may nest, which bounds both recursion in the pseudocode and
 // the native stack the traversal uses.
 const INLINE_DEPTH_LIMIT: usize = 64;
+
+// How many cases a split over a subprogram argument may have. The body is
+// specialized once per case, so many cases likely indicate a mistake in the
+// policy table.
+const SPLIT_LIMIT: usize = 16;
 
 /// The outcome of specializing one encoding.
 #[derive(Debug)]
@@ -99,21 +104,11 @@ impl<'a> Specializer<'a> {
     }
 
     fn build(&self, binding: &Binding) -> anyhow::Result<Outcome> {
-        // Find the function the binding calls, and check it against the call.
+        // Confirm binding and function argument names agree.
         let func = self
             .program
             .func(&binding.function)
             .ok_or_else(|| anyhow!("the export declares no function {}", binding.function))?;
-        if func.args.len() != binding.args.len() {
-            bail!(
-                "{} takes {} arguments and the binding supplies {}",
-                binding.function,
-                func.args.len(),
-                binding.args.len()
-            );
-        }
-
-        // Confirm binding and function argument names agree.
         for (declared, bound) in func.args.iter().zip(&binding.args) {
             if declared.name != bound.name {
                 bail!(
@@ -125,17 +120,14 @@ impl<'a> Specializer<'a> {
             }
         }
 
-        // Specialize its body against the bits the encoding fixes.
+        // Specialize the call against the bits the encoding fixes.
         let params = binding.params();
         let mut specialization = Specialization::new(self, &params);
-        let ended = specialization.inline(Invocation::from_binding(binding));
+        let ended = specialization.procedure(Invocation::from_binding(binding));
 
         // Collect what that emitted into the encoding's semantics.
         let body = match ended {
-            Ok(Flow::Next | Flow::Return(None)) => Block::plain(specialization.builder.finish()),
-            Ok(Flow::Return(Some(_))) => {
-                bail!("{} is a procedure and returned a value", binding.function)
-            }
+            Ok(()) => Block::plain(specialization.builder.finish()),
             Err(Stop::Halted) => Block::halting(specialization.builder.finish()),
             Err(Stop::Unsupported(unsupported)) => return Ok(Outcome::Unsupported(unsupported)),
             Err(Stop::Failed(err)) => return Err(err),
@@ -436,13 +428,9 @@ impl<'p> Specialization<'p> {
         }
 
         // Traverse the body in a frame of its own, once per value.
-        let Some(domain) = self.domain(&formal.ty) else {
-            fail!(
-                "split {} on {}: type has no domain",
-                func.name,
-                split.argument
-            );
-        };
+        let domain = self
+            .domain(&formal.ty)
+            .with_context(|| format!("split {} on {}", func.name, split.argument))?;
         self.frame(&func.name, |this| {
             this.bind_arguments(func, invocation);
             this.dispatch(&func.body, split.argument, &actual, &domain)
@@ -489,20 +477,53 @@ impl<'p> Specialization<'p> {
     }
 
     /// The values an argument of a type can take.
-    fn domain(&self, ty: &ast::Ty) -> Option<Vec<Value>> {
-        let enumeration = ty.as_named()?;
-        let labels = self.specializer.program.enum_labels(enumeration)?;
-        Some(
-            labels
-                .iter()
-                .map(|name| {
-                    Value::Label(Label {
-                        name: name.clone(),
-                        enumeration: enumeration.clone(),
+    ///
+    /// An enumeration takes its labels in declaration order, and a bitvector of
+    /// literal width every value from zero up. Other types are not supported.
+    fn domain(&self, ty: &ast::Ty) -> anyhow::Result<Vec<Value>> {
+        match ty {
+            ast::Ty::Named(enumeration) => {
+                let Some(labels) = self.specializer.program.enum_labels(enumeration) else {
+                    bail!("its type {enumeration} is not supported");
+                };
+                ensure!(
+                    labels.len() <= SPLIT_LIMIT,
+                    "{enumeration} has more labels than the {SPLIT_LIMIT} a split takes"
+                );
+                Ok(labels
+                    .iter()
+                    .map(|name| {
+                        Value::Label(Label {
+                            name: name.clone(),
+                            enumeration: enumeration.clone(),
+                        })
                     })
-                })
-                .collect(),
-        )
+                    .collect())
+            }
+            ast::Ty::Bits(width, _) => {
+                let Some(width) = width.as_int() else {
+                    bail!("bitvectors of non-literal width are not supported");
+                };
+                let width = u32::try_from(width).context("a bitvector too wide to hold")?;
+                ensure!(
+                    width <= SPLIT_LIMIT.ilog2(),
+                    "bits({width}) has more values than the {SPLIT_LIMIT} a split takes"
+                );
+                (0..(1u32 << width))
+                    .map(|value| Ok(Value::Bits(BitValue::literal(value, width)?)))
+                    .collect()
+            }
+            ast::Ty::Int(_)
+            | ast::Ty::Real
+            | ast::Ty::String
+            | ast::Ty::Bool
+            | ast::Ty::Enum(_)
+            | ast::Ty::Tuple(_)
+            | ast::Ty::Array(..)
+            | ast::Ty::Record(_)
+            | ast::Ty::Exception(_)
+            | ast::Ty::Collection(_) => bail!("the type is not supported"),
+        }
     }
 
     /// Specializes a body with an argument pinned to each value in turn, the
@@ -519,7 +540,10 @@ impl<'p> Specialization<'p> {
         };
         let case = |this: &mut Self| {
             this.locals.set(argument, value.clone());
-            this.subprogram(body)
+            let flow = this.subprogram(body)?;
+            // Undo the pin so it does not outlive the arm.
+            this.locals.set(argument, subject.clone());
+            Ok(flow)
         };
         if rest.is_empty() {
             return case(self);
@@ -1174,7 +1198,11 @@ impl<'p> Specialization<'p> {
 
     fn call_statement(&mut self, call: &ast::Call) -> Result<Flow> {
         match call.call_type {
-            SubprogramType::Procedure => self.procedure(call),
+            SubprogramType::Procedure => {
+                let invocation = self.invocation(call)?;
+                self.procedure(invocation)?;
+                Ok(Flow::Next)
+            }
             // A setter is written as an assignment and desugars to a call whose
             // first argument is the value assigned.
             SubprogramType::Setter => self.setter(call),
@@ -1185,9 +1213,10 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    fn procedure(&mut self, call: &ast::Call) -> Result<Flow> {
-        let invocation = self.invocation(call)?;
-        match self.policy(&invocation.name)? {
+    /// Specializes a procedure call according to its callee's policy.
+    fn procedure(&mut self, invocation: Invocation) -> Result<()> {
+        let name = invocation.name.clone();
+        match self.policy(&name)? {
             Policy::Undefined => {
                 self.builder.emit(Stmt::Undefined);
                 Err(Stop::Halted)
@@ -1197,17 +1226,11 @@ impl<'p> Specialization<'p> {
             Policy::Primitive(op) => {
                 fail!("the primitive {} was called for its effect", op.name())
             }
-            // Splits only apply to functions not procedures.
-            Policy::Split(_) => {
-                fail!("procedure {} cannot be split", call.name)
-            }
-            Policy::Inline => match self.inline(invocation)? {
-                Flow::Next | Flow::Return(None) => Ok(Flow::Next),
-                Flow::Return(Some(_)) => fail!("{} is a procedure and returned a value", call.name),
-            },
+            Policy::Split(split) => finished(&name, &self.split(invocation, split)?),
+            Policy::Inline => finished(&name, &self.inline(invocation)?),
             Policy::Boundary => match self.emit_call(invocation)? {
                 Effect::NoReturn => Err(Stop::Halted),
-                Effect::Pure | Effect::ReadOnly | Effect::Unrestricted => Ok(Flow::Next),
+                Effect::Pure | Effect::ReadOnly | Effect::Unrestricted => Ok(()),
             },
         }
     }
@@ -1666,7 +1689,8 @@ impl<'p> Specialization<'p> {
 
             // A symbolic offset is rewritten as a shift and a slice at zero.
             // The shift is a primitive call, in which the shift amount taken
-            // from the offset may be symbolic.
+            // from the offset may be symbolic. A single bit stays an index, as
+            // ASL writes it.
             Offset::Symbolic(offset) => {
                 let Some(bits) = value.as_bits() else {
                     unsupported!(
@@ -1675,6 +1699,14 @@ impl<'p> Specialization<'p> {
                         value.ty()
                     );
                 };
+                if bounds.width == 1 {
+                    let bit = Bit {
+                        value: Box::new(bits.clone().into_expr()?),
+                        index: Box::new(offset),
+                    };
+                    let expr = Expr::new(Ty::Bits(1), ExprKind::Bit(bit));
+                    return Ok(BitValue::from_expr(expr)?);
+                }
                 let shifted = self.shift(Primitive::Lsr, bits.clone(), offset)?;
                 extract_range(&shifted, BitRange::new(0, bounds.width))
             }
@@ -2081,12 +2113,20 @@ fn extract_range(value: &Value, range: BitRange) -> Result<BitValue> {
     }
 }
 
-/// The value an inlined call made for its value returned.
+/// The value an inlined function returned.
 fn returned(name: &str, flow: Flow) -> Result<Value> {
     match flow {
         Flow::Return(Some(value)) => Ok(value),
-        Flow::Return(None) => fail!("{name} was called for a value and returned none"),
-        Flow::Next => fail!("{name} was called for a value and never returned"),
+        Flow::Return(None) => fail!("{name} returned no value"),
+        Flow::Next => fail!("{name} ended without returning a value"),
+    }
+}
+
+/// Checks that an inlined procedure returned no value.
+fn finished(name: &str, flow: &Flow) -> Result<()> {
+    match flow {
+        Flow::Next | Flow::Return(None) => Ok(()),
+        Flow::Return(Some(_)) => fail!("procedure {name} returned a value"),
     }
 }
 

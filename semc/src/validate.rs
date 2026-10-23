@@ -180,6 +180,10 @@ impl Validator {
             ExprKind::Atc(value) => self.walk_expr(value),
             ExprKind::Call(call) => self.walk_exprs(&call.args),
             ExprKind::Slice(slice) => self.walk_expr(&slice.value),
+            ExprKind::Bit(bit) => {
+                self.walk_expr(&bit.value);
+                self.walk_expr(&bit.index);
+            }
             ExprKind::Concat(parts) => self.walk_exprs(parts),
             ExprKind::GetField(field) => self.walk_expr(&field.value),
             // A literal reads nothing, and machine state is not a local.

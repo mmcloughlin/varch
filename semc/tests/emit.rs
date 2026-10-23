@@ -10,7 +10,7 @@ use semc::architecture::Specialization;
 use semc::emit::library::Library;
 use semc::emit::{Emitter, Error, Unsupported};
 use semc::ir::{
-    Access, Assign, Binop, BitRange, Block, Call, Effect, Expr, ExprKind, Field, FuncName,
+    Access, Assign, Binop, Bit, BitRange, Block, Call, Effect, Expr, ExprKind, Field, FuncName,
     GetField, If, Let, Read, Semantics, Slice, Stmt, Ty, Unop, Write,
 };
 use semc::validate;
@@ -24,7 +24,7 @@ use common::{Architecture, aarch64_spec_dir, asl_export_path, on_a_deep_stack, v
 const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// How many encodings emit a specification.
-const EXPECTED_EMITTED: usize = 296;
+const EXPECTED_EMITTED: usize = 298;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
@@ -366,6 +366,17 @@ fn bits_cases() -> Vec<ExprCase> {
             shape: "a slice of an integer",
             expr: slice(var("sum", nat()), 0, 64, Ty::Bits(64)),
             printed: "Bits::<64>::int_slice::<0>(sum as int)",
+        },
+        ExprCase {
+            shape: "a bit at a runtime position",
+            expr: Expr::new(
+                Ty::Bits(1),
+                ExprKind::Bit(Bit {
+                    value: Box::new(var("v", Ty::Bits(64))),
+                    index: Box::new(var("i", nat())),
+                }),
+            ),
+            printed: "v.bit(i)",
         },
         ExprCase {
             shape: "a concatenation",

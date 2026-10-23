@@ -13,9 +13,8 @@
 
 use std::collections::HashMap;
 
-use anyhow::{Context as _, Result, bail, ensure};
-use asl::ast::SubprogramType;
-use asl::program::{Program, Resolution};
+use anyhow::{Result, bail};
+use asl::program::Program;
 use strum::{EnumString, IntoStaticStr, VariantArray};
 
 /// The hand-written subsystems, as the general instructions reach them.
@@ -141,7 +140,7 @@ impl Primitive {
     }
 }
 
-/// The functions whose calls are split on one of their arguments.
+/// The subprograms whose calls are split on one of their arguments.
 const SPLIT: &[(&str, Split)] = &[
     // The extend type decides the width the register is read at.
     (
@@ -150,6 +149,9 @@ const SPLIT: &[(&str, Split)] = &[
             argument: "exttype",
         },
     ),
+    // `b5` decides the width the register is read at.
+    ("instr_tbz", Split { argument: "b5" }),
+    ("instr_tbnz", Split { argument: "b5" }),
 ];
 
 /// What specialization does with a call.
@@ -172,7 +174,7 @@ pub enum Policy {
     Undefined,
 }
 
-/// The split of a function's calls on one of its arguments.
+/// The split of a subprogram's calls on one of its arguments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Split {
     /// The argument whose values the dispatch tests.
@@ -211,10 +213,6 @@ impl PolicyTable {
         let mut policies = HashMap::new();
         for (name, policy) in listed {
             check_source_name(program, name)?;
-            if let Policy::Split(split) = policy {
-                check_split(program, name, split.argument)
-                    .with_context(|| format!("split {name} on {}", split.argument))?;
-            }
             if policies.insert(name, policy).is_some() {
                 bail!("the table lists {name} more than once");
             }
@@ -245,38 +243,12 @@ fn check_source_name(program: &Program, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// Check that a split can be applied to a function argument.
-///
-/// Only enumeration arguments can be split. The function must be defined once,
-/// without overloads.
-fn check_split(program: &Program, name: &str, argument: &str) -> Result<()> {
-    if let Some(Resolution::Overloaded(_)) = program.resolve(name) {
-        bail!("overloaded");
-    }
-    let Some(func) = program.func(name) else {
-        bail!("not declared");
-    };
-    ensure!(
-        func.subprogram_type == SubprogramType::Function,
-        "not a function"
-    );
-    let Some(declared) = func.args.iter().find(|declared| declared.name == argument) else {
-        bail!("no such argument");
-    };
-    let labels = declared
-        .ty
-        .as_named()
-        .and_then(|ty| program.enum_labels(ty));
-    ensure!(labels.is_some(), "not an enumeration");
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use asl::program::Program;
     use serde_json::{Value, json};
 
-    use super::{Policy, PolicyTable, Primitive, Split};
+    use super::{Policy, PolicyTable, Primitive};
 
     /// A subprogram of the given name, with an empty body.
     fn func(name: &str) -> Value {
@@ -293,43 +265,15 @@ mod tests {
         }})
     }
 
-    /// A function `Pick(kind : Kind, n : integer) => integer`, with an empty
-    /// body.
-    fn pick() -> Value {
-        json!({"func": {
-            "name": "Pick",
-            "parameters": [],
-            "args": [
-                {"name": "kind", "ty": {"named": "Kind"}},
-                {"name": "n", "ty": {"int": "un_constrained"}}
-            ],
-            "body": {"asl": "pass"},
-            "return_type": {"int": "un_constrained"},
-            "subprogram_type": "function",
-            "recurse_limit": null,
-            "qualifier": null,
-            "override_info": null
-        }})
-    }
-
-    /// An export declaring `Mem` under two overloads, `Len` once, and `Pick`
-    /// over an enumeration `Kind`.
+    /// An export declaring `Mem` under two overloads and `Len` once.
     fn program() -> Program {
         let environment = json!({
             "constants": {},
-            "overloads": {"Mem": ["Mem", "Mem-1"], "Len": ["Len"], "Pick": ["Pick"]}
+            "overloads": {"Mem": ["Mem", "Mem-1"], "Len": ["Len"]}
         });
-        let kind = json!({"type_decl": ["Kind", {"enum": ["KindA", "KindB"]}]});
-        let export = [
-            environment,
-            func("Mem"),
-            func("Mem-1"),
-            func("Len"),
-            kind,
-            pick(),
-        ]
-        .map(|line| line.to_string())
-        .join("\n");
+        let export = [environment, func("Mem"), func("Mem-1"), func("Len")]
+            .map(|line| line.to_string())
+            .join("\n");
         Program::read(export.as_bytes()).expect("reading the export")
     }
 
@@ -365,51 +309,6 @@ mod tests {
                 ("Len", Policy::Primitive(Primitive::Len)),
             ],
             "more than once",
-        );
-    }
-
-    #[test]
-    fn test_accepts_split() {
-        let table = PolicyTable::from_policies(
-            [("Pick", Policy::Split(Split { argument: "kind" }))],
-            &program(),
-        )
-        .expect("the table is accepted");
-        assert_eq!(
-            table.policy("Pick"),
-            Policy::Split(Split { argument: "kind" })
-        );
-    }
-
-    #[test]
-    fn test_rejects_split_overload() {
-        assert_rejects(
-            &[("Mem", Policy::Split(Split { argument: "kind" }))],
-            "split Mem on kind: overloaded",
-        );
-    }
-
-    #[test]
-    fn test_rejects_split_procedure() {
-        assert_rejects(
-            &[("Len", Policy::Split(Split { argument: "kind" }))],
-            "split Len on kind: not a function",
-        );
-    }
-
-    #[test]
-    fn test_rejects_split_unknown_argument() {
-        assert_rejects(
-            &[("Pick", Policy::Split(Split { argument: "absent" }))],
-            "split Pick on absent: no such argument",
-        );
-    }
-
-    #[test]
-    fn test_rejects_split_non_enumeration() {
-        assert_rejects(
-            &[("Pick", Policy::Split(Split { argument: "n" }))],
-            "split Pick on n: not an enumeration",
         );
     }
 }
