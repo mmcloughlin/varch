@@ -24,11 +24,10 @@ use common::{Architecture, aarch64_spec_dir, asl_export_path, on_a_deep_stack, v
 const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// How many encodings emit a specification.
-const EXPECTED_EMITTED: usize = 303;
+const EXPECTED_EMITTED: usize = 307;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
-    ("callee: HighestSetBit", 4),
     ("callee: Unimplemented", 4),
     ("state: EventRegister", 2),
     ("callee: Hint_WFI", 1),
@@ -494,6 +493,16 @@ fn call_cases() -> Vec<ExprCase> {
             shape: "a value tested for zero",
             expr: parameterized("IsZero", &[64], vec![var("v", Ty::Bits(64))], Ty::Bool),
             printed: "v.is_zero()",
+        },
+        ExprCase {
+            shape: "the highest set bit",
+            expr: parameterized(
+                "HighestSetBit",
+                &[32],
+                vec![var("v", Ty::Bits(32))],
+                Ty::int(),
+            ),
+            printed: "v.highest_set_bit()",
         },
         ExprCase {
             shape: "a register read",

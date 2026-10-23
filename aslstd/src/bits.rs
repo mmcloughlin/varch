@@ -668,6 +668,26 @@ impl<const N: u64> Bits<N> {
             lemma_mul_basics(pow2(N as nat) as int);
         }
     }
+
+    /// The position of the highest set bit (ASL's `HighestSetBit`), or -1 where
+    /// none is set.
+    pub open spec fn highest_set_bit(self) -> int {
+        self.highest_set_bit_below(N as nat)
+    }
+
+    /// The position of the highest set bit below position `i`, or -1 where none
+    /// is set.
+    pub open spec fn highest_set_bit_below(self, i: nat) -> int
+        decreases i,
+    {
+        if i == 0 {
+            -1
+        } else if self.bit((i - 1) as nat) == Bits::<1>::new(1) {
+            (i - 1) as int
+        } else {
+            self.highest_set_bit_below((i - 1) as nat)
+        }
+    }
 }
 
 /// Masking a value that fits the width leaves it unchanged.
@@ -1192,6 +1212,17 @@ mod spec_tests {
         assert(Bits::<4>::new(0x9).replicate::<32>().uint() == 0x9999_9999) by (compute_only);
         assert(Bits::<2>::new(0b01).replicate::<32>().uint() == 0x5555_5555) by (compute_only);
         assert(Bits::<1>::new(1).replicate::<32>().uint() == 0xffff_ffff) by (compute_only);
+    }
+
+    /// The highest set bit is the position of the leftmost one, or -1 for zero.
+    proof fn test_highest_set_bit() {
+        assert(Bits::<64>::new(0).highest_set_bit() == -1) by (compute_only);
+        assert(Bits::<64>::new(1).highest_set_bit() == 0) by (compute_only);
+        assert(Bits::<64>::new(0x0000_0400_0000_0001).highest_set_bit() == 42) by (compute_only);
+        assert(Bits::<64>::new(0xffff_ffff_ffff_ffff).highest_set_bit() == 63) by (compute_only);
+        assert(Bits::<63>::new(0x4000_0000_0000_0000).highest_set_bit() == 62) by (compute_only);
+        assert(Bits::<32>::new(0x8000_0000).highest_set_bit() == 31) by (compute_only);
+        assert(Bits::<31>::new(0x0000_ffff).highest_set_bit() == 15) by (compute_only);
     }
 
 }
