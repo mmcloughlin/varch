@@ -10,9 +10,10 @@ use crate::{
         b_only_condbranch::B_only_condbranch, ldaxr_lr64_ldstexclr::LDAXR_LR64_ldstexclr,
         ldp_64_ldstpair_off::LDP_64_ldstpair_off, ldr_64_ldst_immpre::LDR_64_ldst_immpre,
         ldr_64_ldst_regoff::LDR_64_ldst_regoff, prfm_p_ldst_pos::PRFM_P_ldst_pos,
-        stlxp_sp64_ldstexclp::STLXP_SP64_ldstexclp, stp_64_ldstpair_off::STP_64_ldstpair_off,
-        str_64_ldst_immpre::STR_64_ldst_immpre, stxr_sr64_ldstexclr::STXR_SR64_ldstexclr,
-        tbz_only_testbranch::TBZ_only_testbranch, udf_only_perm_undef::UDF_only_perm_undef,
+        rev_64_dp_1src::REV_64_dp_1src, stlxp_sp64_ldstexclp::STLXP_SP64_ldstexclp,
+        stp_64_ldstpair_off::STP_64_ldstpair_off, str_64_ldst_immpre::STR_64_ldst_immpre,
+        stxr_sr64_ldstexclr::STXR_SR64_ldstexclr, tbz_only_testbranch::TBZ_only_testbranch,
+        udf_only_perm_undef::UDF_only_perm_undef,
     },
     execution::{Execution, Outcome},
     machine::Machine,
@@ -324,6 +325,19 @@ proof fn test_and_64_log_imm_all_ones(state: Machine, immr: Bits<6>, rn: Bits<5>
         state,
         outcome: Outcome::Undefined,
     }) by (compute_only);
+}
+
+/// `REV` reverses the bytes of a doubleword.
+proof fn test_rev_64_dp_1src(state: Machine, rn: Bits<5>, rd: Bits<5>)
+    requires
+        state.wf(),
+        rd.uint() < 31,
+        state.x::<64>(rn.uint()) == Bits::<64>::new(0x0102_0304_0506_0708),
+{
+    lemma2_to64();
+    assert(REV_64_dp_1src(state, rn, rd).state.x::<64>(rd.uint()) == Bits::<64>::new(
+        0x0807_0605_0403_0201,
+    )) by (compute);
 }
 
 } // verus!
