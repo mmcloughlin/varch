@@ -331,13 +331,15 @@ proof fn test_and_64_log_imm_all_ones(state: Machine, immr: Bits<6>, rn: Bits<5>
 proof fn test_rev_64_dp_1src(state: Machine, rn: Bits<5>, rd: Bits<5>)
     requires
         state.wf(),
+        rn.uint() < 31,
         rd.uint() < 31,
-        state.x::<64>(rn.uint()) == Bits::<64>::new(0x0102_0304_0506_0708),
 {
     lemma2_to64();
-    assert(REV_64_dp_1src(state, rn, rd).state.x::<64>(rd.uint()) == Bits::<64>::new(
-        0x0807_0605_0403_0201,
-    )) by (compute);
+    assert(REV_64_dp_1src(
+        state.set_x(rn.uint(), Bits::<64>::new(0x0102_0304_0506_0708)),
+        rn,
+        rd,
+    ).state.x::<64>(rd.uint()) == Bits::<64>::new(0x0807_0605_0403_0201)) by (compute);
 }
 
 } // verus!
