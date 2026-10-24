@@ -69,6 +69,7 @@ struct Row<'a> {
     encoding: &'a str,
     page: &'a str,
     class: &'a str,
+    rule: &'a str,
     bucket: &'a str,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     within: Vec<String>,
@@ -83,6 +84,7 @@ impl<'a> Row<'a> {
             encoding: &entry.encoding.name,
             page: &entry.page.id,
             class: &entry.class.id,
+            rule: entry.rule.label(),
             bucket: entry.bucket().label(),
             within: unsupported
                 .map(|unsupported| unsupported.within.iter().map(ToString::to_string).collect())

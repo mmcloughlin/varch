@@ -3,16 +3,62 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use mra::spec::{Class, Encoding, FieldSettings, InstFormSect, InstructionClass, Spec};
+use strum::IntoStaticStr;
 
 use crate::classify::{Classification, Outcome, classify_encoding};
 use crate::support::Shape;
 
-/// Reports whether an encoding on an instruction page is in scope.
-fn in_scope(class: &Class, encoding: &Encoding) -> bool {
-    class.doc_vars.get("isa") == Some("A64")
-        && class.instruction_class() == Some("general")
+/// Encodings in scope by name beyond the base.
+const NAMED_ENCODINGS: &[&str] = &[
+    // Needed for population count of a scalar integer.
+    "FMOV_S32_float2int",
+    "FMOV_D64_float2int",
+    "CNT_asimdmisc_R",
+    "ADDV_asimdall_only",
+    "UMOV_asimdins_W_w",
+    // Needed for saving and restoring callee-saved SIMD&FP registers.
+    "STP_D_ldstpair_pre",
+    "LDP_D_ldstpair_post",
+];
+
+/// The rule that takes an encoding into scope.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, IntoStaticStr)]
+#[strum(serialize_all = "kebab-case")]
+pub enum ScopeRule {
+    /// The general-purpose instructions with no architectural feature.
+    Base,
+    /// The encodings listed by name.
+    Named,
+}
+
+impl ScopeRule {
+    /// A short stable name for the rule.
+    pub fn label(self) -> &'static str {
+        self.into()
+    }
+}
+
+/// Decide whether an encoding on an instruction page is in scope.
+///
+/// When in scope, returns the rule that explains why.
+fn in_scope(class: &Class, encoding: &Encoding) -> Result<Option<ScopeRule>> {
+    if class.doc_vars.get("isa") != Some("A64") {
+        return Ok(None);
+    }
+    let named = NAMED_ENCODINGS.contains(&encoding.name.as_str());
+    match (in_base_scope(class, encoding), named) {
+        (true, true) => bail!("`NAMED_ENCODINGS` lists base encoding `{}`", encoding.name),
+        (true, false) => Ok(Some(ScopeRule::Base)),
+        (false, true) => Ok(Some(ScopeRule::Named)),
+        (false, false) => Ok(None),
+    }
+}
+
+/// Reports whether an encoding is in the base scope.
+fn in_base_scope(class: &Class, encoding: &Encoding) -> bool {
+    class.instruction_class() == Some("general")
         && class.arch_variant.is_none()
         && encoding.arch_variant.is_none()
 }
@@ -27,7 +73,7 @@ pub enum Bucket {
 }
 
 impl Bucket {
-    /// A short stable name, distinct for each bucket.
+    /// A short stable name for the bucket.
     pub fn label(self) -> &'static str {
         match self {
             Bucket::Classified => "classified",
@@ -58,6 +104,7 @@ pub struct Entry<'a> {
     pub page: &'a InstFormSect,
     pub class: &'a Class,
     pub encoding: &'a Encoding,
+    pub rule: ScopeRule,
     pub outcome: Outcome,
 }
 
@@ -85,9 +132,9 @@ impl<'a> Triage<'a> {
             };
             for InstructionClass { class, decode: _ } in &instruction.classes {
                 for encoding in &class.encodings {
-                    if !in_scope(class, encoding) {
+                    let Some(rule) = in_scope(class, encoding)? else {
                         continue;
-                    }
+                    };
                     let field_settings = FieldSettings::merge(
                         &class.reg_diagram.field_settings,
                         &encoding.field_settings,
@@ -101,6 +148,7 @@ impl<'a> Triage<'a> {
                         page,
                         class,
                         encoding,
+                        rule,
                         outcome,
                     });
                 }
@@ -109,7 +157,22 @@ impl<'a> Triage<'a> {
 
         // Sort by encoding name, which is unique.
         entries.sort_unstable_by(|left, right| left.encoding.name.cmp(&right.encoding.name));
-        Ok(Triage { entries })
+        let triage = Triage { entries };
+
+        // Confirm the release declares every named encoding.
+        for name in NAMED_ENCODINGS {
+            if triage.entry(name).is_none() {
+                bail!("`NAMED_ENCODINGS` lists encoding `{name}` absent from the release");
+            }
+        }
+        Ok(triage)
+    }
+
+    /// The entry for an encoding in scope by name.
+    fn entry(&self, name: &str) -> Option<&Entry<'a>> {
+        self.entries
+            .iter()
+            .find(|entry| entry.encoding.name == name)
     }
 
     /// Every encoding in scope, in encoding name order.
