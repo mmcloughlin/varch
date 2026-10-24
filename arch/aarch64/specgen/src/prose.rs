@@ -6,6 +6,8 @@ use pest::Parser as _;
 use pest::iterators::Pair;
 use pest_derive::Parser;
 
+use crate::registers::{RegisterClass, RegisterWidth};
+
 #[derive(Parser)]
 #[grammar = "src/prose.pest"]
 struct ProseParser;
@@ -14,14 +16,23 @@ struct ProseParser;
 /// shapes, distinct from the operand types in [`crate::classify`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Description {
-    ShiftAmount(ShiftAmount),
     Immediate(Immediate),
+    RegisterName(RegisterName),
+    /// A general-purpose register written by its number, the name `ZR` at 31.
+    RegisterNumber,
+    RegisterChoice(RegisterChoice),
+    AmountPresence(AmountPresence),
+}
+
+/// An immediate, by the shape of the sentence stating its values.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Immediate {
+    ShiftAmount(ShiftAmount),
+    Unsigned(UnsignedImmediate),
     ByteOffset(ByteOffset),
     ImmediateShift(ImmediateShift),
     BitPosition(BitPosition),
     Label(Label),
-    RegisterChoice(RegisterChoice),
-    AmountPresence(AmountPresence),
     PrefetchOperation(PrefetchOperation),
     FlagSpecifier(FlagSpecifier),
 }
@@ -34,7 +45,7 @@ pub struct ShiftAmount {
 
 /// A plain unsigned immediate.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Immediate {
+pub struct UnsignedImmediate {
     pub range: Range,
 }
 
@@ -68,17 +79,24 @@ pub struct Label {
     pub multiple: u32,
 }
 
-/// A register width selected by a value of a choice bit.
+/// A general-purpose register, written by its name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RegisterName {
+    pub class: RegisterClass,
+    pub width: RegisterWidth,
+}
+
+/// A register selected by one value of a choice bit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegisterChoice {
     /// The field holding the choice bit, such as `option`.
     pub field: String,
     /// The choice bit's position in the field.
     pub choice_bit: u8,
-    /// The choice bit's value that selects this width.
+    /// The choice bit's value that selects this register.
     pub value: u8,
-    /// The width in bits.
-    pub width: u32,
+    /// The register it selects.
+    pub register: RegisterName,
 }
 
 /// An amount of `#0` whose presence a bit records.
@@ -131,35 +149,32 @@ pub struct Range {
     pub max: i64,
 }
 
-impl Description {
+impl Immediate {
     /// The range of values the sentence states.
-    pub fn range(&self) -> Option<Range> {
+    pub fn range(&self) -> Range {
         match self {
-            Description::ShiftAmount(s) => Some(s.range),
-            Description::Immediate(i) => Some(i.range),
-            Description::ByteOffset(o) => Some(o.range),
-            Description::ImmediateShift(s) => Some(s.range),
-            Description::BitPosition(p) => Some(p.range),
-            Description::Label(l) => Some(l.range),
-            Description::PrefetchOperation(o) => Some(o.range),
-            Description::FlagSpecifier(f) => Some(f.range),
-            Description::RegisterChoice(_) | Description::AmountPresence(_) => None,
+            Immediate::ShiftAmount(s) => s.range,
+            Immediate::Unsigned(u) => u.range,
+            Immediate::ByteOffset(o) => o.range,
+            Immediate::ImmediateShift(s) => s.range,
+            Immediate::BitPosition(p) => p.range,
+            Immediate::Label(l) => l.range,
+            Immediate::PrefetchOperation(o) => o.range,
+            Immediate::FlagSpecifier(f) => f.range,
         }
     }
 
     /// The number the sentence states the values are multiples of.
     pub fn multiple(&self) -> Option<u32> {
         match self {
-            Description::ShiftAmount(_)
-            | Description::Immediate(_)
-            | Description::BitPosition(_)
-            | Description::RegisterChoice(_)
-            | Description::AmountPresence(_)
-            | Description::PrefetchOperation(_)
-            | Description::FlagSpecifier(_) => None,
-            Description::ByteOffset(o) => o.multiple,
-            Description::ImmediateShift(s) => Some(s.multiple),
-            Description::Label(l) => Some(l.multiple),
+            Immediate::ShiftAmount(_)
+            | Immediate::Unsigned(_)
+            | Immediate::BitPosition(_)
+            | Immediate::PrefetchOperation(_)
+            | Immediate::FlagSpecifier(_) => None,
+            Immediate::ByteOffset(o) => o.multiple,
+            Immediate::ImmediateShift(s) => Some(s.multiple),
+            Immediate::Label(l) => Some(l.multiple),
         }
     }
 }
@@ -176,58 +191,65 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
         .into_inner()
         .next()
         .expect("description has a category");
+    let description =
+        category_description(&category).with_context(|| format!("operand prose {prose:?}"))?;
+    Ok(Some(description))
+}
 
-    // A label states its range by its reach, with no word for its sign.
-    if category.as_rule() == Rule::label {
-        let label = label(&category).with_context(|| format!("operand prose {prose:?}"))?;
-        return Ok(Some(Description::Label(label)));
-    }
+/// The description a category pair states.
+fn category_description(category: &Pair<'_, Rule>) -> Result<Description> {
+    Ok(match category.as_rule() {
+        Rule::register_name => Description::RegisterName(register_name(category)?),
+        Rule::register_number => Description::RegisterNumber,
+        Rule::register_choice => Description::RegisterChoice(register_choice(category)?),
+        Rule::amount_presence => Description::AmountPresence(amount_presence(category)?),
+        // A label states its range by its reach, with no word for its sign.
+        Rule::label => Description::Immediate(Immediate::Label(label(category)?)),
+        Rule::shift_amount => Description::Immediate(Immediate::ShiftAmount(ShiftAmount {
+            range: signed_range(category)?,
+        })),
+        Rule::imm => {
+            let range = signed_range(category)?;
+            check_width(category, range)?;
+            Description::Immediate(Immediate::Unsigned(UnsignedImmediate { range }))
+        }
+        Rule::byte_offset => Description::Immediate(Immediate::ByteOffset(ByteOffset {
+            range: signed_range(category)?,
+            multiple: offset_multiple(category.clone())?,
+        })),
+        Rule::immediate_shift => {
+            Description::Immediate(Immediate::ImmediateShift(ImmediateShift {
+                range: signed_range(category)?,
+                multiple: shift_multiple(category.clone())?,
+            }))
+        }
+        Rule::bit_position => Description::Immediate(Immediate::BitPosition(BitPosition {
+            range: signed_range(category)?,
+        })),
+        Rule::prefetch_operation => {
+            Description::Immediate(Immediate::PrefetchOperation(PrefetchOperation {
+                range: signed_range(category)?,
+            }))
+        }
+        Rule::flag_specifier => Description::Immediate(Immediate::FlagSpecifier(FlagSpecifier {
+            range: signed_range(category)?,
+        })),
+        other => unreachable!("unexpected category rule: {other:?}"),
+    })
+}
 
-    // Read a register choice.
-    if category.as_rule() == Rule::register_choice {
-        let choice =
-            register_choice(&category).with_context(|| format!("operand prose {prose:?}"))?;
-        return Ok(Some(Description::RegisterChoice(choice)));
-    }
-
-    // Read an amount's presence.
-    if category.as_rule() == Rule::amount_presence {
-        let presence =
-            amount_presence(&category).with_context(|| format!("operand prose {prose:?}"))?;
-        return Ok(Some(Description::AmountPresence(presence)));
-    }
-
+/// The range a category pair states, checked against its word for its sign.
+///
+/// The sentence says "signed" exactly when the minimum is negative.
+fn signed_range(category: &Pair<'_, Rule>) -> Result<Range> {
     let range = category_range(category.clone())?;
-
-    // Check the sentence says "signed" exactly when the minimum is negative.
-    let signed = inner(&category, Rule::signed).is_some();
+    let signed = inner(category, Rule::signed).is_some();
     ensure!(
         signed == (range.min < 0),
-        "operand prose {prose:?}: its word disagrees with a range from {}",
+        "its word disagrees with a range from {}",
         range.min
     );
-
-    Ok(Some(match category.as_rule() {
-        Rule::shift_amount => Description::ShiftAmount(ShiftAmount { range }),
-        Rule::imm => {
-            check_width(&category, range).with_context(|| format!("operand prose {prose:?}"))?;
-            Description::Immediate(Immediate { range })
-        }
-        Rule::byte_offset => Description::ByteOffset(ByteOffset {
-            range,
-            multiple: offset_multiple(category)
-                .with_context(|| format!("operand prose {prose:?}"))?,
-        }),
-        Rule::immediate_shift => Description::ImmediateShift(ImmediateShift {
-            range,
-            multiple: shift_multiple(category)
-                .with_context(|| format!("operand prose {prose:?}"))?,
-        }),
-        Rule::bit_position => Description::BitPosition(BitPosition { range }),
-        Rule::prefetch_operation => Description::PrefetchOperation(PrefetchOperation { range }),
-        Rule::flag_specifier => Description::FlagSpecifier(FlagSpecifier { range }),
-        other => unreachable!("unexpected category rule: {other:?}"),
-    }))
+    Ok(range)
 }
 
 /// Parse a value table's closing statement.
@@ -281,13 +303,31 @@ fn label(category: &Pair<'_, Rule>) -> Result<Label> {
     })
 }
 
+/// The register a name pair states: the stack pointer at 31 where stated, and
+/// the zero register otherwise.
+fn register_name(pair: &Pair<'_, Rule>) -> Result<RegisterName> {
+    let class = if inner(pair, Rule::stack_pointer).is_some() {
+        RegisterClass::GprSp
+    } else {
+        RegisterClass::Gpr
+    };
+    let width = match inner_text(pair, Rule::width)? {
+        "32" => RegisterWidth::W,
+        "64" => RegisterWidth::X,
+        bits => bail!("a general-purpose register is 32 or 64 bits, not {bits}"),
+    };
+    Ok(RegisterName { class, width })
+}
+
 /// The register choice a category pair states.
 fn register_choice(category: &Pair<'_, Rule>) -> Result<RegisterChoice> {
+    let name =
+        inner(category, Rule::register_name).context("register choice states no register")?;
     Ok(RegisterChoice {
         field: inner_text(category, Rule::field_name)?.to_string(),
         choice_bit: inner_text(category, Rule::bit_index)?.parse()?,
         value: inner_text(category, Rule::bit_value)?.parse()?,
-        width: inner_text(category, Rule::width)?.parse()?,
+        register: register_name(&name)?,
     })
 }
 
@@ -444,8 +484,16 @@ mod tests {
     /// The label a sentence states.
     fn parse_label(prose: &str) -> Label {
         match parse(prose).unwrap() {
-            Some(Description::Label(label)) => label,
+            Some(Description::Immediate(Immediate::Label(label))) => label,
             other => panic!("expected a label, found {other:?}"),
+        }
+    }
+
+    /// The register a sentence states.
+    fn parse_register_name(prose: &str) -> RegisterName {
+        match parse(prose).unwrap() {
+            Some(Description::RegisterName(name)) => name,
+            other => panic!("expected a register name, found {other:?}"),
         }
     }
 
@@ -459,9 +507,11 @@ mod tests {
                 r#"Is the prefetch operation encoding as an immediate, in the range 0 to 31, encoded in the "Rt" field. This syntax is only for encodings that are not accessible using <prfop>."#
             )
             .unwrap(),
-            Some(Description::PrefetchOperation(PrefetchOperation {
-                range: Range { min: 0, max: 31 },
-            }))
+            Some(Description::Immediate(Immediate::PrefetchOperation(
+                PrefetchOperation {
+                    range: Range { min: 0, max: 31 },
+                }
+            )))
         );
 
         // `PRFM_P_ldst_pos`, its first sentence.
@@ -481,9 +531,11 @@ mod tests {
         assert_eq!(
             parse(r#"Is a five bit unsigned (positive) immediate encoded in the "imm5" field."#)
                 .unwrap(),
-            Some(Description::Immediate(Immediate {
-                range: Range { min: 0, max: 31 },
-            }))
+            Some(Description::Immediate(Immediate::Unsigned(
+                UnsignedImmediate {
+                    range: Range { min: 0, max: 31 },
+                }
+            )))
         );
     }
 
@@ -496,10 +548,10 @@ mod tests {
                 r#"Is the optional signed immediate byte offset, in the range -256 to 255, defaulting to 0 and encoded in the "imm9" field."#
             )
             .unwrap(),
-            Some(Description::ByteOffset(ByteOffset {
+            Some(Description::Immediate(Immediate::ByteOffset(ByteOffset {
                 range: Range { min: -256, max: 255 },
                 multiple: None,
-            }))
+            })))
         );
 
         // `LDR_64_ldst_immpre`, a required offset.
@@ -508,10 +560,10 @@ mod tests {
                 r#"Is the signed immediate byte offset, in the range -256 to 255, encoded in the "imm9" field."#
             )
             .unwrap(),
-            Some(Description::ByteOffset(ByteOffset {
+            Some(Description::Immediate(Immediate::ByteOffset(ByteOffset {
                 range: Range { min: -256, max: 255 },
                 multiple: None,
-            }))
+            })))
         );
 
         // `LDP_64_ldstpair_pre`, stated for two variants.
@@ -520,13 +572,13 @@ mod tests {
                 r#"For the "Post-index 64-bit" and "Pre-index 64-bit" variants: is the signed immediate byte offset, a multiple of 8 in the range -512 to 504, encoded in the "imm7" field as <imm>/8."#
             )
             .unwrap(),
-            Some(Description::ByteOffset(ByteOffset {
+            Some(Description::Immediate(Immediate::ByteOffset(ByteOffset {
                 range: Range {
                     min: -512,
                     max: 504
                 },
                 multiple: Some(8),
-            }))
+            })))
         );
     }
 
@@ -539,9 +591,9 @@ mod tests {
                 r#"Is the flag bit specifier, an immediate in the range 0 to 15, giving the alternative state for the 4-bit NZCV condition flags, encoded in the "nzcv" field."#
             )
             .unwrap(),
-            Some(Description::FlagSpecifier(FlagSpecifier {
+            Some(Description::Immediate(Immediate::FlagSpecifier(FlagSpecifier {
                 range: Range { min: 0, max: 15 },
-            }))
+            })))
         );
     }
 
@@ -595,7 +647,112 @@ mod tests {
         );
     }
 
-    /// Each register choice states the field bit selecting it and its width.
+    /// A register has the stack pointer at 31 where stated, and the zero
+    /// register otherwise.
+    ///
+    /// The words naming its role are free, so a sentence stating more about
+    /// the file must go unread rather than be read as a plain register.
+    #[test]
+    fn test_register_name() {
+        // `ADD_32_addsub_shift`, the zero register.
+        assert_eq!(
+            parse_register_name(
+                r#"Is the 32-bit name of the first general-purpose source register, encoded in the "Rn" field."#
+            ),
+            RegisterName {
+                class: RegisterClass::Gpr,
+                width: RegisterWidth::W,
+            }
+        );
+
+        // `LDR_64_ldst_pos`, the stack pointer.
+        assert_eq!(
+            parse_register_name(
+                r#"Is the 64-bit name of the general-purpose base register or stack pointer, encoded in the "Rn" field."#
+            ),
+            RegisterName {
+                class: RegisterClass::GprSp,
+                width: RegisterWidth::X,
+            }
+        );
+
+        // `MADD_64A_dp_3src`, a role after the register.
+        assert_eq!(
+            parse_register_name(
+                r#"Is the 64-bit name of the third general-purpose source register holding the addend, encoded in the "Ra" field."#
+            ),
+            RegisterName {
+                class: RegisterClass::Gpr,
+                width: RegisterWidth::X,
+            }
+        );
+
+        // `STXR_SR32_ldstexclr`, closed by the values written.
+        assert_eq!(
+            parse_register_name(
+                r#"Is the 32-bit name of the general-purpose register into which the status result of the store exclusive is written, encoded in the "Rs" field. The value returned is: 0: If the operation updates memory. 1: If the operation fails to update memory."#
+            ),
+            RegisterName {
+                class: RegisterClass::Gpr,
+                width: RegisterWidth::W,
+            }
+        );
+
+        // `RET_64R_branch_reg`, closed by its default.
+        assert_eq!(
+            parse_register_name(
+                r#"Is the 64-bit name of the general-purpose register holding the address to be branched to, encoded in the "Rn" field. Defaults to X30 if absent."#
+            ),
+            RegisterName {
+                class: RegisterClass::Gpr,
+                width: RegisterWidth::X,
+            }
+        );
+
+        // `CASP_CP64_comswappr`, which must be even.
+        assert_eq!(
+            parse(
+                r#"Is the 64-bit name of the first general-purpose register to be compared and loaded, encoded in the "Rs" field. <Xs> must be an even-numbered register."#
+            )
+            .unwrap(),
+            None
+        );
+
+        // `LD1_asisdlsep_R1_r1`, which excludes the zero register.
+        assert_eq!(
+            parse(
+                r#"Is the 64-bit name of the general-purpose post-index register, excluding XZR, encoded in the "Rm" field."#
+            )
+            .unwrap(),
+            None
+        );
+    }
+
+    /// A register written by its number is read with its role before or
+    /// after the register.
+    #[test]
+    fn test_register_number() {
+        // `ADD_64_addsub_ext`.
+        assert_eq!(
+            parse(
+                r#"Is the number [0-30] of the second general-purpose source register or the name ZR (31), encoded in the "Rm" field."#
+            )
+            .unwrap(),
+            Some(Description::RegisterNumber)
+        );
+
+        // `TBZ_only_testbranch`, a role after the register.
+        assert_eq!(
+            parse(
+                r#"Is the number [0-30] of the general-purpose register to be tested or the name ZR (31), encoded in the "Rt" field."#
+            )
+            .unwrap(),
+            Some(Description::RegisterNumber)
+        );
+    }
+
+    /// Each register choice states the field bit selecting it and the
+    /// register it selects.
     #[test]
     fn test_register_choice() {
         // `LDR_64_ldst_regoff`, the 32-bit choice.
@@ -608,7 +765,10 @@ mod tests {
                 field: "option".to_string(),
                 choice_bit: 0,
                 value: 0,
-                width: 32,
+                register: RegisterName {
+                    class: RegisterClass::Gpr,
+                    width: RegisterWidth::W,
+                },
             }))
         );
 
@@ -622,7 +782,10 @@ mod tests {
                 field: "option".to_string(),
                 choice_bit: 0,
                 value: 1,
-                width: 64,
+                register: RegisterName {
+                    class: RegisterClass::Gpr,
+                    width: RegisterWidth::X,
+                },
             }))
         );
     }

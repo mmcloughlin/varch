@@ -5,10 +5,7 @@
 // grown as new forms appear.
 
 // An operand account, one rule per category.
-// 
-// Pins the operand clause and leaves any trailing sentence unparsed (no
-// EOI).
-description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label | register_choice | amount_presence | prefetch_operation | flag_specifier) }
+description = { SOI ~ variant_prefix? ~ (shift_amount | imm | byte_offset | immediate_shift | bit_position | label | register_name | register_number | register_choice | amount_presence | prefetch_operation | flag_specifier) }
 
 // `ADD_64_addsub_shift` states it as:
 // 
@@ -143,6 +140,49 @@ label = {
     ^"is" ~ "the program label" ~ label_target ~ "." ~ "Its offset from the" ~ page? ~ "address of this instruction" ~ "," ~ "in the range +/-" ~ reach ~ "," ~ "is" ~ (encoded_as | encoded_in_fields) ~ "."
 }
 
+// `ADD_32_addsub_shift` states it as:
+// 
+// Is the 32-bit name of the first general-purpose source register, encoded
+// in the "Rn" field.
+// 
+// `LDR_64_ldst_pos` states a stack pointer as:
+// 
+// Is the 64-bit name of the general-purpose base register or stack pointer,
+// encoded in the "Rn" field.
+// 
+// `MADD_64A_dp_3src` states its role after the register as:
+// 
+// Is the 64-bit name of the third general-purpose source register holding
+// the addend, encoded in the "Ra" field.
+// 
+// `STXR_SR32_ldstexclr` closes it with the values written:
+// 
+// Is the 32-bit name of the general-purpose register into which the status
+// result of the store exclusive is written, encoded in the "Rs" field. The
+// value returned is: 0: If the operation updates memory. 1: If the operation
+// fails to update memory.
+// 
+// `RET_64R_branch_reg` closes it with its default:
+// 
+// Is the 64-bit name of the general-purpose register holding the address to
+// be branched to, encoded in the "Rn" field. Defaults to X30 if absent.
+register_name = {
+    ^"is the" ~ bit_width ~ "name of the" ~ role ~ "general-purpose" ~ role ~ "register" ~ stack_pointer? ~ role ~ "," ~ encoded_in ~ "." ~ register_tail? ~ EOI
+}
+
+// `ADD_64_addsub_ext` states it as:
+// 
+// Is the number [0-30] of the second general-purpose source register or the
+// name ZR (31), encoded in the "Rm" field.
+// 
+// `TBZ_only_testbranch` states its role after the register as:
+// 
+// Is the number [0-30] of the general-purpose register to be tested or the
+// name ZR (31), encoded in the "Rt" field.
+register_number = {
+    ^"is the number [0-30] of the" ~ role ~ "general-purpose" ~ role ~ "register" ~ role ~ "or the name ZR (31)" ~ "," ~ encoded_in ~ "." ~ EOI
+}
+
 // `LDR_64_ldst_regoff` states its two choices of index register as:
 // 
 // When option<0> is set to 0, is the 32-bit name of the general-purpose
@@ -151,7 +191,7 @@ label = {
 // When option<0> is set to 1, is the 64-bit name of the general-purpose
 // index register, encoded in the "Rm" field.
 register_choice = {
-    "When" ~ field_bit ~ "is set to" ~ bit_value ~ "," ~ "is the" ~ bit_width ~ "name of the general-purpose index register" ~ "," ~ encoded_in ~ "."
+    "When" ~ field_bit ~ "is set to" ~ bit_value ~ "," ~ register_name
 }
 
 // `LDRB_32BL_ldst_regoff` states it as:
@@ -246,6 +286,14 @@ encoded_as        = _{ "encoded as" ~ quoted_fields ~ "times" ~ multiple }
 encoded_in_fields = _{ "encoded in" ~ quoted_fields }
 quoted_fields     = _{ "\"" ~ field_name ~ (":" ~ field_name)* ~ "\"" }
 bit_string        = @{ "'" ~ ASCII_BIN_DIGIT+ ~ "'" }
+stack_pointer     =  { "or stack pointer" }
+register_tail     = _{ status_values | "Defaults to X30 if absent." }
+status_values     = _{ "The value returned is:" ~ "0: If the operation updates memory." ~ "1: If the operation fails to update memory." }
+
+// Words naming a register's role, which say nothing of its file: "first",
+// "base", "holding the addend". A word that could ends the role.
+role      = _{ (!("general-purpose" | "register" | "or") ~ role_word)* }
+role_word = @{ (!(" " | ",") ~ ANY)+ }
 
 min      = { integer }
 max      = { integer }
