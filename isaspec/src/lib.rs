@@ -396,6 +396,12 @@ impl BitPattern {
         u8::try_from(self.bits.len()).expect("from_bits caps width at 64 bits")
     }
 
+    /// The bit at `index`, counted from the least significant, or `None`
+    /// past the pattern's width.
+    pub fn bit(&self, index: u8) -> Option<Bit> {
+        self.bits.iter().rev().nth(usize::from(index)).copied()
+    }
+
     /// Reports whether every bit is fixed.
     pub fn is_fixed(&self) -> bool {
         self.bits.iter().all(|b| b.is_fixed())

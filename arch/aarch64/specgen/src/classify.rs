@@ -10,14 +10,14 @@ use std::slice;
 use anyhow::{Context, bail};
 use heck::{ToSnakeCase, ToUpperCamelCase};
 use isaspec::{
-    BitPattern, Concat, Encoding, EncodingField, FileBit, FileChoice, FileRow, FileTable,
+    Bit, BitPattern, Concat, Encoding, EncodingField, FileBit, FileChoice, FileRow, FileTable,
     FixedFile, FixedSlice, Optional, Primitive, RegisterSpelling, Segment, SegmentType, Slice,
     Spelling, SpellingRow, SpellingTable, Text,
 };
 use itertools::Itertools;
 use mra::encodedin::EncodedIn;
 use mra::spec::{
-    Account, CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting, FieldSettings,
+    CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting, FieldSettings,
     InstFormSect, Notation, Placeholder, Symbol,
 };
 
@@ -447,13 +447,9 @@ pub fn classify_encoding(
 struct WidthChoice {
     /// The register's symbol, less its width letter.
     symbol: Symbol,
-    class: RegisterClass,
     /// The field the register is encoded in.
     field: String,
-    /// The width the choice writes it in.
-    width: RegisterWidth,
-    /// The condition its prose states for selecting it.
-    condition: prose::RegisterChoice,
+    choice: prose::RegisterChoice,
 }
 
 /// An alternation, by the shapes classification supports.
@@ -621,27 +617,27 @@ impl<'a> Classifier<'a> {
         let second = self.width_choice(second, layout)?;
 
         // Check both name one register, `m` in `Rm`.
-        if (&first.symbol, first.class, &first.field)
-            != (&second.symbol, second.class, &second.field)
+        let (a, b) = (&first.choice, &second.choice);
+        if (&first.symbol, a.register.class, &first.field)
+            != (&second.symbol, b.register.class, &second.field)
         {
             unsupported!(Shape::Alternation, "choices name different registers");
         }
 
         // Check one bit selects between them, `option<0>`.
-        let (a, b) = (&first.condition, &second.condition);
         if (&a.field, a.choice_bit) != (&b.field, b.choice_bit) || a.value == b.value {
             fail!("choices are not selected by the two values of one bit");
         }
         let (clear, set) = if a.value == 0 {
-            (first.width, second.width)
+            (a.register.width, b.register.width)
         } else {
-            (second.width, first.width)
+            (b.register.width, a.register.width)
         };
 
         Ok(Operand {
             symbol: first.symbol,
             kind: OperandKind::Register(RegisterOperand {
-                class: first.class,
+                class: a.register.class,
                 field: first.field,
                 form: RegisterForm::Selected(WidthSelection {
                     field: a.field.clone(),
@@ -656,45 +652,31 @@ impl<'a> Classifier<'a> {
     /// The register one choice of an alternation names, and the condition its
     /// prose states for selecting it.
     fn width_choice(&self, placeholder: &Placeholder, layout: &Encoding) -> Result<WidthChoice> {
-        // Classify the choice as a register named with its width: `<Wm>` as a
-        // 32-bit register in `Rm`.
-        let Some(Operand {
-            symbol,
-            kind: OperandKind::Register(register),
-        }) = self.operand(placeholder, layout).within(placeholder)?
-        else {
+        // Read the choice's account: `<Wm>`'s is "When option<0> is set to 0,
+        // is the 32-bit name of the general-purpose index register".
+        let explanation = self.explanation(placeholder)?;
+        let (Notation::Symbol(symbol), ExplanationKind::Account(account), Some(encodedin)) = (
+            &placeholder.notation,
+            &explanation.kind,
+            &explanation.encodedin,
+        ) else {
             unsupported!(
                 Shape::Alternation,
                 "choice `{}` is not a register",
                 placeholder.notation
             );
         };
-        let RegisterForm::Name(width) = register.form else {
-            unsupported!(
-                Shape::Alternation,
-                "choice `{}` is not a register name",
-                placeholder.notation
-            );
-        };
-
-        // Read the condition, and check it states the symbol's width: `<Wm>`'s
-        // prose begins "When option<0> is set to 0, is the 32-bit name".
-        let ExplanationKind::Account(account) = &self.explanation(placeholder)?.kind else {
-            fail!("register `{symbol}` has no account");
-        };
         let text = account.prose.text();
-        let Some(prose::Description::RegisterChoice(condition)) = prose::parse(&text)? else {
+        let Some(prose::Description::RegisterChoice(choice)) = prose::parse(&text)? else {
             unsupported!(Shape::Prose, "{text}");
         };
-        if condition.width != width.bits() {
-            fail!("`{symbol}` is {}-bit by its prose", condition.width);
-        }
+
+        // Find the field holding the register's number.
+        let field = filled_field(layout, one_field(encodedin)?)?;
         Ok(WidthChoice {
-            symbol: choice_symbol(&symbol)?,
-            class: register.class,
-            field: register.field,
-            width,
-            condition,
+            symbol: choice_symbol(symbol)?,
+            field: field.name.clone(),
+            choice,
         })
     }
 
@@ -853,42 +835,53 @@ impl<'a> Classifier<'a> {
                 free_field(layout, one_field(encodedin)?)?,
             ),
             ExplanationKind::Account(account) => match prose::parse(&account.prose.text())? {
+                // A register written by its name.
+                Some(prose::Description::RegisterName(name)) => self.register_operand(
+                    name.class,
+                    RegisterForm::Name(name.width),
+                    encodedin,
+                    layout,
+                ),
+                // A register written by its number takes the name ZR at 31.
+                Some(prose::Description::RegisterNumber) => self.register_operand(
+                    RegisterClass::Gpr,
+                    RegisterForm::Number,
+                    encodedin,
+                    layout,
+                ),
+                // A register a choice selects, where the encoding fixes the
+                // choice: the shifted-register byte forms' `<Xm>`, with
+                // `option` fixed at `011`.
+                Some(prose::Description::RegisterChoice(choice)) => {
+                    check_fixed_choice(&choice, layout)?;
+                    self.register_operand(
+                        choice.register.class,
+                        RegisterForm::Name(choice.register.width),
+                        encodedin,
+                        layout,
+                    )
+                }
                 // An amount whose presence the encoding records is an enum.
                 Some(prose::Description::AmountPresence(presence)) => {
                     self.presence_operand(symbol, &explanation.link, &presence, encodedin, layout)
                 }
-                _ => self.account_operand(symbol, account, encodedin, layout),
+                // An immediate takes the values its sentence states.
+                Some(prose::Description::Immediate(immediate)) => {
+                    self.immediate_operand(&immediate, encodedin, layout)
+                }
+                None => unsupported!(Shape::Prose, "{}", account.prose.text()),
             },
         }
     }
 
-    /// The register or immediate operand an account describes.
-    fn account_operand(
+    /// A register encoded in one field.
+    fn register_operand(
         &self,
-        symbol: &str,
-        account: &Account,
+        class: RegisterClass,
+        form: RegisterForm,
         encodedin: &EncodedIn,
         layout: &Encoding,
     ) -> Result<OperandKind> {
-        // Classify the operand by its symbol: a register's class and form, or
-        // an immediate.
-        let (class, form) = match symbol {
-            "Xd" | "Xn" | "Xm" | "Xa" | "Xt" | "Xt1" | "Xt2" => {
-                (RegisterClass::Gpr, RegisterForm::Name(RegisterWidth::X))
-            }
-            "Wd" | "Wn" | "Wm" | "Wa" | "Wt" | "Wt1" | "Wt2" | "Ws" => {
-                (RegisterClass::Gpr, RegisterForm::Name(RegisterWidth::W))
-            }
-            "m" | "t" => (RegisterClass::Gpr, RegisterForm::Number),
-            "Xd|SP" | "Xn|SP" | "Xm|SP" => {
-                (RegisterClass::GprSp, RegisterForm::Name(RegisterWidth::X))
-            }
-            "Wd|WSP" | "Wn|WSP" => (RegisterClass::GprSp, RegisterForm::Name(RegisterWidth::W)),
-            "amount" | "imm" | "imm5" | "immr" | "imms" | "label" | "lsb" | "nzcv" | "pimm"
-            | "shift" | "simm" => return self.immediate_operand(account, encodedin, layout),
-            _ => unsupported!(Shape::UnknownOperand, "{}", account.prose.text()),
-        };
-
         // Find the field holding the register's number.
         let field = filled_field(layout, one_field(encodedin)?)?;
         Ok(OperandKind::Register(RegisterOperand {
@@ -902,7 +895,7 @@ impl<'a> Classifier<'a> {
     /// concatenated.
     fn immediate_operand(
         &self,
-        account: &Account,
+        immediate: &prose::Immediate,
         encodedin: &EncodedIn,
         layout: &Encoding,
     ) -> Result<OperandKind> {
@@ -920,7 +913,7 @@ impl<'a> Classifier<'a> {
 
         // Read the values the account states over the fields' width.
         let width = fields.iter().map(|field| field.value.width()).sum();
-        let values = self.immediate_values(account, width)?;
+        let values = self.immediate_values(immediate, width)?;
 
         // Check a value over several fields is whole or signed.
         if fields.len() > 1 {
@@ -1039,21 +1032,15 @@ impl<'a> Classifier<'a> {
     }
 
     /// The values the account states an immediate takes.
-    fn immediate_values(&self, account: &Account, width: u8) -> Result<Primitive> {
-        // Read the range and multiple the account states.
-        let text = account.prose.text();
-        let Some(description) = prose::parse(&text)? else {
-            unsupported!(Shape::Prose, "{text}");
-        };
-        let Some(range) = description.range() else {
-            fail!("the immediate's prose has no range: {text}");
-        };
+    fn immediate_values(&self, immediate: &prose::Immediate, width: u8) -> Result<Primitive> {
+        // Check the range starts at or below zero.
+        let range = immediate.range();
         if range.min > 0 {
             unsupported!(Shape::PositiveMinimum, "range from {}", range.min);
         }
 
         // Build the values from the range.
-        let multiple = description.multiple().unwrap_or(1);
+        let multiple = immediate.multiple().unwrap_or(1);
         Ok(Primitive::from_range(
             range.min, range.max, multiple, width,
         )?)
@@ -1349,6 +1336,33 @@ fn filled_field<'a>(layout: &'a Encoding, name: &str) -> Result<&'a EncodingFiel
             "field `{name}` is `{}`",
             segment.pattern()?
         ),
+    }
+}
+
+/// Check the encoding fixes the bit selecting a register choice, to the
+/// value that selects it.
+///
+/// A free bit would leave the register's width to the word, which only an
+/// alternation of the two choices writes.
+fn check_fixed_choice(choice: &prose::RegisterChoice, layout: &Encoding) -> Result<()> {
+    let Some(segment) = layout.segment(&choice.field) else {
+        fail!("field `{}` is not in the register diagram", choice.field);
+    };
+    match segment.pattern()?.bit(choice.choice_bit) {
+        Some(Bit::Zero) if choice.value == 0 => Ok(()),
+        Some(Bit::One) if choice.value == 1 => Ok(()),
+        Some(Bit::Zero | Bit::One) => fail!(
+            "`{}<{}>` is fixed at the value that does not select the register",
+            choice.field,
+            choice.choice_bit
+        ),
+        Some(Bit::Any | Bit::ShouldBeZero | Bit::ShouldBeOne) => unsupported!(
+            Shape::UnknownOperand,
+            "a register selected by `{}<{}>`, which the encoding leaves free",
+            choice.field,
+            choice.choice_bit
+        ),
+        None => fail!("field `{}` has no bit {}", choice.field, choice.choice_bit),
     }
 }
 
