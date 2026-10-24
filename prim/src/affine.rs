@@ -5,13 +5,14 @@ use bidir::{
 };
 #[cfg(verus_keep_ghost)]
 use vstd::arithmetic::{
-    div_mod::lemma_fundamental_div_mod,
+    div_mod::{lemma_div_multiples_vanish, lemma_fundamental_div_mod, lemma_mod_multiples_basic},
     mul::{lemma_mul_inequality, lemma_mul_is_commutative, lemma_mul_upper_bound},
 };
 use vstd::prelude::*;
 
 use paste::paste;
 
+use crate::refined::BaseType;
 use crate::umax::{U8Max, U16Max};
 
 /// Define an unsigned integer refined to an arithmetic progression.
@@ -101,8 +102,32 @@ macro_rules! define_affine_type {
                 $Ty { i }
             }
 
-            /// The element equal to `v`, where the progression has one.
-            pub open spec fn spec_new(v: $V) -> Option<Self> {
+            /// Rebuilding an element from its index recovers the element.
+            pub broadcast proof fn lemma_element_of_index(self)
+                ensures
+                    Self::spec_element(#[trigger] self.spec_index()) == self,
+            {
+            }
+
+            /// Indexing the element at an index recovers that index.
+            pub broadcast proof fn lemma_index_of_element(i: $ITy<LAST_INDEX>)
+                ensures
+                    #[trigger] Self::spec_element(i).spec_index() == i,
+            {
+            }
+
+            pub broadcast group group_lemmas {
+                $Ty::lemma_element_of_index,
+                $Ty::lemma_index_of_element,
+            }
+        }
+
+        impl<
+            const MIN: $V,
+            const STRIDE: $V,
+            const LAST_INDEX: $I,
+        > BaseType for $Ty<MIN, STRIDE, LAST_INDEX> {
+            open spec fn spec_new(v: $V) -> Option<Self> {
                 if Self::spec_params_wf() && MIN <= v && (v - MIN) % (STRIDE as int) == 0 && (v - MIN)
                     / (STRIDE as int) <= LAST_INDEX {
                     Some(Self::spec_element($ITy::spec_from_bits(((v - MIN) / (STRIDE as int)) as $I)))
@@ -111,13 +136,7 @@ macro_rules! define_affine_type {
                 }
             }
 
-            /// Constructs a value equal to `v`, if it belongs to the progression.
-            pub fn new(v: $V) -> (r: Option<Self>)
-                ensures
-                    r matches Some(m) ==> m@ == v,
-                returns
-                    Self::spec_new(v),
-            {
+            fn new(v: $V) -> Option<Self> {
                 broadcast use $ITy::group_lemmas;
 
                 proof {
@@ -140,29 +159,11 @@ macro_rules! define_affine_type {
                 }
             }
 
-            /// An element built from a value is well formed and stands for that value.
-            pub broadcast proof fn lemma_view_of_new(v: $V)
-                ensures
-                    #[trigger] Self::spec_new(v) matches Some(m) ==> m.wf() && m@ == v,
-            {
-                let s = STRIDE as int;
-                let u = v - MIN;
-                let i = u / s;
-                if Self::spec_new(v) is Some {
-                    $ITy::<LAST_INDEX>::lemma_view_of_from_bits(i as $I);
-                    lemma_fundamental_div_mod(u, s);
-                    lemma_mul_is_commutative(s, i);
-                }
-            }
-
-            /// The represented value.
-            pub fn value(self) -> (r: $V)
-                ensures
-                    r == self@,
-            {
+            fn value(self) -> $V {
                 proof {
                     use_type_invariant(self);
                     lemma_mul_inequality(self.spec_index()@ as int, LAST_INDEX as int, STRIDE as int);
+                    self.lemma_new_of_view();
                 }
                 let v = u32::from(MIN) + u32::from(self.i.value()) * u32::from(STRIDE);
                 #[expect(
@@ -173,24 +174,31 @@ macro_rules! define_affine_type {
                 r
             }
 
-            /// Rebuilding an element from its index recovers the element.
-            pub broadcast proof fn lemma_element_of_index(self)
-                ensures
-                    Self::spec_element(#[trigger] self.spec_index()) == self,
-            {
+            proof fn lemma_view_of_new(v: $V) {
+                let s = STRIDE as int;
+                let u = v - MIN;
+                let i = u / s;
+                if Self::spec_new(v) is Some {
+                    $ITy::<LAST_INDEX>::lemma_view_of_from_bits(i as $I);
+                    lemma_fundamental_div_mod(u, s);
+                    lemma_mul_is_commutative(s, i);
+                }
             }
 
-            /// Indexing the element at an index recovers that index.
-            pub broadcast proof fn lemma_index_of_element(i: $ITy<LAST_INDEX>)
-                ensures
-                    #[trigger] Self::spec_element(i).spec_index() == i,
-            {
-            }
+            proof fn lemma_new_of_view(self) {
+                let s = STRIDE as int;
+                let i = self.spec_index()@ as int;
 
-            pub broadcast group group_lemmas {
-                $Ty::lemma_view_of_new,
-                $Ty::lemma_element_of_index,
-                $Ty::lemma_index_of_element,
+                // Bound the offset `i * s` by the largest element's.
+                lemma_mul_inequality(i, LAST_INDEX as int, s);
+
+                // Divide the offset by the stride, exactly, back to `i`.
+                lemma_mod_multiples_basic(i, s);
+                lemma_mul_is_commutative(s, i);
+                lemma_div_multiples_vanish(i, s);
+
+                // Rebuild the index from `i`.
+                self.spec_index().lemma_from_bits_of_view();
             }
         }
 
@@ -268,7 +276,6 @@ macro_rules! define_affine_repr {
             const LAST_INDEX: $I,
         > RoundTripLeft for $Ty<MIN, STRIDE, LAST_INDEX> {
             proof fn round_trip_left(l: $RTy<MIN, STRIDE, LAST_INDEX>) {
-                broadcast use $RTy::group_lemmas;
             }
         }
 
@@ -278,7 +285,6 @@ macro_rules! define_affine_repr {
             const LAST_INDEX: $I,
         > RoundTripRight for $Ty<MIN, STRIDE, LAST_INDEX> {
             proof fn round_trip_right(r: $ITy<LAST_INDEX>) {
-                broadcast use $RTy::group_lemmas;
             }
         }
 
@@ -297,7 +303,6 @@ macro_rules! define_affine_repr {
             const LAST_INDEX: $I,
         > LandsLeft for $Ty<MIN, STRIDE, LAST_INDEX> {
             proof fn lands_left(r: $ITy<LAST_INDEX>) {
-                broadcast use $RTy::group_lemmas;
             }
         }
 
@@ -397,8 +402,7 @@ mod spec_tests {
             v % 8 == 0,
             v <= 32760,
     {
-        broadcast use group_affine_lemmas;
-
+        ScaledU16InU16::<8, 4095>::lemma_view_of_new(v);
         assert(ScaledU16InU16::<8, 4095>::spec_new(v) matches Some(m) && m@ == v);
     }
 

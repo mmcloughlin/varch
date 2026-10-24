@@ -2,7 +2,7 @@
 
 use core::fmt;
 
-use prim::{b1, b6};
+use prim::{BaseType, b1, b6};
 
 use crate::printer::ToSymbol;
 use crate::types::{LogicalImmediate32, LogicalImmediate64};

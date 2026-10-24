@@ -95,9 +95,9 @@ macro_rules! route_lemma_impl {
 /// backwards and lifted into the fields sum.
 ///
 /// A node's unpacking is named `<prefix><name>`, the prefix selecting the
-/// spec or exec twin. A leaf reaches the same twin through the mapping's
-/// own pair of methods, which do not share a stem, so the method name is
-/// threaded in beside the prefix.
+/// spec function or the exec one. A leaf reaches the same one through the
+/// mapping's own pair of methods, which do not share a stem, so the method
+/// name is threaded in beside the prefix.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! route_child {
@@ -118,8 +118,8 @@ macro_rules! route_child {
 /// being its guard terms `(field, lsb, mask, value)` and the child it
 /// selects. Only the edges are read here.
 ///
-/// Each row defines a spec unpacking and an exec twin proved to return it,
-/// both the same if-chain over the edge guards with `None` when no guard
+/// Each row defines a spec unpacking and an exec unpacking proved to return
+/// it, both the same if-chain over the edge guards with `None` when no guard
 /// matches.
 ///
 /// The reserved `root` row defines the `unpack` and `spec_unpack` entry
