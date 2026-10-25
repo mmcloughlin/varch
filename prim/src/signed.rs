@@ -20,6 +20,7 @@ use vstd::prelude::*;
 
 use paste::paste;
 
+use crate::refined::BaseType;
 use crate::umax::{U8Max, U16Max, U32Max};
 
 /// Define a signed integer that is a multiple of a scale, stored as two's

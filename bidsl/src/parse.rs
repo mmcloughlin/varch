@@ -6,17 +6,18 @@ use std::path::Path;
 
 use anyhow::Context;
 use pest::Parser as _;
-use pest::iterators::Pair;
+use pest::iterators::{Pair, Pairs};
+use pest::pratt_parser::{Assoc, Op, PrattParser};
 use pest_derive::Parser;
 
 use crate::bi::{
-    self, Apply, Clause, Decl, DeclEnum, DeclExternType, DeclKind, DeclMapping, DeclStruct, Ends,
-    Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, Map, MappingParam, Operation, Pos,
-    Positioned, Signature, Value, ValueField, ValueKind, ValueStruct, Variant,
+    self, Apply, BitsLit, Clause, Decl, DeclEnum, DeclExternType, DeclKind, DeclMapping,
+    DeclStruct, Ends, Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, Map, MappingParam,
+    Operation, Pos, Positioned, Signature, Value, ValueField, ValueKind, ValueStruct, Variant,
 };
 use crate::diag::{Error, Reported};
 use crate::source::{Files, Origin};
-use crate::types::{BackingType, Int, Progression, Type};
+use crate::types::{BackingType, Comparison, Int, Predicate, Progression, Refined, Type};
 
 /// A source file compiled into the binary.
 #[derive(Debug, Clone, Copy)]
@@ -56,15 +57,27 @@ macro_rules! embed {
 struct BidslParser;
 
 /// Bidirectional DSL parser for one file.
-#[derive(Debug)]
 pub struct Parser {
     file: FileId,
+    pratt: PrattParser<Rule>,
+}
+
+impl fmt::Debug for Parser {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Parser")
+            .field("file", &self.file)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Parser {
     /// A parser for the file `file`, whose positions it stamps.
     pub fn new(file: FileId) -> Self {
-        Self { file }
+        let pratt = PrattParser::new()
+            .op(Op::infix(Rule::pred_or, Assoc::Left))
+            .op(Op::infix(Rule::pred_and, Assoc::Left))
+            .op(Op::prefix(Rule::pred_not));
+        Self { file, pratt }
     }
 
     /// Parse a bidirectional DSL source string into a `bi::File`.
@@ -163,22 +176,13 @@ impl Parser {
 
     fn parse_ty(&self, pair: Pair<'_, Rule>) -> Result<Type, Error> {
         let inner = pair.into_inner().next().unwrap();
-        let at = inner.line_col();
         Ok(match inner.as_rule() {
-            Rule::ty_bits => {
-                let n: u8 = self.number(&inner.into_inner().next().unwrap())?;
-                Type::Int(Int::bits(n).map_err(|e| self.error_at(at, e))?)
-            }
-            Rule::ty_int => {
+            Rule::ty_bits | Rule::ty_int => Type::Int(self.parse_int(inner)?),
+            Rule::ty_refined => {
                 let mut parts = inner.into_inner();
-                let backing: BackingType = parts
-                    .next()
-                    .unwrap()
-                    .as_str()
-                    .parse()
-                    .expect("grammar guarantees a backing type");
-                let refinement = self.parse_refinement(parts.next().unwrap())?;
-                Type::Int(Int::new(backing, refinement).map_err(|e| self.error_at(at, e))?)
+                let base = self.parse_int(parts.next().unwrap())?;
+                let predicate = self.parse_pred(parts.next().unwrap().into_inner())?;
+                Type::Refined(Refined { base, predicate })
             }
             Rule::ty_tuple => Type::Tuple(
                 inner
@@ -189,6 +193,76 @@ impl Parser {
             Rule::ty_named => Type::Named(self.ident(&inner)),
             _ => unreachable!(),
         })
+    }
+
+    /// An integer type: `bits(5)`, or `u16(0..32760 by 8)`.
+    fn parse_int(&self, pair: Pair<'_, Rule>) -> Result<Int, Error> {
+        let at = pair.line_col();
+        match pair.as_rule() {
+            Rule::ty_bits => {
+                let n: u8 = self.number(&pair.into_inner().next().unwrap())?;
+                Int::bits(n).map_err(|e| self.error_at(at, e))
+            }
+            Rule::ty_int => {
+                let mut parts = pair.into_inner();
+                let backing: BackingType = parts
+                    .next()
+                    .unwrap()
+                    .as_str()
+                    .parse()
+                    .expect("grammar guarantees a backing type");
+                let refinement = self.parse_refinement(parts.next().unwrap())?;
+                Int::new(backing, refinement).map_err(|e| self.error_at(at, e))
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    /// A static predicate: `!= 0b011`, or `< 3 || > 5`.
+    fn parse_pred(&self, pairs: Pairs<'_, Rule>) -> Result<Predicate, Error> {
+        self.pratt
+            .map_primary(|primary| match primary.as_rule() {
+                Rule::pred_compare => self.parse_pred_compare(primary),
+                Rule::pred => self.parse_pred(primary.into_inner()),
+                _ => unreachable!(),
+            })
+            .map_prefix(|_, operand| Ok(Predicate::Not(Box::new(operand?))))
+            .map_infix(|left, op, right| {
+                let (left, right) = (Box::new(left?), Box::new(right?));
+                Ok(match op.as_rule() {
+                    Rule::pred_or => Predicate::Or(left, right),
+                    Rule::pred_and => Predicate::And(left, right),
+                    _ => unreachable!(),
+                })
+            })
+            .parse(pairs)
+    }
+
+    /// The value compared with a constant: `!= 0b011`, or `>= -4`.
+    fn parse_pred_compare(&self, pair: Pair<'_, Rule>) -> Result<Predicate, Error> {
+        let mut parts = pair.into_inner();
+        let comparison = match parts.next().unwrap().as_str() {
+            "==" => Comparison::Equal,
+            "!=" => Comparison::NotEqual,
+            "<" => Comparison::Less,
+            "<=" => Comparison::LessOrEqual,
+            ">" => Comparison::Greater,
+            ">=" => Comparison::GreaterOrEqual,
+            _ => unreachable!(),
+        };
+        let constant = parts.next().unwrap();
+        let v = match constant.as_rule() {
+            Rule::bits_lit => {
+                let lit: BitsLit = constant
+                    .as_str()
+                    .parse()
+                    .map_err(|e| self.error_at(constant.line_col(), e))?;
+                i64::from(lit.value())
+            }
+            Rule::signed_number => self.number(&constant)?,
+            _ => unreachable!(),
+        };
+        Ok(Predicate::Compare(comparison, v))
     }
 
     /// The refinement written inside a type: `31`, `0..31`, `0..32760 by 8`,

@@ -11,8 +11,8 @@ use aarch64_asm::types::{
     TbzOnlyTestbranch, UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use prim::{
-    ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32, SignedI64InU32,
-    U8Max, U16Max, b4, b5, b6, b16,
+    BaseType, ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32,
+    SignedI64InU32, U8Max, U16Max, b4, b5, b6, b16,
 };
 
 mod common;

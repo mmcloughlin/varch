@@ -13,6 +13,7 @@ macro_rules! printer {
             use ::core::fmt;
 
             use crate::generated::types;
+            use $crate::__private::prim::BaseType;
 
             /// An operand the target converts to its assembly representation.
             pub(crate) trait ToSymbol {

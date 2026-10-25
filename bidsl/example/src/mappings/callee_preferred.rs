@@ -78,7 +78,7 @@ impl SpecMapping for EncdecSmall {
     #[verifier::opaque]
     open spec fn spec_back(s: Small) -> Option<(b1, b2)> {
         match match s {
-            Small { u } => Some((b1::spec_from_bits(0b0), u)),
+            Small { u } => Some((b1::spec_new(0b0).unwrap(), u)),
         } {
             Some(fields) => { Some(fields) },
             _ => None,
@@ -114,7 +114,7 @@ impl RoundTripLeft for EncdecSmall {
     proof fn round_trip_left(fields: (b1, b2)) {
         reveal(<EncdecSmall as SpecMapping>::spec_forward);
         reveal(<EncdecSmall as SpecMapping>::spec_back);
-        fields.0.lemma_from_bits_of_view();
+        fields.0.lemma_new_of_view();
     }
 }
 
@@ -122,7 +122,7 @@ impl RoundTripRight for EncdecSmall {
     proof fn round_trip_right(s: Small) {
         reveal(<EncdecSmall as SpecMapping>::spec_back);
         reveal(<EncdecSmall as SpecMapping>::spec_forward);
-        b1::lemma_view_of_from_bits(0b0);
+        b1::lemma_view_of_new(0b0);
     }
 }
 
@@ -135,7 +135,7 @@ impl LandsRight for EncdecSmall {
 impl LandsLeft for EncdecSmall {
     proof fn lands_left(s: Small) {
         reveal(<EncdecSmall as SpecMapping>::spec_back);
-        b1::lemma_view_of_from_bits(0b0);
+        b1::lemma_view_of_new(0b0);
     }
 }
 

@@ -10,6 +10,7 @@ macro_rules! recommended_module {
             use crate::generated::types;
             #[cfg(verus_keep_ghost)]
             use $crate::__private::bidir::SpecMapping;
+            use $crate::__private::prim::BaseType;
             use $crate::__private::vstd::prelude::*;
 
             crate::generated::recommended::for_each_recommended!($crate::recommended_impl);

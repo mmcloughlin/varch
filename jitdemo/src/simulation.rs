@@ -57,7 +57,7 @@ use {
         operands::EncdecReg,
         types::{AddXAlu64, MovKAlu64, MulXAlu64, Reg},
     },
-    prim::{ScaledU16InU16, SignedI16InU16},
+    prim::{BaseType, ScaledU16InU16, SignedI16InU16},
     vstd::arithmetic::power2::lemma2_to64,
 };
 

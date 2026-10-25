@@ -100,7 +100,7 @@ impl<W: Write> Writer<W> {
     fn expr(&mut self, e: &uni::Expr) -> fmt::Result {
         match e {
             uni::Expr::Var(name) => write!(self.out, "{name}"),
-            uni::Expr::BitsLit(b) => write!(self.out, "{b}"),
+            uni::Expr::BitsLit(literal) => write!(self.out, "{}", literal.lit),
             uni::Expr::Variant(v) => write!(self.out, "{v}"),
             uni::Expr::Call(c) => {
                 write!(self.out, "{}(", call_name(c))?;

@@ -6,7 +6,7 @@ use strum::{Display, VariantArray};
 
 use crate::bi::{
     Apply, BitsLit, Clause, DeclKind, DeclMapping, Dir, Ends, Expr, ExprKind, File, Ident, Map,
-    Positioned, Side, Signature, Value, ValueField, ValueKind,
+    MappingParam, Positioned, Side, Signature, Value, ValueField, ValueKind,
 };
 use crate::diag::{Error, diag, fail};
 use crate::program::Program;
@@ -35,6 +35,38 @@ impl Path {
     /// The steps from the whole end down to the value.
     pub fn members(&self) -> &[Member] {
         &self.0
+    }
+
+    /// The position of `member` within this one.
+    pub(crate) fn join(&self, member: Member) -> Self {
+        let mut members = self.0.clone();
+        members.push(member);
+        Self(members)
+    }
+
+    /// The type of the position, in an end that is a value of `end`.
+    pub(crate) fn ty_in<'a>(
+        &self,
+        program: &'a Program,
+        end: &'a MappingParam,
+    ) -> Result<&'a Type, Error> {
+        let mut ty = &end.ty;
+        for member in &self.0 {
+            let within = match (member, ty) {
+                (Member::Named(field), _) => program.field_ty(&field.struct_name, &field.field),
+                (Member::Index(index), Type::Tuple(elems)) => elems.get(*index),
+                (Member::Index(_), Type::Int(_) | Type::Refined(_) | Type::Named(_)) => None,
+            };
+            let Some(within) = within else {
+                fail!(
+                    end.name.pos(),
+                    "nothing declares the type of {}{self}",
+                    end.name
+                );
+            };
+            ty = within;
+        }
+        Ok(ty)
     }
 
     /// The struct field this position fills.
@@ -782,6 +814,10 @@ fn steps_of<'a>(
 fn declared_int(program: &Program, decl: &StructField, name: &Ident) -> Result<Int, Error> {
     match program.field_ty(&decl.struct_name, &decl.field) {
         Some(Type::Int(int)) => Ok(*int),
+        Some(Type::Refined(refined)) => Err(diag!(
+            name.pos(),
+            "{name} is declared {refined}, and arithmetic over a refined integer is not supported"
+        )),
         Some(ty) => Err(diag!(
             name.pos(),
             "{name} is declared {ty}, but arithmetic applies to integers"
@@ -1519,6 +1555,15 @@ mod tests {
         assert_eq!(
             refusal(&signed("sint(imm7) * 4", "i16(-512..504 by 8)")),
             "the expression gives -256..252 by 4, and imm is declared i16(-512..504 by 8)",
+        );
+    }
+
+    #[test]
+    fn test_rejects_refined_arithmetic() {
+        assert_eq!(
+            refusal(&source("pimm / 8", "bits(12) where != 0")),
+            "imm12 is declared bits(12) where != 0b000000000000, and arithmetic over a refined \
+             integer is not supported",
         );
     }
 

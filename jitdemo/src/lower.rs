@@ -18,7 +18,7 @@ use bpf_asm::{
     Inst as BpfInst,
     types::{AddXAlu64, MulXAlu64, Reg},
 };
-use prim::{ScaledU8InU8, ScaledU16InU16, SignedI16InU16, b5, b6, b12, b16};
+use prim::{BaseType, ScaledU8InU8, ScaledU16InU16, SignedI16InU16, b5, b6, b12, b16};
 
 #[cfg(verus_keep_ghost)]
 use {crate::machine::num_regs, aarch64_sem::machine::num_gprs, bidir::WellFormed};

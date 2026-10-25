@@ -1,0 +1,12 @@
+encdec_high_half
+    round_trip_left
+        literal right 0b100
+        literal right 0b110
+        literal right 0b111
+    round_trip_right
+        refined right
+    lands_right
+        literal right 0b100
+        literal right 0b110
+        literal right 0b111
+    lands_left

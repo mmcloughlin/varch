@@ -1,0 +1,23 @@
+enum HighHalf {
+    Four,
+    Six,
+    Seven,
+}
+
+fn encdec_high_half_fwd(h: HighHalf) -> u8(4..7 by 1) where != 5 {
+    let v = match h {
+        HighHalf::Four => 0b100,
+        HighHalf::Six => 0b110,
+        HighHalf::Seven => 0b111,
+    };
+    return v;
+}
+
+fn encdec_high_half_back(v: u8(4..7 by 1) where != 5) -> HighHalf {
+    let h = match v {
+        0b100 => HighHalf::Four,
+        0b110 => HighHalf::Six,
+        0b111 => HighHalf::Seven,
+    };
+    return h;
+}

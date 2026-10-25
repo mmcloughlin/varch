@@ -10,6 +10,14 @@ pub use crate::types::{
     BackingType, Callee, DeclEnum, DeclStruct, Dir, Field, Int, Progression, Type,
 };
 
+/// A bit literal a direction builds.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Literal {
+    pub lit: BitsLit,
+    /// The type of the position it fills.
+    pub ty: Type,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Decl {
@@ -100,7 +108,7 @@ pub struct PatternField {
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum Expr {
     Var(Ident),
-    BitsLit(BitsLit),
+    BitsLit(Literal),
     Variant(Variant),
     Call(ExprCall),
     Struct(ExprStruct),

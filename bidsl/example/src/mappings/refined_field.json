@@ -1,0 +1,227 @@
+{
+  "decls": [
+    {
+      "kind": "enum",
+      "name": "ByteIndexExtend",
+      "variants": [
+        "Uxtw",
+        "Sxtw",
+        "Sxtx"
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_byte_index_extend",
+      "left": {
+        "name": "op",
+        "ty": {
+          "kind": "named",
+          "value": "ByteIndexExtend"
+        }
+      },
+      "right": {
+        "name": "option",
+        "ty": {
+          "kind": "refined",
+          "value": {
+            "base": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 7
+              }
+            },
+            "predicate": {
+              "kind": "compare",
+              "value": [
+                "not_equal",
+                3
+              ]
+            }
+          }
+        }
+      },
+      "clauses": [
+        {
+          "left": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "ByteIndexExtend",
+              "variant": "Uxtw"
+            }
+          },
+          "right": {
+            "kind": "bits_lit",
+            "value": "0b010"
+          }
+        },
+        {
+          "left": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "ByteIndexExtend",
+              "variant": "Sxtw"
+            }
+          },
+          "right": {
+            "kind": "bits_lit",
+            "value": "0b110"
+          }
+        },
+        {
+          "left": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "ByteIndexExtend",
+              "variant": "Sxtx"
+            }
+          },
+          "right": {
+            "kind": "bits_lit",
+            "value": "0b111"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LdrbExtended",
+      "fields": [
+        {
+          "name": "m",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        },
+        {
+          "name": "extend",
+          "ty": {
+            "kind": "named",
+            "value": "ByteIndexExtend"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EncLdrbExtended",
+      "fields": [
+        {
+          "name": "rm",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        },
+        {
+          "name": "option",
+          "ty": {
+            "kind": "refined",
+            "value": {
+              "base": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 7
+                }
+              },
+              "predicate": {
+                "kind": "compare",
+                "value": [
+                  "not_equal",
+                  3
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_ldrb_extended",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "LdrbExtended"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncLdrbExtended"
+        }
+      },
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "LdrbExtended",
+              "fields": [
+                {
+                  "name": "m",
+                  "value": null
+                },
+                {
+                  "name": "extend",
+                  "value": null
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncLdrbExtended",
+              "fields": [
+                {
+                  "name": "rm",
+                  "value": {
+                    "kind": "var",
+                    "value": "m"
+                  }
+                },
+                {
+                  "name": "option",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_byte_index_extend"
+                      },
+                      "arg": {
+                        "kind": "var",
+                        "value": "extend"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

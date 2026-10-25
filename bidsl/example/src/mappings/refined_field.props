@@ -1,0 +1,32 @@
+encdec_byte_index_extend
+    round_trip_left
+        literal right 0b010
+        literal right 0b110
+        literal right 0b111
+    round_trip_right
+        refined right
+    lands_right
+        literal right 0b010
+        literal right 0b110
+        literal right 0b111
+    lands_left
+
+encdec_ldrb_extended
+    preferred_left
+        LdrbExtended { m, extend }
+            callee encdec_byte_index_extend preferred_left extend
+    preferred_right
+        EncLdrbExtended { rm: m, option: encdec_byte_index_extend(extend) }
+            callee encdec_byte_index_extend preferred_right option
+    round_trip_left
+        LdrbExtended { m, extend }
+            callee encdec_byte_index_extend round_trip_left extend
+    round_trip_right
+        EncLdrbExtended { rm: m, option: encdec_byte_index_extend(extend) }
+            callee encdec_byte_index_extend round_trip_right option
+    lands_right
+        LdrbExtended { m, extend }
+            callee encdec_byte_index_extend lands_right extend
+    lands_left
+        EncLdrbExtended { rm: m, option: encdec_byte_index_extend(extend) }
+            callee encdec_byte_index_extend lands_left option

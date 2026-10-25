@@ -154,6 +154,8 @@ impl Mode {
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum Type {
     Int(Int),
+    /// An integer narrowed by a static predicate.
+    Refined(Refined),
     Named(Ident),
     Tuple(Vec<Type>),
 }
@@ -162,6 +164,7 @@ impl fmt::Display for Type {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Int(int) => write!(f, "{int}"),
+            Self::Refined(refined) => write!(f, "{refined}"),
             Self::Named(name) => write!(f, "{name}"),
             Self::Tuple(elems) => {
                 write!(f, "(")?;
@@ -610,6 +613,116 @@ impl fmt::Display for Progression {
     }
 }
 
+/// An integer type narrowed by a static predicate: `bits(3) where != 0b011`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Refined {
+    pub base: Int,
+    pub predicate: Predicate,
+}
+
+impl fmt::Display for Refined {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{} where {}",
+            self.base,
+            self.predicate.spell(&self.base, Precedence::Any)
+        )
+    }
+}
+
+/// A static predicate on an integer's value.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+pub enum Predicate {
+    /// The value compared with a constant: `!= 0b011`.
+    Compare(Comparison, i64),
+    /// The predicate does not hold: `!(== 0)`.
+    Not(Box<Predicate>),
+    /// Both predicates hold: `> 0 && != 3`.
+    And(Box<Predicate>, Box<Predicate>),
+    /// Either predicate holds: `< 3 || > 5`.
+    Or(Box<Predicate>, Box<Predicate>),
+}
+
+impl Predicate {
+    /// The predicate as the source writes it on values of `base`, in
+    /// parentheses where it binds more loosely than `context`.
+    fn spell(&self, base: &Int, context: Precedence) -> String {
+        let spelled = match self {
+            Self::Compare(comparison, v) => {
+                // At a `bits(n)` base, the constant prints as a bits literal
+                // of that width.
+                if let (IntKind::Bits(width), Ok(bits)) = (base.kind(), u32::try_from(*v)) {
+                    format!("{comparison} 0b{bits:0width$b}", width = usize::from(width))
+                } else {
+                    format!("{comparison} {v}")
+                }
+            }
+            Self::Not(p) => format!("!({})", p.spell(base, Precedence::Any)),
+            Self::And(p, q) => format!(
+                "{} && {}",
+                p.spell(base, Precedence::And),
+                q.spell(base, Precedence::Operand)
+            ),
+            Self::Or(p, q) => format!(
+                "{} || {}",
+                p.spell(base, Precedence::Or),
+                q.spell(base, Precedence::And)
+            ),
+        };
+        if self.precedence() < context {
+            return format!("({spelled})");
+        }
+        spelled
+    }
+
+    /// How tightly the source binds it.
+    fn precedence(&self) -> Precedence {
+        match self {
+            Self::Compare(..) | Self::Not(_) => Precedence::Operand,
+            Self::And(..) => Precedence::And,
+            Self::Or(..) => Precedence::Or,
+        }
+    }
+}
+
+/// How tightly the source binds a predicate, loosest first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Precedence {
+    /// Where no predicate needs parentheses.
+    Any,
+    Or,
+    And,
+    /// A comparison or a negation.
+    Operand,
+}
+
+/// How a predicate compares the value with a constant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Comparison {
+    Equal,
+    NotEqual,
+    Less,
+    LessOrEqual,
+    Greater,
+    GreaterOrEqual,
+}
+
+impl fmt::Display for Comparison {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Equal => "==",
+            Self::NotEqual => "!=",
+            Self::Less => "<",
+            Self::LessOrEqual => "<=",
+            Self::Greater => ">",
+            Self::GreaterOrEqual => ">=",
+        })
+    }
+}
+
 /// What a call runs.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
@@ -1038,6 +1151,80 @@ mod tests {
         assert!(
             err.to_string().contains("0..300 by 1 does not fit u8"),
             "{err}"
+        );
+    }
+
+    /// The value compared with `v`.
+    fn compare(comparison: Comparison, v: i64) -> Predicate {
+        Predicate::Compare(comparison, v)
+    }
+
+    /// Both `p` and `q`.
+    fn and(p: Predicate, q: Predicate) -> Predicate {
+        Predicate::And(Box::new(p), Box::new(q))
+    }
+
+    /// Either `p` or `q`.
+    fn or(p: Predicate, q: Predicate) -> Predicate {
+        Predicate::Or(Box::new(p), Box::new(q))
+    }
+
+    /// `base` narrowed by `predicate`, as the source writes it.
+    fn refined(base: &Int, predicate: Predicate) -> String {
+        Refined {
+            base: *base,
+            predicate,
+        }
+        .to_string()
+    }
+
+    #[test]
+    fn test_prints_refined() {
+        let bits = Int::bits(3).unwrap();
+        let bounded = int(BackingType::U8, 0, 9, 1);
+
+        assert_eq!(
+            refined(&bits, compare(Comparison::NotEqual, 3)),
+            "bits(3) where != 0b011",
+        );
+        assert_eq!(
+            refined(&bits, compare(Comparison::NotEqual, -1)),
+            "bits(3) where != -1",
+        );
+        assert_eq!(
+            refined(
+                &bounded,
+                and(
+                    compare(Comparison::GreaterOrEqual, 2),
+                    compare(Comparison::LessOrEqual, 7),
+                ),
+            ),
+            "u8(9) where >= 2 && <= 7",
+        );
+    }
+
+    #[test]
+    fn test_prints_refined_parentheses() {
+        let bits = Int::bits(3).unwrap();
+        let either = or(
+            compare(Comparison::Less, 1),
+            compare(Comparison::Greater, 5),
+        );
+
+        assert_eq!(
+            refined(&bits, and(either.clone(), compare(Comparison::NotEqual, 3)),),
+            "bits(3) where (< 0b001 || > 0b101) && != 0b011",
+        );
+        assert_eq!(
+            refined(&bits, or(compare(Comparison::Equal, 3), either)),
+            "bits(3) where == 0b011 || (< 0b001 || > 0b101)",
+        );
+        assert_eq!(
+            refined(
+                &bits,
+                Predicate::Not(Box::new(compare(Comparison::Equal, 3)))
+            ),
+            "bits(3) where !(== 0b011)",
         );
     }
 }

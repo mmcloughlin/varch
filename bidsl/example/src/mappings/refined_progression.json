@@ -1,0 +1,88 @@
+{
+  "decls": [
+    {
+      "kind": "enum",
+      "name": "HighHalf",
+      "variants": [
+        "Four",
+        "Six",
+        "Seven"
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_high_half",
+      "left": {
+        "name": "h",
+        "ty": {
+          "kind": "named",
+          "value": "HighHalf"
+        }
+      },
+      "right": {
+        "name": "v",
+        "ty": {
+          "kind": "refined",
+          "value": {
+            "base": {
+              "backing": "u8",
+              "refinement": {
+                "min": 4,
+                "stride": 1,
+                "last_index": 3
+              }
+            },
+            "predicate": {
+              "kind": "compare",
+              "value": [
+                "not_equal",
+                5
+              ]
+            }
+          }
+        }
+      },
+      "clauses": [
+        {
+          "left": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "HighHalf",
+              "variant": "Four"
+            }
+          },
+          "right": {
+            "kind": "bits_lit",
+            "value": "0b100"
+          }
+        },
+        {
+          "left": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "HighHalf",
+              "variant": "Six"
+            }
+          },
+          "right": {
+            "kind": "bits_lit",
+            "value": "0b110"
+          }
+        },
+        {
+          "left": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "HighHalf",
+              "variant": "Seven"
+            }
+          },
+          "right": {
+            "kind": "bits_lit",
+            "value": "0b111"
+          }
+        }
+      ]
+    }
+  ]
+}

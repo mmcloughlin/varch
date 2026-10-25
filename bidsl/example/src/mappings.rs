@@ -15,4 +15,6 @@ pub mod ldp_off;
 pub mod ldr_pos;
 pub mod ldur;
 pub mod operands;
+pub mod refined_field;
+pub mod refined_progression;
 pub mod split_field;

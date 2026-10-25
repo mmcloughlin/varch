@@ -173,14 +173,14 @@ impl SpecMapping for EncdecExtend {
     #[verifier::opaque]
     open spec fn spec_forward(op: Extend) -> Option<b3> {
         match match op {
-            Extend::Uxtb => Some(b3::spec_from_bits(0b000)),
-            Extend::Uxth => Some(b3::spec_from_bits(0b001)),
-            Extend::Uxtw => Some(b3::spec_from_bits(0b010)),
-            Extend::Uxtx => Some(b3::spec_from_bits(0b011)),
-            Extend::Sxtb => Some(b3::spec_from_bits(0b100)),
-            Extend::Sxth => Some(b3::spec_from_bits(0b101)),
-            Extend::Sxtw => Some(b3::spec_from_bits(0b110)),
-            Extend::Sxtx => Some(b3::spec_from_bits(0b111)),
+            Extend::Uxtb => Some(b3::spec_new(0b000).unwrap()),
+            Extend::Uxth => Some(b3::spec_new(0b001).unwrap()),
+            Extend::Uxtw => Some(b3::spec_new(0b010).unwrap()),
+            Extend::Uxtx => Some(b3::spec_new(0b011).unwrap()),
+            Extend::Sxtb => Some(b3::spec_new(0b100).unwrap()),
+            Extend::Sxth => Some(b3::spec_new(0b101).unwrap()),
+            Extend::Sxtw => Some(b3::spec_new(0b110).unwrap()),
+            Extend::Sxtx => Some(b3::spec_new(0b111).unwrap()),
             _ => None,
         } {
             Some(option) => { Some(option) },
@@ -245,14 +245,14 @@ impl RoundTripLeft for EncdecExtend {
     proof fn round_trip_left(op: Extend) {
         reveal(<EncdecExtend as SpecMapping>::spec_forward);
         reveal(<EncdecExtend as SpecMapping>::spec_back);
-        b3::lemma_view_of_from_bits(0b000);
-        b3::lemma_view_of_from_bits(0b001);
-        b3::lemma_view_of_from_bits(0b010);
-        b3::lemma_view_of_from_bits(0b011);
-        b3::lemma_view_of_from_bits(0b100);
-        b3::lemma_view_of_from_bits(0b101);
-        b3::lemma_view_of_from_bits(0b110);
-        b3::lemma_view_of_from_bits(0b111);
+        b3::lemma_view_of_new(0b000);
+        b3::lemma_view_of_new(0b001);
+        b3::lemma_view_of_new(0b010);
+        b3::lemma_view_of_new(0b011);
+        b3::lemma_view_of_new(0b100);
+        b3::lemma_view_of_new(0b101);
+        b3::lemma_view_of_new(0b110);
+        b3::lemma_view_of_new(0b111);
     }
 }
 
@@ -260,21 +260,21 @@ impl RoundTripRight for EncdecExtend {
     proof fn round_trip_right(option: b3) {
         reveal(<EncdecExtend as SpecMapping>::spec_back);
         reveal(<EncdecExtend as SpecMapping>::spec_forward);
-        option.lemma_from_bits_of_view();
+        option.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecExtend {
     proof fn lands_right(op: Extend) {
         reveal(<EncdecExtend as SpecMapping>::spec_forward);
-        b3::lemma_view_of_from_bits(0b000);
-        b3::lemma_view_of_from_bits(0b001);
-        b3::lemma_view_of_from_bits(0b010);
-        b3::lemma_view_of_from_bits(0b011);
-        b3::lemma_view_of_from_bits(0b100);
-        b3::lemma_view_of_from_bits(0b101);
-        b3::lemma_view_of_from_bits(0b110);
-        b3::lemma_view_of_from_bits(0b111);
+        b3::lemma_view_of_new(0b000);
+        b3::lemma_view_of_new(0b001);
+        b3::lemma_view_of_new(0b010);
+        b3::lemma_view_of_new(0b011);
+        b3::lemma_view_of_new(0b100);
+        b3::lemma_view_of_new(0b101);
+        b3::lemma_view_of_new(0b110);
+        b3::lemma_view_of_new(0b111);
     }
 }
 
@@ -295,8 +295,8 @@ impl SpecMapping for EncdecImmShift {
     #[verifier::opaque]
     open spec fn spec_forward(op: ImmShift) -> Option<b1> {
         match match op {
-            ImmShift::Lsl0 => Some(b1::spec_from_bits(0b0)),
-            ImmShift::Lsl12 => Some(b1::spec_from_bits(0b1)),
+            ImmShift::Lsl0 => Some(b1::spec_new(0b0).unwrap()),
+            ImmShift::Lsl12 => Some(b1::spec_new(0b1).unwrap()),
             _ => None,
         } {
             Some(sh) => { Some(sh) },
@@ -343,8 +343,8 @@ impl RoundTripLeft for EncdecImmShift {
     proof fn round_trip_left(op: ImmShift) {
         reveal(<EncdecImmShift as SpecMapping>::spec_forward);
         reveal(<EncdecImmShift as SpecMapping>::spec_back);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
     }
 }
 
@@ -352,15 +352,15 @@ impl RoundTripRight for EncdecImmShift {
     proof fn round_trip_right(sh: b1) {
         reveal(<EncdecImmShift as SpecMapping>::spec_back);
         reveal(<EncdecImmShift as SpecMapping>::spec_forward);
-        sh.lemma_from_bits_of_view();
+        sh.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecImmShift {
     proof fn lands_right(op: ImmShift) {
         reveal(<EncdecImmShift as SpecMapping>::spec_forward);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
     }
 }
 
@@ -381,9 +381,9 @@ impl SpecMapping for EncdecAddsubShift {
     #[verifier::opaque]
     open spec fn spec_forward(op: AddsubShift) -> Option<b2> {
         match match op {
-            AddsubShift::Lsl => Some(b2::spec_from_bits(0b00)),
-            AddsubShift::Lsr => Some(b2::spec_from_bits(0b01)),
-            AddsubShift::Asr => Some(b2::spec_from_bits(0b10)),
+            AddsubShift::Lsl => Some(b2::spec_new(0b00).unwrap()),
+            AddsubShift::Lsr => Some(b2::spec_new(0b01).unwrap()),
+            AddsubShift::Asr => Some(b2::spec_new(0b10).unwrap()),
             _ => None,
         } {
             Some(shift) => { Some(shift) },
@@ -433,9 +433,9 @@ impl RoundTripLeft for EncdecAddsubShift {
     proof fn round_trip_left(op: AddsubShift) {
         reveal(<EncdecAddsubShift as SpecMapping>::spec_forward);
         reveal(<EncdecAddsubShift as SpecMapping>::spec_back);
-        b2::lemma_view_of_from_bits(0b00);
-        b2::lemma_view_of_from_bits(0b01);
-        b2::lemma_view_of_from_bits(0b10);
+        b2::lemma_view_of_new(0b00);
+        b2::lemma_view_of_new(0b01);
+        b2::lemma_view_of_new(0b10);
     }
 }
 
@@ -443,16 +443,16 @@ impl RoundTripRight for EncdecAddsubShift {
     proof fn round_trip_right(shift: b2) {
         reveal(<EncdecAddsubShift as SpecMapping>::spec_back);
         reveal(<EncdecAddsubShift as SpecMapping>::spec_forward);
-        shift.lemma_from_bits_of_view();
+        shift.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecAddsubShift {
     proof fn lands_right(op: AddsubShift) {
         reveal(<EncdecAddsubShift as SpecMapping>::spec_forward);
-        b2::lemma_view_of_from_bits(0b00);
-        b2::lemma_view_of_from_bits(0b01);
-        b2::lemma_view_of_from_bits(0b10);
+        b2::lemma_view_of_new(0b00);
+        b2::lemma_view_of_new(0b01);
+        b2::lemma_view_of_new(0b10);
     }
 }
 
@@ -473,10 +473,10 @@ impl SpecMapping for EncdecShift {
     #[verifier::opaque]
     open spec fn spec_forward(op: Shift) -> Option<b2> {
         match match op {
-            Shift::Lsl => Some(b2::spec_from_bits(0b00)),
-            Shift::Lsr => Some(b2::spec_from_bits(0b01)),
-            Shift::Asr => Some(b2::spec_from_bits(0b10)),
-            Shift::Ror => Some(b2::spec_from_bits(0b11)),
+            Shift::Lsl => Some(b2::spec_new(0b00).unwrap()),
+            Shift::Lsr => Some(b2::spec_new(0b01).unwrap()),
+            Shift::Asr => Some(b2::spec_new(0b10).unwrap()),
+            Shift::Ror => Some(b2::spec_new(0b11).unwrap()),
             _ => None,
         } {
             Some(shift) => { Some(shift) },
@@ -529,10 +529,10 @@ impl RoundTripLeft for EncdecShift {
     proof fn round_trip_left(op: Shift) {
         reveal(<EncdecShift as SpecMapping>::spec_forward);
         reveal(<EncdecShift as SpecMapping>::spec_back);
-        b2::lemma_view_of_from_bits(0b00);
-        b2::lemma_view_of_from_bits(0b01);
-        b2::lemma_view_of_from_bits(0b10);
-        b2::lemma_view_of_from_bits(0b11);
+        b2::lemma_view_of_new(0b00);
+        b2::lemma_view_of_new(0b01);
+        b2::lemma_view_of_new(0b10);
+        b2::lemma_view_of_new(0b11);
     }
 }
 
@@ -540,17 +540,17 @@ impl RoundTripRight for EncdecShift {
     proof fn round_trip_right(shift: b2) {
         reveal(<EncdecShift as SpecMapping>::spec_back);
         reveal(<EncdecShift as SpecMapping>::spec_forward);
-        shift.lemma_from_bits_of_view();
+        shift.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecShift {
     proof fn lands_right(op: Shift) {
         reveal(<EncdecShift as SpecMapping>::spec_forward);
-        b2::lemma_view_of_from_bits(0b00);
-        b2::lemma_view_of_from_bits(0b01);
-        b2::lemma_view_of_from_bits(0b10);
-        b2::lemma_view_of_from_bits(0b11);
+        b2::lemma_view_of_new(0b00);
+        b2::lemma_view_of_new(0b01);
+        b2::lemma_view_of_new(0b10);
+        b2::lemma_view_of_new(0b11);
     }
 }
 
@@ -571,22 +571,22 @@ impl SpecMapping for EncdecCond {
     #[verifier::opaque]
     open spec fn spec_forward(op: Cond) -> Option<b4> {
         match match op {
-            Cond::Eq => Some(b4::spec_from_bits(0b0000)),
-            Cond::Ne => Some(b4::spec_from_bits(0b0001)),
-            Cond::Cs => Some(b4::spec_from_bits(0b0010)),
-            Cond::Cc => Some(b4::spec_from_bits(0b0011)),
-            Cond::Mi => Some(b4::spec_from_bits(0b0100)),
-            Cond::Pl => Some(b4::spec_from_bits(0b0101)),
-            Cond::Vs => Some(b4::spec_from_bits(0b0110)),
-            Cond::Vc => Some(b4::spec_from_bits(0b0111)),
-            Cond::Hi => Some(b4::spec_from_bits(0b1000)),
-            Cond::Ls => Some(b4::spec_from_bits(0b1001)),
-            Cond::Ge => Some(b4::spec_from_bits(0b1010)),
-            Cond::Lt => Some(b4::spec_from_bits(0b1011)),
-            Cond::Gt => Some(b4::spec_from_bits(0b1100)),
-            Cond::Le => Some(b4::spec_from_bits(0b1101)),
-            Cond::Al => Some(b4::spec_from_bits(0b1110)),
-            Cond::Nv => Some(b4::spec_from_bits(0b1111)),
+            Cond::Eq => Some(b4::spec_new(0b0000).unwrap()),
+            Cond::Ne => Some(b4::spec_new(0b0001).unwrap()),
+            Cond::Cs => Some(b4::spec_new(0b0010).unwrap()),
+            Cond::Cc => Some(b4::spec_new(0b0011).unwrap()),
+            Cond::Mi => Some(b4::spec_new(0b0100).unwrap()),
+            Cond::Pl => Some(b4::spec_new(0b0101).unwrap()),
+            Cond::Vs => Some(b4::spec_new(0b0110).unwrap()),
+            Cond::Vc => Some(b4::spec_new(0b0111).unwrap()),
+            Cond::Hi => Some(b4::spec_new(0b1000).unwrap()),
+            Cond::Ls => Some(b4::spec_new(0b1001).unwrap()),
+            Cond::Ge => Some(b4::spec_new(0b1010).unwrap()),
+            Cond::Lt => Some(b4::spec_new(0b1011).unwrap()),
+            Cond::Gt => Some(b4::spec_new(0b1100).unwrap()),
+            Cond::Le => Some(b4::spec_new(0b1101).unwrap()),
+            Cond::Al => Some(b4::spec_new(0b1110).unwrap()),
+            Cond::Nv => Some(b4::spec_new(0b1111).unwrap()),
             _ => None,
         } {
             Some(cond) => { Some(cond) },
@@ -675,22 +675,22 @@ impl RoundTripLeft for EncdecCond {
     proof fn round_trip_left(op: Cond) {
         reveal(<EncdecCond as SpecMapping>::spec_forward);
         reveal(<EncdecCond as SpecMapping>::spec_back);
-        b4::lemma_view_of_from_bits(0b0000);
-        b4::lemma_view_of_from_bits(0b0001);
-        b4::lemma_view_of_from_bits(0b0010);
-        b4::lemma_view_of_from_bits(0b0011);
-        b4::lemma_view_of_from_bits(0b0100);
-        b4::lemma_view_of_from_bits(0b0101);
-        b4::lemma_view_of_from_bits(0b0110);
-        b4::lemma_view_of_from_bits(0b0111);
-        b4::lemma_view_of_from_bits(0b1000);
-        b4::lemma_view_of_from_bits(0b1001);
-        b4::lemma_view_of_from_bits(0b1010);
-        b4::lemma_view_of_from_bits(0b1011);
-        b4::lemma_view_of_from_bits(0b1100);
-        b4::lemma_view_of_from_bits(0b1101);
-        b4::lemma_view_of_from_bits(0b1110);
-        b4::lemma_view_of_from_bits(0b1111);
+        b4::lemma_view_of_new(0b0000);
+        b4::lemma_view_of_new(0b0001);
+        b4::lemma_view_of_new(0b0010);
+        b4::lemma_view_of_new(0b0011);
+        b4::lemma_view_of_new(0b0100);
+        b4::lemma_view_of_new(0b0101);
+        b4::lemma_view_of_new(0b0110);
+        b4::lemma_view_of_new(0b0111);
+        b4::lemma_view_of_new(0b1000);
+        b4::lemma_view_of_new(0b1001);
+        b4::lemma_view_of_new(0b1010);
+        b4::lemma_view_of_new(0b1011);
+        b4::lemma_view_of_new(0b1100);
+        b4::lemma_view_of_new(0b1101);
+        b4::lemma_view_of_new(0b1110);
+        b4::lemma_view_of_new(0b1111);
     }
 }
 
@@ -698,29 +698,29 @@ impl RoundTripRight for EncdecCond {
     proof fn round_trip_right(cond: b4) {
         reveal(<EncdecCond as SpecMapping>::spec_back);
         reveal(<EncdecCond as SpecMapping>::spec_forward);
-        cond.lemma_from_bits_of_view();
+        cond.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecCond {
     proof fn lands_right(op: Cond) {
         reveal(<EncdecCond as SpecMapping>::spec_forward);
-        b4::lemma_view_of_from_bits(0b0000);
-        b4::lemma_view_of_from_bits(0b0001);
-        b4::lemma_view_of_from_bits(0b0010);
-        b4::lemma_view_of_from_bits(0b0011);
-        b4::lemma_view_of_from_bits(0b0100);
-        b4::lemma_view_of_from_bits(0b0101);
-        b4::lemma_view_of_from_bits(0b0110);
-        b4::lemma_view_of_from_bits(0b0111);
-        b4::lemma_view_of_from_bits(0b1000);
-        b4::lemma_view_of_from_bits(0b1001);
-        b4::lemma_view_of_from_bits(0b1010);
-        b4::lemma_view_of_from_bits(0b1011);
-        b4::lemma_view_of_from_bits(0b1100);
-        b4::lemma_view_of_from_bits(0b1101);
-        b4::lemma_view_of_from_bits(0b1110);
-        b4::lemma_view_of_from_bits(0b1111);
+        b4::lemma_view_of_new(0b0000);
+        b4::lemma_view_of_new(0b0001);
+        b4::lemma_view_of_new(0b0010);
+        b4::lemma_view_of_new(0b0011);
+        b4::lemma_view_of_new(0b0100);
+        b4::lemma_view_of_new(0b0101);
+        b4::lemma_view_of_new(0b0110);
+        b4::lemma_view_of_new(0b0111);
+        b4::lemma_view_of_new(0b1000);
+        b4::lemma_view_of_new(0b1001);
+        b4::lemma_view_of_new(0b1010);
+        b4::lemma_view_of_new(0b1011);
+        b4::lemma_view_of_new(0b1100);
+        b4::lemma_view_of_new(0b1101);
+        b4::lemma_view_of_new(0b1110);
+        b4::lemma_view_of_new(0b1111);
     }
 }
 
@@ -741,8 +741,8 @@ impl SpecMapping for EncdecIndexAmount0 {
     #[verifier::opaque]
     open spec fn spec_forward(op: IndexAmount0) -> Option<b1> {
         match match op {
-            IndexAmount0::Absent => Some(b1::spec_from_bits(0b0)),
-            IndexAmount0::Amount0 => Some(b1::spec_from_bits(0b1)),
+            IndexAmount0::Absent => Some(b1::spec_new(0b0).unwrap()),
+            IndexAmount0::Amount0 => Some(b1::spec_new(0b1).unwrap()),
             _ => None,
         } {
             Some(s) => { Some(s) },
@@ -789,8 +789,8 @@ impl RoundTripLeft for EncdecIndexAmount0 {
     proof fn round_trip_left(op: IndexAmount0) {
         reveal(<EncdecIndexAmount0 as SpecMapping>::spec_forward);
         reveal(<EncdecIndexAmount0 as SpecMapping>::spec_back);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
     }
 }
 
@@ -798,15 +798,15 @@ impl RoundTripRight for EncdecIndexAmount0 {
     proof fn round_trip_right(s: b1) {
         reveal(<EncdecIndexAmount0 as SpecMapping>::spec_back);
         reveal(<EncdecIndexAmount0 as SpecMapping>::spec_forward);
-        s.lemma_from_bits_of_view();
+        s.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecIndexAmount0 {
     proof fn lands_right(op: IndexAmount0) {
         reveal(<EncdecIndexAmount0 as SpecMapping>::spec_forward);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
     }
 }
 
@@ -827,10 +827,10 @@ impl SpecMapping for EncdecIndexExtend {
     #[verifier::opaque]
     open spec fn spec_forward(op: IndexExtend) -> Option<b3> {
         match match op {
-            IndexExtend::Uxtw => Some(b3::spec_from_bits(0b010)),
-            IndexExtend::Lsl => Some(b3::spec_from_bits(0b011)),
-            IndexExtend::Sxtw => Some(b3::spec_from_bits(0b110)),
-            IndexExtend::Sxtx => Some(b3::spec_from_bits(0b111)),
+            IndexExtend::Uxtw => Some(b3::spec_new(0b010).unwrap()),
+            IndexExtend::Lsl => Some(b3::spec_new(0b011).unwrap()),
+            IndexExtend::Sxtw => Some(b3::spec_new(0b110).unwrap()),
+            IndexExtend::Sxtx => Some(b3::spec_new(0b111).unwrap()),
             _ => None,
         } {
             Some(option) => { Some(option) },
@@ -883,10 +883,10 @@ impl RoundTripLeft for EncdecIndexExtend {
     proof fn round_trip_left(op: IndexExtend) {
         reveal(<EncdecIndexExtend as SpecMapping>::spec_forward);
         reveal(<EncdecIndexExtend as SpecMapping>::spec_back);
-        b3::lemma_view_of_from_bits(0b010);
-        b3::lemma_view_of_from_bits(0b011);
-        b3::lemma_view_of_from_bits(0b110);
-        b3::lemma_view_of_from_bits(0b111);
+        b3::lemma_view_of_new(0b010);
+        b3::lemma_view_of_new(0b011);
+        b3::lemma_view_of_new(0b110);
+        b3::lemma_view_of_new(0b111);
     }
 }
 
@@ -894,17 +894,17 @@ impl RoundTripRight for EncdecIndexExtend {
     proof fn round_trip_right(option: b3) {
         reveal(<EncdecIndexExtend as SpecMapping>::spec_back);
         reveal(<EncdecIndexExtend as SpecMapping>::spec_forward);
-        option.lemma_from_bits_of_view();
+        option.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecIndexExtend {
     proof fn lands_right(op: IndexExtend) {
         reveal(<EncdecIndexExtend as SpecMapping>::spec_forward);
-        b3::lemma_view_of_from_bits(0b010);
-        b3::lemma_view_of_from_bits(0b011);
-        b3::lemma_view_of_from_bits(0b110);
-        b3::lemma_view_of_from_bits(0b111);
+        b3::lemma_view_of_new(0b010);
+        b3::lemma_view_of_new(0b011);
+        b3::lemma_view_of_new(0b110);
+        b3::lemma_view_of_new(0b111);
     }
 }
 
@@ -925,8 +925,8 @@ impl SpecMapping for EncdecIndexAmount1 {
     #[verifier::opaque]
     open spec fn spec_forward(op: IndexAmount1) -> Option<b1> {
         match match op {
-            IndexAmount1::Amount0 => Some(b1::spec_from_bits(0b0)),
-            IndexAmount1::Amount1 => Some(b1::spec_from_bits(0b1)),
+            IndexAmount1::Amount0 => Some(b1::spec_new(0b0).unwrap()),
+            IndexAmount1::Amount1 => Some(b1::spec_new(0b1).unwrap()),
             _ => None,
         } {
             Some(s) => { Some(s) },
@@ -973,8 +973,8 @@ impl RoundTripLeft for EncdecIndexAmount1 {
     proof fn round_trip_left(op: IndexAmount1) {
         reveal(<EncdecIndexAmount1 as SpecMapping>::spec_forward);
         reveal(<EncdecIndexAmount1 as SpecMapping>::spec_back);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
     }
 }
 
@@ -982,15 +982,15 @@ impl RoundTripRight for EncdecIndexAmount1 {
     proof fn round_trip_right(s: b1) {
         reveal(<EncdecIndexAmount1 as SpecMapping>::spec_back);
         reveal(<EncdecIndexAmount1 as SpecMapping>::spec_forward);
-        s.lemma_from_bits_of_view();
+        s.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecIndexAmount1 {
     proof fn lands_right(op: IndexAmount1) {
         reveal(<EncdecIndexAmount1 as SpecMapping>::spec_forward);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
     }
 }
 
@@ -1011,8 +1011,8 @@ impl SpecMapping for EncdecIndexAmount2 {
     #[verifier::opaque]
     open spec fn spec_forward(op: IndexAmount2) -> Option<b1> {
         match match op {
-            IndexAmount2::Amount0 => Some(b1::spec_from_bits(0b0)),
-            IndexAmount2::Amount2 => Some(b1::spec_from_bits(0b1)),
+            IndexAmount2::Amount0 => Some(b1::spec_new(0b0).unwrap()),
+            IndexAmount2::Amount2 => Some(b1::spec_new(0b1).unwrap()),
             _ => None,
         } {
             Some(s) => { Some(s) },
@@ -1059,8 +1059,8 @@ impl RoundTripLeft for EncdecIndexAmount2 {
     proof fn round_trip_left(op: IndexAmount2) {
         reveal(<EncdecIndexAmount2 as SpecMapping>::spec_forward);
         reveal(<EncdecIndexAmount2 as SpecMapping>::spec_back);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
     }
 }
 
@@ -1068,15 +1068,15 @@ impl RoundTripRight for EncdecIndexAmount2 {
     proof fn round_trip_right(s: b1) {
         reveal(<EncdecIndexAmount2 as SpecMapping>::spec_back);
         reveal(<EncdecIndexAmount2 as SpecMapping>::spec_forward);
-        s.lemma_from_bits_of_view();
+        s.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecIndexAmount2 {
     proof fn lands_right(op: IndexAmount2) {
         reveal(<EncdecIndexAmount2 as SpecMapping>::spec_forward);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
     }
 }
 
@@ -1097,8 +1097,8 @@ impl SpecMapping for EncdecIndexAmount3 {
     #[verifier::opaque]
     open spec fn spec_forward(op: IndexAmount3) -> Option<b1> {
         match match op {
-            IndexAmount3::Amount0 => Some(b1::spec_from_bits(0b0)),
-            IndexAmount3::Amount3 => Some(b1::spec_from_bits(0b1)),
+            IndexAmount3::Amount0 => Some(b1::spec_new(0b0).unwrap()),
+            IndexAmount3::Amount3 => Some(b1::spec_new(0b1).unwrap()),
             _ => None,
         } {
             Some(s) => { Some(s) },
@@ -1145,8 +1145,8 @@ impl RoundTripLeft for EncdecIndexAmount3 {
     proof fn round_trip_left(op: IndexAmount3) {
         reveal(<EncdecIndexAmount3 as SpecMapping>::spec_forward);
         reveal(<EncdecIndexAmount3 as SpecMapping>::spec_back);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
     }
 }
 
@@ -1154,15 +1154,15 @@ impl RoundTripRight for EncdecIndexAmount3 {
     proof fn round_trip_right(s: b1) {
         reveal(<EncdecIndexAmount3 as SpecMapping>::spec_back);
         reveal(<EncdecIndexAmount3 as SpecMapping>::spec_forward);
-        s.lemma_from_bits_of_view();
+        s.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecIndexAmount3 {
     proof fn lands_right(op: IndexAmount3) {
         reveal(<EncdecIndexAmount3 as SpecMapping>::spec_forward);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
     }
 }
 
@@ -1183,38 +1183,38 @@ impl SpecMapping for EncdecPrefetchOpIr {
     #[verifier::opaque]
     open spec fn spec_forward(op: PrefetchOpIr) -> Option<b5> {
         match match op {
-            PrefetchOpIr::Pldl1keep => Some(b5::spec_from_bits(0b00000)),
-            PrefetchOpIr::Pldl1strm => Some(b5::spec_from_bits(0b00001)),
-            PrefetchOpIr::Pldl2keep => Some(b5::spec_from_bits(0b00010)),
-            PrefetchOpIr::Pldl2strm => Some(b5::spec_from_bits(0b00011)),
-            PrefetchOpIr::Pldl3keep => Some(b5::spec_from_bits(0b00100)),
-            PrefetchOpIr::Pldl3strm => Some(b5::spec_from_bits(0b00101)),
-            PrefetchOpIr::Pldslckeep => Some(b5::spec_from_bits(0b00110)),
-            PrefetchOpIr::Pldslcstrm => Some(b5::spec_from_bits(0b00111)),
-            PrefetchOpIr::Plil1keep => Some(b5::spec_from_bits(0b01000)),
-            PrefetchOpIr::Plil1strm => Some(b5::spec_from_bits(0b01001)),
-            PrefetchOpIr::Plil2keep => Some(b5::spec_from_bits(0b01010)),
-            PrefetchOpIr::Plil2strm => Some(b5::spec_from_bits(0b01011)),
-            PrefetchOpIr::Plil3keep => Some(b5::spec_from_bits(0b01100)),
-            PrefetchOpIr::Plil3strm => Some(b5::spec_from_bits(0b01101)),
-            PrefetchOpIr::Plislckeep => Some(b5::spec_from_bits(0b01110)),
-            PrefetchOpIr::Plislcstrm => Some(b5::spec_from_bits(0b01111)),
-            PrefetchOpIr::Pstl1keep => Some(b5::spec_from_bits(0b10000)),
-            PrefetchOpIr::Pstl1strm => Some(b5::spec_from_bits(0b10001)),
-            PrefetchOpIr::Pstl2keep => Some(b5::spec_from_bits(0b10010)),
-            PrefetchOpIr::Pstl2strm => Some(b5::spec_from_bits(0b10011)),
-            PrefetchOpIr::Pstl3keep => Some(b5::spec_from_bits(0b10100)),
-            PrefetchOpIr::Pstl3strm => Some(b5::spec_from_bits(0b10101)),
-            PrefetchOpIr::Pstslckeep => Some(b5::spec_from_bits(0b10110)),
-            PrefetchOpIr::Pstslcstrm => Some(b5::spec_from_bits(0b10111)),
-            PrefetchOpIr::Ir => Some(b5::spec_from_bits(0b11000)),
-            PrefetchOpIr::Prfop25 => Some(b5::spec_from_bits(0b11001)),
-            PrefetchOpIr::Prfop26 => Some(b5::spec_from_bits(0b11010)),
-            PrefetchOpIr::Prfop27 => Some(b5::spec_from_bits(0b11011)),
-            PrefetchOpIr::Prfop28 => Some(b5::spec_from_bits(0b11100)),
-            PrefetchOpIr::Prfop29 => Some(b5::spec_from_bits(0b11101)),
-            PrefetchOpIr::Prfop30 => Some(b5::spec_from_bits(0b11110)),
-            PrefetchOpIr::Prfop31 => Some(b5::spec_from_bits(0b11111)),
+            PrefetchOpIr::Pldl1keep => Some(b5::spec_new(0b00000).unwrap()),
+            PrefetchOpIr::Pldl1strm => Some(b5::spec_new(0b00001).unwrap()),
+            PrefetchOpIr::Pldl2keep => Some(b5::spec_new(0b00010).unwrap()),
+            PrefetchOpIr::Pldl2strm => Some(b5::spec_new(0b00011).unwrap()),
+            PrefetchOpIr::Pldl3keep => Some(b5::spec_new(0b00100).unwrap()),
+            PrefetchOpIr::Pldl3strm => Some(b5::spec_new(0b00101).unwrap()),
+            PrefetchOpIr::Pldslckeep => Some(b5::spec_new(0b00110).unwrap()),
+            PrefetchOpIr::Pldslcstrm => Some(b5::spec_new(0b00111).unwrap()),
+            PrefetchOpIr::Plil1keep => Some(b5::spec_new(0b01000).unwrap()),
+            PrefetchOpIr::Plil1strm => Some(b5::spec_new(0b01001).unwrap()),
+            PrefetchOpIr::Plil2keep => Some(b5::spec_new(0b01010).unwrap()),
+            PrefetchOpIr::Plil2strm => Some(b5::spec_new(0b01011).unwrap()),
+            PrefetchOpIr::Plil3keep => Some(b5::spec_new(0b01100).unwrap()),
+            PrefetchOpIr::Plil3strm => Some(b5::spec_new(0b01101).unwrap()),
+            PrefetchOpIr::Plislckeep => Some(b5::spec_new(0b01110).unwrap()),
+            PrefetchOpIr::Plislcstrm => Some(b5::spec_new(0b01111).unwrap()),
+            PrefetchOpIr::Pstl1keep => Some(b5::spec_new(0b10000).unwrap()),
+            PrefetchOpIr::Pstl1strm => Some(b5::spec_new(0b10001).unwrap()),
+            PrefetchOpIr::Pstl2keep => Some(b5::spec_new(0b10010).unwrap()),
+            PrefetchOpIr::Pstl2strm => Some(b5::spec_new(0b10011).unwrap()),
+            PrefetchOpIr::Pstl3keep => Some(b5::spec_new(0b10100).unwrap()),
+            PrefetchOpIr::Pstl3strm => Some(b5::spec_new(0b10101).unwrap()),
+            PrefetchOpIr::Pstslckeep => Some(b5::spec_new(0b10110).unwrap()),
+            PrefetchOpIr::Pstslcstrm => Some(b5::spec_new(0b10111).unwrap()),
+            PrefetchOpIr::Ir => Some(b5::spec_new(0b11000).unwrap()),
+            PrefetchOpIr::Prfop25 => Some(b5::spec_new(0b11001).unwrap()),
+            PrefetchOpIr::Prfop26 => Some(b5::spec_new(0b11010).unwrap()),
+            PrefetchOpIr::Prfop27 => Some(b5::spec_new(0b11011).unwrap()),
+            PrefetchOpIr::Prfop28 => Some(b5::spec_new(0b11100).unwrap()),
+            PrefetchOpIr::Prfop29 => Some(b5::spec_new(0b11101).unwrap()),
+            PrefetchOpIr::Prfop30 => Some(b5::spec_new(0b11110).unwrap()),
+            PrefetchOpIr::Prfop31 => Some(b5::spec_new(0b11111).unwrap()),
             _ => None,
         } {
             Some(rt) => { Some(rt) },
@@ -1351,38 +1351,38 @@ impl RoundTripLeft for EncdecPrefetchOpIr {
     proof fn round_trip_left(op: PrefetchOpIr) {
         reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_forward);
         reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_back);
-        b5::lemma_view_of_from_bits(0b00000);
-        b5::lemma_view_of_from_bits(0b00001);
-        b5::lemma_view_of_from_bits(0b00010);
-        b5::lemma_view_of_from_bits(0b00011);
-        b5::lemma_view_of_from_bits(0b00100);
-        b5::lemma_view_of_from_bits(0b00101);
-        b5::lemma_view_of_from_bits(0b00110);
-        b5::lemma_view_of_from_bits(0b00111);
-        b5::lemma_view_of_from_bits(0b01000);
-        b5::lemma_view_of_from_bits(0b01001);
-        b5::lemma_view_of_from_bits(0b01010);
-        b5::lemma_view_of_from_bits(0b01011);
-        b5::lemma_view_of_from_bits(0b01100);
-        b5::lemma_view_of_from_bits(0b01101);
-        b5::lemma_view_of_from_bits(0b01110);
-        b5::lemma_view_of_from_bits(0b01111);
-        b5::lemma_view_of_from_bits(0b10000);
-        b5::lemma_view_of_from_bits(0b10001);
-        b5::lemma_view_of_from_bits(0b10010);
-        b5::lemma_view_of_from_bits(0b10011);
-        b5::lemma_view_of_from_bits(0b10100);
-        b5::lemma_view_of_from_bits(0b10101);
-        b5::lemma_view_of_from_bits(0b10110);
-        b5::lemma_view_of_from_bits(0b10111);
-        b5::lemma_view_of_from_bits(0b11000);
-        b5::lemma_view_of_from_bits(0b11001);
-        b5::lemma_view_of_from_bits(0b11010);
-        b5::lemma_view_of_from_bits(0b11011);
-        b5::lemma_view_of_from_bits(0b11100);
-        b5::lemma_view_of_from_bits(0b11101);
-        b5::lemma_view_of_from_bits(0b11110);
-        b5::lemma_view_of_from_bits(0b11111);
+        b5::lemma_view_of_new(0b00000);
+        b5::lemma_view_of_new(0b00001);
+        b5::lemma_view_of_new(0b00010);
+        b5::lemma_view_of_new(0b00011);
+        b5::lemma_view_of_new(0b00100);
+        b5::lemma_view_of_new(0b00101);
+        b5::lemma_view_of_new(0b00110);
+        b5::lemma_view_of_new(0b00111);
+        b5::lemma_view_of_new(0b01000);
+        b5::lemma_view_of_new(0b01001);
+        b5::lemma_view_of_new(0b01010);
+        b5::lemma_view_of_new(0b01011);
+        b5::lemma_view_of_new(0b01100);
+        b5::lemma_view_of_new(0b01101);
+        b5::lemma_view_of_new(0b01110);
+        b5::lemma_view_of_new(0b01111);
+        b5::lemma_view_of_new(0b10000);
+        b5::lemma_view_of_new(0b10001);
+        b5::lemma_view_of_new(0b10010);
+        b5::lemma_view_of_new(0b10011);
+        b5::lemma_view_of_new(0b10100);
+        b5::lemma_view_of_new(0b10101);
+        b5::lemma_view_of_new(0b10110);
+        b5::lemma_view_of_new(0b10111);
+        b5::lemma_view_of_new(0b11000);
+        b5::lemma_view_of_new(0b11001);
+        b5::lemma_view_of_new(0b11010);
+        b5::lemma_view_of_new(0b11011);
+        b5::lemma_view_of_new(0b11100);
+        b5::lemma_view_of_new(0b11101);
+        b5::lemma_view_of_new(0b11110);
+        b5::lemma_view_of_new(0b11111);
     }
 }
 
@@ -1390,45 +1390,45 @@ impl RoundTripRight for EncdecPrefetchOpIr {
     proof fn round_trip_right(rt: b5) {
         reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_back);
         reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_forward);
-        rt.lemma_from_bits_of_view();
+        rt.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecPrefetchOpIr {
     proof fn lands_right(op: PrefetchOpIr) {
         reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_forward);
-        b5::lemma_view_of_from_bits(0b00000);
-        b5::lemma_view_of_from_bits(0b00001);
-        b5::lemma_view_of_from_bits(0b00010);
-        b5::lemma_view_of_from_bits(0b00011);
-        b5::lemma_view_of_from_bits(0b00100);
-        b5::lemma_view_of_from_bits(0b00101);
-        b5::lemma_view_of_from_bits(0b00110);
-        b5::lemma_view_of_from_bits(0b00111);
-        b5::lemma_view_of_from_bits(0b01000);
-        b5::lemma_view_of_from_bits(0b01001);
-        b5::lemma_view_of_from_bits(0b01010);
-        b5::lemma_view_of_from_bits(0b01011);
-        b5::lemma_view_of_from_bits(0b01100);
-        b5::lemma_view_of_from_bits(0b01101);
-        b5::lemma_view_of_from_bits(0b01110);
-        b5::lemma_view_of_from_bits(0b01111);
-        b5::lemma_view_of_from_bits(0b10000);
-        b5::lemma_view_of_from_bits(0b10001);
-        b5::lemma_view_of_from_bits(0b10010);
-        b5::lemma_view_of_from_bits(0b10011);
-        b5::lemma_view_of_from_bits(0b10100);
-        b5::lemma_view_of_from_bits(0b10101);
-        b5::lemma_view_of_from_bits(0b10110);
-        b5::lemma_view_of_from_bits(0b10111);
-        b5::lemma_view_of_from_bits(0b11000);
-        b5::lemma_view_of_from_bits(0b11001);
-        b5::lemma_view_of_from_bits(0b11010);
-        b5::lemma_view_of_from_bits(0b11011);
-        b5::lemma_view_of_from_bits(0b11100);
-        b5::lemma_view_of_from_bits(0b11101);
-        b5::lemma_view_of_from_bits(0b11110);
-        b5::lemma_view_of_from_bits(0b11111);
+        b5::lemma_view_of_new(0b00000);
+        b5::lemma_view_of_new(0b00001);
+        b5::lemma_view_of_new(0b00010);
+        b5::lemma_view_of_new(0b00011);
+        b5::lemma_view_of_new(0b00100);
+        b5::lemma_view_of_new(0b00101);
+        b5::lemma_view_of_new(0b00110);
+        b5::lemma_view_of_new(0b00111);
+        b5::lemma_view_of_new(0b01000);
+        b5::lemma_view_of_new(0b01001);
+        b5::lemma_view_of_new(0b01010);
+        b5::lemma_view_of_new(0b01011);
+        b5::lemma_view_of_new(0b01100);
+        b5::lemma_view_of_new(0b01101);
+        b5::lemma_view_of_new(0b01110);
+        b5::lemma_view_of_new(0b01111);
+        b5::lemma_view_of_new(0b10000);
+        b5::lemma_view_of_new(0b10001);
+        b5::lemma_view_of_new(0b10010);
+        b5::lemma_view_of_new(0b10011);
+        b5::lemma_view_of_new(0b10100);
+        b5::lemma_view_of_new(0b10101);
+        b5::lemma_view_of_new(0b10110);
+        b5::lemma_view_of_new(0b10111);
+        b5::lemma_view_of_new(0b11000);
+        b5::lemma_view_of_new(0b11001);
+        b5::lemma_view_of_new(0b11010);
+        b5::lemma_view_of_new(0b11011);
+        b5::lemma_view_of_new(0b11100);
+        b5::lemma_view_of_new(0b11101);
+        b5::lemma_view_of_new(0b11110);
+        b5::lemma_view_of_new(0b11111);
     }
 }
 
@@ -1449,38 +1449,38 @@ impl SpecMapping for EncdecPrefetchOp {
     #[verifier::opaque]
     open spec fn spec_forward(op: PrefetchOp) -> Option<b5> {
         match match op {
-            PrefetchOp::Pldl1keep => Some(b5::spec_from_bits(0b00000)),
-            PrefetchOp::Pldl1strm => Some(b5::spec_from_bits(0b00001)),
-            PrefetchOp::Pldl2keep => Some(b5::spec_from_bits(0b00010)),
-            PrefetchOp::Pldl2strm => Some(b5::spec_from_bits(0b00011)),
-            PrefetchOp::Pldl3keep => Some(b5::spec_from_bits(0b00100)),
-            PrefetchOp::Pldl3strm => Some(b5::spec_from_bits(0b00101)),
-            PrefetchOp::Pldslckeep => Some(b5::spec_from_bits(0b00110)),
-            PrefetchOp::Pldslcstrm => Some(b5::spec_from_bits(0b00111)),
-            PrefetchOp::Plil1keep => Some(b5::spec_from_bits(0b01000)),
-            PrefetchOp::Plil1strm => Some(b5::spec_from_bits(0b01001)),
-            PrefetchOp::Plil2keep => Some(b5::spec_from_bits(0b01010)),
-            PrefetchOp::Plil2strm => Some(b5::spec_from_bits(0b01011)),
-            PrefetchOp::Plil3keep => Some(b5::spec_from_bits(0b01100)),
-            PrefetchOp::Plil3strm => Some(b5::spec_from_bits(0b01101)),
-            PrefetchOp::Plislckeep => Some(b5::spec_from_bits(0b01110)),
-            PrefetchOp::Plislcstrm => Some(b5::spec_from_bits(0b01111)),
-            PrefetchOp::Pstl1keep => Some(b5::spec_from_bits(0b10000)),
-            PrefetchOp::Pstl1strm => Some(b5::spec_from_bits(0b10001)),
-            PrefetchOp::Pstl2keep => Some(b5::spec_from_bits(0b10010)),
-            PrefetchOp::Pstl2strm => Some(b5::spec_from_bits(0b10011)),
-            PrefetchOp::Pstl3keep => Some(b5::spec_from_bits(0b10100)),
-            PrefetchOp::Pstl3strm => Some(b5::spec_from_bits(0b10101)),
-            PrefetchOp::Pstslckeep => Some(b5::spec_from_bits(0b10110)),
-            PrefetchOp::Pstslcstrm => Some(b5::spec_from_bits(0b10111)),
-            PrefetchOp::Prfop24 => Some(b5::spec_from_bits(0b11000)),
-            PrefetchOp::Prfop25 => Some(b5::spec_from_bits(0b11001)),
-            PrefetchOp::Prfop26 => Some(b5::spec_from_bits(0b11010)),
-            PrefetchOp::Prfop27 => Some(b5::spec_from_bits(0b11011)),
-            PrefetchOp::Prfop28 => Some(b5::spec_from_bits(0b11100)),
-            PrefetchOp::Prfop29 => Some(b5::spec_from_bits(0b11101)),
-            PrefetchOp::Prfop30 => Some(b5::spec_from_bits(0b11110)),
-            PrefetchOp::Prfop31 => Some(b5::spec_from_bits(0b11111)),
+            PrefetchOp::Pldl1keep => Some(b5::spec_new(0b00000).unwrap()),
+            PrefetchOp::Pldl1strm => Some(b5::spec_new(0b00001).unwrap()),
+            PrefetchOp::Pldl2keep => Some(b5::spec_new(0b00010).unwrap()),
+            PrefetchOp::Pldl2strm => Some(b5::spec_new(0b00011).unwrap()),
+            PrefetchOp::Pldl3keep => Some(b5::spec_new(0b00100).unwrap()),
+            PrefetchOp::Pldl3strm => Some(b5::spec_new(0b00101).unwrap()),
+            PrefetchOp::Pldslckeep => Some(b5::spec_new(0b00110).unwrap()),
+            PrefetchOp::Pldslcstrm => Some(b5::spec_new(0b00111).unwrap()),
+            PrefetchOp::Plil1keep => Some(b5::spec_new(0b01000).unwrap()),
+            PrefetchOp::Plil1strm => Some(b5::spec_new(0b01001).unwrap()),
+            PrefetchOp::Plil2keep => Some(b5::spec_new(0b01010).unwrap()),
+            PrefetchOp::Plil2strm => Some(b5::spec_new(0b01011).unwrap()),
+            PrefetchOp::Plil3keep => Some(b5::spec_new(0b01100).unwrap()),
+            PrefetchOp::Plil3strm => Some(b5::spec_new(0b01101).unwrap()),
+            PrefetchOp::Plislckeep => Some(b5::spec_new(0b01110).unwrap()),
+            PrefetchOp::Plislcstrm => Some(b5::spec_new(0b01111).unwrap()),
+            PrefetchOp::Pstl1keep => Some(b5::spec_new(0b10000).unwrap()),
+            PrefetchOp::Pstl1strm => Some(b5::spec_new(0b10001).unwrap()),
+            PrefetchOp::Pstl2keep => Some(b5::spec_new(0b10010).unwrap()),
+            PrefetchOp::Pstl2strm => Some(b5::spec_new(0b10011).unwrap()),
+            PrefetchOp::Pstl3keep => Some(b5::spec_new(0b10100).unwrap()),
+            PrefetchOp::Pstl3strm => Some(b5::spec_new(0b10101).unwrap()),
+            PrefetchOp::Pstslckeep => Some(b5::spec_new(0b10110).unwrap()),
+            PrefetchOp::Pstslcstrm => Some(b5::spec_new(0b10111).unwrap()),
+            PrefetchOp::Prfop24 => Some(b5::spec_new(0b11000).unwrap()),
+            PrefetchOp::Prfop25 => Some(b5::spec_new(0b11001).unwrap()),
+            PrefetchOp::Prfop26 => Some(b5::spec_new(0b11010).unwrap()),
+            PrefetchOp::Prfop27 => Some(b5::spec_new(0b11011).unwrap()),
+            PrefetchOp::Prfop28 => Some(b5::spec_new(0b11100).unwrap()),
+            PrefetchOp::Prfop29 => Some(b5::spec_new(0b11101).unwrap()),
+            PrefetchOp::Prfop30 => Some(b5::spec_new(0b11110).unwrap()),
+            PrefetchOp::Prfop31 => Some(b5::spec_new(0b11111).unwrap()),
             _ => None,
         } {
             Some(rt) => { Some(rt) },
@@ -1617,38 +1617,38 @@ impl RoundTripLeft for EncdecPrefetchOp {
     proof fn round_trip_left(op: PrefetchOp) {
         reveal(<EncdecPrefetchOp as SpecMapping>::spec_forward);
         reveal(<EncdecPrefetchOp as SpecMapping>::spec_back);
-        b5::lemma_view_of_from_bits(0b00000);
-        b5::lemma_view_of_from_bits(0b00001);
-        b5::lemma_view_of_from_bits(0b00010);
-        b5::lemma_view_of_from_bits(0b00011);
-        b5::lemma_view_of_from_bits(0b00100);
-        b5::lemma_view_of_from_bits(0b00101);
-        b5::lemma_view_of_from_bits(0b00110);
-        b5::lemma_view_of_from_bits(0b00111);
-        b5::lemma_view_of_from_bits(0b01000);
-        b5::lemma_view_of_from_bits(0b01001);
-        b5::lemma_view_of_from_bits(0b01010);
-        b5::lemma_view_of_from_bits(0b01011);
-        b5::lemma_view_of_from_bits(0b01100);
-        b5::lemma_view_of_from_bits(0b01101);
-        b5::lemma_view_of_from_bits(0b01110);
-        b5::lemma_view_of_from_bits(0b01111);
-        b5::lemma_view_of_from_bits(0b10000);
-        b5::lemma_view_of_from_bits(0b10001);
-        b5::lemma_view_of_from_bits(0b10010);
-        b5::lemma_view_of_from_bits(0b10011);
-        b5::lemma_view_of_from_bits(0b10100);
-        b5::lemma_view_of_from_bits(0b10101);
-        b5::lemma_view_of_from_bits(0b10110);
-        b5::lemma_view_of_from_bits(0b10111);
-        b5::lemma_view_of_from_bits(0b11000);
-        b5::lemma_view_of_from_bits(0b11001);
-        b5::lemma_view_of_from_bits(0b11010);
-        b5::lemma_view_of_from_bits(0b11011);
-        b5::lemma_view_of_from_bits(0b11100);
-        b5::lemma_view_of_from_bits(0b11101);
-        b5::lemma_view_of_from_bits(0b11110);
-        b5::lemma_view_of_from_bits(0b11111);
+        b5::lemma_view_of_new(0b00000);
+        b5::lemma_view_of_new(0b00001);
+        b5::lemma_view_of_new(0b00010);
+        b5::lemma_view_of_new(0b00011);
+        b5::lemma_view_of_new(0b00100);
+        b5::lemma_view_of_new(0b00101);
+        b5::lemma_view_of_new(0b00110);
+        b5::lemma_view_of_new(0b00111);
+        b5::lemma_view_of_new(0b01000);
+        b5::lemma_view_of_new(0b01001);
+        b5::lemma_view_of_new(0b01010);
+        b5::lemma_view_of_new(0b01011);
+        b5::lemma_view_of_new(0b01100);
+        b5::lemma_view_of_new(0b01101);
+        b5::lemma_view_of_new(0b01110);
+        b5::lemma_view_of_new(0b01111);
+        b5::lemma_view_of_new(0b10000);
+        b5::lemma_view_of_new(0b10001);
+        b5::lemma_view_of_new(0b10010);
+        b5::lemma_view_of_new(0b10011);
+        b5::lemma_view_of_new(0b10100);
+        b5::lemma_view_of_new(0b10101);
+        b5::lemma_view_of_new(0b10110);
+        b5::lemma_view_of_new(0b10111);
+        b5::lemma_view_of_new(0b11000);
+        b5::lemma_view_of_new(0b11001);
+        b5::lemma_view_of_new(0b11010);
+        b5::lemma_view_of_new(0b11011);
+        b5::lemma_view_of_new(0b11100);
+        b5::lemma_view_of_new(0b11101);
+        b5::lemma_view_of_new(0b11110);
+        b5::lemma_view_of_new(0b11111);
     }
 }
 
@@ -1656,45 +1656,45 @@ impl RoundTripRight for EncdecPrefetchOp {
     proof fn round_trip_right(rt: b5) {
         reveal(<EncdecPrefetchOp as SpecMapping>::spec_back);
         reveal(<EncdecPrefetchOp as SpecMapping>::spec_forward);
-        rt.lemma_from_bits_of_view();
+        rt.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecPrefetchOp {
     proof fn lands_right(op: PrefetchOp) {
         reveal(<EncdecPrefetchOp as SpecMapping>::spec_forward);
-        b5::lemma_view_of_from_bits(0b00000);
-        b5::lemma_view_of_from_bits(0b00001);
-        b5::lemma_view_of_from_bits(0b00010);
-        b5::lemma_view_of_from_bits(0b00011);
-        b5::lemma_view_of_from_bits(0b00100);
-        b5::lemma_view_of_from_bits(0b00101);
-        b5::lemma_view_of_from_bits(0b00110);
-        b5::lemma_view_of_from_bits(0b00111);
-        b5::lemma_view_of_from_bits(0b01000);
-        b5::lemma_view_of_from_bits(0b01001);
-        b5::lemma_view_of_from_bits(0b01010);
-        b5::lemma_view_of_from_bits(0b01011);
-        b5::lemma_view_of_from_bits(0b01100);
-        b5::lemma_view_of_from_bits(0b01101);
-        b5::lemma_view_of_from_bits(0b01110);
-        b5::lemma_view_of_from_bits(0b01111);
-        b5::lemma_view_of_from_bits(0b10000);
-        b5::lemma_view_of_from_bits(0b10001);
-        b5::lemma_view_of_from_bits(0b10010);
-        b5::lemma_view_of_from_bits(0b10011);
-        b5::lemma_view_of_from_bits(0b10100);
-        b5::lemma_view_of_from_bits(0b10101);
-        b5::lemma_view_of_from_bits(0b10110);
-        b5::lemma_view_of_from_bits(0b10111);
-        b5::lemma_view_of_from_bits(0b11000);
-        b5::lemma_view_of_from_bits(0b11001);
-        b5::lemma_view_of_from_bits(0b11010);
-        b5::lemma_view_of_from_bits(0b11011);
-        b5::lemma_view_of_from_bits(0b11100);
-        b5::lemma_view_of_from_bits(0b11101);
-        b5::lemma_view_of_from_bits(0b11110);
-        b5::lemma_view_of_from_bits(0b11111);
+        b5::lemma_view_of_new(0b00000);
+        b5::lemma_view_of_new(0b00001);
+        b5::lemma_view_of_new(0b00010);
+        b5::lemma_view_of_new(0b00011);
+        b5::lemma_view_of_new(0b00100);
+        b5::lemma_view_of_new(0b00101);
+        b5::lemma_view_of_new(0b00110);
+        b5::lemma_view_of_new(0b00111);
+        b5::lemma_view_of_new(0b01000);
+        b5::lemma_view_of_new(0b01001);
+        b5::lemma_view_of_new(0b01010);
+        b5::lemma_view_of_new(0b01011);
+        b5::lemma_view_of_new(0b01100);
+        b5::lemma_view_of_new(0b01101);
+        b5::lemma_view_of_new(0b01110);
+        b5::lemma_view_of_new(0b01111);
+        b5::lemma_view_of_new(0b10000);
+        b5::lemma_view_of_new(0b10001);
+        b5::lemma_view_of_new(0b10010);
+        b5::lemma_view_of_new(0b10011);
+        b5::lemma_view_of_new(0b10100);
+        b5::lemma_view_of_new(0b10101);
+        b5::lemma_view_of_new(0b10110);
+        b5::lemma_view_of_new(0b10111);
+        b5::lemma_view_of_new(0b11000);
+        b5::lemma_view_of_new(0b11001);
+        b5::lemma_view_of_new(0b11010);
+        b5::lemma_view_of_new(0b11011);
+        b5::lemma_view_of_new(0b11100);
+        b5::lemma_view_of_new(0b11101);
+        b5::lemma_view_of_new(0b11110);
+        b5::lemma_view_of_new(0b11111);
     }
 }
 

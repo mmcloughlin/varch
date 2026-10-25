@@ -29,7 +29,7 @@ macro_rules! define_split {
 
             open spec fn spec_forward(w: $W) -> Option<($H, $L)> {
                 let v = w@ as nat;
-                match (<$H>::spec_new((v / <$L>::modulus() as nat) as _), <$L>::spec_new((v % <$L>::modulus() as nat) as _)) {
+                match (<$H as $crate::BaseType>::spec_new((v / <$L>::modulus() as nat) as _), <$L as $crate::BaseType>::spec_new((v % <$L>::modulus() as nat) as _)) {
                     (Some(high), Some(low)) => Some((high, low)),
                     _ => None,
                 }
@@ -37,13 +37,13 @@ macro_rules! define_split {
 
             open spec fn spec_back(parts: ($H, $L)) -> Option<$W> {
                 let (high, low) = parts;
-                <$W>::spec_new((high@ as nat * <$L>::modulus() as nat + low@ as nat) as _)
+                <$W as $crate::BaseType>::spec_new((high@ as nat * <$L>::modulus() as nat + low@ as nat) as _)
             }
         }
 
         impl $crate::__private::bidir::Mapping for $Ty {
             fn forward(w: $W) -> Option<($H, $L)> {
-                let v = u64::from(w.value());
+                let v = u64::from($crate::BaseType::value(w));
                 let high = <$H>::new((v / <$L>::modulus()).try_into().ok()?)?;
                 let low = <$L>::new((v % <$L>::modulus()).try_into().ok()?)?;
                 Some((high, low))
@@ -51,7 +51,7 @@ macro_rules! define_split {
 
             fn back(parts: ($H, $L)) -> Option<$W> {
                 let (high, low) = parts;
-                let v = u64::from(high.value()) * <$L>::modulus() + u64::from(low.value());
+                let v = u64::from($crate::BaseType::value(high)) * <$L>::modulus() + u64::from($crate::BaseType::value(low));
                 <$W>::new(v.try_into().ok()?)
             }
         }
@@ -126,7 +126,9 @@ macro_rules! define_split {
 // Test module compiled under Verus so that the split instances are verified.
 #[cfg(any(test, verus_keep_ghost))]
 mod tests {
-    use crate::{SignedI32InU32, SignedI32InU32Repr, b1, b2, b3, b5, b6, b9, b16, b19, b21, b32};
+    use crate::{
+        BaseType, SignedI32InU32, SignedI32InU32Repr, b1, b2, b3, b5, b6, b9, b16, b19, b21, b32,
+    };
     use bidir::then::Then;
     use bidir::{Mapping, assert_bijection, assert_total_backward, assert_total_forward};
     #[cfg(verus_keep_ghost)]
