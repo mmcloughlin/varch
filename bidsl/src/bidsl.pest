@@ -19,13 +19,25 @@ decl_extern_type = { "extern" ~ "type" ~ ident ~ ";" }
 
 // Types
 
-ty         =  { ty_bits | ty_int | ty_tuple | ty_named }
+ty         =  { ty_refined | ty_bits | ty_int | ty_tuple | ty_named }
 ty_bits    =  { "bits" ~ "(" ~ number ~ ")" }
 ty_int     =  { backing ~ "(" ~ refinement ~ ")" }
 refinement =  { signed_number ~ ".." ~ signed_number ~ ("by" ~ number)? | number }
 backing    = @{ "u8" | "u16" | "u32" | "i8" | "i16" | "i32" | "i64" }
 ty_tuple   =  { "(" ~ ty ~ ("," ~ ty)+ ~ ","? ~ ")" }
 ty_named   = @{ ident }
+ty_refined =  { (ty_bits | ty_int) ~ "where" ~ pred }
+
+// Static predicates. The parser sets operator precedence by Pratt parsing.
+
+pred         =  { pred_not* ~ pred_primary ~ (pred_infix ~ pred_not* ~ pred_primary)* }
+pred_infix   = _{ pred_or | pred_and }
+pred_or      =  { "||" }
+pred_and     =  { "&&" }
+pred_not     =  { "!" ~ !"=" }
+pred_primary = _{ pred_compare | "(" ~ pred ~ ")" }
+pred_compare =  { comparison ~ (bits_lit | signed_number) }
+comparison   = @{ "==" | "!=" | "<=" | ">=" | "<" | ">" }
 
 // Mapping declarations
 

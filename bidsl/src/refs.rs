@@ -147,7 +147,7 @@ impl<'a> ReferenceWalk<'a> {
     fn ty(&mut self, ty: &types::Type) -> Result<(), Error> {
         match ty {
             types::Type::Named(name) => self.type_name(name),
-            types::Type::Int(_) => {
+            types::Type::Int(_) | types::Type::Refined(_) => {
                 self.refined();
                 Ok(())
             }

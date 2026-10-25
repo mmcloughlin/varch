@@ -1,0 +1,411 @@
+{
+  "decls": [
+    {
+      "kind": "struct",
+      "name": "Refinements",
+      "fields": [
+        {
+          "name": "excluded",
+          "ty": {
+            "kind": "refined",
+            "value": {
+              "base": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 7
+                }
+              },
+              "predicate": {
+                "kind": "compare",
+                "value": [
+                  "not_equal",
+                  3
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "decimal",
+          "ty": {
+            "kind": "refined",
+            "value": {
+              "base": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 7
+                }
+              },
+              "predicate": {
+                "kind": "compare",
+                "value": [
+                  "not_equal",
+                  3
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "either_side",
+          "ty": {
+            "kind": "refined",
+            "value": {
+              "base": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 7
+                }
+              },
+              "predicate": {
+                "kind": "or",
+                "value": [
+                  {
+                    "kind": "compare",
+                    "value": [
+                      "less",
+                      3
+                    ]
+                  },
+                  {
+                    "kind": "compare",
+                    "value": [
+                      "greater",
+                      3
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "negated",
+          "ty": {
+            "kind": "refined",
+            "value": {
+              "base": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 7
+                }
+              },
+              "predicate": {
+                "kind": "not",
+                "value": {
+                  "kind": "compare",
+                  "value": [
+                    "equal",
+                    3
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "doubled",
+          "ty": {
+            "kind": "refined",
+            "value": {
+              "base": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 7
+                }
+              },
+              "predicate": {
+                "kind": "not",
+                "value": {
+                  "kind": "not",
+                  "value": {
+                    "kind": "compare",
+                    "value": [
+                      "equal",
+                      3
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "bounded",
+          "ty": {
+            "kind": "refined",
+            "value": {
+              "base": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 9
+                }
+              },
+              "predicate": {
+                "kind": "and",
+                "value": [
+                  {
+                    "kind": "and",
+                    "value": [
+                      {
+                        "kind": "compare",
+                        "value": [
+                          "greater_or_equal",
+                          2
+                        ]
+                      },
+                      {
+                        "kind": "compare",
+                        "value": [
+                          "less_or_equal",
+                          7
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "compare",
+                    "value": [
+                      "not_equal",
+                      4
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "grouped",
+          "ty": {
+            "kind": "refined",
+            "value": {
+              "base": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 7
+                }
+              },
+              "predicate": {
+                "kind": "and",
+                "value": [
+                  {
+                    "kind": "or",
+                    "value": [
+                      {
+                        "kind": "compare",
+                        "value": [
+                          "equal",
+                          1
+                        ]
+                      },
+                      {
+                        "kind": "compare",
+                        "value": [
+                          "equal",
+                          2
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "compare",
+                    "value": [
+                      "not_equal",
+                      3
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "nested",
+          "ty": {
+            "kind": "refined",
+            "value": {
+              "base": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 7
+                }
+              },
+              "predicate": {
+                "kind": "or",
+                "value": [
+                  {
+                    "kind": "compare",
+                    "value": [
+                      "equal",
+                      1
+                    ]
+                  },
+                  {
+                    "kind": "or",
+                    "value": [
+                      {
+                        "kind": "compare",
+                        "value": [
+                          "equal",
+                          2
+                        ]
+                      },
+                      {
+                        "kind": "compare",
+                        "value": [
+                          "equal",
+                          3
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "signed",
+          "ty": {
+            "kind": "refined",
+            "value": {
+              "base": {
+                "backing": "i16",
+                "refinement": {
+                  "min": -8,
+                  "stride": 1,
+                  "last_index": 15
+                }
+              },
+              "predicate": {
+                "kind": "compare",
+                "value": [
+                  "not_equal",
+                  -1
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "pair",
+          "ty": {
+            "kind": "tuple",
+            "value": [
+              {
+                "kind": "refined",
+                "value": {
+                  "base": {
+                    "backing": "u8",
+                    "refinement": {
+                      "min": 0,
+                      "stride": 1,
+                      "last_index": 7
+                    }
+                  },
+                  "predicate": {
+                    "kind": "compare",
+                    "value": [
+                      "not_equal",
+                      3
+                    ]
+                  }
+                }
+              },
+              {
+                "kind": "int",
+                "value": {
+                  "backing": "u8",
+                  "refinement": {
+                    "min": 0,
+                    "stride": 1,
+                    "last_index": 3
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "with_refined",
+      "left": {
+        "name": "x",
+        "ty": {
+          "kind": "refined",
+          "value": {
+            "base": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 7
+              }
+            },
+            "predicate": {
+              "kind": "compare",
+              "value": [
+                "not_equal",
+                3
+              ]
+            }
+          }
+        }
+      },
+      "right": {
+        "name": "y",
+        "ty": {
+          "kind": "refined",
+          "value": {
+            "base": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 7
+              }
+            },
+            "predicate": {
+              "kind": "compare",
+              "value": [
+                "not_equal",
+                3
+              ]
+            }
+          }
+        }
+      },
+      "clauses": [
+        {
+          "left": {
+            "kind": "var",
+            "value": "x"
+          },
+          "right": {
+            "kind": "var",
+            "value": "y"
+          }
+        }
+      ]
+    }
+  ]
+}

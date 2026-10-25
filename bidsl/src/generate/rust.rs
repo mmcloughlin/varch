@@ -1091,6 +1091,11 @@ fn check_prim_type(name: &Ident, t: &types::Type) -> Result<(), Error> {
                 fail!(name.pos(), "{name}: prim has no type for {int}");
             }
         }
+        types::Type::Refined(refined) => {
+            if !has_prim_base_type(&refined.base) {
+                fail!(name.pos(), "{name}: prim has no type for {refined}");
+            }
+        }
         types::Type::Named(_) => {}
         types::Type::Tuple(elems) => {
             for elem in elems {
@@ -1115,6 +1120,18 @@ fn has_prim_type(int: &types::Int) -> bool {
             types::BackingType::for_value(last_index),
             types::BackingType::for_value(stride),
         ),
+    }
+}
+
+/// Reports whether `prim` has a type for `int` that can be a refined base type.
+fn has_prim_base_type(int: &types::Int) -> bool {
+    match int.kind() {
+        types::IntKind::Bits(_)
+        | types::IntKind::Bounded(_)
+        | types::IntKind::Scaled { .. }
+        | types::IntKind::Offset { .. }
+        | types::IntKind::Affine { .. } => has_prim_type(int),
+        types::IntKind::Signed { .. } => false,
     }
 }
 
@@ -1153,6 +1170,7 @@ fn has_prim_signed(
 pub fn ty(t: &types::Type) -> String {
     match t {
         types::Type::Int(int) => int_ty(int),
+        types::Type::Refined(refined) => refined_ty(refined),
         types::Type::Named(name) => name.to_string(),
         types::Type::Tuple(elems) => {
             let elems: Vec<String> = elems.iter().map(ty).collect();
@@ -1188,6 +1206,47 @@ fn int_ty(int: &types::Int) -> String {
             "Signed{value}In{}<{stride}, {last_index}>",
             index_ty(last_index),
         ),
+    }
+}
+
+/// Rust representation of a refined integer type: `prim`'s `Refined` over
+/// its base and predicate.
+fn refined_ty(refined: &types::Refined) -> String {
+    format!(
+        "Refined<{}, {}>",
+        int_ty(&refined.base),
+        predicate_ty(&refined.predicate, &refined.base),
+    )
+}
+
+/// `prim`'s predicate on values of `base`: `Not<InRange<3, 3>>` for `!= 3`.
+fn predicate_ty(predicate: &types::Predicate, base: &types::Int) -> String {
+    match predicate {
+        types::Predicate::Compare(comparison, v) => compare_ty(*comparison, *v, base),
+        types::Predicate::Not(p) => format!("Not<{}>", predicate_ty(p, base)),
+        types::Predicate::And(p, q) => {
+            format!("And<{}, {}>", predicate_ty(p, base), predicate_ty(q, base))
+        }
+        types::Predicate::Or(p, q) => {
+            format!("Or<{}, {}>", predicate_ty(p, base), predicate_ty(q, base))
+        }
+    }
+}
+
+/// `prim`'s predicate comparing a value of `base` with `v`: `InRange<0, 3>`
+/// for `<= 3`.
+fn compare_ty(comparison: types::Comparison, v: i64, base: &types::Int) -> String {
+    let values = base.refinement();
+    let (lo, hi) = (values.min, values.largest());
+    // A strict comparison is the complement of the range it leaves out, so no
+    // constant is offset by one.
+    match comparison {
+        types::Comparison::Equal => format!("InRange<{v}, {v}>"),
+        types::Comparison::NotEqual => format!("Not<InRange<{v}, {v}>>"),
+        types::Comparison::Less => format!("Not<InRange<{v}, {hi}>>"),
+        types::Comparison::LessOrEqual => format!("InRange<{lo}, {v}>"),
+        types::Comparison::Greater => format!("Not<InRange<{lo}, {v}>>"),
+        types::Comparison::GreaterOrEqual => format!("InRange<{v}, {hi}>"),
     }
 }
 
