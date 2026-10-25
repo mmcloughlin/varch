@@ -35,8 +35,8 @@ impl SpecMapping for EncdecLdarhLr32Ldstord {
                             Some(rt) => {
                                 Some(
                                     EncLdarhLr32Ldstord {
-                                        rs: b5::spec_from_bits(0b11111),
-                                        rt2: b5::spec_from_bits(0b11111),
+                                        rs: b5::spec_new(0b11111).unwrap(),
+                                        rt2: b5::spec_new(0b11111).unwrap(),
                                         rn,
                                         rt,
                                     },
@@ -125,8 +125,8 @@ impl RoundTripLeft for EncdecLdarhLr32Ldstord {
     proof fn round_trip_left(asm: LdarhLr32Ldstord) {
         reveal(<EncdecLdarhLr32Ldstord as SpecMapping>::spec_forward);
         reveal(<EncdecLdarhLr32Ldstord as SpecMapping>::spec_back);
-        b5::lemma_view_of_from_bits(0b11111);
-        b5::lemma_view_of_from_bits(0b11111);
+        b5::lemma_view_of_new(0b11111);
+        b5::lemma_view_of_new(0b11111);
         match asm {
             LdarhLr32Ldstord { wt, xn } => {
                 EncdecGprSp::round_trip_left(xn);
@@ -140,8 +140,8 @@ impl RoundTripRight for EncdecLdarhLr32Ldstord {
     proof fn round_trip_right(enc: EncLdarhLr32Ldstord) {
         reveal(<EncdecLdarhLr32Ldstord as SpecMapping>::spec_back);
         reveal(<EncdecLdarhLr32Ldstord as SpecMapping>::spec_forward);
-        enc.rs.lemma_from_bits_of_view();
-        enc.rt2.lemma_from_bits_of_view();
+        enc.rs.lemma_new_of_view();
+        enc.rt2.lemma_new_of_view();
         match enc {
             EncLdarhLr32Ldstord { rs: _, rt2: _, rn, rt } => {
                 EncdecGprSp::round_trip_right(rn);
@@ -154,8 +154,8 @@ impl RoundTripRight for EncdecLdarhLr32Ldstord {
 impl LandsRight for EncdecLdarhLr32Ldstord {
     proof fn lands_right(asm: LdarhLr32Ldstord) {
         reveal(<EncdecLdarhLr32Ldstord as SpecMapping>::spec_forward);
-        b5::lemma_view_of_from_bits(0b11111);
-        b5::lemma_view_of_from_bits(0b11111);
+        b5::lemma_view_of_new(0b11111);
+        b5::lemma_view_of_new(0b11111);
         match asm {
             LdarhLr32Ldstord { wt, xn } => {
                 EncdecGprSp::lands_right(xn);

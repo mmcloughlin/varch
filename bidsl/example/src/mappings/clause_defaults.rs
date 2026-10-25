@@ -73,13 +73,15 @@ impl SpecMapping for EncdecKinds {
         match match asm {
             Asm { kind: Kind::Plain, r } => {
                 match EncdecGpr::spec_forward(r) {
-                    Some(f) => { Some(Enc { kind: Kind::Plain, pad: b1::spec_from_bits(0b0), f }) },
+                    Some(f) => { Some(Enc { kind: Kind::Plain, pad: b1::spec_new(0b0).unwrap(), f })
+                    },
                     _ => None,
                 }
             },
             Asm { kind: Kind::Stack, r } => {
                 match EncdecGpr::spec_forward(r) {
-                    Some(f) => { Some(Enc { kind: Kind::Stack, pad: b1::spec_from_bits(0b1), f }) },
+                    Some(f) => { Some(Enc { kind: Kind::Stack, pad: b1::spec_new(0b1).unwrap(), f })
+                    },
                     _ => None,
                 }
             },
@@ -173,8 +175,8 @@ impl RoundTripLeft for EncdecKinds {
     proof fn round_trip_left(asm: Asm) {
         reveal(<EncdecKinds as SpecMapping>::spec_forward);
         reveal(<EncdecKinds as SpecMapping>::spec_back);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
         match asm {
             Asm { kind: Kind::Plain, r } => {
                 EncdecGpr::round_trip_left(r);
@@ -191,7 +193,7 @@ impl RoundTripRight for EncdecKinds {
     proof fn round_trip_right(enc: Enc) {
         reveal(<EncdecKinds as SpecMapping>::spec_back);
         reveal(<EncdecKinds as SpecMapping>::spec_forward);
-        enc.pad.lemma_from_bits_of_view();
+        enc.pad.lemma_new_of_view();
         match enc {
             Enc { kind: Kind::Plain, pad: _, f } => {
                 EncdecGpr::round_trip_right(f);
@@ -207,8 +209,8 @@ impl RoundTripRight for EncdecKinds {
 impl LandsRight for EncdecKinds {
     proof fn lands_right(asm: Asm) {
         reveal(<EncdecKinds as SpecMapping>::spec_forward);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
         match asm {
             Asm { kind: Kind::Plain, r } => {
                 EncdecGpr::lands_right(r);

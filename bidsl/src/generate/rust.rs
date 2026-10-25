@@ -32,19 +32,22 @@ enum Mode {
 #[derive(Debug)]
 pub(crate) struct Emitter<'a, W: Write> {
     out: Printer<W>,
+    program: &'a Program,
     imports: &'a Imports,
 }
 
 impl<'a, W: Write> Emitter<'a, W> {
-    pub(crate) fn new(writer: W, imports: &'a Imports) -> Self {
+    pub(crate) fn new(writer: W, program: &'a Program, imports: &'a Imports) -> Self {
         Self {
             out: Printer::new(writer),
+            program,
             imports,
         }
     }
 
     /// Emit one bidsl module as a complete Rust module.
-    pub(crate) fn module(&mut self, program: &Program, id: FileId) -> Result<(), Error> {
+    pub(crate) fn module(&mut self, id: FileId) -> Result<(), Error> {
+        let program = self.program;
         let file = program.module(id);
         check_prim_types(file)?;
         check_prim_maps(program, file)?;
@@ -104,7 +107,7 @@ impl<'a, W: Write> Emitter<'a, W> {
             match &decl.x {
                 bi::DeclKind::Struct(s) => self.struct_def(s)?,
                 bi::DeclKind::Enum(e) => self.enum_def(e)?,
-                bi::DeclKind::Mapping(m) => self.mapping(program, m)?,
+                bi::DeclKind::Mapping(m) => self.mapping(m)?,
                 bi::DeclKind::ExternType(_) | bi::DeclKind::ExternMapping(_) => {}
             }
         }
@@ -178,9 +181,9 @@ impl<'a, W: Write> Emitter<'a, W> {
 
     /// A mapping as its two directions, the type standing for it, and the
     /// laws it satisfies.
-    fn mapping(&mut self, program: &Program, mapping: &bi::DeclMapping) -> Result<(), Error> {
-        let fns = project::directions(program, mapping)?;
-        let properties = derive::properties(program, mapping)?;
+    fn mapping(&mut self, mapping: &bi::DeclMapping) -> Result<(), Error> {
+        let fns = project::directions(self.program, mapping)?;
+        let properties = derive::properties(self.program, mapping)?;
 
         self.mapping_type(mapping, &properties, &fns)?;
         writeln!(self.out)?;
@@ -304,7 +307,7 @@ impl<'a, W: Write> Emitter<'a, W> {
             derive::Cond::Callee(callee) => {
                 let run = CalleeImpl::new(&callee.callee)?;
                 write!(self.out, "{}::preferred_{}(", run.ty, run.side(callee.side))?;
-                self.expr(&project::value_expr(&callee.value), Mode::Spec)?;
+                self.expr(&project::arg_expr(&callee.value)?, Mode::Spec)?;
                 writeln!(self.out, ")")?;
             }
         }
@@ -390,7 +393,7 @@ impl<'a, W: Write> Emitter<'a, W> {
             self.reveal(&mapping_type_name(&mapping.sig.name), *dir)?;
         }
         for fact in &body.facts {
-            self.fact(&subject.name, fact)?;
+            self.fact(mapping, body.law, fact)?;
         }
         if !body.arms.is_empty() {
             self.arms(&subject.name, &body.arms)?;
@@ -415,19 +418,30 @@ impl<'a, W: Write> Emitter<'a, W> {
         )
     }
 
-    /// Cite a fact about a refined value.
-    fn fact(&mut self, subject: &Ident, fact: &RefinedFact) -> fmt::Result {
+    /// Cite a fact about a refined value, in the body of `mapping`'s `law`.
+    fn fact(
+        &mut self,
+        mapping: &bi::DeclMapping,
+        law: Law,
+        fact: &RefinedFact,
+    ) -> Result<(), Error> {
+        let params = &mapping.sig.params;
         match fact {
-            RefinedFact::ViewOfLiteral(literal) => writeln!(
-                self.out,
-                "b{}::lemma_view_of_from_bits({});",
-                literal.lit.width(),
-                literal.lit,
-            ),
+            RefinedFact::ViewOfLiteral(literal) => {
+                let position = literal.at.ty_in(self.program, params.on(law.builds()))?;
+                writeln!(
+                    self.out,
+                    "{}::lemma_view_of_new({});",
+                    type_path(position),
+                    literal.lit,
+                )?;
+            }
             RefinedFact::ValueOfView(at) => {
-                writeln!(self.out, "{subject}{at}.lemma_from_bits_of_view();")
+                let subject = &params.on(law.subject()).name;
+                writeln!(self.out, "{subject}{at}.lemma_new_of_view();")?;
             }
         }
+        Ok(())
     }
 
     /// Cite each clause's callees, in a match that binds the clause's names.
@@ -459,7 +473,7 @@ impl<'a, W: Write> Emitter<'a, W> {
     fn callee_law(&mut self, cite: &CalleeLaw) -> Result<(), Error> {
         let run = CalleeImpl::new(&cite.callee)?;
         write!(self.out, "{}::{}(", run.ty, run.law(cite.law))?;
-        self.expr(&project::value_expr(&cite.value), Mode::Spec)?;
+        self.expr(&project::arg_expr(&cite.value)?, Mode::Spec)?;
         writeln!(self.out, ");")?;
         Ok(())
     }
@@ -549,10 +563,13 @@ impl<'a, W: Write> Emitter<'a, W> {
     fn expr(&mut self, expr: &uni::Expr, mode: Mode) -> Result<(), Error> {
         match expr {
             uni::Expr::Var(name) => write!(self.out, "{name}")?,
-            uni::Expr::BitsLit(b) => match mode {
-                Mode::Spec => write!(self.out, "b{}::spec_from_bits({b})", b.width())?,
-                Mode::Exec => write!(self.out, "b{}::new({b})?", b.width())?,
-            },
+            uni::Expr::BitsLit(literal) => {
+                let (path, lit) = (type_path(&literal.ty), &literal.lit);
+                match mode {
+                    Mode::Spec => write!(self.out, "{path}::spec_new({lit}).unwrap()")?,
+                    Mode::Exec => write!(self.out, "{path}::new({lit})?")?,
+                }
+            }
             uni::Expr::Variant(v) => write!(self.out, "{v}")?,
             uni::Expr::Call(c) => {
                 write!(self.out, "{}(", called(c, mode)?)?;
@@ -1248,6 +1265,17 @@ fn compare_ty(comparison: types::Comparison, v: i64, base: &types::Int) -> Strin
         types::Comparison::Greater => format!("Not<InRange<{lo}, {v}>>"),
         types::Comparison::GreaterOrEqual => format!("InRange<{v}, {hi}>"),
     }
+}
+
+/// A type as the path its associated functions are called through: `b3`, or
+/// `<Refined<b3, Not<InRange<3, 3>>>>` for one with parameters.
+fn type_path(t: &types::Type) -> String {
+    if let types::Type::Int(int) = t
+        && let types::IntKind::Bits(_) = int.kind()
+    {
+        return ty(t);
+    }
+    format!("<{}>", ty(t))
 }
 
 /// The `prim` name of the integer holding an index up to `last`.

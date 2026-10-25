@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 
 use crate::bi::{self, Dir, Directions, Ident, ValueKind};
-use crate::derive::{self, Step};
-use crate::diag::Error;
+use crate::derive::{self, Member, Path, Step, StructField};
+use crate::diag::{Error, fail};
 use crate::program::Program;
 use crate::types::Mode;
 use crate::uni;
@@ -50,7 +50,7 @@ fn function(
     let cases = mapping
         .clauses
         .iter()
-        .map(|clause| case(program, clause, dir))
+        .map(|clause| case(program, mapping, clause, dir))
         .collect::<Result<Vec<_>, Error>>()?;
 
     let matched = uni::Expr::Match(Box::new(uni::ExprMatch {
@@ -76,42 +76,52 @@ fn function(
     })
 }
 
-/// One clause as one arm: what the direction reads, and what it then does.
-fn case(program: &Program, clause: &bi::Clause, dir: Dir) -> Result<uni::MatchCase, Error> {
+/// One clause of `mapping` as one arm: what the direction reads, and what it
+/// then does.
+fn case(
+    program: &Program,
+    mapping: &bi::DeclMapping,
+    clause: &bi::Clause,
+    dir: Dir,
+) -> Result<uni::MatchCase, Error> {
     // Derive before lowering, so a call the derivation refuses is reported
     // rather than reaching a value the lowering cannot render.
     let lets = derive::sites(program, clause)?
         .steps(dir)
         .map(|step| call(step, dir))
-        .collect();
+        .collect::<Result<_, Error>>()?;
 
+    let walk = ExprWalk {
+        program,
+        end: mapping.sig.params.built_by(dir),
+    };
     Ok(uni::MatchCase {
         pattern: value_pattern(clause.x.read_by(dir)),
         body: uni::Block {
             lets,
-            value: value_expr(clause.x.built_by(dir)),
+            value: walk.value(clause.x.built_by(dir), &Path::default())?,
         },
     })
 }
 
 /// One call, as the binding it becomes.
-fn call(step: &Step<'_>, dir: Dir) -> uni::Let {
+fn call(step: &Step<'_>, dir: Dir) -> Result<uni::Let, Error> {
     // In `Struct { x: func(y) }` building takes `y` and binds `x`, and
     // reading takes `x` and binds `y`.
     let binding = step.binding.clone();
     let (bound, applied) = match step.side.mode(dir) {
         Mode::Read => (value_pattern(step.arg), uni::Expr::Var(binding)),
-        Mode::Build => (uni::Pattern::Var(binding), value_expr(step.arg)),
+        Mode::Build => (uni::Pattern::Var(binding), arg_expr(step.arg)?),
     };
 
-    uni::Let {
+    Ok(uni::Let {
         pattern: bound,
         value: uni::Expr::Call(uni::ExprCall {
             callee: step.callee.clone(),
             dir: step.callee_dir(dir),
             args: vec![applied],
         }),
-    }
+    })
 }
 
 /// `value` as the pattern the direction reading its end matches.
@@ -171,44 +181,111 @@ impl PatternWalk {
     }
 }
 
-/// `value` as the expression the direction building its end writes.
-pub(crate) fn value_expr(value: &bi::Value) -> uni::Expr {
-    match &value.x {
+/// A walk over the end a direction builds, typing each literal by the
+/// position it fills.
+struct ExprWalk<'a> {
+    program: &'a Program,
+    /// The parameter the end is a value of.
+    end: &'a bi::MappingParam,
+}
+
+impl ExprWalk<'_> {
+    /// `value`, at `at` in the end, as the expression the direction writes.
+    fn value(&self, value: &bi::Value, at: &Path) -> Result<uni::Expr, Error> {
+        Ok(match &value.x {
+            ValueKind::Var(name) => uni::Expr::Var(name.clone()),
+            ValueKind::BitsLit(lit) => self.literal(lit, at)?,
+            ValueKind::Variant(v) => uni::Expr::Variant(variant(v)),
+            ValueKind::Struct(s) => uni::Expr::Struct(uni::ExprStruct {
+                name: s.name.clone(),
+                fields: s
+                    .fields
+                    .iter()
+                    .map(|f| self.field(&s.name, f, at))
+                    .collect::<Result<_, Error>>()?,
+            }),
+            ValueKind::Tuple(elems) => uni::Expr::Tuple(
+                elems
+                    .iter()
+                    .enumerate()
+                    .map(|(index, e)| self.value(e, &at.join(Member::Index(index))))
+                    .collect::<Result<_, Error>>()?,
+            ),
+            ValueKind::Default(e) => match &e.x {
+                bi::ExprKind::Var(name) => uni::Expr::Var(name.clone()),
+                bi::ExprKind::BitsLit(lit) => self.literal(lit, at)?,
+                bi::ExprKind::Variant(v) => uni::Expr::Variant(variant(v)),
+            },
+            // The step ran before this, binding the field it fills.
+            ValueKind::Apply(_) => {
+                unreachable!("a step outside a struct field is refused in `sites`")
+            }
+        })
+    }
+
+    /// The field `field` of a `struct_name` at `at`.
+    fn field(
+        &self,
+        struct_name: &Ident,
+        field: &bi::ValueField,
+        at: &Path,
+    ) -> Result<uni::ExprStructField, Error> {
+        let value = match &field.value {
+            // The step bound the field's own name.
+            Some(value) if value.x.applies_map() => uni::Expr::Var(field.name.clone()),
+            Some(value) => {
+                let member = Member::Named(StructField {
+                    struct_name: struct_name.clone(),
+                    field: field.name.clone(),
+                });
+                self.value(value, &at.join(member))?
+            }
+            None => uni::Expr::Var(field.name.clone()),
+        };
+        Ok(uni::ExprStructField {
+            name: field.name.clone(),
+            value,
+        })
+    }
+
+    /// The literal `lit` at `at`, of its position's type.
+    fn literal(&self, lit: &bi::BitsLit, at: &Path) -> Result<uni::Expr, Error> {
+        Ok(uni::Expr::BitsLit(uni::Literal {
+            lit: lit.clone(),
+            ty: at.ty_in(self.program, self.end)?.clone(),
+        }))
+    }
+}
+
+/// A call's argument as an expression.
+///
+/// An argument is built from names alone.
+pub(crate) fn arg_expr(arg: &bi::Value) -> Result<uni::Expr, Error> {
+    Ok(match &arg.x {
         ValueKind::Var(name) => uni::Expr::Var(name.clone()),
-        ValueKind::BitsLit(lit) => uni::Expr::BitsLit(lit.clone()),
-        ValueKind::Variant(v) => uni::Expr::Variant(variant(v)),
         ValueKind::Struct(s) => uni::Expr::Struct(uni::ExprStruct {
             name: s.name.clone(),
-            fields: s.fields.iter().map(value_expr_field).collect(),
+            fields: s
+                .fields
+                .iter()
+                .map(|f| {
+                    Ok(uni::ExprStructField {
+                        name: f.name.clone(),
+                        value: arg_expr(&f.to_value())?,
+                    })
+                })
+                .collect::<Result<_, Error>>()?,
         }),
-        ValueKind::Tuple(elems) => uni::Expr::Tuple(elems.iter().map(value_expr).collect()),
-        ValueKind::Default(e) => expr(e),
-        // The step ran before this, binding the field it fills.
-        ValueKind::Apply(_) => {
-            unreachable!("a step outside a struct field is refused in `sites`")
+        ValueKind::Tuple(elems) => {
+            uni::Expr::Tuple(elems.iter().map(arg_expr).collect::<Result<_, Error>>()?)
         }
-    }
-}
-
-fn value_expr_field(field: &bi::ValueField) -> uni::ExprStructField {
-    let value = match &field.value {
-        // The step bound the field's own name.
-        Some(value) if value.x.applies_map() => uni::Expr::Var(field.name.clone()),
-        Some(value) => value_expr(value),
-        None => uni::Expr::Var(field.name.clone()),
-    };
-    uni::ExprStructField {
-        name: field.name.clone(),
-        value,
-    }
-}
-
-fn expr(e: &bi::Expr) -> uni::Expr {
-    match &e.x {
-        bi::ExprKind::Var(name) => uni::Expr::Var(name.clone()),
-        bi::ExprKind::BitsLit(lit) => uni::Expr::BitsLit(lit.clone()),
-        bi::ExprKind::Variant(v) => uni::Expr::Variant(variant(v)),
-    }
+        ValueKind::BitsLit(_)
+        | ValueKind::Variant(_)
+        | ValueKind::Default(_)
+        | ValueKind::Apply(_) => {
+            fail!(arg.pos, "a call's argument is built from names alone")
+        }
+    })
 }
 
 fn variant(v: &bi::Variant) -> uni::Variant {

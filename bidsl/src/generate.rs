@@ -154,8 +154,8 @@ impl Crate {
     /// The module `name` as Rust, with `imports` in scope.
     fn render_module(&self, name: &str, imports: &Imports) -> Result<String> {
         let mut buf = String::new();
-        rust::Emitter::new(&mut buf, imports)
-            .module(&self.program, self.id(name))
+        rust::Emitter::new(&mut buf, &self.program, imports)
+            .module(self.id(name))
             .reported(self.program.files())
             .with_context(|| format!("generating module {name}"))?;
         Ok(buf)

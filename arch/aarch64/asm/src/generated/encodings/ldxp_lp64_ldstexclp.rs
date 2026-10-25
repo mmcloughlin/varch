@@ -37,7 +37,7 @@ impl SpecMapping for EncdecLdxpLp64Ldstexclp {
                                     Some(rt) => {
                                         Some(
                                             EncLdxpLp64Ldstexclp {
-                                                rs: b5::spec_from_bits(0b11111),
+                                                rs: b5::spec_new(0b11111).unwrap(),
                                                 rt2,
                                                 rn,
                                                 rt,
@@ -138,7 +138,7 @@ impl RoundTripLeft for EncdecLdxpLp64Ldstexclp {
     proof fn round_trip_left(asm: LdxpLp64Ldstexclp) {
         reveal(<EncdecLdxpLp64Ldstexclp as SpecMapping>::spec_forward);
         reveal(<EncdecLdxpLp64Ldstexclp as SpecMapping>::spec_back);
-        b5::lemma_view_of_from_bits(0b11111);
+        b5::lemma_view_of_new(0b11111);
         match asm {
             LdxpLp64Ldstexclp { xt1, xt2, xn } => {
                 EncdecGpr::round_trip_left(xt2);
@@ -153,7 +153,7 @@ impl RoundTripRight for EncdecLdxpLp64Ldstexclp {
     proof fn round_trip_right(enc: EncLdxpLp64Ldstexclp) {
         reveal(<EncdecLdxpLp64Ldstexclp as SpecMapping>::spec_back);
         reveal(<EncdecLdxpLp64Ldstexclp as SpecMapping>::spec_forward);
-        enc.rs.lemma_from_bits_of_view();
+        enc.rs.lemma_new_of_view();
         match enc {
             EncLdxpLp64Ldstexclp { rs: _, rt2, rn, rt } => {
                 EncdecGpr::round_trip_right(rt2);
@@ -167,7 +167,7 @@ impl RoundTripRight for EncdecLdxpLp64Ldstexclp {
 impl LandsRight for EncdecLdxpLp64Ldstexclp {
     proof fn lands_right(asm: LdxpLp64Ldstexclp) {
         reveal(<EncdecLdxpLp64Ldstexclp as SpecMapping>::spec_forward);
-        b5::lemma_view_of_from_bits(0b11111);
+        b5::lemma_view_of_new(0b11111);
         match asm {
             LdxpLp64Ldstexclp { xt1, xt2, xn } => {
                 EncdecGpr::lands_right(xt2);

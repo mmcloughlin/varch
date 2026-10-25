@@ -38,7 +38,7 @@ impl SpecMapping for EncdecSmulh64Dp3src {
                                         Some(
                                             EncSmulh64Dp3src {
                                                 rm,
-                                                ra: b5::spec_from_bits(0b11111),
+                                                ra: b5::spec_new(0b11111).unwrap(),
                                                 rn,
                                                 rd,
                                             },
@@ -138,7 +138,7 @@ impl RoundTripLeft for EncdecSmulh64Dp3src {
     proof fn round_trip_left(asm: Smulh64Dp3src) {
         reveal(<EncdecSmulh64Dp3src as SpecMapping>::spec_forward);
         reveal(<EncdecSmulh64Dp3src as SpecMapping>::spec_back);
-        b5::lemma_view_of_from_bits(0b11111);
+        b5::lemma_view_of_new(0b11111);
         match asm {
             Smulh64Dp3src { xd, xn, xm } => {
                 EncdecGpr::round_trip_left(xm);
@@ -153,7 +153,7 @@ impl RoundTripRight for EncdecSmulh64Dp3src {
     proof fn round_trip_right(enc: EncSmulh64Dp3src) {
         reveal(<EncdecSmulh64Dp3src as SpecMapping>::spec_back);
         reveal(<EncdecSmulh64Dp3src as SpecMapping>::spec_forward);
-        enc.ra.lemma_from_bits_of_view();
+        enc.ra.lemma_new_of_view();
         match enc {
             EncSmulh64Dp3src { rm, ra: _, rn, rd } => {
                 EncdecGpr::round_trip_right(rm);
@@ -167,7 +167,7 @@ impl RoundTripRight for EncdecSmulh64Dp3src {
 impl LandsRight for EncdecSmulh64Dp3src {
     proof fn lands_right(asm: Smulh64Dp3src) {
         reveal(<EncdecSmulh64Dp3src as SpecMapping>::spec_forward);
-        b5::lemma_view_of_from_bits(0b11111);
+        b5::lemma_view_of_new(0b11111);
         match asm {
             Smulh64Dp3src { xd, xn, xm } => {
                 EncdecGpr::lands_right(xm);

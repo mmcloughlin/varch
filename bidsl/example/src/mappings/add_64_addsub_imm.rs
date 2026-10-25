@@ -88,8 +88,8 @@ impl SpecMapping for EncdecAddAddsubImmShiftOp {
     #[verifier::opaque]
     open spec fn spec_forward(op: AddAddsubImmShiftOp) -> Option<b1> {
         match match op {
-            AddAddsubImmShiftOp::Lsl0 => Some(b1::spec_from_bits(0b0)),
-            AddAddsubImmShiftOp::Lsl12 => Some(b1::spec_from_bits(0b1)),
+            AddAddsubImmShiftOp::Lsl0 => Some(b1::spec_new(0b0).unwrap()),
+            AddAddsubImmShiftOp::Lsl12 => Some(b1::spec_new(0b1).unwrap()),
             _ => None,
         } {
             Some(sh) => { Some(sh) },
@@ -136,8 +136,8 @@ impl RoundTripLeft for EncdecAddAddsubImmShiftOp {
     proof fn round_trip_left(op: AddAddsubImmShiftOp) {
         reveal(<EncdecAddAddsubImmShiftOp as SpecMapping>::spec_forward);
         reveal(<EncdecAddAddsubImmShiftOp as SpecMapping>::spec_back);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
     }
 }
 
@@ -145,15 +145,15 @@ impl RoundTripRight for EncdecAddAddsubImmShiftOp {
     proof fn round_trip_right(sh: b1) {
         reveal(<EncdecAddAddsubImmShiftOp as SpecMapping>::spec_back);
         reveal(<EncdecAddAddsubImmShiftOp as SpecMapping>::spec_forward);
-        sh.lemma_from_bits_of_view();
+        sh.lemma_new_of_view();
     }
 }
 
 impl LandsRight for EncdecAddAddsubImmShiftOp {
     proof fn lands_right(op: AddAddsubImmShiftOp) {
         reveal(<EncdecAddAddsubImmShiftOp as SpecMapping>::spec_forward);
-        b1::lemma_view_of_from_bits(0b0);
-        b1::lemma_view_of_from_bits(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
     }
 }
 
