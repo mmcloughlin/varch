@@ -1,0 +1,53 @@
+enum ByteIndexExtend {
+    Uxtw,
+    Sxtw,
+    Sxtx,
+}
+
+fn encdec_byte_index_extend_fwd(op: ByteIndexExtend) -> bits(3) where != 0b011 {
+    let option = match op {
+        ByteIndexExtend::Uxtw => 0b010,
+        ByteIndexExtend::Sxtw => 0b110,
+        ByteIndexExtend::Sxtx => 0b111,
+    };
+    return option;
+}
+
+fn encdec_byte_index_extend_back(option: bits(3) where != 0b011) -> ByteIndexExtend {
+    let op = match option {
+        0b010 => ByteIndexExtend::Uxtw,
+        0b110 => ByteIndexExtend::Sxtw,
+        0b111 => ByteIndexExtend::Sxtx,
+    };
+    return op;
+}
+
+struct LdrbExtended {
+    m: bits(5),
+    extend: ByteIndexExtend,
+}
+
+struct EncLdrbExtended {
+    rm: bits(5),
+    option: bits(3) where != 0b011,
+}
+
+fn encdec_ldrb_extended_fwd(asm: LdrbExtended) -> EncLdrbExtended {
+    let enc = match asm {
+        LdrbExtended { m: m, extend: extend } => {
+            let option = encdec_byte_index_extend_fwd(extend);
+            EncLdrbExtended { rm: m, option: option }
+        },
+    };
+    return enc;
+}
+
+fn encdec_ldrb_extended_back(enc: EncLdrbExtended) -> LdrbExtended {
+    let asm = match enc {
+        EncLdrbExtended { rm: m, option: option } => {
+            let extend = encdec_byte_index_extend_back(option);
+            LdrbExtended { m: m, extend: extend }
+        },
+    };
+    return asm;
+}
