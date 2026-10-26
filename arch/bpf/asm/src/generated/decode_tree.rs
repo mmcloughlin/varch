@@ -218,128 +218,58 @@ macro_rules! for_each_route_leaf {
             AddKAlu lemma_route_add_k_alu (0x00000000fffff0ffu64, 0x0000000000000004u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0000)]
-                    not [
-                        [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                    ]
+                    not []
                 }
             }
             SubKAlu lemma_route_sub_k_alu (0x00000000fffff0ffu64, 0x0000000000000014u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0001)]
                     not [
                         [(code, 4, 0b1111, 0b0000)],
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             MulKAlu lemma_route_mul_k_alu (0x00000000fffff0ffu64, 0x0000000000000024u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0010)]
                     not [
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             OrKAlu lemma_route_or_k_alu (0x00000000fffff0ffu64, 0x0000000000000044u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0100)]
@@ -348,34 +278,17 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             AndKAlu lemma_route_and_k_alu (0x00000000fffff0ffu64, 0x0000000000000054u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0101)]
@@ -385,33 +298,17 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             LshKAlu lemma_route_lsh_k_alu (0x00000000fffff0ffu64, 0x0000000000000064u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0110)]
@@ -422,32 +319,17 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             RshKAlu lemma_route_rsh_k_alu (0x00000000fffff0ffu64, 0x0000000000000074u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0111)]
@@ -459,31 +341,17 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             NegKAlu lemma_route_neg_k_alu (0xfffffffffffff0ffu64, 0x0000000000000084u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1000)]
@@ -496,30 +364,17 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             XorKAlu lemma_route_xor_k_alu (0x00000000fffff0ffu64, 0x00000000000000a4u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1010)]
@@ -534,28 +389,17 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1000)],
                         [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             MovKAlu lemma_route_mov_k_alu (0x00000000fffff0ffu64, 0x00000000000000b4u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1011)]
@@ -571,27 +415,17 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b1000)],
                         [(code, 4, 0b1111, 0b1001)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             ArshKAlu lemma_route_arsh_k_alu (0x00000000fffff0ffu64, 0x00000000000000c4u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1100)]
@@ -614,20 +448,11 @@ macro_rules! for_each_route_leaf {
             DivKAlu lemma_route_div_k_alu (0x00000000fffff0ffu64, 0x0000000000000034u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0011)]
@@ -635,41 +460,21 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000000000)]
-                    not [
-                        [(offset, 16, 0b1111111111111111, 0b0000000000000001)],
-                    ]
+                    not []
                 }
             }
             SdivKAlu lemma_route_sdiv_k_alu (0x00000000fffff0ffu64, 0x0000000000010034u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0011)]
@@ -677,15 +482,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
@@ -698,20 +494,11 @@ macro_rules! for_each_route_leaf {
             ModKAlu lemma_route_mod_k_alu (0x00000000fffff0ffu64, 0x0000000000000094u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1001)]
@@ -725,35 +512,21 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000000000)]
-                    not [
-                        [(offset, 16, 0b1111111111111111, 0b0000000000000001)],
-                    ]
+                    not []
                 }
             }
             SmodKAlu lemma_route_smod_k_alu (0x00000000fffff0ffu64, 0x0000000000010094u64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1001)]
@@ -767,9 +540,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
@@ -782,14 +552,7 @@ macro_rules! for_each_route_leaf {
             AddXAlu lemma_route_add_x_alu (0xffffffffffff00ffu64, 0x000000000000000cu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -799,32 +562,13 @@ macro_rules! for_each_route_leaf {
                 }
                 {
                     take [(code, 4, 0b1111, 0b0000)]
-                    not [
-                        [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                    ]
+                    not []
                 }
             }
             SubXAlu lemma_route_sub_x_alu (0xffffffffffff00ffu64, 0x000000000000001cu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -836,30 +580,13 @@ macro_rules! for_each_route_leaf {
                     take [(code, 4, 0b1111, 0b0001)]
                     not [
                         [(code, 4, 0b1111, 0b0000)],
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             MulXAlu lemma_route_mul_x_alu (0xffffffffffff00ffu64, 0x000000000000002cu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -872,29 +599,13 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             OrXAlu lemma_route_or_x_alu (0xffffffffffff00ffu64, 0x000000000000004cu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -909,27 +620,13 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             AndXAlu lemma_route_and_x_alu (0xffffffffffff00ffu64, 0x000000000000005cu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -945,26 +642,13 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             LshXAlu lemma_route_lsh_x_alu (0xffffffffffff00ffu64, 0x000000000000006cu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -981,25 +665,13 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             RshXAlu lemma_route_rsh_x_alu (0xffffffffffff00ffu64, 0x000000000000007cu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -1017,24 +689,13 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             XorXAlu lemma_route_xor_x_alu (0xffffffffffff00ffu64, 0x00000000000000acu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -1054,22 +715,13 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
             ArshXAlu lemma_route_arsh_x_alu (0xffffffffffff00ffu64, 0x00000000000000ccu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -1097,14 +749,7 @@ macro_rules! for_each_route_leaf {
             DivXAlu lemma_route_div_x_alu (0xffffffffffff00ffu64, 0x000000000000003cu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -1118,34 +763,17 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000000000)]
-                    not [
-                        [(offset, 16, 0b1111111111111111, 0b0000000000000001)],
-                    ]
+                    not []
                 }
             }
             SdivXAlu lemma_route_sdiv_x_alu (0xffffffffffff00ffu64, 0x000000000001003cu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -1159,14 +787,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
@@ -1179,14 +799,7 @@ macro_rules! for_each_route_leaf {
             ModXAlu lemma_route_mod_x_alu (0xffffffffffff00ffu64, 0x000000000000009cu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -1205,29 +818,17 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000000000)]
-                    not [
-                        [(offset, 16, 0b1111111111111111, 0b0000000000000001)],
-                    ]
+                    not []
                 }
             }
             SmodXAlu lemma_route_smod_x_alu (0xffffffffffff00ffu64, 0x000000000001009cu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -1246,9 +847,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
@@ -1261,14 +859,7 @@ macro_rules! for_each_route_leaf {
             MovXAlu lemma_route_mov_x_alu (0xffffffffffff00ffu64, 0x00000000000000bcu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -1289,28 +880,17 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1001)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000000000)]
-                    not [
-                        [(offset, 16, 0b1111111111111111, 0b0000000000001000)],
-                        [(offset, 16, 0b1111111111111111, 0b0000000000010000)],
-                    ]
+                    not []
                 }
             }
             Movsx8XAlu lemma_route_movsx8_x_alu (0xffffffffffff00ffu64, 0x00000000000800bcu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -1331,28 +911,19 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1001)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000001000)]
                     not [
                         [(offset, 16, 0b1111111111111111, 0b0000000000000000)],
-                        [(offset, 16, 0b1111111111111111, 0b0000000000010000)],
                     ]
                 }
             }
             Movsx16XAlu lemma_route_movsx16_x_alu (0xffffffffffff00ffu64, 0x00000000001000bcu64) {
                 {
                     take [(class, 0, 0b111, 0b100)]
-                    not [
-                        [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
-                    ]
+                    not []
                 }
                 {
                     take [(source, 3, 0b1, 0b1)]
@@ -1373,7 +944,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1001)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
@@ -1389,36 +959,15 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0000)]
-                    not [
-                        [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
-                    ]
+                    not []
                 }
             }
             JeqKJmp lemma_route_jeq_k_jmp (0x000000000000f0ffu64, 0x0000000000000015u64) {
@@ -1426,35 +975,16 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0001)]
                     not [
                         [(code, 4, 0b1111, 0b0000)],
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -1463,35 +993,17 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0010)]
                     not [
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -1500,18 +1012,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0011)]
@@ -1519,16 +1024,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -1537,18 +1032,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0100)]
@@ -1557,15 +1045,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -1574,18 +1053,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0101)]
@@ -1595,14 +1067,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -1611,18 +1075,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0110)]
@@ -1633,13 +1090,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -1648,18 +1098,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0111)]
@@ -1671,12 +1114,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -1685,18 +1122,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1001)]
@@ -1710,10 +1140,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -1722,18 +1148,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1010)]
@@ -1748,9 +1167,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1000)],
                         [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -1759,18 +1175,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1011)]
@@ -1786,8 +1195,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b1000)],
                         [(code, 4, 0b1111, 0b1001)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -1796,18 +1203,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1100)]
@@ -1824,7 +1224,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b1001)],
                         [(code, 4, 0b1111, 0b1010)],
                         [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -1833,18 +1232,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1101)]
@@ -1870,18 +1262,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1000)]
@@ -1894,19 +1279,11 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
                 {
                     take [(src_reg, 12, 0b1111, 0b0000)]
-                    not [
-                        [(src_reg, 12, 0b1111, 0b0001)],
-                        [(src_reg, 12, 0b1111, 0b0010)],
-                    ]
+                    not []
                 }
             }
             Call1KJmp lemma_route_call1_k_jmp (0x00000000ffffffffu64, 0x0000000000001085u64) {
@@ -1914,18 +1291,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1000)]
@@ -1938,18 +1308,12 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
                 {
                     take [(src_reg, 12, 0b1111, 0b0001)]
                     not [
                         [(src_reg, 12, 0b1111, 0b0000)],
-                        [(src_reg, 12, 0b1111, 0b0010)],
                     ]
                 }
             }
@@ -1958,18 +1322,11 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1000)]
@@ -1982,11 +1339,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
                 {
@@ -2002,11 +1354,6 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2017,18 +1364,7 @@ macro_rules! for_each_route_leaf {
                 }
                 {
                     take [(code, 4, 0b1111, 0b0001)]
-                    not [
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
-                    ]
+                    not []
                 }
             }
             JgtXJmp lemma_route_jgt_x_jmp (0xffffffff000000ffu64, 0x000000000000002du64) {
@@ -2036,11 +1372,6 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2053,15 +1384,6 @@ macro_rules! for_each_route_leaf {
                     take [(code, 4, 0b1111, 0b0010)]
                     not [
                         [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2070,11 +1392,6 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2088,14 +1405,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2104,11 +1413,6 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2123,13 +1427,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2138,11 +1435,6 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2158,12 +1450,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2172,11 +1458,6 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2193,11 +1474,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2206,11 +1482,6 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2228,10 +1499,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2240,11 +1507,6 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2263,9 +1525,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2274,11 +1533,6 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2298,8 +1552,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2308,11 +1560,6 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2333,7 +1580,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1010)],
                         [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2342,11 +1588,6 @@ macro_rules! for_each_route_leaf {
                     take [(class, 0, 0b111, 0b101)]
                     not [
                         [(class, 0, 0b111, 0b100)],
-                        [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2377,33 +1618,15 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0000)]
-                    not [
-                        [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
-                    ]
+                    not []
                 }
             }
             JeqKJmp32 lemma_route_jeq_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000016u64) {
@@ -2412,32 +1635,16 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0001)]
                     not [
                         [(code, 4, 0b1111, 0b0000)],
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2447,32 +1654,17 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0010)]
                     not [
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2482,17 +1674,11 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0011)]
@@ -2500,14 +1686,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2517,17 +1695,11 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0100)]
@@ -2536,13 +1708,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2552,17 +1717,11 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0101)]
@@ -2572,12 +1731,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2587,17 +1740,11 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0110)]
@@ -2608,11 +1755,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2622,17 +1764,11 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0111)]
@@ -2644,10 +1780,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2657,17 +1789,11 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1010)]
@@ -2680,9 +1806,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2692,17 +1815,11 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1011)]
@@ -2716,8 +1833,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2727,17 +1842,11 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1100)]
@@ -2752,7 +1861,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1010)],
                         [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2762,17 +1870,11 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1101)]
@@ -2797,10 +1899,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2811,18 +1909,7 @@ macro_rules! for_each_route_leaf {
                 }
                 {
                     take [(code, 4, 0b1111, 0b0001)]
-                    not [
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
-                    ]
+                    not []
                 }
             }
             JgtXJmp32 lemma_route_jgt_x_jmp32 (0xffffffff000000ffu64, 0x000000000000002eu64) {
@@ -2831,10 +1918,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2847,15 +1930,6 @@ macro_rules! for_each_route_leaf {
                     take [(code, 4, 0b1111, 0b0010)]
                     not [
                         [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2865,10 +1939,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2882,14 +1952,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2899,10 +1961,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2917,13 +1975,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2933,10 +1984,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2952,12 +1999,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -2967,10 +2008,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -2987,11 +2024,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -3001,10 +2033,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -3022,10 +2050,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -3035,10 +2059,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -3057,9 +2077,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -3069,10 +2086,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -3092,8 +2105,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -3103,10 +2114,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -3127,7 +2134,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1010)],
                         [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1101)],
                     ]
                 }
             }
@@ -3137,10 +2143,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
-                        [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -3172,33 +2174,15 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0000)]
-                    not [
-                        [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                    ]
+                    not []
                 }
             }
             SubKAlu64 lemma_route_sub_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000017u64) {
@@ -3208,32 +2192,16 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0001)]
                     not [
                         [(code, 4, 0b1111, 0b0000)],
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3244,32 +2212,17 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0010)]
                     not [
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3280,16 +2233,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0100)]
@@ -3298,14 +2246,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3316,16 +2256,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0101)]
@@ -3335,13 +2270,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3352,16 +2280,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0110)]
@@ -3372,12 +2295,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3388,16 +2305,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0111)]
@@ -3409,11 +2321,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3424,16 +2331,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1000)]
@@ -3446,10 +2348,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3460,16 +2358,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1010)]
@@ -3484,8 +2377,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1000)],
                         [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3496,16 +2387,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1011)]
@@ -3521,7 +2407,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b1000)],
                         [(code, 4, 0b1111, 0b1001)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3532,16 +2417,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1100)]
@@ -3568,16 +2448,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0011)]
@@ -3585,22 +2460,11 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000000000)]
-                    not [
-                        [(offset, 16, 0b1111111111111111, 0b0000000000000001)],
-                    ]
+                    not []
                 }
             }
             SdivKAlu64 lemma_route_sdiv_k_alu64 (0x00000000fffff0ffu64, 0x0000000000010037u64) {
@@ -3610,16 +2474,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b0011)]
@@ -3627,15 +2486,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
@@ -3652,16 +2502,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1001)]
@@ -3675,16 +2520,11 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000000000)]
-                    not [
-                        [(offset, 16, 0b1111111111111111, 0b0000000000000001)],
-                    ]
+                    not []
                 }
             }
             SmodKAlu64 lemma_route_smod_k_alu64 (0x00000000fffff0ffu64, 0x0000000000010097u64) {
@@ -3694,16 +2534,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(source, 3, 0b1, 0b0)]
-                    not [
-                        [(source, 3, 0b1, 0b1)],
-                    ]
+                    not []
                 }
                 {
                     take [(code, 4, 0b1111, 0b1001)]
@@ -3717,9 +2552,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1000)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
@@ -3736,9 +2568,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -3749,19 +2578,7 @@ macro_rules! for_each_route_leaf {
                 }
                 {
                     take [(code, 4, 0b1111, 0b0000)]
-                    not [
-                        [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
-                    ]
+                    not []
                 }
             }
             SubXAlu64 lemma_route_sub_x_alu64 (0xffffffffffff00ffu64, 0x000000000000001fu64) {
@@ -3771,9 +2588,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -3786,16 +2600,6 @@ macro_rules! for_each_route_leaf {
                     take [(code, 4, 0b1111, 0b0001)]
                     not [
                         [(code, 4, 0b1111, 0b0000)],
-                        [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3806,9 +2610,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -3822,15 +2623,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
-                        [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3841,9 +2633,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -3859,13 +2648,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3876,9 +2658,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -3895,12 +2674,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0010)],
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3911,9 +2684,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -3931,11 +2701,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0011)],
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3946,9 +2711,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -3967,10 +2729,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0100)],
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -3981,9 +2739,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4004,8 +2759,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
             }
@@ -4016,9 +2769,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4051,9 +2801,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4068,21 +2815,11 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000000000)]
-                    not [
-                        [(offset, 16, 0b1111111111111111, 0b0000000000000001)],
-                    ]
+                    not []
                 }
             }
             SdivXAlu64 lemma_route_sdiv_x_alu64 (0xffffffffffff00ffu64, 0x000000000001003fu64) {
@@ -4092,9 +2829,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4109,14 +2843,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0000)],
                         [(code, 4, 0b1111, 0b0001)],
                         [(code, 4, 0b1111, 0b0010)],
-                        [(code, 4, 0b1111, 0b0100)],
-                        [(code, 4, 0b1111, 0b0101)],
-                        [(code, 4, 0b1111, 0b0110)],
-                        [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1001)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
@@ -4133,9 +2859,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4155,16 +2878,11 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000000000)]
-                    not [
-                        [(offset, 16, 0b1111111111111111, 0b0000000000000001)],
-                    ]
+                    not []
                 }
             }
             SmodXAlu64 lemma_route_smod_x_alu64 (0xffffffffffff00ffu64, 0x000000000001009fu64) {
@@ -4174,9 +2892,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4196,9 +2911,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0101)],
                         [(code, 4, 0b1111, 0b0110)],
                         [(code, 4, 0b1111, 0b0111)],
-                        [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1011)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
@@ -4215,9 +2927,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4239,16 +2948,11 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1001)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000000000)]
-                    not [
-                        [(offset, 16, 0b1111111111111111, 0b0000000000001000)],
-                        [(offset, 16, 0b1111111111111111, 0b0000000000010000)],
-                        [(offset, 16, 0b1111111111111111, 0b0000000000100000)],
-                    ]
+                    not []
                 }
             }
             Movsx8XAlu64 lemma_route_movsx8_x_alu64 (0xffffffffffff00ffu64, 0x00000000000800bfu64) {
@@ -4258,9 +2962,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4282,15 +2983,12 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1001)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000001000)]
                     not [
                         [(offset, 16, 0b1111111111111111, 0b0000000000000000)],
-                        [(offset, 16, 0b1111111111111111, 0b0000000000010000)],
-                        [(offset, 16, 0b1111111111111111, 0b0000000000100000)],
                     ]
                 }
             }
@@ -4301,9 +2999,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4325,7 +3020,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1001)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
@@ -4333,7 +3027,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(offset, 16, 0b1111111111111111, 0b0000000000000000)],
                         [(offset, 16, 0b1111111111111111, 0b0000000000001000)],
-                        [(offset, 16, 0b1111111111111111, 0b0000000000100000)],
                     ]
                 }
             }
@@ -4344,9 +3037,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b100)],
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
-                        [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4368,7 +3058,6 @@ macro_rules! for_each_route_leaf {
                         [(code, 4, 0b1111, 0b0111)],
                         [(code, 4, 0b1111, 0b1001)],
                         [(code, 4, 0b1111, 0b1010)],
-                        [(code, 4, 0b1111, 0b1100)],
                     ]
                 }
                 {
@@ -4388,17 +3077,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(size, 3, 0b11, 0b00)]
-                    not [
-                        [(size, 3, 0b11, 0b01)],
-                        [(size, 3, 0b11, 0b10)],
-                        [(size, 3, 0b11, 0b11)],
-                    ]
+                    not []
                 }
             }
             MemHLdx lemma_route_mem_h_ldx (0xffffffff000000ffu64, 0x0000000000000069u64) {
@@ -4409,16 +3092,12 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(size, 3, 0b11, 0b01)]
                     not [
                         [(size, 3, 0b11, 0b00)],
-                        [(size, 3, 0b11, 0b10)],
-                        [(size, 3, 0b11, 0b11)],
                     ]
                 }
             }
@@ -4430,8 +3109,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4439,7 +3116,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(size, 3, 0b11, 0b00)],
                         [(size, 3, 0b11, 0b01)],
-                        [(size, 3, 0b11, 0b11)],
                     ]
                 }
             }
@@ -4451,8 +3127,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b101)],
                         [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
-                        [(class, 0, 0b111, 0b010)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4473,16 +3147,11 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                         [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(size, 3, 0b11, 0b00)]
-                    not [
-                        [(size, 3, 0b11, 0b01)],
-                        [(size, 3, 0b11, 0b10)],
-                        [(size, 3, 0b11, 0b11)],
-                    ]
+                    not []
                 }
             }
             MemHSt lemma_route_mem_h_st (0x000000000000f0ffu64, 0x000000000000006au64) {
@@ -4494,15 +3163,12 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                         [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
                     take [(size, 3, 0b11, 0b01)]
                     not [
                         [(size, 3, 0b11, 0b00)],
-                        [(size, 3, 0b11, 0b10)],
-                        [(size, 3, 0b11, 0b11)],
                     ]
                 }
             }
@@ -4515,7 +3181,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                         [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4523,7 +3188,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(size, 3, 0b11, 0b00)],
                         [(size, 3, 0b11, 0b01)],
-                        [(size, 3, 0b11, 0b11)],
                     ]
                 }
             }
@@ -4536,7 +3200,6 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                         [(class, 0, 0b111, 0b001)],
-                        [(class, 0, 0b111, 0b011)],
                     ]
                 }
                 {
@@ -4562,11 +3225,7 @@ macro_rules! for_each_route_leaf {
                 }
                 {
                     take [(size, 3, 0b11, 0b00)]
-                    not [
-                        [(size, 3, 0b11, 0b01)],
-                        [(size, 3, 0b11, 0b10)],
-                        [(size, 3, 0b11, 0b11)],
-                    ]
+                    not []
                 }
             }
             MemHStx lemma_route_mem_h_stx (0xffffffff000000ffu64, 0x000000000000006bu64) {
@@ -4585,8 +3244,6 @@ macro_rules! for_each_route_leaf {
                     take [(size, 3, 0b11, 0b01)]
                     not [
                         [(size, 3, 0b11, 0b00)],
-                        [(size, 3, 0b11, 0b10)],
-                        [(size, 3, 0b11, 0b11)],
                     ]
                 }
             }
@@ -4607,7 +3264,6 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(size, 3, 0b11, 0b00)],
                         [(size, 3, 0b11, 0b01)],
-                        [(size, 3, 0b11, 0b11)],
                     ]
                 }
             }

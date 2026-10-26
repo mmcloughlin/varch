@@ -11,8 +11,8 @@ use bidsl::types::BackingType;
 use heck::ToSnakeCase;
 use isaspec::store::Store;
 use isaspec::{
-    Child, Discriminator, Edge, EncodingField, Entry, FieldType, FileChoice, MappingRole, Module,
-    Node, Primitive, RegisterFile, Spelling, StructType, Syntax, WordWidth,
+    Child, Discriminator, Edge, EncodingField, Entry, FieldType, FileChoice, Fixed, MappingRole,
+    Module, Node, Primitive, RegisterFile, Spelling, StructType, Syntax, WordWidth,
 };
 
 use crate::synthesize::{field_name, synthesize_types, type_from_primitive};
@@ -636,8 +636,8 @@ fn semantics_impl(entry: &Entry) -> Result<String> {
 /// selects (a named child node or an encoding leaf); the first row is the
 /// root. A leaf table, one row per encoding leaf,
 /// giving its IR name, entry stem, fixed mask and value, and the guard
-/// terms along its path from the root: the taken edge's terms and each
-/// excluded sibling's terms at every node.
+/// terms along its path from the root: at every node, the taken edge's
+/// terms and the terms of each edge tried before it.
 pub fn decode_tree(module: &Module) -> Result<String> {
     let mut emitter = TreeEmitter::new(module);
     emitter.emit_node(&module.decode_tree.root, ROOT_NODE_NAME, &[])?;
@@ -713,13 +713,12 @@ struct EdgeGuard {
     terms: TermList,
 }
 
-/// One node on a leaf's path: the edge taken (its guard, for both the
-/// proof terms and the leaf-consistency check) and the edges excluded
-/// (their guard terms, to refute the siblings in the proof).
+/// One node on a leaf's path: the edge taken and the edges tried before
+/// it.
 #[derive(Clone)]
 struct BranchStep {
     taken: EdgeGuard,
-    excluded: Vec<TermList>,
+    excluded: Vec<EdgeGuard>,
 }
 
 impl Display for BranchStep {
@@ -733,7 +732,7 @@ impl Display for BranchStep {
         } else {
             writeln!(f, "                    not [")?;
             for excluded in &self.excluded {
-                writeln!(f, "                        {excluded},")?;
+                writeln!(f, "                        {},", excluded.terms)?;
             }
             writeln!(f, "                    ]")?;
         }
@@ -763,7 +762,6 @@ impl<'a> TreeEmitter<'a> {
             .iter()
             .map(|edge| EdgeGuard::new(node, edge))
             .collect::<Result<Vec<_>>>()?;
-        check_node_partition(node, &guards)?;
 
         let mut edges = String::new();
         let mut regions = Vec::new();
@@ -815,10 +813,15 @@ impl<'a> TreeEmitter<'a> {
             .with_context(|| format!("decode-tree leaf references unknown encoding `{encname}`"))
     }
 
-    /// Write a leaf's `route` lemma row after checking leaf-consistency:
-    /// the encoding's fixed bits must pin every discriminator on its path.
+    /// Write a leaf's `route` lemma row after checking routing reaches it.
+    ///
+    /// The encoding's fixed bits must pin every discriminator on its path.
+    /// They must also refute every edge tried before one on its path, since
+    /// the words that edge takes go to it first.
     fn record_leaf(&mut self, entry: &Entry, steps: &[BranchStep]) -> Result<()> {
         let fixed = entry.encoding.fixed()?;
+
+        // Check the fixed bits pin each edge taken on the path.
         for step in steps {
             let (mask, value) = (step.taken.mask, step.taken.value);
             if (fixed.mask & mask) != mask || (fixed.value & mask) != value {
@@ -829,6 +832,21 @@ impl<'a> TreeEmitter<'a> {
                 );
             }
         }
+
+        // Check the fixed bits refute each edge tried before one on the path.
+        for step in steps {
+            for edge in &step.excluded {
+                if !edge.refuted_by(&fixed) {
+                    bail!(
+                        "leaf {}: encoding fixed bits do not refute earlier decode-tree edge {}",
+                        entry.name,
+                        edge.terms,
+                    );
+                }
+            }
+        }
+
+        // Write the row.
         writeln!(
             self.leaves,
             "            {} lemma_route_{} ({}, {}) {{",
@@ -890,20 +908,20 @@ impl EdgeGuard {
             terms: TermList(terms),
         })
     }
+
+    /// Reports whether no word with the `fixed` bits takes the edge.
+    fn refuted_by(&self, fixed: &Fixed) -> bool {
+        (fixed.value ^ self.value) & fixed.mask & self.mask != 0
+    }
 }
 
 impl BranchStep {
-    /// The path step selecting edge `i`: its guard taken, the rest
-    /// excluded.
+    /// The path step selecting edge `i`: its guard taken, the edges before
+    /// it excluded.
     fn new(i: usize, guards: &[EdgeGuard]) -> Self {
         BranchStep {
             taken: guards[i].clone(),
-            excluded: guards
-                .iter()
-                .enumerate()
-                .filter(|(j, _)| *j != i)
-                .map(|(_, guard)| guard.terms.clone())
-                .collect(),
+            excluded: guards[..i].to_vec(),
         }
     }
 
@@ -913,25 +931,6 @@ impl BranchStep {
         path.push(step);
         path
     }
-}
-
-/// Fail generation unless a node's edges are pairwise disjoint: some bit
-/// both pin to differing values. Disjointness is what makes routing
-/// well-defined and order-independent.
-fn check_node_partition(node: &Node, guards: &[EdgeGuard]) -> Result<()> {
-    for i in 0..guards.len() {
-        for j in (i + 1)..guards.len() {
-            let (a, b) = (&guards[i], &guards[j]);
-            if (a.mask & b.mask) & (a.value ^ b.value) == 0 {
-                let fields: Vec<&str> = node.fields.iter().map(|f| f.name.as_str()).collect();
-                bail!(
-                    "decode-tree node on {fields:?}: edges {i} and {j} are not disjoint \
-                     (a word could match both)",
-                );
-            }
-        }
-    }
-    Ok(())
 }
 
 /// The refined type a field takes, spelled as the generated type

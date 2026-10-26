@@ -24,15 +24,15 @@ macro_rules! decode_module {
 ///
 /// A row is the encoding's IR name, the name of the lemma to define, its
 /// fixed `(mask, value)`, and one step per node on its routing path: the
-/// taken edge's guard terms and the excluded sibling edges' term lists, a
-/// term `(field, lsb, mask, value)` pinning one discriminator field. The
-/// lemma name is supplied whole because a proof function name cannot be
-/// pasted from parts inside `verus!`.
+/// taken edge's guard terms and the term lists of the edges tried before
+/// it, a term `(field, lsb, mask, value)` pinning one discriminator field.
+/// The lemma name is supplied whole because a proof function name cannot
+/// be pasted from parts inside `verus!`.
 ///
 /// The lemma proves any word the encoding accepts unpacks as that
-/// encoding does: one bit-vector assert establishes every taken guard and
-/// refutes every sibling guard, and `spec_unpack` then folds down the path
-/// to the leaf.
+/// encoding does: one bit-vector assert establishes each taken guard and
+/// refutes the guards tried before it, and `spec_unpack` then folds down
+/// the path to the leaf.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! route_lemma_impl {

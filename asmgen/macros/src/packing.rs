@@ -31,8 +31,8 @@ macro_rules! packing_module {
 ///
 /// A row is an encoding's snake-case identifier and IR name, its fixed
 /// `(mask, value)`, and a `(field, lsb, ty, backing, mask)` tuple per
-/// field of the encoding struct, where `ty` is the field's refined type
-/// and `backing` its raw unsigned integer. Each row defines a module
+/// field of the encoding struct, where `ty` is the field's type and
+/// `backing` its raw unsigned integer. Each row defines a module
 /// holding a marker type that carries the mapping, its executable halves,
 /// and the four laws that make it a bijection on canonical values, and
 /// re-exports the marker beside it.
@@ -77,10 +77,10 @@ macro_rules! packing_impl {
                         if (w.0 & $mask) != $value {
                             None
                         } else {
-                            let enc = types::$enc {
-                                $( $field: <$ty>::spec_from_bits(((w.0 >> $lsb) & $fmask) as $backing), )*
-                            };
-                            if enc.wf() { Some(enc) } else { None }
+                            match ( $( <$ty>::spec_new(((w.0 >> $lsb) & $fmask) as $backing), )* ) {
+                                ( $( Some($field), )* ) => Some(types::$enc { $( $field, )* }),
+                                _ => None,
+                            }
                         }
                     }
                 }
@@ -93,7 +93,6 @@ macro_rules! packing_impl {
                         ensures
                             Self::spec_forward(enc) matches Some(w) ==> (w.0 & $mask) == $value,
                     {
-                        broadcast use $crate::__private::prim::group_umax_lemmas;
                         $( let $field = enc.$field@; )*
                         let w = $value $( | (($field as Uint) << $lsb) )*;
                         assert((w & $mask) == $value) by (bit_vector)
@@ -110,7 +109,6 @@ macro_rules! packing_impl {
                     }
 
                     fn back(w: Word) -> Option<types::$enc> {
-                        broadcast use $crate::__private::prim::group_umax_lemmas;
                         let bits = w.0;
                         if (bits & $mask) != $value {
                             None
@@ -125,7 +123,7 @@ macro_rules! packing_impl {
 
                 impl RoundTripLeft for $packing {
                     proof fn round_trip_left(enc: types::$enc) {
-                        broadcast use $crate::__private::prim::group_umax_lemmas;
+                        $( enc.$field.lemma_new_of_view(); )*
                         $( let $field = enc.$field@; )*
                         let w = $value $( | (($field as Uint) << $lsb) )*;
                         assert({
@@ -141,8 +139,8 @@ macro_rules! packing_impl {
 
                 impl RoundTripRight for $packing {
                     proof fn round_trip_right(w: Word) {
-                        broadcast use $crate::__private::prim::group_umax_lemmas;
                         let bits = w.0;
+                        $( <$ty>::lemma_view_of_new(((bits >> $lsb) & $fmask) as $backing); )*
                         if (bits & $mask) == $value {
                             assert(
                                 $value $( | (((((bits >> $lsb) & $fmask) as $backing) as Uint) << $lsb) )*
@@ -162,6 +160,7 @@ macro_rules! packing_impl {
 
                 impl LandsLeft for $packing {
                     proof fn lands_left(w: Word) {
+                        $( <$ty>::lemma_view_of_new(((w.0 >> $lsb) & $fmask) as $backing); )*
                     }
                 }
 

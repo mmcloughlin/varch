@@ -1039,9 +1039,10 @@ pub struct DecodeTree {
 
 /// A discriminating vertex: route on shared discriminators to a child.
 ///
-/// Edges are pairwise disjoint and need not be exhaustive; unmatched
-/// input is unsupported. The root has no enclosing region and so no
-/// name; named regions are reached through a [`Child::Region`].
+/// A word takes the first edge whose patterns it matches. Edges need not
+/// be exhaustive; unmatched input is unsupported. The root has no
+/// enclosing region and so no name; named regions are reached through a
+/// [`Child::Region`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Node {
@@ -1070,8 +1071,8 @@ impl Node {
     }
 }
 
-/// One disjoint route out of a [`Node`]: a per-discriminator guard and
-/// the child it selects.
+/// One route out of a [`Node`]: a per-discriminator guard and the child
+/// it selects.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Edge {
