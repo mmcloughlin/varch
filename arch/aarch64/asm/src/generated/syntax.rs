@@ -1977,7 +1977,7 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_x),
             }
             Ret64rBranchReg SymRet64rBranchReg [
-                "ret " xn
+                "ret" " " xn
             ] {
                 xn: (register gpr_x),
             }

@@ -533,7 +533,9 @@ impl<'a> Classifier<'a> {
 
         // Parse the assembly template.
         let template = &self.encoding.asmtemplate;
-        let parsed = asmtemplate::parse(template).within(template)?;
+        let parsed = asmtemplate::parse(template)
+            .within(template)?
+            .with_spaces_in_groups();
 
         // Classify the operands in the order the template names them.
         let operands = Operands(self.operands(&parsed.terms, &layout)?);

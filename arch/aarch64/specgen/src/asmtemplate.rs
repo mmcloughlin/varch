@@ -41,6 +41,42 @@ impl<'a> Template<'a> {
         }
     }
 
+    /// The template with spaces absorbed into following optional groups.
+    ///
+    /// A template writes the space between a group and the text before it
+    /// outside the braces, as in `<extend> {<amount>}`. You only actually want
+    /// the space if the group is present, as in `<extend>{ <amount>}`. This
+    /// method makes that transformation.
+    #[must_use]
+    pub fn with_spaces_in_groups(&self) -> Self {
+        let mut terms = Vec::new();
+        for term in &self.terms {
+            match term {
+                Term::Optional(group) => {
+                    let mut group = group.with_spaces_in_groups();
+
+                    // Move the spaces ending the text before the group into it.
+                    if let Some(Term::Text(text)) = terms.last_mut()
+                        && text.ends_with(' ')
+                    {
+                        *text = (*text).trim_end_matches(' ');
+                        if text.is_empty() {
+                            terms.pop();
+                        }
+                        group.terms.insert(0, Term::Text(" "));
+                    }
+                    terms.push(Term::Optional(group));
+                }
+                Term::Alternation(choices) => terms.push(Term::Alternation(
+                    choices.iter().map(Self::with_spaces_in_groups).collect(),
+                )),
+                Term::Text(text) => terms.push(Term::Text(text)),
+                Term::Placeholder(placeholder) => terms.push(Term::Placeholder(placeholder)),
+            }
+        }
+        Self { terms }
+    }
+
     /// The template's text, or `None` where a term is not literal text.
     pub fn literal_text(&self) -> Option<String> {
         let mut text = String::new();

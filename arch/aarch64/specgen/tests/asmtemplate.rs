@@ -99,13 +99,47 @@ fn test_template_cases() {
     let spec = spec();
     let encodings = encodings(&spec);
     for case in template_cases() {
-        let name = case.name;
-        let encoding = encodings
-            .iter()
-            .find(|encoding| encoding.name == name)
-            .unwrap_or_else(|| panic!("no encoding named {name}"));
-        let parse = asmtemplate::parse(&encoding.asmtemplate)
-            .unwrap_or_else(|error| panic!("{name}: {error:?}"));
-        assert_eq!(format!("{parse:?}"), case.parse, "{name}");
+        let parse = parse_named(&encodings, case.name);
+        assert_eq!(format!("{parse:?}"), case.parse, "{}", case.name);
     }
+}
+
+/// Template cases for testing optional groups with spaces.
+fn spaced_cases() -> Vec<TemplateCase> {
+    vec![
+        // The spaces after the mnemonic, before a group.
+        TemplateCase {
+            name: "RET_64R_branch_reg",
+            parse: r#""RET" [" " <Xn>]"#,
+        },
+        // A space of its own, before a group inside another.
+        TemplateCase {
+            name: "ADD_64_addsub_ext",
+            parse: r##""ADD  " <Xd|SP> ", " <Xn|SP> ", " <R> <m> [", " <extend> [" " "#" <amount>]]"##,
+        },
+    ]
+}
+
+#[test]
+fn test_spaces_in_groups() {
+    let spec = spec();
+    let encodings = encodings(&spec);
+    for case in spaced_cases() {
+        let parse = parse_named(&encodings, case.name);
+        assert_eq!(
+            format!("{:?}", parse.with_spaces_in_groups()),
+            case.parse,
+            "{}",
+            case.name
+        );
+    }
+}
+
+/// The parse of the named encoding's template.
+fn parse_named<'s>(encodings: &[&'s Encoding], name: &str) -> asmtemplate::Template<'s> {
+    let encoding = encodings
+        .iter()
+        .find(|encoding| encoding.name == name)
+        .unwrap_or_else(|| panic!("no encoding named {name}"));
+    asmtemplate::parse(&encoding.asmtemplate).unwrap_or_else(|error| panic!("{name}: {error:?}"))
 }
