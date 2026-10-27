@@ -1148,6 +1148,26 @@ macro_rules! for_each_syntax {
                     Amount0 => ", lsl #0",
                 }),
             }
+            Ldrb32bLdstRegoff SymLdrb32bLdstRegoff [
+                "ldrb " wt ", [" xn ", " m ", " extend amount "]"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                m: (register by extend ByteIndexExtend {
+                    Uxtw => gpr_w,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table ByteIndexExtend {
+                    Uxtw => "uxtw",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount0 {
+                    Absent => "",
+                    Amount0 => " #0",
+                }),
+            }
             Ldrb32LdstImmpost SymLdrb32LdstImmpost [
                 "ldrb " wt ", [" xn "], #" simm
             ] {
@@ -1223,6 +1243,26 @@ macro_rules! for_each_syntax {
                     Amount0 => ", lsl #0",
                 }),
             }
+            Ldrsb32bLdstRegoff SymLdrsb32bLdstRegoff [
+                "ldrsb " wt ", [" xn ", " m ", " extend amount "]"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                m: (register by extend ByteIndexExtend {
+                    Uxtw => gpr_w,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table ByteIndexExtend {
+                    Uxtw => "uxtw",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount0 {
+                    Absent => "",
+                    Amount0 => " #0",
+                }),
+            }
             Ldrsb32LdstImmpost SymLdrsb32LdstImmpost [
                 "ldrsb " wt ", [" xn "], #" simm
             ] {
@@ -1253,6 +1293,26 @@ macro_rules! for_each_syntax {
                 amount: (table IndexAmount0 {
                     Absent => "",
                     Amount0 => ", lsl #0",
+                }),
+            }
+            Ldrsb64bLdstRegoff SymLdrsb64bLdstRegoff [
+                "ldrsb " xt ", [" xn ", " m ", " extend amount "]"
+            ] {
+                xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                m: (register by extend ByteIndexExtend {
+                    Uxtw => gpr_w,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table ByteIndexExtend {
+                    Uxtw => "uxtw",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount0 {
+                    Absent => "",
+                    Amount0 => " #0",
                 }),
             }
             Ldrsb64LdstImmpost SymLdrsb64LdstImmpost [
@@ -1977,7 +2037,7 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_x),
             }
             Ret64rBranchReg SymRet64rBranchReg [
-                "ret " xn
+                "ret" " " xn
             ] {
                 xn: (register gpr_x),
             }
@@ -2247,6 +2307,26 @@ macro_rules! for_each_syntax {
                 amount: (table IndexAmount0 {
                     Absent => "",
                     Amount0 => ", lsl #0",
+                }),
+            }
+            Strb32bLdstRegoff SymStrb32bLdstRegoff [
+                "strb " wt ", [" xn ", " m ", " extend amount "]"
+            ] {
+                wt: (register gpr_w),
+                xn: (register gpr_sp_x),
+                m: (register by extend ByteIndexExtend {
+                    Uxtw => gpr_w,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table ByteIndexExtend {
+                    Uxtw => "uxtw",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount0 {
+                    Absent => "",
+                    Amount0 => " #0",
                 }),
             }
             Strb32LdstImmpost SymStrb32LdstImmpost [

@@ -1,7 +1,9 @@
 //! Convert `mra::spec` values into isaspec types.
 
-use anyhow::{Context, Result, bail};
-use isaspec::{Bit, BitPattern, Discriminator};
+use anyhow::{Context, Result, bail, ensure};
+use isaspec::{
+    Bit, BitPattern, Compare, Comparison, Discriminator, Predicate, Refined, SegmentType,
+};
 use mra::spec::{BitSetting, Field, Mask, Pattern, Setting};
 
 /// Convert an MRA bit [`Mask`] into an isaspec [`BitPattern`].
@@ -45,27 +47,53 @@ pub(crate) fn column_pattern(pattern: &Pattern, width: u8) -> Result<BitPattern>
     Ok(bits)
 }
 
+/// The type a [`Setting`] states: a box of negated cells excludes the value
+/// they spell.
+///
+/// For example, `Z N N` excludes `011`.
+pub(crate) fn setting_type(setting: &Setting) -> Result<Option<SegmentType>> {
+    let Pattern::Not(excluded) = setting.pattern()? else {
+        return Ok(None);
+    };
+    ensure!(
+        excluded.concrete(),
+        "`!= {excluded}` is not a whole-value exclusion"
+    );
+    Ok(Some(SegmentType::Refined(Refined {
+        predicate: Predicate::Compare(Compare {
+            comparison: Comparison::NotEqual,
+            value: excluded.value().into(),
+        }),
+    })))
+}
+
 /// Project a [`Setting`] to an isaspec [`BitPattern`].
 ///
-/// Bails on bit settings the layout does not yet model: negated
-/// cell-level constraints, per-bit Z/N markers, and unrefined
-/// placeholders that survived the merge (which typically indicates a
-/// missing encoding overlay).
+/// A box of negated bits is a free pattern, and [`setting_type`] provides the
+/// refined type expressing the negation. Bails on a setting the layout does not
+/// model.
 pub(crate) fn setting_pattern(setting: &Setting) -> Result<BitPattern> {
     match setting {
-        Setting::Bits { bits } => BitPattern::from_bits(
-            bits.iter()
-                .map(|b| match b {
-                    BitSetting::Zero => Ok(Bit::Zero),
-                    BitSetting::One => Ok(Bit::One),
-                    BitSetting::Empty => Ok(Bit::Any),
-                    BitSetting::ShouldBeZero => Ok(Bit::ShouldBeZero),
-                    BitSetting::ShouldBeOne => Ok(Bit::ShouldBeOne),
-                    BitSetting::Placeholder => bail!("unrefined placeholder bit"),
-                    BitSetting::NotZero | BitSetting::NotOne => bail!("negated bits"),
-                })
-                .collect::<Result<_>>()?,
-        ),
+        Setting::Bits { bits } => {
+            if let Pattern::Not(_) = setting.pattern()? {
+                return BitPattern::any(bits.len().try_into()?);
+            }
+            BitPattern::from_bits(
+                bits.iter()
+                    .map(|b| match b {
+                        BitSetting::Zero => Ok(Bit::Zero),
+                        BitSetting::One => Ok(Bit::One),
+                        BitSetting::Empty => Ok(Bit::Any),
+                        BitSetting::ShouldBeZero => Ok(Bit::ShouldBeZero),
+                        BitSetting::ShouldBeOne => Ok(Bit::ShouldBeOne),
+                        BitSetting::Placeholder => bail!("unrefined placeholder bit"),
+                        BitSetting::NotZero | BitSetting::NotOne => {
+                            bail!("negated bits beside others")
+                        }
+                    })
+                    .collect::<Result<_>>()?,
+            )
+        }
         Setting::Variable { width, pattern } => match pattern {
             Pattern::Mask(m) => bit_pattern(m),
             Pattern::Not(_) => bail!("`!=` constraint"),

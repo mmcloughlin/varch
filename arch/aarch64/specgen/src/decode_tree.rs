@@ -4,7 +4,8 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail};
 use isaspec::{
-    BitPattern, Child, DecodeTree, Discriminator, Edge, Encoding, Entry, Leaf, Node, Region,
+    BitPattern, Child, Compare, Comparison, DecodeTree, Discriminator, Edge, Encoding, Entry, Leaf,
+    Node, Predicate, Region, SegmentType,
 };
 use mra::spec::{ClassSect, Decode, Encodings, Mask, Match, Pattern, Spec};
 
@@ -148,6 +149,9 @@ impl<'a> TreeBuilder<'a> {
             if !self.covered.contains_key(case.encname.as_str()) {
                 continue;
             }
+            let leaf = Leaf {
+                entry: case.encname.clone(),
+            };
             if case.patterns.len() != fields.len() {
                 bail!(
                     "encoding `{}` has {} patterns for {} decode fields",
@@ -156,17 +160,18 @@ impl<'a> TreeBuilder<'a> {
                     fields.len(),
                 );
             }
-            let patterns = case
-                .patterns
-                .iter()
-                .zip(&fields)
-                .map(|(pattern, range)| column_pattern(pattern, range.width))
-                .collect::<Result<Vec<_>>>()?;
+            let mut patterns = Vec::new();
+            for (pattern, column) in case.patterns.iter().zip(&fields) {
+                patterns.push(match pattern {
+                    Pattern::Mask(_) | Pattern::Any => column_pattern(pattern, column.width)?,
+                    Pattern::Not(excluded) => self
+                        .excluded_column(column, excluded, &[&leaf])
+                        .with_context(|| format!("iclass `{}`", sect.inst_table.iclass))?,
+                });
+            }
             edges.push(Edge {
                 patterns,
-                child: Child::Leaf(Leaf {
-                    entry: case.encname.clone(),
-                }),
+                child: Child::Leaf(leaf),
             });
         }
 
@@ -192,44 +197,64 @@ impl<'a> TreeBuilder<'a> {
         let field = discriminator(&m.field)?;
         let pattern = match &m.pattern {
             Pattern::Mask(_) | Pattern::Any => column_pattern(&m.pattern, field.width)?,
-            Pattern::Not(excluded) => self.excluded_column(region, &field, excluded, child)?,
+            Pattern::Not(excluded) => self
+                .excluded_column(&field, excluded, &child.leaves())
+                .with_context(|| format!("decode region `{region}`"))?,
         };
         Ok(Guard { field, pattern })
     }
 
-    /// The pattern a group edge takes for a column that excludes `excluded`.
+    /// The pattern an edge takes for a column that excludes `excluded`.
     ///
-    /// This only supports exclusions that can be shown to be redundant, meaning
-    /// that every encoding below `child` is already known to satisfy the
-    /// exclusion through its fixed bits. Once confirmed, the column is
-    /// considered unconstrained. Otherwise the exclusion is unsupported, and
-    /// lowering fails.
+    /// This only supports exclusions every encoding below the edge already
+    /// rules out, by its fixed bits or by the type of the field the column
+    /// tests. Once confirmed, the column is considered unconstrained.
+    /// Otherwise the exclusion is unsupported, and lowering fails.
     fn excluded_column(
         &self,
-        region: &str,
-        field: &Discriminator,
+        column: &Discriminator,
         excluded: &Mask,
-        child: &Child,
+        leaves: &[&Leaf],
     ) -> Result<BitPattern> {
-        // Check that all encodings below `child` respect the exclusion.
-        let footprint = field.footprint(&bit_pattern(excluded)?)?;
-        for leaf in child.leaves() {
+        let footprint = column.footprint(&bit_pattern(excluded)?)?;
+        for leaf in leaves {
+            // Find the encoding the leaf names.
             let encoding = self.covered.get(leaf.entry.as_str()).with_context(|| {
                 format!(
                     "decode tree leaf `{}` names no covered encoding",
                     leaf.entry
                 )
             })?;
-            if !encoding.fixed()?.conflicts_with(&footprint) {
+
+            // Check its fixed bits or its field's type rule the value out.
+            if !encoding.fixed()?.conflicts_with(&footprint)
+                && !type_excludes(encoding, column, excluded)
+            {
                 bail!(
-                    "decode region `{region}`: `{}` needs the unsupported exclusion `{} != {excluded}`",
+                    "`{}` needs the unsupported exclusion `{} != {excluded}`",
                     leaf.entry,
-                    field.name,
+                    column.name,
                 );
             }
         }
-        BitPattern::any(field.width)
+        BitPattern::any(column.width)
     }
+}
+
+/// Reports whether the type of the field a column tests excludes the whole
+/// value `excluded`.
+fn type_excludes(encoding: &Encoding, column: &Discriminator, excluded: &Mask) -> bool {
+    let Some(field) = encoding.field(&column.name) else {
+        return false;
+    };
+    let Some(SegmentType::Refined(refined)) = &field.declared_ty else {
+        return false;
+    };
+    let Predicate::Compare(Compare {
+        comparison: Comparison::NotEqual,
+        value,
+    }) = &refined.predicate;
+    excluded.concrete() && *value == u64::from(excluded.value())
 }
 
 /// Outcome of lowering a hierarchy subtree to a node.

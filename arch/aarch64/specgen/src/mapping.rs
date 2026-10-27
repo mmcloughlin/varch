@@ -10,10 +10,10 @@ use bidsl::bi::{
 };
 use bidsl::parse::Embedded;
 use bidsl::print;
-use bidsl::types::{Int, Type};
+use bidsl::types::{Comparison, Int, Predicate, Refined, Type};
 use heck::ToSnakeCase;
 use indexmap::{IndexMap, map};
-use isaspec::{EncodingField, Entry, Mapping, MappingRole};
+use isaspec::{EncodingField, Entry, Mapping, MappingRole, SegmentType};
 
 use crate::classify::{
     Classification, EnumOperand, EnumVariant, ImmediateField, Operand, OperandKind, Representation,
@@ -45,10 +45,34 @@ struct ValueTable {
 }
 
 /// How an enum type is encoded.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 struct EnumEncoding {
     width: u8,
+    /// The type of the field the table encodes into.
+    field_type: Type,
     variants: Vec<EnumVariant>,
+}
+
+/// The type of the field a value table encodes into.
+fn table_field_type(field: &EncodingField) -> Result<Type> {
+    let base = Int::bits(field.value.width())?;
+    Ok(match &field.declared_ty {
+        None => Type::Int(base),
+        Some(SegmentType::Refined(refined)) => {
+            let isaspec::Predicate::Compare(isaspec::Compare { comparison, value }) =
+                &refined.predicate;
+            let comparison = match comparison {
+                isaspec::Comparison::NotEqual => Comparison::NotEqual,
+            };
+            Type::Refined(Refined {
+                base,
+                predicate: Predicate::Compare(comparison, i64::try_from(*value)?),
+            })
+        }
+        Some(SegmentType::Bounded(_)) => {
+            bail!("the field `{}` of a value table is bounded", field.name)
+        }
+    })
 }
 
 impl Mappings {
@@ -78,8 +102,10 @@ impl Mappings {
             variants,
             field,
         } = enumerable;
+        let encoded = encoding_field(&entry.encoding, field)?;
         let encoding = EnumEncoding {
-            width: encoding_field(&entry.encoding, field)?.value.width(),
+            width: encoded.value.width(),
+            field_type: table_field_type(encoded)?,
             variants: variants.clone(),
         };
         match self.tables.entry(type_name.clone()) {
@@ -161,7 +187,7 @@ fn value_table(type_name: &str, table: &ValueTable) -> Result<DeclMapping> {
                 },
                 right: MappingParam {
                     name: ident(&enc_field_name(&table.field)),
-                    ty: Type::Int(Int::bits(encoding.width)?),
+                    ty: encoding.field_type.clone(),
                 },
             },
         },

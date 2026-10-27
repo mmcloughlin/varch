@@ -199,6 +199,21 @@ impl WellFormed for IndexAmount0 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ByteIndexExtend {
+    Uxtw,
+    Sxtw,
+    Sxtx,
+}
+
+impl ByteIndexExtend {
+    pub const ALL: [Self; 3] = [Self::Uxtw, Self::Sxtw, Self::Sxtx];
+}
+
+impl WellFormed for ByteIndexExtend {
+
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IndexExtend {
     Uxtw,
     Lsl,
@@ -3455,6 +3470,44 @@ impl WellFormed for EncLdrb32blLdstRegoff {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ldrb32bLdstRegoff {
+    pub wt: Gpr,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: ByteIndexExtend,
+    pub amount: IndexAmount0,
+}
+
+impl WellFormed for Ldrb32bLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.wt.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrb32bLdstRegoff {
+    pub rm: b5,
+    pub option: Refined<b3, Not<InRange<3, 3>>>,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrb32bLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ldrb32LdstImmpost {
     pub wt: Gpr,
     pub xn: GprSp,
@@ -3707,6 +3760,44 @@ impl WellFormed for EncLdrsb32blLdstRegoff {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ldrsb32bLdstRegoff {
+    pub wt: Gpr,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: ByteIndexExtend,
+    pub amount: IndexAmount0,
+}
+
+impl WellFormed for Ldrsb32bLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.wt.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrsb32bLdstRegoff {
+    pub rm: b5,
+    pub option: Refined<b3, Not<InRange<3, 3>>>,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrsb32bLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ldrsb32LdstImmpost {
     pub wt: Gpr,
     pub xn: GprSp,
@@ -3824,6 +3915,44 @@ pub struct EncLdrsb64blLdstRegoff {
 impl WellFormed for EncLdrsb64blLdstRegoff {
     open spec fn wf(self) -> bool {
         &&& self.rm.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ldrsb64bLdstRegoff {
+    pub xt: Gpr,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: ByteIndexExtend,
+    pub amount: IndexAmount0,
+}
+
+impl WellFormed for Ldrsb64bLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.xt.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrsb64bLdstRegoff {
+    pub rm: b5,
+    pub option: Refined<b3, Not<InRange<3, 3>>>,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrsb64bLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
         &&& self.s.wf()
         &&& self.rn.wf()
         &&& self.rt.wf()
@@ -7330,6 +7459,44 @@ pub struct EncStrb32blLdstRegoff {
 impl WellFormed for EncStrb32blLdstRegoff {
     open spec fn wf(self) -> bool {
         &&& self.rm.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Strb32bLdstRegoff {
+    pub wt: Gpr,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: ByteIndexExtend,
+    pub amount: IndexAmount0,
+}
+
+impl WellFormed for Strb32bLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.wt.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrb32bLdstRegoff {
+    pub rm: b5,
+    pub option: Refined<b3, Not<InRange<3, 3>>>,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrb32bLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
         &&& self.s.wf()
         &&& self.rn.wf()
         &&& self.rt.wf()

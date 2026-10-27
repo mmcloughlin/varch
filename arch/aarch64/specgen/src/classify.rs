@@ -22,7 +22,7 @@ use mra::spec::{
 };
 
 use crate::asmtemplate;
-use crate::convert::setting_pattern;
+use crate::convert::{setting_pattern, setting_type};
 use crate::prose;
 use crate::registers::{RegisterClass, RegisterWidth, register_file_name};
 use crate::support::{Error, Result, Shape, Unsupported, Within, fail, unsupported};
@@ -533,7 +533,9 @@ impl<'a> Classifier<'a> {
 
         // Parse the assembly template.
         let template = &self.encoding.asmtemplate;
-        let parsed = asmtemplate::parse(template).within(template)?;
+        let parsed = asmtemplate::parse(template)
+            .within(template)?
+            .with_spaces_in_groups();
 
         // Classify the operands in the order the template names them.
         let operands = Operands(self.operands(&parsed.terms, &layout)?);
@@ -553,7 +555,14 @@ impl<'a> Classifier<'a> {
                 fail!("field `{}` appears twice", field.name);
             }
             match operands.occupant(&field.name)? {
-                Some(operand) => field.declared_ty = declared_type(operand),
+                Some(operand) => match (&field.declared_ty, declared_type(operand)) {
+                    (_, None) => {}
+                    (None, operand_ty) => field.declared_ty = operand_ty,
+                    (Some(_), Some(_)) => fail!(
+                        "field `{}` is typed by both its diagram and its operand",
+                        field.name
+                    ),
+                },
                 None => check_unoccupied(&field.name, field.value.as_pattern())?,
             }
         }
@@ -1404,7 +1413,7 @@ fn box_segment(field_setting: &FieldSetting) -> Result<Segment> {
             lsb,
             name: name.to_string(),
             value: value.try_into()?,
-            declared_ty: None,
+            declared_ty: setting_type(&field_setting.setting)?,
         }));
     }
 
@@ -1688,6 +1697,8 @@ fn enum_type_name(link: &str) -> Option<&'static str> {
             "Extend"
         }
         "extend_option__3" => "IndexExtend",
+        // The byte forms' index extend: `IndexExtend` with no `LSL` row.
+        "extend_option" => "ByteIndexExtend",
         // The index amount tables differ only in their nonzero amount (`#1`,
         // `#2`, `#3`), so we name each for it.
         "amount_option__2" => "IndexAmount1",

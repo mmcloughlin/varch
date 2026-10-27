@@ -61,6 +61,12 @@ mapping encdec_index_amount0 (op: IndexAmount0) <-> (s: bits(1)) {
     IndexAmount0::Amount0 <-> 0b1,
 }
 
+mapping encdec_byte_index_extend (op: ByteIndexExtend) <-> (option: bits(3) where != 0b011) {
+    ByteIndexExtend::Uxtw <-> 0b010,
+    ByteIndexExtend::Sxtw <-> 0b110,
+    ByteIndexExtend::Sxtx <-> 0b111,
+}
+
 mapping encdec_index_extend (op: IndexExtend) <-> (option: bits(3)) {
     IndexExtend::Uxtw <-> 0b010,
     IndexExtend::Lsl <-> 0b011,

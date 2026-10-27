@@ -693,14 +693,6 @@ impl EncodingField {
         );
         Ok(bits_max(width)?.unbounded_shl(self.lsb.into()))
     }
-
-    /// The field's type, defaulting to the bits the pattern spans.
-    pub fn ty(&self) -> Primitive {
-        match &self.declared_ty {
-            Some(SegmentType::Bounded(bounded)) => bounded.clone().into(),
-            None => Primitive::bits(self.value.width()),
-        }
-    }
 }
 
 /// A contiguous slice the encoding fixes.
@@ -800,12 +792,42 @@ impl Concat {
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum SegmentType {
     Bounded(Bounded),
+    Refined(Refined),
 }
 
 impl From<Bounded> for SegmentType {
     fn from(bounded: Bounded) -> Self {
         Self::Bounded(bounded)
     }
+}
+
+/// The bits of a field's width, narrowed by a predicate on their value.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Refined {
+    pub predicate: Predicate,
+}
+
+/// A static predicate on an encoding field's value.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+pub enum Predicate {
+    Compare(Compare),
+}
+
+/// The value compared with a constant: `!= 0b011`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Compare {
+    pub comparison: Comparison,
+    pub value: u64,
+}
+
+/// How a predicate compares the value with its constant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Comparison {
+    NotEqual,
 }
 
 /// A named field within a struct.
@@ -1039,9 +1061,10 @@ pub struct DecodeTree {
 
 /// A discriminating vertex: route on shared discriminators to a child.
 ///
-/// Edges are pairwise disjoint and need not be exhaustive; unmatched
-/// input is unsupported. The root has no enclosing region and so no
-/// name; named regions are reached through a [`Child::Region`].
+/// A word takes the first edge whose patterns it matches. Edges need not
+/// be exhaustive; unmatched input is unsupported. The root has no
+/// enclosing region and so no name; named regions are reached through a
+/// [`Child::Region`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Node {
@@ -1070,8 +1093,8 @@ impl Node {
     }
 }
 
-/// One disjoint route out of a [`Node`]: a per-discriminator guard and
-/// the child it selects.
+/// One route out of a [`Node`]: a per-discriminator guard and the child
+/// it selects.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Edge {

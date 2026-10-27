@@ -206,6 +206,8 @@ macro_rules! for_each_recommended {
             }
             ldrb_32bl_ldst_regoff EncLdrb32blLdstRegoff EncdecLdrb32blLdstRegoff lemma_recommended_ldrb_32bl_ldst_regoff {
             }
+            ldrb_32b_ldst_regoff EncLdrb32bLdstRegoff EncdecLdrb32bLdstRegoff lemma_recommended_ldrb_32b_ldst_regoff {
+            }
             ldrb_32_ldst_immpost EncLdrb32LdstImmpost EncdecLdrb32LdstImmpost lemma_recommended_ldrb_32_ldst_immpost {
             }
             ldrb_32_ldst_immpre EncLdrb32LdstImmpre EncdecLdrb32LdstImmpre lemma_recommended_ldrb_32_ldst_immpre {
@@ -222,6 +224,8 @@ macro_rules! for_each_recommended {
             }
             ldrsb_32bl_ldst_regoff EncLdrsb32blLdstRegoff EncdecLdrsb32blLdstRegoff lemma_recommended_ldrsb_32bl_ldst_regoff {
             }
+            ldrsb_32b_ldst_regoff EncLdrsb32bLdstRegoff EncdecLdrsb32bLdstRegoff lemma_recommended_ldrsb_32b_ldst_regoff {
+            }
             ldrsb_32_ldst_immpost EncLdrsb32LdstImmpost EncdecLdrsb32LdstImmpost lemma_recommended_ldrsb_32_ldst_immpost {
             }
             ldrsb_32_ldst_immpre EncLdrsb32LdstImmpre EncdecLdrsb32LdstImmpre lemma_recommended_ldrsb_32_ldst_immpre {
@@ -229,6 +233,8 @@ macro_rules! for_each_recommended {
             ldrsb_32_ldst_pos EncLdrsb32LdstPos EncdecLdrsb32LdstPos lemma_recommended_ldrsb_32_ldst_pos {
             }
             ldrsb_64bl_ldst_regoff EncLdrsb64blLdstRegoff EncdecLdrsb64blLdstRegoff lemma_recommended_ldrsb_64bl_ldst_regoff {
+            }
+            ldrsb_64b_ldst_regoff EncLdrsb64bLdstRegoff EncdecLdrsb64bLdstRegoff lemma_recommended_ldrsb_64b_ldst_regoff {
             }
             ldrsb_64_ldst_immpost EncLdrsb64LdstImmpost EncdecLdrsb64LdstImmpost lemma_recommended_ldrsb_64_ldst_immpost {
             }
@@ -478,6 +484,8 @@ macro_rules! for_each_recommended {
             stp_64_ldstpair_pre EncStp64LdstpairPre EncdecStp64LdstpairPre lemma_recommended_stp_64_ldstpair_pre {
             }
             strb_32bl_ldst_regoff EncStrb32blLdstRegoff EncdecStrb32blLdstRegoff lemma_recommended_strb_32bl_ldst_regoff {
+            }
+            strb_32b_ldst_regoff EncStrb32bLdstRegoff EncdecStrb32bLdstRegoff lemma_recommended_strb_32b_ldst_regoff {
             }
             strb_32_ldst_immpost EncStrb32LdstImmpost EncdecStrb32LdstImmpost lemma_recommended_strb_32_ldst_immpost {
             }
