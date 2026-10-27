@@ -2,1507 +2,1535 @@
 macro_rules! for_each_packing {
     ($mac:path) => {
         $mac! {
-            adcs_32_addsub_carry Adcs32AddsubCarry (0xffe0fc00u32, 0x3a000000u32) {
+            adcs_32_addsub_carry Adcs32AddsubCarry (0xffe0fc00u32, 0x3a000000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            adcs_64_addsub_carry Adcs64AddsubCarry (0xffe0fc00u32, 0xba000000u32) {
+            adcs_64_addsub_carry Adcs64AddsubCarry (0xffe0fc00u32, 0xba000000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            adc_32_addsub_carry Adc32AddsubCarry (0xffe0fc00u32, 0x1a000000u32) {
+            adc_32_addsub_carry Adc32AddsubCarry (0xffe0fc00u32, 0x1a000000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            adc_64_addsub_carry Adc64AddsubCarry (0xffe0fc00u32, 0x9a000000u32) {
+            adc_64_addsub_carry Adc64AddsubCarry (0xffe0fc00u32, 0x9a000000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            adds_32s_addsub_ext Adds32sAddsubExt (0xffe00000u32, 0x2b200000u32) {
+            adds_32s_addsub_ext Adds32sAddsubExt (0xffe00000u32, 0x2b200000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (imm3, 10, U8Max<4>, u8, 0x7),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            adds_32s_addsub_imm Adds32sAddsubImm (0xff800000u32, 0x31000000u32) {
+            adds_32s_addsub_imm Adds32sAddsubImm (0xff800000u32, 0x31000000u32) guards [] {
                 (sh, 22, b1, u8, 0x1),
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            adds_32_addsub_shift Adds32AddsubShift (0xff200000u32, 0x2b000000u32) {
+            adds_32_addsub_shift Adds32AddsubShift (0xff200000u32, 0x2b000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            adds_64s_addsub_ext Adds64sAddsubExt (0xffe00000u32, 0xab200000u32) {
+            adds_64s_addsub_ext Adds64sAddsubExt (0xffe00000u32, 0xab200000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (imm3, 10, U8Max<4>, u8, 0x7),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            adds_64s_addsub_imm Adds64sAddsubImm (0xff800000u32, 0xb1000000u32) {
+            adds_64s_addsub_imm Adds64sAddsubImm (0xff800000u32, 0xb1000000u32) guards [] {
                 (sh, 22, b1, u8, 0x1),
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            adds_64_addsub_shift Adds64AddsubShift (0xff200000u32, 0xab000000u32) {
+            adds_64_addsub_shift Adds64AddsubShift (0xff200000u32, 0xab000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            add_32_addsub_ext Add32AddsubExt (0xffe00000u32, 0x0b200000u32) {
+            add_32_addsub_ext Add32AddsubExt (0xffe00000u32, 0x0b200000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (imm3, 10, U8Max<4>, u8, 0x7),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            add_32_addsub_imm Add32AddsubImm (0xff800000u32, 0x11000000u32) {
+            add_32_addsub_imm Add32AddsubImm (0xff800000u32, 0x11000000u32) guards [] {
                 (sh, 22, b1, u8, 0x1),
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            add_32_addsub_shift Add32AddsubShift (0xff200000u32, 0x0b000000u32) {
+            add_32_addsub_shift Add32AddsubShift (0xff200000u32, 0x0b000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            add_64_addsub_ext Add64AddsubExt (0xffe00000u32, 0x8b200000u32) {
+            add_64_addsub_ext Add64AddsubExt (0xffe00000u32, 0x8b200000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (imm3, 10, U8Max<4>, u8, 0x7),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            add_64_addsub_imm Add64AddsubImm (0xff800000u32, 0x91000000u32) {
+            add_64_addsub_imm Add64AddsubImm (0xff800000u32, 0x91000000u32) guards [] {
                 (sh, 22, b1, u8, 0x1),
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            add_64_addsub_shift Add64AddsubShift (0xff200000u32, 0x8b000000u32) {
+            add_64_addsub_shift Add64AddsubShift (0xff200000u32, 0x8b000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            adrp_only_pcreladdr AdrpOnlyPcreladdr (0x9f000000u32, 0x90000000u32) {
+            adrp_only_pcreladdr AdrpOnlyPcreladdr (0x9f000000u32, 0x90000000u32) guards [] {
                 (immlo, 29, b2, u8, 0x3),
                 (immhi, 5, b19, u32, 0x7ffff),
                 (rd, 0, b5, u8, 0x1f),
             }
-            adr_only_pcreladdr AdrOnlyPcreladdr (0x9f000000u32, 0x10000000u32) {
+            adr_only_pcreladdr AdrOnlyPcreladdr (0x9f000000u32, 0x10000000u32) guards [] {
                 (immlo, 29, b2, u8, 0x3),
                 (immhi, 5, b19, u32, 0x7ffff),
                 (rd, 0, b5, u8, 0x1f),
             }
-            ands_32s_log_imm Ands32sLogImm (0xffc00000u32, 0x72000000u32) {
+            ands_32s_log_imm Ands32sLogImm (0xffc00000u32, 0x72000000u32) guards [] {
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            ands_32_log_shift Ands32LogShift (0xff200000u32, 0x6a000000u32) {
+            ands_32_log_shift Ands32LogShift (0xff200000u32, 0x6a000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            ands_64s_log_imm Ands64sLogImm (0xff800000u32, 0xf2000000u32) {
+            ands_64s_log_imm Ands64sLogImm (0xff800000u32, 0xf2000000u32) guards [] {
                 (n, 22, b1, u8, 0x1),
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            ands_64_log_shift Ands64LogShift (0xff200000u32, 0xea000000u32) {
+            ands_64_log_shift Ands64LogShift (0xff200000u32, 0xea000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            and_32_log_imm And32LogImm (0xffc00000u32, 0x12000000u32) {
+            and_32_log_imm And32LogImm (0xffc00000u32, 0x12000000u32) guards [] {
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            and_32_log_shift And32LogShift (0xff200000u32, 0x0a000000u32) {
+            and_32_log_shift And32LogShift (0xff200000u32, 0x0a000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            and_64_log_imm And64LogImm (0xff800000u32, 0x92000000u32) {
+            and_64_log_imm And64LogImm (0xff800000u32, 0x92000000u32) guards [] {
                 (n, 22, b1, u8, 0x1),
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            and_64_log_shift And64LogShift (0xff200000u32, 0x8a000000u32) {
+            and_64_log_shift And64LogShift (0xff200000u32, 0x8a000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            asrv_32_dp_2src Asrv32Dp2src (0xffe0fc00u32, 0x1ac02800u32) {
+            asrv_32_dp_2src Asrv32Dp2src (0xffe0fc00u32, 0x1ac02800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            asrv_64_dp_2src Asrv64Dp2src (0xffe0fc00u32, 0x9ac02800u32) {
+            asrv_64_dp_2src Asrv64Dp2src (0xffe0fc00u32, 0x9ac02800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            bfm_32m_bitfield Bfm32mBitfield (0xffc00000u32, 0x33000000u32) {
+            bfm_32m_bitfield Bfm32mBitfield (0xffc00000u32, 0x33000000u32) guards [] {
                 (immr, 16, b5, u8, 0x3f),
                 (imms, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            bfm_64m_bitfield Bfm64mBitfield (0xffc00000u32, 0xb3400000u32) {
+            bfm_64m_bitfield Bfm64mBitfield (0xffc00000u32, 0xb3400000u32) guards [] {
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            bics_32_log_shift Bics32LogShift (0xff200000u32, 0x6a200000u32) {
+            bics_32_log_shift Bics32LogShift (0xff200000u32, 0x6a200000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            bics_64_log_shift Bics64LogShift (0xff200000u32, 0xea200000u32) {
+            bics_64_log_shift Bics64LogShift (0xff200000u32, 0xea200000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            bic_32_log_shift Bic32LogShift (0xff200000u32, 0x0a200000u32) {
+            bic_32_log_shift Bic32LogShift (0xff200000u32, 0x0a200000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            bic_64_log_shift Bic64LogShift (0xff200000u32, 0x8a200000u32) {
+            bic_64_log_shift Bic64LogShift (0xff200000u32, 0x8a200000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            blr_64_branch_reg Blr64BranchReg (0xfffffc1fu32, 0xd63f0000u32) {
+            blr_64_branch_reg Blr64BranchReg (0xfffffc1fu32, 0xd63f0000u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
             }
-            bl_only_branch_imm BlOnlyBranchImm (0xfc000000u32, 0x94000000u32) {
+            bl_only_branch_imm BlOnlyBranchImm (0xfc000000u32, 0x94000000u32) guards [] {
                 (imm26, 0, b26, u32, 0x3ffffff),
             }
-            br_64_branch_reg Br64BranchReg (0xfffffc1fu32, 0xd61f0000u32) {
+            br_64_branch_reg Br64BranchReg (0xfffffc1fu32, 0xd61f0000u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
             }
-            b_only_branch_imm BOnlyBranchImm (0xfc000000u32, 0x14000000u32) {
+            b_only_branch_imm BOnlyBranchImm (0xfc000000u32, 0x14000000u32) guards [] {
                 (imm26, 0, b26, u32, 0x3ffffff),
             }
-            b_only_condbranch BOnlyCondbranch (0xff000010u32, 0x54000000u32) {
+            b_only_condbranch BOnlyCondbranch (0xff000010u32, 0x54000000u32) guards [] {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (cond, 0, b4, u8, 0xf),
             }
-            cbnz_32_compbranch Cbnz32Compbranch (0xff000000u32, 0x35000000u32) {
+            cbnz_32_compbranch Cbnz32Compbranch (0xff000000u32, 0x35000000u32) guards [] {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),
             }
-            cbnz_64_compbranch Cbnz64Compbranch (0xff000000u32, 0xb5000000u32) {
+            cbnz_64_compbranch Cbnz64Compbranch (0xff000000u32, 0xb5000000u32) guards [] {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),
             }
-            cbz_32_compbranch Cbz32Compbranch (0xff000000u32, 0x34000000u32) {
+            cbz_32_compbranch Cbz32Compbranch (0xff000000u32, 0x34000000u32) guards [] {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),
             }
-            cbz_64_compbranch Cbz64Compbranch (0xff000000u32, 0xb4000000u32) {
+            cbz_64_compbranch Cbz64Compbranch (0xff000000u32, 0xb4000000u32) guards [] {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ccmn_32_condcmp_imm Ccmn32CondcmpImm (0xffe00c10u32, 0x3a400800u32) {
+            ccmn_32_condcmp_imm Ccmn32CondcmpImm (0xffe00c10u32, 0x3a400800u32) guards [] {
                 (imm5, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (nzcv, 0, b4, u8, 0xf),
             }
-            ccmn_32_condcmp_reg Ccmn32CondcmpReg (0xffe00c10u32, 0x3a400000u32) {
+            ccmn_32_condcmp_reg Ccmn32CondcmpReg (0xffe00c10u32, 0x3a400000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (nzcv, 0, b4, u8, 0xf),
             }
-            ccmn_64_condcmp_imm Ccmn64CondcmpImm (0xffe00c10u32, 0xba400800u32) {
+            ccmn_64_condcmp_imm Ccmn64CondcmpImm (0xffe00c10u32, 0xba400800u32) guards [] {
                 (imm5, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (nzcv, 0, b4, u8, 0xf),
             }
-            ccmn_64_condcmp_reg Ccmn64CondcmpReg (0xffe00c10u32, 0xba400000u32) {
+            ccmn_64_condcmp_reg Ccmn64CondcmpReg (0xffe00c10u32, 0xba400000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (nzcv, 0, b4, u8, 0xf),
             }
-            ccmp_32_condcmp_imm Ccmp32CondcmpImm (0xffe00c10u32, 0x7a400800u32) {
+            ccmp_32_condcmp_imm Ccmp32CondcmpImm (0xffe00c10u32, 0x7a400800u32) guards [] {
                 (imm5, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (nzcv, 0, b4, u8, 0xf),
             }
-            ccmp_32_condcmp_reg Ccmp32CondcmpReg (0xffe00c10u32, 0x7a400000u32) {
+            ccmp_32_condcmp_reg Ccmp32CondcmpReg (0xffe00c10u32, 0x7a400000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (nzcv, 0, b4, u8, 0xf),
             }
-            ccmp_64_condcmp_imm Ccmp64CondcmpImm (0xffe00c10u32, 0xfa400800u32) {
+            ccmp_64_condcmp_imm Ccmp64CondcmpImm (0xffe00c10u32, 0xfa400800u32) guards [] {
                 (imm5, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (nzcv, 0, b4, u8, 0xf),
             }
-            ccmp_64_condcmp_reg Ccmp64CondcmpReg (0xffe00c10u32, 0xfa400000u32) {
+            ccmp_64_condcmp_reg Ccmp64CondcmpReg (0xffe00c10u32, 0xfa400000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (nzcv, 0, b4, u8, 0xf),
             }
-            cls_32_dp_1src Cls32Dp1src (0xfffffc00u32, 0x5ac01400u32) {
+            cls_32_dp_1src Cls32Dp1src (0xfffffc00u32, 0x5ac01400u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            cls_64_dp_1src Cls64Dp1src (0xfffffc00u32, 0xdac01400u32) {
+            cls_64_dp_1src Cls64Dp1src (0xfffffc00u32, 0xdac01400u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            clz_32_dp_1src Clz32Dp1src (0xfffffc00u32, 0x5ac01000u32) {
+            clz_32_dp_1src Clz32Dp1src (0xfffffc00u32, 0x5ac01000u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            clz_64_dp_1src Clz64Dp1src (0xfffffc00u32, 0xdac01000u32) {
+            clz_64_dp_1src Clz64Dp1src (0xfffffc00u32, 0xdac01000u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            csel_32_condsel Csel32Condsel (0xffe00c00u32, 0x1a800000u32) {
+            csel_32_condsel Csel32Condsel (0xffe00c00u32, 0x1a800000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            csel_64_condsel Csel64Condsel (0xffe00c00u32, 0x9a800000u32) {
+            csel_64_condsel Csel64Condsel (0xffe00c00u32, 0x9a800000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            csinc_32_condsel Csinc32Condsel (0xffe00c00u32, 0x1a800400u32) {
+            csinc_32_condsel Csinc32Condsel (0xffe00c00u32, 0x1a800400u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            csinc_64_condsel Csinc64Condsel (0xffe00c00u32, 0x9a800400u32) {
+            csinc_64_condsel Csinc64Condsel (0xffe00c00u32, 0x9a800400u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            csinv_32_condsel Csinv32Condsel (0xffe00c00u32, 0x5a800000u32) {
+            csinv_32_condsel Csinv32Condsel (0xffe00c00u32, 0x5a800000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            csinv_64_condsel Csinv64Condsel (0xffe00c00u32, 0xda800000u32) {
+            csinv_64_condsel Csinv64Condsel (0xffe00c00u32, 0xda800000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            csneg_32_condsel Csneg32Condsel (0xffe00c00u32, 0x5a800400u32) {
+            csneg_32_condsel Csneg32Condsel (0xffe00c00u32, 0x5a800400u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            csneg_64_condsel Csneg64Condsel (0xffe00c00u32, 0xda800400u32) {
+            csneg_64_condsel Csneg64Condsel (0xffe00c00u32, 0xda800400u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            eon_32_log_shift Eon32LogShift (0xff200000u32, 0x4a200000u32) {
+            eon_32_log_shift Eon32LogShift (0xff200000u32, 0x4a200000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            eon_64_log_shift Eon64LogShift (0xff200000u32, 0xca200000u32) {
+            eon_64_log_shift Eon64LogShift (0xff200000u32, 0xca200000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            eor_32_log_imm Eor32LogImm (0xffc00000u32, 0x52000000u32) {
+            eor_32_log_imm Eor32LogImm (0xffc00000u32, 0x52000000u32) guards [] {
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            eor_32_log_shift Eor32LogShift (0xff200000u32, 0x4a000000u32) {
+            eor_32_log_shift Eor32LogShift (0xff200000u32, 0x4a000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            eor_64_log_imm Eor64LogImm (0xff800000u32, 0xd2000000u32) {
+            eor_64_log_imm Eor64LogImm (0xff800000u32, 0xd2000000u32) guards [] {
                 (n, 22, b1, u8, 0x1),
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            eor_64_log_shift Eor64LogShift (0xff200000u32, 0xca000000u32) {
+            eor_64_log_shift Eor64LogShift (0xff200000u32, 0xca000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            extr_32_extract Extr32Extract (0xffe08000u32, 0x13800000u32) {
+            extr_32_extract Extr32Extract (0xffe08000u32, 0x13800000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (imms_0, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            extr_64_extract Extr64Extract (0xffe00000u32, 0x93c00000u32) {
+            extr_64_extract Extr64Extract (0xffe00000u32, 0x93c00000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            ldarb_lr32_ldstord LdarbLr32Ldstord (0xffe08000u32, 0x08c08000u32) {
+            ldarb_lr32_ldstord LdarbLr32Ldstord (0xffe08000u32, 0x08c08000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldarh_lr32_ldstord LdarhLr32Ldstord (0xffe08000u32, 0x48c08000u32) {
+            ldarh_lr32_ldstord LdarhLr32Ldstord (0xffe08000u32, 0x48c08000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldar_lr32_ldstord LdarLr32Ldstord (0xffe08000u32, 0x88c08000u32) {
+            ldar_lr32_ldstord LdarLr32Ldstord (0xffe08000u32, 0x88c08000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldar_lr64_ldstord LdarLr64Ldstord (0xffe08000u32, 0xc8c08000u32) {
+            ldar_lr64_ldstord LdarLr64Ldstord (0xffe08000u32, 0xc8c08000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldaxp_lp32_ldstexclp LdaxpLp32Ldstexclp (0xffe08000u32, 0x88608000u32) {
+            ldaxp_lp32_ldstexclp LdaxpLp32Ldstexclp (0xffe08000u32, 0x88608000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldaxp_lp64_ldstexclp LdaxpLp64Ldstexclp (0xffe08000u32, 0xc8608000u32) {
+            ldaxp_lp64_ldstexclp LdaxpLp64Ldstexclp (0xffe08000u32, 0xc8608000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldaxrb_lr32_ldstexclr LdaxrbLr32Ldstexclr (0xffe08000u32, 0x08408000u32) {
+            ldaxrb_lr32_ldstexclr LdaxrbLr32Ldstexclr (0xffe08000u32, 0x08408000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldaxrh_lr32_ldstexclr LdaxrhLr32Ldstexclr (0xffe08000u32, 0x48408000u32) {
+            ldaxrh_lr32_ldstexclr LdaxrhLr32Ldstexclr (0xffe08000u32, 0x48408000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldaxr_lr32_ldstexclr LdaxrLr32Ldstexclr (0xffe08000u32, 0x88408000u32) {
+            ldaxr_lr32_ldstexclr LdaxrLr32Ldstexclr (0xffe08000u32, 0x88408000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldaxr_lr64_ldstexclr LdaxrLr64Ldstexclr (0xffe08000u32, 0xc8408000u32) {
+            ldaxr_lr64_ldstexclr LdaxrLr64Ldstexclr (0xffe08000u32, 0xc8408000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldnp_32_ldstnapair_offs Ldnp32LdstnapairOffs (0xffc00000u32, 0x28400000u32) {
+            ldnp_32_ldstnapair_offs Ldnp32LdstnapairOffs (0xffc00000u32, 0x28400000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldnp_64_ldstnapair_offs Ldnp64LdstnapairOffs (0xffc00000u32, 0xa8400000u32) {
+            ldnp_64_ldstnapair_offs Ldnp64LdstnapairOffs (0xffc00000u32, 0xa8400000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldpsw_64_ldstpair_off Ldpsw64LdstpairOff (0xffc00000u32, 0x69400000u32) {
+            ldpsw_64_ldstpair_off Ldpsw64LdstpairOff (0xffc00000u32, 0x69400000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldpsw_64_ldstpair_post Ldpsw64LdstpairPost (0xffc00000u32, 0x68c00000u32) {
+            ldpsw_64_ldstpair_post Ldpsw64LdstpairPost (0xffc00000u32, 0x68c00000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldpsw_64_ldstpair_pre Ldpsw64LdstpairPre (0xffc00000u32, 0x69c00000u32) {
+            ldpsw_64_ldstpair_pre Ldpsw64LdstpairPre (0xffc00000u32, 0x69c00000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldp_32_ldstpair_off Ldp32LdstpairOff (0xffc00000u32, 0x29400000u32) {
+            ldp_32_ldstpair_off Ldp32LdstpairOff (0xffc00000u32, 0x29400000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldp_32_ldstpair_post Ldp32LdstpairPost (0xffc00000u32, 0x28c00000u32) {
+            ldp_32_ldstpair_post Ldp32LdstpairPost (0xffc00000u32, 0x28c00000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldp_32_ldstpair_pre Ldp32LdstpairPre (0xffc00000u32, 0x29c00000u32) {
+            ldp_32_ldstpair_pre Ldp32LdstpairPre (0xffc00000u32, 0x29c00000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldp_64_ldstpair_off Ldp64LdstpairOff (0xffc00000u32, 0xa9400000u32) {
+            ldp_64_ldstpair_off Ldp64LdstpairOff (0xffc00000u32, 0xa9400000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldp_64_ldstpair_post Ldp64LdstpairPost (0xffc00000u32, 0xa8c00000u32) {
+            ldp_64_ldstpair_post Ldp64LdstpairPost (0xffc00000u32, 0xa8c00000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldp_64_ldstpair_pre Ldp64LdstpairPre (0xffc00000u32, 0xa9c00000u32) {
+            ldp_64_ldstpair_pre Ldp64LdstpairPre (0xffc00000u32, 0xa9c00000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrb_32bl_ldst_regoff Ldrb32blLdstRegoff (0xffe0ec00u32, 0x38606800u32) {
+            ldrb_32bl_ldst_regoff Ldrb32blLdstRegoff (0xffe0ec00u32, 0x38606800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrb_32_ldst_immpost Ldrb32LdstImmpost (0xffe00c00u32, 0x38400400u32) {
-                (imm9, 12, b9, u16, 0x1ff),
-                (rn, 5, b5, u8, 0x1f),
-                (rt, 0, b5, u8, 0x1f),
-            }
-            ldrb_32_ldst_immpre Ldrb32LdstImmpre (0xffe00c00u32, 0x38400c00u32) {
-                (imm9, 12, b9, u16, 0x1ff),
-                (rn, 5, b5, u8, 0x1f),
-                (rt, 0, b5, u8, 0x1f),
-            }
-            ldrb_32_ldst_pos Ldrb32LdstPos (0xffc00000u32, 0x39400000u32) {
-                (imm12, 10, b12, u16, 0xfff),
-                (rn, 5, b5, u8, 0x1f),
-                (rt, 0, b5, u8, 0x1f),
-            }
-            ldrh_32_ldst_immpost Ldrh32LdstImmpost (0xffe00c00u32, 0x78400400u32) {
-                (imm9, 12, b9, u16, 0x1ff),
-                (rn, 5, b5, u8, 0x1f),
-                (rt, 0, b5, u8, 0x1f),
-            }
-            ldrh_32_ldst_immpre Ldrh32LdstImmpre (0xffe00c00u32, 0x78400c00u32) {
-                (imm9, 12, b9, u16, 0x1ff),
-                (rn, 5, b5, u8, 0x1f),
-                (rt, 0, b5, u8, 0x1f),
-            }
-            ldrh_32_ldst_pos Ldrh32LdstPos (0xffc00000u32, 0x79400000u32) {
-                (imm12, 10, b12, u16, 0xfff),
-                (rn, 5, b5, u8, 0x1f),
-                (rt, 0, b5, u8, 0x1f),
-            }
-            ldrh_32_ldst_regoff Ldrh32LdstRegoff (0xffe00c00u32, 0x78600800u32) {
+            ldrb_32b_ldst_regoff Ldrb32bLdstRegoff (0xffe00c00u32, 0x38600800u32) guards [(option, 13, 0b111, 0b011)] {
                 (rm, 16, b5, u8, 0x1f),
-                (option, 13, b3, u8, 0x7),
+                (option, 13, Refined<b3, Not<InRange<3, 3>>>, u8, 0x7),
                 (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsb_32bl_ldst_regoff Ldrsb32blLdstRegoff (0xffe0ec00u32, 0x38e06800u32) {
-                (rm, 16, b5, u8, 0x1f),
-                (s, 12, b1, u8, 0x1),
-                (rn, 5, b5, u8, 0x1f),
-                (rt, 0, b5, u8, 0x1f),
-            }
-            ldrsb_32_ldst_immpost Ldrsb32LdstImmpost (0xffe00c00u32, 0x38c00400u32) {
+            ldrb_32_ldst_immpost Ldrb32LdstImmpost (0xffe00c00u32, 0x38400400u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsb_32_ldst_immpre Ldrsb32LdstImmpre (0xffe00c00u32, 0x38c00c00u32) {
+            ldrb_32_ldst_immpre Ldrb32LdstImmpre (0xffe00c00u32, 0x38400c00u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsb_32_ldst_pos Ldrsb32LdstPos (0xffc00000u32, 0x39c00000u32) {
+            ldrb_32_ldst_pos Ldrb32LdstPos (0xffc00000u32, 0x39400000u32) guards [] {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsb_64bl_ldst_regoff Ldrsb64blLdstRegoff (0xffe0ec00u32, 0x38a06800u32) {
-                (rm, 16, b5, u8, 0x1f),
-                (s, 12, b1, u8, 0x1),
-                (rn, 5, b5, u8, 0x1f),
-                (rt, 0, b5, u8, 0x1f),
-            }
-            ldrsb_64_ldst_immpost Ldrsb64LdstImmpost (0xffe00c00u32, 0x38800400u32) {
+            ldrh_32_ldst_immpost Ldrh32LdstImmpost (0xffe00c00u32, 0x78400400u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsb_64_ldst_immpre Ldrsb64LdstImmpre (0xffe00c00u32, 0x38800c00u32) {
+            ldrh_32_ldst_immpre Ldrh32LdstImmpre (0xffe00c00u32, 0x78400c00u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsb_64_ldst_pos Ldrsb64LdstPos (0xffc00000u32, 0x39800000u32) {
+            ldrh_32_ldst_pos Ldrh32LdstPos (0xffc00000u32, 0x79400000u32) guards [] {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsh_32_ldst_immpost Ldrsh32LdstImmpost (0xffe00c00u32, 0x78c00400u32) {
-                (imm9, 12, b9, u16, 0x1ff),
-                (rn, 5, b5, u8, 0x1f),
-                (rt, 0, b5, u8, 0x1f),
-            }
-            ldrsh_32_ldst_immpre Ldrsh32LdstImmpre (0xffe00c00u32, 0x78c00c00u32) {
-                (imm9, 12, b9, u16, 0x1ff),
-                (rn, 5, b5, u8, 0x1f),
-                (rt, 0, b5, u8, 0x1f),
-            }
-            ldrsh_32_ldst_pos Ldrsh32LdstPos (0xffc00000u32, 0x79c00000u32) {
-                (imm12, 10, b12, u16, 0xfff),
-                (rn, 5, b5, u8, 0x1f),
-                (rt, 0, b5, u8, 0x1f),
-            }
-            ldrsh_32_ldst_regoff Ldrsh32LdstRegoff (0xffe00c00u32, 0x78e00800u32) {
+            ldrh_32_ldst_regoff Ldrh32LdstRegoff (0xffe00c00u32, 0x78600800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsh_64_ldst_immpost Ldrsh64LdstImmpost (0xffe00c00u32, 0x78800400u32) {
+            ldrsb_32bl_ldst_regoff Ldrsb32blLdstRegoff (0xffe0ec00u32, 0x38e06800u32) guards [] {
+                (rm, 16, b5, u8, 0x1f),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsb_32b_ldst_regoff Ldrsb32bLdstRegoff (0xffe00c00u32, 0x38e00800u32) guards [(option, 13, 0b111, 0b011)] {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, Refined<b3, Not<InRange<3, 3>>>, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsb_32_ldst_immpost Ldrsb32LdstImmpost (0xffe00c00u32, 0x38c00400u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsh_64_ldst_immpre Ldrsh64LdstImmpre (0xffe00c00u32, 0x78800c00u32) {
+            ldrsb_32_ldst_immpre Ldrsb32LdstImmpre (0xffe00c00u32, 0x38c00c00u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsh_64_ldst_pos Ldrsh64LdstPos (0xffc00000u32, 0x79800000u32) {
+            ldrsb_32_ldst_pos Ldrsb32LdstPos (0xffc00000u32, 0x39c00000u32) guards [] {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsh_64_ldst_regoff Ldrsh64LdstRegoff (0xffe00c00u32, 0x78a00800u32) {
+            ldrsb_64bl_ldst_regoff Ldrsb64blLdstRegoff (0xffe0ec00u32, 0x38a06800u32) guards [] {
+                (rm, 16, b5, u8, 0x1f),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsb_64b_ldst_regoff Ldrsb64bLdstRegoff (0xffe00c00u32, 0x38a00800u32) guards [(option, 13, 0b111, 0b011)] {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, Refined<b3, Not<InRange<3, 3>>>, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsb_64_ldst_immpost Ldrsb64LdstImmpost (0xffe00c00u32, 0x38800400u32) guards [] {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsb_64_ldst_immpre Ldrsb64LdstImmpre (0xffe00c00u32, 0x38800c00u32) guards [] {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsb_64_ldst_pos Ldrsb64LdstPos (0xffc00000u32, 0x39800000u32) guards [] {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsh_32_ldst_immpost Ldrsh32LdstImmpost (0xffe00c00u32, 0x78c00400u32) guards [] {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsh_32_ldst_immpre Ldrsh32LdstImmpre (0xffe00c00u32, 0x78c00c00u32) guards [] {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsh_32_ldst_pos Ldrsh32LdstPos (0xffc00000u32, 0x79c00000u32) guards [] {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsh_32_ldst_regoff Ldrsh32LdstRegoff (0xffe00c00u32, 0x78e00800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsw_64_ldst_immpost Ldrsw64LdstImmpost (0xffe00c00u32, 0xb8800400u32) {
+            ldrsh_64_ldst_immpost Ldrsh64LdstImmpost (0xffe00c00u32, 0x78800400u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsw_64_ldst_immpre Ldrsw64LdstImmpre (0xffe00c00u32, 0xb8800c00u32) {
+            ldrsh_64_ldst_immpre Ldrsh64LdstImmpre (0xffe00c00u32, 0x78800c00u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsw_64_ldst_pos Ldrsw64LdstPos (0xffc00000u32, 0xb9800000u32) {
+            ldrsh_64_ldst_pos Ldrsh64LdstPos (0xffc00000u32, 0x79800000u32) guards [] {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsw_64_ldst_regoff Ldrsw64LdstRegoff (0xffe00c00u32, 0xb8a00800u32) {
+            ldrsh_64_ldst_regoff Ldrsh64LdstRegoff (0xffe00c00u32, 0x78a00800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldrsw_64_loadlit Ldrsw64Loadlit (0xff000000u32, 0x98000000u32) {
+            ldrsw_64_ldst_immpost Ldrsw64LdstImmpost (0xffe00c00u32, 0xb8800400u32) guards [] {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsw_64_ldst_immpre Ldrsw64LdstImmpre (0xffe00c00u32, 0xb8800c00u32) guards [] {
+                (imm9, 12, b9, u16, 0x1ff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsw_64_ldst_pos Ldrsw64LdstPos (0xffc00000u32, 0xb9800000u32) guards [] {
+                (imm12, 10, b12, u16, 0xfff),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsw_64_ldst_regoff Ldrsw64LdstRegoff (0xffe00c00u32, 0xb8a00800u32) guards [] {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, b3, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldrsw_64_loadlit Ldrsw64Loadlit (0xff000000u32, 0x98000000u32) guards [] {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldr_32_ldst_immpost Ldr32LdstImmpost (0xffe00c00u32, 0xb8400400u32) {
+            ldr_32_ldst_immpost Ldr32LdstImmpost (0xffe00c00u32, 0xb8400400u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldr_32_ldst_immpre Ldr32LdstImmpre (0xffe00c00u32, 0xb8400c00u32) {
+            ldr_32_ldst_immpre Ldr32LdstImmpre (0xffe00c00u32, 0xb8400c00u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldr_32_ldst_pos Ldr32LdstPos (0xffc00000u32, 0xb9400000u32) {
+            ldr_32_ldst_pos Ldr32LdstPos (0xffc00000u32, 0xb9400000u32) guards [] {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldr_32_ldst_regoff Ldr32LdstRegoff (0xffe00c00u32, 0xb8600800u32) {
+            ldr_32_ldst_regoff Ldr32LdstRegoff (0xffe00c00u32, 0xb8600800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldr_32_loadlit Ldr32Loadlit (0xff000000u32, 0x18000000u32) {
+            ldr_32_loadlit Ldr32Loadlit (0xff000000u32, 0x18000000u32) guards [] {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldr_64_ldst_immpost Ldr64LdstImmpost (0xffe00c00u32, 0xf8400400u32) {
+            ldr_64_ldst_immpost Ldr64LdstImmpost (0xffe00c00u32, 0xf8400400u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldr_64_ldst_immpre Ldr64LdstImmpre (0xffe00c00u32, 0xf8400c00u32) {
+            ldr_64_ldst_immpre Ldr64LdstImmpre (0xffe00c00u32, 0xf8400c00u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldr_64_ldst_pos Ldr64LdstPos (0xffc00000u32, 0xf9400000u32) {
+            ldr_64_ldst_pos Ldr64LdstPos (0xffc00000u32, 0xf9400000u32) guards [] {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldr_64_ldst_regoff Ldr64LdstRegoff (0xffe00c00u32, 0xf8600800u32) {
+            ldr_64_ldst_regoff Ldr64LdstRegoff (0xffe00c00u32, 0xf8600800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldr_64_loadlit Ldr64Loadlit (0xff000000u32, 0x58000000u32) {
+            ldr_64_loadlit Ldr64Loadlit (0xff000000u32, 0x58000000u32) guards [] {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldtrb_32_ldst_unpriv Ldtrb32LdstUnpriv (0xffe00c00u32, 0x38400800u32) {
+            ldtrb_32_ldst_unpriv Ldtrb32LdstUnpriv (0xffe00c00u32, 0x38400800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldtrh_32_ldst_unpriv Ldtrh32LdstUnpriv (0xffe00c00u32, 0x78400800u32) {
+            ldtrh_32_ldst_unpriv Ldtrh32LdstUnpriv (0xffe00c00u32, 0x78400800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldtrsb_32_ldst_unpriv Ldtrsb32LdstUnpriv (0xffe00c00u32, 0x38c00800u32) {
+            ldtrsb_32_ldst_unpriv Ldtrsb32LdstUnpriv (0xffe00c00u32, 0x38c00800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldtrsb_64_ldst_unpriv Ldtrsb64LdstUnpriv (0xffe00c00u32, 0x38800800u32) {
+            ldtrsb_64_ldst_unpriv Ldtrsb64LdstUnpriv (0xffe00c00u32, 0x38800800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldtrsh_32_ldst_unpriv Ldtrsh32LdstUnpriv (0xffe00c00u32, 0x78c00800u32) {
+            ldtrsh_32_ldst_unpriv Ldtrsh32LdstUnpriv (0xffe00c00u32, 0x78c00800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldtrsh_64_ldst_unpriv Ldtrsh64LdstUnpriv (0xffe00c00u32, 0x78800800u32) {
+            ldtrsh_64_ldst_unpriv Ldtrsh64LdstUnpriv (0xffe00c00u32, 0x78800800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldtrsw_64_ldst_unpriv Ldtrsw64LdstUnpriv (0xffe00c00u32, 0xb8800800u32) {
+            ldtrsw_64_ldst_unpriv Ldtrsw64LdstUnpriv (0xffe00c00u32, 0xb8800800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldtr_32_ldst_unpriv Ldtr32LdstUnpriv (0xffe00c00u32, 0xb8400800u32) {
+            ldtr_32_ldst_unpriv Ldtr32LdstUnpriv (0xffe00c00u32, 0xb8400800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldtr_64_ldst_unpriv Ldtr64LdstUnpriv (0xffe00c00u32, 0xf8400800u32) {
+            ldtr_64_ldst_unpriv Ldtr64LdstUnpriv (0xffe00c00u32, 0xf8400800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldurb_32_ldst_unscaled Ldurb32LdstUnscaled (0xffe00c00u32, 0x38400000u32) {
+            ldurb_32_ldst_unscaled Ldurb32LdstUnscaled (0xffe00c00u32, 0x38400000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldurh_32_ldst_unscaled Ldurh32LdstUnscaled (0xffe00c00u32, 0x78400000u32) {
+            ldurh_32_ldst_unscaled Ldurh32LdstUnscaled (0xffe00c00u32, 0x78400000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldursb_32_ldst_unscaled Ldursb32LdstUnscaled (0xffe00c00u32, 0x38c00000u32) {
+            ldursb_32_ldst_unscaled Ldursb32LdstUnscaled (0xffe00c00u32, 0x38c00000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldursb_64_ldst_unscaled Ldursb64LdstUnscaled (0xffe00c00u32, 0x38800000u32) {
+            ldursb_64_ldst_unscaled Ldursb64LdstUnscaled (0xffe00c00u32, 0x38800000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldursh_32_ldst_unscaled Ldursh32LdstUnscaled (0xffe00c00u32, 0x78c00000u32) {
+            ldursh_32_ldst_unscaled Ldursh32LdstUnscaled (0xffe00c00u32, 0x78c00000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldursh_64_ldst_unscaled Ldursh64LdstUnscaled (0xffe00c00u32, 0x78800000u32) {
+            ldursh_64_ldst_unscaled Ldursh64LdstUnscaled (0xffe00c00u32, 0x78800000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldursw_64_ldst_unscaled Ldursw64LdstUnscaled (0xffe00c00u32, 0xb8800000u32) {
+            ldursw_64_ldst_unscaled Ldursw64LdstUnscaled (0xffe00c00u32, 0xb8800000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldur_32_ldst_unscaled Ldur32LdstUnscaled (0xffe00c00u32, 0xb8400000u32) {
+            ldur_32_ldst_unscaled Ldur32LdstUnscaled (0xffe00c00u32, 0xb8400000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldur_64_ldst_unscaled Ldur64LdstUnscaled (0xffe00c00u32, 0xf8400000u32) {
+            ldur_64_ldst_unscaled Ldur64LdstUnscaled (0xffe00c00u32, 0xf8400000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldxp_lp32_ldstexclp LdxpLp32Ldstexclp (0xffe08000u32, 0x88600000u32) {
+            ldxp_lp32_ldstexclp LdxpLp32Ldstexclp (0xffe08000u32, 0x88600000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldxp_lp64_ldstexclp LdxpLp64Ldstexclp (0xffe08000u32, 0xc8600000u32) {
+            ldxp_lp64_ldstexclp LdxpLp64Ldstexclp (0xffe08000u32, 0xc8600000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldxrb_lr32_ldstexclr LdxrbLr32Ldstexclr (0xffe08000u32, 0x08400000u32) {
+            ldxrb_lr32_ldstexclr LdxrbLr32Ldstexclr (0xffe08000u32, 0x08400000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldxrh_lr32_ldstexclr LdxrhLr32Ldstexclr (0xffe08000u32, 0x48400000u32) {
+            ldxrh_lr32_ldstexclr LdxrhLr32Ldstexclr (0xffe08000u32, 0x48400000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldxr_lr32_ldstexclr LdxrLr32Ldstexclr (0xffe08000u32, 0x88400000u32) {
+            ldxr_lr32_ldstexclr LdxrLr32Ldstexclr (0xffe08000u32, 0x88400000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ldxr_lr64_ldstexclr LdxrLr64Ldstexclr (0xffe08000u32, 0xc8400000u32) {
+            ldxr_lr64_ldstexclr LdxrLr64Ldstexclr (0xffe08000u32, 0xc8400000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            lslv_32_dp_2src Lslv32Dp2src (0xffe0fc00u32, 0x1ac02000u32) {
+            lslv_32_dp_2src Lslv32Dp2src (0xffe0fc00u32, 0x1ac02000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            lslv_64_dp_2src Lslv64Dp2src (0xffe0fc00u32, 0x9ac02000u32) {
+            lslv_64_dp_2src Lslv64Dp2src (0xffe0fc00u32, 0x9ac02000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            lsrv_32_dp_2src Lsrv32Dp2src (0xffe0fc00u32, 0x1ac02400u32) {
+            lsrv_32_dp_2src Lsrv32Dp2src (0xffe0fc00u32, 0x1ac02400u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            lsrv_64_dp_2src Lsrv64Dp2src (0xffe0fc00u32, 0x9ac02400u32) {
+            lsrv_64_dp_2src Lsrv64Dp2src (0xffe0fc00u32, 0x9ac02400u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            madd_32a_dp_3src Madd32aDp3src (0xffe08000u32, 0x1b000000u32) {
+            madd_32a_dp_3src Madd32aDp3src (0xffe08000u32, 0x1b000000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (ra, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            madd_64a_dp_3src Madd64aDp3src (0xffe08000u32, 0x9b000000u32) {
+            madd_64a_dp_3src Madd64aDp3src (0xffe08000u32, 0x9b000000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (ra, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            movk_32_movewide Movk32Movewide (0xffc00000u32, 0x72800000u32) {
+            movk_32_movewide Movk32Movewide (0xffc00000u32, 0x72800000u32) guards [] {
                 (hw_0, 21, b1, u8, 0x1),
                 (imm16, 5, b16, u16, 0xffff),
                 (rd, 0, b5, u8, 0x1f),
             }
-            movk_64_movewide Movk64Movewide (0xff800000u32, 0xf2800000u32) {
+            movk_64_movewide Movk64Movewide (0xff800000u32, 0xf2800000u32) guards [] {
                 (hw, 21, b2, u8, 0x3),
                 (imm16, 5, b16, u16, 0xffff),
                 (rd, 0, b5, u8, 0x1f),
             }
-            movn_32_movewide Movn32Movewide (0xffc00000u32, 0x12800000u32) {
+            movn_32_movewide Movn32Movewide (0xffc00000u32, 0x12800000u32) guards [] {
                 (hw_0, 21, b1, u8, 0x1),
                 (imm16, 5, b16, u16, 0xffff),
                 (rd, 0, b5, u8, 0x1f),
             }
-            movn_64_movewide Movn64Movewide (0xff800000u32, 0x92800000u32) {
+            movn_64_movewide Movn64Movewide (0xff800000u32, 0x92800000u32) guards [] {
                 (hw, 21, b2, u8, 0x3),
                 (imm16, 5, b16, u16, 0xffff),
                 (rd, 0, b5, u8, 0x1f),
             }
-            movz_32_movewide Movz32Movewide (0xffc00000u32, 0x52800000u32) {
+            movz_32_movewide Movz32Movewide (0xffc00000u32, 0x52800000u32) guards [] {
                 (hw_0, 21, b1, u8, 0x1),
                 (imm16, 5, b16, u16, 0xffff),
                 (rd, 0, b5, u8, 0x1f),
             }
-            movz_64_movewide Movz64Movewide (0xff800000u32, 0xd2800000u32) {
+            movz_64_movewide Movz64Movewide (0xff800000u32, 0xd2800000u32) guards [] {
                 (hw, 21, b2, u8, 0x3),
                 (imm16, 5, b16, u16, 0xffff),
                 (rd, 0, b5, u8, 0x1f),
             }
-            msub_32a_dp_3src Msub32aDp3src (0xffe08000u32, 0x1b008000u32) {
+            msub_32a_dp_3src Msub32aDp3src (0xffe08000u32, 0x1b008000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (ra, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            msub_64a_dp_3src Msub64aDp3src (0xffe08000u32, 0x9b008000u32) {
+            msub_64a_dp_3src Msub64aDp3src (0xffe08000u32, 0x9b008000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (ra, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            orn_32_log_shift Orn32LogShift (0xff200000u32, 0x2a200000u32) {
+            orn_32_log_shift Orn32LogShift (0xff200000u32, 0x2a200000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            orn_64_log_shift Orn64LogShift (0xff200000u32, 0xaa200000u32) {
+            orn_64_log_shift Orn64LogShift (0xff200000u32, 0xaa200000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            orr_32_log_imm Orr32LogImm (0xffc00000u32, 0x32000000u32) {
+            orr_32_log_imm Orr32LogImm (0xffc00000u32, 0x32000000u32) guards [] {
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            orr_32_log_shift Orr32LogShift (0xff200000u32, 0x2a000000u32) {
+            orr_32_log_shift Orr32LogShift (0xff200000u32, 0x2a000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            orr_64_log_imm Orr64LogImm (0xff800000u32, 0xb2000000u32) {
+            orr_64_log_imm Orr64LogImm (0xff800000u32, 0xb2000000u32) guards [] {
                 (n, 22, b1, u8, 0x1),
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            orr_64_log_shift Orr64LogShift (0xff200000u32, 0xaa000000u32) {
+            orr_64_log_shift Orr64LogShift (0xff200000u32, 0xaa000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            prfm_p_ldst_pos PrfmPLdstPos (0xffc00000u32, 0xf9800000u32) {
+            prfm_p_ldst_pos PrfmPLdstPos (0xffc00000u32, 0xf9800000u32) guards [] {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            prfm_p_loadlit PrfmPLoadlit (0xff000000u32, 0xd8000000u32) {
+            prfm_p_loadlit PrfmPLoadlit (0xff000000u32, 0xd8000000u32) guards [] {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),
             }
-            prfum_p_ldst_unscaled PrfumPLdstUnscaled (0xffe00c00u32, 0xf8800000u32) {
+            prfum_p_ldst_unscaled PrfumPLdstUnscaled (0xffe00c00u32, 0xf8800000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            rbit_32_dp_1src Rbit32Dp1src (0xfffffc00u32, 0x5ac00000u32) {
+            rbit_32_dp_1src Rbit32Dp1src (0xfffffc00u32, 0x5ac00000u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            rbit_64_dp_1src Rbit64Dp1src (0xfffffc00u32, 0xdac00000u32) {
+            rbit_64_dp_1src Rbit64Dp1src (0xfffffc00u32, 0xdac00000u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            ret_64r_branch_reg Ret64rBranchReg (0xfffffc1fu32, 0xd65f0000u32) {
+            ret_64r_branch_reg Ret64rBranchReg (0xfffffc1fu32, 0xd65f0000u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
             }
-            rev16_32_dp_1src Rev1632Dp1src (0xfffffc00u32, 0x5ac00400u32) {
-                (rn, 5, b5, u8, 0x1f),
-                (rd, 0, b5, u8, 0x1f),
-            }
-            rev16_64_dp_1src Rev1664Dp1src (0xfffffc00u32, 0xdac00400u32) {
+            rev16_32_dp_1src Rev1632Dp1src (0xfffffc00u32, 0x5ac00400u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            rev32_64_dp_1src Rev3264Dp1src (0xfffffc00u32, 0xdac00800u32) {
+            rev16_64_dp_1src Rev1664Dp1src (0xfffffc00u32, 0xdac00400u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            rev_32_dp_1src Rev32Dp1src (0xfffffc00u32, 0x5ac00800u32) {
+            rev32_64_dp_1src Rev3264Dp1src (0xfffffc00u32, 0xdac00800u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            rev_64_dp_1src Rev64Dp1src (0xfffffc00u32, 0xdac00c00u32) {
+            rev_32_dp_1src Rev32Dp1src (0xfffffc00u32, 0x5ac00800u32) guards [] {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            rorv_32_dp_2src Rorv32Dp2src (0xffe0fc00u32, 0x1ac02c00u32) {
+            rev_64_dp_1src Rev64Dp1src (0xfffffc00u32, 0xdac00c00u32) guards [] {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            rorv_32_dp_2src Rorv32Dp2src (0xffe0fc00u32, 0x1ac02c00u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            rorv_64_dp_2src Rorv64Dp2src (0xffe0fc00u32, 0x9ac02c00u32) {
+            rorv_64_dp_2src Rorv64Dp2src (0xffe0fc00u32, 0x9ac02c00u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sbcs_32_addsub_carry Sbcs32AddsubCarry (0xffe0fc00u32, 0x7a000000u32) {
+            sbcs_32_addsub_carry Sbcs32AddsubCarry (0xffe0fc00u32, 0x7a000000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sbcs_64_addsub_carry Sbcs64AddsubCarry (0xffe0fc00u32, 0xfa000000u32) {
+            sbcs_64_addsub_carry Sbcs64AddsubCarry (0xffe0fc00u32, 0xfa000000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sbc_32_addsub_carry Sbc32AddsubCarry (0xffe0fc00u32, 0x5a000000u32) {
+            sbc_32_addsub_carry Sbc32AddsubCarry (0xffe0fc00u32, 0x5a000000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sbc_64_addsub_carry Sbc64AddsubCarry (0xffe0fc00u32, 0xda000000u32) {
+            sbc_64_addsub_carry Sbc64AddsubCarry (0xffe0fc00u32, 0xda000000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sbfm_32m_bitfield Sbfm32mBitfield (0xffc00000u32, 0x13000000u32) {
+            sbfm_32m_bitfield Sbfm32mBitfield (0xffc00000u32, 0x13000000u32) guards [] {
                 (immr, 16, b5, u8, 0x3f),
                 (imms, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sbfm_64m_bitfield Sbfm64mBitfield (0xffc00000u32, 0x93400000u32) {
+            sbfm_64m_bitfield Sbfm64mBitfield (0xffc00000u32, 0x93400000u32) guards [] {
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sdiv_32_dp_2src Sdiv32Dp2src (0xffe0fc00u32, 0x1ac00c00u32) {
+            sdiv_32_dp_2src Sdiv32Dp2src (0xffe0fc00u32, 0x1ac00c00u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sdiv_64_dp_2src Sdiv64Dp2src (0xffe0fc00u32, 0x9ac00c00u32) {
+            sdiv_64_dp_2src Sdiv64Dp2src (0xffe0fc00u32, 0x9ac00c00u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            smaddl_64wa_dp_3src Smaddl64waDp3src (0xffe08000u32, 0x9b200000u32) {
-                (rm, 16, b5, u8, 0x1f),
-                (ra, 10, b5, u8, 0x1f),
-                (rn, 5, b5, u8, 0x1f),
-                (rd, 0, b5, u8, 0x1f),
-            }
-            smsubl_64wa_dp_3src Smsubl64waDp3src (0xffe08000u32, 0x9b208000u32) {
+            smaddl_64wa_dp_3src Smaddl64waDp3src (0xffe08000u32, 0x9b200000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (ra, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            smulh_64_dp_3src Smulh64Dp3src (0xffe08000u32, 0x9b400000u32) {
+            smsubl_64wa_dp_3src Smsubl64waDp3src (0xffe08000u32, 0x9b208000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (ra, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            stlrb_sl32_ldstord StlrbSl32Ldstord (0xffe08000u32, 0x08808000u32) {
+            smulh_64_dp_3src Smulh64Dp3src (0xffe08000u32, 0x9b400000u32) guards [] {
+                (rm, 16, b5, u8, 0x1f),
+                (ra, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            stlrb_sl32_ldstord StlrbSl32Ldstord (0xffe08000u32, 0x08808000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stlrh_sl32_ldstord StlrhSl32Ldstord (0xffe08000u32, 0x48808000u32) {
+            stlrh_sl32_ldstord StlrhSl32Ldstord (0xffe08000u32, 0x48808000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stlr_sl32_ldstord StlrSl32Ldstord (0xffe08000u32, 0x88808000u32) {
+            stlr_sl32_ldstord StlrSl32Ldstord (0xffe08000u32, 0x88808000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stlr_sl64_ldstord StlrSl64Ldstord (0xffe08000u32, 0xc8808000u32) {
+            stlr_sl64_ldstord StlrSl64Ldstord (0xffe08000u32, 0xc8808000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stlxp_sp32_ldstexclp StlxpSp32Ldstexclp (0xffe08000u32, 0x88208000u32) {
+            stlxp_sp32_ldstexclp StlxpSp32Ldstexclp (0xffe08000u32, 0x88208000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stlxp_sp64_ldstexclp StlxpSp64Ldstexclp (0xffe08000u32, 0xc8208000u32) {
+            stlxp_sp64_ldstexclp StlxpSp64Ldstexclp (0xffe08000u32, 0xc8208000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stlxrb_sr32_ldstexclr StlxrbSr32Ldstexclr (0xffe08000u32, 0x08008000u32) {
+            stlxrb_sr32_ldstexclr StlxrbSr32Ldstexclr (0xffe08000u32, 0x08008000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stlxrh_sr32_ldstexclr StlxrhSr32Ldstexclr (0xffe08000u32, 0x48008000u32) {
+            stlxrh_sr32_ldstexclr StlxrhSr32Ldstexclr (0xffe08000u32, 0x48008000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stlxr_sr32_ldstexclr StlxrSr32Ldstexclr (0xffe08000u32, 0x88008000u32) {
+            stlxr_sr32_ldstexclr StlxrSr32Ldstexclr (0xffe08000u32, 0x88008000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stlxr_sr64_ldstexclr StlxrSr64Ldstexclr (0xffe08000u32, 0xc8008000u32) {
+            stlxr_sr64_ldstexclr StlxrSr64Ldstexclr (0xffe08000u32, 0xc8008000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stnp_32_ldstnapair_offs Stnp32LdstnapairOffs (0xffc00000u32, 0x28000000u32) {
+            stnp_32_ldstnapair_offs Stnp32LdstnapairOffs (0xffc00000u32, 0x28000000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stnp_64_ldstnapair_offs Stnp64LdstnapairOffs (0xffc00000u32, 0xa8000000u32) {
+            stnp_64_ldstnapair_offs Stnp64LdstnapairOffs (0xffc00000u32, 0xa8000000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stp_32_ldstpair_off Stp32LdstpairOff (0xffc00000u32, 0x29000000u32) {
+            stp_32_ldstpair_off Stp32LdstpairOff (0xffc00000u32, 0x29000000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stp_32_ldstpair_post Stp32LdstpairPost (0xffc00000u32, 0x28800000u32) {
+            stp_32_ldstpair_post Stp32LdstpairPost (0xffc00000u32, 0x28800000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stp_32_ldstpair_pre Stp32LdstpairPre (0xffc00000u32, 0x29800000u32) {
+            stp_32_ldstpair_pre Stp32LdstpairPre (0xffc00000u32, 0x29800000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stp_64_ldstpair_off Stp64LdstpairOff (0xffc00000u32, 0xa9000000u32) {
+            stp_64_ldstpair_off Stp64LdstpairOff (0xffc00000u32, 0xa9000000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stp_64_ldstpair_post Stp64LdstpairPost (0xffc00000u32, 0xa8800000u32) {
+            stp_64_ldstpair_post Stp64LdstpairPost (0xffc00000u32, 0xa8800000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stp_64_ldstpair_pre Stp64LdstpairPre (0xffc00000u32, 0xa9800000u32) {
+            stp_64_ldstpair_pre Stp64LdstpairPre (0xffc00000u32, 0xa9800000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            strb_32bl_ldst_regoff Strb32blLdstRegoff (0xffe0ec00u32, 0x38206800u32) {
+            strb_32bl_ldst_regoff Strb32blLdstRegoff (0xffe0ec00u32, 0x38206800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            strb_32_ldst_immpost Strb32LdstImmpost (0xffe00c00u32, 0x38000400u32) {
+            strb_32b_ldst_regoff Strb32bLdstRegoff (0xffe00c00u32, 0x38200800u32) guards [(option, 13, 0b111, 0b011)] {
+                (rm, 16, b5, u8, 0x1f),
+                (option, 13, Refined<b3, Not<InRange<3, 3>>>, u8, 0x7),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            strb_32_ldst_immpost Strb32LdstImmpost (0xffe00c00u32, 0x38000400u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            strb_32_ldst_immpre Strb32LdstImmpre (0xffe00c00u32, 0x38000c00u32) {
+            strb_32_ldst_immpre Strb32LdstImmpre (0xffe00c00u32, 0x38000c00u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            strb_32_ldst_pos Strb32LdstPos (0xffc00000u32, 0x39000000u32) {
+            strb_32_ldst_pos Strb32LdstPos (0xffc00000u32, 0x39000000u32) guards [] {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            strh_32_ldst_immpost Strh32LdstImmpost (0xffe00c00u32, 0x78000400u32) {
+            strh_32_ldst_immpost Strh32LdstImmpost (0xffe00c00u32, 0x78000400u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            strh_32_ldst_immpre Strh32LdstImmpre (0xffe00c00u32, 0x78000c00u32) {
+            strh_32_ldst_immpre Strh32LdstImmpre (0xffe00c00u32, 0x78000c00u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            strh_32_ldst_pos Strh32LdstPos (0xffc00000u32, 0x79000000u32) {
+            strh_32_ldst_pos Strh32LdstPos (0xffc00000u32, 0x79000000u32) guards [] {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            strh_32_ldst_regoff Strh32LdstRegoff (0xffe00c00u32, 0x78200800u32) {
+            strh_32_ldst_regoff Strh32LdstRegoff (0xffe00c00u32, 0x78200800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            str_32_ldst_immpost Str32LdstImmpost (0xffe00c00u32, 0xb8000400u32) {
+            str_32_ldst_immpost Str32LdstImmpost (0xffe00c00u32, 0xb8000400u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            str_32_ldst_immpre Str32LdstImmpre (0xffe00c00u32, 0xb8000c00u32) {
+            str_32_ldst_immpre Str32LdstImmpre (0xffe00c00u32, 0xb8000c00u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            str_32_ldst_pos Str32LdstPos (0xffc00000u32, 0xb9000000u32) {
+            str_32_ldst_pos Str32LdstPos (0xffc00000u32, 0xb9000000u32) guards [] {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            str_32_ldst_regoff Str32LdstRegoff (0xffe00c00u32, 0xb8200800u32) {
+            str_32_ldst_regoff Str32LdstRegoff (0xffe00c00u32, 0xb8200800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            str_64_ldst_immpost Str64LdstImmpost (0xffe00c00u32, 0xf8000400u32) {
+            str_64_ldst_immpost Str64LdstImmpost (0xffe00c00u32, 0xf8000400u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            str_64_ldst_immpre Str64LdstImmpre (0xffe00c00u32, 0xf8000c00u32) {
+            str_64_ldst_immpre Str64LdstImmpre (0xffe00c00u32, 0xf8000c00u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            str_64_ldst_pos Str64LdstPos (0xffc00000u32, 0xf9000000u32) {
+            str_64_ldst_pos Str64LdstPos (0xffc00000u32, 0xf9000000u32) guards [] {
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            str_64_ldst_regoff Str64LdstRegoff (0xffe00c00u32, 0xf8200800u32) {
+            str_64_ldst_regoff Str64LdstRegoff (0xffe00c00u32, 0xf8200800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (s, 12, b1, u8, 0x1),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            sttrb_32_ldst_unpriv Sttrb32LdstUnpriv (0xffe00c00u32, 0x38000800u32) {
+            sttrb_32_ldst_unpriv Sttrb32LdstUnpriv (0xffe00c00u32, 0x38000800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            sttrh_32_ldst_unpriv Sttrh32LdstUnpriv (0xffe00c00u32, 0x78000800u32) {
+            sttrh_32_ldst_unpriv Sttrh32LdstUnpriv (0xffe00c00u32, 0x78000800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            sttr_32_ldst_unpriv Sttr32LdstUnpriv (0xffe00c00u32, 0xb8000800u32) {
+            sttr_32_ldst_unpriv Sttr32LdstUnpriv (0xffe00c00u32, 0xb8000800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            sttr_64_ldst_unpriv Sttr64LdstUnpriv (0xffe00c00u32, 0xf8000800u32) {
+            sttr_64_ldst_unpriv Sttr64LdstUnpriv (0xffe00c00u32, 0xf8000800u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            sturb_32_ldst_unscaled Sturb32LdstUnscaled (0xffe00c00u32, 0x38000000u32) {
+            sturb_32_ldst_unscaled Sturb32LdstUnscaled (0xffe00c00u32, 0x38000000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            sturh_32_ldst_unscaled Sturh32LdstUnscaled (0xffe00c00u32, 0x78000000u32) {
+            sturh_32_ldst_unscaled Sturh32LdstUnscaled (0xffe00c00u32, 0x78000000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stur_32_ldst_unscaled Stur32LdstUnscaled (0xffe00c00u32, 0xb8000000u32) {
+            stur_32_ldst_unscaled Stur32LdstUnscaled (0xffe00c00u32, 0xb8000000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stur_64_ldst_unscaled Stur64LdstUnscaled (0xffe00c00u32, 0xf8000000u32) {
+            stur_64_ldst_unscaled Stur64LdstUnscaled (0xffe00c00u32, 0xf8000000u32) guards [] {
                 (imm9, 12, b9, u16, 0x1ff),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stxp_sp32_ldstexclp StxpSp32Ldstexclp (0xffe08000u32, 0x88200000u32) {
+            stxp_sp32_ldstexclp StxpSp32Ldstexclp (0xffe08000u32, 0x88200000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stxp_sp64_ldstexclp StxpSp64Ldstexclp (0xffe08000u32, 0xc8200000u32) {
+            stxp_sp64_ldstexclp StxpSp64Ldstexclp (0xffe08000u32, 0xc8200000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stxrb_sr32_ldstexclr StxrbSr32Ldstexclr (0xffe08000u32, 0x08000000u32) {
+            stxrb_sr32_ldstexclr StxrbSr32Ldstexclr (0xffe08000u32, 0x08000000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stxrh_sr32_ldstexclr StxrhSr32Ldstexclr (0xffe08000u32, 0x48000000u32) {
+            stxrh_sr32_ldstexclr StxrhSr32Ldstexclr (0xffe08000u32, 0x48000000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stxr_sr32_ldstexclr StxrSr32Ldstexclr (0xffe08000u32, 0x88000000u32) {
+            stxr_sr32_ldstexclr StxrSr32Ldstexclr (0xffe08000u32, 0x88000000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            stxr_sr64_ldstexclr StxrSr64Ldstexclr (0xffe08000u32, 0xc8000000u32) {
+            stxr_sr64_ldstexclr StxrSr64Ldstexclr (0xffe08000u32, 0xc8000000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
-            subs_32s_addsub_ext Subs32sAddsubExt (0xffe00000u32, 0x6b200000u32) {
+            subs_32s_addsub_ext Subs32sAddsubExt (0xffe00000u32, 0x6b200000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (imm3, 10, U8Max<4>, u8, 0x7),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            subs_32s_addsub_imm Subs32sAddsubImm (0xff800000u32, 0x71000000u32) {
+            subs_32s_addsub_imm Subs32sAddsubImm (0xff800000u32, 0x71000000u32) guards [] {
                 (sh, 22, b1, u8, 0x1),
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            subs_32_addsub_shift Subs32AddsubShift (0xff200000u32, 0x6b000000u32) {
+            subs_32_addsub_shift Subs32AddsubShift (0xff200000u32, 0x6b000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            subs_64s_addsub_ext Subs64sAddsubExt (0xffe00000u32, 0xeb200000u32) {
+            subs_64s_addsub_ext Subs64sAddsubExt (0xffe00000u32, 0xeb200000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (imm3, 10, U8Max<4>, u8, 0x7),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            subs_64s_addsub_imm Subs64sAddsubImm (0xff800000u32, 0xf1000000u32) {
+            subs_64s_addsub_imm Subs64sAddsubImm (0xff800000u32, 0xf1000000u32) guards [] {
                 (sh, 22, b1, u8, 0x1),
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            subs_64_addsub_shift Subs64AddsubShift (0xff200000u32, 0xeb000000u32) {
+            subs_64_addsub_shift Subs64AddsubShift (0xff200000u32, 0xeb000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sub_32_addsub_ext Sub32AddsubExt (0xffe00000u32, 0x4b200000u32) {
+            sub_32_addsub_ext Sub32AddsubExt (0xffe00000u32, 0x4b200000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (imm3, 10, U8Max<4>, u8, 0x7),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sub_32_addsub_imm Sub32AddsubImm (0xff800000u32, 0x51000000u32) {
+            sub_32_addsub_imm Sub32AddsubImm (0xff800000u32, 0x51000000u32) guards [] {
                 (sh, 22, b1, u8, 0x1),
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sub_32_addsub_shift Sub32AddsubShift (0xff200000u32, 0x4b000000u32) {
+            sub_32_addsub_shift Sub32AddsubShift (0xff200000u32, 0x4b000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sub_64_addsub_ext Sub64AddsubExt (0xffe00000u32, 0xcb200000u32) {
+            sub_64_addsub_ext Sub64AddsubExt (0xffe00000u32, 0xcb200000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
                 (imm3, 10, U8Max<4>, u8, 0x7),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sub_64_addsub_imm Sub64AddsubImm (0xff800000u32, 0xd1000000u32) {
+            sub_64_addsub_imm Sub64AddsubImm (0xff800000u32, 0xd1000000u32) guards [] {
                 (sh, 22, b1, u8, 0x1),
                 (imm12, 10, b12, u16, 0xfff),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            sub_64_addsub_shift Sub64AddsubShift (0xff200000u32, 0xcb000000u32) {
+            sub_64_addsub_shift Sub64AddsubShift (0xff200000u32, 0xcb000000u32) guards [] {
                 (shift, 22, b2, u8, 0x3),
                 (rm, 16, b5, u8, 0x1f),
                 (imm6, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            tbnz_only_testbranch TbnzOnlyTestbranch (0x7f000000u32, 0x37000000u32) {
+            tbnz_only_testbranch TbnzOnlyTestbranch (0x7f000000u32, 0x37000000u32) guards [] {
                 (b5, 31, b1, u8, 0x1),
                 (b40, 19, b5, u8, 0x1f),
                 (imm14, 5, b14, u16, 0x3fff),
                 (rt, 0, b5, u8, 0x1f),
             }
-            tbz_only_testbranch TbzOnlyTestbranch (0x7f000000u32, 0x36000000u32) {
+            tbz_only_testbranch TbzOnlyTestbranch (0x7f000000u32, 0x36000000u32) guards [] {
                 (b5, 31, b1, u8, 0x1),
                 (b40, 19, b5, u8, 0x1f),
                 (imm14, 5, b14, u16, 0x3fff),
                 (rt, 0, b5, u8, 0x1f),
             }
-            ubfm_32m_bitfield Ubfm32mBitfield (0xffc00000u32, 0x53000000u32) {
+            ubfm_32m_bitfield Ubfm32mBitfield (0xffc00000u32, 0x53000000u32) guards [] {
                 (immr, 16, b5, u8, 0x3f),
                 (imms, 10, b5, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            ubfm_64m_bitfield Ubfm64mBitfield (0xffc00000u32, 0xd3400000u32) {
+            ubfm_64m_bitfield Ubfm64mBitfield (0xffc00000u32, 0xd3400000u32) guards [] {
                 (immr, 16, b6, u8, 0x3f),
                 (imms, 10, b6, u8, 0x3f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            udf_only_perm_undef UdfOnlyPermUndef (0xffff0000u32, 0x00000000u32) {
+            udf_only_perm_undef UdfOnlyPermUndef (0xffff0000u32, 0x00000000u32) guards [] {
                 (imm16, 0, b16, u16, 0xffff),
             }
-            udiv_32_dp_2src Udiv32Dp2src (0xffe0fc00u32, 0x1ac00800u32) {
+            udiv_32_dp_2src Udiv32Dp2src (0xffe0fc00u32, 0x1ac00800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            udiv_64_dp_2src Udiv64Dp2src (0xffe0fc00u32, 0x9ac00800u32) {
+            udiv_64_dp_2src Udiv64Dp2src (0xffe0fc00u32, 0x9ac00800u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            umaddl_64wa_dp_3src Umaddl64waDp3src (0xffe08000u32, 0x9ba00000u32) {
-                (rm, 16, b5, u8, 0x1f),
-                (ra, 10, b5, u8, 0x1f),
-                (rn, 5, b5, u8, 0x1f),
-                (rd, 0, b5, u8, 0x1f),
-            }
-            umsubl_64wa_dp_3src Umsubl64waDp3src (0xffe08000u32, 0x9ba08000u32) {
+            umaddl_64wa_dp_3src Umaddl64waDp3src (0xffe08000u32, 0x9ba00000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (ra, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
-            umulh_64_dp_3src Umulh64Dp3src (0xffe08000u32, 0x9bc00000u32) {
+            umsubl_64wa_dp_3src Umsubl64waDp3src (0xffe08000u32, 0x9ba08000u32) guards [] {
+                (rm, 16, b5, u8, 0x1f),
+                (ra, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            umulh_64_dp_3src Umulh64Dp3src (0xffe08000u32, 0x9bc00000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (ra, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),

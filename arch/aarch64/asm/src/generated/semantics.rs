@@ -1111,6 +1111,19 @@ impl Semantics for EncLdrb32blLdstRegoff {
     }
 }
 
+impl Semantics for EncLdrb32bLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldrb_32b_ldst_regoff::LDRB_32B_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncLdrb32LdstImmpost {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ldrb_32_ldst_immpost::LDRB_32_ldst_immpost(
@@ -1202,6 +1215,19 @@ impl Semantics for EncLdrsb32blLdstRegoff {
     }
 }
 
+impl Semantics for EncLdrsb32bLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldrsb_32b_ldst_regoff::LDRSB_32B_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncLdrsb32LdstImmpost {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ldrsb_32_ldst_immpost::LDRSB_32_ldst_immpost(
@@ -1240,6 +1266,19 @@ impl Semantics for EncLdrsb64blLdstRegoff {
         aarch64_sem::encodings::ldrsb_64bl_ldst_regoff::LDRSB_64BL_ldst_regoff(
             state,
             Bits::<5>::new(self.rm@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrsb64bLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldrsb_64b_ldst_regoff::LDRSB_64B_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
             Bits::<1>::new(self.s@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rt@ as nat),
@@ -2525,6 +2564,19 @@ impl Semantics for EncStrb32blLdstRegoff {
         aarch64_sem::encodings::strb_32bl_ldst_regoff::STRB_32BL_ldst_regoff(
             state,
             Bits::<5>::new(self.rm@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrb32bLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::strb_32b_ldst_regoff::STRB_32B_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
             Bits::<1>::new(self.s@ as nat),
             Bits::<5>::new(self.rn@ as nat),
             Bits::<5>::new(self.rt@ as nat),

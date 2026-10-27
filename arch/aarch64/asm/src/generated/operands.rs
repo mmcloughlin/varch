@@ -817,6 +817,104 @@ impl LandsLeft for EncdecIndexAmount0 {
 }
 
 #[derive(Debug)]
+pub struct EncdecByteIndexExtend;
+
+impl SpecMapping for EncdecByteIndexExtend {
+    type Left = ByteIndexExtend;
+
+    type Right = Refined<b3, Not<InRange<3, 3>>>;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(op: ByteIndexExtend) -> Option<Refined<b3, Not<InRange<3, 3>>>> {
+        match match op {
+            ByteIndexExtend::Uxtw => Some(
+                <Refined<b3, Not<InRange<3, 3>>>>::spec_new(0b010).unwrap(),
+            ),
+            ByteIndexExtend::Sxtw => Some(
+                <Refined<b3, Not<InRange<3, 3>>>>::spec_new(0b110).unwrap(),
+            ),
+            ByteIndexExtend::Sxtx => Some(
+                <Refined<b3, Not<InRange<3, 3>>>>::spec_new(0b111).unwrap(),
+            ),
+            _ => None,
+        } {
+            Some(option) => { Some(option) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(option: Refined<b3, Not<InRange<3, 3>>>) -> Option<ByteIndexExtend> {
+        match match option@ {
+            0b010 => Some(ByteIndexExtend::Uxtw),
+            0b110 => Some(ByteIndexExtend::Sxtw),
+            0b111 => Some(ByteIndexExtend::Sxtx),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecByteIndexExtend {
+    fn forward(op: ByteIndexExtend) -> Option<Refined<b3, Not<InRange<3, 3>>>> {
+        reveal(<EncdecByteIndexExtend as SpecMapping>::spec_forward);
+        let option = match op {
+            ByteIndexExtend::Uxtw => Some(<Refined<b3, Not<InRange<3, 3>>>>::new(0b010)?),
+            ByteIndexExtend::Sxtw => Some(<Refined<b3, Not<InRange<3, 3>>>>::new(0b110)?),
+            ByteIndexExtend::Sxtx => Some(<Refined<b3, Not<InRange<3, 3>>>>::new(0b111)?),
+            _ => None,
+        }?;
+        Some(option)
+    }
+
+    fn back(option: Refined<b3, Not<InRange<3, 3>>>) -> Option<ByteIndexExtend> {
+        reveal(<EncdecByteIndexExtend as SpecMapping>::spec_back);
+        let op = match option.value() {
+            0b010 => Some(ByteIndexExtend::Uxtw),
+            0b110 => Some(ByteIndexExtend::Sxtw),
+            0b111 => Some(ByteIndexExtend::Sxtx),
+            _ => None,
+        }?;
+        Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecByteIndexExtend {
+    proof fn round_trip_left(op: ByteIndexExtend) {
+        reveal(<EncdecByteIndexExtend as SpecMapping>::spec_forward);
+        reveal(<EncdecByteIndexExtend as SpecMapping>::spec_back);
+        <Refined<b3, Not<InRange<3, 3>>>>::lemma_view_of_new(0b010);
+        <Refined<b3, Not<InRange<3, 3>>>>::lemma_view_of_new(0b110);
+        <Refined<b3, Not<InRange<3, 3>>>>::lemma_view_of_new(0b111);
+    }
+}
+
+impl RoundTripRight for EncdecByteIndexExtend {
+    proof fn round_trip_right(option: Refined<b3, Not<InRange<3, 3>>>) {
+        reveal(<EncdecByteIndexExtend as SpecMapping>::spec_back);
+        reveal(<EncdecByteIndexExtend as SpecMapping>::spec_forward);
+        option.lemma_new_of_view();
+    }
+}
+
+impl LandsRight for EncdecByteIndexExtend {
+    proof fn lands_right(op: ByteIndexExtend) {
+        reveal(<EncdecByteIndexExtend as SpecMapping>::spec_forward);
+        <Refined<b3, Not<InRange<3, 3>>>>::lemma_view_of_new(0b010);
+        <Refined<b3, Not<InRange<3, 3>>>>::lemma_view_of_new(0b110);
+        <Refined<b3, Not<InRange<3, 3>>>>::lemma_view_of_new(0b111);
+    }
+}
+
+impl LandsLeft for EncdecByteIndexExtend {
+    proof fn lands_left(option: Refined<b3, Not<InRange<3, 3>>>) {
+        reveal(<EncdecByteIndexExtend as SpecMapping>::spec_back);
+    }
+}
+
+#[derive(Debug)]
 pub struct EncdecIndexExtend;
 
 impl SpecMapping for EncdecIndexExtend {

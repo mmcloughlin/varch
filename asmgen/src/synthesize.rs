@@ -3,7 +3,10 @@
 
 use anyhow::{Context, Result};
 use bidsl::bi::{Decl, DeclKind, File, Ident};
-use bidsl::types::{BackingType, DeclEnum, DeclStruct, Field, Int, Progression, Type};
+use bidsl::types::{
+    BackingType, Comparison, DeclEnum, DeclStruct, Field, Int, Predicate, Progression, Refined,
+    Type,
+};
 use heck::ToSnakeCase;
 
 /// Synthesise bidsl type declarations: named types, per-entry IR
@@ -59,7 +62,7 @@ fn type_from_isaspec(ty: &isaspec::FieldType) -> Result<Type> {
     })
 }
 
-pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type> {
+fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type> {
     Ok(match primitive {
         isaspec::Primitive::Bits(isaspec::Bits { width }) => Type::Int(Int::bits(*width)?),
         // A bounded field's backing holds its whole width, since decoding reads
@@ -72,6 +75,33 @@ pub(crate) fn type_from_primitive(primitive: &isaspec::Primitive) -> Result<Type
             BackingType::for_range(progression.min(), progression.max())?,
             Progression::from_range(progression.min(), progression.max(), progression.stride())?,
         )?),
+    })
+}
+
+/// The type a field of the encoding struct takes.
+pub(crate) fn field_type(field: &isaspec::EncodingField) -> Result<Type> {
+    let width = field.value.width();
+    Ok(match &field.declared_ty {
+        None => Type::Int(Int::bits(width)?),
+        Some(isaspec::SegmentType::Bounded(bounded)) => {
+            type_from_primitive(&bounded.clone().into())?
+        }
+        Some(isaspec::SegmentType::Refined(refined)) => Type::Refined(Refined {
+            base: Int::bits(width)?,
+            predicate: predicate_from_isaspec(&refined.predicate)?,
+        }),
+    })
+}
+
+/// bidsl's form of a field's predicate.
+fn predicate_from_isaspec(predicate: &isaspec::Predicate) -> Result<Predicate> {
+    Ok(match predicate {
+        isaspec::Predicate::Compare(isaspec::Compare { comparison, value }) => {
+            let comparison = match comparison {
+                isaspec::Comparison::NotEqual => Comparison::NotEqual,
+            };
+            Predicate::Compare(comparison, i64::try_from(*value)?)
+        }
     })
 }
 
@@ -88,7 +118,7 @@ fn encoding_struct(entry: &isaspec::Entry) -> Result<DeclStruct> {
         .map(|field| {
             Ok(Field {
                 name: Ident::synthetic(field_name(field)),
-                ty: type_from_primitive(&field.ty())
+                ty: field_type(field)
                     .with_context(|| format!("encoding {}: field {}", entry.name, field.name))?,
             })
         })

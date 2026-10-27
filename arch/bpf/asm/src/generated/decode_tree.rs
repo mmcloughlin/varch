@@ -215,7 +215,7 @@ pub(crate) use for_each_route_node;
 macro_rules! for_each_route_leaf {
     ($mac:path) => {
         $mac! {
-            AddKAlu lemma_route_add_k_alu (0x00000000fffff0ffu64, 0x0000000000000004u64) {
+            AddKAlu lemma_route_add_k_alu (0x00000000fffff0ffu64, 0x0000000000000004u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -229,7 +229,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            SubKAlu lemma_route_sub_k_alu (0x00000000fffff0ffu64, 0x0000000000000014u64) {
+            SubKAlu lemma_route_sub_k_alu (0x00000000fffff0ffu64, 0x0000000000000014u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -245,7 +245,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MulKAlu lemma_route_mul_k_alu (0x00000000fffff0ffu64, 0x0000000000000024u64) {
+            MulKAlu lemma_route_mul_k_alu (0x00000000fffff0ffu64, 0x0000000000000024u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -262,7 +262,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            OrKAlu lemma_route_or_k_alu (0x00000000fffff0ffu64, 0x0000000000000044u64) {
+            OrKAlu lemma_route_or_k_alu (0x00000000fffff0ffu64, 0x0000000000000044u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -281,7 +281,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            AndKAlu lemma_route_and_k_alu (0x00000000fffff0ffu64, 0x0000000000000054u64) {
+            AndKAlu lemma_route_and_k_alu (0x00000000fffff0ffu64, 0x0000000000000054u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -301,7 +301,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LshKAlu lemma_route_lsh_k_alu (0x00000000fffff0ffu64, 0x0000000000000064u64) {
+            LshKAlu lemma_route_lsh_k_alu (0x00000000fffff0ffu64, 0x0000000000000064u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -322,7 +322,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            RshKAlu lemma_route_rsh_k_alu (0x00000000fffff0ffu64, 0x0000000000000074u64) {
+            RshKAlu lemma_route_rsh_k_alu (0x00000000fffff0ffu64, 0x0000000000000074u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -344,7 +344,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            NegKAlu lemma_route_neg_k_alu (0xfffffffffffff0ffu64, 0x0000000000000084u64) {
+            NegKAlu lemma_route_neg_k_alu (0xfffffffffffff0ffu64, 0x0000000000000084u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -367,7 +367,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            XorKAlu lemma_route_xor_k_alu (0x00000000fffff0ffu64, 0x00000000000000a4u64) {
+            XorKAlu lemma_route_xor_k_alu (0x00000000fffff0ffu64, 0x00000000000000a4u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -392,7 +392,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MovKAlu lemma_route_mov_k_alu (0x00000000fffff0ffu64, 0x00000000000000b4u64) {
+            MovKAlu lemma_route_mov_k_alu (0x00000000fffff0ffu64, 0x00000000000000b4u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -418,7 +418,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            ArshKAlu lemma_route_arsh_k_alu (0x00000000fffff0ffu64, 0x00000000000000c4u64) {
+            ArshKAlu lemma_route_arsh_k_alu (0x00000000fffff0ffu64, 0x00000000000000c4u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -445,7 +445,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            DivKAlu lemma_route_div_k_alu (0x00000000fffff0ffu64, 0x0000000000000034u64) {
+            DivKAlu lemma_route_div_k_alu (0x00000000fffff0ffu64, 0x0000000000000034u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -467,7 +467,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            SdivKAlu lemma_route_sdiv_k_alu (0x00000000fffff0ffu64, 0x0000000000010034u64) {
+            SdivKAlu lemma_route_sdiv_k_alu (0x00000000fffff0ffu64, 0x0000000000010034u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -491,7 +491,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            ModKAlu lemma_route_mod_k_alu (0x00000000fffff0ffu64, 0x0000000000000094u64) {
+            ModKAlu lemma_route_mod_k_alu (0x00000000fffff0ffu64, 0x0000000000000094u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -519,7 +519,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            SmodKAlu lemma_route_smod_k_alu (0x00000000fffff0ffu64, 0x0000000000010094u64) {
+            SmodKAlu lemma_route_smod_k_alu (0x00000000fffff0ffu64, 0x0000000000010094u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -549,7 +549,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            AddXAlu lemma_route_add_x_alu (0xffffffffffff00ffu64, 0x000000000000000cu64) {
+            AddXAlu lemma_route_add_x_alu (0xffffffffffff00ffu64, 0x000000000000000cu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -565,7 +565,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            SubXAlu lemma_route_sub_x_alu (0xffffffffffff00ffu64, 0x000000000000001cu64) {
+            SubXAlu lemma_route_sub_x_alu (0xffffffffffff00ffu64, 0x000000000000001cu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -583,7 +583,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MulXAlu lemma_route_mul_x_alu (0xffffffffffff00ffu64, 0x000000000000002cu64) {
+            MulXAlu lemma_route_mul_x_alu (0xffffffffffff00ffu64, 0x000000000000002cu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -602,7 +602,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            OrXAlu lemma_route_or_x_alu (0xffffffffffff00ffu64, 0x000000000000004cu64) {
+            OrXAlu lemma_route_or_x_alu (0xffffffffffff00ffu64, 0x000000000000004cu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -623,7 +623,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            AndXAlu lemma_route_and_x_alu (0xffffffffffff00ffu64, 0x000000000000005cu64) {
+            AndXAlu lemma_route_and_x_alu (0xffffffffffff00ffu64, 0x000000000000005cu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -645,7 +645,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LshXAlu lemma_route_lsh_x_alu (0xffffffffffff00ffu64, 0x000000000000006cu64) {
+            LshXAlu lemma_route_lsh_x_alu (0xffffffffffff00ffu64, 0x000000000000006cu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -668,7 +668,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            RshXAlu lemma_route_rsh_x_alu (0xffffffffffff00ffu64, 0x000000000000007cu64) {
+            RshXAlu lemma_route_rsh_x_alu (0xffffffffffff00ffu64, 0x000000000000007cu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -692,7 +692,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            XorXAlu lemma_route_xor_x_alu (0xffffffffffff00ffu64, 0x00000000000000acu64) {
+            XorXAlu lemma_route_xor_x_alu (0xffffffffffff00ffu64, 0x00000000000000acu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -718,7 +718,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            ArshXAlu lemma_route_arsh_x_alu (0xffffffffffff00ffu64, 0x00000000000000ccu64) {
+            ArshXAlu lemma_route_arsh_x_alu (0xffffffffffff00ffu64, 0x00000000000000ccu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -746,7 +746,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            DivXAlu lemma_route_div_x_alu (0xffffffffffff00ffu64, 0x000000000000003cu64) {
+            DivXAlu lemma_route_div_x_alu (0xffffffffffff00ffu64, 0x000000000000003cu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -770,7 +770,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            SdivXAlu lemma_route_sdiv_x_alu (0xffffffffffff00ffu64, 0x000000000001003cu64) {
+            SdivXAlu lemma_route_sdiv_x_alu (0xffffffffffff00ffu64, 0x000000000001003cu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -796,7 +796,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            ModXAlu lemma_route_mod_x_alu (0xffffffffffff00ffu64, 0x000000000000009cu64) {
+            ModXAlu lemma_route_mod_x_alu (0xffffffffffff00ffu64, 0x000000000000009cu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -825,7 +825,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            SmodXAlu lemma_route_smod_x_alu (0xffffffffffff00ffu64, 0x000000000001009cu64) {
+            SmodXAlu lemma_route_smod_x_alu (0xffffffffffff00ffu64, 0x000000000001009cu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -856,7 +856,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MovXAlu lemma_route_mov_x_alu (0xffffffffffff00ffu64, 0x00000000000000bcu64) {
+            MovXAlu lemma_route_mov_x_alu (0xffffffffffff00ffu64, 0x00000000000000bcu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -887,7 +887,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Movsx8XAlu lemma_route_movsx8_x_alu (0xffffffffffff00ffu64, 0x00000000000800bcu64) {
+            Movsx8XAlu lemma_route_movsx8_x_alu (0xffffffffffff00ffu64, 0x00000000000800bcu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -920,7 +920,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Movsx16XAlu lemma_route_movsx16_x_alu (0xffffffffffff00ffu64, 0x00000000001000bcu64) {
+            Movsx16XAlu lemma_route_movsx16_x_alu (0xffffffffffff00ffu64, 0x00000000001000bcu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
                     not []
@@ -954,7 +954,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JaKJmp lemma_route_ja_k_jmp (0xffffffff0000ffffu64, 0x0000000000000005u64) {
+            JaKJmp lemma_route_ja_k_jmp (0xffffffff0000ffffu64, 0x0000000000000005u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -970,7 +970,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            JeqKJmp lemma_route_jeq_k_jmp (0x000000000000f0ffu64, 0x0000000000000015u64) {
+            JeqKJmp lemma_route_jeq_k_jmp (0x000000000000f0ffu64, 0x0000000000000015u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -988,7 +988,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JgtKJmp lemma_route_jgt_k_jmp (0x000000000000f0ffu64, 0x0000000000000025u64) {
+            JgtKJmp lemma_route_jgt_k_jmp (0x000000000000f0ffu64, 0x0000000000000025u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1007,7 +1007,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JgeKJmp lemma_route_jge_k_jmp (0x000000000000f0ffu64, 0x0000000000000035u64) {
+            JgeKJmp lemma_route_jge_k_jmp (0x000000000000f0ffu64, 0x0000000000000035u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1027,7 +1027,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsetKJmp lemma_route_jset_k_jmp (0x000000000000f0ffu64, 0x0000000000000045u64) {
+            JsetKJmp lemma_route_jset_k_jmp (0x000000000000f0ffu64, 0x0000000000000045u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1048,7 +1048,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JneKJmp lemma_route_jne_k_jmp (0x000000000000f0ffu64, 0x0000000000000055u64) {
+            JneKJmp lemma_route_jne_k_jmp (0x000000000000f0ffu64, 0x0000000000000055u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1070,7 +1070,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsgtKJmp lemma_route_jsgt_k_jmp (0x000000000000f0ffu64, 0x0000000000000065u64) {
+            JsgtKJmp lemma_route_jsgt_k_jmp (0x000000000000f0ffu64, 0x0000000000000065u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1093,7 +1093,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsgeKJmp lemma_route_jsge_k_jmp (0x000000000000f0ffu64, 0x0000000000000075u64) {
+            JsgeKJmp lemma_route_jsge_k_jmp (0x000000000000f0ffu64, 0x0000000000000075u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1117,7 +1117,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            ExitKJmp lemma_route_exit_k_jmp (0xffffffffffffffffu64, 0x0000000000000095u64) {
+            ExitKJmp lemma_route_exit_k_jmp (0xffffffffffffffffu64, 0x0000000000000095u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1143,7 +1143,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JltKJmp lemma_route_jlt_k_jmp (0x000000000000f0ffu64, 0x00000000000000a5u64) {
+            JltKJmp lemma_route_jlt_k_jmp (0x000000000000f0ffu64, 0x00000000000000a5u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1170,7 +1170,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JleKJmp lemma_route_jle_k_jmp (0x000000000000f0ffu64, 0x00000000000000b5u64) {
+            JleKJmp lemma_route_jle_k_jmp (0x000000000000f0ffu64, 0x00000000000000b5u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1198,7 +1198,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsltKJmp lemma_route_jslt_k_jmp (0x000000000000f0ffu64, 0x00000000000000c5u64) {
+            JsltKJmp lemma_route_jslt_k_jmp (0x000000000000f0ffu64, 0x00000000000000c5u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1227,7 +1227,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsleKJmp lemma_route_jsle_k_jmp (0x000000000000f0ffu64, 0x00000000000000d5u64) {
+            JsleKJmp lemma_route_jsle_k_jmp (0x000000000000f0ffu64, 0x00000000000000d5u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1257,7 +1257,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Call0KJmp lemma_route_call0_k_jmp (0x00000000ffffffffu64, 0x0000000000000085u64) {
+            Call0KJmp lemma_route_call0_k_jmp (0x00000000ffffffffu64, 0x0000000000000085u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1286,7 +1286,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Call1KJmp lemma_route_call1_k_jmp (0x00000000ffffffffu64, 0x0000000000001085u64) {
+            Call1KJmp lemma_route_call1_k_jmp (0x00000000ffffffffu64, 0x0000000000001085u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1317,7 +1317,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Call2KJmp lemma_route_call2_k_jmp (0x00000000ffffffffu64, 0x0000000000002085u64) {
+            Call2KJmp lemma_route_call2_k_jmp (0x00000000ffffffffu64, 0x0000000000002085u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1349,7 +1349,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JeqXJmp lemma_route_jeq_x_jmp (0xffffffff000000ffu64, 0x000000000000001du64) {
+            JeqXJmp lemma_route_jeq_x_jmp (0xffffffff000000ffu64, 0x000000000000001du64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1367,7 +1367,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            JgtXJmp lemma_route_jgt_x_jmp (0xffffffff000000ffu64, 0x000000000000002du64) {
+            JgtXJmp lemma_route_jgt_x_jmp (0xffffffff000000ffu64, 0x000000000000002du64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1387,7 +1387,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JgeXJmp lemma_route_jge_x_jmp (0xffffffff000000ffu64, 0x000000000000003du64) {
+            JgeXJmp lemma_route_jge_x_jmp (0xffffffff000000ffu64, 0x000000000000003du64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1408,7 +1408,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsetXJmp lemma_route_jset_x_jmp (0xffffffff000000ffu64, 0x000000000000004du64) {
+            JsetXJmp lemma_route_jset_x_jmp (0xffffffff000000ffu64, 0x000000000000004du64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1430,7 +1430,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JneXJmp lemma_route_jne_x_jmp (0xffffffff000000ffu64, 0x000000000000005du64) {
+            JneXJmp lemma_route_jne_x_jmp (0xffffffff000000ffu64, 0x000000000000005du64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1453,7 +1453,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsgtXJmp lemma_route_jsgt_x_jmp (0xffffffff000000ffu64, 0x000000000000006du64) {
+            JsgtXJmp lemma_route_jsgt_x_jmp (0xffffffff000000ffu64, 0x000000000000006du64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1477,7 +1477,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsgeXJmp lemma_route_jsge_x_jmp (0xffffffff000000ffu64, 0x000000000000007du64) {
+            JsgeXJmp lemma_route_jsge_x_jmp (0xffffffff000000ffu64, 0x000000000000007du64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1502,7 +1502,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JltXJmp lemma_route_jlt_x_jmp (0xffffffff000000ffu64, 0x00000000000000adu64) {
+            JltXJmp lemma_route_jlt_x_jmp (0xffffffff000000ffu64, 0x00000000000000adu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1528,7 +1528,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JleXJmp lemma_route_jle_x_jmp (0xffffffff000000ffu64, 0x00000000000000bdu64) {
+            JleXJmp lemma_route_jle_x_jmp (0xffffffff000000ffu64, 0x00000000000000bdu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1555,7 +1555,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsltXJmp lemma_route_jslt_x_jmp (0xffffffff000000ffu64, 0x00000000000000cdu64) {
+            JsltXJmp lemma_route_jslt_x_jmp (0xffffffff000000ffu64, 0x00000000000000cdu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1583,7 +1583,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsleXJmp lemma_route_jsle_x_jmp (0xffffffff000000ffu64, 0x00000000000000ddu64) {
+            JsleXJmp lemma_route_jsle_x_jmp (0xffffffff000000ffu64, 0x00000000000000ddu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b101)]
                     not [
@@ -1612,7 +1612,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JaKJmp32 lemma_route_ja_k_jmp32 (0x00000000ffffffffu64, 0x0000000000000006u64) {
+            JaKJmp32 lemma_route_ja_k_jmp32 (0x00000000ffffffffu64, 0x0000000000000006u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1629,7 +1629,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            JeqKJmp32 lemma_route_jeq_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000016u64) {
+            JeqKJmp32 lemma_route_jeq_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000016u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1648,7 +1648,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JgtKJmp32 lemma_route_jgt_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000026u64) {
+            JgtKJmp32 lemma_route_jgt_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000026u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1668,7 +1668,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JgeKJmp32 lemma_route_jge_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000036u64) {
+            JgeKJmp32 lemma_route_jge_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000036u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1689,7 +1689,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsetKJmp32 lemma_route_jset_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000046u64) {
+            JsetKJmp32 lemma_route_jset_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000046u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1711,7 +1711,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JneKJmp32 lemma_route_jne_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000056u64) {
+            JneKJmp32 lemma_route_jne_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000056u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1734,7 +1734,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsgtKJmp32 lemma_route_jsgt_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000066u64) {
+            JsgtKJmp32 lemma_route_jsgt_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000066u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1758,7 +1758,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsgeKJmp32 lemma_route_jsge_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000076u64) {
+            JsgeKJmp32 lemma_route_jsge_k_jmp32 (0x000000000000f0ffu64, 0x0000000000000076u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1783,7 +1783,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JltKJmp32 lemma_route_jlt_k_jmp32 (0x000000000000f0ffu64, 0x00000000000000a6u64) {
+            JltKJmp32 lemma_route_jlt_k_jmp32 (0x000000000000f0ffu64, 0x00000000000000a6u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1809,7 +1809,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JleKJmp32 lemma_route_jle_k_jmp32 (0x000000000000f0ffu64, 0x00000000000000b6u64) {
+            JleKJmp32 lemma_route_jle_k_jmp32 (0x000000000000f0ffu64, 0x00000000000000b6u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1836,7 +1836,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsltKJmp32 lemma_route_jslt_k_jmp32 (0x000000000000f0ffu64, 0x00000000000000c6u64) {
+            JsltKJmp32 lemma_route_jslt_k_jmp32 (0x000000000000f0ffu64, 0x00000000000000c6u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1864,7 +1864,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsleKJmp32 lemma_route_jsle_k_jmp32 (0x000000000000f0ffu64, 0x00000000000000d6u64) {
+            JsleKJmp32 lemma_route_jsle_k_jmp32 (0x000000000000f0ffu64, 0x00000000000000d6u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1893,7 +1893,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JeqXJmp32 lemma_route_jeq_x_jmp32 (0xffffffff000000ffu64, 0x000000000000001eu64) {
+            JeqXJmp32 lemma_route_jeq_x_jmp32 (0xffffffff000000ffu64, 0x000000000000001eu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1912,7 +1912,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            JgtXJmp32 lemma_route_jgt_x_jmp32 (0xffffffff000000ffu64, 0x000000000000002eu64) {
+            JgtXJmp32 lemma_route_jgt_x_jmp32 (0xffffffff000000ffu64, 0x000000000000002eu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1933,7 +1933,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JgeXJmp32 lemma_route_jge_x_jmp32 (0xffffffff000000ffu64, 0x000000000000003eu64) {
+            JgeXJmp32 lemma_route_jge_x_jmp32 (0xffffffff000000ffu64, 0x000000000000003eu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1955,7 +1955,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsetXJmp32 lemma_route_jset_x_jmp32 (0xffffffff000000ffu64, 0x000000000000004eu64) {
+            JsetXJmp32 lemma_route_jset_x_jmp32 (0xffffffff000000ffu64, 0x000000000000004eu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -1978,7 +1978,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JneXJmp32 lemma_route_jne_x_jmp32 (0xffffffff000000ffu64, 0x000000000000005eu64) {
+            JneXJmp32 lemma_route_jne_x_jmp32 (0xffffffff000000ffu64, 0x000000000000005eu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -2002,7 +2002,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsgtXJmp32 lemma_route_jsgt_x_jmp32 (0xffffffff000000ffu64, 0x000000000000006eu64) {
+            JsgtXJmp32 lemma_route_jsgt_x_jmp32 (0xffffffff000000ffu64, 0x000000000000006eu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -2027,7 +2027,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsgeXJmp32 lemma_route_jsge_x_jmp32 (0xffffffff000000ffu64, 0x000000000000007eu64) {
+            JsgeXJmp32 lemma_route_jsge_x_jmp32 (0xffffffff000000ffu64, 0x000000000000007eu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -2053,7 +2053,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JltXJmp32 lemma_route_jlt_x_jmp32 (0xffffffff000000ffu64, 0x00000000000000aeu64) {
+            JltXJmp32 lemma_route_jlt_x_jmp32 (0xffffffff000000ffu64, 0x00000000000000aeu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -2080,7 +2080,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JleXJmp32 lemma_route_jle_x_jmp32 (0xffffffff000000ffu64, 0x00000000000000beu64) {
+            JleXJmp32 lemma_route_jle_x_jmp32 (0xffffffff000000ffu64, 0x00000000000000beu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -2108,7 +2108,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsltXJmp32 lemma_route_jslt_x_jmp32 (0xffffffff000000ffu64, 0x00000000000000ceu64) {
+            JsltXJmp32 lemma_route_jslt_x_jmp32 (0xffffffff000000ffu64, 0x00000000000000ceu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -2137,7 +2137,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            JsleXJmp32 lemma_route_jsle_x_jmp32 (0xffffffff000000ffu64, 0x00000000000000deu64) {
+            JsleXJmp32 lemma_route_jsle_x_jmp32 (0xffffffff000000ffu64, 0x00000000000000deu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b110)]
                     not [
@@ -2167,7 +2167,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            AddKAlu64 lemma_route_add_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000007u64) {
+            AddKAlu64 lemma_route_add_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000007u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2185,7 +2185,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            SubKAlu64 lemma_route_sub_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000017u64) {
+            SubKAlu64 lemma_route_sub_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000017u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2205,7 +2205,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MulKAlu64 lemma_route_mul_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000027u64) {
+            MulKAlu64 lemma_route_mul_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000027u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2226,7 +2226,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            OrKAlu64 lemma_route_or_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000047u64) {
+            OrKAlu64 lemma_route_or_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000047u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2249,7 +2249,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            AndKAlu64 lemma_route_and_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000057u64) {
+            AndKAlu64 lemma_route_and_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000057u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2273,7 +2273,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LshKAlu64 lemma_route_lsh_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000067u64) {
+            LshKAlu64 lemma_route_lsh_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000067u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2298,7 +2298,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            RshKAlu64 lemma_route_rsh_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000077u64) {
+            RshKAlu64 lemma_route_rsh_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000077u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2324,7 +2324,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            NegKAlu64 lemma_route_neg_k_alu64 (0xfffffffffffff0ffu64, 0x0000000000000087u64) {
+            NegKAlu64 lemma_route_neg_k_alu64 (0xfffffffffffff0ffu64, 0x0000000000000087u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2351,7 +2351,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            XorKAlu64 lemma_route_xor_k_alu64 (0x00000000fffff0ffu64, 0x00000000000000a7u64) {
+            XorKAlu64 lemma_route_xor_k_alu64 (0x00000000fffff0ffu64, 0x00000000000000a7u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2380,7 +2380,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MovKAlu64 lemma_route_mov_k_alu64 (0x00000000fffff0ffu64, 0x00000000000000b7u64) {
+            MovKAlu64 lemma_route_mov_k_alu64 (0x00000000fffff0ffu64, 0x00000000000000b7u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2410,7 +2410,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            ArshKAlu64 lemma_route_arsh_k_alu64 (0x00000000fffff0ffu64, 0x00000000000000c7u64) {
+            ArshKAlu64 lemma_route_arsh_k_alu64 (0x00000000fffff0ffu64, 0x00000000000000c7u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2441,7 +2441,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            DivKAlu64 lemma_route_div_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000037u64) {
+            DivKAlu64 lemma_route_div_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000037u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2467,7 +2467,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            SdivKAlu64 lemma_route_sdiv_k_alu64 (0x00000000fffff0ffu64, 0x0000000000010037u64) {
+            SdivKAlu64 lemma_route_sdiv_k_alu64 (0x00000000fffff0ffu64, 0x0000000000010037u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2495,7 +2495,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            ModKAlu64 lemma_route_mod_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000097u64) {
+            ModKAlu64 lemma_route_mod_k_alu64 (0x00000000fffff0ffu64, 0x0000000000000097u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2527,7 +2527,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            SmodKAlu64 lemma_route_smod_k_alu64 (0x00000000fffff0ffu64, 0x0000000000010097u64) {
+            SmodKAlu64 lemma_route_smod_k_alu64 (0x00000000fffff0ffu64, 0x0000000000010097u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2561,7 +2561,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            AddXAlu64 lemma_route_add_x_alu64 (0xffffffffffff00ffu64, 0x000000000000000fu64) {
+            AddXAlu64 lemma_route_add_x_alu64 (0xffffffffffff00ffu64, 0x000000000000000fu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2581,7 +2581,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            SubXAlu64 lemma_route_sub_x_alu64 (0xffffffffffff00ffu64, 0x000000000000001fu64) {
+            SubXAlu64 lemma_route_sub_x_alu64 (0xffffffffffff00ffu64, 0x000000000000001fu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2603,7 +2603,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MulXAlu64 lemma_route_mul_x_alu64 (0xffffffffffff00ffu64, 0x000000000000002fu64) {
+            MulXAlu64 lemma_route_mul_x_alu64 (0xffffffffffff00ffu64, 0x000000000000002fu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2626,7 +2626,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            OrXAlu64 lemma_route_or_x_alu64 (0xffffffffffff00ffu64, 0x000000000000004fu64) {
+            OrXAlu64 lemma_route_or_x_alu64 (0xffffffffffff00ffu64, 0x000000000000004fu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2651,7 +2651,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            AndXAlu64 lemma_route_and_x_alu64 (0xffffffffffff00ffu64, 0x000000000000005fu64) {
+            AndXAlu64 lemma_route_and_x_alu64 (0xffffffffffff00ffu64, 0x000000000000005fu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2677,7 +2677,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LshXAlu64 lemma_route_lsh_x_alu64 (0xffffffffffff00ffu64, 0x000000000000006fu64) {
+            LshXAlu64 lemma_route_lsh_x_alu64 (0xffffffffffff00ffu64, 0x000000000000006fu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2704,7 +2704,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            RshXAlu64 lemma_route_rsh_x_alu64 (0xffffffffffff00ffu64, 0x000000000000007fu64) {
+            RshXAlu64 lemma_route_rsh_x_alu64 (0xffffffffffff00ffu64, 0x000000000000007fu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2732,7 +2732,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            XorXAlu64 lemma_route_xor_x_alu64 (0xffffffffffff00ffu64, 0x00000000000000afu64) {
+            XorXAlu64 lemma_route_xor_x_alu64 (0xffffffffffff00ffu64, 0x00000000000000afu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2762,7 +2762,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            ArshXAlu64 lemma_route_arsh_x_alu64 (0xffffffffffff00ffu64, 0x00000000000000cfu64) {
+            ArshXAlu64 lemma_route_arsh_x_alu64 (0xffffffffffff00ffu64, 0x00000000000000cfu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2794,7 +2794,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            DivXAlu64 lemma_route_div_x_alu64 (0xffffffffffff00ffu64, 0x000000000000003fu64) {
+            DivXAlu64 lemma_route_div_x_alu64 (0xffffffffffff00ffu64, 0x000000000000003fu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2822,7 +2822,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            SdivXAlu64 lemma_route_sdiv_x_alu64 (0xffffffffffff00ffu64, 0x000000000001003fu64) {
+            SdivXAlu64 lemma_route_sdiv_x_alu64 (0xffffffffffff00ffu64, 0x000000000001003fu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2852,7 +2852,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            ModXAlu64 lemma_route_mod_x_alu64 (0xffffffffffff00ffu64, 0x000000000000009fu64) {
+            ModXAlu64 lemma_route_mod_x_alu64 (0xffffffffffff00ffu64, 0x000000000000009fu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2885,7 +2885,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            SmodXAlu64 lemma_route_smod_x_alu64 (0xffffffffffff00ffu64, 0x000000000001009fu64) {
+            SmodXAlu64 lemma_route_smod_x_alu64 (0xffffffffffff00ffu64, 0x000000000001009fu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2920,7 +2920,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MovXAlu64 lemma_route_mov_x_alu64 (0xffffffffffff00ffu64, 0x00000000000000bfu64) {
+            MovXAlu64 lemma_route_mov_x_alu64 (0xffffffffffff00ffu64, 0x00000000000000bfu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2955,7 +2955,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Movsx8XAlu64 lemma_route_movsx8_x_alu64 (0xffffffffffff00ffu64, 0x00000000000800bfu64) {
+            Movsx8XAlu64 lemma_route_movsx8_x_alu64 (0xffffffffffff00ffu64, 0x00000000000800bfu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -2992,7 +2992,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Movsx16XAlu64 lemma_route_movsx16_x_alu64 (0xffffffffffff00ffu64, 0x00000000001000bfu64) {
+            Movsx16XAlu64 lemma_route_movsx16_x_alu64 (0xffffffffffff00ffu64, 0x00000000001000bfu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -3030,7 +3030,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Movsx32XAlu64 lemma_route_movsx32_x_alu64 (0xffffffffffff00ffu64, 0x00000000002000bfu64) {
+            Movsx32XAlu64 lemma_route_movsx32_x_alu64 (0xffffffffffff00ffu64, 0x00000000002000bfu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b111)]
                     not [
@@ -3069,7 +3069,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MemWLdx lemma_route_mem_w_ldx (0xffffffff000000ffu64, 0x0000000000000061u64) {
+            MemWLdx lemma_route_mem_w_ldx (0xffffffff000000ffu64, 0x0000000000000061u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b001)]
                     not [
@@ -3084,7 +3084,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            MemHLdx lemma_route_mem_h_ldx (0xffffffff000000ffu64, 0x0000000000000069u64) {
+            MemHLdx lemma_route_mem_h_ldx (0xffffffff000000ffu64, 0x0000000000000069u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b001)]
                     not [
@@ -3101,7 +3101,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MemBLdx lemma_route_mem_b_ldx (0xffffffff000000ffu64, 0x0000000000000071u64) {
+            MemBLdx lemma_route_mem_b_ldx (0xffffffff000000ffu64, 0x0000000000000071u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b001)]
                     not [
@@ -3119,7 +3119,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MemDwLdx lemma_route_mem_dw_ldx (0xffffffff000000ffu64, 0x0000000000000079u64) {
+            MemDwLdx lemma_route_mem_dw_ldx (0xffffffff000000ffu64, 0x0000000000000079u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b001)]
                     not [
@@ -3138,7 +3138,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MemWSt lemma_route_mem_w_st (0x000000000000f0ffu64, 0x0000000000000062u64) {
+            MemWSt lemma_route_mem_w_st (0x000000000000f0ffu64, 0x0000000000000062u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b010)]
                     not [
@@ -3154,7 +3154,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            MemHSt lemma_route_mem_h_st (0x000000000000f0ffu64, 0x000000000000006au64) {
+            MemHSt lemma_route_mem_h_st (0x000000000000f0ffu64, 0x000000000000006au64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b010)]
                     not [
@@ -3172,7 +3172,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MemBSt lemma_route_mem_b_st (0x000000000000f0ffu64, 0x0000000000000072u64) {
+            MemBSt lemma_route_mem_b_st (0x000000000000f0ffu64, 0x0000000000000072u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b010)]
                     not [
@@ -3191,7 +3191,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MemDwSt lemma_route_mem_dw_st (0x000000000000f0ffu64, 0x000000000000007au64) {
+            MemDwSt lemma_route_mem_dw_st (0x000000000000f0ffu64, 0x000000000000007au64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b010)]
                     not [
@@ -3211,7 +3211,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MemWStx lemma_route_mem_w_stx (0xffffffff000000ffu64, 0x0000000000000063u64) {
+            MemWStx lemma_route_mem_w_stx (0xffffffff000000ffu64, 0x0000000000000063u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b011)]
                     not [
@@ -3228,7 +3228,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            MemHStx lemma_route_mem_h_stx (0xffffffff000000ffu64, 0x000000000000006bu64) {
+            MemHStx lemma_route_mem_h_stx (0xffffffff000000ffu64, 0x000000000000006bu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b011)]
                     not [
@@ -3247,7 +3247,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MemBStx lemma_route_mem_b_stx (0xffffffff000000ffu64, 0x0000000000000073u64) {
+            MemBStx lemma_route_mem_b_stx (0xffffffff000000ffu64, 0x0000000000000073u64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b011)]
                     not [
@@ -3267,7 +3267,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            MemDwStx lemma_route_mem_dw_stx (0xffffffff000000ffu64, 0x000000000000007bu64) {
+            MemDwStx lemma_route_mem_dw_stx (0xffffffff000000ffu64, 0x000000000000007bu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b011)]
                     not [

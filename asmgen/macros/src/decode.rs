@@ -23,23 +23,25 @@ macro_rules! decode_module {
 /// Implement the per-leaf decode-tree `unpack` lemmas from the leaf table.
 ///
 /// A row is the encoding's IR name, the name of the lemma to define, its
-/// fixed `(mask, value)`, and one step per node on its routing path: the
-/// taken edge's guard terms and the term lists of the edges tried before
-/// it, a term `(field, lsb, mask, value)` pinning one discriminator field.
-/// The lemma name is supplied whole because a proof function name cannot
-/// be pasted from parts inside `verus!`.
+/// fixed `(mask, value)`, its guards, and one step per node on its routing
+/// path: the taken edge's guard terms and the term lists of the edges tried
+/// before it, a term `(field, lsb, mask, value)` pinning one discriminator
+/// field. A guard is a term testing a field for a value its type excludes.
+/// The lemma name is supplied whole because a proof function name cannot be
+/// pasted from parts inside `verus!`.
 ///
-/// The lemma proves any word the encoding accepts unpacks as that
-/// encoding does: one bit-vector assert establishes each taken guard and
-/// refutes the guards tried before it, and `spec_unpack` then folds down
-/// the path to the leaf.
+/// The lemma proves any word the encoding accepts that fails its guards
+/// unpacks as that encoding does: one bit-vector assert establishes each
+/// taken guard and refutes the guards tried before it, and `spec_unpack`
+/// then folds down the path to the leaf.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! route_lemma_impl {
     (
         @build
         $(
-            $ir:ident $packing:ident $lemma:ident ( $mask:literal, $value:literal ) {
+            $ir:ident $packing:ident $lemma:ident ( $mask:literal, $value:literal )
+            guards [ $( ( $gf:ident, $gl:literal, $gm:literal, $gv:literal ) ),* ] {
                 $(
                     {
                         take [ $( ( $tf:ident, $tl:literal, $tm:literal, $tv:literal ) ),+ ]
@@ -53,13 +55,14 @@ macro_rules! route_lemma_impl {
             $(
                 pub(crate) proof fn $lemma(bits: Uint)
                     ensures
-                        (bits & $mask) == $value ==> spec_unpack(bits)
+                        (bits & $mask) == $value $( && ((bits >> $gl) & $gm) != $gv )*
+                            ==> spec_unpack(bits)
                             == match crate::packing::$packing::spec_back(Word(bits)) {
                                 Some(e) => Some(Fields::$ir(e)),
                                 None => None,
                             },
                 {
-                    if (bits & $mask) == $value {
+                    if (bits & $mask) == $value $( && ((bits >> $gl) & $gm) != $gv )* {
                         assert(
                             $(
                                 $( ((bits >> $tl) & $tm) == $tv )&&+
@@ -68,6 +71,7 @@ macro_rules! route_lemma_impl {
                         ) by (bit_vector)
                             requires
                                 (bits & $mask) == $value,
+                                $( ((bits >> $gl) & $gm) != $gv, )*
                         ;
                     }
                 }
@@ -76,7 +80,7 @@ macro_rules! route_lemma_impl {
     };
     (
         $(
-            $ir:ident $lemma:ident ( $mask:literal, $value:literal ) { $( $steps:tt )+ }
+            $ir:ident $lemma:ident ( $mask:literal, $value:literal ) guards $guards:tt { $( $steps:tt )+ }
         )+
     ) => {
         // Paste the mapping type name so the core of the macro can refer to it
@@ -84,7 +88,7 @@ macro_rules! route_lemma_impl {
         paste! {
             $crate::route_lemma_impl!(
                 @build
-                $( $ir [< Packing $ir >] $lemma ( $mask, $value ) { $( $steps )+ } )+
+                $( $ir [< Packing $ir >] $lemma ( $mask, $value ) guards $guards { $( $steps )+ } )+
             );
         }
     };

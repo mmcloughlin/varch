@@ -7315,6 +7315,121 @@
       ]
     },
     {
+      "name": "LDRB_32B_ldst_regoff",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "m",
+          "field": "m",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "table",
+              "field": "extend",
+              "rows": [
+                {
+                  "variant": "Uxtw",
+                  "file": "gpr_w"
+                },
+                {
+                  "variant": "Sxtw",
+                  "file": "gpr_w"
+                },
+                {
+                  "variant": "Sxtx",
+                  "file": "gpr_x"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "extend",
+          "field": "extend",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Uxtw",
+                "text": "uxtw"
+              },
+              {
+                "variant": "Sxtw",
+                "text": "sxtw"
+              },
+              {
+                "variant": "Sxtx",
+                "text": "sxtx"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "amount",
+          "field": "amount",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Absent",
+                "text": ""
+              },
+              {
+                "variant": "Amount0",
+                "text": " #0"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
       "name": "LDRB_32_ldst_immpost",
       "terms": [
         {
@@ -7847,6 +7962,121 @@
       ]
     },
     {
+      "name": "LDRSB_32B_ldst_regoff",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "m",
+          "field": "m",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "table",
+              "field": "extend",
+              "rows": [
+                {
+                  "variant": "Uxtw",
+                  "file": "gpr_w"
+                },
+                {
+                  "variant": "Sxtw",
+                  "file": "gpr_w"
+                },
+                {
+                  "variant": "Sxtx",
+                  "file": "gpr_x"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "extend",
+          "field": "extend",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Uxtw",
+                "text": "uxtw"
+              },
+              {
+                "variant": "Sxtw",
+                "text": "sxtw"
+              },
+              {
+                "variant": "Sxtx",
+                "text": "sxtx"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "amount",
+          "field": "amount",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Absent",
+                "text": ""
+              },
+              {
+                "variant": "Amount0",
+                "text": " #0"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
       "name": "LDRSB_32_ldst_immpost",
       "terms": [
         {
@@ -8071,6 +8301,121 @@
               {
                 "variant": "Amount0",
                 "text": ", lsl #0"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "LDRSB_64B_ldst_regoff",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldrsb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xt",
+          "field": "xt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "m",
+          "field": "m",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "table",
+              "field": "extend",
+              "rows": [
+                {
+                  "variant": "Uxtw",
+                  "file": "gpr_w"
+                },
+                {
+                  "variant": "Sxtw",
+                  "file": "gpr_w"
+                },
+                {
+                  "variant": "Sxtx",
+                  "file": "gpr_x"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "extend",
+          "field": "extend",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Uxtw",
+                "text": "uxtw"
+              },
+              {
+                "variant": "Sxtw",
+                "text": "sxtw"
+              },
+              {
+                "variant": "Sxtx",
+                "text": "sxtx"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "amount",
+          "field": "amount",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Absent",
+                "text": ""
+              },
+              {
+                "variant": "Amount0",
+                "text": " #0"
               }
             ]
           }
@@ -15297,6 +15642,121 @@
               {
                 "variant": "Amount0",
                 "text": ", lsl #0"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
+      "name": "STRB_32B_ldst_regoff",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "strb "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wt",
+          "field": "wt",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "m",
+          "field": "m",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "table",
+              "field": "extend",
+              "rows": [
+                {
+                  "variant": "Uxtw",
+                  "file": "gpr_w"
+                },
+                {
+                  "variant": "Sxtw",
+                  "file": "gpr_w"
+                },
+                {
+                  "variant": "Sxtx",
+                  "file": "gpr_x"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "extend",
+          "field": "extend",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Uxtw",
+                "text": "uxtw"
+              },
+              {
+                "variant": "Sxtw",
+                "text": "sxtw"
+              },
+              {
+                "variant": "Sxtx",
+                "text": "sxtx"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "amount",
+          "field": "amount",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Absent",
+                "text": ""
+              },
+              {
+                "variant": "Amount0",
+                "text": " #0"
               }
             ]
           }

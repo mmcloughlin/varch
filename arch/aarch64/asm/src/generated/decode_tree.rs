@@ -364,9 +364,13 @@ macro_rules! for_each_route_node {
             }
             ldst_regoff regions [] {
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)] => (leaf Strb32blLdstRegoff);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Strb32bLdstRegoff);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)] => (leaf Ldrb32blLdstRegoff);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldrb32bLdstRegoff);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)] => (leaf Ldrsb64blLdstRegoff);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsb64bLdstRegoff);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)] => (leaf Ldrsb32blLdstRegoff);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldrsb32bLdstRegoff);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Strh32LdstRegoff);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldrh32LdstRegoff);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsh64LdstRegoff);
@@ -401,7 +405,7 @@ pub(crate) use for_each_route_node;
 macro_rules! for_each_route_leaf {
     ($mac:path) => {
         $mac! {
-            UdfOnlyPermUndef lemma_route_udf_only_perm_undef (0xffff0000u32, 0x00000000u32) {
+            UdfOnlyPermUndef lemma_route_udf_only_perm_undef (0xffff0000u32, 0x00000000u32) guards [] {
                 {
                     take [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)]
                     not []
@@ -411,7 +415,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            AdrOnlyPcreladdr lemma_route_adr_only_pcreladdr (0x9f000000u32, 0x10000000u32) {
+            AdrOnlyPcreladdr lemma_route_adr_only_pcreladdr (0x9f000000u32, 0x10000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -427,7 +431,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            AdrpOnlyPcreladdr lemma_route_adrp_only_pcreladdr (0x9f000000u32, 0x90000000u32) {
+            AdrpOnlyPcreladdr lemma_route_adrp_only_pcreladdr (0x9f000000u32, 0x90000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -445,7 +449,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Add32AddsubImm lemma_route_add_32_addsub_imm (0xff800000u32, 0x11000000u32) {
+            Add32AddsubImm lemma_route_add_32_addsub_imm (0xff800000u32, 0x11000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -463,7 +467,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Adds32sAddsubImm lemma_route_adds_32s_addsub_imm (0xff800000u32, 0x31000000u32) {
+            Adds32sAddsubImm lemma_route_adds_32s_addsub_imm (0xff800000u32, 0x31000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -483,7 +487,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sub32AddsubImm lemma_route_sub_32_addsub_imm (0xff800000u32, 0x51000000u32) {
+            Sub32AddsubImm lemma_route_sub_32_addsub_imm (0xff800000u32, 0x51000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -504,7 +508,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Subs32sAddsubImm lemma_route_subs_32s_addsub_imm (0xff800000u32, 0x71000000u32) {
+            Subs32sAddsubImm lemma_route_subs_32s_addsub_imm (0xff800000u32, 0x71000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -526,7 +530,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Add64AddsubImm lemma_route_add_64_addsub_imm (0xff800000u32, 0x91000000u32) {
+            Add64AddsubImm lemma_route_add_64_addsub_imm (0xff800000u32, 0x91000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -549,7 +553,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Adds64sAddsubImm lemma_route_adds_64s_addsub_imm (0xff800000u32, 0xb1000000u32) {
+            Adds64sAddsubImm lemma_route_adds_64s_addsub_imm (0xff800000u32, 0xb1000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -573,7 +577,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sub64AddsubImm lemma_route_sub_64_addsub_imm (0xff800000u32, 0xd1000000u32) {
+            Sub64AddsubImm lemma_route_sub_64_addsub_imm (0xff800000u32, 0xd1000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -598,7 +602,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Subs64sAddsubImm lemma_route_subs_64s_addsub_imm (0xff800000u32, 0xf1000000u32) {
+            Subs64sAddsubImm lemma_route_subs_64s_addsub_imm (0xff800000u32, 0xf1000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -624,7 +628,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            And32LogImm lemma_route_and_32_log_imm (0xffc00000u32, 0x12000000u32) {
+            And32LogImm lemma_route_and_32_log_imm (0xffc00000u32, 0x12000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -643,7 +647,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Orr32LogImm lemma_route_orr_32_log_imm (0xffc00000u32, 0x32000000u32) {
+            Orr32LogImm lemma_route_orr_32_log_imm (0xffc00000u32, 0x32000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -664,7 +668,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Eor32LogImm lemma_route_eor_32_log_imm (0xffc00000u32, 0x52000000u32) {
+            Eor32LogImm lemma_route_eor_32_log_imm (0xffc00000u32, 0x52000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -686,7 +690,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ands32sLogImm lemma_route_ands_32s_log_imm (0xffc00000u32, 0x72000000u32) {
+            Ands32sLogImm lemma_route_ands_32s_log_imm (0xffc00000u32, 0x72000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -709,7 +713,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            And64LogImm lemma_route_and_64_log_imm (0xff800000u32, 0x92000000u32) {
+            And64LogImm lemma_route_and_64_log_imm (0xff800000u32, 0x92000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -733,7 +737,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Orr64LogImm lemma_route_orr_64_log_imm (0xff800000u32, 0xb2000000u32) {
+            Orr64LogImm lemma_route_orr_64_log_imm (0xff800000u32, 0xb2000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -758,7 +762,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Eor64LogImm lemma_route_eor_64_log_imm (0xff800000u32, 0xd2000000u32) {
+            Eor64LogImm lemma_route_eor_64_log_imm (0xff800000u32, 0xd2000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -784,7 +788,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ands64sLogImm lemma_route_ands_64s_log_imm (0xff800000u32, 0xf2000000u32) {
+            Ands64sLogImm lemma_route_ands_64s_log_imm (0xff800000u32, 0xf2000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -811,7 +815,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Movn32Movewide lemma_route_movn_32_movewide (0xffc00000u32, 0x12800000u32) {
+            Movn32Movewide lemma_route_movn_32_movewide (0xffc00000u32, 0x12800000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -831,7 +835,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Movz32Movewide lemma_route_movz_32_movewide (0xffc00000u32, 0x52800000u32) {
+            Movz32Movewide lemma_route_movz_32_movewide (0xffc00000u32, 0x52800000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -853,7 +857,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Movk32Movewide lemma_route_movk_32_movewide (0xffc00000u32, 0x72800000u32) {
+            Movk32Movewide lemma_route_movk_32_movewide (0xffc00000u32, 0x72800000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -876,7 +880,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Movn64Movewide lemma_route_movn_64_movewide (0xff800000u32, 0x92800000u32) {
+            Movn64Movewide lemma_route_movn_64_movewide (0xff800000u32, 0x92800000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -900,7 +904,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Movz64Movewide lemma_route_movz_64_movewide (0xff800000u32, 0xd2800000u32) {
+            Movz64Movewide lemma_route_movz_64_movewide (0xff800000u32, 0xd2800000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -925,7 +929,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Movk64Movewide lemma_route_movk_64_movewide (0xff800000u32, 0xf2800000u32) {
+            Movk64Movewide lemma_route_movk_64_movewide (0xff800000u32, 0xf2800000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -951,7 +955,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sbfm32mBitfield lemma_route_sbfm_32m_bitfield (0xffc00000u32, 0x13000000u32) {
+            Sbfm32mBitfield lemma_route_sbfm_32m_bitfield (0xffc00000u32, 0x13000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -972,7 +976,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Bfm32mBitfield lemma_route_bfm_32m_bitfield (0xffc00000u32, 0x33000000u32) {
+            Bfm32mBitfield lemma_route_bfm_32m_bitfield (0xffc00000u32, 0x33000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -995,7 +999,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ubfm32mBitfield lemma_route_ubfm_32m_bitfield (0xffc00000u32, 0x53000000u32) {
+            Ubfm32mBitfield lemma_route_ubfm_32m_bitfield (0xffc00000u32, 0x53000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -1019,7 +1023,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sbfm64mBitfield lemma_route_sbfm_64m_bitfield (0xffc00000u32, 0x93400000u32) {
+            Sbfm64mBitfield lemma_route_sbfm_64m_bitfield (0xffc00000u32, 0x93400000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -1044,7 +1048,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Bfm64mBitfield lemma_route_bfm_64m_bitfield (0xffc00000u32, 0xb3400000u32) {
+            Bfm64mBitfield lemma_route_bfm_64m_bitfield (0xffc00000u32, 0xb3400000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -1070,7 +1074,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ubfm64mBitfield lemma_route_ubfm_64m_bitfield (0xffc00000u32, 0xd3400000u32) {
+            Ubfm64mBitfield lemma_route_ubfm_64m_bitfield (0xffc00000u32, 0xd3400000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -1097,7 +1101,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Extr32Extract lemma_route_extr_32_extract (0xffe08000u32, 0x13800000u32) {
+            Extr32Extract lemma_route_extr_32_extract (0xffe08000u32, 0x13800000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -1119,7 +1123,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Extr64Extract lemma_route_extr_64_extract (0xffe00000u32, 0x93c00000u32) {
+            Extr64Extract lemma_route_extr_64_extract (0xffe00000u32, 0x93c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1000)]
                     not [
@@ -1143,7 +1147,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            BOnlyCondbranch lemma_route_b_only_condbranch (0xff000010u32, 0x54000000u32) {
+            BOnlyCondbranch lemma_route_b_only_condbranch (0xff000010u32, 0x54000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1010)]
                     not [
@@ -1160,7 +1164,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Br64BranchReg lemma_route_br_64_branch_reg (0xfffffc1fu32, 0xd61f0000u32) {
+            Br64BranchReg lemma_route_br_64_branch_reg (0xfffffc1fu32, 0xd61f0000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1010)]
                     not [
@@ -1179,7 +1183,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Blr64BranchReg lemma_route_blr_64_branch_reg (0xfffffc1fu32, 0xd63f0000u32) {
+            Blr64BranchReg lemma_route_blr_64_branch_reg (0xfffffc1fu32, 0xd63f0000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1010)]
                     not [
@@ -1200,7 +1204,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ret64rBranchReg lemma_route_ret_64r_branch_reg (0xfffffc1fu32, 0xd65f0000u32) {
+            Ret64rBranchReg lemma_route_ret_64r_branch_reg (0xfffffc1fu32, 0xd65f0000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1010)]
                     not [
@@ -1222,7 +1226,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            BOnlyBranchImm lemma_route_b_only_branch_imm (0xfc000000u32, 0x14000000u32) {
+            BOnlyBranchImm lemma_route_b_only_branch_imm (0xfc000000u32, 0x14000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1010)]
                     not [
@@ -1242,7 +1246,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            BlOnlyBranchImm lemma_route_bl_only_branch_imm (0xfc000000u32, 0x94000000u32) {
+            BlOnlyBranchImm lemma_route_bl_only_branch_imm (0xfc000000u32, 0x94000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1010)]
                     not [
@@ -1264,7 +1268,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Cbz32Compbranch lemma_route_cbz_32_compbranch (0xff000000u32, 0x34000000u32) {
+            Cbz32Compbranch lemma_route_cbz_32_compbranch (0xff000000u32, 0x34000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1010)]
                     not [
@@ -1285,7 +1289,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Cbnz32Compbranch lemma_route_cbnz_32_compbranch (0xff000000u32, 0x35000000u32) {
+            Cbnz32Compbranch lemma_route_cbnz_32_compbranch (0xff000000u32, 0x35000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1010)]
                     not [
@@ -1308,7 +1312,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Cbz64Compbranch lemma_route_cbz_64_compbranch (0xff000000u32, 0xb4000000u32) {
+            Cbz64Compbranch lemma_route_cbz_64_compbranch (0xff000000u32, 0xb4000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1010)]
                     not [
@@ -1332,7 +1336,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Cbnz64Compbranch lemma_route_cbnz_64_compbranch (0xff000000u32, 0xb5000000u32) {
+            Cbnz64Compbranch lemma_route_cbnz_64_compbranch (0xff000000u32, 0xb5000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1010)]
                     not [
@@ -1357,7 +1361,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            TbzOnlyTestbranch lemma_route_tbz_only_testbranch (0x7f000000u32, 0x36000000u32) {
+            TbzOnlyTestbranch lemma_route_tbz_only_testbranch (0x7f000000u32, 0x36000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1010)]
                     not [
@@ -1379,7 +1383,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            TbnzOnlyTestbranch lemma_route_tbnz_only_testbranch (0x7f000000u32, 0x37000000u32) {
+            TbnzOnlyTestbranch lemma_route_tbnz_only_testbranch (0x7f000000u32, 0x37000000u32) guards [] {
                 {
                     take [(op1, 25, 0b1110, 0b1010)]
                     not [
@@ -1403,7 +1407,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Udiv32Dp2src lemma_route_udiv_32_dp_2src (0xffe0fc00u32, 0x1ac00800u32) {
+            Udiv32Dp2src lemma_route_udiv_32_dp_2src (0xffe0fc00u32, 0x1ac00800u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1421,7 +1425,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Sdiv32Dp2src lemma_route_sdiv_32_dp_2src (0xffe0fc00u32, 0x1ac00c00u32) {
+            Sdiv32Dp2src lemma_route_sdiv_32_dp_2src (0xffe0fc00u32, 0x1ac00c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1441,7 +1445,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Lslv32Dp2src lemma_route_lslv_32_dp_2src (0xffe0fc00u32, 0x1ac02000u32) {
+            Lslv32Dp2src lemma_route_lslv_32_dp_2src (0xffe0fc00u32, 0x1ac02000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1462,7 +1466,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Lsrv32Dp2src lemma_route_lsrv_32_dp_2src (0xffe0fc00u32, 0x1ac02400u32) {
+            Lsrv32Dp2src lemma_route_lsrv_32_dp_2src (0xffe0fc00u32, 0x1ac02400u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1484,7 +1488,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Asrv32Dp2src lemma_route_asrv_32_dp_2src (0xffe0fc00u32, 0x1ac02800u32) {
+            Asrv32Dp2src lemma_route_asrv_32_dp_2src (0xffe0fc00u32, 0x1ac02800u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1507,7 +1511,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Rorv32Dp2src lemma_route_rorv_32_dp_2src (0xffe0fc00u32, 0x1ac02c00u32) {
+            Rorv32Dp2src lemma_route_rorv_32_dp_2src (0xffe0fc00u32, 0x1ac02c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1531,7 +1535,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Udiv64Dp2src lemma_route_udiv_64_dp_2src (0xffe0fc00u32, 0x9ac00800u32) {
+            Udiv64Dp2src lemma_route_udiv_64_dp_2src (0xffe0fc00u32, 0x9ac00800u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1556,7 +1560,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sdiv64Dp2src lemma_route_sdiv_64_dp_2src (0xffe0fc00u32, 0x9ac00c00u32) {
+            Sdiv64Dp2src lemma_route_sdiv_64_dp_2src (0xffe0fc00u32, 0x9ac00c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1582,7 +1586,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Lslv64Dp2src lemma_route_lslv_64_dp_2src (0xffe0fc00u32, 0x9ac02000u32) {
+            Lslv64Dp2src lemma_route_lslv_64_dp_2src (0xffe0fc00u32, 0x9ac02000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1609,7 +1613,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Lsrv64Dp2src lemma_route_lsrv_64_dp_2src (0xffe0fc00u32, 0x9ac02400u32) {
+            Lsrv64Dp2src lemma_route_lsrv_64_dp_2src (0xffe0fc00u32, 0x9ac02400u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1637,7 +1641,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Asrv64Dp2src lemma_route_asrv_64_dp_2src (0xffe0fc00u32, 0x9ac02800u32) {
+            Asrv64Dp2src lemma_route_asrv_64_dp_2src (0xffe0fc00u32, 0x9ac02800u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1666,7 +1670,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Rorv64Dp2src lemma_route_rorv_64_dp_2src (0xffe0fc00u32, 0x9ac02c00u32) {
+            Rorv64Dp2src lemma_route_rorv_64_dp_2src (0xffe0fc00u32, 0x9ac02c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1696,7 +1700,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Rbit32Dp1src lemma_route_rbit_32_dp_1src (0xfffffc00u32, 0x5ac00000u32) {
+            Rbit32Dp1src lemma_route_rbit_32_dp_1src (0xfffffc00u32, 0x5ac00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1716,7 +1720,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Rev1632Dp1src lemma_route_rev16_32_dp_1src (0xfffffc00u32, 0x5ac00400u32) {
+            Rev1632Dp1src lemma_route_rev16_32_dp_1src (0xfffffc00u32, 0x5ac00400u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1738,7 +1742,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Rev32Dp1src lemma_route_rev_32_dp_1src (0xfffffc00u32, 0x5ac00800u32) {
+            Rev32Dp1src lemma_route_rev_32_dp_1src (0xfffffc00u32, 0x5ac00800u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1761,7 +1765,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Clz32Dp1src lemma_route_clz_32_dp_1src (0xfffffc00u32, 0x5ac01000u32) {
+            Clz32Dp1src lemma_route_clz_32_dp_1src (0xfffffc00u32, 0x5ac01000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1785,7 +1789,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Cls32Dp1src lemma_route_cls_32_dp_1src (0xfffffc00u32, 0x5ac01400u32) {
+            Cls32Dp1src lemma_route_cls_32_dp_1src (0xfffffc00u32, 0x5ac01400u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1810,7 +1814,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Rbit64Dp1src lemma_route_rbit_64_dp_1src (0xfffffc00u32, 0xdac00000u32) {
+            Rbit64Dp1src lemma_route_rbit_64_dp_1src (0xfffffc00u32, 0xdac00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1836,7 +1840,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Rev1664Dp1src lemma_route_rev16_64_dp_1src (0xfffffc00u32, 0xdac00400u32) {
+            Rev1664Dp1src lemma_route_rev16_64_dp_1src (0xfffffc00u32, 0xdac00400u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1863,7 +1867,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Rev3264Dp1src lemma_route_rev32_64_dp_1src (0xfffffc00u32, 0xdac00800u32) {
+            Rev3264Dp1src lemma_route_rev32_64_dp_1src (0xfffffc00u32, 0xdac00800u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1891,7 +1895,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Rev64Dp1src lemma_route_rev_64_dp_1src (0xfffffc00u32, 0xdac00c00u32) {
+            Rev64Dp1src lemma_route_rev_64_dp_1src (0xfffffc00u32, 0xdac00c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1920,7 +1924,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Clz64Dp1src lemma_route_clz_64_dp_1src (0xfffffc00u32, 0xdac01000u32) {
+            Clz64Dp1src lemma_route_clz_64_dp_1src (0xfffffc00u32, 0xdac01000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1950,7 +1954,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Cls64Dp1src lemma_route_cls_64_dp_1src (0xfffffc00u32, 0xdac01400u32) {
+            Cls64Dp1src lemma_route_cls_64_dp_1src (0xfffffc00u32, 0xdac01400u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -1981,7 +1985,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            And32LogShift lemma_route_and_32_log_shift (0xff200000u32, 0x0a000000u32) {
+            And32LogShift lemma_route_and_32_log_shift (0xff200000u32, 0x0a000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2002,7 +2006,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Bic32LogShift lemma_route_bic_32_log_shift (0xff200000u32, 0x0a200000u32) {
+            Bic32LogShift lemma_route_bic_32_log_shift (0xff200000u32, 0x0a200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2025,7 +2029,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Orr32LogShift lemma_route_orr_32_log_shift (0xff200000u32, 0x2a000000u32) {
+            Orr32LogShift lemma_route_orr_32_log_shift (0xff200000u32, 0x2a000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2049,7 +2053,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Orn32LogShift lemma_route_orn_32_log_shift (0xff200000u32, 0x2a200000u32) {
+            Orn32LogShift lemma_route_orn_32_log_shift (0xff200000u32, 0x2a200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2074,7 +2078,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Eor32LogShift lemma_route_eor_32_log_shift (0xff200000u32, 0x4a000000u32) {
+            Eor32LogShift lemma_route_eor_32_log_shift (0xff200000u32, 0x4a000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2100,7 +2104,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Eon32LogShift lemma_route_eon_32_log_shift (0xff200000u32, 0x4a200000u32) {
+            Eon32LogShift lemma_route_eon_32_log_shift (0xff200000u32, 0x4a200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2127,7 +2131,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ands32LogShift lemma_route_ands_32_log_shift (0xff200000u32, 0x6a000000u32) {
+            Ands32LogShift lemma_route_ands_32_log_shift (0xff200000u32, 0x6a000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2155,7 +2159,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Bics32LogShift lemma_route_bics_32_log_shift (0xff200000u32, 0x6a200000u32) {
+            Bics32LogShift lemma_route_bics_32_log_shift (0xff200000u32, 0x6a200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2184,7 +2188,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            And64LogShift lemma_route_and_64_log_shift (0xff200000u32, 0x8a000000u32) {
+            And64LogShift lemma_route_and_64_log_shift (0xff200000u32, 0x8a000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2214,7 +2218,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Bic64LogShift lemma_route_bic_64_log_shift (0xff200000u32, 0x8a200000u32) {
+            Bic64LogShift lemma_route_bic_64_log_shift (0xff200000u32, 0x8a200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2245,7 +2249,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Orr64LogShift lemma_route_orr_64_log_shift (0xff200000u32, 0xaa000000u32) {
+            Orr64LogShift lemma_route_orr_64_log_shift (0xff200000u32, 0xaa000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2277,7 +2281,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Orn64LogShift lemma_route_orn_64_log_shift (0xff200000u32, 0xaa200000u32) {
+            Orn64LogShift lemma_route_orn_64_log_shift (0xff200000u32, 0xaa200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2310,7 +2314,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Eor64LogShift lemma_route_eor_64_log_shift (0xff200000u32, 0xca000000u32) {
+            Eor64LogShift lemma_route_eor_64_log_shift (0xff200000u32, 0xca000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2344,7 +2348,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Eon64LogShift lemma_route_eon_64_log_shift (0xff200000u32, 0xca200000u32) {
+            Eon64LogShift lemma_route_eon_64_log_shift (0xff200000u32, 0xca200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2379,7 +2383,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ands64LogShift lemma_route_ands_64_log_shift (0xff200000u32, 0xea000000u32) {
+            Ands64LogShift lemma_route_ands_64_log_shift (0xff200000u32, 0xea000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2415,7 +2419,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Bics64LogShift lemma_route_bics_64_log_shift (0xff200000u32, 0xea200000u32) {
+            Bics64LogShift lemma_route_bics_64_log_shift (0xff200000u32, 0xea200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2452,7 +2456,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Add32AddsubShift lemma_route_add_32_addsub_shift (0xff200000u32, 0x0b000000u32) {
+            Add32AddsubShift lemma_route_add_32_addsub_shift (0xff200000u32, 0x0b000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2474,7 +2478,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Adds32AddsubShift lemma_route_adds_32_addsub_shift (0xff200000u32, 0x2b000000u32) {
+            Adds32AddsubShift lemma_route_adds_32_addsub_shift (0xff200000u32, 0x2b000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2498,7 +2502,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sub32AddsubShift lemma_route_sub_32_addsub_shift (0xff200000u32, 0x4b000000u32) {
+            Sub32AddsubShift lemma_route_sub_32_addsub_shift (0xff200000u32, 0x4b000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2523,7 +2527,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Subs32AddsubShift lemma_route_subs_32_addsub_shift (0xff200000u32, 0x6b000000u32) {
+            Subs32AddsubShift lemma_route_subs_32_addsub_shift (0xff200000u32, 0x6b000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2549,7 +2553,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Add64AddsubShift lemma_route_add_64_addsub_shift (0xff200000u32, 0x8b000000u32) {
+            Add64AddsubShift lemma_route_add_64_addsub_shift (0xff200000u32, 0x8b000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2576,7 +2580,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Adds64AddsubShift lemma_route_adds_64_addsub_shift (0xff200000u32, 0xab000000u32) {
+            Adds64AddsubShift lemma_route_adds_64_addsub_shift (0xff200000u32, 0xab000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2604,7 +2608,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sub64AddsubShift lemma_route_sub_64_addsub_shift (0xff200000u32, 0xcb000000u32) {
+            Sub64AddsubShift lemma_route_sub_64_addsub_shift (0xff200000u32, 0xcb000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2633,7 +2637,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Subs64AddsubShift lemma_route_subs_64_addsub_shift (0xff200000u32, 0xeb000000u32) {
+            Subs64AddsubShift lemma_route_subs_64_addsub_shift (0xff200000u32, 0xeb000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2663,7 +2667,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Add32AddsubExt lemma_route_add_32_addsub_ext (0xffe00000u32, 0x0b200000u32) {
+            Add32AddsubExt lemma_route_add_32_addsub_ext (0xffe00000u32, 0x0b200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2686,7 +2690,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Adds32sAddsubExt lemma_route_adds_32s_addsub_ext (0xffe00000u32, 0x2b200000u32) {
+            Adds32sAddsubExt lemma_route_adds_32s_addsub_ext (0xffe00000u32, 0x2b200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2711,7 +2715,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sub32AddsubExt lemma_route_sub_32_addsub_ext (0xffe00000u32, 0x4b200000u32) {
+            Sub32AddsubExt lemma_route_sub_32_addsub_ext (0xffe00000u32, 0x4b200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2737,7 +2741,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Subs32sAddsubExt lemma_route_subs_32s_addsub_ext (0xffe00000u32, 0x6b200000u32) {
+            Subs32sAddsubExt lemma_route_subs_32s_addsub_ext (0xffe00000u32, 0x6b200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2764,7 +2768,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Add64AddsubExt lemma_route_add_64_addsub_ext (0xffe00000u32, 0x8b200000u32) {
+            Add64AddsubExt lemma_route_add_64_addsub_ext (0xffe00000u32, 0x8b200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2792,7 +2796,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Adds64sAddsubExt lemma_route_adds_64s_addsub_ext (0xffe00000u32, 0xab200000u32) {
+            Adds64sAddsubExt lemma_route_adds_64s_addsub_ext (0xffe00000u32, 0xab200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2821,7 +2825,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sub64AddsubExt lemma_route_sub_64_addsub_ext (0xffe00000u32, 0xcb200000u32) {
+            Sub64AddsubExt lemma_route_sub_64_addsub_ext (0xffe00000u32, 0xcb200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2851,7 +2855,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Subs64sAddsubExt lemma_route_subs_64s_addsub_ext (0xffe00000u32, 0xeb200000u32) {
+            Subs64sAddsubExt lemma_route_subs_64s_addsub_ext (0xffe00000u32, 0xeb200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2882,7 +2886,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Adc32AddsubCarry lemma_route_adc_32_addsub_carry (0xffe0fc00u32, 0x1a000000u32) {
+            Adc32AddsubCarry lemma_route_adc_32_addsub_carry (0xffe0fc00u32, 0x1a000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2906,7 +2910,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Adcs32AddsubCarry lemma_route_adcs_32_addsub_carry (0xffe0fc00u32, 0x3a000000u32) {
+            Adcs32AddsubCarry lemma_route_adcs_32_addsub_carry (0xffe0fc00u32, 0x3a000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2932,7 +2936,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sbc32AddsubCarry lemma_route_sbc_32_addsub_carry (0xffe0fc00u32, 0x5a000000u32) {
+            Sbc32AddsubCarry lemma_route_sbc_32_addsub_carry (0xffe0fc00u32, 0x5a000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2959,7 +2963,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sbcs32AddsubCarry lemma_route_sbcs_32_addsub_carry (0xffe0fc00u32, 0x7a000000u32) {
+            Sbcs32AddsubCarry lemma_route_sbcs_32_addsub_carry (0xffe0fc00u32, 0x7a000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -2987,7 +2991,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Adc64AddsubCarry lemma_route_adc_64_addsub_carry (0xffe0fc00u32, 0x9a000000u32) {
+            Adc64AddsubCarry lemma_route_adc_64_addsub_carry (0xffe0fc00u32, 0x9a000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3016,7 +3020,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Adcs64AddsubCarry lemma_route_adcs_64_addsub_carry (0xffe0fc00u32, 0xba000000u32) {
+            Adcs64AddsubCarry lemma_route_adcs_64_addsub_carry (0xffe0fc00u32, 0xba000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3046,7 +3050,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sbc64AddsubCarry lemma_route_sbc_64_addsub_carry (0xffe0fc00u32, 0xda000000u32) {
+            Sbc64AddsubCarry lemma_route_sbc_64_addsub_carry (0xffe0fc00u32, 0xda000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3077,7 +3081,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sbcs64AddsubCarry lemma_route_sbcs_64_addsub_carry (0xffe0fc00u32, 0xfa000000u32) {
+            Sbcs64AddsubCarry lemma_route_sbcs_64_addsub_carry (0xffe0fc00u32, 0xfa000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3109,7 +3113,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ccmn32CondcmpReg lemma_route_ccmn_32_condcmp_reg (0xffe00c10u32, 0x3a400000u32) {
+            Ccmn32CondcmpReg lemma_route_ccmn_32_condcmp_reg (0xffe00c10u32, 0x3a400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3134,7 +3138,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ccmp32CondcmpReg lemma_route_ccmp_32_condcmp_reg (0xffe00c10u32, 0x7a400000u32) {
+            Ccmp32CondcmpReg lemma_route_ccmp_32_condcmp_reg (0xffe00c10u32, 0x7a400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3161,7 +3165,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ccmn64CondcmpReg lemma_route_ccmn_64_condcmp_reg (0xffe00c10u32, 0xba400000u32) {
+            Ccmn64CondcmpReg lemma_route_ccmn_64_condcmp_reg (0xffe00c10u32, 0xba400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3189,7 +3193,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ccmp64CondcmpReg lemma_route_ccmp_64_condcmp_reg (0xffe00c10u32, 0xfa400000u32) {
+            Ccmp64CondcmpReg lemma_route_ccmp_64_condcmp_reg (0xffe00c10u32, 0xfa400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3218,7 +3222,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ccmn32CondcmpImm lemma_route_ccmn_32_condcmp_imm (0xffe00c10u32, 0x3a400800u32) {
+            Ccmn32CondcmpImm lemma_route_ccmn_32_condcmp_imm (0xffe00c10u32, 0x3a400800u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3244,7 +3248,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ccmp32CondcmpImm lemma_route_ccmp_32_condcmp_imm (0xffe00c10u32, 0x7a400800u32) {
+            Ccmp32CondcmpImm lemma_route_ccmp_32_condcmp_imm (0xffe00c10u32, 0x7a400800u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3272,7 +3276,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ccmn64CondcmpImm lemma_route_ccmn_64_condcmp_imm (0xffe00c10u32, 0xba400800u32) {
+            Ccmn64CondcmpImm lemma_route_ccmn_64_condcmp_imm (0xffe00c10u32, 0xba400800u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3301,7 +3305,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ccmp64CondcmpImm lemma_route_ccmp_64_condcmp_imm (0xffe00c10u32, 0xfa400800u32) {
+            Ccmp64CondcmpImm lemma_route_ccmp_64_condcmp_imm (0xffe00c10u32, 0xfa400800u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3331,7 +3335,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Csel32Condsel lemma_route_csel_32_condsel (0xffe00c00u32, 0x1a800000u32) {
+            Csel32Condsel lemma_route_csel_32_condsel (0xffe00c00u32, 0x1a800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3358,7 +3362,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Csinc32Condsel lemma_route_csinc_32_condsel (0xffe00c00u32, 0x1a800400u32) {
+            Csinc32Condsel lemma_route_csinc_32_condsel (0xffe00c00u32, 0x1a800400u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3387,7 +3391,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Csinv32Condsel lemma_route_csinv_32_condsel (0xffe00c00u32, 0x5a800000u32) {
+            Csinv32Condsel lemma_route_csinv_32_condsel (0xffe00c00u32, 0x5a800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3417,7 +3421,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Csneg32Condsel lemma_route_csneg_32_condsel (0xffe00c00u32, 0x5a800400u32) {
+            Csneg32Condsel lemma_route_csneg_32_condsel (0xffe00c00u32, 0x5a800400u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3448,7 +3452,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Csel64Condsel lemma_route_csel_64_condsel (0xffe00c00u32, 0x9a800000u32) {
+            Csel64Condsel lemma_route_csel_64_condsel (0xffe00c00u32, 0x9a800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3480,7 +3484,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Csinc64Condsel lemma_route_csinc_64_condsel (0xffe00c00u32, 0x9a800400u32) {
+            Csinc64Condsel lemma_route_csinc_64_condsel (0xffe00c00u32, 0x9a800400u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3513,7 +3517,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Csinv64Condsel lemma_route_csinv_64_condsel (0xffe00c00u32, 0xda800000u32) {
+            Csinv64Condsel lemma_route_csinv_64_condsel (0xffe00c00u32, 0xda800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3547,7 +3551,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Csneg64Condsel lemma_route_csneg_64_condsel (0xffe00c00u32, 0xda800400u32) {
+            Csneg64Condsel lemma_route_csneg_64_condsel (0xffe00c00u32, 0xda800400u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3582,7 +3586,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Madd32aDp3src lemma_route_madd_32a_dp_3src (0xffe08000u32, 0x1b000000u32) {
+            Madd32aDp3src lemma_route_madd_32a_dp_3src (0xffe08000u32, 0x1b000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3610,7 +3614,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Msub32aDp3src lemma_route_msub_32a_dp_3src (0xffe08000u32, 0x1b008000u32) {
+            Msub32aDp3src lemma_route_msub_32a_dp_3src (0xffe08000u32, 0x1b008000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3640,7 +3644,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Madd64aDp3src lemma_route_madd_64a_dp_3src (0xffe08000u32, 0x9b000000u32) {
+            Madd64aDp3src lemma_route_madd_64a_dp_3src (0xffe08000u32, 0x9b000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3671,7 +3675,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Msub64aDp3src lemma_route_msub_64a_dp_3src (0xffe08000u32, 0x9b008000u32) {
+            Msub64aDp3src lemma_route_msub_64a_dp_3src (0xffe08000u32, 0x9b008000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3703,7 +3707,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Smaddl64waDp3src lemma_route_smaddl_64wa_dp_3src (0xffe08000u32, 0x9b200000u32) {
+            Smaddl64waDp3src lemma_route_smaddl_64wa_dp_3src (0xffe08000u32, 0x9b200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3736,7 +3740,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Smsubl64waDp3src lemma_route_smsubl_64wa_dp_3src (0xffe08000u32, 0x9b208000u32) {
+            Smsubl64waDp3src lemma_route_smsubl_64wa_dp_3src (0xffe08000u32, 0x9b208000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3770,7 +3774,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Smulh64Dp3src lemma_route_smulh_64_dp_3src (0xffe08000u32, 0x9b400000u32) {
+            Smulh64Dp3src lemma_route_smulh_64_dp_3src (0xffe08000u32, 0x9b400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3805,7 +3809,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Umaddl64waDp3src lemma_route_umaddl_64wa_dp_3src (0xffe08000u32, 0x9ba00000u32) {
+            Umaddl64waDp3src lemma_route_umaddl_64wa_dp_3src (0xffe08000u32, 0x9ba00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3841,7 +3845,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Umsubl64waDp3src lemma_route_umsubl_64wa_dp_3src (0xffe08000u32, 0x9ba08000u32) {
+            Umsubl64waDp3src lemma_route_umsubl_64wa_dp_3src (0xffe08000u32, 0x9ba08000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3878,7 +3882,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Umulh64Dp3src lemma_route_umulh_64_dp_3src (0xffe08000u32, 0x9bc00000u32) {
+            Umulh64Dp3src lemma_route_umulh_64_dp_3src (0xffe08000u32, 0x9bc00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0101)]
                     not [
@@ -3916,7 +3920,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StxpSp32Ldstexclp lemma_route_stxp_sp32_ldstexclp (0xffe08000u32, 0x88200000u32) {
+            StxpSp32Ldstexclp lemma_route_stxp_sp32_ldstexclp (0xffe08000u32, 0x88200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -3935,7 +3939,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            StlxpSp32Ldstexclp lemma_route_stlxp_sp32_ldstexclp (0xffe08000u32, 0x88208000u32) {
+            StlxpSp32Ldstexclp lemma_route_stlxp_sp32_ldstexclp (0xffe08000u32, 0x88208000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -3956,7 +3960,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdxpLp32Ldstexclp lemma_route_ldxp_lp32_ldstexclp (0xffe08000u32, 0x88600000u32) {
+            LdxpLp32Ldstexclp lemma_route_ldxp_lp32_ldstexclp (0xffe08000u32, 0x88600000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -3978,7 +3982,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdaxpLp32Ldstexclp lemma_route_ldaxp_lp32_ldstexclp (0xffe08000u32, 0x88608000u32) {
+            LdaxpLp32Ldstexclp lemma_route_ldaxp_lp32_ldstexclp (0xffe08000u32, 0x88608000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4001,7 +4005,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StxpSp64Ldstexclp lemma_route_stxp_sp64_ldstexclp (0xffe08000u32, 0xc8200000u32) {
+            StxpSp64Ldstexclp lemma_route_stxp_sp64_ldstexclp (0xffe08000u32, 0xc8200000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4025,7 +4029,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StlxpSp64Ldstexclp lemma_route_stlxp_sp64_ldstexclp (0xffe08000u32, 0xc8208000u32) {
+            StlxpSp64Ldstexclp lemma_route_stlxp_sp64_ldstexclp (0xffe08000u32, 0xc8208000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4050,7 +4054,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdxpLp64Ldstexclp lemma_route_ldxp_lp64_ldstexclp (0xffe08000u32, 0xc8600000u32) {
+            LdxpLp64Ldstexclp lemma_route_ldxp_lp64_ldstexclp (0xffe08000u32, 0xc8600000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4076,7 +4080,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdaxpLp64Ldstexclp lemma_route_ldaxp_lp64_ldstexclp (0xffe08000u32, 0xc8608000u32) {
+            LdaxpLp64Ldstexclp lemma_route_ldaxp_lp64_ldstexclp (0xffe08000u32, 0xc8608000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4103,7 +4107,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StxrbSr32Ldstexclr lemma_route_stxrb_sr32_ldstexclr (0xffe08000u32, 0x08000000u32) {
+            StxrbSr32Ldstexclr lemma_route_stxrb_sr32_ldstexclr (0xffe08000u32, 0x08000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4124,7 +4128,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            StlxrbSr32Ldstexclr lemma_route_stlxrb_sr32_ldstexclr (0xffe08000u32, 0x08008000u32) {
+            StlxrbSr32Ldstexclr lemma_route_stlxrb_sr32_ldstexclr (0xffe08000u32, 0x08008000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4147,7 +4151,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdxrbLr32Ldstexclr lemma_route_ldxrb_lr32_ldstexclr (0xffe08000u32, 0x08400000u32) {
+            LdxrbLr32Ldstexclr lemma_route_ldxrb_lr32_ldstexclr (0xffe08000u32, 0x08400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4171,7 +4175,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdaxrbLr32Ldstexclr lemma_route_ldaxrb_lr32_ldstexclr (0xffe08000u32, 0x08408000u32) {
+            LdaxrbLr32Ldstexclr lemma_route_ldaxrb_lr32_ldstexclr (0xffe08000u32, 0x08408000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4196,7 +4200,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StxrhSr32Ldstexclr lemma_route_stxrh_sr32_ldstexclr (0xffe08000u32, 0x48000000u32) {
+            StxrhSr32Ldstexclr lemma_route_stxrh_sr32_ldstexclr (0xffe08000u32, 0x48000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4222,7 +4226,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StlxrhSr32Ldstexclr lemma_route_stlxrh_sr32_ldstexclr (0xffe08000u32, 0x48008000u32) {
+            StlxrhSr32Ldstexclr lemma_route_stlxrh_sr32_ldstexclr (0xffe08000u32, 0x48008000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4249,7 +4253,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdxrhLr32Ldstexclr lemma_route_ldxrh_lr32_ldstexclr (0xffe08000u32, 0x48400000u32) {
+            LdxrhLr32Ldstexclr lemma_route_ldxrh_lr32_ldstexclr (0xffe08000u32, 0x48400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4277,7 +4281,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdaxrhLr32Ldstexclr lemma_route_ldaxrh_lr32_ldstexclr (0xffe08000u32, 0x48408000u32) {
+            LdaxrhLr32Ldstexclr lemma_route_ldaxrh_lr32_ldstexclr (0xffe08000u32, 0x48408000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4306,7 +4310,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StxrSr32Ldstexclr lemma_route_stxr_sr32_ldstexclr (0xffe08000u32, 0x88000000u32) {
+            StxrSr32Ldstexclr lemma_route_stxr_sr32_ldstexclr (0xffe08000u32, 0x88000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4336,7 +4340,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StlxrSr32Ldstexclr lemma_route_stlxr_sr32_ldstexclr (0xffe08000u32, 0x88008000u32) {
+            StlxrSr32Ldstexclr lemma_route_stlxr_sr32_ldstexclr (0xffe08000u32, 0x88008000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4367,7 +4371,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdxrLr32Ldstexclr lemma_route_ldxr_lr32_ldstexclr (0xffe08000u32, 0x88400000u32) {
+            LdxrLr32Ldstexclr lemma_route_ldxr_lr32_ldstexclr (0xffe08000u32, 0x88400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4399,7 +4403,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdaxrLr32Ldstexclr lemma_route_ldaxr_lr32_ldstexclr (0xffe08000u32, 0x88408000u32) {
+            LdaxrLr32Ldstexclr lemma_route_ldaxr_lr32_ldstexclr (0xffe08000u32, 0x88408000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4432,7 +4436,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StxrSr64Ldstexclr lemma_route_stxr_sr64_ldstexclr (0xffe08000u32, 0xc8000000u32) {
+            StxrSr64Ldstexclr lemma_route_stxr_sr64_ldstexclr (0xffe08000u32, 0xc8000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4466,7 +4470,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StlxrSr64Ldstexclr lemma_route_stlxr_sr64_ldstexclr (0xffe08000u32, 0xc8008000u32) {
+            StlxrSr64Ldstexclr lemma_route_stlxr_sr64_ldstexclr (0xffe08000u32, 0xc8008000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4501,7 +4505,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdxrLr64Ldstexclr lemma_route_ldxr_lr64_ldstexclr (0xffe08000u32, 0xc8400000u32) {
+            LdxrLr64Ldstexclr lemma_route_ldxr_lr64_ldstexclr (0xffe08000u32, 0xc8400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4537,7 +4541,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdaxrLr64Ldstexclr lemma_route_ldaxr_lr64_ldstexclr (0xffe08000u32, 0xc8408000u32) {
+            LdaxrLr64Ldstexclr lemma_route_ldaxr_lr64_ldstexclr (0xffe08000u32, 0xc8408000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4574,7 +4578,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StlrbSl32Ldstord lemma_route_stlrb_sl32_ldstord (0xffe08000u32, 0x08808000u32) {
+            StlrbSl32Ldstord lemma_route_stlrb_sl32_ldstord (0xffe08000u32, 0x08808000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4596,7 +4600,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            LdarbLr32Ldstord lemma_route_ldarb_lr32_ldstord (0xffe08000u32, 0x08c08000u32) {
+            LdarbLr32Ldstord lemma_route_ldarb_lr32_ldstord (0xffe08000u32, 0x08c08000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4620,7 +4624,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StlrhSl32Ldstord lemma_route_stlrh_sl32_ldstord (0xffe08000u32, 0x48808000u32) {
+            StlrhSl32Ldstord lemma_route_stlrh_sl32_ldstord (0xffe08000u32, 0x48808000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4645,7 +4649,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdarhLr32Ldstord lemma_route_ldarh_lr32_ldstord (0xffe08000u32, 0x48c08000u32) {
+            LdarhLr32Ldstord lemma_route_ldarh_lr32_ldstord (0xffe08000u32, 0x48c08000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4671,7 +4675,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StlrSl32Ldstord lemma_route_stlr_sl32_ldstord (0xffe08000u32, 0x88808000u32) {
+            StlrSl32Ldstord lemma_route_stlr_sl32_ldstord (0xffe08000u32, 0x88808000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4698,7 +4702,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdarLr32Ldstord lemma_route_ldar_lr32_ldstord (0xffe08000u32, 0x88c08000u32) {
+            LdarLr32Ldstord lemma_route_ldar_lr32_ldstord (0xffe08000u32, 0x88c08000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4726,7 +4730,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            StlrSl64Ldstord lemma_route_stlr_sl64_ldstord (0xffe08000u32, 0xc8808000u32) {
+            StlrSl64Ldstord lemma_route_stlr_sl64_ldstord (0xffe08000u32, 0xc8808000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4755,7 +4759,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            LdarLr64Ldstord lemma_route_ldar_lr64_ldstord (0xffe08000u32, 0xc8c08000u32) {
+            LdarLr64Ldstord lemma_route_ldar_lr64_ldstord (0xffe08000u32, 0xc8c08000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4785,7 +4789,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldr32Loadlit lemma_route_ldr_32_loadlit (0xff000000u32, 0x18000000u32) {
+            Ldr32Loadlit lemma_route_ldr_32_loadlit (0xff000000u32, 0x18000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4808,7 +4812,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ldr64Loadlit lemma_route_ldr_64_loadlit (0xff000000u32, 0x58000000u32) {
+            Ldr64Loadlit lemma_route_ldr_64_loadlit (0xff000000u32, 0x58000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4833,7 +4837,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsw64Loadlit lemma_route_ldrsw_64_loadlit (0xff000000u32, 0x98000000u32) {
+            Ldrsw64Loadlit lemma_route_ldrsw_64_loadlit (0xff000000u32, 0x98000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4859,7 +4863,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            PrfmPLoadlit lemma_route_prfm_p_loadlit (0xff000000u32, 0xd8000000u32) {
+            PrfmPLoadlit lemma_route_prfm_p_loadlit (0xff000000u32, 0xd8000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4886,7 +4890,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Stnp32LdstnapairOffs lemma_route_stnp_32_ldstnapair_offs (0xffc00000u32, 0x28000000u32) {
+            Stnp32LdstnapairOffs lemma_route_stnp_32_ldstnapair_offs (0xffc00000u32, 0x28000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4910,7 +4914,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ldnp32LdstnapairOffs lemma_route_ldnp_32_ldstnapair_offs (0xffc00000u32, 0x28400000u32) {
+            Ldnp32LdstnapairOffs lemma_route_ldnp_32_ldstnapair_offs (0xffc00000u32, 0x28400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4936,7 +4940,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Stnp64LdstnapairOffs lemma_route_stnp_64_ldstnapair_offs (0xffc00000u32, 0xa8000000u32) {
+            Stnp64LdstnapairOffs lemma_route_stnp_64_ldstnapair_offs (0xffc00000u32, 0xa8000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4963,7 +4967,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldnp64LdstnapairOffs lemma_route_ldnp_64_ldstnapair_offs (0xffc00000u32, 0xa8400000u32) {
+            Ldnp64LdstnapairOffs lemma_route_ldnp_64_ldstnapair_offs (0xffc00000u32, 0xa8400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -4991,7 +4995,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Stp32LdstpairPost lemma_route_stp_32_ldstpair_post (0xffc00000u32, 0x28800000u32) {
+            Stp32LdstpairPost lemma_route_stp_32_ldstpair_post (0xffc00000u32, 0x28800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5016,7 +5020,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ldp32LdstpairPost lemma_route_ldp_32_ldstpair_post (0xffc00000u32, 0x28c00000u32) {
+            Ldp32LdstpairPost lemma_route_ldp_32_ldstpair_post (0xffc00000u32, 0x28c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5043,7 +5047,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldpsw64LdstpairPost lemma_route_ldpsw_64_ldstpair_post (0xffc00000u32, 0x68c00000u32) {
+            Ldpsw64LdstpairPost lemma_route_ldpsw_64_ldstpair_post (0xffc00000u32, 0x68c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5071,7 +5075,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Stp64LdstpairPost lemma_route_stp_64_ldstpair_post (0xffc00000u32, 0xa8800000u32) {
+            Stp64LdstpairPost lemma_route_stp_64_ldstpair_post (0xffc00000u32, 0xa8800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5100,7 +5104,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldp64LdstpairPost lemma_route_ldp_64_ldstpair_post (0xffc00000u32, 0xa8c00000u32) {
+            Ldp64LdstpairPost lemma_route_ldp_64_ldstpair_post (0xffc00000u32, 0xa8c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5130,7 +5134,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Stp32LdstpairOff lemma_route_stp_32_ldstpair_off (0xffc00000u32, 0x29000000u32) {
+            Stp32LdstpairOff lemma_route_stp_32_ldstpair_off (0xffc00000u32, 0x29000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5156,7 +5160,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ldp32LdstpairOff lemma_route_ldp_32_ldstpair_off (0xffc00000u32, 0x29400000u32) {
+            Ldp32LdstpairOff lemma_route_ldp_32_ldstpair_off (0xffc00000u32, 0x29400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5184,7 +5188,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldpsw64LdstpairOff lemma_route_ldpsw_64_ldstpair_off (0xffc00000u32, 0x69400000u32) {
+            Ldpsw64LdstpairOff lemma_route_ldpsw_64_ldstpair_off (0xffc00000u32, 0x69400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5213,7 +5217,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Stp64LdstpairOff lemma_route_stp_64_ldstpair_off (0xffc00000u32, 0xa9000000u32) {
+            Stp64LdstpairOff lemma_route_stp_64_ldstpair_off (0xffc00000u32, 0xa9000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5243,7 +5247,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldp64LdstpairOff lemma_route_ldp_64_ldstpair_off (0xffc00000u32, 0xa9400000u32) {
+            Ldp64LdstpairOff lemma_route_ldp_64_ldstpair_off (0xffc00000u32, 0xa9400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5274,7 +5278,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Stp32LdstpairPre lemma_route_stp_32_ldstpair_pre (0xffc00000u32, 0x29800000u32) {
+            Stp32LdstpairPre lemma_route_stp_32_ldstpair_pre (0xffc00000u32, 0x29800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5301,7 +5305,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ldp32LdstpairPre lemma_route_ldp_32_ldstpair_pre (0xffc00000u32, 0x29c00000u32) {
+            Ldp32LdstpairPre lemma_route_ldp_32_ldstpair_pre (0xffc00000u32, 0x29c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5330,7 +5334,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldpsw64LdstpairPre lemma_route_ldpsw_64_ldstpair_pre (0xffc00000u32, 0x69c00000u32) {
+            Ldpsw64LdstpairPre lemma_route_ldpsw_64_ldstpair_pre (0xffc00000u32, 0x69c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5360,7 +5364,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Stp64LdstpairPre lemma_route_stp_64_ldstpair_pre (0xffc00000u32, 0xa9800000u32) {
+            Stp64LdstpairPre lemma_route_stp_64_ldstpair_pre (0xffc00000u32, 0xa9800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5391,7 +5395,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldp64LdstpairPre lemma_route_ldp_64_ldstpair_pre (0xffc00000u32, 0xa9c00000u32) {
+            Ldp64LdstpairPre lemma_route_ldp_64_ldstpair_pre (0xffc00000u32, 0xa9c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5423,7 +5427,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sturb32LdstUnscaled lemma_route_sturb_32_ldst_unscaled (0xffe00c00u32, 0x38000000u32) {
+            Sturb32LdstUnscaled lemma_route_sturb_32_ldst_unscaled (0xffe00c00u32, 0x38000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5451,7 +5455,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ldurb32LdstUnscaled lemma_route_ldurb_32_ldst_unscaled (0xffe00c00u32, 0x38400000u32) {
+            Ldurb32LdstUnscaled lemma_route_ldurb_32_ldst_unscaled (0xffe00c00u32, 0x38400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5481,7 +5485,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldursb64LdstUnscaled lemma_route_ldursb_64_ldst_unscaled (0xffe00c00u32, 0x38800000u32) {
+            Ldursb64LdstUnscaled lemma_route_ldursb_64_ldst_unscaled (0xffe00c00u32, 0x38800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5512,7 +5516,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldursb32LdstUnscaled lemma_route_ldursb_32_ldst_unscaled (0xffe00c00u32, 0x38c00000u32) {
+            Ldursb32LdstUnscaled lemma_route_ldursb_32_ldst_unscaled (0xffe00c00u32, 0x38c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5544,7 +5548,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sturh32LdstUnscaled lemma_route_sturh_32_ldst_unscaled (0xffe00c00u32, 0x78000000u32) {
+            Sturh32LdstUnscaled lemma_route_sturh_32_ldst_unscaled (0xffe00c00u32, 0x78000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5577,7 +5581,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldurh32LdstUnscaled lemma_route_ldurh_32_ldst_unscaled (0xffe00c00u32, 0x78400000u32) {
+            Ldurh32LdstUnscaled lemma_route_ldurh_32_ldst_unscaled (0xffe00c00u32, 0x78400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5611,7 +5615,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldursh64LdstUnscaled lemma_route_ldursh_64_ldst_unscaled (0xffe00c00u32, 0x78800000u32) {
+            Ldursh64LdstUnscaled lemma_route_ldursh_64_ldst_unscaled (0xffe00c00u32, 0x78800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5646,7 +5650,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldursh32LdstUnscaled lemma_route_ldursh_32_ldst_unscaled (0xffe00c00u32, 0x78c00000u32) {
+            Ldursh32LdstUnscaled lemma_route_ldursh_32_ldst_unscaled (0xffe00c00u32, 0x78c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5682,7 +5686,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Stur32LdstUnscaled lemma_route_stur_32_ldst_unscaled (0xffe00c00u32, 0xb8000000u32) {
+            Stur32LdstUnscaled lemma_route_stur_32_ldst_unscaled (0xffe00c00u32, 0xb8000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5719,7 +5723,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldur32LdstUnscaled lemma_route_ldur_32_ldst_unscaled (0xffe00c00u32, 0xb8400000u32) {
+            Ldur32LdstUnscaled lemma_route_ldur_32_ldst_unscaled (0xffe00c00u32, 0xb8400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5757,7 +5761,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldursw64LdstUnscaled lemma_route_ldursw_64_ldst_unscaled (0xffe00c00u32, 0xb8800000u32) {
+            Ldursw64LdstUnscaled lemma_route_ldursw_64_ldst_unscaled (0xffe00c00u32, 0xb8800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5796,7 +5800,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Stur64LdstUnscaled lemma_route_stur_64_ldst_unscaled (0xffe00c00u32, 0xf8000000u32) {
+            Stur64LdstUnscaled lemma_route_stur_64_ldst_unscaled (0xffe00c00u32, 0xf8000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5836,7 +5840,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldur64LdstUnscaled lemma_route_ldur_64_ldst_unscaled (0xffe00c00u32, 0xf8400000u32) {
+            Ldur64LdstUnscaled lemma_route_ldur_64_ldst_unscaled (0xffe00c00u32, 0xf8400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5877,7 +5881,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            PrfumPLdstUnscaled lemma_route_prfum_p_ldst_unscaled (0xffe00c00u32, 0xf8800000u32) {
+            PrfumPLdstUnscaled lemma_route_prfum_p_ldst_unscaled (0xffe00c00u32, 0xf8800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5919,7 +5923,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Strb32LdstImmpost lemma_route_strb_32_ldst_immpost (0xffe00c00u32, 0x38000400u32) {
+            Strb32LdstImmpost lemma_route_strb_32_ldst_immpost (0xffe00c00u32, 0x38000400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5948,7 +5952,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ldrb32LdstImmpost lemma_route_ldrb_32_ldst_immpost (0xffe00c00u32, 0x38400400u32) {
+            Ldrb32LdstImmpost lemma_route_ldrb_32_ldst_immpost (0xffe00c00u32, 0x38400400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -5979,7 +5983,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsb64LdstImmpost lemma_route_ldrsb_64_ldst_immpost (0xffe00c00u32, 0x38800400u32) {
+            Ldrsb64LdstImmpost lemma_route_ldrsb_64_ldst_immpost (0xffe00c00u32, 0x38800400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6011,7 +6015,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsb32LdstImmpost lemma_route_ldrsb_32_ldst_immpost (0xffe00c00u32, 0x38c00400u32) {
+            Ldrsb32LdstImmpost lemma_route_ldrsb_32_ldst_immpost (0xffe00c00u32, 0x38c00400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6044,7 +6048,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Strh32LdstImmpost lemma_route_strh_32_ldst_immpost (0xffe00c00u32, 0x78000400u32) {
+            Strh32LdstImmpost lemma_route_strh_32_ldst_immpost (0xffe00c00u32, 0x78000400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6078,7 +6082,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrh32LdstImmpost lemma_route_ldrh_32_ldst_immpost (0xffe00c00u32, 0x78400400u32) {
+            Ldrh32LdstImmpost lemma_route_ldrh_32_ldst_immpost (0xffe00c00u32, 0x78400400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6113,7 +6117,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsh64LdstImmpost lemma_route_ldrsh_64_ldst_immpost (0xffe00c00u32, 0x78800400u32) {
+            Ldrsh64LdstImmpost lemma_route_ldrsh_64_ldst_immpost (0xffe00c00u32, 0x78800400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6149,7 +6153,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsh32LdstImmpost lemma_route_ldrsh_32_ldst_immpost (0xffe00c00u32, 0x78c00400u32) {
+            Ldrsh32LdstImmpost lemma_route_ldrsh_32_ldst_immpost (0xffe00c00u32, 0x78c00400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6186,7 +6190,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Str32LdstImmpost lemma_route_str_32_ldst_immpost (0xffe00c00u32, 0xb8000400u32) {
+            Str32LdstImmpost lemma_route_str_32_ldst_immpost (0xffe00c00u32, 0xb8000400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6224,7 +6228,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldr32LdstImmpost lemma_route_ldr_32_ldst_immpost (0xffe00c00u32, 0xb8400400u32) {
+            Ldr32LdstImmpost lemma_route_ldr_32_ldst_immpost (0xffe00c00u32, 0xb8400400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6263,7 +6267,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsw64LdstImmpost lemma_route_ldrsw_64_ldst_immpost (0xffe00c00u32, 0xb8800400u32) {
+            Ldrsw64LdstImmpost lemma_route_ldrsw_64_ldst_immpost (0xffe00c00u32, 0xb8800400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6303,7 +6307,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Str64LdstImmpost lemma_route_str_64_ldst_immpost (0xffe00c00u32, 0xf8000400u32) {
+            Str64LdstImmpost lemma_route_str_64_ldst_immpost (0xffe00c00u32, 0xf8000400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6344,7 +6348,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldr64LdstImmpost lemma_route_ldr_64_ldst_immpost (0xffe00c00u32, 0xf8400400u32) {
+            Ldr64LdstImmpost lemma_route_ldr_64_ldst_immpost (0xffe00c00u32, 0xf8400400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6386,7 +6390,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sttrb32LdstUnpriv lemma_route_sttrb_32_ldst_unpriv (0xffe00c00u32, 0x38000800u32) {
+            Sttrb32LdstUnpriv lemma_route_sttrb_32_ldst_unpriv (0xffe00c00u32, 0x38000800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6416,7 +6420,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ldtrb32LdstUnpriv lemma_route_ldtrb_32_ldst_unpriv (0xffe00c00u32, 0x38400800u32) {
+            Ldtrb32LdstUnpriv lemma_route_ldtrb_32_ldst_unpriv (0xffe00c00u32, 0x38400800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6448,7 +6452,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldtrsb64LdstUnpriv lemma_route_ldtrsb_64_ldst_unpriv (0xffe00c00u32, 0x38800800u32) {
+            Ldtrsb64LdstUnpriv lemma_route_ldtrsb_64_ldst_unpriv (0xffe00c00u32, 0x38800800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6481,7 +6485,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldtrsb32LdstUnpriv lemma_route_ldtrsb_32_ldst_unpriv (0xffe00c00u32, 0x38c00800u32) {
+            Ldtrsb32LdstUnpriv lemma_route_ldtrsb_32_ldst_unpriv (0xffe00c00u32, 0x38c00800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6515,7 +6519,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sttrh32LdstUnpriv lemma_route_sttrh_32_ldst_unpriv (0xffe00c00u32, 0x78000800u32) {
+            Sttrh32LdstUnpriv lemma_route_sttrh_32_ldst_unpriv (0xffe00c00u32, 0x78000800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6550,7 +6554,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldtrh32LdstUnpriv lemma_route_ldtrh_32_ldst_unpriv (0xffe00c00u32, 0x78400800u32) {
+            Ldtrh32LdstUnpriv lemma_route_ldtrh_32_ldst_unpriv (0xffe00c00u32, 0x78400800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6586,7 +6590,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldtrsh64LdstUnpriv lemma_route_ldtrsh_64_ldst_unpriv (0xffe00c00u32, 0x78800800u32) {
+            Ldtrsh64LdstUnpriv lemma_route_ldtrsh_64_ldst_unpriv (0xffe00c00u32, 0x78800800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6623,7 +6627,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldtrsh32LdstUnpriv lemma_route_ldtrsh_32_ldst_unpriv (0xffe00c00u32, 0x78c00800u32) {
+            Ldtrsh32LdstUnpriv lemma_route_ldtrsh_32_ldst_unpriv (0xffe00c00u32, 0x78c00800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6661,7 +6665,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sttr32LdstUnpriv lemma_route_sttr_32_ldst_unpriv (0xffe00c00u32, 0xb8000800u32) {
+            Sttr32LdstUnpriv lemma_route_sttr_32_ldst_unpriv (0xffe00c00u32, 0xb8000800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6700,7 +6704,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldtr32LdstUnpriv lemma_route_ldtr_32_ldst_unpriv (0xffe00c00u32, 0xb8400800u32) {
+            Ldtr32LdstUnpriv lemma_route_ldtr_32_ldst_unpriv (0xffe00c00u32, 0xb8400800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6740,7 +6744,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldtrsw64LdstUnpriv lemma_route_ldtrsw_64_ldst_unpriv (0xffe00c00u32, 0xb8800800u32) {
+            Ldtrsw64LdstUnpriv lemma_route_ldtrsw_64_ldst_unpriv (0xffe00c00u32, 0xb8800800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6781,7 +6785,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Sttr64LdstUnpriv lemma_route_sttr_64_ldst_unpriv (0xffe00c00u32, 0xf8000800u32) {
+            Sttr64LdstUnpriv lemma_route_sttr_64_ldst_unpriv (0xffe00c00u32, 0xf8000800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6823,7 +6827,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldtr64LdstUnpriv lemma_route_ldtr_64_ldst_unpriv (0xffe00c00u32, 0xf8400800u32) {
+            Ldtr64LdstUnpriv lemma_route_ldtr_64_ldst_unpriv (0xffe00c00u32, 0xf8400800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6866,7 +6870,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Strb32LdstImmpre lemma_route_strb_32_ldst_immpre (0xffe00c00u32, 0x38000c00u32) {
+            Strb32LdstImmpre lemma_route_strb_32_ldst_immpre (0xffe00c00u32, 0x38000c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6897,7 +6901,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ldrb32LdstImmpre lemma_route_ldrb_32_ldst_immpre (0xffe00c00u32, 0x38400c00u32) {
+            Ldrb32LdstImmpre lemma_route_ldrb_32_ldst_immpre (0xffe00c00u32, 0x38400c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6930,7 +6934,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsb64LdstImmpre lemma_route_ldrsb_64_ldst_immpre (0xffe00c00u32, 0x38800c00u32) {
+            Ldrsb64LdstImmpre lemma_route_ldrsb_64_ldst_immpre (0xffe00c00u32, 0x38800c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6964,7 +6968,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsb32LdstImmpre lemma_route_ldrsb_32_ldst_immpre (0xffe00c00u32, 0x38c00c00u32) {
+            Ldrsb32LdstImmpre lemma_route_ldrsb_32_ldst_immpre (0xffe00c00u32, 0x38c00c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -6999,7 +7003,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Strh32LdstImmpre lemma_route_strh_32_ldst_immpre (0xffe00c00u32, 0x78000c00u32) {
+            Strh32LdstImmpre lemma_route_strh_32_ldst_immpre (0xffe00c00u32, 0x78000c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7035,7 +7039,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrh32LdstImmpre lemma_route_ldrh_32_ldst_immpre (0xffe00c00u32, 0x78400c00u32) {
+            Ldrh32LdstImmpre lemma_route_ldrh_32_ldst_immpre (0xffe00c00u32, 0x78400c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7072,7 +7076,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsh64LdstImmpre lemma_route_ldrsh_64_ldst_immpre (0xffe00c00u32, 0x78800c00u32) {
+            Ldrsh64LdstImmpre lemma_route_ldrsh_64_ldst_immpre (0xffe00c00u32, 0x78800c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7110,7 +7114,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsh32LdstImmpre lemma_route_ldrsh_32_ldst_immpre (0xffe00c00u32, 0x78c00c00u32) {
+            Ldrsh32LdstImmpre lemma_route_ldrsh_32_ldst_immpre (0xffe00c00u32, 0x78c00c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7149,7 +7153,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Str32LdstImmpre lemma_route_str_32_ldst_immpre (0xffe00c00u32, 0xb8000c00u32) {
+            Str32LdstImmpre lemma_route_str_32_ldst_immpre (0xffe00c00u32, 0xb8000c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7189,7 +7193,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldr32LdstImmpre lemma_route_ldr_32_ldst_immpre (0xffe00c00u32, 0xb8400c00u32) {
+            Ldr32LdstImmpre lemma_route_ldr_32_ldst_immpre (0xffe00c00u32, 0xb8400c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7230,7 +7234,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsw64LdstImmpre lemma_route_ldrsw_64_ldst_immpre (0xffe00c00u32, 0xb8800c00u32) {
+            Ldrsw64LdstImmpre lemma_route_ldrsw_64_ldst_immpre (0xffe00c00u32, 0xb8800c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7272,7 +7276,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Str64LdstImmpre lemma_route_str_64_ldst_immpre (0xffe00c00u32, 0xf8000c00u32) {
+            Str64LdstImmpre lemma_route_str_64_ldst_immpre (0xffe00c00u32, 0xf8000c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7315,7 +7319,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldr64LdstImmpre lemma_route_ldr_64_ldst_immpre (0xffe00c00u32, 0xf8400c00u32) {
+            Ldr64LdstImmpre lemma_route_ldr_64_ldst_immpre (0xffe00c00u32, 0xf8400c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7359,7 +7363,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Strb32blLdstRegoff lemma_route_strb_32bl_ldst_regoff (0xffe0ec00u32, 0x38206800u32) {
+            Strb32blLdstRegoff lemma_route_strb_32bl_ldst_regoff (0xffe0ec00u32, 0x38206800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7391,7 +7395,41 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ldrb32blLdstRegoff lemma_route_ldrb_32bl_ldst_regoff (0xffe0ec00u32, 0x38606800u32) {
+            Strb32bLdstRegoff lemma_route_strb_32b_ldst_regoff (0xffe00c00u32, 0x38200800u32) guards [(option, 13, 0b111, 0b011)] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                    ]
+                }
+            }
+            Ldrb32blLdstRegoff lemma_route_ldrb_32bl_ldst_regoff (0xffe0ec00u32, 0x38606800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7422,10 +7460,47 @@ macro_rules! for_each_route_leaf {
                     take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)]
                     not [
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
-            Ldrsb64blLdstRegoff lemma_route_ldrsb_64bl_ldst_regoff (0xffe0ec00u32, 0x38a06800u32) {
+            Ldrb32bLdstRegoff lemma_route_ldrb_32b_ldst_regoff (0xffe00c00u32, 0x38600800u32) guards [(option, 13, 0b111, 0b011)] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                    ]
+                }
+            }
+            Ldrsb64blLdstRegoff lemma_route_ldrsb_64bl_ldst_regoff (0xffe0ec00u32, 0x38a06800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7456,11 +7531,51 @@ macro_rules! for_each_route_leaf {
                     take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)]
                     not [
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
-            Ldrsb32blLdstRegoff lemma_route_ldrsb_32bl_ldst_regoff (0xffe0ec00u32, 0x38e06800u32) {
+            Ldrsb64bLdstRegoff lemma_route_ldrsb_64b_ldst_regoff (0xffe00c00u32, 0x38a00800u32) guards [(option, 13, 0b111, 0b011)] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                    ]
+                }
+            }
+            Ldrsb32blLdstRegoff lemma_route_ldrsb_32bl_ldst_regoff (0xffe0ec00u32, 0x38e06800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7491,12 +7606,55 @@ macro_rules! for_each_route_leaf {
                     take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)]
                     not [
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                     ]
                 }
             }
-            Strh32LdstRegoff lemma_route_strh_32_ldst_regoff (0xffe00c00u32, 0x78200800u32) {
+            Ldrsb32bLdstRegoff lemma_route_ldrsb_32b_ldst_regoff (0xffe00c00u32, 0x38e00800u32) guards [(option, 13, 0b111, 0b011)] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                    ]
+                }
+            }
+            Strh32LdstRegoff lemma_route_strh_32_ldst_regoff (0xffe00c00u32, 0x78200800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7527,13 +7685,17 @@ macro_rules! for_each_route_leaf {
                     take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)]
                     not [
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
                     ]
                 }
             }
-            Ldrh32LdstRegoff lemma_route_ldrh_32_ldst_regoff (0xffe00c00u32, 0x78600800u32) {
+            Ldrh32LdstRegoff lemma_route_ldrh_32_ldst_regoff (0xffe00c00u32, 0x78600800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7564,14 +7726,18 @@ macro_rules! for_each_route_leaf {
                     take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)]
                     not [
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
-            Ldrsh64LdstRegoff lemma_route_ldrsh_64_ldst_regoff (0xffe00c00u32, 0x78a00800u32) {
+            Ldrsh64LdstRegoff lemma_route_ldrsh_64_ldst_regoff (0xffe00c00u32, 0x78a00800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7602,15 +7768,19 @@ macro_rules! for_each_route_leaf {
                     take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)]
                     not [
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
-            Ldrsh32LdstRegoff lemma_route_ldrsh_32_ldst_regoff (0xffe00c00u32, 0x78e00800u32) {
+            Ldrsh32LdstRegoff lemma_route_ldrsh_32_ldst_regoff (0xffe00c00u32, 0x78e00800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7641,16 +7811,20 @@ macro_rules! for_each_route_leaf {
                     take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)]
                     not [
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                     ]
                 }
             }
-            Str32LdstRegoff lemma_route_str_32_ldst_regoff (0xffe00c00u32, 0xb8200800u32) {
+            Str32LdstRegoff lemma_route_str_32_ldst_regoff (0xffe00c00u32, 0xb8200800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7681,9 +7855,13 @@ macro_rules! for_each_route_leaf {
                     take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)]
                     not [
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
@@ -7691,7 +7869,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldr32LdstRegoff lemma_route_ldr_32_ldst_regoff (0xffe00c00u32, 0xb8600800u32) {
+            Ldr32LdstRegoff lemma_route_ldr_32_ldst_regoff (0xffe00c00u32, 0xb8600800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7722,9 +7900,13 @@ macro_rules! for_each_route_leaf {
                     take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)]
                     not [
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
@@ -7733,7 +7915,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsw64LdstRegoff lemma_route_ldrsw_64_ldst_regoff (0xffe00c00u32, 0xb8a00800u32) {
+            Ldrsw64LdstRegoff lemma_route_ldrsw_64_ldst_regoff (0xffe00c00u32, 0xb8a00800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7764,9 +7946,13 @@ macro_rules! for_each_route_leaf {
                     take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)]
                     not [
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
@@ -7776,7 +7962,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Str64LdstRegoff lemma_route_str_64_ldst_regoff (0xffe00c00u32, 0xf8200800u32) {
+            Str64LdstRegoff lemma_route_str_64_ldst_regoff (0xffe00c00u32, 0xf8200800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7807,9 +7993,13 @@ macro_rules! for_each_route_leaf {
                     take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)]
                     not [
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
@@ -7820,7 +8010,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldr64LdstRegoff lemma_route_ldr_64_ldst_regoff (0xffe00c00u32, 0xf8600800u32) {
+            Ldr64LdstRegoff lemma_route_ldr_64_ldst_regoff (0xffe00c00u32, 0xf8600800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7851,9 +8041,13 @@ macro_rules! for_each_route_leaf {
                     take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)]
                     not [
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
@@ -7865,7 +8059,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Strb32LdstPos lemma_route_strb_32_ldst_pos (0xffc00000u32, 0x39000000u32) {
+            Strb32LdstPos lemma_route_strb_32_ldst_pos (0xffc00000u32, 0x39000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7898,7 +8092,7 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
-            Ldrb32LdstPos lemma_route_ldrb_32_ldst_pos (0xffc00000u32, 0x39400000u32) {
+            Ldrb32LdstPos lemma_route_ldrb_32_ldst_pos (0xffc00000u32, 0x39400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7933,7 +8127,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsb64LdstPos lemma_route_ldrsb_64_ldst_pos (0xffc00000u32, 0x39800000u32) {
+            Ldrsb64LdstPos lemma_route_ldrsb_64_ldst_pos (0xffc00000u32, 0x39800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -7969,7 +8163,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsb32LdstPos lemma_route_ldrsb_32_ldst_pos (0xffc00000u32, 0x39c00000u32) {
+            Ldrsb32LdstPos lemma_route_ldrsb_32_ldst_pos (0xffc00000u32, 0x39c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -8006,7 +8200,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Strh32LdstPos lemma_route_strh_32_ldst_pos (0xffc00000u32, 0x79000000u32) {
+            Strh32LdstPos lemma_route_strh_32_ldst_pos (0xffc00000u32, 0x79000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -8044,7 +8238,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrh32LdstPos lemma_route_ldrh_32_ldst_pos (0xffc00000u32, 0x79400000u32) {
+            Ldrh32LdstPos lemma_route_ldrh_32_ldst_pos (0xffc00000u32, 0x79400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -8083,7 +8277,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsh64LdstPos lemma_route_ldrsh_64_ldst_pos (0xffc00000u32, 0x79800000u32) {
+            Ldrsh64LdstPos lemma_route_ldrsh_64_ldst_pos (0xffc00000u32, 0x79800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -8123,7 +8317,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsh32LdstPos lemma_route_ldrsh_32_ldst_pos (0xffc00000u32, 0x79c00000u32) {
+            Ldrsh32LdstPos lemma_route_ldrsh_32_ldst_pos (0xffc00000u32, 0x79c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -8164,7 +8358,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Str32LdstPos lemma_route_str_32_ldst_pos (0xffc00000u32, 0xb9000000u32) {
+            Str32LdstPos lemma_route_str_32_ldst_pos (0xffc00000u32, 0xb9000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -8206,7 +8400,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldr32LdstPos lemma_route_ldr_32_ldst_pos (0xffc00000u32, 0xb9400000u32) {
+            Ldr32LdstPos lemma_route_ldr_32_ldst_pos (0xffc00000u32, 0xb9400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -8249,7 +8443,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldrsw64LdstPos lemma_route_ldrsw_64_ldst_pos (0xffc00000u32, 0xb9800000u32) {
+            Ldrsw64LdstPos lemma_route_ldrsw_64_ldst_pos (0xffc00000u32, 0xb9800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -8293,7 +8487,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Str64LdstPos lemma_route_str_64_ldst_pos (0xffc00000u32, 0xf9000000u32) {
+            Str64LdstPos lemma_route_str_64_ldst_pos (0xffc00000u32, 0xf9000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -8338,7 +8532,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            Ldr64LdstPos lemma_route_ldr_64_ldst_pos (0xffc00000u32, 0xf9400000u32) {
+            Ldr64LdstPos lemma_route_ldr_64_ldst_pos (0xffc00000u32, 0xf9400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
@@ -8384,7 +8578,7 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
-            PrfmPLdstPos lemma_route_prfm_p_ldst_pos (0xffc00000u32, 0xf9800000u32) {
+            PrfmPLdstPos lemma_route_prfm_p_ldst_pos (0xffc00000u32, 0xf9800000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
                     not [
