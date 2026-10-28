@@ -83,4 +83,14 @@ begin
     // EL0, this bit is RES0, so data accesses at EL0 are little-endian. The
     // `BigEndian` override relies on it.
     _SCTLR_EL1.E0E = '0';
+
+    // Architectural Feature Access Control Register
+    //
+    // Traps execution at EL1 and EL0 of instructions that access the Advanced
+    // SIMD and floating-point registers: 0b11 = This control does not cause
+    // execution of any instructions to be trapped.
+    //
+    // The target implements floating point and Advanced SIMD, and runs them at
+    // EL0.
+    _CPACR_EL1.FPEN = '11';
 end;

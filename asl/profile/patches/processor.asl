@@ -6,7 +6,8 @@
 // the runtime machine state, and `implementation.asl` determines
 // implementation-defined behaviors.
 //
-// Our target is Armv8.0-A implementing AArch64 at EL0 and EL1.
+// Our target is Armv8.0-A implementing AArch64 at EL0 and EL1, with floating
+// point and Advanced SIMD.
 
 // Which architectural features the target implements.
 //
@@ -16,5 +17,6 @@
 // three more than the target line above.
 readonly func IsFeatureImplemented(f : Feature) => boolean
 begin
-    return f IN {FEAT_AA64EL0, FEAT_AA64EL1, FEAT_EL0, FEAT_EL1, FEAT_IVIPT};
+    return f IN {FEAT_AA64EL0, FEAT_AA64EL1, FEAT_EL0, FEAT_EL1, FEAT_IVIPT,
+                 FEAT_FP, FEAT_AdvSIMD};
 end;
