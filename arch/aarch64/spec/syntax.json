@@ -47,6 +47,20 @@
           "name": "sp"
         }
       ]
+    },
+    {
+      "name": "simd_fp_s",
+      "ty": "SimdFp",
+      "index": "index",
+      "prefix": "s",
+      "names": []
+    },
+    {
+      "name": "simd_fp_d",
+      "ty": "SimdFp",
+      "index": "index",
+      "prefix": "d",
+      "names": []
     }
   ],
   "templates": [
@@ -5936,6 +5950,80 @@
       ]
     },
     {
+      "name": "FMOV_D64_float2int",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "fmov "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Dd",
+          "field": "dd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "simd_fp_d"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_x"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "FMOV_S32_float2int",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "fmov "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Sd",
+          "field": "sd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "simd_fp_s"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wn",
+          "field": "wn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "LDARB_LR32_ldstord",
       "terms": [
         {
@@ -7236,6 +7324,71 @@
         {
           "kind": "text",
           "text": "]!"
+        }
+      ]
+    },
+    {
+      "name": "LDP_D_ldstpair_post",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "ldp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Dt1",
+          "field": "dt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "simd_fp_d"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Dt2",
+          "field": "dt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "simd_fp_d"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "], #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
         }
       ]
     },
@@ -15540,6 +15693,75 @@
             "file": {
               "kind": "fixed",
               "file": "gpr_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", #"
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "imm",
+          "field": "imm",
+          "spelling": {
+            "kind": "value"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "]!"
+        }
+      ]
+    },
+    {
+      "name": "STP_D_ldstpair_pre",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "stp "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Dt1",
+          "field": "dt1",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "simd_fp_d"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Dt2",
+          "field": "dt2",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "simd_fp_d"
             }
           }
         },

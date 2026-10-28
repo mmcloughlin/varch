@@ -163,6 +163,79 @@ impl LandsLeft for EncdecGprSp {
 }
 
 #[derive(Debug)]
+pub struct EncdecSimdFp;
+
+impl SpecMapping for EncdecSimdFp {
+    type Left = SimdFp;
+
+    type Right = b5;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(reg: SimdFp) -> Option<b5> {
+        match match reg {
+            SimdFp { index: r } => Some(r),
+        } {
+            Some(r) => { Some(r) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(r: b5) -> Option<SimdFp> {
+        match match r {
+            r => Some(SimdFp { index: r }),
+        } {
+            Some(reg) => { Some(reg) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecSimdFp {
+    fn forward(reg: SimdFp) -> Option<b5> {
+        reveal(<EncdecSimdFp as SpecMapping>::spec_forward);
+        let r = match reg {
+            SimdFp { index: r } => Some(r),
+        }?;
+        Some(r)
+    }
+
+    fn back(r: b5) -> Option<SimdFp> {
+        reveal(<EncdecSimdFp as SpecMapping>::spec_back);
+        let reg = match r {
+            r => Some(SimdFp { index: r }),
+        }?;
+        Some(reg)
+    }
+}
+
+impl RoundTripLeft for EncdecSimdFp {
+    proof fn round_trip_left(reg: SimdFp) {
+        reveal(<EncdecSimdFp as SpecMapping>::spec_forward);
+        reveal(<EncdecSimdFp as SpecMapping>::spec_back);
+    }
+}
+
+impl RoundTripRight for EncdecSimdFp {
+    proof fn round_trip_right(r: b5) {
+        reveal(<EncdecSimdFp as SpecMapping>::spec_back);
+        reveal(<EncdecSimdFp as SpecMapping>::spec_forward);
+    }
+}
+
+impl LandsRight for EncdecSimdFp {
+    proof fn lands_right(reg: SimdFp) {
+        reveal(<EncdecSimdFp as SpecMapping>::spec_forward);
+    }
+}
+
+impl LandsLeft for EncdecSimdFp {
+    proof fn lands_left(r: b5) {
+        reveal(<EncdecSimdFp as SpecMapping>::spec_back);
+    }
+}
+
+#[derive(Debug)]
 pub struct EncdecExtend;
 
 impl SpecMapping for EncdecExtend {

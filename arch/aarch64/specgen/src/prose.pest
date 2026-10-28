@@ -166,8 +166,18 @@ label = {
 // 
 // Is the 64-bit name of the general-purpose register holding the address to
 // be branched to, encoded in the "Rn" field. Defaults to X30 if absent.
+// 
+// `FMOV_S32_float2int` states a SIMD&FP register as:
+// 
+// Is the 32-bit name of the SIMD&FP destination register, encoded in the "Rd"
+// field.
+// 
+// `STP_D_ldstpair_pre` states its role after the SIMD&FP register as:
+// 
+// Is the 64-bit name of the first SIMD&FP register to be transferred, encoded
+// in the "Rt" field.
 register_name = {
-    ^"is the" ~ bit_width ~ "name of the" ~ role ~ "general-purpose" ~ role ~ "register" ~ stack_pointer? ~ role ~ "," ~ encoded_in ~ "." ~ register_tail? ~ EOI
+    ^"is the" ~ bit_width ~ "name of the" ~ role ~ ("general-purpose" ~ role ~ "register" ~ stack_pointer? ~ role ~ "," ~ encoded_in ~ "." ~ register_tail? | simd_fp ~ role ~ "register" ~ role ~ "," ~ encoded_in ~ ".") ~ EOI
 }
 
 // `ADD_64_addsub_ext` states it as:
@@ -287,12 +297,13 @@ encoded_in_fields = _{ "encoded in" ~ quoted_fields }
 quoted_fields     = _{ "\"" ~ field_name ~ (":" ~ field_name)* ~ "\"" }
 bit_string        = @{ "'" ~ ASCII_BIN_DIGIT+ ~ "'" }
 stack_pointer     =  { "or stack pointer" }
+simd_fp           =  { "SIMD&FP" }
 register_tail     = _{ status_values | "Defaults to X30 if absent." }
 status_values     = _{ "The value returned is:" ~ "0: If the operation updates memory." ~ "1: If the operation fails to update memory." }
 
 // Words naming a register's role, which say nothing of its file: "first",
 // "base", "holding the addend". A word that could ends the role.
-role      = _{ (!("general-purpose" | "register" | "or") ~ role_word)* }
+role      = _{ (!("general-purpose" | simd_fp | "register" | "or") ~ role_word)* }
 role_word = @{ (!(" " | ",") ~ ANY)+ }
 
 min      = { integer }

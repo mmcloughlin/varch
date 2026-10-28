@@ -144,6 +144,10 @@ macro_rules! for_each_recommended {
             }
             extr_64_extract EncExtr64Extract EncdecExtr64Extract lemma_recommended_extr_64_extract {
             }
+            fmov_d64_float2int EncFmovD64Float2int EncdecFmovD64Float2int lemma_recommended_fmov_d64_float2int {
+            }
+            fmov_s32_float2int EncFmovS32Float2int EncdecFmovS32Float2int lemma_recommended_fmov_s32_float2int {
+            }
             ldarb_lr32_ldstord EncLdarbLr32Ldstord EncdecLdarbLr32Ldstord lemma_recommended_ldarb_lr32_ldstord {
                 (rs, 0b11111),
                 (rt2, 0b11111),
@@ -203,6 +207,8 @@ macro_rules! for_each_recommended {
             ldp_64_ldstpair_post EncLdp64LdstpairPost EncdecLdp64LdstpairPost lemma_recommended_ldp_64_ldstpair_post {
             }
             ldp_64_ldstpair_pre EncLdp64LdstpairPre EncdecLdp64LdstpairPre lemma_recommended_ldp_64_ldstpair_pre {
+            }
+            ldp_d_ldstpair_post EncLdpDLdstpairPost EncdecLdpDLdstpairPost lemma_recommended_ldp_d_ldstpair_post {
             }
             ldrb_32bl_ldst_regoff EncLdrb32blLdstRegoff EncdecLdrb32blLdstRegoff lemma_recommended_ldrb_32bl_ldst_regoff {
             }
@@ -482,6 +488,8 @@ macro_rules! for_each_recommended {
             stp_64_ldstpair_post EncStp64LdstpairPost EncdecStp64LdstpairPost lemma_recommended_stp_64_ldstpair_post {
             }
             stp_64_ldstpair_pre EncStp64LdstpairPre EncdecStp64LdstpairPre lemma_recommended_stp_64_ldstpair_pre {
+            }
+            stp_d_ldstpair_pre EncStpDLdstpairPre EncdecStpDLdstpairPre lemma_recommended_stp_d_ldstpair_pre {
             }
             strb_32bl_ldst_regoff EncStrb32blLdstRegoff EncdecStrb32blLdstRegoff lemma_recommended_strb_32bl_ldst_regoff {
             }

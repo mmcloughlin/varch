@@ -6,6 +6,8 @@ macro_rules! for_each_register_file {
             gpr_x Gpr index "x" { 31 => "xzr", }
             gpr_sp_w GprSp index "w" { 31 => "wsp", }
             gpr_sp_x GprSp index "x" { 31 => "sp", }
+            simd_fp_s SimdFp index "s" { }
+            simd_fp_d SimdFp index "d" { }
         }
     };
 }
@@ -987,6 +989,18 @@ macro_rules! for_each_syntax {
                 xm: (register gpr_x),
                 lsb: (value),
             }
+            FmovD64Float2int SymFmovD64Float2int [
+                "fmov " dd ", " xn
+            ] {
+                dd: (register simd_fp_d),
+                xn: (register gpr_x),
+            }
+            FmovS32Float2int SymFmovS32Float2int [
+                "fmov " sd ", " wn
+            ] {
+                sd: (register simd_fp_s),
+                wn: (register gpr_w),
+            }
             LdarbLr32Ldstord SymLdarbLr32Ldstord [
                 "ldarb " wt ", [" xn ", #0" "]"
             ] {
@@ -1134,6 +1148,14 @@ macro_rules! for_each_syntax {
             ] {
                 xt1: (register gpr_x),
                 xt2: (register gpr_x),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            LdpDLdstpairPost SymLdpDLdstpairPost [
+                "ldp " dt1 ", " dt2 ", [" xn "], #" imm
+            ] {
+                dt1: (register simd_fp_d),
+                dt2: (register simd_fp_d),
                 xn: (register gpr_sp_x),
                 imm: (value),
             }
@@ -2295,6 +2317,14 @@ macro_rules! for_each_syntax {
             ] {
                 xt1: (register gpr_x),
                 xt2: (register gpr_x),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            StpDLdstpairPre SymStpDLdstpairPre [
+                "stp " dt1 ", " dt2 ", [" xn ", #" imm "]!"
+            ] {
+                dt1: (register simd_fp_d),
+                dt2: (register simd_fp_d),
                 xn: (register gpr_sp_x),
                 imm: (value),
             }

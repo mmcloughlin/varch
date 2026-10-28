@@ -15,6 +15,8 @@ pub enum RegisterClass {
     Gpr,
     /// General-purpose register, SP-encoded at index 31.
     GprSp,
+    /// SIMD&FP register.
+    SimdFp,
 }
 
 impl RegisterClass {
@@ -23,6 +25,7 @@ impl RegisterClass {
         match self {
             Self::Gpr => "Gpr",
             Self::GprSp => "GprSp",
+            Self::SimdFp => "SimdFp",
         }
     }
 
@@ -31,6 +34,7 @@ impl RegisterClass {
         match self {
             Self::Gpr => GprWidth::iter().map(RegisterFile::Gpr).collect(),
             Self::GprSp => GprWidth::iter().map(RegisterFile::GprSp).collect(),
+            Self::SimdFp => SimdFpView::iter().map(RegisterFile::SimdFp).collect(),
         }
     }
 
@@ -61,9 +65,9 @@ impl RegisterClass {
 /// A general-purpose register's width.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, EnumIter, IntoStaticStr)]
 pub enum GprWidth {
-    /// 32 bits, as `w0`.
+    /// 32 bits, written `w0`.
     W,
-    /// 64 bits, as `x0`.
+    /// 64 bits, written `x0`.
     X,
 }
 
@@ -77,6 +81,34 @@ impl GprWidth {
     }
 }
 
+/// A SIMD&FP register's view.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumIter, IntoStaticStr)]
+pub enum SimdFpView {
+    /// 8 bits, written `b0`.
+    B,
+    /// 16 bits, written `h0`.
+    H,
+    /// 32 bits, written `s0`.
+    S,
+    /// 64 bits, written `d0`.
+    D,
+    /// 128 bits, written `q0`.
+    Q,
+}
+
+impl SimdFpView {
+    /// The width in bits.
+    fn bits(self) -> u32 {
+        match self {
+            Self::B => 8,
+            Self::H => 16,
+            Self::S => 32,
+            Self::D => 64,
+            Self::Q => 128,
+        }
+    }
+}
+
 /// A register file: the registers of one class, written in one view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RegisterFile {
@@ -84,6 +116,8 @@ pub enum RegisterFile {
     Gpr(GprWidth),
     /// A general-purpose register, the stack pointer at 31.
     GprSp(GprWidth),
+    /// A SIMD&FP register.
+    SimdFp(SimdFpView),
 }
 
 impl RegisterFile {
@@ -92,6 +126,7 @@ impl RegisterFile {
         match self {
             Self::Gpr(_) => RegisterClass::Gpr,
             Self::GprSp(_) => RegisterClass::GprSp,
+            Self::SimdFp(_) => RegisterClass::SimdFp,
         }
     }
 
@@ -99,6 +134,7 @@ impl RegisterFile {
     fn bits(self) -> u32 {
         match self {
             Self::Gpr(width) | Self::GprSp(width) => width.bits(),
+            Self::SimdFp(view) => view.bits(),
         }
     }
 
@@ -106,7 +142,25 @@ impl RegisterFile {
     fn letter(self) -> &'static str {
         match self {
             Self::Gpr(width) | Self::GprSp(width) => width.into(),
+            Self::SimdFp(view) => view.into(),
         }
+    }
+
+    /// The prefix the file's registers are written with, such as `w`.
+    fn prefix(self) -> String {
+        self.letter().to_lowercase()
+    }
+
+    /// The registers the file writes by name rather than by number: the zero
+    /// register or the stack pointer at 31.
+    fn register_names(self) -> Vec<RegisterName> {
+        let name = match self {
+            Self::Gpr(_) => format!("{}zr", self.prefix()),
+            Self::GprSp(GprWidth::W) => "wsp".to_string(),
+            Self::GprSp(GprWidth::X) => "sp".to_string(),
+            Self::SimdFp(_) => return Vec::new(),
+        };
+        vec![RegisterName { index: 31, name }]
     }
 
     /// The file's name, such as `gpr_w`.
@@ -114,27 +168,18 @@ impl RegisterFile {
         format!(
             "{}_{}",
             self.class().type_name().to_snake_case(),
-            self.letter().to_lowercase()
+            self.prefix()
         )
     }
 
     /// The file as the syntax declares it.
     fn syntax(self) -> isaspec::RegisterFile {
-        let prefix = self.letter().to_lowercase();
-        let register_31 = RegisterName {
-            index: 31,
-            name: match self {
-                Self::Gpr(_) => format!("{prefix}zr"),
-                Self::GprSp(GprWidth::W) => "wsp".to_string(),
-                Self::GprSp(GprWidth::X) => "sp".to_string(),
-            },
-        };
         isaspec::RegisterFile {
             name: self.name(),
             ty: self.class().type_name().to_string(),
             index: REGISTER_INDEX.to_string(),
-            prefix,
-            names: vec![register_31],
+            prefix: self.prefix(),
+            names: self.register_names(),
         }
     }
 }

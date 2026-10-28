@@ -297,10 +297,13 @@ fn label(category: &Pair<'_, Rule>) -> Result<Label> {
     })
 }
 
-/// The register a name pair states: the stack pointer at 31 where stated, and
-/// the zero register otherwise.
+/// The register a name pair states: a SIMD&FP register, or a general-purpose
+/// one with the stack pointer at 31 where stated and the zero register
+/// otherwise.
 fn register_name(pair: &Pair<'_, Rule>) -> Result<RegisterFile> {
-    let class = if inner(pair, Rule::stack_pointer).is_some() {
+    let class = if inner(pair, Rule::simd_fp).is_some() {
+        RegisterClass::SimdFp
+    } else if inner(pair, Rule::stack_pointer).is_some() {
         RegisterClass::GprSp
     } else {
         RegisterClass::Gpr
@@ -469,7 +472,7 @@ fn inner_text<'i>(pair: &Pair<'i, Rule>, rule: Rule) -> Result<&'i str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::registers::GprWidth;
+    use crate::registers::{GprWidth, SimdFpView};
 
     /// The label a sentence states.
     fn parse_label(prose: &str) -> Label {
@@ -637,8 +640,9 @@ mod tests {
         );
     }
 
-    /// A register has the stack pointer at 31 where stated, and the zero
-    /// register otherwise.
+    /// A general-purpose register has the stack pointer at 31 where stated,
+    /// and the zero register otherwise; a SIMD&FP register is read in each of
+    /// its views.
     ///
     /// The words naming its role are free, so a sentence stating more about
     /// the file must go unread rather than be read as a plain register.
@@ -682,6 +686,38 @@ mod tests {
                 r#"Is the 64-bit name of the general-purpose register holding the address to be branched to, encoded in the "Rn" field. Defaults to X30 if absent."#
             ),
             RegisterFile::Gpr(GprWidth::X)
+        );
+
+        // `LDR_B_ldst_regoff` to `LDR_Q_ldst_regoff`, a SIMD&FP register in
+        // each view.
+        for (bits, view) in [
+            (8, SimdFpView::B),
+            (16, SimdFpView::H),
+            (32, SimdFpView::S),
+            (64, SimdFpView::D),
+            (128, SimdFpView::Q),
+        ] {
+            assert_eq!(
+                parse_register_name(&format!(
+                    r#"Is the {bits}-bit name of the SIMD&FP register to be transferred, encoded in the "Rt" field."#
+                )),
+                RegisterFile::SimdFp(view)
+            );
+        }
+
+        // `STP_D_ldstpair_pre`, a role on both sides of the SIMD&FP register.
+        assert_eq!(
+            parse_register_name(
+                r#"Is the 64-bit name of the first SIMD&FP register to be transferred, encoded in the "Rt" field."#
+            ),
+            RegisterFile::SimdFp(SimdFpView::D)
+        );
+
+        // `CNT_asimdmisc_R`, a SIMD&FP register written with its arrangement.
+        assert_eq!(
+            parse(r#"Is the name of the SIMD&FP destination register, encoded in the "Rd" field."#)
+                .unwrap(),
+            None
         );
 
         // `CASP_CP64_comswappr`, which must be even.
