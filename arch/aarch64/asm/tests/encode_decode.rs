@@ -7,8 +7,9 @@ use aarch64_asm::types::{
     IndexExtend, Ldp64LdstpairOff, Ldp64LdstpairPost, Ldr64LdstImmpost, Ldr64LdstImmpre,
     Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos, Ldrb32bLdstRegoff, Ldrb32blLdstRegoff,
     Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
-    Movk64Movewide, PrefetchOpIr, PrfmPLdstPos, Shift, Stp64LdstpairPre, Str64LdstImmpre,
-    StxrSr64Ldstexclr, TbnzOnlyTestbranch, TbzOnlyTestbranch, UdfOnlyPermUndef, Umulh64Dp3src,
+    Movk64Movewide, PrefetchOpIr, PrfmPLdstPos, Shift, Stp64LdstpairPre, StpDLdstpairPre,
+    Str64LdstImmpre, StxrSr64Ldstexclr, TbnzOnlyTestbranch, TbzOnlyTestbranch, UdfOnlyPermUndef,
+    Umulh64Dp3src,
 };
 use prim::{
     BaseType, ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32,
@@ -17,7 +18,7 @@ use prim::{
 
 mod common;
 
-use common::{assembly_text, gpr, gpr_sp};
+use common::{assembly_text, gpr, gpr_sp, simd_fp};
 
 #[test]
 fn add_64_addsub_shift() {
@@ -688,6 +689,20 @@ fn ldp_64_ldstpair_post() {
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
     assert_eq!(assembly_text(inst), "ldp x29, x30, [sp], #16");
+}
+
+#[test]
+fn stp_d_ldstpair_pre() {
+    let inst = Inst::StpDLdstpairPre(StpDLdstpairPre {
+        dt1: simd_fp(8),
+        dt2: simd_fp(9),
+        xn: gpr_sp(31),
+        imm: SignedI16InU8::new(-16).expect("offset in range"),
+    });
+    let bits = 0x6dbf27e8u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "stp d8, d9, [sp, #-16]!");
 }
 
 #[test]

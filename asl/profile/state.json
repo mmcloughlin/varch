@@ -91,6 +91,18 @@
           ]
         }
       }
+    },
+    "_CPACR_EL1": {
+      "description": "Architectural Feature Access Control Register",
+      "fields": {
+        "FPEN": {
+          "value": { "bits": "'11'" },
+          "description": "Traps execution at EL1 and EL0 of instructions that access the Advanced SIMD and floating-point registers: 0b11 = This control does not cause execution of any instructions to be trapped.",
+          "reason": [
+            "The target implements floating point and Advanced SIMD, and runs them at EL0."
+          ]
+        }
+      }
     }
   }
 }

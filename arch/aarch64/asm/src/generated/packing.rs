@@ -413,6 +413,14 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            fmov_d64_float2int FmovD64Float2int (0xfffffc00u32, 0x9e670000u32) guards [] {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
+            fmov_s32_float2int FmovS32Float2int (0xfffffc00u32, 0x1e270000u32) guards [] {
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
             ldarb_lr32_ldstord LdarbLr32Ldstord (0xffe08000u32, 0x08c08000u32) guards [] {
                 (rs, 16, b5, u8, 0x1f),
                 (rt2, 10, b5, u8, 0x1f),
@@ -534,6 +542,12 @@ macro_rules! for_each_packing {
                 (rt, 0, b5, u8, 0x1f),
             }
             ldp_64_ldstpair_pre Ldp64LdstpairPre (0xffc00000u32, 0xa9c00000u32) guards [] {
+                (imm7, 15, b7, u8, 0x7f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            ldp_d_ldstpair_post LdpDLdstpairPost (0xffc00000u32, 0x6cc00000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),
@@ -1226,6 +1240,12 @@ macro_rules! for_each_packing {
                 (rt, 0, b5, u8, 0x1f),
             }
             stp_64_ldstpair_pre Stp64LdstpairPre (0xffc00000u32, 0xa9800000u32) guards [] {
+                (imm7, 15, b7, u8, 0x7f),
+                (rt2, 10, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, b5, u8, 0x1f),
+            }
+            stp_d_ldstpair_pre StpDLdstpairPre (0xffc00000u32, 0x6d800000u32) guards [] {
                 (imm7, 15, b7, u8, 0x7f),
                 (rt2, 10, b5, u8, 0x1f),
                 (rn, 5, b5, u8, 0x1f),

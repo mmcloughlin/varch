@@ -8,6 +8,10 @@ mapping encdec_gpr_sp (reg: GprSp) <-> (r: bits(5)) {
     GprSp { index: r } <-> r,
 }
 
+mapping encdec_simd_fp (reg: SimdFp) <-> (r: bits(5)) {
+    SimdFp { index: r } <-> r,
+}
+
 mapping encdec_extend (op: Extend) <-> (option: bits(3)) {
     Extend::Uxtb <-> 0b000,
     Extend::Uxth <-> 0b001,

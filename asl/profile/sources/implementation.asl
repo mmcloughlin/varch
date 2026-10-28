@@ -54,6 +54,16 @@ begin
             assert !IsFeatureImplemented(FEAT_CPA2);
             return Constraint_FALSE;
 
+        // Whether a write to a SIMD&FP register zeroes the bits of the Z
+        // register above it.
+        when Unpredictable_SVEZEROUPPER =>
+            // The target profile implements neither SVE nor SME, so nothing
+            // reads those bits. If the feature set changes, these assertions
+            // will prompt a decision.
+            assert !IsFeatureImplemented(FEAT_SVE);
+            assert !IsFeatureImplemented(FEAT_SME);
+            return Constraint_TRUE;
+
         // Any other case fails loudly. Each new instance of CONSTRAINED
         // UNPREDICTABLE behavior then needs a deliberate choice.
         otherwise =>

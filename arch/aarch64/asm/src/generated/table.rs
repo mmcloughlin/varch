@@ -73,6 +73,8 @@ macro_rules! for_each_inst {
             Eor64LogShift eor_64_log_shift;
             Extr32Extract extr_32_extract;
             Extr64Extract extr_64_extract;
+            FmovD64Float2int fmov_d64_float2int;
+            FmovS32Float2int fmov_s32_float2int;
             LdarbLr32Ldstord ldarb_lr32_ldstord;
             LdarhLr32Ldstord ldarh_lr32_ldstord;
             LdarLr32Ldstord ldar_lr32_ldstord;
@@ -94,6 +96,7 @@ macro_rules! for_each_inst {
             Ldp64LdstpairOff ldp_64_ldstpair_off;
             Ldp64LdstpairPost ldp_64_ldstpair_post;
             Ldp64LdstpairPre ldp_64_ldstpair_pre;
+            LdpDLdstpairPost ldp_d_ldstpair_post;
             Ldrb32blLdstRegoff ldrb_32bl_ldst_regoff;
             Ldrb32bLdstRegoff ldrb_32b_ldst_regoff;
             Ldrb32LdstImmpost ldrb_32_ldst_immpost;
@@ -222,6 +225,7 @@ macro_rules! for_each_inst {
             Stp64LdstpairOff stp_64_ldstpair_off;
             Stp64LdstpairPost stp_64_ldstpair_post;
             Stp64LdstpairPre stp_64_ldstpair_pre;
+            StpDLdstpairPre stp_d_ldstpair_pre;
             Strb32blLdstRegoff strb_32bl_ldst_regoff;
             Strb32bLdstRegoff strb_32b_ldst_regoff;
             Strb32LdstImmpost strb_32_ldst_immpost;
