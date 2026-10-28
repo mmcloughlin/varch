@@ -6,7 +6,7 @@ use pest::Parser as _;
 use pest::iterators::Pair;
 use pest_derive::Parser;
 
-use crate::registers::{RegisterClass, RegisterWidth};
+use crate::registers::{RegisterClass, RegisterFile};
 
 #[derive(Parser)]
 #[grammar = "src/prose.pest"]
@@ -17,7 +17,8 @@ struct ProseParser;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Description {
     Immediate(Immediate),
-    RegisterName(RegisterName),
+    /// A register written by its name, in one view.
+    RegisterName(RegisterFile),
     /// A general-purpose register written by its number, the name `ZR` at 31.
     RegisterNumber,
     RegisterChoice(RegisterChoice),
@@ -79,13 +80,6 @@ pub struct Label {
     pub multiple: u32,
 }
 
-/// A general-purpose register, written by its name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RegisterName {
-    pub class: RegisterClass,
-    pub width: RegisterWidth,
-}
-
 /// A register selected by one value of a choice bit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegisterChoice {
@@ -96,7 +90,7 @@ pub struct RegisterChoice {
     /// The choice bit's value that selects this register.
     pub value: u8,
     /// The register it selects.
-    pub register: RegisterName,
+    pub register: RegisterFile,
 }
 
 /// An amount of `#0` whose presence a bit records.
@@ -305,18 +299,13 @@ fn label(category: &Pair<'_, Rule>) -> Result<Label> {
 
 /// The register a name pair states: the stack pointer at 31 where stated, and
 /// the zero register otherwise.
-fn register_name(pair: &Pair<'_, Rule>) -> Result<RegisterName> {
+fn register_name(pair: &Pair<'_, Rule>) -> Result<RegisterFile> {
     let class = if inner(pair, Rule::stack_pointer).is_some() {
         RegisterClass::GprSp
     } else {
         RegisterClass::Gpr
     };
-    let width = match inner_text(pair, Rule::width)? {
-        "32" => RegisterWidth::W,
-        "64" => RegisterWidth::X,
-        bits => bail!("a general-purpose register is 32 or 64 bits, not {bits}"),
-    };
-    Ok(RegisterName { class, width })
+    class.file_of_width(inner_text(pair, Rule::width)?.parse()?)
 }
 
 /// The register choice a category pair states.
@@ -480,6 +469,7 @@ fn inner_text<'i>(pair: &Pair<'i, Rule>, rule: Rule) -> Result<&'i str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::registers::GprWidth;
 
     /// The label a sentence states.
     fn parse_label(prose: &str) -> Label {
@@ -490,9 +480,9 @@ mod tests {
     }
 
     /// The register a sentence states.
-    fn parse_register_name(prose: &str) -> RegisterName {
+    fn parse_register_name(prose: &str) -> RegisterFile {
         match parse(prose).unwrap() {
-            Some(Description::RegisterName(name)) => name,
+            Some(Description::RegisterName(file)) => file,
             other => panic!("expected a register name, found {other:?}"),
         }
     }
@@ -659,10 +649,7 @@ mod tests {
             parse_register_name(
                 r#"Is the 32-bit name of the first general-purpose source register, encoded in the "Rn" field."#
             ),
-            RegisterName {
-                class: RegisterClass::Gpr,
-                width: RegisterWidth::W,
-            }
+            RegisterFile::Gpr(GprWidth::W)
         );
 
         // `LDR_64_ldst_pos`, the stack pointer.
@@ -670,10 +657,7 @@ mod tests {
             parse_register_name(
                 r#"Is the 64-bit name of the general-purpose base register or stack pointer, encoded in the "Rn" field."#
             ),
-            RegisterName {
-                class: RegisterClass::GprSp,
-                width: RegisterWidth::X,
-            }
+            RegisterFile::GprSp(GprWidth::X)
         );
 
         // `MADD_64A_dp_3src`, a role after the register.
@@ -681,10 +665,7 @@ mod tests {
             parse_register_name(
                 r#"Is the 64-bit name of the third general-purpose source register holding the addend, encoded in the "Ra" field."#
             ),
-            RegisterName {
-                class: RegisterClass::Gpr,
-                width: RegisterWidth::X,
-            }
+            RegisterFile::Gpr(GprWidth::X)
         );
 
         // `STXR_SR32_ldstexclr`, closed by the values written.
@@ -692,10 +673,7 @@ mod tests {
             parse_register_name(
                 r#"Is the 32-bit name of the general-purpose register into which the status result of the store exclusive is written, encoded in the "Rs" field. The value returned is: 0: If the operation updates memory. 1: If the operation fails to update memory."#
             ),
-            RegisterName {
-                class: RegisterClass::Gpr,
-                width: RegisterWidth::W,
-            }
+            RegisterFile::Gpr(GprWidth::W)
         );
 
         // `RET_64R_branch_reg`, closed by its default.
@@ -703,10 +681,7 @@ mod tests {
             parse_register_name(
                 r#"Is the 64-bit name of the general-purpose register holding the address to be branched to, encoded in the "Rn" field. Defaults to X30 if absent."#
             ),
-            RegisterName {
-                class: RegisterClass::Gpr,
-                width: RegisterWidth::X,
-            }
+            RegisterFile::Gpr(GprWidth::X)
         );
 
         // `CASP_CP64_comswappr`, which must be even.
@@ -765,10 +740,7 @@ mod tests {
                 field: "option".to_string(),
                 choice_bit: 0,
                 value: 0,
-                register: RegisterName {
-                    class: RegisterClass::Gpr,
-                    width: RegisterWidth::W,
-                },
+                register: RegisterFile::Gpr(GprWidth::W),
             }))
         );
 
@@ -782,10 +754,7 @@ mod tests {
                 field: "option".to_string(),
                 choice_bit: 0,
                 value: 1,
-                register: RegisterName {
-                    class: RegisterClass::Gpr,
-                    width: RegisterWidth::X,
-                },
+                register: RegisterFile::Gpr(GprWidth::X),
             }))
         );
     }

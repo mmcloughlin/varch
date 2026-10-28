@@ -12,7 +12,7 @@ use mra::spec::Spec;
 
 use crate::classify::{
     Classification, EnumOperand, EnumVariant, ImmediateOperand, Operand, OperandKind, Operands,
-    RegisterOperand, SplitImmediate, encoding_field, part_name,
+    SplitImmediate, encoding_field, part_name,
 };
 use crate::decode_tree::build_decode_tree;
 use crate::mapping::Mappings;
@@ -107,11 +107,10 @@ impl<'a> Generator<'a> {
 
     fn type_for_operand(&mut self, operand: &Operand, layout: &Encoding) -> Result<FieldType> {
         let ty = match &operand.kind {
-            OperandKind::Register(RegisterOperand {
-                class,
-                field,
-                form: _,
-            }) => register_type(*class, encoding_field(layout, field)?.value.width()),
+            OperandKind::Register(register) => register_type(
+                register.class(),
+                encoding_field(layout, &register.field)?.value.width(),
+            ),
             OperandKind::Enum(EnumOperand {
                 type_name,
                 variants,

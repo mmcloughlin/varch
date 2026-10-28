@@ -24,7 +24,7 @@ use mra::spec::{
 use crate::asmtemplate;
 use crate::convert::{setting_pattern, setting_type};
 use crate::prose;
-use crate::registers::{RegisterClass, RegisterWidth, register_file_name};
+use crate::registers::{RegisterClass, RegisterFile};
 use crate::support::{Error, Result, Shape, Unsupported, Within, fail, unsupported};
 
 /// One operand of an encoding.
@@ -47,39 +47,50 @@ pub enum OperandKind {
 /// A register index.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegisterOperand {
-    pub class: RegisterClass,
     pub field: String,
     pub form: RegisterForm,
+}
+
+impl RegisterOperand {
+    /// The register's class.
+    pub fn class(&self) -> RegisterClass {
+        match &self.form {
+            RegisterForm::Name(file) => file.class(),
+            RegisterForm::Number => RegisterClass::Gpr,
+            RegisterForm::Selected(selection) => selection.clear.class(),
+        }
+    }
 }
 
 /// The form a register operand's symbol takes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RegisterForm {
     /// Its name, such as `<Xn|SP>`.
-    Name(RegisterWidth),
-    /// Its number, such as `<m>`.
+    Name(RegisterFile),
+    /// Its number, such as `<m>`: a general-purpose register, the zero
+    /// register at 31.
     Number,
-    /// Its name, in the width one bit of another operand's field selects,
+    /// Its name, in the view one bit of another operand's field selects,
     /// such as `(<Wm>|<Xm>)`.
     Selected(WidthSelection),
 }
 
-/// A register's width, selected by one bit of another operand's field.
+/// A register's file, selected by one bit of another operand's field.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WidthSelection {
     /// The field holding the choice bit, such as `option`.
     pub field: String,
     /// The choice bit's position in the field.
     pub choice_bit: u8,
-    /// The width when the bit is 0.
-    pub clear: RegisterWidth,
-    /// The width when the bit is 1.
-    pub set: RegisterWidth,
+    /// The file when the bit is 0.
+    pub clear: RegisterFile,
+    /// The file when the bit is 1.
+    pub set: RegisterFile,
 }
 
 impl WidthSelection {
-    /// The width a value of the field selects.
-    fn width(&self, value: u32) -> RegisterWidth {
+    /// The file a value of the field selects.
+    fn file(&self, value: u32) -> RegisterFile {
         if (value >> self.choice_bit) & 1 == 0 {
             self.clear
         } else {
@@ -264,13 +275,9 @@ impl Operand {
     /// How the instruction word represents the operand's value.
     pub fn representation(&self) -> Representation<'_> {
         match &self.kind {
-            OperandKind::Register(RegisterOperand {
-                class,
-                field,
-                form: _,
-            }) => Representation::Typed {
-                type_name: class.type_name(),
-                field,
+            OperandKind::Register(register) => Representation::Typed {
+                type_name: register.class().type_name(),
+                field: &register.field,
             },
             OperandKind::Enum(EnumOperand {
                 type_name,
@@ -627,8 +634,8 @@ impl<'a> Classifier<'a> {
 
         // Check both name one register, `m` in `Rm`.
         let (a, b) = (&first.choice, &second.choice);
-        if (&first.symbol, a.register.class, &first.field)
-            != (&second.symbol, b.register.class, &second.field)
+        if (&first.symbol, a.register.class(), &first.field)
+            != (&second.symbol, b.register.class(), &second.field)
         {
             unsupported!(Shape::Alternation, "choices name different registers");
         }
@@ -638,15 +645,14 @@ impl<'a> Classifier<'a> {
             fail!("choices are not selected by the two values of one bit");
         }
         let (clear, set) = if a.value == 0 {
-            (a.register.width, b.register.width)
+            (a.register, b.register)
         } else {
-            (b.register.width, a.register.width)
+            (b.register, a.register)
         };
 
         Ok(Operand {
             symbol: first.symbol,
             kind: OperandKind::Register(RegisterOperand {
-                class: a.register.class,
                 field: first.field,
                 form: RegisterForm::Selected(WidthSelection {
                     field: a.field.clone(),
@@ -845,30 +851,19 @@ impl<'a> Classifier<'a> {
             ),
             ExplanationKind::Account(account) => match prose::parse(&account.prose.text())? {
                 // A register written by its name.
-                Some(prose::Description::RegisterName(name)) => self.register_operand(
-                    name.class,
-                    RegisterForm::Name(name.width),
-                    encodedin,
-                    layout,
-                ),
+                Some(prose::Description::RegisterName(file)) => {
+                    self.register_operand(RegisterForm::Name(file), encodedin, layout)
+                }
                 // A register written by its number takes the name ZR at 31.
-                Some(prose::Description::RegisterNumber) => self.register_operand(
-                    RegisterClass::Gpr,
-                    RegisterForm::Number,
-                    encodedin,
-                    layout,
-                ),
+                Some(prose::Description::RegisterNumber) => {
+                    self.register_operand(RegisterForm::Number, encodedin, layout)
+                }
                 // A register a choice selects, where the encoding fixes the
                 // choice: the shifted-register byte forms' `<Xm>`, with
                 // `option` fixed at `011`.
                 Some(prose::Description::RegisterChoice(choice)) => {
                     check_fixed_choice(&choice, layout)?;
-                    self.register_operand(
-                        choice.register.class,
-                        RegisterForm::Name(choice.register.width),
-                        encodedin,
-                        layout,
-                    )
+                    self.register_operand(RegisterForm::Name(choice.register), encodedin, layout)
                 }
                 // An amount whose presence the encoding records is an enum.
                 Some(prose::Description::AmountPresence(presence)) => {
@@ -886,7 +881,6 @@ impl<'a> Classifier<'a> {
     /// A register encoded in one field.
     fn register_operand(
         &self,
-        class: RegisterClass,
         form: RegisterForm,
         encodedin: &EncodedIn,
         layout: &Encoding,
@@ -894,7 +888,6 @@ impl<'a> Classifier<'a> {
         // Find the field holding the register's number.
         let field = filled_field(layout, one_field(encodedin)?)?;
         Ok(OperandKind::Register(RegisterOperand {
-            class,
             field: field.name.clone(),
             form,
         }))
@@ -1119,13 +1112,11 @@ impl<'a> Classifier<'a> {
         let operand = operands.named_by(placeholder)?;
         let spelling = match &operand.kind {
             OperandKind::Register(register) => {
-                let RegisterForm::Name(width) = register.form else {
+                let RegisterForm::Name(file) = register.form else {
                     fail!("register number with no width specifier before it");
                 };
                 Spelling::Register(RegisterSpelling {
-                    file: FileChoice::Fixed(FixedFile {
-                        file: register_file_name(register.class, width),
-                    }),
+                    file: FileChoice::Fixed(FixedFile { file: file.name() }),
                 })
             }
             OperandKind::Enum(enumerable) => Spelling::Table(enumerable.table()?),
@@ -1220,7 +1211,6 @@ impl<'a> Classifier<'a> {
         };
         let operand = operands.named(&choice_symbol(symbol)?)?;
         let OperandKind::Register(RegisterOperand {
-            class,
             form: RegisterForm::Selected(selection),
             ..
         }) = &operand.kind
@@ -1249,13 +1239,13 @@ impl<'a> Classifier<'a> {
             );
         };
 
-        // Give each variant the file of the width its value selects: `Uxtw`
+        // Give each variant the file of the view its value selects: `Uxtw`
         // and `Sxtw` print `w3`, `Lsl` and `Sxtx` `x3`.
         let mut rows = Vec::new();
         for variant in &enumerable.variants {
             rows.push(FileRow {
                 variant: variant.ident().to_string(),
-                file: register_file_name(*class, selection.width(variant.value)),
+                file: selection.file(variant.value).name(),
             });
         }
         Ok(isaspec::Placeholder {
@@ -1519,10 +1509,10 @@ fn file_table(
     // Give each variant the file its row's width letter names.
     let mut rows = Vec::new();
     for variant in &enumerable.variants {
-        let width = row_width(table, variant.value)?;
+        let file = row_file(table, register.class(), variant.value)?;
         rows.push(FileRow {
             variant: variant.ident().to_string(),
-            file: register_file_name(register.class, width),
+            file: file.name(),
         });
     }
     Ok(FileTable {
@@ -1561,22 +1551,22 @@ fn file_bit(
         unsupported!(Shape::WidthSpecifier, "closing statement {statement:?}");
     }
 
-    // Read the width each value of the bit selects: `W` at 0 and `X` at 1.
-    let clear = row_width(table, 0)?;
-    let set = row_width(table, 1)?;
+    // Read the view each value of the bit selects: `W` at 0 and `X` at 1.
+    let clear = row_file(table, register.class(), 0)?;
+    let set = row_file(table, register.class(), 1)?;
     Ok(FileBit {
         field: owner.ir_name(),
         bit: bits.start,
-        clear: register_file_name(register.class, clear),
-        set: register_file_name(register.class, set),
+        clear: clear.name(),
+        set: set.name(),
     })
 }
 
-/// The register width a width specifier's table gives one value of its key:
-/// `TBZ_only_testbranch`'s `W` for `b5` at 0.
+/// The file of a `class` register a width specifier's table gives one value
+/// of its key: `TBZ_only_testbranch`'s `W` for `b5` at 0.
 ///
 /// The table is keyed on one field.
-fn row_width(table: &Definition, value: u32) -> Result<RegisterWidth> {
+fn row_file(table: &Definition, class: RegisterClass, value: u32) -> Result<RegisterFile> {
     // Find the one row the value matches.
     let mut matching = Vec::new();
     for case in &table.cases {
@@ -1595,8 +1585,8 @@ fn row_width(table: &Definition, value: u32) -> Result<RegisterWidth> {
     let CaseSymbol::Symbol(letter) = &row.symbol else {
         fail!("the row matching the value {value} has no one symbol");
     };
-    Ok(letter
-        .parse()
+    Ok(class
+        .file_of_letter(letter)
         .with_context(|| format!("width `{letter}` at the value {value}"))?)
 }
 
