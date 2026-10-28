@@ -6,5 +6,9 @@ _build/
 # Wrangler state directory.
 .wrangler/
 
+# Verus log directories.
+.verus-log/
+.verus-solver-log/
+
 .claude/settings.local.json
 .mise.local.toml
