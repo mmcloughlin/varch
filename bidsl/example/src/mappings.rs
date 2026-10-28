@@ -18,3 +18,4 @@ pub mod operands;
 pub mod refined_field;
 pub mod refined_progression;
 pub mod split_field;
+pub mod tuple_table;

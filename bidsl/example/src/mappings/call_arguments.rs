@@ -77,7 +77,7 @@ impl SpecMapping for EncdecBitmaskTuple {
 
     #[verifier::opaque]
     open spec fn spec_forward(fields: (b1, b6, b6)) -> Option<Bitmask> {
-        match match fields {
+        match match (fields.0, fields.1, fields.2) {
             (n, immr, imms) => Some(Bitmask { n, immr, imms }),
         } {
             Some(imm) => { Some(imm) },
@@ -99,7 +99,7 @@ impl SpecMapping for EncdecBitmaskTuple {
 impl Mapping for EncdecBitmaskTuple {
     fn forward(fields: (b1, b6, b6)) -> Option<Bitmask> {
         reveal(<EncdecBitmaskTuple as SpecMapping>::spec_forward);
-        let imm = match fields {
+        let imm = match (fields.0, fields.1, fields.2) {
             (n, immr, imms) => Some(Bitmask { n, immr, imms }),
         }?;
         Some(imm)

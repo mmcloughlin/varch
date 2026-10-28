@@ -67,7 +67,7 @@ impl SpecMapping for EncdecSmall {
 
     #[verifier::opaque]
     open spec fn spec_forward(fields: (b1, b2)) -> Option<Small> {
-        match match fields {
+        match match (fields.0, fields.1) {
             (_, u) => Some(Small { u }),
         } {
             Some(s) => { Some(s) },
@@ -86,7 +86,7 @@ impl SpecMapping for EncdecSmall {
     }
 
     open spec fn preferred_left(fields: (b1, b2)) -> bool {
-        match fields {
+        match (fields.0, fields.1) {
             (_, u) => { fields.0@ == 0b0 },
         }
     }
@@ -95,7 +95,7 @@ impl SpecMapping for EncdecSmall {
 impl Mapping for EncdecSmall {
     fn forward(fields: (b1, b2)) -> Option<Small> {
         reveal(<EncdecSmall as SpecMapping>::spec_forward);
-        let s = match fields {
+        let s = match (fields.0, fields.1) {
             (_, u) => Some(Small { u }),
         }?;
         Some(s)

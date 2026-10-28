@@ -1,0 +1,302 @@
+{
+  "decls": [
+    {
+      "kind": "enum",
+      "name": "IndexExtend",
+      "variants": [
+        "Uxtw",
+        "Lsl",
+        "Sxtw",
+        "Sxtx"
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_index_extend_x1x",
+      "left": {
+        "name": "option",
+        "ty": {
+          "kind": "tuple",
+          "value": [
+            {
+              "kind": "int",
+              "value": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 1
+                }
+              }
+            },
+            {
+              "kind": "int",
+              "value": {
+                "backing": "u8",
+                "refinement": {
+                  "min": 0,
+                  "stride": 1,
+                  "last_index": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "right": {
+        "name": "op",
+        "ty": {
+          "kind": "named",
+          "value": "IndexExtend"
+        }
+      },
+      "clauses": [
+        {
+          "left": {
+            "kind": "tuple",
+            "value": [
+              {
+                "kind": "bits_lit",
+                "value": "0b0"
+              },
+              {
+                "kind": "bits_lit",
+                "value": "0b0"
+              }
+            ]
+          },
+          "right": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "IndexExtend",
+              "variant": "Uxtw"
+            }
+          }
+        },
+        {
+          "left": {
+            "kind": "tuple",
+            "value": [
+              {
+                "kind": "bits_lit",
+                "value": "0b0"
+              },
+              {
+                "kind": "bits_lit",
+                "value": "0b1"
+              }
+            ]
+          },
+          "right": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "IndexExtend",
+              "variant": "Lsl"
+            }
+          }
+        },
+        {
+          "left": {
+            "kind": "tuple",
+            "value": [
+              {
+                "kind": "bits_lit",
+                "value": "0b1"
+              },
+              {
+                "kind": "bits_lit",
+                "value": "0b0"
+              }
+            ]
+          },
+          "right": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "IndexExtend",
+              "variant": "Sxtw"
+            }
+          }
+        },
+        {
+          "left": {
+            "kind": "tuple",
+            "value": [
+              {
+                "kind": "bits_lit",
+                "value": "0b1"
+              },
+              {
+                "kind": "bits_lit",
+                "value": "0b1"
+              }
+            ]
+          },
+          "right": {
+            "kind": "variant",
+            "value": {
+              "enum_name": "IndexExtend",
+              "variant": "Sxtx"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PrfmRegoff",
+      "fields": [
+        {
+          "name": "m",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        },
+        {
+          "name": "extend",
+          "ty": {
+            "kind": "named",
+            "value": "IndexExtend"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EncPrfmRegoff",
+      "fields": [
+        {
+          "name": "rm",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 31
+              }
+            }
+          }
+        },
+        {
+          "name": "option_2",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 1
+              }
+            }
+          }
+        },
+        {
+          "name": "option_0",
+          "ty": {
+            "kind": "int",
+            "value": {
+              "backing": "u8",
+              "refinement": {
+                "min": 0,
+                "stride": 1,
+                "last_index": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "encdec_prfm_regoff",
+      "left": {
+        "name": "asm",
+        "ty": {
+          "kind": "named",
+          "value": "PrfmRegoff"
+        }
+      },
+      "right": {
+        "name": "enc",
+        "ty": {
+          "kind": "named",
+          "value": "EncPrfmRegoff"
+        }
+      },
+      "clauses": [
+        {
+          "left": {
+            "kind": "struct",
+            "value": {
+              "name": "PrfmRegoff",
+              "fields": [
+                {
+                  "name": "m",
+                  "value": null
+                },
+                {
+                  "name": "extend",
+                  "value": {
+                    "kind": "apply",
+                    "value": {
+                      "map": {
+                        "kind": "declared",
+                        "value": "encdec_index_extend_x1x"
+                      },
+                      "arg": {
+                        "kind": "tuple",
+                        "value": [
+                          {
+                            "kind": "var",
+                            "value": "option_2"
+                          },
+                          {
+                            "kind": "var",
+                            "value": "option_0"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "right": {
+            "kind": "struct",
+            "value": {
+              "name": "EncPrfmRegoff",
+              "fields": [
+                {
+                  "name": "rm",
+                  "value": {
+                    "kind": "var",
+                    "value": "m"
+                  }
+                },
+                {
+                  "name": "option_2",
+                  "value": null
+                },
+                {
+                  "name": "option_0",
+                  "value": null
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+encdec_index_extend_x1x
+    round_trip_left
+        refined left.0
+        refined left.1
+    round_trip_right
+        literal left.0 0b0
+        literal left.1 0b0
+        literal left.0 0b0
+        literal left.1 0b1
+        literal left.0 0b1
+        literal left.1 0b0
+        literal left.0 0b1
+        literal left.1 0b1
+    lands_right
+    lands_left
+        literal left.0 0b0
+        literal left.1 0b0
+        literal left.0 0b0
+        literal left.1 0b1
+        literal left.0 0b1
+        literal left.1 0b0
+        literal left.0 0b1
+        literal left.1 0b1
+
+encdec_prfm_regoff
+    preferred_left
+        PrfmRegoff { m, extend: encdec_index_extend_x1x((option_2, option_0)) }
+            callee encdec_index_extend_x1x preferred_right extend
+    preferred_right
+        EncPrfmRegoff { rm: m, option_2, option_0 }
+            callee encdec_index_extend_x1x preferred_left (option_2, option_0)
+    round_trip_left
+        PrfmRegoff { m, extend: encdec_index_extend_x1x((option_2, option_0)) }
+            callee encdec_index_extend_x1x round_trip_right extend
+    round_trip_right
+        EncPrfmRegoff { rm: m, option_2, option_0 }
+            callee encdec_index_extend_x1x round_trip_left (option_2, option_0)
+    lands_right
+        PrfmRegoff { m, extend: encdec_index_extend_x1x((option_2, option_0)) }
+            callee encdec_index_extend_x1x lands_left extend
+    lands_left
+        EncPrfmRegoff { rm: m, option_2, option_0 }
+            callee encdec_index_extend_x1x lands_right (option_2, option_0)

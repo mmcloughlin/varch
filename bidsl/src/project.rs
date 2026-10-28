@@ -47,6 +47,10 @@ fn function(
 ) -> Result<uni::DeclFunc, Error> {
     let input = mapping.sig.params.read_by(dir);
     let output = mapping.sig.params.built_by(dir);
+    let param = uni::FuncParam {
+        name: input.name.clone(),
+        ty: input.ty.clone(),
+    };
     let cases = mapping
         .clauses
         .iter()
@@ -54,7 +58,7 @@ fn function(
         .collect::<Result<Vec<_>, Error>>()?;
 
     let matched = uni::Expr::Match(Box::new(uni::ExprMatch {
-        scrutinee: uni::Expr::Var(input.name.clone()),
+        scrutinee: param.clone(),
         cases,
     }));
     let body = uni::Block {
@@ -67,10 +71,7 @@ fn function(
 
     Ok(uni::DeclFunc {
         name: dir.function_name(&mapping.sig.name),
-        params: vec![uni::FuncParam {
-            name: input.name.clone(),
-            ty: input.ty.clone(),
-        }],
+        params: vec![param],
         ret: output.ty.clone(),
         body,
     })

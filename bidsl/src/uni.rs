@@ -140,7 +140,7 @@ pub struct ExprField {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExprMatch {
-    pub scrutinee: Expr,
+    pub scrutinee: FuncParam,
     pub cases: Vec<MatchCase>,
 }
 
