@@ -1,9 +1,7 @@
 //! Convert `mra::spec` values into isaspec types.
 
-use anyhow::{Context, Result, bail, ensure};
-use isaspec::{
-    Bit, BitPattern, Compare, Comparison, Discriminator, Predicate, Refined, SegmentType,
-};
+use anyhow::{Context, Result, bail};
+use isaspec::{Bit, BitPattern, Discriminator, Excludes, Predicate, Refined, SegmentType};
 use mra::spec::{BitSetting, Field, Mask, Pattern, Setting};
 
 /// Convert an MRA bit [`Mask`] into an isaspec [`BitPattern`].
@@ -47,7 +45,7 @@ pub(crate) fn column_pattern(pattern: &Pattern, width: u8) -> Result<BitPattern>
     Ok(bits)
 }
 
-/// The type a [`Setting`] states: a box of negated cells excludes the value
+/// The type a [`Setting`] states: a box of negated cells excludes the pattern
 /// they spell.
 ///
 /// For example, `Z N N` excludes `011`.
@@ -55,14 +53,9 @@ pub(crate) fn setting_type(setting: &Setting) -> Result<Option<SegmentType>> {
     let Pattern::Not(excluded) = setting.pattern()? else {
         return Ok(None);
     };
-    ensure!(
-        excluded.concrete(),
-        "`!= {excluded}` is not a whole-value exclusion"
-    );
     Ok(Some(SegmentType::Refined(Refined {
-        predicate: Predicate::Compare(Compare {
-            comparison: Comparison::NotEqual,
-            value: excluded.value().into(),
+        predicate: Predicate::Excludes(Excludes {
+            pattern: bit_pattern(&excluded)?,
         }),
     })))
 }

@@ -3,6 +3,7 @@
 pub mod store;
 
 use std::fmt::{self, Write};
+use std::ops::RangeInclusive;
 use std::str::FromStr;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -442,6 +443,25 @@ impl BitPattern {
             .fold(0, |value, b| (value << 1) | u64::from(*b == Bit::One))
     }
 
+    /// The range of values matched by the pattern.
+    ///
+    /// Returns `None` if the pattern has gaps in the values it matches. The
+    /// pattern has a range if it does not have a fixed bit below a free one:
+    /// `11xxx` matches 24 to 31, but the values matching `x1x` have gaps.
+    pub fn range(&self) -> Option<RangeInclusive<u64>> {
+        // A mask with all free bits set.
+        let free = self
+            .bits
+            .iter()
+            .fold(0, |free, b| (free << 1) | u64::from(!b.is_fixed()));
+
+        // Check whether all the free bits are in the low bits.
+        if free.count_ones() != free.trailing_ones() {
+            return None;
+        }
+        Some(self.value()..=self.value() | free)
+    }
+
     /// The should-be footprint, LSB-aligned: `mask` marks the should-be
     /// bit positions and `value` carries their recommended values.
     /// `None` if no bit is should-be.
@@ -812,22 +832,14 @@ pub struct Refined {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Predicate {
-    Compare(Compare),
+    Excludes(Excludes),
 }
 
-/// The value compared with a constant: `!= 0b011`.
+/// The value does not match a pattern: `!= 11xxx`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Compare {
-    pub comparison: Comparison,
-    pub value: u64,
-}
-
-/// How a predicate compares the value with its constant.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Comparison {
-    NotEqual,
+pub struct Excludes {
+    pub pattern: BitPattern,
 }
 
 /// A named field within a struct.
@@ -1372,4 +1384,24 @@ pub struct SpellingTable {
 pub struct SpellingRow {
     pub variant: String,
     pub text: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_bit_pattern_range() {
+        let cases = [
+            ("011", Some(3..=3)),
+            ("11xxx", Some(24..=31)),
+            ("xxx", Some(0..=7)),
+            ("x1x", None),
+        ];
+        for (pattern, range) in cases {
+            let parsed: BitPattern = pattern.parse().unwrap();
+            assert_eq!(parsed.range(), range, "{pattern}");
+        }
+        assert_eq!(BitPattern::any(64).unwrap().range(), Some(0..=u64::MAX));
+    }
 }

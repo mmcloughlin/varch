@@ -12,9 +12,8 @@ use bidsl::types::BackingType;
 use heck::ToSnakeCase;
 use isaspec::store::Store;
 use isaspec::{
-    Child, Compare, Comparison, Edge, EncodingField, Entry, FieldType, FileChoice, Fixed,
-    MappingRole, Module, Node, Predicate, Primitive, RegisterFile, SegmentType, Spelling,
-    StructType, Syntax, WordWidth,
+    Child, Edge, EncodingField, Entry, Excludes, FieldType, FileChoice, Fixed, MappingRole, Module,
+    Node, Predicate, Primitive, RegisterFile, SegmentType, Spelling, StructType, Syntax, WordWidth,
 };
 
 use crate::synthesize::{field_name, field_type, synthesize_types};
@@ -297,7 +296,7 @@ fn packing_row(entry: &Entry, width: WordWidth) -> Result<String> {
     let ir = &entry.ir.name;
     let fixed = entry.encoding.fixed()?;
     let fields = entry.encoding.fields();
-    let guards = type_guards(entry)?;
+    let guards = type_guards(entry);
 
     check_partition(entry, fixed.mask, &fields, width)?;
 
@@ -847,7 +846,7 @@ impl<'a> TreeEmitter<'a> {
 
         // Check the fixed bits or guards refute each edge tried before one on
         // the path.
-        let guards = type_guards(entry)?;
+        let guards = type_guards(entry);
         for step in steps {
             for edge in &step.excluded {
                 check_refuted(entry, &fixed, &guards, edge)?;
@@ -946,27 +945,33 @@ impl BranchStep {
 /// The guards of an encoding: the terms its words never satisfy, by its
 /// fields' types.
 ///
-/// A field whose type excludes a value is never that value.
-fn type_guards(entry: &Entry) -> Result<TermList> {
+/// Each is a field tested for a whole value its type excludes.
+fn type_guards(entry: &Entry) -> TermList {
     let mut guards = Vec::new();
     for field in entry.encoding.fields() {
         let Some(SegmentType::Refined(refined)) = &field.declared_ty else {
             continue;
         };
-        let Predicate::Compare(Compare {
-            comparison: Comparison::NotEqual,
-            value,
-        }) = &refined.predicate;
-        let width = field.value.width();
+        let Predicate::Excludes(Excludes { pattern }) = &refined.predicate;
+
+        // Skip an exclusion of a non-fixed pattern.
+        //
+        // The packing proof assumes fixed guard patterns. If a test on a
+        // non-fixed pattern were needed, `check_refuted` would fail at
+        // generation time.
+        if !pattern.is_fixed() {
+            continue;
+        }
+
         guards.push(Term {
             name: field.name.clone(),
             lsb: field.lsb,
-            width,
-            mask: low_bits_mask(width)?,
-            value: *value,
+            width: field.value.width(),
+            mask: pattern.mask(),
+            value: pattern.value(),
         });
     }
-    Ok(TermList(guards))
+    TermList(guards)
 }
 
 /// Fail generation unless a leaf's fixed bits or guards refute an edge tried

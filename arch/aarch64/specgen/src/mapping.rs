@@ -59,20 +59,30 @@ fn table_field_type(field: &EncodingField) -> Result<Type> {
     Ok(match &field.declared_ty {
         None => Type::Int(base),
         Some(SegmentType::Refined(refined)) => {
-            let isaspec::Predicate::Compare(isaspec::Compare { comparison, value }) =
-                &refined.predicate;
-            let comparison = match comparison {
-                isaspec::Comparison::NotEqual => Comparison::NotEqual,
-            };
-            Type::Refined(Refined {
-                base,
-                predicate: Predicate::Compare(comparison, i64::try_from(*value)?),
-            })
+            let predicate = exclusion_predicate(&refined.predicate, &base)?;
+            Type::Refined(Refined { base, predicate })
         }
         Some(SegmentType::Bounded(_)) => {
             bail!("the field `{}` of a value table is bounded", field.name)
         }
     })
+}
+
+/// bidsl's form of a predicate on a field of type `base`.
+fn exclusion_predicate(predicate: &isaspec::Predicate, base: &Int) -> Result<Predicate> {
+    let isaspec::Predicate::Excludes(isaspec::Excludes { pattern }) = predicate;
+    let Some(range) = pattern.range() else {
+        bail!("excluded pattern `{pattern}` is not a range");
+    };
+    let start = i64::try_from(*range.start())?;
+    if range.start() == range.end() {
+        return Ok(Predicate::Compare(Comparison::NotEqual, start));
+    }
+    ensure!(
+        i128::from(*range.end()) == base.refinement().largest(),
+        "excluded block `{pattern}` does not end at the field's largest value"
+    );
+    Ok(Predicate::Compare(Comparison::Less, start))
 }
 
 impl Mappings {
