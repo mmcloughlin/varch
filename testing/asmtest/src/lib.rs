@@ -8,7 +8,8 @@ use rand::RngExt;
 use rand::rngs::StdRng;
 use rand_seeder::Seeder;
 
-/// The space of words matching an encoding's fixed bits.
+/// The space of words matching an encoding's fixed bits, less those its
+/// fields' types exclude.
 ///
 /// This covers the set of all words described by the register diagram of a
 /// given encoding. This space is a good source of test cases for the encoding.
@@ -22,6 +23,9 @@ pub struct EncodingSpace {
     fixed: Fixed,
     /// The bits of the word the encoding leaves free.
     free: u64,
+    /// For each field whose type excludes a pattern, the bits a word has where
+    /// the field holds it: `Rt` at `11xxx`.
+    exclusions: Vec<Fixed>,
 }
 
 impl EncodingSpace {
@@ -43,15 +47,28 @@ impl EncodingSpace {
             name,
             fixed,
             free: width.mask() & !fixed.mask,
+            exclusions: Vec::new(),
         })
     }
 
-    /// The space of `width`-bit words matching an entry's fixed bits.
+    /// The space of `width`-bit words matching an entry's fixed bits, less
+    /// those whose fields hold a value the fields' types exclude.
     ///
     /// Bits the encoding leaves to a should-be value are free, since a decoder
-    /// accepts either value there.
+    /// accepts either value there. A word whose field holds a value the field's
+    /// type excludes belongs to another encoding, as `PRFM_P_ldst_regoff`'s
+    /// with `Rt` at `11xxx` are `RPRFM`'s.
     pub fn from_entry(entry: &Entry, width: WordWidth) -> Result<Self> {
-        Self::new(entry.name.clone(), entry.encoding.fixed()?, width)
+        let mut exclusions = Vec::new();
+        for field in entry.encoding.fields() {
+            if let Some(pattern) = field.excluded() {
+                exclusions.push(Fixed::placed(pattern, field.lsb)?);
+            }
+        }
+        Ok(Self {
+            exclusions,
+            ..Self::new(entry.name.clone(), entry.encoding.fixed()?, width)?
+        })
     }
 
     /// The space of every encoding in a module.
@@ -68,9 +85,26 @@ impl EncodingSpace {
         &self.name
     }
 
-    /// Reports whether `word` matches the fixed bits and fits the width.
+    /// Reports whether `word` matches the fixed bits, fits the width, and
+    /// holds no value a field's type excludes.
     pub fn contains(&self, word: u64) -> bool {
-        word & !(self.fixed.mask | self.free) == 0 && word & self.fixed.mask == self.fixed.value
+        // Check the word fits the width.
+        if word & !(self.fixed.mask | self.free) != 0 {
+            return false;
+        }
+
+        // Check it has the fixed bits.
+        if word & self.fixed.mask != self.fixed.value {
+            return false;
+        }
+
+        // Check no field holds a value its type excludes.
+        for excluded in &self.exclusions {
+            if word & excluded.mask == excluded.value {
+                return false;
+            }
+        }
+        true
     }
 
     /// Words drawn at random from the space, uniformly and with replacement.
@@ -79,7 +113,7 @@ impl EncodingSpace {
     /// encoding's words replay alone, whichever other encodings are drawn.
     pub fn random_words(&self, seed: u64) -> impl Iterator<Item = u64> + '_ {
         let mut rng: StdRng = Seeder::from((seed, self.name.as_str())).into_rng();
-        iter::repeat_with(move || self.word(rng.random()))
+        iter::repeat_with(move || self.word(rng.random())).filter(|&word| self.contains(word))
     }
 
     /// The word numbered `index`.
@@ -143,6 +177,26 @@ mod tests {
         assert!(!space.contains(0x1300_8000));
         assert!(!space.contains(0x1200_0000));
         assert!(!space.contains(0x1_1200_8000));
+    }
+
+    #[test]
+    fn test_omits_excluded_values() {
+        // A field at bits 1 and 0 that excludes `11`.
+        let space = EncodingSpace {
+            exclusions: vec![Fixed {
+                mask: 0b11,
+                value: 0b11,
+            }],
+            ..space("a")
+        };
+        assert!(space.contains(0x1200_8002));
+        assert!(!space.contains(0x1200_8003));
+        assert!(
+            space
+                .random_words(1)
+                .take(64)
+                .all(|word| word & 0b11 != 0b11)
+        );
     }
 
     #[test]

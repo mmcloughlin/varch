@@ -143,9 +143,7 @@ impl<W: Write> Writer<W> {
     }
 
     fn match_expr(&mut self, m: &uni::ExprMatch) -> fmt::Result {
-        write!(self.out, "match ")?;
-        self.expr(&m.scrutinee)?;
-        writeln!(self.out, " {{")?;
+        writeln!(self.out, "match {} {{", m.scrutinee.name)?;
         self.out.indent();
         for case in &m.cases {
             self.pattern(&case.pattern)?;

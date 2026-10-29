@@ -104,10 +104,24 @@ impl WidthSelection {
 pub struct EnumOperand {
     pub type_name: String,
     pub variants: Vec<EnumVariant>,
-    pub field: String,
+    /// The diagram field it is encoded in: `option`.
+    pub diagram_field: String,
+    /// The fields of the encoding struct it fills, most significant first.
+    ///
+    /// Typically, the diagram field itself. However, a diagram field may be
+    /// split over multiple encoding fields, such as `option` in
+    /// `PRFM_P_ldst_regoff`, whose values match `x1x`, and it is represented
+    /// as the two bits `option_2` and `option_0`.
+    pub fields: Vec<String>,
 }
 
 impl EnumOperand {
+    /// Reports whether the operand occupies `field`: its diagram field, or one
+    /// of the encoding struct's fields it fills.
+    fn occupies(&self, field: &str) -> bool {
+        self.diagram_field == field || self.fields.iter().any(|filled| filled == field)
+    }
+
     /// Reports whether the operand has an `Absent` variant.
     fn has_absent(&self) -> bool {
         self.variants
@@ -253,10 +267,8 @@ impl Operand {
         match &self.kind {
             OperandKind::Register(RegisterOperand {
                 field: occupied, ..
-            })
-            | OperandKind::Enum(EnumOperand {
-                field: occupied, ..
             }) => occupied == field,
+            OperandKind::Enum(enumerable) => enumerable.occupies(field),
             OperandKind::Immediate(ImmediateOperand { fields, .. }) => {
                 fields.iter().any(|occupied| occupied.name == field)
             }
@@ -282,8 +294,16 @@ impl Operand {
             OperandKind::Enum(EnumOperand {
                 type_name,
                 variants: _,
-                field,
-            }) => Representation::Typed { type_name, field },
+                diagram_field,
+                fields,
+            }) => match &fields[..] {
+                [field] => Representation::Typed { type_name, field },
+                fields => Representation::Tuple {
+                    type_name,
+                    diagram_field,
+                    fields,
+                },
+            },
             OperandKind::Immediate(ImmediateOperand { fields, values }) => match values {
                 Primitive::Bits(_) | Primitive::Bounded(_) => Representation::Direct { fields },
                 Primitive::Progression(progression) => {
@@ -324,6 +344,14 @@ pub enum Representation<'a> {
     /// number, as `<Xd>` in `Rd`, or an enum's code, as
     /// `ADD_64_addsub_shift`'s `<shift>` in `shift`.
     Typed { type_name: &'a str, field: &'a str },
+    /// The fields hold the value as its type represents it, as a tuple:
+    /// `PRFM_P_ldst_regoff`'s `<extend>` in `option_2` and `option_0`, the
+    /// bits of `option` at `x1x` the encoding leaves free.
+    Tuple {
+        type_name: &'a str,
+        diagram_field: &'a str,
+        fields: &'a [String],
+    },
     /// The fields hold the named struct's parts, one each: the logical
     /// immediate's `N`, `immr` and `imms`.
     Parts {
@@ -758,6 +786,10 @@ impl<'a> Classifier<'a> {
             );
         }
 
+        // Find the field, whose type may exclude values: `Rt != 11xxx`, the
+        // values `RPRFM` owns.
+        let encoded = encoding_field(layout, field)?;
+
         // Make each row a variant with its value and its text.
         let mut variants = Vec::new();
         let values = row_values(table, field, bits.width)?;
@@ -765,26 +797,49 @@ impl<'a> Classifier<'a> {
             let CaseSymbol::Symbol(name) = &case.symbol else {
                 unsupported!(Shape::ValueTable, "row {value}");
             };
+            if !encoded.admits(value.into()) {
+                fail!("row `{name}` writes {value}, which the type of `{field}` excludes");
+            }
             variants.push(EnumVariant::new(symbol.name(), value, name)?);
         }
 
-        // Make each value the rows do not name a variant written as the
-        // number: `Prfop24` as `#24`.
-        for value in (0..count).filter(|value| !values.contains(value)) {
+        // Make each value the rows do not name, and the field's type admits, a
+        // variant written as the number: `Prfop24` as `#24`.
+        let unnamed: Vec<u32> = (0..count).filter(|value| !values.contains(value)).collect();
+        let mut numbered = 0;
+        for &value in &unnamed {
+            if !encoded.admits(value.into()) {
+                continue;
+            }
             let text = format!("{}{value}", normalize_text(choices.prefix));
             variants.push(EnumVariant::new(symbol.name(), value, &text)?);
+            numbered += 1;
         }
 
-        // Name the type for the table's link.
-        let Some(type_name) = enum_type_name(&choices.named.link) else {
-            unsupported!(Shape::UnnamedValueTable, "`{}`", choices.named.link);
+        // Name the type for the table's link, or for its named rows alone where
+        // the field's type excludes every value they leave to a number:
+        // `PrefetchOpNamed`.
+        let link = &choices.named.link;
+        let Some(name) = enum_type_name(link) else {
+            unsupported!(Shape::UnnamedValueTable, "`{link}`");
+        };
+        let type_name = if numbered == unnamed.len() {
+            name.to_string()
+        } else if numbered == 0 {
+            format!("{name}Named")
+        } else {
+            unsupported!(
+                Shape::Alternation,
+                "the type of `{field}` excludes some of the values `{link}` leaves to a number"
+            );
         };
         Ok(Operand {
             symbol: symbol.clone(),
             kind: OperandKind::Enum(EnumOperand {
-                type_name: type_name.to_string(),
+                type_name,
                 variants,
-                field: field.to_string(),
+                diagram_field: field.to_string(),
+                fields: vec![field.to_string()],
             }),
         })
     }
@@ -847,7 +902,8 @@ impl<'a> Classifier<'a> {
                 symbol,
                 &explanation.link,
                 definition,
-                free_field(layout, one_field(encodedin)?)?,
+                one_field(encodedin)?,
+                layout,
             ),
             ExplanationKind::Account(account) => match prose::parse(&account.prose.text())? {
                 // A register written by its name.
@@ -934,16 +990,29 @@ impl<'a> Classifier<'a> {
         }))
     }
 
-    /// An enumerable operand from its value-table definition.
+    /// An enumerable operand from its value-table definition, keyed on the
+    /// diagram field `field`.
     fn enum_operand(
         &self,
         symbol: &str,
         link: &str,
         definition: &Definition,
-        field: &EncodingField,
+        field: &str,
+        layout: &Encoding,
     ) -> Result<OperandKind> {
-        // Read the value each row gives.
-        let values = row_values(definition, &field.name, field.value.width())?;
+        // Read the value each row gives, and check it has the bits the encoding
+        // fixes.
+        let segment = table_segment(layout, field)?;
+        let pattern = segment.pattern()?;
+        let values = row_values(definition, field, pattern.width())?;
+        for value in &values {
+            if !pattern.matches(u64::from(*value)) {
+                unsupported!(
+                    Shape::PartlyFixedField,
+                    "row {value:#b} of `{field}` is not `{pattern}`"
+                );
+            }
+        }
 
         // Check the rows list every value the operand takes.
         check_rows_complete(definition)?;
@@ -964,7 +1033,8 @@ impl<'a> Classifier<'a> {
         Ok(OperandKind::Enum(EnumOperand {
             type_name: type_name.to_string(),
             variants,
-            field: field.name.clone(),
+            diagram_field: field.to_string(),
+            fields: segment.field_names(),
         }))
     }
 
@@ -1001,7 +1071,8 @@ impl<'a> Classifier<'a> {
         Ok(OperandKind::Enum(EnumOperand {
             type_name: type_name.to_string(),
             variants,
-            field: field.name.clone(),
+            diagram_field: field.name.clone(),
+            fields: vec![field.name.clone()],
         }))
     }
 
@@ -1298,10 +1369,9 @@ fn encoded_fields(encodedin: &EncodedIn) -> Result<Vec<&str>> {
 
 /// The field of the encoding struct that is the whole diagram field `name`.
 ///
-/// Every bit must be `x`. `ADD_64_addsub_shift` gives `shift` as `xx`, so
-/// `<shift>`, a value table, fills `shift`. A diagram field with a fixed or
-/// should-be bit is unsupported, since a value table is keyed on the whole
-/// field.
+/// Every bit must be `x`: `ADR_only_pcreladdr` gives `immhi` and `immlo` as
+/// `x`s, so `<label>` fills both. A diagram field with a fixed or should-be
+/// bit is unsupported.
 fn free_field<'a>(layout: &'a Encoding, name: &str) -> Result<&'a EncodingField> {
     let Some(segment) = layout.segment(name) else {
         fail!("field `{name}` is not in the register diagram");
@@ -1314,6 +1384,39 @@ fn free_field<'a>(layout: &'a Encoding, name: &str) -> Result<&'a EncodingField>
             segment.pattern()?
         ),
     }
+}
+
+/// The diagram field a value table is keyed on.
+///
+/// Every bit is free, as `ADD_64_addsub_shift`'s `shift` at `xx`, or the
+/// encoding fixes some and several fields hold the rest, as
+/// `PRFM_P_ldst_regoff`'s `option` at `x1x`. Any other diagram field is
+/// unsupported.
+fn table_segment<'a>(layout: &'a Encoding, name: &str) -> Result<&'a Segment> {
+    let Some(segment) = layout.segment(name) else {
+        fail!("field `{name}` is not in the register diagram");
+    };
+    let supported = match segment {
+        Segment::Field(field) => field.value.as_pattern().is_unconstrained(),
+        // With one field around fixed bits, the table would be keyed on a
+        // field the encoding struct does not have.
+        Segment::Concat(concat) => {
+            let fields = concat.fields();
+            fields.len() > 1
+                && fields
+                    .iter()
+                    .all(|field| field.value.as_pattern().is_unconstrained())
+        }
+        Segment::Fixed(_) => false,
+    };
+    if !supported {
+        unsupported!(
+            Shape::PartlyFixedField,
+            "field `{name}` is `{}`",
+            segment.pattern()?
+        );
+    }
+    Ok(segment)
 }
 
 /// The field of the encoding struct an operand encoded in the diagram field

@@ -128,6 +128,40 @@ mapping encdec_prefetch_op_ir (op: PrefetchOpIr) <-> (rt: bits(5)) {
     PrefetchOpIr::Prfop31 <-> 0b11111,
 }
 
+mapping encdec_prefetch_op_named (op: PrefetchOpNamed) <-> (rt: bits(5) where < 0b11000) {
+    PrefetchOpNamed::Pldl1keep <-> 0b00000,
+    PrefetchOpNamed::Pldl1strm <-> 0b00001,
+    PrefetchOpNamed::Pldl2keep <-> 0b00010,
+    PrefetchOpNamed::Pldl2strm <-> 0b00011,
+    PrefetchOpNamed::Pldl3keep <-> 0b00100,
+    PrefetchOpNamed::Pldl3strm <-> 0b00101,
+    PrefetchOpNamed::Pldslckeep <-> 0b00110,
+    PrefetchOpNamed::Pldslcstrm <-> 0b00111,
+    PrefetchOpNamed::Plil1keep <-> 0b01000,
+    PrefetchOpNamed::Plil1strm <-> 0b01001,
+    PrefetchOpNamed::Plil2keep <-> 0b01010,
+    PrefetchOpNamed::Plil2strm <-> 0b01011,
+    PrefetchOpNamed::Plil3keep <-> 0b01100,
+    PrefetchOpNamed::Plil3strm <-> 0b01101,
+    PrefetchOpNamed::Plislckeep <-> 0b01110,
+    PrefetchOpNamed::Plislcstrm <-> 0b01111,
+    PrefetchOpNamed::Pstl1keep <-> 0b10000,
+    PrefetchOpNamed::Pstl1strm <-> 0b10001,
+    PrefetchOpNamed::Pstl2keep <-> 0b10010,
+    PrefetchOpNamed::Pstl2strm <-> 0b10011,
+    PrefetchOpNamed::Pstl3keep <-> 0b10100,
+    PrefetchOpNamed::Pstl3strm <-> 0b10101,
+    PrefetchOpNamed::Pstslckeep <-> 0b10110,
+    PrefetchOpNamed::Pstslcstrm <-> 0b10111,
+}
+
+mapping encdec_index_extend_x1x (option: (bits(1), bits(1))) <-> (op: IndexExtend) {
+    (0b0, 0b0) <-> IndexExtend::Uxtw,
+    (0b0, 0b1) <-> IndexExtend::Lsl,
+    (0b1, 0b0) <-> IndexExtend::Sxtw,
+    (0b1, 0b1) <-> IndexExtend::Sxtx,
+}
+
 mapping encdec_prefetch_op (op: PrefetchOp) <-> (rt: bits(5)) {
     PrefetchOp::Pldl1keep <-> 0b00000,
     PrefetchOp::Pldl1strm <-> 0b00001,

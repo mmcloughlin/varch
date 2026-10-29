@@ -360,6 +360,67 @@ impl WellFormed for PrefetchOpIr {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PrefetchOpNamed {
+    Pldl1keep,
+    Pldl1strm,
+    Pldl2keep,
+    Pldl2strm,
+    Pldl3keep,
+    Pldl3strm,
+    Pldslckeep,
+    Pldslcstrm,
+    Plil1keep,
+    Plil1strm,
+    Plil2keep,
+    Plil2strm,
+    Plil3keep,
+    Plil3strm,
+    Plislckeep,
+    Plislcstrm,
+    Pstl1keep,
+    Pstl1strm,
+    Pstl2keep,
+    Pstl2strm,
+    Pstl3keep,
+    Pstl3strm,
+    Pstslckeep,
+    Pstslcstrm,
+}
+
+impl PrefetchOpNamed {
+    pub const ALL: [Self; 24] = [
+        Self::Pldl1keep,
+        Self::Pldl1strm,
+        Self::Pldl2keep,
+        Self::Pldl2strm,
+        Self::Pldl3keep,
+        Self::Pldl3strm,
+        Self::Pldslckeep,
+        Self::Pldslcstrm,
+        Self::Plil1keep,
+        Self::Plil1strm,
+        Self::Plil2keep,
+        Self::Plil2strm,
+        Self::Plil3keep,
+        Self::Plil3strm,
+        Self::Plislckeep,
+        Self::Plislcstrm,
+        Self::Pstl1keep,
+        Self::Pstl1strm,
+        Self::Pstl2keep,
+        Self::Pstl2strm,
+        Self::Pstl3keep,
+        Self::Pstl3strm,
+        Self::Pstslckeep,
+        Self::Pstslcstrm,
+    ];
+}
+
+impl WellFormed for PrefetchOpNamed {
+
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PrefetchOp {
     Pldl1keep,
     Pldl1strm,
@@ -6267,6 +6328,46 @@ pub struct EncPrfmPLdstPos {
 impl WellFormed for EncPrfmPLdstPos {
     open spec fn wf(self) -> bool {
         &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PrfmPLdstRegoff {
+    pub prfop: PrefetchOpNamed,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: IndexExtend,
+    pub amount: IndexAmount3,
+}
+
+impl WellFormed for PrfmPLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.prfop.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncPrfmPLdstRegoff {
+    pub rm: b5,
+    pub option_2: b1,
+    pub option_0: b1,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: Refined<b5, Not<InRange<24, 31>>>,
+}
+
+impl WellFormed for EncPrfmPLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option_2.wf()
+        &&& self.option_0.wf()
+        &&& self.s.wf()
         &&& self.rn.wf()
         &&& self.rt.wf()
     }

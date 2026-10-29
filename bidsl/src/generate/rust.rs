@@ -258,7 +258,7 @@ impl<'a, W: Write> Emitter<'a, W> {
         )?;
         self.out.indent();
         let patterns = arm_patterns(arms);
-        self.match_head(&param.name, &patterns)?;
+        self.match_head(&param.name, &param.ty, &patterns)?;
         for (pattern, arm) in patterns.iter().zip(arms) {
             self.pattern(pattern)?;
             writeln!(self.out, " => {{")?;
@@ -396,7 +396,7 @@ impl<'a, W: Write> Emitter<'a, W> {
             self.fact(mapping, body.law, fact)?;
         }
         if !body.arms.is_empty() {
-            self.arms(&subject.name, &body.arms)?;
+            self.arms(subject, &body.arms)?;
         }
         self.out.dedent();
         writeln!(self.out, "}}")?;
@@ -445,9 +445,9 @@ impl<'a, W: Write> Emitter<'a, W> {
     }
 
     /// Cite each clause's callees, in a match that binds the clause's names.
-    fn arms(&mut self, subject: &Ident, arms: &[Arm<CalleeLaw>]) -> Result<(), Error> {
+    fn arms(&mut self, subject: &bi::MappingParam, arms: &[Arm<CalleeLaw>]) -> Result<(), Error> {
         let patterns = arm_patterns(arms);
-        self.match_head(subject, &patterns)?;
+        self.match_head(&subject.name, &subject.ty, &patterns)?;
         for (pattern, arm) in patterns.iter().zip(arms) {
             self.pattern(pattern)?;
             writeln!(self.out, " => {{")?;
@@ -478,17 +478,16 @@ impl<'a, W: Write> Emitter<'a, W> {
         Ok(())
     }
 
-    /// Open a match on `subject`, read to its raw value where a pattern is a
-    /// bit literal.
-    fn match_head(&mut self, subject: &Ident, patterns: &[uni::Pattern]) -> fmt::Result {
-        write!(self.out, "match {subject}")?;
-        if patterns
-            .iter()
-            .any(|pattern| matches!(pattern, uni::Pattern::BitsLit(_)))
-        {
-            write!(self.out, "{}", value_read(Mode::Spec))?;
-        }
-        writeln!(self.out, " {{")?;
+    /// Open a match on `subject`, of type `ty`.
+    fn match_head(
+        &mut self,
+        subject: &Ident,
+        ty: &types::Type,
+        patterns: &[uni::Pattern],
+    ) -> fmt::Result {
+        let patterns: Vec<&uni::Pattern> = patterns.iter().collect();
+        let scrutinee = scrutinee(&subject.to_string(), ty, &patterns, Mode::Spec);
+        writeln!(self.out, "match {scrutinee} {{")?;
         self.out.indent();
         Ok(())
     }
@@ -624,9 +623,10 @@ impl<'a, W: Write> Emitter<'a, W> {
 
     /// A match: its arms, and a catch-all where every one of them can fail.
     fn match_expr(&mut self, m: &uni::ExprMatch, mode: Mode) -> Result<(), Error> {
-        write!(self.out, "match ")?;
-        self.match_scrutinee(m, mode)?;
-        writeln!(self.out, " {{")?;
+        let patterns: Vec<&uni::Pattern> = m.cases.iter().map(|case| &case.pattern).collect();
+        let subject = &m.scrutinee;
+        let scrutinee = scrutinee(&subject.name.to_string(), &subject.ty, &patterns, mode);
+        writeln!(self.out, "match {scrutinee} {{")?;
         self.out.indent();
         for case in &m.cases {
             self.match_case(case, mode)?;
@@ -641,20 +641,6 @@ impl<'a, W: Write> Emitter<'a, W> {
         write!(self.out, "}}")?;
         if mode == Mode::Exec {
             write!(self.out, "?")?;
-        }
-        Ok(())
-    }
-
-    /// A match scrutinee, read to its raw value where the arms test bit
-    /// literals.
-    fn match_scrutinee(&mut self, m: &uni::ExprMatch, mode: Mode) -> Result<(), Error> {
-        self.expr(&m.scrutinee, mode)?;
-        let scrutinee_is_bits = m
-            .cases
-            .iter()
-            .any(|c| matches!(c.pattern, uni::Pattern::BitsLit(_)));
-        if scrutinee_is_bits {
-            write!(self.out, "{}", value_read(mode))?;
         }
         Ok(())
     }
@@ -725,6 +711,53 @@ fn arm_patterns<T>(arms: &[Arm<T>]) -> Vec<uni::Pattern> {
     arms.iter()
         .map(|arm| project::value_pattern(&arm.pattern))
         .collect()
+}
+
+/// The expression a match on `subject` tests its arms against.
+///
+/// A bits value is a struct, but a bit literal is an integer, so where an
+/// arm tests bits against a literal, the match reads their raw value:
+/// `option@` in spec, `option.value()` in exec. A tuple is written as its
+/// elements so that each is read on its own: arms like `(0b0, 0b1)` match
+/// `(option.0@, option.1@)`.
+fn scrutinee(subject: &str, ty: &types::Type, patterns: &[&uni::Pattern], mode: Mode) -> String {
+    match ty {
+        types::Type::Tuple(elems) => {
+            let elements: Vec<String> = elems
+                .iter()
+                .enumerate()
+                .map(|(i, elem)| {
+                    let subject = format!("{subject}.{i}");
+                    scrutinee(&subject, elem, &element_patterns(patterns, i), mode)
+                })
+                .collect();
+            format!("({})", elements.join(", "))
+        }
+        types::Type::Int(_) | types::Type::Refined(_) => {
+            if patterns
+                .iter()
+                .any(|pattern| matches!(pattern, uni::Pattern::BitsLit(_)))
+            {
+                format!("{subject}{}", value_read(mode))
+            } else {
+                subject.to_string()
+            }
+        }
+        types::Type::Named(_) => subject.to_string(),
+    }
+}
+
+/// Element `i` of each tuple among `patterns`.
+fn element_patterns<'p>(patterns: &[&'p uni::Pattern], i: usize) -> Vec<&'p uni::Pattern> {
+    let mut elements = Vec::new();
+    for &pattern in patterns {
+        if let uni::Pattern::Tuple(elems) = pattern
+            && let Some(elem) = elems.get(i)
+        {
+            elements.push(elem);
+        }
+    }
+    elements
 }
 
 /// Reports whether the declaration is a mapping bidsl writes a type for.

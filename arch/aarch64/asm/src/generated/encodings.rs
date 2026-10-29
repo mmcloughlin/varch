@@ -181,6 +181,7 @@ pub mod orr_32_log_shift;
 pub mod orr_64_log_imm;
 pub mod orr_64_log_shift;
 pub mod prfm_p_ldst_pos;
+pub mod prfm_p_ldst_regoff;
 pub mod prfm_p_loadlit;
 pub mod prfum_p_ldst_unscaled;
 pub mod rbit_32_dp_1src;

@@ -1610,6 +1610,379 @@ impl LandsLeft for EncdecPrefetchOpIr {
 }
 
 #[derive(Debug)]
+pub struct EncdecPrefetchOpNamed;
+
+impl SpecMapping for EncdecPrefetchOpNamed {
+    type Left = PrefetchOpNamed;
+
+    type Right = Refined<b5, Not<InRange<24, 31>>>;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(op: PrefetchOpNamed) -> Option<Refined<b5, Not<InRange<24, 31>>>> {
+        match match op {
+            PrefetchOpNamed::Pldl1keep => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b00000).unwrap(),
+            ),
+            PrefetchOpNamed::Pldl1strm => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b00001).unwrap(),
+            ),
+            PrefetchOpNamed::Pldl2keep => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b00010).unwrap(),
+            ),
+            PrefetchOpNamed::Pldl2strm => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b00011).unwrap(),
+            ),
+            PrefetchOpNamed::Pldl3keep => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b00100).unwrap(),
+            ),
+            PrefetchOpNamed::Pldl3strm => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b00101).unwrap(),
+            ),
+            PrefetchOpNamed::Pldslckeep => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b00110).unwrap(),
+            ),
+            PrefetchOpNamed::Pldslcstrm => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b00111).unwrap(),
+            ),
+            PrefetchOpNamed::Plil1keep => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b01000).unwrap(),
+            ),
+            PrefetchOpNamed::Plil1strm => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b01001).unwrap(),
+            ),
+            PrefetchOpNamed::Plil2keep => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b01010).unwrap(),
+            ),
+            PrefetchOpNamed::Plil2strm => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b01011).unwrap(),
+            ),
+            PrefetchOpNamed::Plil3keep => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b01100).unwrap(),
+            ),
+            PrefetchOpNamed::Plil3strm => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b01101).unwrap(),
+            ),
+            PrefetchOpNamed::Plislckeep => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b01110).unwrap(),
+            ),
+            PrefetchOpNamed::Plislcstrm => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b01111).unwrap(),
+            ),
+            PrefetchOpNamed::Pstl1keep => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b10000).unwrap(),
+            ),
+            PrefetchOpNamed::Pstl1strm => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b10001).unwrap(),
+            ),
+            PrefetchOpNamed::Pstl2keep => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b10010).unwrap(),
+            ),
+            PrefetchOpNamed::Pstl2strm => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b10011).unwrap(),
+            ),
+            PrefetchOpNamed::Pstl3keep => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b10100).unwrap(),
+            ),
+            PrefetchOpNamed::Pstl3strm => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b10101).unwrap(),
+            ),
+            PrefetchOpNamed::Pstslckeep => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b10110).unwrap(),
+            ),
+            PrefetchOpNamed::Pstslcstrm => Some(
+                <Refined<b5, Not<InRange<24, 31>>>>::spec_new(0b10111).unwrap(),
+            ),
+            _ => None,
+        } {
+            Some(rt) => { Some(rt) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(rt: Refined<b5, Not<InRange<24, 31>>>) -> Option<PrefetchOpNamed> {
+        match match rt@ {
+            0b00000 => Some(PrefetchOpNamed::Pldl1keep),
+            0b00001 => Some(PrefetchOpNamed::Pldl1strm),
+            0b00010 => Some(PrefetchOpNamed::Pldl2keep),
+            0b00011 => Some(PrefetchOpNamed::Pldl2strm),
+            0b00100 => Some(PrefetchOpNamed::Pldl3keep),
+            0b00101 => Some(PrefetchOpNamed::Pldl3strm),
+            0b00110 => Some(PrefetchOpNamed::Pldslckeep),
+            0b00111 => Some(PrefetchOpNamed::Pldslcstrm),
+            0b01000 => Some(PrefetchOpNamed::Plil1keep),
+            0b01001 => Some(PrefetchOpNamed::Plil1strm),
+            0b01010 => Some(PrefetchOpNamed::Plil2keep),
+            0b01011 => Some(PrefetchOpNamed::Plil2strm),
+            0b01100 => Some(PrefetchOpNamed::Plil3keep),
+            0b01101 => Some(PrefetchOpNamed::Plil3strm),
+            0b01110 => Some(PrefetchOpNamed::Plislckeep),
+            0b01111 => Some(PrefetchOpNamed::Plislcstrm),
+            0b10000 => Some(PrefetchOpNamed::Pstl1keep),
+            0b10001 => Some(PrefetchOpNamed::Pstl1strm),
+            0b10010 => Some(PrefetchOpNamed::Pstl2keep),
+            0b10011 => Some(PrefetchOpNamed::Pstl2strm),
+            0b10100 => Some(PrefetchOpNamed::Pstl3keep),
+            0b10101 => Some(PrefetchOpNamed::Pstl3strm),
+            0b10110 => Some(PrefetchOpNamed::Pstslckeep),
+            0b10111 => Some(PrefetchOpNamed::Pstslcstrm),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecPrefetchOpNamed {
+    fn forward(op: PrefetchOpNamed) -> Option<Refined<b5, Not<InRange<24, 31>>>> {
+        reveal(<EncdecPrefetchOpNamed as SpecMapping>::spec_forward);
+        let rt = match op {
+            PrefetchOpNamed::Pldl1keep => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b00000)?),
+            PrefetchOpNamed::Pldl1strm => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b00001)?),
+            PrefetchOpNamed::Pldl2keep => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b00010)?),
+            PrefetchOpNamed::Pldl2strm => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b00011)?),
+            PrefetchOpNamed::Pldl3keep => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b00100)?),
+            PrefetchOpNamed::Pldl3strm => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b00101)?),
+            PrefetchOpNamed::Pldslckeep => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b00110)?),
+            PrefetchOpNamed::Pldslcstrm => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b00111)?),
+            PrefetchOpNamed::Plil1keep => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b01000)?),
+            PrefetchOpNamed::Plil1strm => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b01001)?),
+            PrefetchOpNamed::Plil2keep => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b01010)?),
+            PrefetchOpNamed::Plil2strm => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b01011)?),
+            PrefetchOpNamed::Plil3keep => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b01100)?),
+            PrefetchOpNamed::Plil3strm => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b01101)?),
+            PrefetchOpNamed::Plislckeep => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b01110)?),
+            PrefetchOpNamed::Plislcstrm => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b01111)?),
+            PrefetchOpNamed::Pstl1keep => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b10000)?),
+            PrefetchOpNamed::Pstl1strm => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b10001)?),
+            PrefetchOpNamed::Pstl2keep => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b10010)?),
+            PrefetchOpNamed::Pstl2strm => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b10011)?),
+            PrefetchOpNamed::Pstl3keep => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b10100)?),
+            PrefetchOpNamed::Pstl3strm => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b10101)?),
+            PrefetchOpNamed::Pstslckeep => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b10110)?),
+            PrefetchOpNamed::Pstslcstrm => Some(<Refined<b5, Not<InRange<24, 31>>>>::new(0b10111)?),
+            _ => None,
+        }?;
+        Some(rt)
+    }
+
+    fn back(rt: Refined<b5, Not<InRange<24, 31>>>) -> Option<PrefetchOpNamed> {
+        reveal(<EncdecPrefetchOpNamed as SpecMapping>::spec_back);
+        let op = match rt.value() {
+            0b00000 => Some(PrefetchOpNamed::Pldl1keep),
+            0b00001 => Some(PrefetchOpNamed::Pldl1strm),
+            0b00010 => Some(PrefetchOpNamed::Pldl2keep),
+            0b00011 => Some(PrefetchOpNamed::Pldl2strm),
+            0b00100 => Some(PrefetchOpNamed::Pldl3keep),
+            0b00101 => Some(PrefetchOpNamed::Pldl3strm),
+            0b00110 => Some(PrefetchOpNamed::Pldslckeep),
+            0b00111 => Some(PrefetchOpNamed::Pldslcstrm),
+            0b01000 => Some(PrefetchOpNamed::Plil1keep),
+            0b01001 => Some(PrefetchOpNamed::Plil1strm),
+            0b01010 => Some(PrefetchOpNamed::Plil2keep),
+            0b01011 => Some(PrefetchOpNamed::Plil2strm),
+            0b01100 => Some(PrefetchOpNamed::Plil3keep),
+            0b01101 => Some(PrefetchOpNamed::Plil3strm),
+            0b01110 => Some(PrefetchOpNamed::Plislckeep),
+            0b01111 => Some(PrefetchOpNamed::Plislcstrm),
+            0b10000 => Some(PrefetchOpNamed::Pstl1keep),
+            0b10001 => Some(PrefetchOpNamed::Pstl1strm),
+            0b10010 => Some(PrefetchOpNamed::Pstl2keep),
+            0b10011 => Some(PrefetchOpNamed::Pstl2strm),
+            0b10100 => Some(PrefetchOpNamed::Pstl3keep),
+            0b10101 => Some(PrefetchOpNamed::Pstl3strm),
+            0b10110 => Some(PrefetchOpNamed::Pstslckeep),
+            0b10111 => Some(PrefetchOpNamed::Pstslcstrm),
+            _ => None,
+        }?;
+        Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecPrefetchOpNamed {
+    proof fn round_trip_left(op: PrefetchOpNamed) {
+        reveal(<EncdecPrefetchOpNamed as SpecMapping>::spec_forward);
+        reveal(<EncdecPrefetchOpNamed as SpecMapping>::spec_back);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00000);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00001);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00010);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00011);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00100);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00101);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00110);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00111);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01000);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01001);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01010);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01011);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01100);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01101);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01110);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01111);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10000);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10001);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10010);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10011);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10100);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10101);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10110);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10111);
+    }
+}
+
+impl RoundTripRight for EncdecPrefetchOpNamed {
+    proof fn round_trip_right(rt: Refined<b5, Not<InRange<24, 31>>>) {
+        reveal(<EncdecPrefetchOpNamed as SpecMapping>::spec_back);
+        reveal(<EncdecPrefetchOpNamed as SpecMapping>::spec_forward);
+        rt.lemma_new_of_view();
+    }
+}
+
+impl LandsRight for EncdecPrefetchOpNamed {
+    proof fn lands_right(op: PrefetchOpNamed) {
+        reveal(<EncdecPrefetchOpNamed as SpecMapping>::spec_forward);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00000);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00001);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00010);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00011);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00100);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00101);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00110);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b00111);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01000);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01001);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01010);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01011);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01100);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01101);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01110);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b01111);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10000);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10001);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10010);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10011);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10100);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10101);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10110);
+        <Refined<b5, Not<InRange<24, 31>>>>::lemma_view_of_new(0b10111);
+    }
+}
+
+impl LandsLeft for EncdecPrefetchOpNamed {
+    proof fn lands_left(rt: Refined<b5, Not<InRange<24, 31>>>) {
+        reveal(<EncdecPrefetchOpNamed as SpecMapping>::spec_back);
+    }
+}
+
+#[derive(Debug)]
+pub struct EncdecIndexExtendX1x;
+
+impl SpecMapping for EncdecIndexExtendX1x {
+    type Left = (b1, b1);
+
+    type Right = IndexExtend;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(option: (b1, b1)) -> Option<IndexExtend> {
+        match match (option.0@, option.1@) {
+            (0b0, 0b0) => Some(IndexExtend::Uxtw),
+            (0b0, 0b1) => Some(IndexExtend::Lsl),
+            (0b1, 0b0) => Some(IndexExtend::Sxtw),
+            (0b1, 0b1) => Some(IndexExtend::Sxtx),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(op: IndexExtend) -> Option<(b1, b1)> {
+        match match op {
+            IndexExtend::Uxtw => Some((b1::spec_new(0b0).unwrap(), b1::spec_new(0b0).unwrap())),
+            IndexExtend::Lsl => Some((b1::spec_new(0b0).unwrap(), b1::spec_new(0b1).unwrap())),
+            IndexExtend::Sxtw => Some((b1::spec_new(0b1).unwrap(), b1::spec_new(0b0).unwrap())),
+            IndexExtend::Sxtx => Some((b1::spec_new(0b1).unwrap(), b1::spec_new(0b1).unwrap())),
+            _ => None,
+        } {
+            Some(option) => { Some(option) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecIndexExtendX1x {
+    fn forward(option: (b1, b1)) -> Option<IndexExtend> {
+        reveal(<EncdecIndexExtendX1x as SpecMapping>::spec_forward);
+        let op = match (option.0.value(), option.1.value()) {
+            (0b0, 0b0) => Some(IndexExtend::Uxtw),
+            (0b0, 0b1) => Some(IndexExtend::Lsl),
+            (0b1, 0b0) => Some(IndexExtend::Sxtw),
+            (0b1, 0b1) => Some(IndexExtend::Sxtx),
+            _ => None,
+        }?;
+        Some(op)
+    }
+
+    fn back(op: IndexExtend) -> Option<(b1, b1)> {
+        reveal(<EncdecIndexExtendX1x as SpecMapping>::spec_back);
+        let option = match op {
+            IndexExtend::Uxtw => Some((b1::new(0b0)?, b1::new(0b0)?)),
+            IndexExtend::Lsl => Some((b1::new(0b0)?, b1::new(0b1)?)),
+            IndexExtend::Sxtw => Some((b1::new(0b1)?, b1::new(0b0)?)),
+            IndexExtend::Sxtx => Some((b1::new(0b1)?, b1::new(0b1)?)),
+            _ => None,
+        }?;
+        Some(option)
+    }
+}
+
+impl RoundTripLeft for EncdecIndexExtendX1x {
+    proof fn round_trip_left(option: (b1, b1)) {
+        reveal(<EncdecIndexExtendX1x as SpecMapping>::spec_forward);
+        reveal(<EncdecIndexExtendX1x as SpecMapping>::spec_back);
+        option.0.lemma_new_of_view();
+        option.1.lemma_new_of_view();
+    }
+}
+
+impl RoundTripRight for EncdecIndexExtendX1x {
+    proof fn round_trip_right(op: IndexExtend) {
+        reveal(<EncdecIndexExtendX1x as SpecMapping>::spec_back);
+        reveal(<EncdecIndexExtendX1x as SpecMapping>::spec_forward);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
+        b1::lemma_view_of_new(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
+        b1::lemma_view_of_new(0b1);
+    }
+}
+
+impl LandsRight for EncdecIndexExtendX1x {
+    proof fn lands_right(option: (b1, b1)) {
+        reveal(<EncdecIndexExtendX1x as SpecMapping>::spec_forward);
+    }
+}
+
+impl LandsLeft for EncdecIndexExtendX1x {
+    proof fn lands_left(op: IndexExtend) {
+        reveal(<EncdecIndexExtendX1x as SpecMapping>::spec_back);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
+        b1::lemma_view_of_new(0b1);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
+        b1::lemma_view_of_new(0b1);
+    }
+}
+
+#[derive(Debug)]
 pub struct EncdecPrefetchOp;
 
 impl SpecMapping for EncdecPrefetchOp {

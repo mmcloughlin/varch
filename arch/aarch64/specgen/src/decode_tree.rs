@@ -4,8 +4,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail};
 use isaspec::{
-    BitPattern, Child, Compare, Comparison, DecodeTree, Discriminator, Edge, Encoding, Entry, Leaf,
-    Node, Predicate, Region, SegmentType,
+    BitPattern, Child, DecodeTree, Discriminator, Edge, Encoding, Entry, Leaf, Node, Region,
 };
 use mra::spec::{ClassSect, Decode, Encodings, Mask, Match, Pattern, Spec};
 
@@ -216,7 +215,8 @@ impl<'a> TreeBuilder<'a> {
         excluded: &Mask,
         leaves: &[&Leaf],
     ) -> Result<BitPattern> {
-        let footprint = column.footprint(&bit_pattern(excluded)?)?;
+        let excluded = bit_pattern(excluded)?;
+        let footprint = column.footprint(&excluded)?;
         for leaf in leaves {
             // Find the encoding the leaf names.
             let encoding = self.covered.get(leaf.entry.as_str()).with_context(|| {
@@ -226,10 +226,12 @@ impl<'a> TreeBuilder<'a> {
                 )
             })?;
 
-            // Check its fixed bits or its field's type rule the value out.
-            if !encoding.fixed()?.conflicts_with(&footprint)
-                && !type_excludes(encoding, column, excluded)
-            {
+            // Check its fixed bits or its field's type rule the pattern out.
+            let typed = match encoding.field(&column.name) {
+                Some(field) => field.excluded() == Some(&excluded),
+                None => false,
+            };
+            if !encoding.fixed()?.conflicts_with(&footprint) && !typed {
                 bail!(
                     "`{}` needs the unsupported exclusion `{} != {excluded}`",
                     leaf.entry,
@@ -239,22 +241,6 @@ impl<'a> TreeBuilder<'a> {
         }
         BitPattern::any(column.width)
     }
-}
-
-/// Reports whether the type of the field a column tests excludes the whole
-/// value `excluded`.
-fn type_excludes(encoding: &Encoding, column: &Discriminator, excluded: &Mask) -> bool {
-    let Some(field) = encoding.field(&column.name) else {
-        return false;
-    };
-    let Some(SegmentType::Refined(refined)) = &field.declared_ty else {
-        return false;
-    };
-    let Predicate::Compare(Compare {
-        comparison: Comparison::NotEqual,
-        value,
-    }) = &refined.predicate;
-    excluded.concrete() && *value == u64::from(excluded.value())
 }
 
 /// Outcome of lowering a hierarchy subtree to a node.

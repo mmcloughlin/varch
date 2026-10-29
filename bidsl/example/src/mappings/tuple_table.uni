@@ -1,0 +1,57 @@
+enum IndexExtend {
+    Uxtw,
+    Lsl,
+    Sxtw,
+    Sxtx,
+}
+
+fn encdec_index_extend_x1x_fwd(option: (bits(1), bits(1))) -> IndexExtend {
+    let op = match option {
+        (0b0, 0b0) => IndexExtend::Uxtw,
+        (0b0, 0b1) => IndexExtend::Lsl,
+        (0b1, 0b0) => IndexExtend::Sxtw,
+        (0b1, 0b1) => IndexExtend::Sxtx,
+    };
+    return op;
+}
+
+fn encdec_index_extend_x1x_back(op: IndexExtend) -> (bits(1), bits(1)) {
+    let option = match op {
+        IndexExtend::Uxtw => (0b0, 0b0),
+        IndexExtend::Lsl => (0b0, 0b1),
+        IndexExtend::Sxtw => (0b1, 0b0),
+        IndexExtend::Sxtx => (0b1, 0b1),
+    };
+    return option;
+}
+
+struct PrfmRegoff {
+    m: bits(5),
+    extend: IndexExtend,
+}
+
+struct EncPrfmRegoff {
+    rm: bits(5),
+    option_2: bits(1),
+    option_0: bits(1),
+}
+
+fn encdec_prfm_regoff_fwd(asm: PrfmRegoff) -> EncPrfmRegoff {
+    let enc = match asm {
+        PrfmRegoff { m: m, extend: extend } => {
+            let (option_2, option_0) = encdec_index_extend_x1x_back(extend);
+            EncPrfmRegoff { rm: m, option_2: option_2, option_0: option_0 }
+        },
+    };
+    return enc;
+}
+
+fn encdec_prfm_regoff_back(enc: EncPrfmRegoff) -> PrfmRegoff {
+    let asm = match enc {
+        EncPrfmRegoff { rm: m, option_2: option_2, option_0: option_0 } => {
+            let extend = encdec_index_extend_x1x_fwd((option_2, option_0));
+            PrfmRegoff { m: m, extend: extend }
+        },
+    };
+    return asm;
+}

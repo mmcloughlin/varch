@@ -7,9 +7,9 @@ use aarch64_asm::types::{
     IndexExtend, Ldp64LdstpairOff, Ldp64LdstpairPost, Ldr64LdstImmpost, Ldr64LdstImmpre,
     Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos, Ldrb32bLdstRegoff, Ldrb32blLdstRegoff,
     Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
-    Movk64Movewide, PrefetchOpIr, PrfmPLdstPos, Shift, Stp64LdstpairPre, StpDLdstpairPre,
-    Str64LdstImmpre, StxrSr64Ldstexclr, TbnzOnlyTestbranch, TbzOnlyTestbranch, UdfOnlyPermUndef,
-    Umulh64Dp3src,
+    Movk64Movewide, PrefetchOpIr, PrefetchOpNamed, PrfmPLdstPos, PrfmPLdstRegoff, Shift,
+    Stp64LdstpairPre, StpDLdstpairPre, Str64LdstImmpre, StxrSr64Ldstexclr, TbnzOnlyTestbranch,
+    TbzOnlyTestbranch, UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use prim::{
     BaseType, ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32,
@@ -608,6 +608,24 @@ fn ldrb_32b_ldst_regoff() {
 
     // `option` at `000`, which the decode makes UNDEFINED.
     assert_eq!(Inst::decode(0x38630841), None);
+}
+
+#[test]
+fn prfm_p_ldst_regoff() {
+    let inst = Inst::PrfmPLdstRegoff(PrfmPLdstRegoff {
+        prfop: PrefetchOpNamed::Pstl3strm,
+        xn: gpr_sp(0),
+        m: gpr(2),
+        extend: IndexExtend::Sxtw,
+        amount: IndexAmount3::Amount3,
+    });
+    let bits = 0xf8a2d815u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "prfm pstl3strm, [x0, w2, sxtw #3]");
+
+    // `Rt` excludes `11xxx` (owned by `RPRFM`) so `11000` decodes to nothing.
+    assert_eq!(Inst::decode(0xf8a26818), None);
 }
 
 #[test]

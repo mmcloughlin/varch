@@ -184,6 +184,7 @@ macro_rules! for_each_inst {
             Orr64LogImm orr_64_log_imm;
             Orr64LogShift orr_64_log_shift;
             PrfmPLdstPos prfm_p_ldst_pos;
+            PrfmPLdstRegoff prfm_p_ldst_regoff;
             PrfmPLoadlit prfm_p_loadlit;
             PrfumPLdstUnscaled prfum_p_ldst_unscaled;
             Rbit32Dp1src rbit_32_dp_1src;
