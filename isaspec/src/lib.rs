@@ -1229,10 +1229,7 @@ impl Discriminator {
             self.width,
             self.name,
         );
-        Ok(Fixed {
-            mask: pattern.mask() << self.lsb,
-            value: pattern.value() << self.lsb,
-        })
+        Fixed::placed(pattern, self.lsb)
     }
 }
 
