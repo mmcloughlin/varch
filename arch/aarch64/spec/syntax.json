@@ -13170,6 +13170,237 @@
       ]
     },
     {
+      "name": "PRFM_P_ldst_regoff",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "prfm "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "prfop",
+          "field": "prfop",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "Pldl1keep",
+                "text": "pldl1keep"
+              },
+              {
+                "variant": "Pldl1strm",
+                "text": "pldl1strm"
+              },
+              {
+                "variant": "Pldl2keep",
+                "text": "pldl2keep"
+              },
+              {
+                "variant": "Pldl2strm",
+                "text": "pldl2strm"
+              },
+              {
+                "variant": "Pldl3keep",
+                "text": "pldl3keep"
+              },
+              {
+                "variant": "Pldl3strm",
+                "text": "pldl3strm"
+              },
+              {
+                "variant": "Pldslckeep",
+                "text": "pldslckeep"
+              },
+              {
+                "variant": "Pldslcstrm",
+                "text": "pldslcstrm"
+              },
+              {
+                "variant": "Plil1keep",
+                "text": "plil1keep"
+              },
+              {
+                "variant": "Plil1strm",
+                "text": "plil1strm"
+              },
+              {
+                "variant": "Plil2keep",
+                "text": "plil2keep"
+              },
+              {
+                "variant": "Plil2strm",
+                "text": "plil2strm"
+              },
+              {
+                "variant": "Plil3keep",
+                "text": "plil3keep"
+              },
+              {
+                "variant": "Plil3strm",
+                "text": "plil3strm"
+              },
+              {
+                "variant": "Plislckeep",
+                "text": "plislckeep"
+              },
+              {
+                "variant": "Plislcstrm",
+                "text": "plislcstrm"
+              },
+              {
+                "variant": "Pstl1keep",
+                "text": "pstl1keep"
+              },
+              {
+                "variant": "Pstl1strm",
+                "text": "pstl1strm"
+              },
+              {
+                "variant": "Pstl2keep",
+                "text": "pstl2keep"
+              },
+              {
+                "variant": "Pstl2strm",
+                "text": "pstl2strm"
+              },
+              {
+                "variant": "Pstl3keep",
+                "text": "pstl3keep"
+              },
+              {
+                "variant": "Pstl3strm",
+                "text": "pstl3strm"
+              },
+              {
+                "variant": "Pstslckeep",
+                "text": "pstslckeep"
+              },
+              {
+                "variant": "Pstslcstrm",
+                "text": "pstslcstrm"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", ["
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Xn|SP",
+          "field": "xn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_sp_x"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "m",
+          "field": "m",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "table",
+              "field": "extend",
+              "rows": [
+                {
+                  "variant": "Uxtw",
+                  "file": "gpr_w"
+                },
+                {
+                  "variant": "Lsl",
+                  "file": "gpr_x"
+                },
+                {
+                  "variant": "Sxtw",
+                  "file": "gpr_w"
+                },
+                {
+                  "variant": "Sxtx",
+                  "file": "gpr_x"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "optional",
+          "terms": [
+            {
+              "kind": "text",
+              "text": ", "
+            },
+            {
+              "kind": "placeholder",
+              "symbol": "extend",
+              "field": "extend",
+              "spelling": {
+                "kind": "table",
+                "rows": [
+                  {
+                    "variant": "Uxtw",
+                    "text": "uxtw"
+                  },
+                  {
+                    "variant": "Lsl",
+                    "text": "lsl"
+                  },
+                  {
+                    "variant": "Sxtw",
+                    "text": "sxtw"
+                  },
+                  {
+                    "variant": "Sxtx",
+                    "text": "sxtx"
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "optional",
+              "terms": [
+                {
+                  "kind": "text",
+                  "text": " "
+                },
+                {
+                  "kind": "placeholder",
+                  "symbol": "amount",
+                  "field": "amount",
+                  "spelling": {
+                    "kind": "table",
+                    "rows": [
+                      {
+                        "variant": "Amount0",
+                        "text": "#0"
+                      },
+                      {
+                        "variant": "Amount3",
+                        "text": "#3"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "]"
+        }
+      ]
+    },
+    {
       "name": "PRFM_P_loadlit",
       "terms": [
         {

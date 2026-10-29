@@ -46,9 +46,9 @@ pub(crate) fn column_pattern(pattern: &Pattern, width: u8) -> Result<BitPattern>
 }
 
 /// The type a [`Setting`] states: a box of negated cells excludes the pattern
-/// they spell.
+/// they spell, and a box written `!=` the pattern it names.
 ///
-/// For example, `Z N N` excludes `011`.
+/// For example, `Z N N` excludes `011`, and `!= 11xxx` the values 24 to 31.
 pub(crate) fn setting_type(setting: &Setting) -> Result<Option<SegmentType>> {
     let Pattern::Not(excluded) = setting.pattern()? else {
         return Ok(None);
@@ -62,9 +62,9 @@ pub(crate) fn setting_type(setting: &Setting) -> Result<Option<SegmentType>> {
 
 /// Project a [`Setting`] to an isaspec [`BitPattern`].
 ///
-/// A box of negated bits is a free pattern, and [`setting_type`] provides the
-/// refined type expressing the negation. Bails on a setting the layout does not
-/// model.
+/// A box of negated bits, or one written `!= 11xxx`, is a free pattern, and
+/// [`setting_type`] provides the refined type expressing the exclusion. Bails
+/// on a setting the layout does not model.
 pub(crate) fn setting_pattern(setting: &Setting) -> Result<BitPattern> {
     match setting {
         Setting::Bits { bits } => {
@@ -76,10 +76,9 @@ pub(crate) fn setting_pattern(setting: &Setting) -> Result<BitPattern> {
                     .map(|b| match b {
                         BitSetting::Zero => Ok(Bit::Zero),
                         BitSetting::One => Ok(Bit::One),
-                        BitSetting::Empty => Ok(Bit::Any),
+                        BitSetting::Empty | BitSetting::Placeholder => Ok(Bit::Any),
                         BitSetting::ShouldBeZero => Ok(Bit::ShouldBeZero),
                         BitSetting::ShouldBeOne => Ok(Bit::ShouldBeOne),
-                        BitSetting::Placeholder => bail!("unrefined placeholder bit"),
                         BitSetting::NotZero | BitSetting::NotOne => {
                             bail!("negated bits beside others")
                         }
@@ -89,8 +88,7 @@ pub(crate) fn setting_pattern(setting: &Setting) -> Result<BitPattern> {
         }
         Setting::Variable { width, pattern } => match pattern {
             Pattern::Mask(m) => bit_pattern(m),
-            Pattern::Not(_) => bail!("`!=` constraint"),
-            Pattern::Any => BitPattern::any((*width).try_into()?),
+            Pattern::Not(_) | Pattern::Any => BitPattern::any((*width).try_into()?),
         },
     }
 }

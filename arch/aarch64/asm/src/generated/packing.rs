@@ -1027,6 +1027,14 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rt, 0, b5, u8, 0x1f),
             }
+            prfm_p_ldst_regoff PrfmPLdstRegoff (0xffe04c00u32, 0xf8a04800u32) guards [] {
+                (rm, 16, b5, u8, 0x1f),
+                (option_2, 15, b1, u8, 0x1),
+                (option_0, 13, b1, u8, 0x1),
+                (s, 12, b1, u8, 0x1),
+                (rn, 5, b5, u8, 0x1f),
+                (rt, 0, Refined<b5, Not<InRange<24, 31>>>, u8, 0x1f),
+            }
             prfm_p_loadlit PrfmPLoadlit (0xff000000u32, 0xd8000000u32) guards [] {
                 (imm19, 5, b19, u32, 0x7ffff),
                 (rt, 0, b5, u8, 0x1f),

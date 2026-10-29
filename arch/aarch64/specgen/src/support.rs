@@ -18,8 +18,8 @@ pub enum Shape {
     Unencoded,
     /// An operand encoded in slices of fields, or in several it cannot span.
     FieldExpression,
-    /// A field setting the conversion to a bit pattern fails on, such as a
-    /// `!=` constraint.
+    /// A field setting the conversion to a bit pattern fails on, such as
+    /// negated cells beside others.
     UnconvertedSetting,
     /// An operand in a field the encoding partly fixes, such as `<index>` in
     /// `imm5` at `x1000` in `UMOV_asimdins_X_x`.

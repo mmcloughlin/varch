@@ -394,6 +394,8 @@ macro_rules! for_each_recommended {
             }
             prfm_p_ldst_pos EncPrfmPLdstPos EncdecPrfmPLdstPos lemma_recommended_prfm_p_ldst_pos {
             }
+            prfm_p_ldst_regoff EncPrfmPLdstRegoff EncdecPrfmPLdstRegoff lemma_recommended_prfm_p_ldst_regoff {
+            }
             prfm_p_loadlit EncPrfmPLoadlit EncdecPrfmPLoadlit lemma_recommended_prfm_p_loadlit {
             }
             prfum_p_ldst_unscaled EncPrfumPLdstUnscaled EncdecPrfumPLdstUnscaled lemma_recommended_prfum_p_ldst_unscaled {

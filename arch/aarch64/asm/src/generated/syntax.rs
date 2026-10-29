@@ -1967,6 +1967,53 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 pimm: (value),
             }
+            PrfmPLdstRegoff SymPrfmPLdstRegoff [
+                "prfm " prfop ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                prfop: (table PrefetchOpNamed {
+                    Pldl1keep => "pldl1keep",
+                    Pldl1strm => "pldl1strm",
+                    Pldl2keep => "pldl2keep",
+                    Pldl2strm => "pldl2strm",
+                    Pldl3keep => "pldl3keep",
+                    Pldl3strm => "pldl3strm",
+                    Pldslckeep => "pldslckeep",
+                    Pldslcstrm => "pldslcstrm",
+                    Plil1keep => "plil1keep",
+                    Plil1strm => "plil1strm",
+                    Plil2keep => "plil2keep",
+                    Plil2strm => "plil2strm",
+                    Plil3keep => "plil3keep",
+                    Plil3strm => "plil3strm",
+                    Plislckeep => "plislckeep",
+                    Plislcstrm => "plislcstrm",
+                    Pstl1keep => "pstl1keep",
+                    Pstl1strm => "pstl1strm",
+                    Pstl2keep => "pstl2keep",
+                    Pstl2strm => "pstl2strm",
+                    Pstl3keep => "pstl3keep",
+                    Pstl3strm => "pstl3strm",
+                    Pstslckeep => "pstslckeep",
+                    Pstslcstrm => "pstslcstrm",
+                }),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount3 {
+                    Amount0 => "#0",
+                    Amount3 => "#3",
+                }),
+            }
             PrfmPLoadlit SymPrfmPLoadlit [
                 "prfm " prfop ", " label
             ] {

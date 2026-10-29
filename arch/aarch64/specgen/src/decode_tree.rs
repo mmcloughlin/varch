@@ -4,8 +4,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail};
 use isaspec::{
-    BitPattern, Child, DecodeTree, Discriminator, Edge, Encoding, Entry, Excludes, Leaf, Node,
-    Predicate, Region, SegmentType,
+    BitPattern, Child, DecodeTree, Discriminator, Edge, Encoding, Entry, Leaf, Node, Region,
 };
 use mra::spec::{ClassSect, Decode, Encodings, Mask, Match, Pattern, Spec};
 
@@ -228,9 +227,11 @@ impl<'a> TreeBuilder<'a> {
             })?;
 
             // Check its fixed bits or its field's type rule the pattern out.
-            if !encoding.fixed()?.conflicts_with(&footprint)
-                && !type_excludes(encoding, column, &excluded)
-            {
+            let typed = match encoding.field(&column.name) {
+                Some(field) => field.excluded() == Some(&excluded),
+                None => false,
+            };
+            if !encoding.fixed()?.conflicts_with(&footprint) && !typed {
                 bail!(
                     "`{}` needs the unsupported exclusion `{} != {excluded}`",
                     leaf.entry,
@@ -240,19 +241,6 @@ impl<'a> TreeBuilder<'a> {
         }
         BitPattern::any(column.width)
     }
-}
-
-/// Reports whether the type of the field a column tests excludes the pattern
-/// `excluded`.
-fn type_excludes(encoding: &Encoding, column: &Discriminator, excluded: &BitPattern) -> bool {
-    let Some(field) = encoding.field(&column.name) else {
-        return false;
-    };
-    let Some(SegmentType::Refined(refined)) = &field.declared_ty else {
-        return false;
-    };
-    let Predicate::Excludes(Excludes { pattern }) = &refined.predicate;
-    pattern == excluded
 }
 
 /// Outcome of lowering a hierarchy subtree to a node.

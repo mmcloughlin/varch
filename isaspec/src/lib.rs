@@ -199,11 +199,7 @@ impl Encoding {
     pub fn fields(&self) -> Vec<&EncodingField> {
         let mut fields = Vec::new();
         for segment in &self.segments {
-            match segment {
-                Segment::Field(field) => fields.push(field),
-                Segment::Fixed(_) => {}
-                Segment::Concat(concat) => fields.extend(concat.fields()),
-            }
+            fields.extend(segment.fields());
         }
         fields
     }
@@ -251,7 +247,7 @@ impl Fixed {
     }
 
     /// The bits `pattern` fixes, its least-significant bit at `lsb`.
-    fn placed(pattern: &BitPattern, lsb: u8) -> Result<Fixed> {
+    pub fn placed(pattern: &BitPattern, lsb: u8) -> Result<Fixed> {
         let width = pattern.width();
         ensure!(
             u32::from(lsb) + u32::from(width) <= u64::BITS,
@@ -441,6 +437,11 @@ impl BitPattern {
         self.bits
             .iter()
             .fold(0, |value, b| (value << 1) | u64::from(*b == Bit::One))
+    }
+
+    /// Reports whether `value` has the pattern's fixed bits.
+    pub fn matches(&self, value: u64) -> bool {
+        value & self.mask() == self.value()
     }
 
     /// The range of values matched by the pattern.
@@ -638,6 +639,23 @@ impl Segment {
         }
     }
 
+    /// The fields of the encoding struct the segment holds.
+    pub fn fields(&self) -> Vec<&EncodingField> {
+        match self {
+            Self::Field(field) => vec![field],
+            Self::Fixed(_) => Vec::new(),
+            Self::Concat(concat) => concat.fields(),
+        }
+    }
+
+    /// The names of the fields of the encoding struct the segment holds.
+    pub fn field_names(&self) -> Vec<String> {
+        self.fields()
+            .into_iter()
+            .map(|field| field.name.clone())
+            .collect()
+    }
+
     /// The segment as a field of the encoding struct.
     pub fn as_field(&self) -> Option<&EncodingField> {
         match self {
@@ -713,6 +731,27 @@ impl EncodingField {
         );
         Ok(bits_max(width)?.unbounded_shl(self.lsb.into()))
     }
+
+    /// Reports whether the field's type admits `value`.
+    pub fn admits(&self, value: u64) -> bool {
+        match &self.declared_ty {
+            Some(SegmentType::Bounded(bounded)) => value <= u64::from(bounded.max()),
+            Some(SegmentType::Refined(Refined {
+                predicate: Predicate::Excludes(Excludes { pattern }),
+            })) => !pattern.matches(value),
+            None => true,
+        }
+    }
+
+    /// The pattern the field's type excludes, where a predicate refines it.
+    pub fn excluded(&self) -> Option<&BitPattern> {
+        match &self.declared_ty {
+            Some(SegmentType::Refined(Refined {
+                predicate: Predicate::Excludes(Excludes { pattern }),
+            })) => Some(pattern),
+            Some(SegmentType::Bounded(_)) | None => None,
+        }
+    }
 }
 
 /// A contiguous slice the encoding fixes.
@@ -754,6 +793,21 @@ impl Concat {
             }
         }
         fields
+    }
+
+    /// The value each field holds where the concatenation holds `value`, most
+    /// significant first.
+    pub fn field_values(&self, value: u64) -> Result<Vec<u64>> {
+        let mut values = Vec::new();
+        let mut low = self.pattern()?.width();
+        for slice in &self.slices {
+            let width = slice.pattern().width();
+            low -= width;
+            if let Slice::Field(_) = slice {
+                values.push((value >> low) & bits_max(width)?);
+            }
+        }
+        Ok(values)
     }
 
     /// Mutable references to the fields among the slices it concatenates.

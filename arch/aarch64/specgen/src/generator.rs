@@ -114,7 +114,8 @@ impl<'a> Generator<'a> {
             OperandKind::Enum(EnumOperand {
                 type_name,
                 variants,
-                field: _,
+                diagram_field: _,
+                fields: _,
             }) => enum_type(type_name, variants),
             OperandKind::SplitImmediate(SplitImmediate { type_name, fields }) => {
                 Type::Struct(StructType {

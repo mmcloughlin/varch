@@ -12,8 +12,8 @@ use bidsl::types::BackingType;
 use heck::ToSnakeCase;
 use isaspec::store::Store;
 use isaspec::{
-    Child, Edge, EncodingField, Entry, Excludes, FieldType, FileChoice, Fixed, MappingRole, Module,
-    Node, Predicate, Primitive, RegisterFile, SegmentType, Spelling, StructType, Syntax, WordWidth,
+    Child, Edge, EncodingField, Entry, FieldType, FileChoice, Fixed, MappingRole, Module, Node,
+    Primitive, RegisterFile, Spelling, StructType, Syntax, WordWidth,
 };
 
 use crate::synthesize::{field_name, field_type, synthesize_types};
@@ -949,10 +949,9 @@ impl BranchStep {
 fn type_guards(entry: &Entry) -> TermList {
     let mut guards = Vec::new();
     for field in entry.encoding.fields() {
-        let Some(SegmentType::Refined(refined)) = &field.declared_ty else {
+        let Some(pattern) = field.excluded() else {
             continue;
         };
-        let Predicate::Excludes(Excludes { pattern }) = &refined.predicate;
 
         // Skip an exclusion of a non-fixed pattern.
         //
