@@ -1,7 +1,7 @@
 //! Synthesise a bidsl [`File`] of type declarations from an
 //! [`isaspec::Module`].
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail, ensure};
 use bidsl::bi::{Decl, DeclKind, File, Ident};
 use bidsl::types::{
     BackingType, Comparison, DeclEnum, DeclStruct, Field, Int, Predicate, Progression, Refined,
@@ -86,23 +86,29 @@ pub(crate) fn field_type(field: &isaspec::EncodingField) -> Result<Type> {
         Some(isaspec::SegmentType::Bounded(bounded)) => {
             type_from_primitive(&bounded.clone().into())?
         }
-        Some(isaspec::SegmentType::Refined(refined)) => Type::Refined(Refined {
-            base: Int::bits(width)?,
-            predicate: predicate_from_isaspec(&refined.predicate)?,
-        }),
+        Some(isaspec::SegmentType::Refined(refined)) => {
+            let base = Int::bits(width)?;
+            let predicate = predicate_from_isaspec(&refined.predicate, &base)?;
+            Type::Refined(Refined { base, predicate })
+        }
     })
 }
 
-/// bidsl's form of a field's predicate.
-fn predicate_from_isaspec(predicate: &isaspec::Predicate) -> Result<Predicate> {
-    Ok(match predicate {
-        isaspec::Predicate::Compare(isaspec::Compare { comparison, value }) => {
-            let comparison = match comparison {
-                isaspec::Comparison::NotEqual => Comparison::NotEqual,
-            };
-            Predicate::Compare(comparison, i64::try_from(*value)?)
-        }
-    })
+/// bidsl's form of a predicate on a field of type `base`.
+fn predicate_from_isaspec(predicate: &isaspec::Predicate, base: &Int) -> Result<Predicate> {
+    let isaspec::Predicate::Excludes(isaspec::Excludes { pattern }) = predicate;
+    let Some(range) = pattern.range() else {
+        bail!("excluded pattern `{pattern}` is not a range");
+    };
+    let start = i64::try_from(*range.start())?;
+    if range.start() == range.end() {
+        return Ok(Predicate::Compare(Comparison::NotEqual, start));
+    }
+    ensure!(
+        i128::from(*range.end()) == base.refinement().largest(),
+        "excluded block `{pattern}` does not end at the field's largest value"
+    );
+    Ok(Predicate::Compare(Comparison::Less, start))
 }
 
 /// The snake-case name a field of the encoding struct takes.

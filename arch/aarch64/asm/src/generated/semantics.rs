@@ -2095,6 +2095,20 @@ impl Semantics for EncPrfmPLdstPos {
     }
 }
 
+impl Semantics for EncPrfmPLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::prfm_p_ldst_regoff::PRFM_P_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<1>::new(self.option_2@ as nat),
+            Bits::<1>::new(self.option_0@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncPrfmPLoadlit {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::prfm_p_loadlit::PRFM_P_loadlit(
