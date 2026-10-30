@@ -6,7 +6,7 @@ use pest::Parser as _;
 use pest::iterators::Pair;
 use pest_derive::Parser;
 
-use crate::registers::{RegisterClass, RegisterFile};
+use crate::registers::{RegisterClass, RegisterFile, SimdFpView};
 
 #[derive(Parser)]
 #[grammar = "src/prose.pest"]
@@ -308,7 +308,12 @@ fn register_name(pair: &Pair<'_, Rule>) -> Result<RegisterFile> {
     } else {
         RegisterClass::Gpr
     };
-    class.file_of_width(inner_text(pair, Rule::width)?.parse()?)
+
+    // A SIMD&FP register stating no width is written as a vector: `v2`.
+    let Some(width) = inner(pair, Rule::width) else {
+        return Ok(RegisterFile::SimdFp(SimdFpView::V));
+    };
+    class.file_of_width(width.as_str().parse()?)
 }
 
 /// The register choice a category pair states.
@@ -472,7 +477,7 @@ fn inner_text<'i>(pair: &Pair<'i, Rule>, rule: Rule) -> Result<&'i str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::registers::{GprWidth, SimdFpView};
+    use crate::registers::GprWidth;
 
     /// The label a sentence states.
     fn parse_label(prose: &str) -> Label {
@@ -715,9 +720,10 @@ mod tests {
 
         // `CNT_asimdmisc_R`, a SIMD&FP register written with its arrangement.
         assert_eq!(
-            parse(r#"Is the name of the SIMD&FP destination register, encoded in the "Rd" field."#)
-                .unwrap(),
-            None
+            parse_register_name(
+                r#"Is the name of the SIMD&FP destination register, encoded in the "Rd" field."#
+            ),
+            RegisterFile::SimdFp(SimdFpView::V)
         );
 
         // `CASP_CP64_comswappr`, which must be even.

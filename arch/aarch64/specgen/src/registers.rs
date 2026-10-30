@@ -41,7 +41,7 @@ impl RegisterClass {
     /// The file of the class registers at width `bits`.
     pub fn file_of_width(self, bits: u32) -> Result<RegisterFile> {
         for file in self.files() {
-            if file.bits() == bits {
+            if file.bits() == Some(bits) {
                 return Ok(file);
             }
         }
@@ -94,17 +94,22 @@ pub enum SimdFpView {
     D,
     /// 128 bits, written `q0`.
     Q,
+    /// The whole register, written `v0`, its width given by an arrangement.
+    V,
 }
 
 impl SimdFpView {
     /// The width in bits.
-    fn bits(self) -> u32 {
+    ///
+    /// `None` when not stated by the view, for example for the whole register.
+    fn bits(self) -> Option<u32> {
         match self {
-            Self::B => 8,
-            Self::H => 16,
-            Self::S => 32,
-            Self::D => 64,
-            Self::Q => 128,
+            Self::B => Some(8),
+            Self::H => Some(16),
+            Self::S => Some(32),
+            Self::D => Some(64),
+            Self::Q => Some(128),
+            Self::V => None,
         }
     }
 }
@@ -131,9 +136,12 @@ impl RegisterFile {
     }
 
     /// The width in bits.
-    fn bits(self) -> u32 {
+    ///
+    /// `None` when not stated by the file, for example for the whole SIMD&FP
+    /// register.
+    fn bits(self) -> Option<u32> {
         match self {
-            Self::Gpr(width) | Self::GprSp(width) => width.bits(),
+            Self::Gpr(width) | Self::GprSp(width) => Some(width.bits()),
             Self::SimdFp(view) => view.bits(),
         }
     }
