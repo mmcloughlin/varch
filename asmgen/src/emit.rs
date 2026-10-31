@@ -476,7 +476,7 @@ fn syntax_row(entry: &Entry, template: &isaspec::Template) -> Result<String> {
         row_terms(&template.terms).join(" ")
     )?;
     writeln!(out, "            ] {{")?;
-    for placeholder in template.placeholders() {
+    for placeholder in template.placeholders()? {
         let symbol = placeholder_symbol(&entry.ir, placeholder)
             .with_context(|| format!("placeholder `<{}>`", placeholder.symbol))?;
         out.push_str(&symbol);

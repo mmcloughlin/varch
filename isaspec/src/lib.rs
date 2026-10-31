@@ -1262,15 +1262,32 @@ pub struct Template {
 }
 
 impl Template {
-    /// The placeholders occurring in the template.
-    pub fn placeholders(&self) -> Vec<&Placeholder> {
-        self.terms.iter().flat_map(Term::placeholders).collect()
+    /// One placeholder for each field of the template.
+    ///
+    /// A field may occur more than once, as `CNT_asimdmisc_R`'s `t` after both
+    /// registers. Every occurrence must be spelled the same.
+    pub fn placeholders(&self) -> Result<Vec<&Placeholder>> {
+        let mut placeholders: Vec<&Placeholder> = Vec::new();
+        for placeholder in self.terms.iter().flat_map(Term::placeholders) {
+            match placeholders
+                .iter()
+                .find(|first| first.field == placeholder.field)
+            {
+                Some(first) if *first == placeholder => {}
+                Some(_) => bail!(
+                    "field `{}` occurs twice, spelled differently",
+                    placeholder.field
+                ),
+                None => placeholders.push(placeholder),
+            }
+        }
+        Ok(placeholders)
     }
 
     /// The names of the register files the template's placeholders use.
     pub fn register_file_names(&self) -> Vec<&str> {
         let mut names = Vec::new();
-        for placeholder in self.placeholders() {
+        for placeholder in self.terms.iter().flat_map(Term::placeholders) {
             if let Spelling::Register(register) = &placeholder.spelling {
                 names.extend(register.file.file_names());
             }

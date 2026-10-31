@@ -466,6 +466,22 @@ pub enum Representation<'a> {
 pub struct Operands(Vec<Operand>);
 
 impl Operands {
+    /// One operand for each symbol of a template.
+    ///
+    /// A placeholder may occur more than once, as `CNT_asimdmisc_R`'s `<T>`
+    /// after both registers. Every occurrence must classify to the same operand.
+    fn new(operands: Vec<Operand>) -> Result<Self> {
+        let mut unique: Vec<Operand> = Vec::new();
+        for operand in operands {
+            match unique.iter().find(|first| first.symbol == operand.symbol) {
+                Some(first) if *first == operand => {}
+                Some(_) => fail!("`{}` occurs twice as different operands", operand.symbol),
+                None => unique.push(operand),
+            }
+        }
+        Ok(Self(unique))
+    }
+
     pub fn iter(&self) -> slice::Iter<'_, Operand> {
         self.0.iter()
     }
@@ -674,7 +690,7 @@ impl<'a> Classifier<'a> {
             .with_spaces_in_groups();
 
         // Classify the operands in the order the template names them.
-        let operands = Operands(self.operands(&parsed.terms, &layout)?);
+        let operands = Operands::new(self.operands(&parsed.terms, &layout)?)?;
 
         // Classify the template's terms.
         let terms = self
