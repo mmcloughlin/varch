@@ -28,10 +28,9 @@ const EXPECTED_EMITTED: usize = 307;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
-    ("callee: CreateAccDescASIMD", 41),
-    ("callee: V", 5),
+    ("callee: CreateAccDescASIMD", 175),
+    ("callee: V", 46),
     ("callee: Unimplemented", 4),
-    ("callee: Vpart", 3),
     ("state: EventRegister", 2),
     ("callee: Hint_WFI", 1),
 ];

@@ -4,5 +4,5 @@ begin
     let d : integer{0..31} = UInt{5}(Rd);
     let n : integer{0..31} = UInt{5}(Rn);
     let intval : bits(32) = X{32}(n);
-    Vpart{32}(d, 0) = intval;
+    V{32}(d) = intval;
 end;
