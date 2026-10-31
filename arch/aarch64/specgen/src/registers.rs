@@ -1,9 +1,11 @@
 //! The register operands the specification declares.
 
-use anyhow::{Result, bail};
+use std::str::FromStr;
+
+use anyhow::{Context, Result, bail};
 use heck::ToSnakeCase;
 use isaspec::{Field, FieldType, RegisterName, StructType, Type};
-use strum::{EnumIter, IntoEnumIterator, IntoStaticStr};
+use strum::{EnumIter, EnumString, IntoEnumIterator, IntoStaticStr};
 
 /// The name of the field holding a register type's index.
 const REGISTER_INDEX: &str = "index";
@@ -41,7 +43,7 @@ impl RegisterClass {
     /// The file of the class registers at width `bits`.
     pub fn file_of_width(self, bits: u32) -> Result<RegisterFile> {
         for file in self.files() {
-            if file.bits() == bits {
+            if file.bits() == Some(bits) {
                 return Ok(file);
             }
         }
@@ -82,7 +84,7 @@ impl GprWidth {
 }
 
 /// A SIMD&FP register's view.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumIter, IntoStaticStr)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumIter, EnumString, IntoStaticStr)]
 pub enum SimdFpView {
     /// 8 bits, written `b0`.
     B,
@@ -94,18 +96,67 @@ pub enum SimdFpView {
     D,
     /// 128 bits, written `q0`.
     Q,
+    /// The whole register, written `v0`, its width given by an arrangement.
+    V,
 }
 
 impl SimdFpView {
     /// The width in bits.
-    fn bits(self) -> u32 {
+    ///
+    /// `None` when not stated by the view, for example for the whole register.
+    fn bits(self) -> Option<u32> {
         match self {
-            Self::B => 8,
-            Self::H => 16,
-            Self::S => 32,
-            Self::D => 64,
-            Self::Q => 128,
+            Self::B => Some(8),
+            Self::H => Some(16),
+            Self::S => Some(32),
+            Self::D => Some(64),
+            Self::Q => Some(128),
+            Self::V => None,
         }
+    }
+}
+
+/// The arrangement of a vector register: its number of lanes and their view.
+///
+/// For example, `8B` is eight byte lanes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Arrangement {
+    lanes: u32,
+    element: SimdFpView,
+}
+
+impl Arrangement {
+    /// Text representation of the arrangement suitable for an identifier.
+    ///
+    /// The letter first followed by the number of lanes. For example, `8B` is
+    /// `B8`.
+    pub fn ident(&self) -> String {
+        let letter: &str = self.element.into();
+        format!("{letter}{}", self.lanes)
+    }
+}
+
+impl FromStr for Arrangement {
+    type Err = anyhow::Error;
+
+    fn from_str(text: &str) -> Result<Self> {
+        // Split the lane count from the element's letter: `8` and `B`.
+        let Some(split) = text.find(|c: char| !c.is_ascii_digit()) else {
+            bail!("`{text}` names no element");
+        };
+        let (lanes, letter) = text.split_at(split);
+        let lanes = lanes
+            .parse()
+            .with_context(|| format!("`{text}` has no lane count"))?;
+        let element: SimdFpView = letter
+            .parse()
+            .with_context(|| format!("`{letter}` is no SIMD&FP view"))?;
+
+        // The whole register is no lane.
+        if element == SimdFpView::V {
+            bail!("`{text}` arranges whole registers");
+        }
+        Ok(Self { lanes, element })
     }
 }
 
@@ -131,9 +182,12 @@ impl RegisterFile {
     }
 
     /// The width in bits.
-    fn bits(self) -> u32 {
+    ///
+    /// `None` when not stated by the file, for example for the whole SIMD&FP
+    /// register.
+    fn bits(self) -> Option<u32> {
         match self {
-            Self::Gpr(width) | Self::GprSp(width) => width.bits(),
+            Self::Gpr(width) | Self::GprSp(width) => Some(width.bits()),
             Self::SimdFp(view) => view.bits(),
         }
     }

@@ -54,6 +54,7 @@ pub mod cls_32_dp_1src;
 pub mod cls_64_dp_1src;
 pub mod clz_32_dp_1src;
 pub mod clz_64_dp_1src;
+pub mod cnt_asimdmisc_r;
 pub mod csel_32_condsel;
 pub mod csel_64_condsel;
 pub mod csinc_32_condsel;

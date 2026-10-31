@@ -215,8 +215,12 @@ macro_rules! for_each_route_node {
                 [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b101), (o0, 15, 0b1, 0b1)] => (leaf Umsubl64waDp3src);
                 [(sf, 31, 0b1, 0b1), (op54, 29, 0b11, 0b00), (op31, 21, 0b111, 0b110), (o0, 15, 0b1, 0b0)] => (leaf Umulh64Dp3src);
             }
-            simd_dp regions [float2int] {
+            simd_dp regions [asimdmisc float2int] {
+                [(op0, 28, 0b1001, 0b0000), (op1, 23, 0b10, 0b00), (op2, 19, 0b0111, 0b0100), (op3, 10, 0b110000011, 0b000000010)] => (region asimdmisc);
                 [(op0, 28, 0b0101, 0b0001), (op1, 23, 0b10, 0b00), (op2, 19, 0b0100, 0b0100), (op3, 10, 0b000111111, 0b000000000)] => (region float2int);
+            }
+            asimdmisc regions [] {
+                [(u, 29, 0b1, 0b0), (opcode, 12, 0b11111, 0b00101)] => (leaf CntAsimdmiscR);
             }
             float2int regions [] {
                 [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (ftype, 22, 0b11, 0b00), (rmode, 19, 0b11, 0b00), (opcode, 16, 0b111, 0b111)] => (leaf FmovS32Float2int);
@@ -3931,6 +3935,25 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            CntAsimdmiscR lemma_route_cnt_asimdmisc_r (0xbf3ffc00u32, 0x0e205800u32) guards [] {
+                {
+                    take [(op1, 25, 0b0111, 0b0111)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b1001, 0b0000), (op1, 23, 0b10, 0b00), (op2, 19, 0b0111, 0b0100), (op3, 10, 0b110000011, 0b000000010)]
+                    not []
+                }
+                {
+                    take [(u, 29, 0b1, 0b0), (opcode, 12, 0b11111, 0b00101)]
+                    not []
+                }
+            }
             FmovS32Float2int lemma_route_fmov_s32_float2int (0xfffffc00u32, 0x1e270000u32) guards [] {
                 {
                     take [(op1, 25, 0b0111, 0b0111)]
@@ -3943,7 +3966,9 @@ macro_rules! for_each_route_leaf {
                 }
                 {
                     take [(op0, 28, 0b0101, 0b0001), (op1, 23, 0b10, 0b00), (op2, 19, 0b0100, 0b0100), (op3, 10, 0b000111111, 0b000000000)]
-                    not []
+                    not [
+                        [(op0, 28, 0b1001, 0b0000), (op1, 23, 0b10, 0b00), (op2, 19, 0b0111, 0b0100), (op3, 10, 0b110000011, 0b000000010)],
+                    ]
                 }
                 {
                     take [(sf, 31, 0b1, 0b0), (s, 29, 0b1, 0b0), (ftype, 22, 0b11, 0b00), (rmode, 19, 0b11, 0b00), (opcode, 16, 0b111, 0b111)]
@@ -3962,7 +3987,9 @@ macro_rules! for_each_route_leaf {
                 }
                 {
                     take [(op0, 28, 0b0101, 0b0001), (op1, 23, 0b10, 0b00), (op2, 19, 0b0100, 0b0100), (op3, 10, 0b000111111, 0b000000000)]
-                    not []
+                    not [
+                        [(op0, 28, 0b1001, 0b0000), (op1, 23, 0b10, 0b00), (op2, 19, 0b0111, 0b0100), (op3, 10, 0b110000011, 0b000000010)],
+                    ]
                 }
                 {
                     take [(sf, 31, 0b1, 0b1), (s, 29, 0b1, 0b0), (ftype, 22, 0b11, 0b01), (rmode, 19, 0b11, 0b00), (opcode, 16, 0b111, 0b111)]

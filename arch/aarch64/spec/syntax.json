@@ -61,6 +61,13 @@
       "index": "index",
       "prefix": "d",
       "names": []
+    },
+    {
+      "name": "simd_fp_v",
+      "ty": "SimdFp",
+      "index": "index",
+      "prefix": "v",
+      "names": []
     }
   ],
   "templates": [
@@ -4269,6 +4276,87 @@
               "kind": "fixed",
               "file": "gpr_x"
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "CNT_asimdmisc_R",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "cnt "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Vd",
+          "field": "vd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "simd_fp_v"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "."
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "T",
+          "field": "t",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "B8",
+                "text": "8b"
+              },
+              {
+                "variant": "B16",
+                "text": "16b"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Vn",
+          "field": "vn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "simd_fp_v"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "."
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "T",
+          "field": "t",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "B8",
+                "text": "8b"
+              },
+              {
+                "variant": "B16",
+                "text": "16b"
+              }
+            ]
           }
         }
       ]

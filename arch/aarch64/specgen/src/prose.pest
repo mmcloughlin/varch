@@ -176,8 +176,14 @@ label = {
 // 
 // Is the 64-bit name of the first SIMD&FP register to be transferred, encoded
 // in the "Rt" field.
+// 
+// `CNT_asimdmisc_R` states a SIMD&FP register written with its arrangement,
+// and so no width, as:
+// 
+// Is the name of the SIMD&FP destination register, encoded in the "Rd" field.
 register_name = {
     ^"is the" ~ bit_width ~ "name of the" ~ role ~ ("general-purpose" ~ role ~ "register" ~ stack_pointer? ~ role ~ "," ~ encoded_in ~ "." ~ register_tail? | simd_fp ~ role ~ "register" ~ role ~ "," ~ encoded_in ~ ".") ~ EOI
+  | ^"is the" ~ "name of the" ~ role ~ simd_fp ~ role ~ "register" ~ role ~ "," ~ encoded_in ~ "." ~ EOI
 }
 
 // `ADD_64_addsub_ext` states it as:

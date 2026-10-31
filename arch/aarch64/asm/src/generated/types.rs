@@ -196,6 +196,20 @@ impl WellFormed for SimdFp {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ByteArrangement {
+    B8,
+    B16,
+}
+
+impl ByteArrangement {
+    pub const ALL: [Self; 2] = [Self::B8, Self::B16];
+}
+
+impl WellFormed for ByteArrangement {
+
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IndexAmount0 {
     Absent,
     Amount0,
@@ -2266,6 +2280,38 @@ pub struct EncClz64Dp1src {
 
 impl WellFormed for EncClz64Dp1src {
     open spec fn wf(self) -> bool {
+        &&& self.rn.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CntAsimdmiscR {
+    pub vd: SimdFp,
+    pub t: ByteArrangement,
+    pub vn: SimdFp,
+}
+
+impl WellFormed for CntAsimdmiscR {
+    open spec fn wf(self) -> bool {
+        &&& self.vd.wf()
+        &&& self.t.wf()
+        &&& self.vn.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncCntAsimdmiscR {
+    pub q: b1,
+    pub size: b2,
+    pub rn: b5,
+    pub rd: b5,
+}
+
+impl WellFormed for EncCntAsimdmiscR {
+    open spec fn wf(self) -> bool {
+        &&& self.q.wf()
+        &&& self.size.wf()
         &&& self.rn.wf()
         &&& self.rd.wf()
     }

@@ -8,6 +8,7 @@ macro_rules! for_each_register_file {
             gpr_sp_x GprSp index "x" { 31 => "sp", }
             simd_fp_s SimdFp index "s" { }
             simd_fp_d SimdFp index "d" { }
+            simd_fp_v SimdFp index "v" { }
         }
     };
 }
@@ -702,6 +703,16 @@ macro_rules! for_each_syntax {
             ] {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
+            }
+            CntAsimdmiscR SymCntAsimdmiscR [
+                "cnt " vd "." t ", " vn "." t
+            ] {
+                vd: (register simd_fp_v),
+                t: (table ByteArrangement {
+                    B8 => "8b",
+                    B16 => "16b",
+                }),
+                vn: (register simd_fp_v),
             }
             Csel32Condsel SymCsel32Condsel [
                 "csel " wd ", " wn ", " wm ", " cond

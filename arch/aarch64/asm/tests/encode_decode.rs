@@ -2,14 +2,15 @@ use aarch64_asm::Inst;
 use aarch64_asm::types::{
     Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, Adds64AddsubShift, AddsubShift,
     AdrOnlyPcreladdr, AdrpOnlyPcreladdr, And32LogImm, And32LogShift, And64LogImm, BOnlyBranchImm,
-    BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield, ByteIndexExtend, Ccmp64CondcmpImm, Cond,
-    Csel64Condsel, Extend, Extr32Extract, Extr64Extract, ImmShift, IndexAmount0, IndexAmount3,
-    IndexExtend, Ldp64LdstpairOff, Ldp64LdstpairPost, Ldr64LdstImmpost, Ldr64LdstImmpre,
-    Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos, Ldrb32bLdstRegoff, Ldrb32blLdstRegoff,
-    Ldur64LdstUnscaled, LogicalImmediate32, LogicalImmediate64, Madd64aDp3src, Movk32Movewide,
-    Movk64Movewide, PrefetchOpIr, PrefetchOpNamed, PrfmPLdstPos, PrfmPLdstRegoff, Shift,
-    Stp64LdstpairPre, StpDLdstpairPre, Str64LdstImmpre, StxrSr64Ldstexclr, TbnzOnlyTestbranch,
-    TbzOnlyTestbranch, UdfOnlyPermUndef, Umulh64Dp3src,
+    BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield, ByteArrangement, ByteIndexExtend,
+    Ccmp64CondcmpImm, CntAsimdmiscR, Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract,
+    ImmShift, IndexAmount0, IndexAmount3, IndexExtend, Ldp64LdstpairOff, Ldp64LdstpairPost,
+    Ldr64LdstImmpost, Ldr64LdstImmpre, Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos,
+    Ldrb32bLdstRegoff, Ldrb32blLdstRegoff, Ldur64LdstUnscaled, LogicalImmediate32,
+    LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide, PrefetchOpIr,
+    PrefetchOpNamed, PrfmPLdstPos, PrfmPLdstRegoff, Shift, Stp64LdstpairPre, StpDLdstpairPre,
+    Str64LdstImmpre, StxrSr64Ldstexclr, TbnzOnlyTestbranch, TbzOnlyTestbranch, UdfOnlyPermUndef,
+    Umulh64Dp3src,
 };
 use prim::{
     BaseType, ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32,
@@ -721,6 +722,22 @@ fn stp_d_ldstpair_pre() {
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
     assert_eq!(assembly_text(inst), "stp d8, d9, [sp, #-16]!");
+}
+
+#[test]
+fn cnt_asimdmisc_r() {
+    let inst = Inst::CntAsimdmiscR(CntAsimdmiscR {
+        vd: simd_fp(2),
+        t: ByteArrangement::B8,
+        vn: simd_fp(17),
+    });
+    let bits = 0x0e205a22u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "cnt v2.8b, v17.8b");
+
+    // `size` outside `00` is reserved, so `01` decodes to nothing.
+    assert_eq!(Inst::decode(0x0e605a22), None);
 }
 
 #[test]
