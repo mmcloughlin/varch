@@ -13,14 +13,12 @@ use bidsl::print;
 use bidsl::types::{Comparison, Int, Predicate, Refined, Type};
 use heck::ToSnakeCase;
 use indexmap::{IndexMap, map};
-use isaspec::{
-    BitPattern, Concat, EncodingField, Entry, Mapping, MappingRole, Segment, SegmentType,
-};
+use isaspec::{EncodingField, Entry, Mapping, MappingRole, SegmentType};
 use itertools::zip_eq;
 
 use crate::classify::{
     Classification, EnumOperand, EnumVariant, ImmediateField, Operand, OperandKind, Representation,
-    encoding_field, part_name,
+    TableKey, part_name,
 };
 
 const CODE_GENERATION_WARNING: &str = concat!(
@@ -81,7 +79,7 @@ impl Mappings {
     pub fn add_encoding(&mut self, entry: &Entry, classification: &Classification) -> Result<()> {
         for operand in &classification.operands {
             if let OperandKind::Enum(enumerable) = &operand.kind {
-                self.add_table(entry, enumerable)?;
+                self.add_table(enumerable)?;
             }
         }
         self.encodings
@@ -93,19 +91,18 @@ impl Mappings {
     ///
     /// A table already added is not added again. An encoding that writes it
     /// differently is an error.
-    fn add_table(&mut self, entry: &Entry, enumerable: &EnumOperand) -> Result<()> {
+    fn add_table(&mut self, enumerable: &EnumOperand) -> Result<()> {
         let EnumOperand {
             type_name,
             variants,
-            diagram_field,
-            fields,
+            key,
         } = enumerable;
 
-        // Write the table on the field, or over the fields around the bits
-        // the encoding fixes.
-        let table = match &fields[..] {
-            [field] => field_table(type_name, encoding_field(&entry.encoding, field)?, variants)?,
-            _ => tuple_table(type_name, concat(entry, diagram_field)?, variants)?,
+        // Write the table on its one field, or over the key's fields as a
+        // tuple.
+        let table = match key.fields()[..] {
+            [field] => field_table(type_name, field, variants)?,
+            _ => tuple_table(type_name, key, variants)?,
         };
 
         // Add it, or check it agrees with the one added.
@@ -186,18 +183,19 @@ fn field_table(
     })
 }
 
-/// A value table over the fields around the bits the encoding fixes, bits
-/// first so the call on the instruction end passes them:
-/// `encdec_index_extend_x1x (option: (bits(1), bits(1))) <-> (op:
-/// IndexExtend)`.
-fn tuple_table(type_name: &str, concat: &Concat, variants: &[EnumVariant]) -> Result<DeclMapping> {
-    let fields = concat.fields();
+/// A value table over a key of several fields.
+///
+/// It is written bits first, since the call on the instruction end passes
+/// the fields. For example, `encdec_index_extend_x1x (option: (bits(1),
+/// bits(1))) <-> (op: IndexExtend)`.
+fn tuple_table(type_name: &str, key: &TableKey, variants: &[EnumVariant]) -> Result<DeclMapping> {
+    let fields = key.fields();
 
     // Write one clause per variant, each field's bits of its value.
     let mut clauses = Vec::new();
     for variant in variants {
         let mut elems = Vec::new();
-        for (field, value) in zip_eq(&fields, concat.field_values(variant.value.into())?) {
+        for (field, value) in zip_eq(&fields, key.field_values(variant.value.into())?) {
             let value = u32::try_from(value)?;
             elems.push(Value::synthetic(ValueKind::BitsLit(literal(
                 value,
@@ -217,10 +215,10 @@ fn tuple_table(type_name: &str, concat: &Concat, variants: &[EnumVariant]) -> Re
     }
     Ok(DeclMapping {
         sig: Signature {
-            name: ident(&tuple_mapping(type_name, &concat.pattern()?)),
+            name: ident(&tuple_mapping(type_name, key)?),
             params: Ends {
                 left: MappingParam {
-                    name: ident(&enc_field_name(&concat.name)),
+                    name: ident(&key_param(key)?),
                     ty: Type::Tuple(elems),
                 },
                 right: type_param(type_name),
@@ -246,18 +244,37 @@ fn type_param(type_name: &str) -> MappingParam {
     }
 }
 
-/// The concatenation the diagram field `name` is stated as.
-fn concat<'a>(entry: &'a Entry, name: &str) -> Result<&'a Concat> {
-    let Some(Segment::Concat(concat)) = entry.encoding.segment(name) else {
-        bail!("diagram field `{name}` is not a concatenation");
-    };
-    Ok(concat)
+/// The name of a value table over a key of several fields.
+///
+/// It is the type's mapping name followed by each diagram field of the key,
+/// written as its name, or as its pattern where the encoding partly fixes it.
+/// For example, `encdec_byte_arrangement_size_q` for `CNT_asimdmisc_R`'s key
+/// on `size` and `Q`, and `encdec_index_extend_x1x` for
+/// `PRFM_P_ldst_regoff`'s key on `option`.
+fn tuple_mapping(type_name: &str, key: &TableKey) -> Result<String> {
+    let mut parts = vec![type_mapping(type_name)];
+    for (column, name) in key.columns().iter().zip(key.column_names()?) {
+        let pattern = column.pattern()?;
+        if pattern.is_unconstrained() {
+            parts.push(enc_field_name(name));
+        } else {
+            parts.push(pattern.to_string());
+        }
+    }
+    Ok(parts.join("_"))
 }
 
-/// The name of a value table over the fields around the bits a diagram
-/// field's encoding fixes: `encdec_index_extend_x1x`.
-fn tuple_mapping(type_name: &str, pattern: &BitPattern) -> String {
-    format!("{}_{pattern}", type_mapping(type_name))
+/// The name of a tuple table's end for its key.
+///
+/// It joins the names of the diagram fields the key holds. For example,
+/// `size_q` for `CNT_asimdmisc_R`'s key, and `option` for
+/// `PRFM_P_ldst_regoff`'s.
+fn key_param(key: &TableKey) -> Result<String> {
+    let mut names = Vec::new();
+    for column in key.column_names()? {
+        names.push(enc_field_name(column));
+    }
+    Ok(names.join("_"))
 }
 
 /// One entry's mapping between its IR and its encoding.
@@ -272,7 +289,7 @@ fn encoding_mapping(entry: &Entry, classification: &Classification) -> Result<Ma
     let mut ir_fields = Vec::new();
     let mut enc_by_name = HashMap::new();
     for operand in &classification.operands {
-        let fields = operand_fields(entry, operand)?;
+        let fields = operand_fields(operand)?;
         ir_fields.push(fields.ir);
         for field in fields.enc {
             enc_by_name.insert(field.name.as_str().to_string(), field);
@@ -330,7 +347,7 @@ struct OperandFields {
 
 /// An operand's field of the IR struct, and the fields of the encoding struct
 /// it occupies.
-fn operand_fields(entry: &Entry, operand: &Operand) -> Result<OperandFields> {
+fn operand_fields(operand: &Operand) -> Result<OperandFields> {
     let ir = operand.ir_name();
     Ok(match operand.representation() {
         // One field holds the IR field: `imm16: imm`.
@@ -381,15 +398,12 @@ fn operand_fields(entry: &Entry, operand: &Operand) -> Result<OperandFields> {
         }
         // The fields hold the IR field through the table over them:
         // `extend: encdec_index_extend_x1x((option_2, option_0))`.
-        Representation::Tuple {
-            type_name,
-            diagram_field,
-            fields,
-        } => {
-            let mapping = tuple_mapping(type_name, &concat(entry, diagram_field)?.pattern()?);
+        Representation::Tuple { type_name, key } => {
+            let mapping = tuple_mapping(type_name, key)?;
+            let fields = key.fields();
             let elems = fields
                 .iter()
-                .map(|field| var(&enc_field_name(field)))
+                .map(|field| var(&enc_field_name(&field.name)))
                 .collect();
             OperandFields {
                 ir: struct_field(
@@ -398,7 +412,7 @@ fn operand_fields(entry: &Entry, operand: &Operand) -> Result<OperandFields> {
                 ),
                 enc: fields
                     .iter()
-                    .map(|field| shorthand_field(&enc_field_name(field)))
+                    .map(|field| shorthand_field(&enc_field_name(&field.name)))
                     .collect(),
             }
         }

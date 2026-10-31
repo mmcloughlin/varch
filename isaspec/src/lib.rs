@@ -609,7 +609,7 @@ impl From<FixedPattern> for BitPattern {
 }
 
 /// One box of an encoding's layout.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Segment {
     /// A box the encoding leaves free: a field of the encoding struct.
@@ -648,12 +648,23 @@ impl Segment {
         }
     }
 
-    /// The names of the fields of the encoding struct the segment holds.
-    pub fn field_names(&self) -> Vec<String> {
-        self.fields()
-            .into_iter()
-            .map(|field| field.name.clone())
-            .collect()
+    /// Reports whether the segment holds the field `name`.
+    ///
+    /// Either the segment itself has the name, or one of its fields does.
+    pub fn holds(&self, name: &str) -> bool {
+        if self.name() == Some(name) {
+            return true;
+        }
+        self.fields().iter().any(|field| field.name == name)
+    }
+
+    /// The values the segment's fields take where the segment holds `value`.
+    pub fn field_values(&self, value: u64) -> Result<Vec<u64>> {
+        Ok(match self {
+            Self::Field(_) => vec![value],
+            Self::Fixed(_) => Vec::new(),
+            Self::Concat(concat) => concat.field_values(value)?,
+        })
     }
 
     /// The segment as a field of the encoding struct.
@@ -679,7 +690,7 @@ impl Segment {
 }
 
 /// One slice of a concatenation.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Slice {
     /// A slice the encoding leaves free: a field of the encoding struct.
@@ -700,7 +711,7 @@ impl Slice {
 
 /// A field of the encoding struct: a contiguous slice the encoding leaves
 /// free.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EncodingField {
     /// LSB-based position of the field's least-significant bit.
@@ -755,7 +766,7 @@ impl EncodingField {
 }
 
 /// A contiguous slice the encoding fixes.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FixedSlice {
     /// LSB-based position of the slice's least-significant bit.
@@ -775,7 +786,7 @@ impl FixedSlice {
 
 /// A named box stated as the slices it concatenates: `hw` at `0x` is
 /// `'0' : hw_0`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Concat {
     pub name: String,
@@ -862,7 +873,7 @@ impl Concat {
 }
 
 /// The declared type of an encoding field.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum SegmentType {
     Bounded(Bounded),

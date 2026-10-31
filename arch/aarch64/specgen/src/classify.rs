@@ -17,12 +17,12 @@ use isaspec::{
 use itertools::Itertools;
 use mra::encodedin::EncodedIn;
 use mra::spec::{
-    CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting, FieldSettings,
+    Case, CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting, FieldSettings,
     InstFormSect, Notation, Placeholder, Symbol,
 };
 
 use crate::asmtemplate;
-use crate::convert::{setting_pattern, setting_type};
+use crate::convert::{bit_pattern, setting_pattern, setting_type};
 use crate::prose;
 use crate::registers::{RegisterClass, RegisterFile};
 use crate::support::{Error, Result, Shape, Unsupported, Within, fail, unsupported};
@@ -104,22 +104,15 @@ impl WidthSelection {
 pub struct EnumOperand {
     pub type_name: String,
     pub variants: Vec<EnumVariant>,
-    /// The diagram field it is encoded in: `option`.
-    pub diagram_field: String,
-    /// The fields of the encoding struct it fills, most significant first.
-    ///
-    /// Typically, the diagram field itself. However, a diagram field may be
-    /// split over multiple encoding fields, such as `option` in
-    /// `PRFM_P_ldst_regoff`, whose values match `x1x`, and it is represented
-    /// as the two bits `option_2` and `option_0`.
-    pub fields: Vec<String>,
+    /// The diagram fields its value table is keyed on.
+    pub key: TableKey,
 }
 
 impl EnumOperand {
-    /// Reports whether the operand occupies `field`: its diagram field, or one
-    /// of the encoding struct's fields it fills.
+    /// Reports whether the operand occupies `field`: a diagram field its table
+    /// is keyed on, or one of the encoding struct's fields it fills.
     fn occupies(&self, field: &str) -> bool {
-        self.diagram_field == field || self.fields.iter().any(|filled| filled == field)
+        self.key.occupies(field)
     }
 
     /// Reports whether the operand has an `Absent` variant.
@@ -147,10 +140,120 @@ impl EnumOperand {
     }
 }
 
+/// The diagram fields a value table is keyed on, most significant first.
+///
+/// This may arise when a table in the MRA is explicitly keyed on multiple
+/// diagram fields, such as the vector register arrangement in `CNT_asimdmisc_R`
+/// keyed on `size` and `Q`. Alternatively, it can also happen when a single
+/// diagram field is partly fixed by the encoding, such as the `option` field in
+/// `PRFM_P_ldst_regoff` having pattern `x1x`. In this case we represent it in
+/// the encoding as two fields `option_2` and `option_0`, and the table key on
+/// `option` becomes a key on two encoding fields.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TableKey {
+    /// The diagram fields, most significant first.
+    columns: Vec<Segment>,
+}
+
+impl TableKey {
+    /// The key of a value table keyed on the diagram fields `names`.
+    fn new(layout: &Encoding, names: &[&str]) -> Result<Self> {
+        let mut columns = Vec::new();
+        for name in names {
+            columns.push(table_segment(layout, name)?.clone());
+        }
+        Ok(Self { columns })
+    }
+
+    /// The diagram fields it is keyed on.
+    pub fn columns(&self) -> &[Segment] {
+        &self.columns
+    }
+
+    /// The names of the diagram fields, as the value table calls them.
+    pub fn column_names(&self) -> anyhow::Result<Vec<&str>> {
+        let mut names = Vec::new();
+        for column in &self.columns {
+            let Some(name) = column.name() else {
+                bail!("a diagram field a value table is keyed on has no name");
+            };
+            names.push(name);
+        }
+        Ok(names)
+    }
+
+    /// Reports whether the key holds `field`: a diagram field it is keyed on,
+    /// or a field of the encoding struct one of them holds.
+    fn occupies(&self, field: &str) -> bool {
+        self.columns.iter().any(|column| column.holds(field))
+    }
+
+    /// The fields of the encoding struct it fills, most significant first.
+    pub fn fields(&self) -> Vec<&EncodingField> {
+        self.columns.iter().flat_map(Segment::fields).collect()
+    }
+
+    /// The key's bit pattern, its diagram fields' patterns concatenated.
+    ///
+    /// For example, `xxx` for `CNT_asimdmisc_R`'s key on `size` and `Q`, and
+    /// `x1x` for `PRFM_P_ldst_regoff`'s key on `option`.
+    pub fn pattern(&self) -> anyhow::Result<BitPattern> {
+        let mut bits = Vec::new();
+        for column in &self.columns {
+            bits.extend_from_slice(column.pattern()?.bits());
+        }
+        BitPattern::from_bits(bits)
+    }
+
+    /// The value each field of the encoding struct holds where the key holds
+    /// `value`, most significant first.
+    ///
+    /// For example, `CNT_asimdmisc_R`'s `16B` is `0b001` over `size` and `Q`,
+    /// which is `0b00` in `size` and `0b1` in `Q`.
+    pub fn field_values(&self, value: u64) -> anyhow::Result<Vec<u64>> {
+        // Split the value by column, then each column by its fields.
+        let mut values = Vec::new();
+        let mut low = self.pattern()?.width();
+        for column in &self.columns {
+            let width = column.pattern()?.width();
+            low -= width;
+            let bits = (value >> low) & ((1 << width) - 1);
+            values.extend(column.field_values(bits)?);
+        }
+        Ok(values)
+    }
+
+    /// A row's patterns as one over the key.
+    ///
+    /// For example, `CNT_asimdmisc_R`'s row of `00` under `size` and `1` under
+    /// `Q` is `001`.
+    fn row_pattern(&self, case: &Case) -> Result<BitPattern> {
+        if case.patterns.len() != self.columns.len() {
+            fail!(
+                "a row has {} patterns for a key of {} fields",
+                case.patterns.len(),
+                self.columns.len()
+            );
+        }
+        let mut bits = Vec::new();
+        for (mask, column) in case.patterns.iter().zip(&self.columns) {
+            let width = column.pattern()?.width();
+            let pattern = bit_pattern(mask)?;
+            if pattern.width() != width {
+                fail!("pattern `{mask}` is not the {width} bits of its field");
+            }
+            bits.extend_from_slice(pattern.bits());
+        }
+        Ok(BitPattern::from_bits(bits)?)
+    }
+}
+
 /// One variant of an enum operand.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnumVariant {
-    /// The field value that encodes it.
+    /// The value of its table's key that encodes it.
+    ///
+    /// For example, `CNT_asimdmisc_R`'s `16B` is `0b001` over `size` and `Q`.
     pub value: u32,
     pub spelling: VariantSpelling,
 }
@@ -294,15 +397,13 @@ impl Operand {
             OperandKind::Enum(EnumOperand {
                 type_name,
                 variants: _,
-                diagram_field,
-                fields,
-            }) => match &fields[..] {
-                [field] => Representation::Typed { type_name, field },
-                fields => Representation::Tuple {
+                key,
+            }) => match key.fields()[..] {
+                [field] => Representation::Typed {
                     type_name,
-                    diagram_field,
-                    fields,
+                    field: &field.name,
                 },
+                _ => Representation::Tuple { type_name, key },
             },
             OperandKind::Immediate(ImmediateOperand { fields, values }) => match values {
                 Primitive::Bits(_) | Primitive::Bounded(_) => Representation::Direct { fields },
@@ -346,11 +447,11 @@ pub enum Representation<'a> {
     Typed { type_name: &'a str, field: &'a str },
     /// The fields hold the value as its type represents it, as a tuple:
     /// `PRFM_P_ldst_regoff`'s `<extend>` in `option_2` and `option_0`, the
-    /// bits of `option` at `x1x` the encoding leaves free.
+    /// bits of `option` at `x1x` the encoding leaves free, or
+    /// `CNT_asimdmisc_R`'s `<T>` in `size` and `Q`.
     Tuple {
         type_name: &'a str,
-        diagram_field: &'a str,
-        fields: &'a [String],
+        key: &'a TableKey,
     },
     /// The fields hold the named struct's parts, one each: the logical
     /// immediate's `N`, `immr` and `imms`.
@@ -790,22 +891,41 @@ impl<'a> Classifier<'a> {
         // values `RPRFM` owns.
         let encoded = encoding_field(layout, field)?;
 
+        // Check no row is reserved, since the values the rows leave are written
+        // as the number.
+        if table
+            .cases
+            .iter()
+            .any(|case| case.symbol == CaseSymbol::Reserved)
+        {
+            unsupported!(Shape::ValueTable, "a reserved row");
+        }
+
         // Make each row a variant with its value and its text.
+        let key = TableKey::new(layout, &[field])?;
+        let rows = row_values(table, &key)?;
         let mut variants = Vec::new();
-        let values = row_values(table, field, bits.width)?;
-        for (case, &value) in table.cases.iter().zip(&values) {
-            let CaseSymbol::Symbol(name) = &case.symbol else {
-                unsupported!(Shape::ValueTable, "row {value}");
+        for row in &rows {
+            let CaseSymbol::Symbol(name) = &row.case.symbol else {
+                unsupported!(
+                    Shape::ValueTable,
+                    "row `{}`",
+                    row.case.patterns.iter().join(" ")
+                );
             };
-            if !encoded.admits(value.into()) {
-                fail!("row `{name}` writes {value}, which the type of `{field}` excludes");
+            if !encoded.admits(row.value.into()) {
+                fail!(
+                    "row `{name}` writes {}, which the type of `{field}` excludes",
+                    row.value
+                );
             }
-            variants.push(EnumVariant::new(symbol.name(), value, name)?);
+            variants.push(EnumVariant::new(symbol.name(), row.value, name)?);
         }
 
         // Make each value the rows do not name, and the field's type admits, a
         // variant written as the number: `Prfop24` as `#24`.
-        let unnamed: Vec<u32> = (0..count).filter(|value| !values.contains(value)).collect();
+        let named: Vec<u32> = rows.iter().map(|row| row.value).collect();
+        let unnamed: Vec<u32> = (0..count).filter(|value| !named.contains(value)).collect();
         let mut numbered = 0;
         for &value in &unnamed {
             if !encoded.admits(value.into()) {
@@ -838,8 +958,7 @@ impl<'a> Classifier<'a> {
             kind: OperandKind::Enum(EnumOperand {
                 type_name,
                 variants,
-                diagram_field: field.to_string(),
-                fields: vec![field.to_string()],
+                key,
             }),
         })
     }
@@ -902,7 +1021,7 @@ impl<'a> Classifier<'a> {
                 symbol,
                 &explanation.link,
                 definition,
-                one_field(encodedin)?,
+                &encoded_fields(encodedin)?,
                 layout,
             ),
             ExplanationKind::Account(account) => match prose::parse(&account.prose.text())? {
@@ -991,39 +1110,27 @@ impl<'a> Classifier<'a> {
     }
 
     /// An enumerable operand from its value-table definition, keyed on the
-    /// diagram field `field`.
+    /// diagram fields `columns`.
     fn enum_operand(
         &self,
         symbol: &str,
         link: &str,
         definition: &Definition,
-        field: &str,
+        columns: &[&str],
         layout: &Encoding,
     ) -> Result<OperandKind> {
-        // Read the value each row gives, and check it has the bits the encoding
-        // fixes.
-        let segment = table_segment(layout, field)?;
-        let pattern = segment.pattern()?;
-        let values = row_values(definition, field, pattern.width())?;
-        for value in &values {
-            if !pattern.matches(u64::from(*value)) {
-                unsupported!(
-                    Shape::PartlyFixedField,
-                    "row {value:#b} of `{field}` is not `{pattern}`"
-                );
-            }
-        }
+        // Read the value each row gives.
+        let key = TableKey::new(layout, columns)?;
+        let rows = row_values(definition, &key)?;
 
         // Check the rows list every value the operand takes.
         check_rows_complete(definition)?;
 
         // Make each row a variant with its value and its text.
         let mut variants = Vec::new();
-        for (case, value) in definition.cases.iter().zip(values) {
-            // A reserved row is not a valid IR value and has no variant.
-            if let Some(spelling) = row_spelling(&case.symbol) {
-                variants.push(EnumVariant::new(symbol, value, spelling)?);
-            }
+        for row in rows {
+            let spelling = row_spelling(&row.case.symbol)?;
+            variants.push(EnumVariant::new(symbol, row.value, spelling)?);
         }
 
         // Name the type for the table's link.
@@ -1033,8 +1140,7 @@ impl<'a> Classifier<'a> {
         Ok(OperandKind::Enum(EnumOperand {
             type_name: type_name.to_string(),
             variants,
-            diagram_field: field.to_string(),
-            fields: segment.field_names(),
+            key,
         }))
     }
 
@@ -1071,8 +1177,7 @@ impl<'a> Classifier<'a> {
         Ok(OperandKind::Enum(EnumOperand {
             type_name: type_name.to_string(),
             variants,
-            diagram_field: field.name.clone(),
-            fields: vec![field.name.clone()],
+            key: TableKey::new(layout, &[&field.name])?,
         }))
     }
 
@@ -1386,7 +1491,7 @@ fn free_field<'a>(layout: &'a Encoding, name: &str) -> Result<&'a EncodingField>
     }
 }
 
-/// The diagram field a value table is keyed on.
+/// A diagram field a value table is keyed on.
 ///
 /// Every bit is free, as `ADD_64_addsub_shift`'s `shift` at `xx`, or the
 /// encoding fixes some and several fields hold the rest, as
@@ -1693,42 +1798,51 @@ fn row_file(table: &Definition, class: RegisterClass, value: u32) -> Result<Regi
         .with_context(|| format!("width `{letter}` at the value {value}"))?)
 }
 
-/// The value each row of a value table gives, in row order.
+/// A row of a value table and the value it gives.
+struct RowValue<'t> {
+    case: &'t Case,
+    value: u32,
+}
+
+/// The value each row of a value table gives.
 ///
-/// The table is keyed on `field` alone, of `width` bits, and gives each value
-/// once.
-fn row_values(table: &Definition, field: &str, width: u8) -> Result<Vec<u32>> {
-    // Check the table is keyed on the field.
-    if table.fields != [field] {
-        let keyed: Vec<String> = table
-            .fields
-            .iter()
-            .map(|name| format!("`{name}`"))
-            .collect();
+/// A row's value is its patterns concatenated, one for each diagram field the
+/// table is keyed on. Rows keep their order, and reserved rows are left out.
+fn row_values<'t>(table: &'t Definition, key: &TableKey) -> Result<Vec<RowValue<'t>>> {
+    // Check the table is keyed on the key's diagram fields.
+    let columns = key.column_names()?;
+    if table.fields != columns {
         fail!(
-            "value table is keyed on {}, not `{field}`",
-            keyed.join(" and ")
+            "value table is keyed on {:?}, not {:?}",
+            table.fields,
+            columns
         );
     }
 
-    // Read each row's pattern as a value of the field.
-    let mut values = Vec::new();
+    // Read each row's patterns as one over the key.
+    let pattern = key.pattern()?;
+    let mut rows: Vec<RowValue> = Vec::new();
     for case in &table.cases {
-        let [pattern] = case.patterns.as_slice() else {
-            unreachable!("a row has one pattern per keyed field");
-        };
-        if !pattern.concrete() {
-            unsupported!(Shape::ValueTable, "pattern `{pattern}`");
+        // Leave out a reserved row.
+        if case.symbol == CaseSymbol::Reserved {
+            continue;
         }
-        if pattern.bits.len() != usize::from(width) {
-            fail!("pattern `{pattern}` is not the {width} bits of `{field}`");
+
+        // Read one value, once, with the bits the encoding fixes.
+        let bits = key.row_pattern(case)?;
+        if !bits.is_fixed() {
+            unsupported!(Shape::ValueTable, "pattern `{bits}`");
         }
-        if values.contains(&pattern.value()) {
-            fail!("pattern `{pattern}` appears twice");
+        let value = u32::try_from(bits.value()).context("value-table row wider than 32 bits")?;
+        if !pattern.matches(value.into()) {
+            unsupported!(Shape::PartlyFixedField, "row {value:#b} is not `{pattern}`");
         }
-        values.push(pattern.value());
+        if rows.iter().any(|seen| seen.value == value) {
+            fail!("pattern `{bits}` appears twice");
+        }
+        rows.push(RowValue { case, value });
     }
-    Ok(values)
+    Ok(rows)
 }
 
 /// The closing statement a value table's rows end with, if any.
@@ -1812,13 +1926,11 @@ fn enum_type_name(link: &str) -> Option<&'static str> {
 /// Heuristic: of several, the last. Every row with two spellings in the
 /// release is `LSL|UXTW` or `LSL|UXTX`, and each has a "must be" sentence
 /// naming the last.
-fn row_spelling(symbol: &CaseSymbol) -> Option<&str> {
+fn row_spelling(symbol: &CaseSymbol) -> Result<&str> {
     match symbol {
-        CaseSymbol::Reserved => None,
-        CaseSymbol::Symbol(spelling) => Some(spelling),
-        CaseSymbol::Alternatives(spellings) => {
-            Some(spellings.last().expect("two or more spellings"))
-        }
+        CaseSymbol::Reserved => fail!("a reserved row has no spelling"),
+        CaseSymbol::Symbol(spelling) => Ok(spelling),
+        CaseSymbol::Alternatives(spellings) => Ok(spellings.last().expect("two or more spellings")),
     }
 }
 
