@@ -1,9 +1,11 @@
 //! The register operands the specification declares.
 
-use anyhow::{Result, bail};
+use std::str::FromStr;
+
+use anyhow::{Context, Result, bail};
 use heck::ToSnakeCase;
 use isaspec::{Field, FieldType, RegisterName, StructType, Type};
-use strum::{EnumIter, IntoEnumIterator, IntoStaticStr};
+use strum::{EnumIter, EnumString, IntoEnumIterator, IntoStaticStr};
 
 /// The name of the field holding a register type's index.
 const REGISTER_INDEX: &str = "index";
@@ -82,7 +84,7 @@ impl GprWidth {
 }
 
 /// A SIMD&FP register's view.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumIter, IntoStaticStr)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumIter, EnumString, IntoStaticStr)]
 pub enum SimdFpView {
     /// 8 bits, written `b0`.
     B,
@@ -111,6 +113,50 @@ impl SimdFpView {
             Self::Q => Some(128),
             Self::V => None,
         }
+    }
+}
+
+/// The arrangement of a vector register: its number of lanes and their view.
+///
+/// For example, `8B` is eight byte lanes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Arrangement {
+    lanes: u32,
+    element: SimdFpView,
+}
+
+impl Arrangement {
+    /// Text representation of the arrangement suitable for an identifier.
+    ///
+    /// The letter first followed by the number of lanes. For example, `8B` is
+    /// `B8`.
+    pub fn ident(&self) -> String {
+        let letter: &str = self.element.into();
+        format!("{letter}{}", self.lanes)
+    }
+}
+
+impl FromStr for Arrangement {
+    type Err = anyhow::Error;
+
+    fn from_str(text: &str) -> Result<Self> {
+        // Split the lane count from the element's letter: `8` and `B`.
+        let Some(split) = text.find(|c: char| !c.is_ascii_digit()) else {
+            bail!("`{text}` names no element");
+        };
+        let (lanes, letter) = text.split_at(split);
+        let lanes = lanes
+            .parse()
+            .with_context(|| format!("`{text}` has no lane count"))?;
+        let element: SimdFpView = letter
+            .parse()
+            .with_context(|| format!("`{letter}` is no SIMD&FP view"))?;
+
+        // The whole register is no lane.
+        if element == SimdFpView::V {
+            bail!("`{text}` arranges whole registers");
+        }
+        Ok(Self { lanes, element })
     }
 }
 

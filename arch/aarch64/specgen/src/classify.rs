@@ -24,7 +24,7 @@ use mra::spec::{
 use crate::asmtemplate;
 use crate::convert::{bit_pattern, setting_pattern, setting_type};
 use crate::prose;
-use crate::registers::{RegisterClass, RegisterFile};
+use crate::registers::{Arrangement, RegisterClass, RegisterFile};
 use crate::support::{Error, Result, Shape, Unsupported, Within, fail, unsupported};
 
 /// One operand of an encoding.
@@ -1933,6 +1933,9 @@ fn enum_type_name(link: &str) -> Option<&'static str> {
         // is IR on the unsigned-offset form alone.
         "Rt_prfop" => "PrefetchOp",
         "Rt_prfop__3" => "PrefetchOpIr",
+        // The arrangements of byte lanes, `8B` and `16B`, as `CNT_asimdmisc_R`
+        // writes them.
+        "T_option__21" => "ByteArrangement",
         _ => return None,
     })
 }
@@ -2023,7 +2026,8 @@ fn presence_placeholder(
 ///
 /// The spelling is normalised to UpperCamelCase: `LSL` is `Lsl` and `LSL
 /// #12` is `Lsl12`. A bare immediate takes the operand's symbol as a
-/// prefix: `#3` under `<amount>` is `Amount3`.
+/// prefix: `#3` under `<amount>` is `Amount3`. An arrangement, a lane count
+/// then an element letter, puts the letter first: `8B` is `B8`.
 fn variant_ident(symbol: &str, spelling: &str) -> Result<String> {
     // Prefix a bare immediate with the symbol.
     if let Some(digits) = spelling.strip_prefix('#')
@@ -2031,6 +2035,11 @@ fn variant_ident(symbol: &str, spelling: &str) -> Result<String> {
         && digits.chars().all(|c| c.is_ascii_digit())
     {
         return Ok(format!("{}{digits}", symbol.to_upper_camel_case()));
+    }
+
+    // Name an arrangement element first: `8B` is `B8`.
+    if let Ok(arrangement) = spelling.parse::<Arrangement>() {
+        return Ok(arrangement.ident());
     }
 
     // Normalise any other spelling.
@@ -2055,5 +2064,8 @@ mod tests {
         assert_eq!(variant_ident("shift", "LSL #12").unwrap(), "Lsl12");
         assert_eq!(variant_ident("amount", "#0").unwrap(), "Amount0");
         assert_eq!(variant_ident("amount", "#3").unwrap(), "Amount3");
+        assert_eq!(variant_ident("T", "8B").unwrap(), "B8");
+        assert_eq!(variant_ident("T", "16B").unwrap(), "B16");
+        assert_eq!(variant_ident("T", "1D").unwrap(), "D1");
     }
 }

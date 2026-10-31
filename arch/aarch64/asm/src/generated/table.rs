@@ -57,6 +57,7 @@ macro_rules! for_each_inst {
             Cls64Dp1src cls_64_dp_1src;
             Clz32Dp1src clz_32_dp_1src;
             Clz64Dp1src clz_64_dp_1src;
+            CntAsimdmiscR cnt_asimdmisc_r;
             Csel32Condsel csel_32_condsel;
             Csel64Condsel csel_64_condsel;
             Csinc32Condsel csinc_32_condsel;

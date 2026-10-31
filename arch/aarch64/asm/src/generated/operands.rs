@@ -804,6 +804,97 @@ impl LandsLeft for EncdecCond {
 }
 
 #[derive(Debug)]
+pub struct EncdecByteArrangementSizeQ;
+
+impl SpecMapping for EncdecByteArrangementSizeQ {
+    type Left = (b2, b1);
+
+    type Right = ByteArrangement;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(size_q: (b2, b1)) -> Option<ByteArrangement> {
+        match match (size_q.0@, size_q.1@) {
+            (0b00, 0b0) => Some(ByteArrangement::B8),
+            (0b00, 0b1) => Some(ByteArrangement::B16),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(op: ByteArrangement) -> Option<(b2, b1)> {
+        match match op {
+            ByteArrangement::B8 => Some((b2::spec_new(0b00).unwrap(), b1::spec_new(0b0).unwrap())),
+            ByteArrangement::B16 => Some((b2::spec_new(0b00).unwrap(), b1::spec_new(0b1).unwrap())),
+            _ => None,
+        } {
+            Some(size_q) => { Some(size_q) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecByteArrangementSizeQ {
+    fn forward(size_q: (b2, b1)) -> Option<ByteArrangement> {
+        reveal(<EncdecByteArrangementSizeQ as SpecMapping>::spec_forward);
+        let op = match (size_q.0.value(), size_q.1.value()) {
+            (0b00, 0b0) => Some(ByteArrangement::B8),
+            (0b00, 0b1) => Some(ByteArrangement::B16),
+            _ => None,
+        }?;
+        Some(op)
+    }
+
+    fn back(op: ByteArrangement) -> Option<(b2, b1)> {
+        reveal(<EncdecByteArrangementSizeQ as SpecMapping>::spec_back);
+        let size_q = match op {
+            ByteArrangement::B8 => Some((b2::new(0b00)?, b1::new(0b0)?)),
+            ByteArrangement::B16 => Some((b2::new(0b00)?, b1::new(0b1)?)),
+            _ => None,
+        }?;
+        Some(size_q)
+    }
+}
+
+impl RoundTripLeft for EncdecByteArrangementSizeQ {
+    proof fn round_trip_left(size_q: (b2, b1)) {
+        reveal(<EncdecByteArrangementSizeQ as SpecMapping>::spec_forward);
+        reveal(<EncdecByteArrangementSizeQ as SpecMapping>::spec_back);
+        size_q.0.lemma_new_of_view();
+        size_q.1.lemma_new_of_view();
+    }
+}
+
+impl RoundTripRight for EncdecByteArrangementSizeQ {
+    proof fn round_trip_right(op: ByteArrangement) {
+        reveal(<EncdecByteArrangementSizeQ as SpecMapping>::spec_back);
+        reveal(<EncdecByteArrangementSizeQ as SpecMapping>::spec_forward);
+        b2::lemma_view_of_new(0b00);
+        b1::lemma_view_of_new(0b0);
+        b2::lemma_view_of_new(0b00);
+        b1::lemma_view_of_new(0b1);
+    }
+}
+
+impl LandsRight for EncdecByteArrangementSizeQ {
+    proof fn lands_right(size_q: (b2, b1)) {
+        reveal(<EncdecByteArrangementSizeQ as SpecMapping>::spec_forward);
+    }
+}
+
+impl LandsLeft for EncdecByteArrangementSizeQ {
+    proof fn lands_left(op: ByteArrangement) {
+        reveal(<EncdecByteArrangementSizeQ as SpecMapping>::spec_back);
+        b2::lemma_view_of_new(0b00);
+        b1::lemma_view_of_new(0b0);
+        b2::lemma_view_of_new(0b00);
+        b1::lemma_view_of_new(0b1);
+    }
+}
+
+#[derive(Debug)]
 pub struct EncdecIndexAmount0;
 
 impl SpecMapping for EncdecIndexAmount0 {

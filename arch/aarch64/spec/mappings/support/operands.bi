@@ -60,6 +60,11 @@ mapping encdec_cond (op: Cond) <-> (cond: bits(4)) {
     Cond::Nv <-> 0b1111,
 }
 
+mapping encdec_byte_arrangement_size_q (size_q: (bits(2), bits(1))) <-> (op: ByteArrangement) {
+    (0b00, 0b0) <-> ByteArrangement::B8,
+    (0b00, 0b1) <-> ByteArrangement::B16,
+}
+
 mapping encdec_index_amount0 (op: IndexAmount0) <-> (s: bits(1)) {
     IndexAmount0::Absent <-> 0b0,
     IndexAmount0::Amount0 <-> 0b1,

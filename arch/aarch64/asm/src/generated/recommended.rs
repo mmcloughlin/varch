@@ -112,6 +112,8 @@ macro_rules! for_each_recommended {
             }
             clz_64_dp_1src EncClz64Dp1src EncdecClz64Dp1src lemma_recommended_clz_64_dp_1src {
             }
+            cnt_asimdmisc_r EncCntAsimdmiscR EncdecCntAsimdmiscR lemma_recommended_cnt_asimdmisc_r {
+            }
             csel_32_condsel EncCsel32Condsel EncdecCsel32Condsel lemma_recommended_csel_32_condsel {
             }
             csel_64_condsel EncCsel64Condsel EncdecCsel64Condsel lemma_recommended_csel_64_condsel {

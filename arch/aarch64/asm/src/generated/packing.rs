@@ -312,6 +312,12 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            cnt_asimdmisc_r CntAsimdmiscR (0xbf3ffc00u32, 0x0e205800u32) guards [] {
+                (q, 30, b1, u8, 0x1),
+                (size, 22, b2, u8, 0x3),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
             csel_32_condsel Csel32Condsel (0xffe00c00u32, 0x1a800000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (cond, 12, b4, u8, 0xf),
