@@ -70,10 +70,43 @@ fn int_operands(op: IntOp, left: &Value, right: &Value) -> Result<Option<Value>>
     if let Some(value) = int_identities(op, left, right) {
         return Ok(Some(value));
     }
-    match (left.as_int(), right.as_int()) {
-        (Some(left), Some(right)) => integers(op, left, right).map(Some),
-        _ => Ok(None),
+    if let (Some(left), Some(right)) = (left.as_int(), right.as_int()) {
+        return integers(op, left, right).map(Some);
     }
+    Ok(int_comparison(op, left, right))
+}
+
+/// What a comparison comes to from the ranges the operands' types declare.
+///
+/// Constraints on integer types like `integer{0..31}` determine the possible
+/// values of each operand. In some cases, this allows an integer comparison to
+/// be decided from the constraints alone. The reference implementation has
+/// already checked these constraints.
+fn int_comparison(op: IntOp, left: &Value, right: &Value) -> Option<Value> {
+    let left = left.ty().bounds()?;
+    let right = right.ty().bounds()?;
+    let (always, never) = match op {
+        IntOp::Lt => (left.high < right.low, left.low >= right.high),
+        IntOp::Le => (left.high <= right.low, left.low > right.high),
+        IntOp::Gt => (left.low > right.high, left.high <= right.low),
+        IntOp::Ge => (left.low >= right.high, left.high < right.low),
+        IntOp::Add
+        | IntOp::Sub
+        | IntOp::Mul
+        | IntOp::Div
+        | IntOp::Divrm
+        | IntOp::Mod
+        | IntOp::Shl
+        | IntOp::Shr
+        | IntOp::Pow => return None,
+    };
+    if always {
+        return Some(Value::Bool(true));
+    }
+    if never {
+        return Some(Value::Bool(false));
+    }
+    None
 }
 
 fn bool_operands(op: BoolOp, left: &Value, right: &Value) -> Option<Value> {
@@ -517,6 +550,11 @@ mod tests {
         Value::from_expr(Expr::var(name, Ty::Bits(width))).expect("a bitvector")
     }
 
+    /// A register index constrained to the range `0..31`.
+    fn register_index() -> Value {
+        Value::Symbolic(Expr::var("d", Ty::int_range(0, 31)))
+    }
+
     /// A four-bit value whose top two bits are `10` and whose low two the
     /// encoding does not decide.
     fn part_known() -> Value {
@@ -620,6 +658,31 @@ mod tests {
             binop(Ty::int(), Binop::Mul, Value::int(0), number).expect("no error"),
             Value::int(0)
         );
+    }
+
+    #[test]
+    fn test_comparison_by_range() {
+        assert_eq!(
+            evaluate(Binop::Ge, register_index(), Value::int(0)),
+            Value::Bool(true)
+        );
+        assert_eq!(
+            evaluate(Binop::Le, register_index(), Value::int(31)),
+            Value::Bool(true)
+        );
+        assert_eq!(
+            evaluate(Binop::Gt, register_index(), Value::int(31)),
+            Value::Bool(false)
+        );
+        assert_eq!(
+            evaluate(Binop::Lt, Value::int(31), register_index()),
+            Value::Bool(false)
+        );
+    }
+
+    #[test]
+    fn test_comparison_left_open() {
+        assert!(!evaluate(Binop::Le, register_index(), Value::int(15)).is_known());
     }
 
     #[test]

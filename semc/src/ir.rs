@@ -148,6 +148,17 @@ impl ConstraintKind {
             }
         }
     }
+
+    /// The narrowest interval holding every value this allows, where it is
+    /// constrained.
+    pub fn bounds(&self) -> Option<Interval> {
+        let ConstraintKind::WellConstrained(constraints) = self else {
+            return None;
+        };
+        let low = constraints.iter().map(|one| *one.allowed().start()).min()?;
+        let high = constraints.iter().map(|one| *one.allowed().end()).max()?;
+        Some(Interval::new(BigInt::clone(low), BigInt::clone(high)))
+    }
 }
 
 /// A type.
@@ -205,6 +216,14 @@ impl Ty {
     pub fn width(&self) -> Option<u32> {
         match self {
             Ty::Bits(width) => Some(*width),
+            _ => None,
+        }
+    }
+
+    /// Bounds of a constrained integer.
+    pub fn bounds(&self) -> Option<Interval> {
+        match self {
+            Ty::Int(constraint) => constraint.bounds(),
             _ => None,
         }
     }
