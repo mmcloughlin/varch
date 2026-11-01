@@ -25,6 +25,8 @@ pub(super) enum Place {
     },
     /// A boolean global, serialized as one bit, `BranchTaken`.
     Boolean(&'static str),
+    /// The low bits of one element of an array global, `_Z[[3]][127:0]`.
+    Element { base: &'static str, index: u32 },
 }
 
 /// One named piece of machine state.
@@ -56,6 +58,9 @@ impl Slot {
                 format!("{name}{{{bits}}}()", bits = self.bits)
             }
             Place::Fields { base, fields } => format!("{base}.[{}]", fields.join(", ")),
+            Place::Element { base, index } => {
+                format!("{base}[[{index}]][{high}:0]", high = self.bits - 1)
+            }
         }
     }
 
@@ -63,7 +68,10 @@ impl Slot {
     fn serialize_to_bits_asl(&self) -> String {
         match &self.place {
             Place::Boolean(name) => format!("if {name} then '1' else '0'"),
-            Place::Global(_) | Place::Accessor { .. } | Place::Fields { .. } => self.place_asl(),
+            Place::Global(_)
+            | Place::Accessor { .. }
+            | Place::Fields { .. }
+            | Place::Element { .. } => self.place_asl(),
         }
     }
 
@@ -72,9 +80,10 @@ impl Slot {
         let place = self.place_asl();
         match &self.place {
             Place::Boolean(_) => format!("{place} = {bits} == '1';"),
-            Place::Global(_) | Place::Accessor { .. } | Place::Fields { .. } => {
-                format!("{place} = {bits};")
-            }
+            Place::Global(_)
+            | Place::Accessor { .. }
+            | Place::Fields { .. }
+            | Place::Element { .. } => format!("{place} = {bits};"),
         }
     }
 
@@ -262,5 +271,18 @@ mod tests {
         let offsets: Vec<u32> = layout.placed().map(|(offset, _)| offset).collect();
         assert_eq!(offsets, [0, 8]);
         assert_eq!(layout.snapshot_bytes(), 9);
+    }
+
+    #[test]
+    fn test_element_place() {
+        let slot = Slot::new(
+            "V3",
+            128,
+            Place::Element {
+                base: "_Z",
+                index: 3,
+            },
+        );
+        assert_eq!(slot.place_asl(), "_Z[[3]][127:0]");
     }
 }
