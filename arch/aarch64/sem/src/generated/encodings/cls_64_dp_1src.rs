@@ -11,7 +11,9 @@ pub open spec fn CLS_64_dp_1src(state: Machine, Rn: Bits<5>, Rd: Bits<5>) -> Exe
     let d = Rd.uint();
     let n = Rn.uint();
     let operand1 = state.x::<64>(n);
-    let result = 62 - operand1.slice::<1, 63>().xor(operand1.slice::<0, 63>()).highest_set_bit();
+    let result = (62 - operand1.slice::<1, 63>().xor(
+        operand1.slice::<0, 63>(),
+    ).highest_set_bit()) as nat;
     let state = state.set_x(d, Bits::<64>::int_slice::<0>(result as int));
     Execution { state, outcome: Outcome::Retired }
 }

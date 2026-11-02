@@ -63,6 +63,8 @@ pub enum Type {
     Nat,
     Bool,
     Path(Path),
+    /// The type Rust infers from the position: `_`.
+    Infer,
 }
 
 /// What a binding binds: `x`, `_`, `(a, b)`.
@@ -115,8 +117,8 @@ pub enum Expr {
     Tuple(Vec<Expr>),
     Struct(ExprStruct),
     Asserted(ExprAsserted),
-    /// A value nothing constrains: `arbitrary()`.
-    Arbitrary,
+    /// A value nothing constrains: `arbitrary::<int>()`.
+    Arbitrary(Type),
 }
 
 /// A literal: `1`, `true`.

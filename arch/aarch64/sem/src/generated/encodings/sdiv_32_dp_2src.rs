@@ -24,10 +24,10 @@ pub open spec fn SDIV_32_dp_2src(
         0
     } else {
         let result_2 = if (dividend < 0) == (divisor < 0) {
-            let result = divrm(abs(dividend), abs(divisor));
+            let result = divrm(abs(dividend as _), abs(divisor as _));
             result
         } else {
-            let result_1 = -divrm(abs(dividend), abs(divisor));
+            let result_1 = -divrm(abs(dividend as _), abs(divisor as _));
             result_1
         };
         result_2

@@ -1,0 +1,30 @@
+/*
+// ENC from instr_enc
+func ENC(Rd: bits(5), imm7: bits(7))
+begin
+    let d : integer{0..31} = UInt{5}(Rd);
+    let shift : integer{1..128} = if (d == 31) then (128 - UInt{7}(imm7)) else 1;
+    X{64}(d) = LSR{64}(X{64}(d), shift);
+end;
+*/
+
+use vstd::prelude::*;
+
+#[cfg(verus_keep_ghost)]
+use crate::prelude::*;
+
+verus! {
+
+/// `ENC`, specialized from `instr_enc`.
+pub open spec fn ENC(state: Machine, Rd: Bits<5>, imm7: Bits<7>) -> Execution {
+    let d = Rd.uint();
+    let shift = if d == 31 {
+        (128 - imm7.uint()) as nat
+    } else {
+        1
+    };
+    let state = state.set_x(d, state.x::<64>(d).lsr(shift));
+    Execution { state, outcome: Outcome::Retired }
+}
+
+} // verus!

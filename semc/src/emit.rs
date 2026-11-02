@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use anyhow::{Context as _, bail};
 use asl::program::Program;
 use heck::ToSnakeCase as _;
+use itertools::Itertools as _;
 use num_bigint::BigInt;
 use strum::IntoStaticStr;
 
@@ -392,7 +393,8 @@ impl<'a> Emitter<'a> {
     fn statement(&self, stmt: &ir::Stmt, rest: &[ir::Stmt], tail: &Tail) -> Result<Emitted> {
         Ok(match stmt {
             ir::Stmt::Let(node) => {
-                Emitted::Binding(Local::bind(node.name.clone(), self.expr(&node.value)?))
+                let value = self.bound_value(&node.value, &node.ty)?;
+                Emitted::Binding(Local::bind(node.name.clone(), value))
             }
             ir::Stmt::Assign(node) => Emitted::Binding(self.assign(node)?),
             ir::Stmt::Write(node) => Emitted::Binding(self.write(node)?),
@@ -434,8 +436,8 @@ impl<'a> Emitter<'a> {
             pat: bound_pattern(node, joins),
             value: Expr::conditional(
                 cond,
-                self.binding_arm(&node.then, joins)?,
-                Else::Block(self.binding_arm(&node.otherwise, joins)?),
+                self.binding_arm(&node.then, &node.binds, joins)?,
+                Else::Block(self.binding_arm(&node.otherwise, &node.binds, joins)?),
             ),
         }))
     }
@@ -458,7 +460,7 @@ impl<'a> Emitter<'a> {
         // What the arm yields binds the conditional's names, and what followed
         // the conditional runs after them.
         let mut continued = arm.stmts.clone();
-        for (bind, value) in node.binds.iter().zip(values) {
+        for (bind, value) in node.binds.iter().zip_eq(values) {
             continued.push(ir::Stmt::Let(ir::Let {
                 name: bind.name.clone(),
                 ty: bind.ty.clone(),
@@ -470,14 +472,16 @@ impl<'a> Emitter<'a> {
     }
 
     /// One arm of a conditional that binds, yielding one value for each name.
-    fn binding_arm(&self, block: &ir::Block, joins: Joins) -> Result<Block> {
+    fn binding_arm(&self, block: &ir::Block, binds: &[ir::Field], joins: Joins) -> Result<Block> {
         let tail = match block.values() {
             Some(values) => {
                 let mut yielded = match joins {
                     Joins::Machine => vec![Expr::path(STATE_NAME)],
                     Joins::NamesOnly => Vec::new(),
                 };
-                yielded.extend(self.exprs(values)?);
+                for (bind, value) in binds.iter().zip_eq(values) {
+                    yielded.push(self.bound_value(value, &bind.ty)?);
+                }
                 Tail::Bound(yielded)
             }
             None => Tail::Halts,
@@ -491,10 +495,7 @@ impl<'a> Emitter<'a> {
         let Some(target) = self.library.setter(name) else {
             unsupported!(Unsupported::Callee(name.clone()));
         };
-        let args = assign
-            .accessor_args()
-            .map(|arg| self.expr(arg))
-            .collect::<Result<Vec<Expr>>>()?;
+        let args = self.arguments(assign.accessor_args())?;
         // Rust infers the write's const generic widths from its value.
         let widths = Vec::new();
         Ok(Local::bind(
@@ -550,7 +551,7 @@ impl<'a> Emitter<'a> {
             ir::ExprKind::Bit(bit) => self.bit(bit),
             ir::ExprKind::Concat(parts) => self.concat(parts),
             ir::ExprKind::Read(read) => self.read(read),
-            ir::ExprKind::Arbitrary => Ok(Expr::Arbitrary),
+            ir::ExprKind::Arbitrary => Ok(Expr::Arbitrary(type_of(&expr.ty)?)),
             ir::ExprKind::GetField(field) => {
                 unsupported!(Unsupported::RecordField(field.field.clone()))
             }
@@ -561,13 +562,23 @@ impl<'a> Emitter<'a> {
     /// One expression, emitted at the integer type its position takes.
     fn integer_expr(&self, expr: &ir::Expr, ty: Integer) -> Result<Expr> {
         let value = self.expr(expr)?;
-        let actual =
-            Integer::of(&expr.ty).context("the value at an integer position is not an integer")?;
         // A literal takes the type of its position rather than carrying one.
         if matches!(expr.kind, ir::ExprKind::Int(_)) {
             return Ok(value);
         }
-        Ok(coerced(value, actual, ty))
+        Ok(coerced(value, integer_expr_type(expr)?, ty))
+    }
+
+    /// The value a name is bound to.
+    ///
+    /// An integer expression in Verus may be inferred to have a different type
+    /// than the declared type. In that case the expression is explicitly cast
+    /// to the declared type.
+    fn bound_value(&self, value: &ir::Expr, ty: &ir::Ty) -> Result<Expr> {
+        match Integer::of(ty) {
+            Some(integer) => self.integer_expr(value, integer),
+            None => self.expr(value),
+        }
     }
 
     fn unop(&self, node: &ir::Unary) -> Result<Expr> {
@@ -702,7 +713,7 @@ impl<'a> Emitter<'a> {
         Ok(match target {
             Target::Machine(method) => {
                 let receiver = Expr::path(STATE_NAME);
-                Expr::method(receiver, method, widths, self.exprs(&call.args)?)
+                Expr::method(receiver, method, widths, self.arguments(&call.args)?)
             }
             Target::Method(method) => {
                 // `target` names a method only where the first argument is a
@@ -710,13 +721,15 @@ impl<'a> Emitter<'a> {
                 let Some((receiver, rest)) = call.args.split_first() else {
                     fail!("the library names {name} a method, which takes no receiver");
                 };
-                Expr::method(self.expr(receiver)?, method, widths, self.exprs(rest)?)
+                Expr::method(self.expr(receiver)?, method, widths, self.arguments(rest)?)
             }
             Target::Associated { class, name } => {
                 let path = class.push(PathSegment::generic(name, widths));
-                Expr::call(path, self.exprs(&call.args)?)
+                Expr::call(path, self.arguments(&call.args)?)
             }
-            Target::Free(name) => Expr::call(Path::generic(name, widths), self.exprs(&call.args)?),
+            Target::Free(name) => {
+                Expr::call(Path::generic(name, widths), self.arguments(&call.args)?)
+            }
         })
     }
 
@@ -794,9 +807,24 @@ impl<'a> Emitter<'a> {
         }
     }
 
-    /// Every expression of a list.
-    fn exprs(&self, exprs: &[ir::Expr]) -> Result<Vec<Expr>> {
-        exprs.iter().map(|expr| self.expr(expr)).collect()
+    /// A call's arguments.
+    ///
+    /// Some library methods take `nat` arguments where it is known the value is
+    /// non-negative, for example a register index asserted to be in the range 0
+    /// to 31. In some cases, a Verus integer argument may instead have the type
+    /// `int`. For this reason, `int` arguments are explicitly cast to the
+    /// inferred type.
+    fn arguments<'e>(&self, args: impl IntoIterator<Item = &'e ir::Expr>) -> Result<Vec<Expr>> {
+        let mut passed = Vec::new();
+        for arg in args {
+            let value = self.expr(arg)?;
+            if Integer::of(&arg.ty).is_some() && integer_expr_type(arg)? == Integer::Int {
+                passed.push(Expr::cast(value, Type::Infer));
+            } else {
+                passed.push(value);
+            }
+        }
+        Ok(passed)
     }
 }
 
@@ -834,8 +862,70 @@ fn type_of(ty: &ir::Ty) -> Result<Type> {
             .context("an integer takes one of Verus's two integer types")?
             .ty(),
         ir::Ty::Named(name) => Type::named(library::type_name(name)),
-        ir::Ty::Str | ir::Ty::Tuple(_) => fail!("an encoding's field is at {ty}"),
+        ir::Ty::Str | ir::Ty::Tuple(_) => fail!("{ty} has no Verus type"),
     })
+}
+
+/// The integer type Verus infers for an integer expression.
+///
+/// The semantics type every integer operation's result as a plain `integer`.
+/// However, Verus integer type inference depends on the operation and operand
+/// types. For example a sum of two `nat`s is `nat`, but the subtraction is
+/// `int`. This function determines the integer type Verus would infer for a
+/// given expression.
+fn integer_expr_type(expr: &ir::Expr) -> Result<Integer> {
+    let declared =
+        Integer::of(&expr.ty).context("the value at an integer position is not an integer")?;
+    // Integer literal.
+    if let ir::ExprKind::Int(value) = &expr.kind {
+        if *value >= BigInt::ZERO {
+            return Ok(Integer::Nat);
+        }
+        return Ok(Integer::Int);
+    }
+    // Binary operation.
+    let ir::ExprKind::Binop(node) = &expr.kind else {
+        return Ok(declared);
+    };
+    Ok(match node.op {
+        ir::Binop::Add | ir::Binop::Mul => {
+            let left = integer_expr_type(&node.left)?;
+            let right = integer_expr_type(&node.right)?;
+            if left == Integer::Nat && right == Integer::Nat {
+                Integer::Nat
+            } else {
+                Integer::Int
+            }
+        }
+        ir::Binop::Sub => Integer::Int,
+        ir::Binop::And
+        | ir::Binop::Or
+        | ir::Binop::Xor
+        | ir::Binop::Div
+        | ir::Binop::Divrm
+        | ir::Binop::Mod
+        | ir::Binop::Shl
+        | ir::Binop::Shr
+        | ir::Binop::Pow
+        | ir::Binop::Eq
+        | ir::Binop::Ne
+        | ir::Binop::Lt
+        | ir::Binop::Le
+        | ir::Binop::Gt
+        | ir::Binop::Ge
+        | ir::Binop::Band
+        | ir::Binop::Bor
+        | ir::Binop::Impl
+        | ir::Binop::Beq => declared,
+    })
+}
+
+/// A value of integer type `have`, cast to `want` where the two differ.
+fn coerced(value: Expr, have: Integer, want: Integer) -> Expr {
+    if have == want {
+        return value;
+    }
+    Expr::cast(value, want.ty())
 }
 
 /// A statement that is the block's value, which nothing may follow.
@@ -950,15 +1040,6 @@ fn collection(
         fields,
         rest,
     })
-}
-
-/// A value cast where it carries one integer type and its position takes the
-/// other.
-fn coerced(value: Expr, have: Integer, want: Integer) -> Expr {
-    if have == want {
-        return value;
-    }
-    Expr::cast(value, want.ty())
 }
 
 /// The claim a constrained integer type makes about a value.
