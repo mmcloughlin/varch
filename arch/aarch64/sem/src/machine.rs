@@ -540,6 +540,7 @@ mod spec_tests {
     {
         lemma2_to64();
         let t = s.set_x::<64>(3, Bits::<64>::new(0x1234_5678_9abc_def0));
+        s.lemma_set_x_same::<64>(3, Bits::<64>::new(0x1234_5678_9abc_def0));
         assert(t.x::<32>(3).uint() == 0x9abc_def0);
     }
 
@@ -550,6 +551,7 @@ mod spec_tests {
     {
         lemma2_to64();
         let t = s.set_x::<32>(3, Bits::<32>::new(0xffff_ffff));
+        s.lemma_set_x_same::<32>(3, Bits::<32>::new(0xffff_ffff));
         assert(t.x::<64>(3).uint() == 0xffff_ffff);
     }
 
@@ -589,7 +591,7 @@ mod spec_tests {
         lemma_pow2_strictly_increases(64, 128);
         lemma_small_mod(0x1234_5678_9abc_def0, pow2(128));
         let t = s.set_v::<64>(7, Bits::<64>::new(0x1234_5678_9abc_def0));
-        assert(t.z[7] == Bits::<128>::new(0x1234_5678_9abc_def0));
+        s.lemma_set_v_same::<64>(7, Bits::<64>::new(0x1234_5678_9abc_def0));
         assert(t.v::<128>(7).uint() == 0x1234_5678_9abc_def0);
         assert(t.v::<32>(7).uint() == 0x9abc_def0);
     }
