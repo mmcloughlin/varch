@@ -24,12 +24,13 @@ use common::{Architecture, aarch64_spec_dir, asl_export_path, on_a_deep_stack, v
 const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// How many encodings emit a specification.
-const EXPECTED_EMITTED: usize = 307;
+const EXPECTED_EMITTED: usize = 468;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
-    ("callee: CreateAccDescASIMD", 175),
-    ("callee: V", 46),
+    ("width: 128", 48),
+    ("operator: >>", 8),
+    ("state: _FPCR", 4),
     ("callee: Unimplemented", 4),
     ("state: EventRegister", 2),
     ("callee: Hint_WFI", 1),
@@ -548,7 +549,8 @@ fn call_cases() -> Vec<ExprCase> {
         },
         ExprCase {
             shape: "the descriptor of a pair load",
-            expr: create_acc_desc_gpr(
+            expr: create_acc_desc(
+                "CreateAccDescGPR",
                 0,
                 vec![
                     label("MemOp", "MemOp_LOAD"),
@@ -561,6 +563,21 @@ fn call_cases() -> Vec<ExprCase> {
                 ],
             ),
             printed: "state.create_acc_desc_gpr_pair(MemOp::Load, false, false, true, true, d, n)",
+        },
+        ExprCase {
+            shape: "the descriptor of a SIMD&FP pair store",
+            expr: create_acc_desc(
+                "CreateAccDescASIMD",
+                0,
+                vec![
+                    label("MemOp", "MemOp_STORE"),
+                    Expr::bool(false),
+                    Expr::bool(true),
+                    Expr::bool(false),
+                    Expr::bool(true),
+                ],
+            ),
+            printed: "state.create_acc_desc_asimd_pair(MemOp::Store, false, true, false, true)",
         },
         ExprCase {
             shape: "a shift",
@@ -612,7 +629,8 @@ fn expr_unsupported() -> Vec<ExprUnsupported> {
         },
         ExprUnsupported {
             shape: "an overload the library does not define",
-            expr: create_acc_desc_gpr(
+            expr: create_acc_desc(
+                "CreateAccDescGPR",
                 2,
                 vec![
                     label("MemOp", "MemOp_LOAD"),
@@ -772,12 +790,12 @@ fn access_descriptor() -> Ty {
     Ty::Named("AccessDescriptor".to_string())
 }
 
-/// A call to one overload of `CreateAccDescGPR`.
-fn create_acc_desc_gpr(overload: usize, args: Vec<Expr>) -> Expr {
+/// A call to one overload of a function creating an access descriptor.
+fn create_acc_desc(function: &str, overload: usize, args: Vec<Expr>) -> Expr {
     Expr::call(
         access_descriptor(),
         Call::with_params(
-            FuncName::overloaded("CreateAccDescGPR", overload),
+            FuncName::overloaded(function, overload),
             Effect::Unrestricted,
             [0; 0],
             args,
@@ -787,7 +805,8 @@ fn create_acc_desc_gpr(overload: usize, args: Vec<Expr>) -> Expr {
 
 /// A call to the overload describing an access to register `d`.
 fn describe_access(memop: &str) -> Expr {
-    create_acc_desc_gpr(
+    create_acc_desc(
+        "CreateAccDescGPR",
         1,
         vec![
             label("MemOp", memop),
@@ -877,6 +896,18 @@ fn straight_line_cases() -> Vec<EncodingCase> {
                     let_index(),
                     let_word("result", stack_pointer()),
                     assign("X", vec![var("d", nat())], word("result")),
+                ]),
+            ),
+        },
+        EncodingCase {
+            name: "simdfp_register_written",
+            shape: "a SIMD&FP register written",
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    let_word("result", stack_pointer()),
+                    assign("V", vec![var("d", nat())], word("result")),
                 ]),
             ),
         },

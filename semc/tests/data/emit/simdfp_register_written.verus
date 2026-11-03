@@ -1,0 +1,26 @@
+/*
+// ENC from instr_enc
+func ENC(Rd: bits(5))
+begin
+    let d : integer{0..31} = UInt{5}(Rd);
+    let result : bits(64) = SP{64}();
+    V{64}(d) = result;
+end;
+*/
+
+use vstd::prelude::*;
+
+#[cfg(verus_keep_ghost)]
+use crate::prelude::*;
+
+verus! {
+
+/// `ENC`, specialized from `instr_enc`.
+pub open spec fn ENC(state: Machine, Rd: Bits<5>) -> Execution {
+    let d = Rd.uint();
+    let result = state.sp::<64>();
+    let state = state.set_v(d, result);
+    Execution { state, outcome: Outcome::Retired }
+}
+
+} // verus!

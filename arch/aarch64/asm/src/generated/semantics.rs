@@ -847,6 +847,26 @@ impl Semantics for EncExtr64Extract {
     }
 }
 
+impl Semantics for EncFmovD64Float2int {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::fmov_d64_float2int::FMOV_D64_float2int(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncFmovS32Float2int {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::fmov_s32_float2int::FMOV_S32_float2int(
+            state,
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncLdarbLr32Ldstord {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ldarb_lr32_ldstord::LDARB_LR32_ldstord(
@@ -1090,6 +1110,18 @@ impl Semantics for EncLdp64LdstpairPost {
 impl Semantics for EncLdp64LdstpairPre {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ldp_64_ldstpair_pre::LDP_64_ldstpair_pre(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdpDLdstpairPost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_d_ldstpair_post::LDP_D_ldstpair_post(
             state,
             Bits::<7>::new(self.imm7@ as nat),
             Bits::<5>::new(self.rt2@ as nat),
@@ -2564,6 +2596,18 @@ impl Semantics for EncStp64LdstpairPost {
 impl Semantics for EncStp64LdstpairPre {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::stp_64_ldstpair_pre::STP_64_ldstpair_pre(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStpDLdstpairPre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_d_ldstpair_pre::STP_D_ldstpair_pre(
             state,
             Bits::<7>::new(self.imm7@ as nat),
             Bits::<5>::new(self.rt2@ as nat),
