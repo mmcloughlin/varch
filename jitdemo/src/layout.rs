@@ -15,27 +15,27 @@ pub ghost struct Layout {
     pub base: Bits<64>,
     /// Where each instruction's compiled code starts, in words from `base`.
     ///
-    /// A word is one four-byte AArch64 instruction. A last entry marks where
-    /// the code ends.
-    pub offset: Seq<u32>,
+    /// A word is one four-byte AArch64 instruction. The entry after the last
+    /// instruction's is where the code ends.
+    pub starts: Seq<usize>,
 }
 
 impl Layout {
     /// Reports whether instruction `i` has an entry.
     pub open spec fn contains(self, i: int) -> bool {
-        0 <= i < self.offset.len()
+        0 <= i < self.starts.len()
     }
 
     /// The address instruction `i`'s compiled code starts at.
     pub open spec fn address(self, i: int) -> Bits<64> {
-        self.base.add_int(4 * self.offset[i] as int)
+        self.base.add_int(4 * self.starts[i] as int)
     }
 
     /// Reports whether instruction `i`'s compiled code spans `n` words.
     pub open spec fn inst_spans(self, i: int, n: nat) -> bool {
         &&& self.contains(i)
         &&& self.contains(i + 1)
-        &&& self.offset[i + 1] == self.offset[i] + n
+        &&& self.starts[i + 1] == self.starts[i] + n
     }
 
     /// The next instruction's compiled code starts past this one's.
@@ -45,7 +45,7 @@ impl Layout {
         ensures
             self.address(i + 1) == self.address(i).add_int(4 * n as int),
     {
-        self.base.lemma_add_int_associative(4 * self.offset[i] as int, 4 * n as int);
+        self.base.lemma_add_int_associative(4 * self.starts[i] as int, 4 * n as int);
     }
 }
 
@@ -56,7 +56,7 @@ mod spec_tests {
     /// An instruction's compiled code starts four bytes on for each word before
     /// it.
     proof fn test_address(base: Bits<64>) {
-        let layout = Layout { base, offset: seq![0u32, 2, 3] };
+        let layout = Layout { base, starts: seq![0usize, 2, 3] };
         assert(layout.inst_spans(0, 2));
         assert(layout.address(1) == base.add_int(8));
         assert(layout.address(2) == base.add_int(12));

@@ -34,7 +34,10 @@ impl Compiled {
             return Err(Skip::ExitNotLast);
         };
         let code = compile(body).ok_or(Skip::NotCompiled)?;
-        Ok(Compiled { program, code })
+        Ok(Compiled {
+            program,
+            code: code.words,
+        })
     }
 }
 

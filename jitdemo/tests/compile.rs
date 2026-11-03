@@ -4,7 +4,7 @@ use bpf_asm::types::{
     AddKAlu64, AddXAlu64, MemBLdx, MemBSt, MemBStx, MemDwLdx, MemDwSt, MemDwStx, MemHLdx, MemHSt,
     MemHStx, MemWLdx, MemWSt, MemWStx, MovKAlu64, MulXAlu64, Reg,
 };
-use jitdemo::compile::compile;
+use jitdemo::compile::{Code, compile};
 use prim::{SignedI16InU16, b32};
 
 /// `r0 = (r0 + r1) * r2`.
@@ -21,8 +21,11 @@ fn test_compile() {
         }),
     ];
     assert_eq!(
-        compile(&program).expect("program compiles"),
-        vec![0x8b01_0000, 0x9b02_7c00]
+        compile(&program),
+        Some(Code {
+            words: vec![0x8b01_0000, 0x9b02_7c00],
+            starts: vec![0, 1, 2],
+        })
     );
 }
 
@@ -33,7 +36,7 @@ fn test_rejects_uncovered_instruction() {
         dst: Reg::R0,
         imm: b32::new(1).expect("immediate in range"),
     })];
-    assert!(compile(&program).is_none());
+    assert_eq!(compile(&program), None);
 }
 
 /// `r0 = 0x40000001`, `r1 = 4`, `r0 *= r1`.
@@ -54,14 +57,17 @@ fn test_compile_mov() {
         }),
     ];
     assert_eq!(
-        compile(&program).expect("program compiles"),
-        vec![
-            0xd280_0020,
-            0xf2a8_0000,
-            0xd280_0081,
-            0xf2a0_0001,
-            0x9b01_7c00
-        ]
+        compile(&program),
+        Some(Code {
+            words: vec![
+                0xd280_0020,
+                0xf2a8_0000,
+                0xd280_0081,
+                0xf2a0_0001,
+                0x9b01_7c00
+            ],
+            starts: vec![0, 2, 4, 5],
+        })
     );
 }
 
@@ -73,8 +79,11 @@ fn test_compile_mov_negative() {
         imm: b32::new((-10i32).cast_unsigned()).expect("immediate in range"),
     })];
     assert_eq!(
-        compile(&program).expect("program compiles"),
-        vec![0x9280_0120, 0xf2bf_ffe0]
+        compile(&program),
+        Some(Code {
+            words: vec![0x9280_0120, 0xf2bf_ffe0],
+            starts: vec![0, 2],
+        })
     );
 }
 
@@ -105,8 +114,11 @@ fn test_compile_load() {
         }),
     ];
     assert_eq!(
-        compile(&program).expect("program compiles"),
-        vec![0x3940_0820, 0x7840_3020, 0xb940_0420, 0xf85f_8020]
+        compile(&program),
+        Some(Code {
+            words: vec![0x3940_0820, 0x7840_3020, 0xb940_0420, 0xf85f_8020],
+            starts: vec![0, 1, 2, 3, 4],
+        })
     );
 }
 
@@ -137,8 +149,11 @@ fn test_compile_store() {
         }),
     ];
     assert_eq!(
-        compile(&program).expect("program compiles"),
-        vec![0x3900_0820, 0x7800_3020, 0xb900_0420, 0xf81f_8020]
+        compile(&program),
+        Some(Code {
+            words: vec![0x3900_0820, 0x7800_3020, 0xb900_0420, 0xf81f_8020],
+            starts: vec![0, 1, 2, 3, 4],
+        })
     );
 }
 
@@ -169,20 +184,23 @@ fn test_compile_store_immediate() {
         }),
     ];
     assert_eq!(
-        compile(&program).expect("program compiles"),
-        vec![
-            0xd280_0230,
-            0xf2a0_0010,
-            0x3900_0830,
-            0xd284_4230,
-            0xf2a0_0010,
-            0x7800_3030,
-            0xd284_4230,
-            0xf2a8_8670,
-            0xb900_0430,
-            0x9280_0030,
-            0xf2bf_fff0,
-            0xf81f_8030
-        ]
+        compile(&program),
+        Some(Code {
+            words: vec![
+                0xd280_0230,
+                0xf2a0_0010,
+                0x3900_0830,
+                0xd284_4230,
+                0xf2a0_0010,
+                0x7800_3030,
+                0xd284_4230,
+                0xf2a8_8670,
+                0xb900_0430,
+                0x9280_0030,
+                0xf2bf_fff0,
+                0xf81f_8030
+            ],
+            starts: vec![0, 3, 6, 9, 12],
+        })
     );
 }

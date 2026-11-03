@@ -42,6 +42,24 @@ with its own parser and assembler. Many of the tests came from
 [uBPF](https://github.com/iovisor/ubpf), Copyright Big Switch Networks, under
 Apache-2.0.
 
+## Jitterbug
+
+`jitdemo`'s proof builds on the framework of
+[Jitterbug](https://github.com/uw-unsat/jitterbug), by Luke Nelson, Jacob Van
+Geffen, Emina Torlak and Xi Wang ([OSDI
+2020](https://www.usenix.org/conference/osdi20/presentation/nelson)), for
+breaking a JIT's correctness proof down into proofs about each instruction.
+
+## Linux BPF JITs
+
+The BPF JITs in the Linux kernel, where BPF originated and is most widely
+deployed, were our reference for some of `jitdemo`'s lowering choices and the
+layout of its compiled code: Zi Shen Lim's [arm64
+JIT](https://github.com/torvalds/linux/blob/17637e1a581a22466ac3620a91e099683ff9cc6f/arch/arm64/net/bpf_jit_comp.c)
+and the [x86
+JIT](https://github.com/torvalds/linux/blob/17637e1a581a22466ac3620a91e099683ff9cc6f/arch/x86/net/bpf_jit_comp.c),
+both GPL-2.0-only.
+
 ## MRA Tools
 
 Alastair Reid's [`mra_tools`](https://github.com/alastairreid/mra_tools)

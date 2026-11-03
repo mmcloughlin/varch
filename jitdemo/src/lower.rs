@@ -556,12 +556,23 @@ fn unscaled_store(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aar
     )
 }
 
-/// The AArch64 instructions a BPF instruction lowers to.
+/// The AArch64 instructions the BPF instruction `i` at `pc` lowers to.
 ///
-/// Nothing where the compiler does not cover the instruction. The simulation
-/// theorem is stated over this lowering, and [`lower`] computes it.
+/// The compiled code layout is given by `starts`. Entry `k` is where
+/// instruction `k`'s compiled code starts, in words. Returns `None` where the
+/// compiler does not cover the instruction. The simulation theorem is stated
+/// over this lowering, and [`lower`] computes it.
 #[verifier::opaque]
-pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
+pub open spec fn spec_lower(i: BpfInst, starts: Seq<usize>, pc: int) -> Option<Seq<Aarch64Inst>> {
+    spec_lower_straight(i)
+}
+
+/// The AArch64 instructions a straight-line BPF instruction lowers to.
+///
+/// A straight-line instruction is one that falls through to the next. Returns
+/// `None` where the compiler does not cover the instruction.
+#[verifier::opaque]
+pub open spec fn spec_lower_straight(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
     match i {
         BpfInst::AddXAlu64(x) => Some(seq![spec_lower_add(x)]),
         BpfInst::MulXAlu64(x) => Some(seq![spec_lower_mul(x)]),
@@ -606,18 +617,21 @@ pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
     }
 }
 
-/// Lower a single instruction to AArch64.
+/// Lower the BPF instruction `i` at `pc` to AArch64.
 ///
-/// Returns instructions with the same effect as the BPF instruction under the
-/// state embedding, or nothing where the compiler does not cover it.
-pub fn lower(i: &BpfInst) -> (r: Option<Vec<Aarch64Inst>>)
+/// The compiled code layout is given by `starts`. Entry `k` is where
+/// instruction `k`'s compiled code starts, in words. Returns instructions with
+/// the same effect as the BPF instruction under the state embedding, or `None`
+/// where the compiler does not cover it.
+pub fn lower(i: &BpfInst, _starts: &[usize], _pc: usize) -> (r: Option<Vec<Aarch64Inst>>)
     ensures
-        spec_lower(*i) == match r {
+        spec_lower(*i, _starts@, _pc as int) == match r {
             Some(lowered) => Some(lowered@),
             None => None,
         },
 {
     reveal(spec_lower);
+    reveal(spec_lower_straight);
     match i {
         BpfInst::AddXAlu64(x) => Some(vec![lower_add(*x)?]),
         BpfInst::MulXAlu64(x) => Some(vec![lower_mul(*x)?]),

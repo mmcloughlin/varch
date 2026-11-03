@@ -20,7 +20,8 @@ use {
         lower::{
             embed_base_addr_reg, embed_reg, embed_reg_num, lemma_scratch_reg_outside_embedding,
             spec_lower, spec_lower_add, spec_lower_ldx, spec_lower_mul, spec_lower_st,
-            spec_lower_stx, spec_materialize_const, spec_scratch_reg, spec_store,
+            spec_lower_straight, spec_lower_stx, spec_materialize_const, spec_scratch_reg,
+            spec_store,
         },
         machine::{Machine as BpfMachine, num_regs},
         semantics::{
@@ -234,7 +235,10 @@ pub open spec fn step_simulates(
     i: BpfInst,
     layout: Layout,
 ) -> bool {
-    spec_lower(i) matches Some(block) ==> (layout.inst_spans(bpf.pc, block.len()) ==> {
+    spec_lower(i, layout.starts, bpf.pc) matches Some(block) ==> (layout.inst_spans(
+        bpf.pc,
+        block.len(),
+    ) ==> {
         &&& bpf_step(i, bpf) matches Some(b)
         &&& aarch64_run(block, aarch64) matches Some(r)
         &&& executions_match(b, r, layout)
@@ -251,12 +255,13 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
         step_simulates(bpf, aarch64, i, layout),
 {
     // Both run straight, the BPF counter moved past the instruction first.
+    reveal(spec_lower);
     step_simulation_straight(BpfMachine { pc: bpf.pc + 1, ..bpf }, aarch64, i);
 
     // The AArch64 counter lands where the next instruction's compiled code
     // starts.
     reveal(steps_match);
-    if let Some(block) = spec_lower(i) {
+    if let Some(block) = spec_lower_straight(i) {
         if layout.inst_spans(bpf.pc, block.len()) {
             layout.lemma_address_next(bpf.pc, block.len());
         }
@@ -280,8 +285,8 @@ spec fn steps_match(
     &&& r.state.pc == aarch64.pc.add_int(4 * block.len() as int)
 }
 
-/// A BPF instruction that falls through and the AArch64 instructions it lowers
-/// to take matching data to matching data.
+/// A straight-line BPF instruction and the AArch64 instructions it lowers to
+/// take matching data to matching data.
 ///
 /// Executing the BPF instruction leaves its counter where it was, since a step
 /// moves it first, and the AArch64 counter ends past the instructions.
@@ -290,13 +295,13 @@ proof fn step_simulation_straight(bpf: BpfMachine, aarch64: Aarch64Machine, i: B
         data_match(bpf, aarch64),
         i.wf(),
     ensures
-        spec_lower(i) matches Some(block) ==> {
+        spec_lower_straight(i) matches Some(block) ==> {
             &&& bpf_execute(i, bpf) matches Some(b)
             &&& aarch64_run(block, aarch64) matches Some(r)
             &&& steps_match(b, r, bpf, aarch64, block)
         },
 {
-    reveal(spec_lower);
+    reveal(spec_lower_straight);
     reveal(<BpfInst as WellFormed>::wf);
     match i {
         BpfInst::AddXAlu64(x) => {
