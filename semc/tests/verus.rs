@@ -383,7 +383,7 @@ fn vocabulary() -> Case {
         fields: ["n", "z", "c"]
             .into_iter()
             .map(|member| FieldValue::new(member, Expr::path("flag")))
-            .chain([FieldValue::new("v", Expr::path("old"))])
+            .chain([FieldValue::new("v", Expr::path("low"))])
             .collect(),
         rest: None,
     });
@@ -417,7 +417,7 @@ fn vocabulary() -> Case {
         Expr::int(1),
     );
     // The shape an unreachable arm takes: a claim that never holds.
-    let unreachable = Expr::asserted(Expr::bool(false), Expr::Arbitrary);
+    let unreachable = Expr::asserted(Expr::bool(false), Expr::Arbitrary(bits(1)));
     let flag = Expr::conditional(
         Expr::path("ok"),
         Block::value(Expr::call(
@@ -490,6 +490,15 @@ fn vocabulary() -> Case {
                             ),
                         ),
                         Local::bind("sum", sum),
+                        Local::bind(
+                            "low",
+                            Expr::method(
+                                Expr::path("state"),
+                                "x",
+                                [1],
+                                vec![Expr::cast(Expr::path("sum"), Type::Infer)],
+                            ),
+                        ),
                         Local::bind("ok", ok),
                         Local::bind("flag", flag),
                         Local::bind("state", state),

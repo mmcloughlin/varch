@@ -12,7 +12,10 @@ use crate::generated::declarations::MemOp;
 #[cfg(verus_keep_ghost)]
 use crate::memory::{is_access_width, AccessDescriptor};
 #[cfg(verus_keep_ghost)]
-use vstd::arithmetic::{div_mod::lemma_small_mod, power2::{lemma2_to64, pow2}};
+use vstd::arithmetic::{
+    div_mod::lemma_small_mod,
+    power2::{lemma2_to64, lemma_pow2_strictly_increases, pow2},
+};
 
 /// The number of general-purpose registers.
 ///
@@ -21,6 +24,18 @@ use vstd::arithmetic::{div_mod::lemma_small_mod, power2::{lemma2_to64, pow2}};
 #[verifier::inline]
 pub open spec fn num_gprs() -> nat {
     31
+}
+
+/// The number of SIMD&FP registers.
+#[verifier::inline]
+pub open spec fn num_vregs() -> nat {
+    32
+}
+
+/// Reports whether `w` is a width a SIMD&FP register is accessed at.
+#[verifier::inline]
+pub open spec fn is_vreg_width(w: u64) -> bool {
+    w == 8 || w == 16 || w == 32 || w == 64 || w == 128
 }
 
 /// The process state (`PSTATE`).
@@ -56,6 +71,11 @@ impl Pstate {
 pub ghost struct Machine {
     /// The general-purpose registers (`_R`).
     pub r: Seq<Bits<64>>,
+    /// The SIMD&FP registers (`_Z`), each its low 128 bits.
+    ///
+    /// The architecture sizes them for the longest SVE vector. Our target does
+    /// not implement SVE or SME, so only the low 128 bits can be read.
+    pub z: Seq<Bits<128>>,
     /// The current stack pointer.
     ///
     /// The architecture has one per exception level. Our target runs at one
@@ -86,6 +106,8 @@ impl Machine {
     pub open spec fn wf(self) -> bool {
         &&& self.r.len() == num_gprs()
         &&& forall|i: int| 0 <= i < num_gprs() ==> (#[trigger] self.r[i]).wf()
+        &&& self.z.len() == num_vregs()
+        &&& forall|i: int| 0 <= i < num_vregs() ==> (#[trigger] self.z[i]).wf()
         &&& self.sp.wf()
         &&& self.pc.wf()
         &&& self.pstate.wf()
@@ -195,6 +217,100 @@ impl Machine {
         if n < num_gprs() {
             assert(self.set_x::<W1>(n, v1).set_x::<W2>(n, v2).r =~= self.set_x::<W2>(n, v2).r);
         }
+    }
+
+    /// Read the low `W` bits of SIMD&FP register `n` (`V{W}(n)`).
+    pub open spec fn v<const W: u64>(self, n: nat) -> Bits<W>
+        recommends
+            n < num_vregs(),
+            is_vreg_width(W),
+    {
+        if n < num_vregs() {
+            self.z[n as int].slice::<0, W>()
+        } else {
+            arbitrary()
+        }
+    }
+
+    /// A SIMD&FP register read is well formed.
+    pub proof fn lemma_v_wf<const W: u64>(self, n: nat)
+        requires
+            n < num_vregs(),
+        ensures
+            self.v::<W>(n).wf(),
+    {
+        self.z[n as int].lemma_slice_wf::<0, W>();
+    }
+
+    /// Write `W` bits to SIMD&FP register `n` (`V{W}(n) = v`).
+    ///
+    /// The bits above `W` are zeroed.
+    pub open spec fn set_v<const W: u64>(self, n: nat, v: Bits<W>) -> Machine
+        recommends
+            n < num_vregs(),
+            is_vreg_width(W),
+            v.wf(),
+    {
+        if n < num_vregs() {
+            Machine { z: self.z.update(n as int, v.zero_extend::<128>()), ..self }
+        } else {
+            arbitrary()
+        }
+    }
+
+    /// A SIMD&FP register write is well formed.
+    pub proof fn lemma_set_v_wf<const W: u64>(self, n: nat, v: Bits<W>)
+        requires
+            self.wf(),
+            n < num_vregs(),
+            W <= 128,
+            v.wf(),
+        ensures
+            self.set_v::<W>(n, v).wf(),
+    {
+        v.lemma_zero_extend_wf::<128>();
+    }
+
+    /// Reading a SIMD&FP register just written gives the value written.
+    pub proof fn lemma_set_v_same<const W: u64>(self, n: nat, v: Bits<W>)
+        requires
+            self.wf(),
+            n < num_vregs(),
+            v.wf(),
+        ensures
+            self.set_v::<W>(n, v).v::<W>(n) == v,
+    {
+        lemma2_to64();
+        lemma_small_mod(v.x, pow2(W as nat));
+    }
+
+    /// Reading another SIMD&FP register after a write gives what it held
+    /// before.
+    pub proof fn lemma_set_v_different<const W: u64, const R: u64>(self, d: nat, v: Bits<W>, n: nat)
+        requires
+            self.wf(),
+            d < num_vregs(),
+            n < num_vregs(),
+            d != n,
+        ensures
+            self.set_v::<W>(d, v).v::<R>(n) == self.v::<R>(n),
+    {
+    }
+
+    /// Writing a SIMD&FP register twice leaves the second value.
+    pub proof fn lemma_set_v_overwrite<const W1: u64, const W2: u64>(
+        self,
+        n: nat,
+        v1: Bits<W1>,
+        v2: Bits<W2>,
+    )
+        requires
+            self.wf(),
+            n < num_vregs(),
+        ensures
+            self.set_v::<W1>(n, v1).set_v::<W2>(n, v2) == self.set_v::<W2>(n, v2),
+    {
+        assert(self.set_v::<W1>(n, v1).set_v::<W2>(n, v2).z =~= self.set_v::<W2>(n, v2).z);
     }
 
     /// Read the low `W` bits of the current stack pointer (`SP{W}()`).
@@ -366,6 +482,31 @@ impl Machine {
     ) -> AccessDescriptor {
         AccessDescriptor
     }
+
+    /// Access descriptor for a SIMD&FP register load or store
+    /// (`CreateAccDescASIMD`).
+    pub open spec fn create_acc_desc_asimd(
+        self,
+        _memop: MemOp,
+        _nontemporal: bool,
+        _tagchecked: bool,
+        _privileged: bool,
+    ) -> AccessDescriptor {
+        AccessDescriptor
+    }
+
+    /// Access descriptor for a SIMD&FP register pair load or store
+    /// (`CreateAccDescASIMD`).
+    pub open spec fn create_acc_desc_asimd_pair(
+        self,
+        _memop: MemOp,
+        _nontemporal: bool,
+        _tagchecked: bool,
+        _privileged: bool,
+        _ispair: bool,
+    ) -> AccessDescriptor {
+        AccessDescriptor
+    }
 }
 
 #[cfg(verus_keep_ghost)]
@@ -399,6 +540,7 @@ mod spec_tests {
     {
         lemma2_to64();
         let t = s.set_x::<64>(3, Bits::<64>::new(0x1234_5678_9abc_def0));
+        s.lemma_set_x_same::<64>(3, Bits::<64>::new(0x1234_5678_9abc_def0));
         assert(t.x::<32>(3).uint() == 0x9abc_def0);
     }
 
@@ -409,6 +551,7 @@ mod spec_tests {
     {
         lemma2_to64();
         let t = s.set_x::<32>(3, Bits::<32>::new(0xffff_ffff));
+        s.lemma_set_x_same::<32>(3, Bits::<32>::new(0xffff_ffff));
         assert(t.x::<64>(3).uint() == 0xffff_ffff);
     }
 
@@ -421,6 +564,36 @@ mod spec_tests {
         let t = s.set_sp::<64>(Bits::<64>::new(0x1234_5678_9abc_def0));
         assert(t.sp::<64>().uint() == 0x1234_5678_9abc_def0);
         assert(t.sp::<32>().uint() == 0x9abc_def0);
+    }
+
+    /// A SIMD&FP register reads back what was written, and the others are left
+    /// alone.
+    proof fn test_v(s: Machine, v: Bits<128>, d: nat, n: nat)
+        requires
+            s.wf(),
+            v.wf(),
+            d < num_vregs(),
+            n < num_vregs(),
+            d != n,
+    {
+        s.lemma_set_v_same::<128>(d, v);
+        assert(s.set_v::<128>(d, v).v::<128>(d) == v);
+        assert(s.set_v::<128>(d, v).v::<128>(n) == s.v::<128>(n));
+    }
+
+    /// A narrow write zeroes the bits above it, and a narrow read takes the low
+    /// bits.
+    proof fn test_v_narrow(s: Machine)
+        requires
+            s.wf(),
+    {
+        lemma2_to64();
+        lemma_pow2_strictly_increases(64, 128);
+        lemma_small_mod(0x1234_5678_9abc_def0, pow2(128));
+        let t = s.set_v::<64>(7, Bits::<64>::new(0x1234_5678_9abc_def0));
+        s.lemma_set_v_same::<64>(7, Bits::<64>::new(0x1234_5678_9abc_def0));
+        assert(t.v::<128>(7).uint() == 0x1234_5678_9abc_def0);
+        assert(t.v::<32>(7).uint() == 0x9abc_def0);
     }
 
 }

@@ -192,6 +192,7 @@ impl<W: fmt::Write> Printer<W> {
             Type::Nat => self.out.write_str("nat"),
             Type::Bool => self.out.write_str("bool"),
             Type::Path(path) => self.path(path, PathKind::Type),
+            Type::Infer => self.out.write_char('_'),
         }
     }
 
@@ -266,7 +267,11 @@ impl<W: fmt::Write> Printer<W> {
             Expr::Tuple(elems) => self.tuple(elems, Printer::expr),
             Expr::Struct(node) => self.struct_literal(node),
             Expr::Asserted(node) => self.asserted(node),
-            Expr::Arbitrary => self.out.write_str("arbitrary()"),
+            Expr::Arbitrary(ty) => {
+                self.out.write_str("arbitrary::<")?;
+                self.ty(ty)?;
+                self.out.write_str(">()")
+            }
         }
     }
 
@@ -291,7 +296,7 @@ impl<W: fmt::Write> Printer<W> {
             | Expr::Field(_)
             | Expr::Tuple(_)
             | Expr::Asserted(_)
-            | Expr::Arbitrary => self.expr(expr),
+            | Expr::Arbitrary(_) => self.expr(expr),
         }
     }
 

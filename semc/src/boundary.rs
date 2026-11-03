@@ -23,6 +23,8 @@ const BOUNDARY_NAMES: &[&str] = &[
     // counter translates, since its accessor's body is a read and nothing else.
     "X",
     "SP",
+    // The SIMD&FP registers.
+    "V",
     // Ending an instruction.
     "BranchTargetCheck",
     "EndOfInstruction",

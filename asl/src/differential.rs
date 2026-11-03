@@ -48,6 +48,18 @@ fn aarch64_slots() -> Vec<Slot> {
             index: None,
         },
     ));
+    // The SIMD&FP registers, written to the array directly.
+    //
+    // This bypasses the `V` setter, which significantly slows down differential
+    // tests. Only the low 128 bits are written and compared, and without SVE or
+    // SME nothing reads the bits above them.
+    slots.extend((0..32).map(|index| {
+        Slot::new(
+            format!("V{index}"),
+            128,
+            Place::Element { base: "_Z", index },
+        )
+    }));
     slots.push(Slot::new("PC", 64, Place::Global("_PC")));
     slots.push(Slot::new(
         "NZCV",

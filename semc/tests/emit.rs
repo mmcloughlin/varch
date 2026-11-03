@@ -24,14 +24,14 @@ use common::{Architecture, aarch64_spec_dir, asl_export_path, on_a_deep_stack, v
 const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// How many encodings emit a specification.
-const EXPECTED_EMITTED: usize = 307;
+const EXPECTED_EMITTED: usize = 468;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
-    ("callee: CreateAccDescASIMD", 41),
-    ("callee: V", 5),
+    ("width: 128", 48),
+    ("operator: >>", 8),
+    ("state: _FPCR", 4),
     ("callee: Unimplemented", 4),
-    ("callee: Vpart", 3),
     ("state: EventRegister", 2),
     ("callee: Hint_WFI", 1),
 ];
@@ -329,7 +329,7 @@ fn value_cases() -> Vec<ExprCase> {
         ExprCase {
             shape: "a value nothing constrains",
             expr: Expr::new(Ty::Bits(1), ExprKind::Arbitrary),
-            printed: "arbitrary()",
+            printed: "arbitrary::<Bits<1>>()",
         },
     ]
 }
@@ -458,6 +458,16 @@ fn operator_cases() -> Vec<ExprCase> {
             printed: "modulo(a as int, 8) as nat",
         },
         ExprCase {
+            shape: "a sum of naturals where an int is taken",
+            expr: binop(
+                Binop::Mod,
+                binop(Binop::Add, var("t", nat()), Expr::int(1), Ty::int()),
+                Expr::int(32),
+                Ty::int(),
+            ),
+            printed: "modulo((t + 1) as int, 32)",
+        },
+        ExprCase {
             shape: "an integer shifted left",
             expr: binop(Binop::Shl, var("a", nat()), Expr::int(4), nat()),
             printed: "shl(a as int, 4) as nat",
@@ -513,6 +523,16 @@ fn call_cases() -> Vec<ExprCase> {
             printed: "state.x::<64>(n)",
         },
         ExprCase {
+            shape: "a register read at a signed index",
+            expr: parameterized("X", &[64], vec![var("t", Ty::int())], Ty::Bits(64)),
+            printed: "state.x::<64>(t as _)",
+        },
+        ExprCase {
+            shape: "a register read at a literal index",
+            expr: parameterized("X", &[64], vec![Expr::int(30)], Ty::Bits(64)),
+            printed: "state.x::<64>(30)",
+        },
+        ExprCase {
             shape: "a stack pointer read",
             expr: parameterized("SP", &[64], Vec::new(), Ty::Bits(64)),
             printed: "state.sp::<64>()",
@@ -529,7 +549,8 @@ fn call_cases() -> Vec<ExprCase> {
         },
         ExprCase {
             shape: "the descriptor of a pair load",
-            expr: create_acc_desc_gpr(
+            expr: create_acc_desc(
+                "CreateAccDescGPR",
                 0,
                 vec![
                     label("MemOp", "MemOp_LOAD"),
@@ -544,6 +565,21 @@ fn call_cases() -> Vec<ExprCase> {
             printed: "state.create_acc_desc_gpr_pair(MemOp::Load, false, false, true, true, d, n)",
         },
         ExprCase {
+            shape: "the descriptor of a SIMD&FP pair store",
+            expr: create_acc_desc(
+                "CreateAccDescASIMD",
+                0,
+                vec![
+                    label("MemOp", "MemOp_STORE"),
+                    Expr::bool(false),
+                    Expr::bool(true),
+                    Expr::bool(false),
+                    Expr::bool(true),
+                ],
+            ),
+            printed: "state.create_acc_desc_asimd_pair(MemOp::Store, false, true, false, true)",
+        },
+        ExprCase {
             shape: "a shift",
             expr: parameterized(
                 "LSL",
@@ -552,6 +588,16 @@ fn call_cases() -> Vec<ExprCase> {
                 Ty::Bits(32),
             ),
             printed: "v.lsl(s)",
+        },
+        ExprCase {
+            shape: "a shift by a signed amount",
+            expr: parameterized(
+                "LSL",
+                &[32],
+                vec![var("v", Ty::Bits(32)), var("s", signed())],
+                Ty::Bits(32),
+            ),
+            printed: "v.lsl(s as _)",
         },
         ExprCase {
             shape: "sign extension",
@@ -566,7 +612,7 @@ fn call_cases() -> Vec<ExprCase> {
         ExprCase {
             shape: "absolute value",
             expr: call("Abs", [], vec![var("x", signed())], Ty::int()),
-            printed: "abs(x)",
+            printed: "abs(x as _)",
         },
     ]
 }
@@ -583,7 +629,8 @@ fn expr_unsupported() -> Vec<ExprUnsupported> {
         },
         ExprUnsupported {
             shape: "an overload the library does not define",
-            expr: create_acc_desc_gpr(
+            expr: create_acc_desc(
+                "CreateAccDescGPR",
                 2,
                 vec![
                     label("MemOp", "MemOp_LOAD"),
@@ -691,6 +738,48 @@ fn index_field() -> Vec<Field> {
     vec![Field::new("Rd", Ty::Bits(5))]
 }
 
+/// The fields of the cases shifting register `d` right by `128 - UInt(imm7)`.
+fn shift_fields() -> Vec<Field> {
+    vec![
+        Field::new("Rd", Ty::Bits(5)),
+        Field::new("imm7", Ty::Bits(7)),
+    ]
+}
+
+/// The type of the amount, never negative.
+fn shift_type() -> Ty {
+    Ty::int_range(1, 128)
+}
+
+/// The amount, a difference Verus types as an `int`.
+fn shift_amount() -> Expr {
+    binop(
+        Binop::Sub,
+        Expr::int(128),
+        parameterized(
+            "UInt",
+            &[7],
+            vec![var("imm7", Ty::Bits(7))],
+            Ty::int_range(0, 127),
+        ),
+        shift_type(),
+    )
+}
+
+/// Shifts register `d` right by the amount a name holds.
+fn shift_register(amount: &str) -> Stmt {
+    assign(
+        "X",
+        vec![var("d", nat())],
+        parameterized(
+            "LSR",
+            &[64],
+            vec![register("d"), var(amount, shift_type())],
+            Ty::Bits(64),
+        ),
+    )
+}
+
 /// A conditional, rejecting arms that disagree with what it binds.
 fn conditional(binds: Vec<Field>, cond: Expr, then: Block, otherwise: Block) -> Stmt {
     Stmt::If(If::new(binds, cond, then, otherwise).expect("arms agreeing with what is bound"))
@@ -701,12 +790,12 @@ fn access_descriptor() -> Ty {
     Ty::Named("AccessDescriptor".to_string())
 }
 
-/// A call to one overload of `CreateAccDescGPR`.
-fn create_acc_desc_gpr(overload: usize, args: Vec<Expr>) -> Expr {
+/// A call to one overload of a function creating an access descriptor.
+fn create_acc_desc(function: &str, overload: usize, args: Vec<Expr>) -> Expr {
     Expr::call(
         access_descriptor(),
         Call::with_params(
-            FuncName::overloaded("CreateAccDescGPR", overload),
+            FuncName::overloaded(function, overload),
             Effect::Unrestricted,
             [0; 0],
             args,
@@ -716,7 +805,8 @@ fn create_acc_desc_gpr(overload: usize, args: Vec<Expr>) -> Expr {
 
 /// A call to the overload describing an access to register `d`.
 fn describe_access(memop: &str) -> Expr {
-    create_acc_desc_gpr(
+    create_acc_desc(
+        "CreateAccDescGPR",
         1,
         vec![
             label("MemOp", memop),
@@ -755,6 +845,13 @@ fn assign(callee: &str, args: Vec<Expr>, value: Expr) -> Stmt {
 
 /// One encoding per rule the fold has, each against the file it emits.
 fn encoding_cases() -> Vec<EncodingCase> {
+    [straight_line_cases(), conditional_cases()]
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
+fn straight_line_cases() -> Vec<EncodingCase> {
     vec![
         EncodingCase {
             name: "labelled",
@@ -803,6 +900,30 @@ fn encoding_cases() -> Vec<EncodingCase> {
             ),
         },
         EncodingCase {
+            name: "simdfp_register_written",
+            shape: "a SIMD&FP register written",
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    let_word("result", stack_pointer()),
+                    assign("V", vec![var("d", nat())], word("result")),
+                ]),
+            ),
+        },
+        EncodingCase {
+            name: "difference_bound",
+            shape: "a difference bound at a natural type",
+            semantics: encoding_with_fields(
+                shift_fields(),
+                Block::plain(vec![
+                    let_index(),
+                    let_("shift", shift_type(), shift_amount()),
+                    shift_register("shift"),
+                ]),
+            ),
+        },
+        EncodingCase {
             name: "flags_written",
             shape: "the condition flags written",
             semantics: encoding(Block::plain(vec![
@@ -818,6 +939,40 @@ fn encoding_cases() -> Vec<EncodingCase> {
                 }),
             ])),
         },
+        EncodingCase {
+            name: "memory_read",
+            shape: "a load through memory",
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    let_access_descriptor("MemOp_LOAD"),
+                    let_word("data", memory(stack_pointer())),
+                    assign("X", vec![var("d", nat())], word("data")),
+                ]),
+            ),
+        },
+        EncodingCase {
+            name: "memory_written",
+            shape: "a store through memory",
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    let_access_descriptor("MemOp_STORE"),
+                    assign(
+                        "Mem",
+                        vec![stack_pointer(), var("accdesc", access_descriptor())],
+                        register("d"),
+                    ),
+                ]),
+            ),
+        },
+    ]
+}
+
+fn conditional_cases() -> Vec<EncodingCase> {
+    vec![
         EncodingCase {
             name: "binds_one_name",
             shape: "a conditional binding one name",
@@ -854,6 +1009,26 @@ fn encoding_cases() -> Vec<EncodingCase> {
             ),
         },
         EncodingCase {
+            name: "binds_difference",
+            shape: "a conditional binding a difference at a natural type",
+            semantics: encoding_with_fields(
+                shift_fields(),
+                Block::plain(vec![
+                    let_index(),
+                    conditional(
+                        vec![Field::new("shift", shift_type())],
+                        is_sp(),
+                        Block::yielding(Vec::new(), vec![shift_amount()]),
+                        Block::yielding(
+                            Vec::new(),
+                            vec![Expr::new(shift_type(), ExprKind::Int(1.into()))],
+                        ),
+                    ),
+                    shift_register("shift"),
+                ]),
+            ),
+        },
+        EncodingCase {
             name: "machine_joined",
             shape: "the machine joined",
             semantics: encoding_with_fields(
@@ -882,35 +1057,6 @@ fn encoding_cases() -> Vec<EncodingCase> {
                         is_sp(),
                         Block::yielding(Vec::new(), vec![register("d")]),
                         Block::halting(vec![Stmt::Unreachable]),
-                    ),
-                ]),
-            ),
-        },
-        EncodingCase {
-            name: "memory_read",
-            shape: "a load through memory",
-            semantics: encoding_with_fields(
-                index_field(),
-                Block::plain(vec![
-                    let_index(),
-                    let_access_descriptor("MemOp_LOAD"),
-                    let_word("data", memory(stack_pointer())),
-                    assign("X", vec![var("d", nat())], word("data")),
-                ]),
-            ),
-        },
-        EncodingCase {
-            name: "memory_written",
-            shape: "a store through memory",
-            semantics: encoding_with_fields(
-                index_field(),
-                Block::plain(vec![
-                    let_index(),
-                    let_access_descriptor("MemOp_STORE"),
-                    assign(
-                        "Mem",
-                        vec![stack_pointer(), var("accdesc", access_descriptor())],
-                        register("d"),
                     ),
                 ]),
             ),

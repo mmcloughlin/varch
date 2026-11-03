@@ -189,6 +189,7 @@ fn machine_subprograms() -> Vec<Subprogram> {
     vec![
         Subprogram::Accessor("X"),
         Subprogram::Accessor("SP"),
+        Subprogram::Accessor("V"),
         Subprogram::Accessor("Mem"),
         // `CreateAccDescGPR(memop, nontemporal, privileged, tagchecked, Rt)`,
         // the overload the single-register loads and stores call.
@@ -234,6 +235,24 @@ fn machine_subprograms() -> Vec<Subprogram> {
                 index: 1,
             },
             suffix: None,
+        }),
+        // `CreateAccDescASIMD(memop, nontemporal, tagchecked, privileged)`, the
+        // overload the single-register SIMD&FP loads and stores call.
+        Subprogram::Overload(OverloadMethod {
+            overload: Overload {
+                name: "CreateAccDescASIMD".to_string(),
+                index: 1,
+            },
+            suffix: None,
+        }),
+        // `CreateAccDescASIMD(memop, nontemporal, tagchecked, privileged,
+        // ispair)`, the overload the SIMD&FP pairs call.
+        Subprogram::Overload(OverloadMethod {
+            overload: Overload {
+                name: "CreateAccDescASIMD".to_string(),
+                index: 0,
+            },
+            suffix: Some("pair"),
         }),
     ]
 }
@@ -628,6 +647,10 @@ mod tests {
         assert_eq!(
             library.setter("Mem"),
             Some(Target::Machine("set_mem".to_string()))
+        );
+        assert_eq!(
+            library.setter("V"),
+            Some(Target::Machine("set_v".to_string()))
         );
         // An accessor the machine does not define.
         assert_eq!(library.setter("Elem"), None);

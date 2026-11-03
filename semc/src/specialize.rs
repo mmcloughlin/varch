@@ -1256,16 +1256,23 @@ impl<'p> Specialization<'p> {
                 invocation.name
             );
         }
-
-        // The reference desugars a setter to take the assigned value as its
-        // first argument, ahead of the accessor's own.
-        let value = invocation.args.remove(0);
-        self.builder.emit(Stmt::Assign(Assign {
-            callee: self.callee(&invocation.name)?,
-            params: invocation.params,
-            args: exprs(invocation.args)?,
-            value: value.into_expr()?,
-        }));
+        match self.policy(&invocation.name)? {
+            Policy::Boundary => {
+                // The reference desugars a setter to take the assigned value
+                // as its first argument, ahead of the accessor's own.
+                let value = invocation.args.remove(0);
+                self.builder.emit(Stmt::Assign(Assign {
+                    callee: self.callee(&invocation.name)?,
+                    params: invocation.params,
+                    args: exprs(invocation.args)?,
+                    value: value.into_expr()?,
+                }));
+            }
+            // Otherwise, the setter desugars to a procedure call.
+            Policy::Undefined | Policy::Primitive(_) | Policy::Split(_) | Policy::Inline => {
+                self.procedure(invocation)?;
+            }
+        }
         Ok(Flow::Next)
     }
 
