@@ -5,7 +5,7 @@ verus = "github:verus-lang/verus"
 verusdoc = "cargo:https://github.com/verus-lang/verus"
 
 [vars]
-verus_version = "0.2026.10.26.d17fbd0"
+verus_version = "0.2026.11.02.8bf68ee"
 
 [env]
 _.source = "build/lib/config.sh"
@@ -19,7 +19,7 @@ rumdl = "0.3.2"
 shellcheck = "0.11.0"
 shfmt = "3.14.1"
 "cargo:pest_fmt" = "0.2.5"
-"github:dyoshikawa/rulesync" = "43.2.0"
+"github:dyoshikawa/rulesync" = "43.4.2"
 "github:EmbarkStudios/cargo-deny" = "0.20.2"
 "github:verus-lang/verusfmt" = "0.7.2"
 
