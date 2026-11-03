@@ -8,12 +8,14 @@ use crate::{
         add_64_addsub_ext::ADD_64_addsub_ext, add_64_addsub_shift::ADD_64_addsub_shift,
         and_64_log_imm::AND_64_log_imm, b_only_branch_imm::B_only_branch_imm,
         b_only_condbranch::B_only_condbranch, clz_64_dp_1src::CLZ_64_dp_1src,
-        ldaxr_lr64_ldstexclr::LDAXR_LR64_ldstexclr, ldp_64_ldstpair_off::LDP_64_ldstpair_off,
+        fmov_s32_float2int::FMOV_S32_float2int, ldaxr_lr64_ldstexclr::LDAXR_LR64_ldstexclr,
+        ldp_64_ldstpair_off::LDP_64_ldstpair_off, ldp_d_ldstpair_post::LDP_D_ldstpair_post,
         ldr_64_ldst_immpre::LDR_64_ldst_immpre, ldr_64_ldst_regoff::LDR_64_ldst_regoff,
         prfm_p_ldst_pos::PRFM_P_ldst_pos, rev_64_dp_1src::REV_64_dp_1src,
         stlxp_sp64_ldstexclp::STLXP_SP64_ldstexclp, stp_64_ldstpair_off::STP_64_ldstpair_off,
-        str_64_ldst_immpre::STR_64_ldst_immpre, stxr_sr64_ldstexclr::STXR_SR64_ldstexclr,
-        tbz_only_testbranch::TBZ_only_testbranch, udf_only_perm_undef::UDF_only_perm_undef,
+        stp_d_ldstpair_pre::STP_D_ldstpair_pre, str_64_ldst_immpre::STR_64_ldst_immpre,
+        stxr_sr64_ldstexclr::STXR_SR64_ldstexclr, tbz_only_testbranch::TBZ_only_testbranch,
+        udf_only_perm_undef::UDF_only_perm_undef,
     },
     execution::{Execution, Outcome},
     machine::Machine,
@@ -355,6 +357,81 @@ proof fn test_clz_64_dp_1src(state: Machine, rn: Bits<5>, rd: Bits<5>)
         rn,
         rd,
     ).state.x::<64>(rd.uint()) == Bits::<64>::new(21)) by (compute);
+}
+
+/// `FMOV` copies a general-purpose register's low word to a SIMD&FP register
+/// and zeroes the rest.
+proof fn test_fmov_s32_float2int(state: Machine, rn: Bits<5>, rd: Bits<5>)
+    requires
+        state.wf(),
+        rn.uint() < 31,
+        rd.wf(),
+{
+    lemma2_to64();
+    assert(FMOV_S32_float2int(
+        state.set_x(rn.uint(), Bits::<64>::new(0xdead_beef_0123_4567)),
+        rn,
+        rd,
+    ).state.v::<128>(rd.uint()) == Bits::<128>::new(0x0123_4567)) by (compute);
+}
+
+/// Register 31 is the zero register as the source and `v31` as the destination.
+proof fn test_fmov_s32_float2int_at_31(state: Machine)
+    requires
+        state.wf(),
+{
+    assert(FMOV_S32_float2int(state, Bits::<5>::new(31), Bits::<5>::new(31)).state.v::<128>(31)
+        == Bits::<128>::new(0)) by (compute);
+}
+
+/// A pair store at `D` writes `Rt` as the low half and `Rt2` as the high half.
+proof fn test_stp_d_ldstpair_pre(state: Machine, imm7: Bits<7>, rt2: Bits<5>, rt: Bits<5>) {
+    let offset = Bits::<64>::concat::<61, 3>(
+        imm7.sign_extend::<64>().slice::<0, 61>(),
+        Bits::<3>::new(0),
+    );
+    let address = state.sp::<64>().add(offset);
+    let data = Bits::<128>::concat::<64, 64>(state.v::<64>(rt2.uint()), state.v::<64>(rt.uint()));
+    assert(STP_D_ldstpair_pre(state, imm7, rt2, Bits::<5>::new(31), rt) == Execution::retired(
+        state.set_mem::<128>(address, AccessDescriptor, data).set_sp::<64>(address),
+    ));
+}
+
+/// A pair load at `D` puts the low half of its read in `Rt` and the high half
+/// in `Rt2`.
+proof fn test_ldp_d_ldstpair_post(state: Machine, imm7: Bits<7>, rt2: Bits<5>, rt: Bits<5>)
+    requires
+        rt != rt2,
+{
+    let offset = Bits::<64>::concat::<61, 3>(
+        imm7.sign_extend::<64>().slice::<0, 61>(),
+        Bits::<3>::new(0),
+    );
+    let address = state.sp::<64>();
+    let data = state.mem::<128>(address, AccessDescriptor);
+    let loaded = state.set_v::<64>(rt.uint(), data.slice::<0, 64>()).set_v::<64>(
+        rt2.uint(),
+        data.slice::<64, 64>(),
+    );
+    assert(LDP_D_ldstpair_post(state, imm7, rt2, Bits::<5>::new(31), rt) == Execution::retired(
+        loaded.set_sp::<64>(address.add(offset)),
+    ));
+}
+
+/// A pair load into one register twice is undefined.
+proof fn test_ldp_d_ldstpair_post_overlap(state: Machine, imm7: Bits<7>, rn: Bits<5>, rt: Bits<5>) {
+    assert(LDP_D_ldstpair_post(state, imm7, rt, rn, rt) == Execution {
+        state,
+        outcome: Outcome::Undefined,
+    });
+}
+
+/// A pair load retires when `Rn` is the same as `Rt`.
+proof fn test_ldp_d_ldstpair_post_base(state: Machine, imm7: Bits<7>, rt2: Bits<5>, rt: Bits<5>)
+    requires
+        rt != rt2,
+{
+    assert(LDP_D_ldstpair_post(state, imm7, rt2, rt, rt).outcome == Outcome::Retired);
 }
 
 } // verus!
