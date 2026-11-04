@@ -242,14 +242,14 @@ pub open spec fn step_simulates(
     i: BpfInst,
     layout: Layout,
 ) -> bool {
-    spec_lower(i, layout.starts, bpf.pc) matches Some(block) ==> (layout.inst_spans(
+    spec_lower(i, layout.starts, bpf.pc) matches Some(block) ==> layout.inst_spans(
         bpf.pc,
         block.len(),
     ) ==> {
         &&& bpf_step(i, bpf) matches Some(b)
         &&& aarch64_run(block, aarch64) matches Some(r)
         &&& executions_match(b, r, layout)
-    })
+    }
 }
 
 /// A BPF instruction and the AArch64 instructions it lowers to take matched
