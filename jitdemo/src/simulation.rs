@@ -6,10 +6,10 @@ use {
     crate::{
         aarch64::{
             aarch64_run, aarch64_runs_straight_to, aarch64_step, lemma_aarch64_run_append,
-            lemma_aarch64_run_one, lemma_step_ldr_32_ldst_pos, lemma_step_ldr_64_ldst_pos,
-            lemma_step_ldrb_32_ldst_pos, lemma_step_ldrh_32_ldst_pos,
+            lemma_aarch64_run_one, lemma_step_b, lemma_step_ldr_32_ldst_pos,
+            lemma_step_ldr_64_ldst_pos, lemma_step_ldrb_32_ldst_pos, lemma_step_ldrh_32_ldst_pos,
             lemma_step_ldur_32_ldst_unscaled, lemma_step_ldur_64_ldst_unscaled,
-            lemma_step_ldurb_32_ldst_unscaled, lemma_step_ldurh_32_ldst_unscaled,
+            lemma_step_ldurb_32_ldst_unscaled, lemma_step_ldurh_32_ldst_unscaled, lemma_step_ret,
             lemma_step_str_32_ldst_pos, lemma_step_str_64_ldst_pos, lemma_step_strb_32_ldst_pos,
             lemma_step_strh_32_ldst_pos, lemma_step_stur_32_ldst_unscaled,
             lemma_step_stur_64_ldst_unscaled, lemma_step_sturb_32_ldst_unscaled,
@@ -18,16 +18,16 @@ use {
         execution::{Execution as BpfExecution, Outcome as BpfOutcome},
         layout::Layout,
         lower::{
-            embed_base_addr_reg, embed_reg, embed_reg_num, lemma_scratch_reg_outside_embedding,
-            spec_lower, spec_lower_add, spec_lower_ldx, spec_lower_mul, spec_lower_st,
-            spec_lower_straight, spec_lower_stx, spec_materialize_const, spec_scratch_reg,
-            spec_store,
+            BranchLabel, embed_base_addr_reg, embed_reg, embed_reg_num,
+            lemma_scratch_reg_outside_embedding, spec_lower, spec_lower_add, spec_lower_goto,
+            spec_lower_ldx, spec_lower_mul, spec_lower_st, spec_lower_straight, spec_lower_stx,
+            spec_materialize_const, spec_scratch_reg, spec_store,
         },
         machine::{Machine as BpfMachine, num_regs},
         semantics::{
-            ADD_X_ALU64, AccessSize, MEM_B_LDX, MEM_B_ST, MEM_B_STX, MEM_DW_LDX, MEM_DW_ST,
-            MEM_DW_STX, MEM_H_LDX, MEM_H_ST, MEM_H_STX, MEM_W_LDX, MEM_W_ST, MEM_W_STX,
-            MOV_K_ALU64, MUL_X_ALU64, execute as bpf_execute, ldx, st, step as bpf_step,
+            ADD_X_ALU64, AccessSize, EXIT_K_JMP, JA_K_JMP, MEM_B_LDX, MEM_B_ST, MEM_B_STX,
+            MEM_DW_LDX, MEM_DW_ST, MEM_DW_STX, MEM_H_LDX, MEM_H_ST, MEM_H_STX, MEM_W_LDX, MEM_W_ST,
+            MEM_W_STX, MOV_K_ALU64, MUL_X_ALU64, execute as bpf_execute, ldx, st, step as bpf_step,
             store_value, stx,
         },
     },
@@ -38,7 +38,7 @@ use {
         movz_64_movewide::EncdecMovz64Movewide,
     },
     aarch64_asm::operands::{EncdecAddsubShift, EncdecGpr},
-    aarch64_asm::types::Gpr,
+    aarch64_asm::types::{Gpr, Ret64rBranchReg},
     aarch64_sem::{
         execution::Execution as Aarch64Execution,
         machine::{Machine as Aarch64Machine, num_gprs},
@@ -51,14 +51,15 @@ use {
     bpf_asm::{
         Inst as BpfInst,
         encodings::{
-            add_x_alu64::EncdecAddXAlu64, mem_b_ldx::EncdecMemBLdx, mem_b_st::EncdecMemBSt,
-            mem_b_stx::EncdecMemBStx, mem_dw_ldx::EncdecMemDwLdx, mem_dw_st::EncdecMemDwSt,
-            mem_dw_stx::EncdecMemDwStx, mem_h_ldx::EncdecMemHLdx, mem_h_st::EncdecMemHSt,
-            mem_h_stx::EncdecMemHStx, mem_w_ldx::EncdecMemWLdx, mem_w_st::EncdecMemWSt,
-            mem_w_stx::EncdecMemWStx, mov_k_alu64::EncdecMovKAlu64, mul_x_alu64::EncdecMulXAlu64,
+            add_x_alu64::EncdecAddXAlu64, exit_k_jmp::EncdecExitKJmp, ja_k_jmp::EncdecJaKJmp,
+            mem_b_ldx::EncdecMemBLdx, mem_b_st::EncdecMemBSt, mem_b_stx::EncdecMemBStx,
+            mem_dw_ldx::EncdecMemDwLdx, mem_dw_st::EncdecMemDwSt, mem_dw_stx::EncdecMemDwStx,
+            mem_h_ldx::EncdecMemHLdx, mem_h_st::EncdecMemHSt, mem_h_stx::EncdecMemHStx,
+            mem_w_ldx::EncdecMemWLdx, mem_w_st::EncdecMemWSt, mem_w_stx::EncdecMemWStx,
+            mov_k_alu64::EncdecMovKAlu64, mul_x_alu64::EncdecMulXAlu64,
         },
         operands::EncdecReg,
-        types::{AddXAlu64, MovKAlu64, MulXAlu64, Reg},
+        types::{AddXAlu64, ExitKJmp, JaKJmp, MovKAlu64, MulXAlu64, Reg},
     },
     prim::{BaseType, ScaledU16InU16, SignedI16InU16},
     vstd::arithmetic::power2::lemma2_to64,
@@ -221,6 +222,12 @@ pub open spec fn executions_match(
     &&& aarch64.outcome is Retired
     &&& match bpf.outcome {
         BpfOutcome::Retired => states_match(bpf.state, aarch64.state, layout),
+        // At program exit the AArch64 program counter is at the return address
+        // in the link register.
+        BpfOutcome::Exited => {
+            &&& data_match(bpf.state, aarch64.state)
+            &&& aarch64.state.pc == aarch64.state.x::<64>(Gpr::spec_lr().index@ as nat)
+        },
     }
 }
 
@@ -254,18 +261,81 @@ pub proof fn step_simulation(bpf: BpfMachine, aarch64: Aarch64Machine, i: BpfIns
     ensures
         step_simulates(bpf, aarch64, i, layout),
 {
-    // Both run straight, the BPF counter moved past the instruction first.
     reveal(spec_lower);
-    step_simulation_straight(BpfMachine { pc: bpf.pc + 1, ..bpf }, aarch64, i);
+    reveal(<BpfInst as WellFormed>::wf);
+    match i {
+        BpfInst::JaKJmp(x) => step_simulation_goto(bpf, aarch64, x, layout),
+        BpfInst::ExitKJmp(x) => step_simulation_exit(bpf, aarch64, x, layout),
+        _ => {
+            // Both run straight, the BPF counter moved past the instruction first.
+            step_simulation_straight(BpfMachine { pc: bpf.pc + 1, ..bpf }, aarch64, i);
 
-    // The AArch64 counter lands where the next instruction's compiled code
-    // starts.
-    reveal(steps_match);
-    if let Some(block) = spec_lower_straight(i) {
-        if layout.inst_spans(bpf.pc, block.len()) {
-            layout.lemma_address_next(bpf.pc, block.len());
+            // The AArch64 counter lands where the next instruction's compiled
+            // code starts.
+            reveal(steps_match);
+            if let Some(block) = spec_lower_straight(i) {
+                if layout.inst_spans(bpf.pc, block.len()) {
+                    layout.lemma_address_next(bpf.pc, block.len());
+                }
+            }
+        },
+    }
+}
+
+/// The simulation for `{JA, K, JMP}`.
+proof fn step_simulation_goto(bpf: BpfMachine, aarch64: Aarch64Machine, x: JaKJmp, layout: Layout)
+    requires
+        states_match(bpf, aarch64, layout),
+        x.wf(),
+    ensures
+        step_simulates(bpf, aarch64, BpfInst::JaKJmp(x), layout),
+{
+    broadcast use prim::group_umax_lemmas;
+
+    reveal(spec_lower);
+    reveal(<EncdecJaKJmp as SpecMapping>::spec_forward);
+    reveal(JA_K_JMP);
+    lemma2_to64();
+    let starts = layout.starts;
+    let target = bpf.pc + 1 + x.offset@;
+    if let Some(Aarch64Inst::BOnlyBranchImm(b)) = spec_lower_goto(
+        starts,
+        bpf.pc,
+        x.offset@ as int,
+    ) {
+        if layout.inst_spans(bpf.pc, 1) {
+            // The label is four bytes for each word from the branch to the target.
+            let bytes = 4 * (starts[target] - (starts[bpf.pc + 1] - 1));
+            BranchLabel::lemma_view_of_new(bytes as i32);
+
+            // `B` lands where the target's compiled code starts.
+            lemma_aarch64_run_one(Aarch64Inst::BOnlyBranchImm(b), aarch64);
+            lemma_step_b(b, aarch64);
+            aarch64.pc.lemma_add_int_wf(bytes);
+            layout.base.lemma_add_int_associative(4 * starts[bpf.pc] as int, bytes);
         }
     }
+}
+
+/// The simulation for `{EXIT, K, JMP}`.
+proof fn step_simulation_exit(bpf: BpfMachine, aarch64: Aarch64Machine, x: ExitKJmp, layout: Layout)
+    requires
+        states_match(bpf, aarch64, layout),
+    ensures
+        step_simulates(bpf, aarch64, BpfInst::ExitKJmp(x), layout),
+{
+    broadcast use prim::group_umax_lemmas;
+
+    reveal(spec_lower);
+    reveal(<EncdecExitKJmp as SpecMapping>::spec_forward);
+    reveal(EXIT_K_JMP);
+    lemma2_to64();
+
+    // `RET` returns through the link register and leaves the data alone.
+    let ret = Ret64rBranchReg { xn: Gpr::spec_lr() };
+    lemma_aarch64_run_one(Aarch64Inst::Ret64rBranchReg(ret), aarch64);
+    lemma_step_ret(ret, aarch64);
+    aarch64.lemma_x_wf::<64>(Gpr::spec_lr().index@ as nat);
 }
 
 /// Reports whether both executions retired with matching data, the BPF counter

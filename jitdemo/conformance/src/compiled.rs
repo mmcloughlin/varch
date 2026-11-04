@@ -25,15 +25,7 @@ impl Compiled {
             .map(|&word| Inst::decode(word))
             .collect::<Option<_>>()
             .ok_or(Skip::NotDecoded)?;
-
-        // Split off the trailing `exit`.
-        //
-        // The compiler does not lower `exit`, so the harness returns `r0` in
-        // place of a trailing one.
-        let [body @ .., Inst::ExitKJmp(_)] = program.as_slice() else {
-            return Err(Skip::ExitNotLast);
-        };
-        let code = compile(body).ok_or(Skip::NotCompiled)?;
+        let code = compile(&program).ok_or(Skip::NotCompiled)?;
         Ok(Compiled {
             program,
             code: code.words,
@@ -48,11 +40,6 @@ impl Compiled {
 pub enum Skip {
     /// A word the BPF disassembler does not decode.
     NotDecoded,
-    /// A last instruction other than `exit`.
-    ///
-    /// The compiler does not lower `exit`, and the harness returns in place of
-    /// a trailing one only.
-    ExitNotLast,
     /// An instruction the compiler does not compile.
     NotCompiled,
 }
@@ -61,7 +48,6 @@ impl fmt::Display for Skip {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Skip::NotDecoded => "not decoded",
-            Skip::ExitNotLast => "exit not last",
             Skip::NotCompiled => "not compiled",
         })
     }
@@ -89,15 +75,16 @@ mod tests {
                 0xf2a8_0000,
                 0xd280_0081,
                 0xf2a0_0001,
-                0x9b01_7c00
+                0x9b01_7c00,
+                0xd65f_03c0
             ]
         );
     }
 
     /// `exit-not-last`: `r1 = 0`, `ja +2`, `r2 = 0`, `exit`, `r0 = 0`, `ja -4`.
     #[test]
-    fn test_skips_exit_not_last() {
-        let skip = Compiled::new(&[
+    fn test_compiles_exit_not_last() {
+        let compiled = Compiled::new(&[
             0x0000_0000_0000_01b7,
             0x0000_0000_0002_0005,
             0x0000_0000_0000_02b7,
@@ -105,8 +92,21 @@ mod tests {
             0x0000_0000_0000_00b7,
             0x0000_0000_fffc_0005,
         ])
-        .unwrap_err();
-        assert_eq!(skip, Skip::ExitNotLast);
+        .unwrap();
+        assert_eq!(
+            compiled.code,
+            [
+                0xd280_0001,
+                0xf2a0_0001,
+                0x1400_0004,
+                0xd280_0002,
+                0xf2a0_0002,
+                0xd65f_03c0,
+                0xd280_0000,
+                0xf2a0_0000,
+                0x17ff_fffb
+            ]
+        );
     }
 
     /// `r0 += 1`, `exit`.

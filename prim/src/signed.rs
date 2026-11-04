@@ -170,6 +170,15 @@ macro_rules! define_signed_type {
                 }
             }
 
+            /// The element equal to the integer `v`, where there is one.
+            pub open spec fn spec_from_int(v: int) -> Option<Self> {
+                if $V::MIN <= v <= $V::MAX {
+                    Self::spec_new(v as $V)
+                } else {
+                    None
+                }
+            }
+
             /// Constructs a value equal to `v`, if it is representable.
             pub fn new(v: $V) -> (r: Option<Self>)
                 ensures
@@ -422,6 +431,20 @@ mod spec_tests {
         broadcast use group_signed_lemmas;
 
         assert(SignedI64InU32::<4096, 2097151>::spec_new(v) matches Some(m) && m@ == v);
+    }
+
+    /// Within `i32`, `spec_from_int` agrees with `spec_new`.
+    proof fn test_from_int(v: i32) {
+        broadcast use group_signed_lemmas;
+
+        let from_int = SignedI32InU32::<4, 67108863>::spec_from_int(v as int);
+        assert(from_int == SignedI32InU32::<4, 67108863>::spec_new(v));
+    }
+
+    /// Outside `i32`, `spec_from_int` returns `None` instead of wrapping.
+    proof fn test_from_int_outside() {
+        // As an `i32` this would wrap to 4, which does have an element.
+        assert(SignedI32InU32::<4, 67108863>::spec_from_int(0x1_0000_0004) is None);
     }
 
 }

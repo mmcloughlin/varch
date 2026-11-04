@@ -5,26 +5,28 @@ use vstd::prelude::*;
 use {
     aarch64_asm::Inst,
     aarch64_asm::encodings::{
-        add_64_addsub_shift::EncdecAdd64AddsubShift, ldr_32_ldst_pos::EncdecLdr32LdstPos,
-        ldr_64_ldst_pos::EncdecLdr64LdstPos, ldrb_32_ldst_pos::EncdecLdrb32LdstPos,
-        ldrh_32_ldst_pos::EncdecLdrh32LdstPos, ldur_32_ldst_unscaled::EncdecLdur32LdstUnscaled,
+        add_64_addsub_shift::EncdecAdd64AddsubShift, b_only_branch_imm::EncdecBOnlyBranchImm,
+        ldr_32_ldst_pos::EncdecLdr32LdstPos, ldr_64_ldst_pos::EncdecLdr64LdstPos,
+        ldrb_32_ldst_pos::EncdecLdrb32LdstPos, ldrh_32_ldst_pos::EncdecLdrh32LdstPos,
+        ldur_32_ldst_unscaled::EncdecLdur32LdstUnscaled,
         ldur_64_ldst_unscaled::EncdecLdur64LdstUnscaled,
         ldurb_32_ldst_unscaled::EncdecLdurb32LdstUnscaled,
         ldurh_32_ldst_unscaled::EncdecLdurh32LdstUnscaled, madd_64a_dp_3src::EncdecMadd64aDp3src,
         movk_64_movewide::EncdecMovk64Movewide, movn_64_movewide::EncdecMovn64Movewide,
-        movz_64_movewide::EncdecMovz64Movewide, str_32_ldst_pos::EncdecStr32LdstPos,
-        str_64_ldst_pos::EncdecStr64LdstPos, strb_32_ldst_pos::EncdecStrb32LdstPos,
-        strh_32_ldst_pos::EncdecStrh32LdstPos, stur_32_ldst_unscaled::EncdecStur32LdstUnscaled,
+        movz_64_movewide::EncdecMovz64Movewide, ret_64r_branch_reg::EncdecRet64rBranchReg,
+        str_32_ldst_pos::EncdecStr32LdstPos, str_64_ldst_pos::EncdecStr64LdstPos,
+        strb_32_ldst_pos::EncdecStrb32LdstPos, strh_32_ldst_pos::EncdecStrh32LdstPos,
+        stur_32_ldst_unscaled::EncdecStur32LdstUnscaled,
         stur_64_ldst_unscaled::EncdecStur64LdstUnscaled,
         sturb_32_ldst_unscaled::EncdecSturb32LdstUnscaled,
         sturh_32_ldst_unscaled::EncdecSturh32LdstUnscaled,
     },
     aarch64_asm::operands::{EncdecGpr, EncdecGprSp},
     aarch64_asm::types::{
-        Ldr32LdstPos, Ldr64LdstPos, Ldrb32LdstPos, Ldrh32LdstPos, Ldur32LdstUnscaled,
-        Ldur64LdstUnscaled, Ldurb32LdstUnscaled, Ldurh32LdstUnscaled, Str32LdstPos, Str64LdstPos,
-        Strb32LdstPos, Strh32LdstPos, Stur32LdstUnscaled, Stur64LdstUnscaled, Sturb32LdstUnscaled,
-        Sturh32LdstUnscaled,
+        BOnlyBranchImm, Ldr32LdstPos, Ldr64LdstPos, Ldrb32LdstPos, Ldrh32LdstPos,
+        Ldur32LdstUnscaled, Ldur64LdstUnscaled, Ldurb32LdstUnscaled, Ldurh32LdstUnscaled,
+        Ret64rBranchReg, Str32LdstPos, Str64LdstPos, Strb32LdstPos, Strh32LdstPos,
+        Stur32LdstUnscaled, Stur64LdstUnscaled, Sturb32LdstUnscaled, Sturh32LdstUnscaled,
     },
     aarch64_sem::{
         execution::{Execution, Outcome},
@@ -55,6 +57,7 @@ pub open spec fn step_encoded<M: SpecMapping>(x: M::Left, state: Machine) -> Opt
 pub open spec fn aarch64_step(a: Inst, state: Machine) -> Option<Execution> {
     match a {
         Inst::Add64AddsubShift(x) => step_encoded::<EncdecAdd64AddsubShift>(x, state),
+        Inst::BOnlyBranchImm(x) => step_encoded::<EncdecBOnlyBranchImm>(x, state),
         Inst::Ldr32LdstPos(x) => step_encoded::<EncdecLdr32LdstPos>(x, state),
         Inst::Ldr64LdstPos(x) => step_encoded::<EncdecLdr64LdstPos>(x, state),
         Inst::Ldrb32LdstPos(x) => step_encoded::<EncdecLdrb32LdstPos>(x, state),
@@ -67,6 +70,7 @@ pub open spec fn aarch64_step(a: Inst, state: Machine) -> Option<Execution> {
         Inst::Movk64Movewide(x) => step_encoded::<EncdecMovk64Movewide>(x, state),
         Inst::Movn64Movewide(x) => step_encoded::<EncdecMovn64Movewide>(x, state),
         Inst::Movz64Movewide(x) => step_encoded::<EncdecMovz64Movewide>(x, state),
+        Inst::Ret64rBranchReg(x) => step_encoded::<EncdecRet64rBranchReg>(x, state),
         Inst::Str32LdstPos(x) => step_encoded::<EncdecStr32LdstPos>(x, state),
         Inst::Str64LdstPos(x) => step_encoded::<EncdecStr64LdstPos>(x, state),
         Inst::Strb32LdstPos(x) => step_encoded::<EncdecStrb32LdstPos>(x, state),
@@ -150,6 +154,50 @@ pub(crate) proof fn lemma_aarch64_run_append(prefix: Seq<Inst>, suffix: Seq<Inst
             lemma_aarch64_run_append(prefix.drop_first(), suffix, e.state);
         }
     }
+}
+
+/// `B` moves the program counter by its label.
+pub proof fn lemma_step_b(x: BOnlyBranchImm, state: Machine)
+    requires
+        x.wf(),
+    ensures
+        aarch64_step(Inst::BOnlyBranchImm(x), state) == Some(
+            Execution::retired(
+                Machine { pc: state.pc.add_int(x.label@ as int), ..begin_step(state) },
+            ),
+        ),
+{
+    broadcast use prim::group_umax_lemmas;
+
+    reveal(<EncdecBOnlyBranchImm as SpecMapping>::spec_forward);
+    reveal(step_encoded::<EncdecBOnlyBranchImm>);
+    lemma2_to64();
+    if let Some(enc) = <EncdecBOnlyBranchImm as SpecMapping>::spec_forward(x) {
+        properties::lemma_b_only_branch_imm_branch(begin_step(state), Bits::new(enc.imm26@ as nat));
+    }
+}
+
+/// `RET` moves the program counter to the address its register holds.
+pub proof fn lemma_step_ret(x: Ret64rBranchReg, state: Machine)
+    requires
+        x.wf(),
+    ensures
+        aarch64_step(Inst::Ret64rBranchReg(x), state) == Some(
+            Execution::retired(
+                Machine {
+                    pc: state.x::<64>(x.xn.index@ as nat),
+                    b_type_next: Bits::new(0),
+                    ..begin_step(state)
+                },
+            ),
+        ),
+{
+    broadcast use prim::group_umax_lemmas;
+
+    reveal(<EncdecRet64rBranchReg as SpecMapping>::spec_forward);
+    reveal(step_encoded::<EncdecRet64rBranchReg>);
+    reveal(<EncdecGpr as SpecMapping>::spec_forward);
+    lemma2_to64();
 }
 
 } // verus!

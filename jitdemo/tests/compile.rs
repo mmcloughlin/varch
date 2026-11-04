@@ -1,8 +1,8 @@
 //! Test cases for compiling a BPF program to AArch64 machine code.
 use bpf_asm::Inst;
 use bpf_asm::types::{
-    AddKAlu64, AddXAlu64, MemBLdx, MemBSt, MemBStx, MemDwLdx, MemDwSt, MemDwStx, MemHLdx, MemHSt,
-    MemHStx, MemWLdx, MemWSt, MemWStx, MovKAlu64, MulXAlu64, Reg,
+    AddKAlu64, AddXAlu64, ExitKJmp, JaKJmp, MemBLdx, MemBSt, MemBStx, MemDwLdx, MemDwSt, MemDwStx,
+    MemHLdx, MemHSt, MemHStx, MemWLdx, MemWSt, MemWStx, MovKAlu64, MulXAlu64, Reg,
 };
 use jitdemo::compile::{Code, compile};
 use prim::{SignedI16InU16, b32};
@@ -203,4 +203,77 @@ fn test_compile_store_immediate() {
             starts: vec![0, 3, 6, 9, 12],
         })
     );
+}
+
+/// `r1 = 0`, `goto +2`, `r2 = 0`, `exit`, `r0 = 0`, `goto -4`.
+#[test]
+fn test_compile_exit_not_last() {
+    let program = [
+        Inst::MovKAlu64(MovKAlu64 {
+            dst: Reg::R1,
+            imm: b32::new(0).expect("immediate in range"),
+        }),
+        Inst::JaKJmp(JaKJmp {
+            offset: SignedI16InU16::new(2).expect("offset in range"),
+        }),
+        Inst::MovKAlu64(MovKAlu64 {
+            dst: Reg::R2,
+            imm: b32::new(0).expect("immediate in range"),
+        }),
+        Inst::ExitKJmp(ExitKJmp {}),
+        Inst::MovKAlu64(MovKAlu64 {
+            dst: Reg::R0,
+            imm: b32::new(0).expect("immediate in range"),
+        }),
+        Inst::JaKJmp(JaKJmp {
+            offset: SignedI16InU16::new(-4).expect("offset in range"),
+        }),
+    ];
+    assert_eq!(
+        compile(&program),
+        Some(Code {
+            words: vec![
+                0xd280_0001,
+                0xf2a0_0001,
+                0x1400_0004,
+                0xd280_0002,
+                0xf2a0_0002,
+                0xd65f_03c0,
+                0xd280_0000,
+                0xf2a0_0000,
+                0x17ff_fffb
+            ],
+            starts: vec![0, 2, 3, 5, 6, 8, 9],
+        })
+    );
+}
+
+/// `r0 += r1`, `goto -2`, a jump back over the addition.
+#[test]
+fn test_compile_goto_back() {
+    let program = [
+        Inst::AddXAlu64(AddXAlu64 {
+            dst: Reg::R0,
+            src: Reg::R1,
+        }),
+        Inst::JaKJmp(JaKJmp {
+            offset: SignedI16InU16::new(-2).expect("offset in range"),
+        }),
+    ];
+    assert_eq!(
+        compile(&program),
+        Some(Code {
+            words: vec![0x8b01_0000, 0x17ff_ffff],
+            starts: vec![0, 1, 2],
+        })
+    );
+}
+
+/// `goto +1` as the only instruction, whose target has no entry.
+#[test]
+fn test_rejects_goto_past_end() {
+    let program = [Inst::JaKJmp(JaKJmp {
+        offset: SignedI16InU16::new(1).expect("offset in range"),
+    })];
+    assert_eq!(compile(&program), None);
 }

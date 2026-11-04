@@ -16,11 +16,12 @@ use {
     bpf_asm::{
         Inst,
         encodings::{
-            add_x_alu64::EncdecAddXAlu64, mem_b_ldx::EncdecMemBLdx, mem_b_st::EncdecMemBSt,
-            mem_b_stx::EncdecMemBStx, mem_dw_ldx::EncdecMemDwLdx, mem_dw_st::EncdecMemDwSt,
-            mem_dw_stx::EncdecMemDwStx, mem_h_ldx::EncdecMemHLdx, mem_h_st::EncdecMemHSt,
-            mem_h_stx::EncdecMemHStx, mem_w_ldx::EncdecMemWLdx, mem_w_st::EncdecMemWSt,
-            mem_w_stx::EncdecMemWStx, mov_k_alu64::EncdecMovKAlu64, mul_x_alu64::EncdecMulXAlu64,
+            add_x_alu64::EncdecAddXAlu64, exit_k_jmp::EncdecExitKJmp, ja_k_jmp::EncdecJaKJmp,
+            mem_b_ldx::EncdecMemBLdx, mem_b_st::EncdecMemBSt, mem_b_stx::EncdecMemBStx,
+            mem_dw_ldx::EncdecMemDwLdx, mem_dw_st::EncdecMemDwSt, mem_dw_stx::EncdecMemDwStx,
+            mem_h_ldx::EncdecMemHLdx, mem_h_st::EncdecMemHSt, mem_h_stx::EncdecMemHStx,
+            mem_w_ldx::EncdecMemWLdx, mem_w_st::EncdecMemWSt, mem_w_stx::EncdecMemWStx,
+            mov_k_alu64::EncdecMovKAlu64, mul_x_alu64::EncdecMulXAlu64,
         },
     },
 };
@@ -71,6 +72,18 @@ pub open spec fn execute(i: Inst, state: Machine) -> Option<Execution> {
                 Some(e) => Some(
                     MOV_K_ALU64(state, Bits::new(e.imm@ as nat), Bits::new(e.dst_reg@ as nat)),
                 ),
+                None => None,
+            }
+        },
+        Inst::JaKJmp(x) => {
+            match EncdecJaKJmp::spec_forward(x) {
+                Some(e) => Some(JA_K_JMP(state, Bits::new(e.offset@ as nat))),
+                None => None,
+            }
+        },
+        Inst::ExitKJmp(x) => {
+            match EncdecExitKJmp::spec_forward(x) {
+                Some(_) => Some(EXIT_K_JMP(state)),
                 None => None,
             }
         },
@@ -277,6 +290,27 @@ pub open spec fn MUL_X_ALU64(state: Machine, src_reg: Bits<4>, dst_reg: Bits<4>)
 pub open spec fn MOV_K_ALU64(state: Machine, imm: Bits<32>, dst_reg: Bits<4>) -> Execution {
     let result = imm.sign_extend::<64>();
     Execution { state: state.set_r(dst_reg.uint(), result), outcome: Outcome::Retired }
+}
+
+/// `{JA, K, JMP}`, a jump by the offset.
+///
+/// RFC 9669 Section 4.3, Table 7: "PC += offset", where "the offset to
+/// increment by is in units of 64-bit instructions relative to the instruction
+/// following the jump instruction".
+#[verifier::opaque]
+pub open spec fn JA_K_JMP(state: Machine, offset: Bits<16>) -> Execution {
+    Execution {
+        state: Machine { pc: state.pc + offset.sint(), ..state },
+        outcome: Outcome::Retired,
+    }
+}
+
+/// `{EXIT, K, JMP}`, a return from the program.
+///
+/// RFC 9669 Section 4.3, Table 7: "return".
+#[verifier::opaque]
+pub open spec fn EXIT_K_JMP(state: Machine) -> Execution {
+    Execution { state, outcome: Outcome::Exited }
 }
 
 /// The address a load or store accesses: register `base_reg` plus `offset`.
