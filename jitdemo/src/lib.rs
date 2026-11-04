@@ -7,6 +7,7 @@ extern crate alloc;
 pub mod aarch64;
 pub mod compile;
 pub mod execution;
+pub mod layout;
 pub mod lower;
 pub mod machine;
 pub mod semantics;

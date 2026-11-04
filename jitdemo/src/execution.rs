@@ -11,11 +11,13 @@ verus! {
 
 /// How an instruction execution ended.
 ///
-/// Every covered instruction retires. The cases RFC 9669 leaves undefined are
-/// in decoding, not execution.
+/// Every covered instruction retires or exits. The cases RFC 9669 leaves
+/// undefined are in decoding, not execution.
 pub ghost enum Outcome {
     /// Ran to completion.
     Retired,
+    /// Returned from the program.
+    Exited,
 }
 
 /// The machine after an instruction execution, and how it ended.

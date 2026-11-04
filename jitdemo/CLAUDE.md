@@ -7,6 +7,7 @@ A demonstration of a verified compiler from a small subset of BPF to AArch64.
 - `src/machine.rs` - BPF virtual machine state model.
 - `src/semantics.rs` - BPF instruction semantics.
 - `src/execution.rs` - result of instruction execution.
+- `src/layout.rs` - the layout of a BPF program's compiled code.
 - `src/lower.rs` - lowering a BPF instruction to AArch64.
 - `src/aarch64.rs` - execution of the AArch64 instructions the lowering emits.
 - `src/compile.rs` - compiling a BPF program to AArch64 machine code.

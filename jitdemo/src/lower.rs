@@ -7,18 +7,20 @@ use crate::semantics::AccessSize;
 use aarch64_asm::{
     Inst as Aarch64Inst,
     types::{
-        Add64AddsubShift, AddsubShift, Gpr, GprSp, Ldr32LdstPos, Ldr64LdstPos, Ldrb32LdstPos,
-        Ldrh32LdstPos, Ldur32LdstUnscaled, Ldur64LdstUnscaled, Ldurb32LdstUnscaled,
+        Add64AddsubShift, AddsubShift, BOnlyBranchImm, Gpr, GprSp, Ldr32LdstPos, Ldr64LdstPos,
+        Ldrb32LdstPos, Ldrh32LdstPos, Ldur32LdstUnscaled, Ldur64LdstUnscaled, Ldurb32LdstUnscaled,
         Ldurh32LdstUnscaled, Madd64aDp3src, Movk64Movewide, Movn64Movewide, Movz64Movewide,
-        Str32LdstPos, Str64LdstPos, Strb32LdstPos, Strh32LdstPos, Stur32LdstUnscaled,
-        Stur64LdstUnscaled, Sturb32LdstUnscaled, Sturh32LdstUnscaled,
+        Ret64rBranchReg, Str32LdstPos, Str64LdstPos, Strb32LdstPos, Strh32LdstPos,
+        Stur32LdstUnscaled, Stur64LdstUnscaled, Sturb32LdstUnscaled, Sturh32LdstUnscaled,
     },
 };
 use bpf_asm::{
     Inst as BpfInst,
     types::{AddXAlu64, MulXAlu64, Reg},
 };
-use prim::{BaseType, ScaledU8InU8, ScaledU16InU16, SignedI16InU16, b5, b6, b12, b16};
+use prim::{
+    BaseType, ScaledU8InU8, ScaledU16InU16, SignedI16InU16, SignedI32InU32, b5, b6, b12, b16,
+};
 
 #[cfg(verus_keep_ghost)]
 use {crate::machine::num_regs, aarch64_sem::machine::num_gprs, bidir::WellFormed};
@@ -149,7 +151,7 @@ fn lower_mul(x: MulXAlu64) -> Option<Aarch64Inst>
                 xd: lower_reg(&x.dst)?,
                 xn: lower_reg(&x.dst)?,
                 xm: lower_reg(&x.src)?,
-                xa: Gpr::zr()?,
+                xa: Gpr::ZR,
             },
         ),
     )
@@ -556,12 +558,122 @@ fn unscaled_store(size: AccessSize, t: Gpr, n: GprSp, offset: i16) -> Option<Aar
     )
 }
 
-/// The AArch64 instructions a BPF instruction lowers to.
+/// `B`'s label operand: the target's offset from the branch, in bytes, a
+/// multiple of four within 128 MiB either way.
+pub type BranchLabel = SignedI32InU32<4, 67108863>;
+
+/// The label operand of a branch from word `from` to word `to`.
 ///
-/// Nothing where the compiler does not cover the instruction. The simulation
-/// theorem is stated over this lowering, and [`lower`] computes it.
+/// Returns `None` where the target is out of the label's reach.
+#[verifier::allow_in_spec]
+pub fn branch_label(from: i64, to: i64) -> Option<BranchLabel>
+    returns
+        BranchLabel::spec_from_int(4 * (to - from)),
+{
+    let bytes = to.checked_sub(from)?.checked_mul(4)?;
+    let Ok(bytes) = i32::try_from(bytes) else {
+        return None;
+    };
+    BranchLabel::new(bytes)
+}
+
+/// Where instruction `k`'s compiled code starts, in words, where it has an
+/// entry in `starts`.
+pub open spec fn spec_start(starts: Seq<usize>, k: int) -> Option<i64> {
+    if 0 <= k < starts.len() && starts[k] <= i64::MAX {
+        Some(starts[k] as i64)
+    } else {
+        None
+    }
+}
+
+/// Where instruction `k`'s compiled code starts, in words, where it has an
+/// entry in `starts`.
+fn start(starts: &[usize], k: usize) -> Option<i64>
+    returns
+        spec_start(starts@, k as int),
+{
+    let entry = *starts.get(k)?;
+    let Ok(entry) = i64::try_from(entry) else {
+        return None;
+    };
+    Some(entry)
+}
+
+/// The AArch64 instruction `goto +off` at `pc` lowers to: `B` to where the
+/// target's compiled code starts.
+///
+/// The compiled code layout is given by `starts`. Entry `k` is where
+/// instruction `k`'s compiled code starts, in words. Returns `None` where the
+/// target has no entry or is out of `B`'s reach.
+pub open spec fn spec_lower_goto(starts: Seq<usize>, pc: int, off: int) -> Option<Aarch64Inst> {
+    match spec_start(starts, pc + 1) {
+        Some(end) => match spec_start(starts, pc + 1 + off) {
+            Some(target) => match branch_label((end - 1) as i64, target) {
+                Some(label) => Some(Aarch64Inst::BOnlyBranchImm(BOnlyBranchImm { label })),
+                None => None,
+            },
+            None => None,
+        },
+        None => None,
+    }
+}
+
+/// Lower `goto +off` at `pc` to AArch64.
+fn lower_goto(starts: &[usize], pc: usize, off: i16) -> Option<Aarch64Inst>
+    returns
+        spec_lower_goto(starts@, pc as int, off as int),
+{
+    proof {
+        // An index past a `usize` has no entry, since the table's length fits one.
+        assert(starts@.len() == starts.len());
+    }
+
+    // The branch is the last word of the instruction's compiled code.
+    let next = pc.checked_add(1)?;
+    let branch = start(starts, next)? - 1;
+
+    // The target is the first word of the instruction `off` past the next.
+    let target = start(starts, next.checked_add_signed(isize::from(off))?)?;
+
+    let label = branch_label(branch, target)?;
+    Some(Aarch64Inst::BOnlyBranchImm(BOnlyBranchImm { label }))
+}
+
+/// The AArch64 instruction `exit` lowers to: `RET` through the link register.
+#[verifier::allow_in_spec]
+pub fn lower_exit() -> Aarch64Inst
+    returns
+        Aarch64Inst::Ret64rBranchReg(Ret64rBranchReg { xn: Gpr::spec_lr() }),
+{
+    Aarch64Inst::Ret64rBranchReg(Ret64rBranchReg { xn: Gpr::LR })
+}
+
+/// The AArch64 instructions the BPF instruction `i` at `pc` lowers to.
+///
+/// The compiled code layout is given by `starts`. Entry `k` is where
+/// instruction `k`'s compiled code starts, in words. Returns `None` where the
+/// compiler does not cover the instruction. The simulation theorem is stated
+/// over this lowering, and [`lower`] computes it.
 #[verifier::opaque]
-pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
+pub open spec fn spec_lower(i: BpfInst, starts: Seq<usize>, pc: int) -> Option<Seq<Aarch64Inst>> {
+    match i {
+        BpfInst::JaKJmp(x) => match spec_lower_goto(starts, pc, x.offset@ as int) {
+            Some(a) => Some(seq![a]),
+            None => None,
+        },
+        BpfInst::ExitKJmp(_) => Some(seq![lower_exit()]),
+        // Any other instruction is straight-line.
+        _ => spec_lower_straight(i),
+    }
+}
+
+/// The AArch64 instructions a straight-line BPF instruction lowers to.
+///
+/// A straight-line instruction is one that falls through to the next. Returns
+/// `None` where the compiler does not cover the instruction.
+#[verifier::opaque]
+pub open spec fn spec_lower_straight(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
     match i {
         BpfInst::AddXAlu64(x) => Some(seq![spec_lower_add(x)]),
         BpfInst::MulXAlu64(x) => Some(seq![spec_lower_mul(x)]),
@@ -606,19 +718,24 @@ pub open spec fn spec_lower(i: BpfInst) -> Option<Seq<Aarch64Inst>> {
     }
 }
 
-/// Lower a single instruction to AArch64.
+/// Lower the BPF instruction `i` at `pc` to AArch64.
 ///
-/// Returns instructions with the same effect as the BPF instruction under the
-/// state embedding, or nothing where the compiler does not cover it.
-pub fn lower(i: &BpfInst) -> (r: Option<Vec<Aarch64Inst>>)
+/// The compiled code layout is given by `starts`. Entry `k` is where
+/// instruction `k`'s compiled code starts, in words. Returns instructions with
+/// the same effect as the BPF instruction under the state embedding, or `None`
+/// where the compiler does not cover it.
+pub fn lower(i: &BpfInst, starts: &[usize], pc: usize) -> (r: Option<Vec<Aarch64Inst>>)
     ensures
-        spec_lower(*i) == match r {
+        spec_lower(*i, starts@, pc as int) == match r {
             Some(lowered) => Some(lowered@),
             None => None,
         },
 {
     reveal(spec_lower);
+    reveal(spec_lower_straight);
     match i {
+        BpfInst::JaKJmp(x) => Some(vec![lower_goto(starts, pc, x.offset.value())?]),
+        BpfInst::ExitKJmp(_) => Some(vec![lower_exit()]),
         BpfInst::AddXAlu64(x) => Some(vec![lower_add(*x)?]),
         BpfInst::MulXAlu64(x) => Some(vec![lower_mul(*x)?]),
         BpfInst::MovKAlu64(x) => materialize_const(lower_reg(&x.dst)?, x.imm.value()),

@@ -17,11 +17,33 @@ impl Gpr {
     }
 
     /// The zero register (`ZR`).
-    pub fn zr() -> Option<Gpr>
-        returns
-            Some(Gpr::spec_zr()),
+    pub exec const ZR: Gpr
+        ensures
+            Self::ZR == Self::spec_zr(),
     {
-        Some(Gpr { index: b5::new(31)? })
+        match b5::new(31) {
+            Some(index) => Gpr { index },
+            None => panic!("register out of range"),
+        }
+    }
+
+    /// The link register, `X30`.
+    ///
+    /// AAPCS64 names it the link register (`LR`). `BL` writes its return
+    /// address there, and `RET` returns through it when no register is given.
+    pub open spec fn spec_lr() -> Gpr {
+        Gpr { index: b5::spec_from_bits(30) }
+    }
+
+    /// The link register, `X30`.
+    pub exec const LR: Gpr
+        ensures
+            Self::LR == Self::spec_lr(),
+    {
+        match b5::new(30) {
+            Some(index) => Gpr { index },
+            None => panic!("register out of range"),
+        }
     }
 }
 
@@ -35,6 +57,13 @@ mod spec_tests {
 
         assert(Gpr::spec_zr().index@ == 31);
         assert(Gpr::spec_zr().wf());
+    }
+
+    proof fn test_lr() {
+        broadcast use prim::group_umax_lemmas;
+
+        assert(Gpr::spec_lr().index@ == 30);
+        assert(Gpr::spec_lr().wf());
     }
 
 }

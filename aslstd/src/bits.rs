@@ -24,6 +24,7 @@ use vstd::{
             lemma_mul_inequality,
             lemma_mul_is_distributive_add_other_way,
             lemma_mul_is_distributive_sub,
+            lemma_mul_is_distributive_sub_other_way,
             lemma_mul_strict_inequality,
         },
         power2::{lemma2_to64, lemma_pow2_adds, lemma_pow2_pos, lemma_pow2_strictly_increases, pow2},
@@ -152,6 +153,27 @@ impl<const N: u64> Bits<N> {
         lemma_pow2_adds(H as nat, L as nat);
         lemma_mul_inequality(hi.x as int + 1, pow2(H as nat) as int, pow2(L as nat) as int);
         lemma_mul_is_distributive_add_other_way(pow2(L as nat) as int, hi.x as int, 1);
+    }
+
+    /// Concatenating `L` zero bits below a value multiplies its signed value
+    /// by `2^L`.
+    pub proof fn lemma_concat_zeros_sint<const H: u64, const L: u64>(hi: Bits<H>)
+        requires
+            H + L == N,
+            1 <= H,
+        ensures
+            Bits::<N>::concat::<H, L>(hi, Bits::<L>::zeros()).sint() == hi.sint() * pow2(L as nat),
+    {
+        let p = pow2(L as nat) as int;
+        lemma_pow2_pos(L as nat);
+        lemma_pow2_adds((H - 1) as nat, L as nat);
+        lemma_pow2_adds(H as nat, L as nat);
+        if hi.x >= pow2((H - 1) as nat) {
+            lemma_mul_inequality(pow2((H - 1) as nat) as int, hi.x as int, p);
+            lemma_mul_is_distributive_sub_other_way(p, hi.x as int, pow2(H as nat) as int);
+        } else {
+            lemma_mul_strict_inequality(hi.x as int, pow2((H - 1) as nat) as int, p);
+        }
     }
 
     /// The value read as an unsigned integer (ASL's `UInt`).
@@ -411,6 +433,19 @@ impl<const N: u64> Bits<N> {
         lemma2_to64();
         lemma_div_basics(self.x + v);
         lemma_small_mod((self.x + v) as nat, Bits::<N>::modulus());
+    }
+
+    /// Adding one integer and then another adds their sum.
+    pub proof fn lemma_add_int_associative(self, a: int, b: int)
+        ensures
+            self.add_int(a).add_int(b) == self.add_int(a + b),
+    {
+        lemma2_to64();
+        lemma_pow2_pos(N as nat);
+        lemma_div_basics(self.x + a);
+        lemma_div_basics(self.add_int(a).x + b);
+        lemma_div_basics(self.x + a + b);
+        lemma_add_mod_noop_right(b, self.x + a, Bits::<N>::modulus() as int);
     }
 
     /// Wrapping subtraction of an integer (ASL's `-`). Computes `self - v`,
