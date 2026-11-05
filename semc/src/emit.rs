@@ -136,7 +136,7 @@ impl Tail {
 /// What a statement emits as.
 #[derive(Debug)]
 enum Emitted {
-    /// A binding, after which the block goes on.
+    /// A binding, after which the rest of the block follows.
     Binding(Local),
     /// The block's value, after which nothing follows.
     Value(Expr),
@@ -415,9 +415,10 @@ impl<'a> Emitter<'a> {
     fn conditional(&self, node: &ir::If, rest: &[ir::Stmt], tail: &Tail) -> Result<Emitted> {
         let cond = self.expr(&node.cond)?;
 
-        // An arm that ends the specification makes the conditional the block's
-        // value, and what follows moves into the arm that goes on.
-        if ends_specification(&node.then) || ends_specification(&node.otherwise) {
+        // An arm that ends the specification on some path makes the conditional
+        // the block's value, and what follows moves into each arm that falls
+        // through.
+        if ends_on_some_path(&node.then) || ends_on_some_path(&node.otherwise) {
             let then = self.continued_arm(&node.then, node, rest, tail)?;
             let otherwise = self.continued_arm(&node.otherwise, node, rest, tail)?;
             let value = Expr::conditional(cond, then, Else::Block(otherwise));
@@ -444,7 +445,7 @@ impl<'a> Emitter<'a> {
 
     /// One arm of a conditional that is the block's value.
     ///
-    /// Where the arm goes on rather than halting, what followed the
+    /// Where the arm falls through rather than halting, what followed the
     /// conditional moves inside it.
     fn continued_arm(
         &self,
@@ -983,14 +984,28 @@ fn bound_pattern(node: &ir::If, joins: Joins) -> Pat {
     }
 }
 
-/// Reports whether a block ends the specification rather than going on.
-fn ends_specification(block: &ir::Block) -> bool {
+/// Reports whether some path through a block ends the specification.
+///
+/// A statement that halts is its block's last, so a path ends either there or
+/// inside a conditional.
+fn ends_on_some_path(block: &ir::Block) -> bool {
     match block.halted_by() {
         // An unreachable path has no value of its own, so it stands where one
         // is wanted rather than ending the specification.
-        None | Some(ir::Stmt::Unreachable) => false,
-        Some(_) => true,
+        None | Some(ir::Stmt::Unreachable) => {}
+        Some(_) => return true,
     }
+    block.stmts.iter().any(|stmt| match stmt {
+        ir::Stmt::If(node) => ends_on_some_path(&node.then) || ends_on_some_path(&node.otherwise),
+        ir::Stmt::Let(_)
+        | ir::Stmt::LetTuple(_)
+        | ir::Stmt::Call(_)
+        | ir::Stmt::Assign(_)
+        | ir::Stmt::Write(_)
+        | ir::Stmt::Assert(_)
+        | ir::Stmt::Unreachable
+        | ir::Stmt::Undefined => false,
+    })
 }
 
 /// The fields of a collection that an access names, most significant first.

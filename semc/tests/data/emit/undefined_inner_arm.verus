@@ -1,0 +1,40 @@
+/*
+// ENC from instr_enc
+func ENC(Rd: bits(5), size: bits(2))
+begin
+    let d : integer{0..31} = UInt{5}(Rd);
+    if (d == 31) then
+        if (size != '00') then
+            Undefined();
+        end;
+        X{64}(d) = SP{64}();
+    else
+        X{64}(d) = X{64}(d);
+    end;
+end;
+*/
+
+use vstd::prelude::*;
+
+#[cfg(verus_keep_ghost)]
+use crate::prelude::*;
+
+verus! {
+
+/// `ENC`, specialized from `instr_enc`.
+pub open spec fn ENC(state: Machine, Rd: Bits<5>, size: Bits<2>) -> Execution {
+    let d = Rd.uint();
+    if d == 31 {
+        if size != Bits::<2>::new(0) {
+            Execution { state, outcome: Outcome::Undefined }
+        } else {
+            let state = state.set_x(d, state.sp::<64>());
+            Execution { state, outcome: Outcome::Retired }
+        }
+    } else {
+        let state = state.set_x(d, state.x::<64>(d));
+        Execution { state, outcome: Outcome::Retired }
+    }
+}
+
+} // verus!
