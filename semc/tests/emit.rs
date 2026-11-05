@@ -508,6 +508,16 @@ fn call_cases() -> Vec<ExprCase> {
             printed: "v.is_zero()",
         },
         ExprCase {
+            shape: "the count of bits set",
+            expr: parameterized(
+                "BitCount",
+                &[8],
+                vec![var("v", Ty::Bits(8))],
+                Ty::int_range(0, 8),
+            ),
+            printed: "v.bit_count()",
+        },
+        ExprCase {
             shape: "the highest set bit",
             expr: parameterized(
                 "HighestSetBit",
@@ -624,8 +634,13 @@ fn expr_unsupported() -> Vec<ExprUnsupported> {
     vec![
         ExprUnsupported {
             shape: "a subprogram the library does not define",
-            expr: parameterized("BitCount", &[32], vec![var("v", Ty::Bits(32))], Ty::int()),
-            construct: Unsupported::Callee("BitCount".to_string()),
+            expr: parameterized(
+                "LowestSetBit",
+                &[32],
+                vec![var("v", Ty::Bits(32))],
+                Ty::int(),
+            ),
+            construct: Unsupported::Callee("LowestSetBit".to_string()),
         },
         ExprUnsupported {
             shape: "an overload the library does not define",

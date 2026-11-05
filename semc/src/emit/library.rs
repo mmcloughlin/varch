@@ -591,6 +591,7 @@ fn defines_primitive(op: Primitive) -> bool {
         | Primitive::Zeros
         | Primitive::Ones
         | Primitive::Abs
+        | Primitive::BitCount
         | Primitive::HighestSetBit
         | Primitive::ZeroExtend
         | Primitive::SignExtend
@@ -600,7 +601,6 @@ fn defines_primitive(op: Primitive) -> bool {
         | Primitive::Asr
         | Primitive::Ror => true,
         Primitive::Len
-        | Primitive::BitCount
         | Primitive::Min
         | Primitive::Max
         | Primitive::LowestSetBit
@@ -766,7 +766,7 @@ mod tests {
                 Some(Target::Method("replicate".into())),
             ),
             // One the library has no definition for, and one it never sees.
-            ("BitCount".into(), vec![Ty::Bits(32)], Ty::int(), None),
+            ("LowestSetBit".into(), vec![Ty::Bits(32)], Ty::int(), None),
             (
                 "AddWithCarry".into(),
                 vec![Ty::Bits(32)],
