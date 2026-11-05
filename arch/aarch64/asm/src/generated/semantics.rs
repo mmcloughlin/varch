@@ -650,6 +650,18 @@ impl Semantics for EncClz64Dp1src {
     }
 }
 
+impl Semantics for EncCntAsimdmiscR {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::cnt_asimdmisc_r::CNT_asimdmisc_R(
+            state,
+            Bits::<1>::new(self.q@ as nat),
+            Bits::<2>::new(self.size@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncCsel32Condsel {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::csel_32_condsel::CSEL_32_condsel(

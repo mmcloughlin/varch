@@ -153,6 +153,8 @@ const SPLIT: &[(&str, Split)] = &[
     // `b5` decides the width the register is read at.
     ("instr_tbz", Split { argument: "b5" }),
     ("instr_tbnz", Split { argument: "b5" }),
+    // `Q` decides the width of the vector.
+    ("instr_cnt_advsimd", Split { argument: "Q" }),
 ];
 
 /// What specialization does with a call.
