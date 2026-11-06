@@ -56,7 +56,7 @@ impl RegisterOperand {
     pub fn class(&self) -> RegisterClass {
         match &self.form {
             RegisterForm::Name(file) => file.class(),
-            RegisterForm::Number => RegisterClass::Gpr,
+            RegisterForm::Number(class) => *class,
             RegisterForm::Selected(selection) => selection.clear.class(),
         }
     }
@@ -67,9 +67,8 @@ impl RegisterOperand {
 pub enum RegisterForm {
     /// Its name, such as `<Xn|SP>`.
     Name(RegisterFile),
-    /// Its number, such as `<m>`: a general-purpose register, the zero
-    /// register at 31.
-    Number,
+    /// Its number, such as `<m>`.
+    Number(RegisterClass),
     /// Its name, in the view one bit of another operand's field selects,
     /// such as `(<Wm>|<Xm>)`.
     Selected(WidthSelection),
@@ -213,14 +212,35 @@ impl TableKey {
     pub fn field_values(&self, value: u64) -> anyhow::Result<Vec<u64>> {
         // Split the value by column, then each column by its fields.
         let mut values = Vec::new();
+        for (column, bits) in self.column_values(value)? {
+            values.extend(column.field_values(bits)?);
+        }
+        Ok(values)
+    }
+
+    /// Each diagram field with the value it holds where the key holds `value`.
+    fn column_values(&self, value: u64) -> anyhow::Result<Vec<(&Segment, u64)>> {
+        let mut values = Vec::new();
         let mut low = self.pattern()?.width();
         for column in &self.columns {
             let width = column.pattern()?.width();
             low -= width;
-            let bits = (value >> low) & ((1 << width) - 1);
-            values.extend(column.field_values(bits)?);
+            values.push((column, (value >> low) & ((1 << width) - 1)));
         }
         Ok(values)
+    }
+
+    /// The value the diagram field `name` holds where the key holds `value`.
+    ///
+    /// For example, `ADDV_asimdall_only`'s `8H` is `0b011` over `size` and `Q`,
+    /// which is `0b01` in `size`.
+    fn column_value(&self, name: &str, value: u32) -> anyhow::Result<u32> {
+        for (column, bits) in self.column_values(value.into())? {
+            if column.name() == Some(name) {
+                return Ok(bits.try_into()?);
+            }
+        }
+        bail!("a value table key has no diagram field `{name}`");
     }
 
     /// A row's patterns as one over the key.
@@ -988,7 +1008,7 @@ impl<'a> Classifier<'a> {
         };
 
         // Skip a width specifier.
-        if is_width_specifier(placeholder) {
+        if self.is_width_specifier(placeholder)? {
             return Ok(None);
         }
 
@@ -1045,9 +1065,9 @@ impl<'a> Classifier<'a> {
                 Some(prose::Description::RegisterName(file)) => {
                     self.register_operand(RegisterForm::Name(file), encodedin, layout)
                 }
-                // A register written by its number takes the name ZR at 31.
-                Some(prose::Description::RegisterNumber) => {
-                    self.register_operand(RegisterForm::Number, encodedin, layout)
+                // A register written by its number.
+                Some(prose::Description::RegisterNumber(class)) => {
+                    self.register_operand(RegisterForm::Number(class), encodedin, layout)
                 }
                 // A register a choice selects, where the encoding fixes the
                 // choice: the shifted-register byte forms' `<Xm>`, with
@@ -1253,7 +1273,9 @@ impl<'a> Classifier<'a> {
                 asmtemplate::Term::Text(text) => isaspec::Term::Text(Text {
                     text: normalize_text(text),
                 }),
-                asmtemplate::Term::Placeholder(specifier) if is_width_specifier(specifier) => {
+                asmtemplate::Term::Placeholder(specifier)
+                    if self.is_width_specifier(specifier)? =>
+                {
                     let Some(asmtemplate::Term::Placeholder(number)) = rest.next() else {
                         fail!(
                             "no register number follows the width specifier `{}`",
@@ -1270,7 +1292,7 @@ impl<'a> Classifier<'a> {
                         .within(*placeholder)?,
                 ),
                 asmtemplate::Term::Optional(template) => {
-                    match presence_placeholder(template, operands)? {
+                    match self.presence_placeholder(template, operands)? {
                         // Write a group whose presence the encoding records as its
                         // operand's placeholder, which spells the whole group.
                         Some(placeholder) => isaspec::Term::Placeholder(placeholder),
@@ -1293,6 +1315,64 @@ impl<'a> Classifier<'a> {
             });
         }
         Ok(syntax)
+    }
+
+    /// A group as the placeholder of the operand that records whether it is
+    /// written, or `None` where no operand directly in it does.
+    ///
+    /// The placeholder spells the whole group, and the operand's `Absent`
+    /// variant spells nothing: `LDRB_32BL_ldst_regoff`'s `{, LSL <amount>}` is
+    /// `amount`, spelled `, lsl #0` or nothing.
+    fn presence_placeholder(
+        &self,
+        group: &asmtemplate::Template,
+        operands: &Operands,
+    ) -> Result<Option<isaspec::Placeholder>> {
+        for term in &group.terms {
+            // Find an operand directly in the group with an `Absent` variant.
+            let asmtemplate::Term::Placeholder(placeholder) = term else {
+                continue;
+            };
+            if self.is_width_specifier(placeholder)? {
+                continue;
+            }
+            let operand = operands.named_by(placeholder).within(*placeholder)?;
+            let OperandKind::Enum(enumerable) = &operand.kind else {
+                continue;
+            };
+            if !enumerable.has_absent() {
+                continue;
+            }
+
+            // Spell the group for each variant: the group with the variant's
+            // text in its placeholder's place, or nothing for `Absent`.
+            let mut rows = Vec::new();
+            for variant in &enumerable.variants {
+                let text = match &variant.spelling {
+                    VariantSpelling::Text(written) => {
+                        let spelled = group.substitute(placeholder, &written.text);
+                        let Some(text) = spelled.literal_text() else {
+                            fail!(
+                                "the group `{group}` holds more than text and `{}`",
+                                operand.symbol
+                            );
+                        };
+                        normalize_text(&text)
+                    }
+                    VariantSpelling::Absent => String::new(),
+                };
+                rows.push(SpellingRow {
+                    variant: variant.ident().to_string(),
+                    text,
+                });
+            }
+            return Ok(Some(isaspec::Placeholder {
+                symbol: operand.symbol.name().to_string(),
+                field: operand.ir_name(),
+                spelling: Spelling::Table(SpellingTable { rows }),
+            }));
+        }
+        Ok(None)
     }
 
     /// The syntax of a placeholder.
@@ -1377,7 +1457,7 @@ impl<'a> Classifier<'a> {
         // Choose by each variant of an enum, or by one bit of an immediate.
         match &owner.kind {
             OperandKind::Enum(enumerable) => Ok(FileChoice::Table(file_table(
-                table, register, owner, enumerable,
+                table, key, register, owner, enumerable,
             )?)),
             OperandKind::Immediate(immediate) => Ok(FileChoice::Bit(file_bit(
                 table, key, register, owner, immediate,
@@ -1458,6 +1538,15 @@ impl<'a> Classifier<'a> {
             fail!("explanation has no value table");
         };
         Ok(definition)
+    }
+
+    /// Reports whether a placeholder is a width specifier.
+    fn is_width_specifier(&self, placeholder: &Placeholder) -> Result<bool> {
+        let ExplanationKind::Definition(table) = &self.explanation(placeholder)?.kind else {
+            return Ok(false);
+        };
+        let intro = prose::parse_table_intro(&table.intro.text());
+        Ok(intro == Some(prose::TableIntro::WidthSpecifier))
     }
 }
 
@@ -1705,18 +1794,11 @@ fn choice_symbol(symbol: &Symbol) -> Result<Symbol> {
     Ok(Symbol::new(name)?)
 }
 
-/// Reports whether a placeholder is a width specifier.
-fn is_width_specifier(placeholder: &Placeholder) -> bool {
-    match &placeholder.notation {
-        Notation::Symbol(symbol) => symbol.name() == "R",
-        Notation::Literal(_) => false,
-    }
-}
-
 /// The register file for each variant of the enum operand a width specifier
 /// is keyed on.
 fn file_table(
     table: &Definition,
+    key: &str,
     register: &RegisterOperand,
     owner: &Operand,
     enumerable: &EnumOperand,
@@ -1733,7 +1815,8 @@ fn file_table(
     // Give each variant the file its row's width letter names.
     let mut rows = Vec::new();
     for variant in &enumerable.variants {
-        let file = row_file(table, register.class(), variant.value)?;
+        let value = enumerable.key.column_value(key, variant.value)?;
+        let file = row_file(table, register.class(), value)?;
         rows.push(FileRow {
             variant: variant.ident().to_string(),
             file: file.name(),
@@ -1936,6 +2019,10 @@ fn enum_type_name(link: &str) -> Option<&'static str> {
         // The arrangements of byte lanes, `8B` and `16B`, as `CNT_asimdmisc_R`
         // writes them.
         "T_option__21" => "ByteArrangement",
+        // The arrangements of `ADDV_asimdall_only` and its siblings span three
+        // element sizes. The name is Arm's for their class, "Advanced SIMD
+        // across lanes".
+        "T_option__3" => "AcrossLanesArrangement",
         _ => return None,
     })
 }
@@ -1963,63 +2050,6 @@ fn normalize_text(text: &str) -> String {
         normalized.push(c.to_ascii_lowercase());
     }
     normalized
-}
-
-/// A group as the placeholder of the operand that records whether it is
-/// written, or `None` where no operand directly in it does.
-///
-/// The placeholder spells the whole group, and the operand's `Absent` variant
-/// spells nothing: `LDRB_32BL_ldst_regoff`'s `{, LSL <amount>}` is `amount`,
-/// spelled `, lsl #0` or nothing.
-fn presence_placeholder(
-    group: &asmtemplate::Template,
-    operands: &Operands,
-) -> Result<Option<isaspec::Placeholder>> {
-    for term in &group.terms {
-        // Find an operand directly in the group with an `Absent` variant.
-        let asmtemplate::Term::Placeholder(placeholder) = term else {
-            continue;
-        };
-        if is_width_specifier(placeholder) {
-            continue;
-        }
-        let operand = operands.named_by(placeholder).within(*placeholder)?;
-        let OperandKind::Enum(enumerable) = &operand.kind else {
-            continue;
-        };
-        if !enumerable.has_absent() {
-            continue;
-        }
-
-        // Spell the group for each variant: the group with the variant's text
-        // in its placeholder's place, or nothing for `Absent`.
-        let mut rows = Vec::new();
-        for variant in &enumerable.variants {
-            let text = match &variant.spelling {
-                VariantSpelling::Text(written) => {
-                    let spelled = group.substitute(placeholder, &written.text);
-                    let Some(text) = spelled.literal_text() else {
-                        fail!(
-                            "the group `{group}` holds more than text and `{}`",
-                            operand.symbol
-                        );
-                    };
-                    normalize_text(&text)
-                }
-                VariantSpelling::Absent => String::new(),
-            };
-            rows.push(SpellingRow {
-                variant: variant.ident().to_string(),
-                text,
-            });
-        }
-        return Ok(Some(isaspec::Placeholder {
-            symbol: operand.symbol.name().to_string(),
-            field: operand.ir_name(),
-            spelling: Spelling::Table(SpellingTable { rows }),
-        }));
-    }
-    Ok(None)
 }
 
 /// The identifier of a value-table row's variant, from its spelling.

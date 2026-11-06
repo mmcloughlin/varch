@@ -96,6 +96,34 @@ impl WellFormed for AddsubShift {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SimdFp {
+    pub index: b5,
+}
+
+impl WellFormed for SimdFp {
+    open spec fn wf(self) -> bool {
+        self.index.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AcrossLanesArrangement {
+    B8,
+    B16,
+    H4,
+    H8,
+    S4,
+}
+
+impl AcrossLanesArrangement {
+    pub const ALL: [Self; 5] = [Self::B8, Self::B16, Self::H4, Self::H8, Self::S4];
+}
+
+impl WellFormed for AcrossLanesArrangement {
+
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LogicalImmediate32 {
     pub immr: b6,
     pub imms: b6,
@@ -182,17 +210,6 @@ impl Cond {
 
 impl WellFormed for Cond {
 
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SimdFp {
-    pub index: b5,
-}
-
-impl WellFormed for SimdFp {
-    open spec fn wf(self) -> bool {
-        self.index.wf()
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -846,6 +863,38 @@ impl WellFormed for EncAdds64AddsubShift {
         &&& self.shift.wf()
         &&& self.rm.wf()
         &&& self.imm6.wf()
+        &&& self.rn.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AddvAsimdallOnly {
+    pub d: SimdFp,
+    pub vn: SimdFp,
+    pub t: AcrossLanesArrangement,
+}
+
+impl WellFormed for AddvAsimdallOnly {
+    open spec fn wf(self) -> bool {
+        &&& self.d.wf()
+        &&& self.vn.wf()
+        &&& self.t.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAddvAsimdallOnly {
+    pub q: b1,
+    pub size: b2,
+    pub rn: b5,
+    pub rd: b5,
+}
+
+impl WellFormed for EncAddvAsimdallOnly {
+    open spec fn wf(self) -> bool {
+        &&& self.q.wf()
+        &&& self.size.wf()
         &&& self.rn.wf()
         &&& self.rd.wf()
     }
