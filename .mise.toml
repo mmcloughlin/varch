@@ -1,4 +1,5 @@
 [tool_alias]
+cargo-deny = "github:EmbarkStudios/cargo-deny"
 llvm = "github:terralang/llvm-build"
 qemu = "github:tonistiigi/binfmt"
 verus = "github:verus-lang/verus"
@@ -13,6 +14,7 @@ VERUS_VERSION = "{{ vars.verus_version }}"
 
 [tools]
 actionlint = "1.7.12"
+cargo-deny = "0.20.2"
 opam = "2.6.1"
 python = "3.13.13"
 rumdl = "0.3.2"
@@ -20,7 +22,6 @@ shellcheck = "0.11.0"
 shfmt = "3.14.1"
 "cargo:pest_fmt" = "0.2.5"
 "github:dyoshikawa/rulesync" = "43.4.2"
-"github:EmbarkStudios/cargo-deny" = "0.20.2"
 "github:verus-lang/verusfmt" = "0.7.2"
 
 [tools.llvm]

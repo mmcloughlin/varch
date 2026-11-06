@@ -1,0 +1,30 @@
+name: advisories
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/advisories.yml
+      - Cargo.lock
+      - deny.toml
+  schedule:
+    - cron: "17 6 * * *"
+
+jobs:
+  advisories:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install
+      - name: Install Tools
+        uses: jdx/mise-action@v5
+        with:
+          install_args: cargo-deny
+      - name: Advisories
+        run: cargo deny check advisories
