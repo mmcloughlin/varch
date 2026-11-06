@@ -116,6 +116,13 @@ pub struct FlagSpecifier {
     pub range: Range,
 }
 
+/// A value table intro the grammar recognises.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TableIntro {
+    /// The table chooses the view of the register number after it.
+    WidthSpecifier,
+}
+
 /// A recognised closing statement of a value table, by prose shape.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ClosingStatement {
@@ -244,6 +251,21 @@ fn signed_range(category: &Pair<'_, Rule>) -> Result<Range> {
         range.min
     );
     Ok(range)
+}
+
+/// Parse a value table's intro.
+///
+/// Returns `None` for prose the grammar does not recognise.
+pub fn parse_table_intro(prose: &str) -> Option<TableIntro> {
+    let pairs = ProseParser::parse(Rule::table_intro, prose).ok()?;
+    for pair in pairs.flatten() {
+        return Some(match pair.as_rule() {
+            Rule::width_specifier => TableIntro::WidthSpecifier,
+            // The intro itself.
+            _ => continue,
+        });
+    }
+    None
 }
 
 /// Parse a value table's closing statement.
@@ -593,6 +615,40 @@ mod tests {
                 range: Range { min: 0, max: 15 },
             })))
         );
+    }
+
+    /// Each intro shape is recognised and an unknown one is not.
+    #[test]
+    fn test_table_intro() {
+        // `ADD_64_addsub_ext`.
+        assert_eq!(
+            parse_table_intro("Is a width specifier, "),
+            Some(TableIntro::WidthSpecifier)
+        );
+
+        // `ADDV_asimdall_only`.
+        assert_eq!(
+            parse_table_intro("Is the destination width specifier, "),
+            Some(TableIntro::WidthSpecifier)
+        );
+
+        // `SQDMLAL_asisddiff_only`.
+        assert_eq!(
+            parse_table_intro("Is the source width specifier, "),
+            Some(TableIntro::WidthSpecifier)
+        );
+
+        // `DUP_asimdins_DR_r`.
+        assert_eq!(
+            parse_table_intro("Is the width specifier for the general-purpose source register, "),
+            Some(TableIntro::WidthSpecifier)
+        );
+
+        // `ADDV_asimdall_only`'s `<T>`.
+        assert_eq!(parse_table_intro("Is an arrangement specifier, "), None);
+
+        // `MOV_DUP_asisdone_only`'s `<T>` stands before no register.
+        assert_eq!(parse_table_intro("Is the element width specifier, "), None);
     }
 
     /// Each closing statement is read by its shape, and an unknown one is not.

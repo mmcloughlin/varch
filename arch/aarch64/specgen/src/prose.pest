@@ -242,6 +242,30 @@ flag_specifier = {
     ^"is" ~ "the flag bit specifier" ~ "," ~ "an immediate" ~ range ~ "," ~ "giving the alternative state for the 4-bit NZCV condition flags" ~ "," ~ encoded_in ~ "."
 }
 
+// The prose before a value table's rows.
+table_intro = { SOI ~ width_specifier ~ EOI }
+
+// A value table's intro stating a width specifier.
+// 
+// `ADD_64_addsub_ext` states it as:
+// 
+// Is a width specifier,
+// 
+// `ADDV_asimdall_only` states it as:
+// 
+// Is the destination width specifier,
+// 
+// `SQDMLAL_asisddiff_only` states its source's as:
+// 
+// Is the source width specifier,
+// 
+// `DUP_asimdins_DR_r` states it as:
+// 
+// Is the width specifier for the general-purpose source register,
+width_specifier = {
+    (^"is" ~ ("a" | "the destination" | "the source") ~ "width specifier" | ^"is the width specifier for the general-purpose source register") ~ ","
+}
+
 // A value table's closing statement, the prose after its rows, one rule
 // per shape, parsed to its end.
 closing_statement = { SOI ~ (other_encodings | preferred_lsl | w_specifier_permitted) ~ EOI }

@@ -960,8 +960,8 @@ pub struct Account {
     pub prose: Prose,
 }
 
-/// Prose as a sequence of block-level elements: paragraphs, notes,
-/// and lists.
+/// Prose as a sequence of block-level elements: paragraphs, inline
+/// content, notes, and lists.
 ///
 /// Lifted from an MRA `<intro>` (or any element with the same prose
 /// content model).
@@ -986,6 +986,8 @@ impl Prose {
 pub enum Block {
     /// A paragraph.
     Para(Inline),
+    /// A run of inline content.
+    Inline(Inline),
     /// A note, holding nested prose.
     Note(Prose),
     /// A list.
@@ -993,9 +995,16 @@ pub enum Block {
 }
 
 impl Block {
+    /// A run of inline content holding `text`.
+    fn inline(text: &str) -> Self {
+        Self::Inline(Inline {
+            spans: vec![Span::Text(text.to_string())],
+        })
+    }
+
     fn text(&self) -> String {
         match self {
-            Self::Para(inline) => inline.text(),
+            Self::Para(inline) | Self::Inline(inline) => inline.text(),
             Self::Note(prose) => prose.text(),
             Self::List(list) => list.text(),
         }
@@ -1153,6 +1162,8 @@ pub struct CodeRef {
 /// source order. Lifted from the XML `<definition>` element.
 #[derive(Debug, Clone)]
 pub struct Definition {
+    /// The prose before the table's rows.
+    pub intro: Prose,
     /// Names of the fields the table is keyed on.
     pub fields: Vec<String>,
     pub cases: Vec<Case>,
@@ -1248,11 +1259,14 @@ impl TryFrom<&schema::Intro> for Prose {
     type Error = anyhow::Error;
 
     fn try_from(intro: &schema::Intro) -> Result<Self> {
-        let blocks = intro
-            .content
-            .iter()
-            .map(TryInto::try_into)
-            .collect::<Result<_>>()?;
+        // An <intro> is either a single run of text or blocks.
+        let blocks = match intro.content.as_slice() {
+            [schema::IntroContent::CharData(text)] => vec![Block::inline(text)],
+            content => content
+                .iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_>>()?,
+        };
         Ok(Self { blocks })
     }
 }
@@ -1278,10 +1292,9 @@ impl TryFrom<&schema::IntroContent> for Block {
             schema::IntroContent::Para(para) => Block::Para((&**para).try_into()?),
             schema::IntroContent::Note(note) => Block::Note((&**note).try_into()?),
             schema::IntroContent::List(list) => Block::List((&**list).try_into()?),
-            // An <intro>'s content is block elements; serde drops the
-            // whitespace between them, so any bare text here is drift.
+            // Serde drops the whitespace between blocks. Any text here is drift.
             schema::IntroContent::CharData(text) => {
-                bail!("unexpected bare text in account intro: {text:?}")
+                bail!("unexpected text among an intro's blocks: {text:?}")
             }
         })
     }
@@ -1567,12 +1580,14 @@ impl TryFrom<&schema::Definition> for Definition {
             cases.push(case);
         }
 
+        let intro = Prose::try_from(&definition.intro)?;
         let after = definition
             .after
             .as_ref()
             .map(Inline::try_from)
             .transpose()?;
         Ok(Self {
+            intro,
             fields,
             cases,
             after,
@@ -2047,6 +2062,26 @@ mod tests {
             })]
         );
         assert_eq!(prose.text(), "When option<0> is set to 0, this is X.");
+    }
+
+    #[test]
+    fn lifts_lone_text() {
+        // `ADD_64_addsub_ext`'s `<R>` introduces its value table with no `<para>`.
+        let prose = prose(r"<intro>Is a width specifier, </intro>");
+        assert_eq!(
+            prose.blocks,
+            vec![Block::Inline(Inline {
+                spans: vec![Span::Text("Is a width specifier, ".to_string())],
+            })]
+        );
+        assert_eq!(prose.text(), "Is a width specifier, ");
+    }
+
+    #[test]
+    fn rejects_text_among_blocks() {
+        let xml = r"<intro><para>One paragraph.</para>Bare text.</intro>";
+        let intro: schema::Intro = quick_xml::de::from_str(xml).unwrap();
+        assert!(Prose::try_from(&intro).is_err());
     }
 
     #[test]

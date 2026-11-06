@@ -988,7 +988,7 @@ impl<'a> Classifier<'a> {
         };
 
         // Skip a width specifier.
-        if is_width_specifier(placeholder) {
+        if self.is_width_specifier(placeholder)? {
             return Ok(None);
         }
 
@@ -1253,7 +1253,9 @@ impl<'a> Classifier<'a> {
                 asmtemplate::Term::Text(text) => isaspec::Term::Text(Text {
                     text: normalize_text(text),
                 }),
-                asmtemplate::Term::Placeholder(specifier) if is_width_specifier(specifier) => {
+                asmtemplate::Term::Placeholder(specifier)
+                    if self.is_width_specifier(specifier)? =>
+                {
                     let Some(asmtemplate::Term::Placeholder(number)) = rest.next() else {
                         fail!(
                             "no register number follows the width specifier `{}`",
@@ -1270,7 +1272,7 @@ impl<'a> Classifier<'a> {
                         .within(*placeholder)?,
                 ),
                 asmtemplate::Term::Optional(template) => {
-                    match presence_placeholder(template, operands)? {
+                    match self.presence_placeholder(template, operands)? {
                         // Write a group whose presence the encoding records as its
                         // operand's placeholder, which spells the whole group.
                         Some(placeholder) => isaspec::Term::Placeholder(placeholder),
@@ -1293,6 +1295,64 @@ impl<'a> Classifier<'a> {
             });
         }
         Ok(syntax)
+    }
+
+    /// A group as the placeholder of the operand that records whether it is
+    /// written, or `None` where no operand directly in it does.
+    ///
+    /// The placeholder spells the whole group, and the operand's `Absent`
+    /// variant spells nothing: `LDRB_32BL_ldst_regoff`'s `{, LSL <amount>}` is
+    /// `amount`, spelled `, lsl #0` or nothing.
+    fn presence_placeholder(
+        &self,
+        group: &asmtemplate::Template,
+        operands: &Operands,
+    ) -> Result<Option<isaspec::Placeholder>> {
+        for term in &group.terms {
+            // Find an operand directly in the group with an `Absent` variant.
+            let asmtemplate::Term::Placeholder(placeholder) = term else {
+                continue;
+            };
+            if self.is_width_specifier(placeholder)? {
+                continue;
+            }
+            let operand = operands.named_by(placeholder).within(*placeholder)?;
+            let OperandKind::Enum(enumerable) = &operand.kind else {
+                continue;
+            };
+            if !enumerable.has_absent() {
+                continue;
+            }
+
+            // Spell the group for each variant: the group with the variant's
+            // text in its placeholder's place, or nothing for `Absent`.
+            let mut rows = Vec::new();
+            for variant in &enumerable.variants {
+                let text = match &variant.spelling {
+                    VariantSpelling::Text(written) => {
+                        let spelled = group.substitute(placeholder, &written.text);
+                        let Some(text) = spelled.literal_text() else {
+                            fail!(
+                                "the group `{group}` holds more than text and `{}`",
+                                operand.symbol
+                            );
+                        };
+                        normalize_text(&text)
+                    }
+                    VariantSpelling::Absent => String::new(),
+                };
+                rows.push(SpellingRow {
+                    variant: variant.ident().to_string(),
+                    text,
+                });
+            }
+            return Ok(Some(isaspec::Placeholder {
+                symbol: operand.symbol.name().to_string(),
+                field: operand.ir_name(),
+                spelling: Spelling::Table(SpellingTable { rows }),
+            }));
+        }
+        Ok(None)
     }
 
     /// The syntax of a placeholder.
@@ -1458,6 +1518,15 @@ impl<'a> Classifier<'a> {
             fail!("explanation has no value table");
         };
         Ok(definition)
+    }
+
+    /// Reports whether a placeholder is a width specifier.
+    fn is_width_specifier(&self, placeholder: &Placeholder) -> Result<bool> {
+        let ExplanationKind::Definition(table) = &self.explanation(placeholder)?.kind else {
+            return Ok(false);
+        };
+        let intro = prose::parse_table_intro(&table.intro.text());
+        Ok(intro == Some(prose::TableIntro::WidthSpecifier))
     }
 }
 
@@ -1703,14 +1772,6 @@ fn choice_symbol(symbol: &Symbol) -> Result<Symbol> {
         fail!("choice `{symbol}` has no width letter");
     };
     Ok(Symbol::new(name)?)
-}
-
-/// Reports whether a placeholder is a width specifier.
-fn is_width_specifier(placeholder: &Placeholder) -> bool {
-    match &placeholder.notation {
-        Notation::Symbol(symbol) => symbol.name() == "R",
-        Notation::Literal(_) => false,
-    }
 }
 
 /// The register file for each variant of the enum operand a width specifier
@@ -1963,63 +2024,6 @@ fn normalize_text(text: &str) -> String {
         normalized.push(c.to_ascii_lowercase());
     }
     normalized
-}
-
-/// A group as the placeholder of the operand that records whether it is
-/// written, or `None` where no operand directly in it does.
-///
-/// The placeholder spells the whole group, and the operand's `Absent` variant
-/// spells nothing: `LDRB_32BL_ldst_regoff`'s `{, LSL <amount>}` is `amount`,
-/// spelled `, lsl #0` or nothing.
-fn presence_placeholder(
-    group: &asmtemplate::Template,
-    operands: &Operands,
-) -> Result<Option<isaspec::Placeholder>> {
-    for term in &group.terms {
-        // Find an operand directly in the group with an `Absent` variant.
-        let asmtemplate::Term::Placeholder(placeholder) = term else {
-            continue;
-        };
-        if is_width_specifier(placeholder) {
-            continue;
-        }
-        let operand = operands.named_by(placeholder).within(*placeholder)?;
-        let OperandKind::Enum(enumerable) = &operand.kind else {
-            continue;
-        };
-        if !enumerable.has_absent() {
-            continue;
-        }
-
-        // Spell the group for each variant: the group with the variant's text
-        // in its placeholder's place, or nothing for `Absent`.
-        let mut rows = Vec::new();
-        for variant in &enumerable.variants {
-            let text = match &variant.spelling {
-                VariantSpelling::Text(written) => {
-                    let spelled = group.substitute(placeholder, &written.text);
-                    let Some(text) = spelled.literal_text() else {
-                        fail!(
-                            "the group `{group}` holds more than text and `{}`",
-                            operand.symbol
-                        );
-                    };
-                    normalize_text(&text)
-                }
-                VariantSpelling::Absent => String::new(),
-            };
-            rows.push(SpellingRow {
-                variant: variant.ident().to_string(),
-                text,
-            });
-        }
-        return Ok(Some(isaspec::Placeholder {
-            symbol: operand.symbol.name().to_string(),
-            field: operand.ir_name(),
-            spelling: Spelling::Table(SpellingTable { rows }),
-        }));
-    }
-    Ok(None)
 }
 
 /// The identifier of a value-table row's variant, from its spelling.
