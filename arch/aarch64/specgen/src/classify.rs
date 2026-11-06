@@ -56,7 +56,7 @@ impl RegisterOperand {
     pub fn class(&self) -> RegisterClass {
         match &self.form {
             RegisterForm::Name(file) => file.class(),
-            RegisterForm::Number => RegisterClass::Gpr,
+            RegisterForm::Number(class) => *class,
             RegisterForm::Selected(selection) => selection.clear.class(),
         }
     }
@@ -67,9 +67,8 @@ impl RegisterOperand {
 pub enum RegisterForm {
     /// Its name, such as `<Xn|SP>`.
     Name(RegisterFile),
-    /// Its number, such as `<m>`: a general-purpose register, the zero
-    /// register at 31.
-    Number,
+    /// Its number, such as `<m>`.
+    Number(RegisterClass),
     /// Its name, in the view one bit of another operand's field selects,
     /// such as `(<Wm>|<Xm>)`.
     Selected(WidthSelection),
@@ -1045,9 +1044,9 @@ impl<'a> Classifier<'a> {
                 Some(prose::Description::RegisterName(file)) => {
                     self.register_operand(RegisterForm::Name(file), encodedin, layout)
                 }
-                // A register written by its number takes the name ZR at 31.
-                Some(prose::Description::RegisterNumber) => {
-                    self.register_operand(RegisterForm::Number, encodedin, layout)
+                // A register written by its number.
+                Some(prose::Description::RegisterNumber(class)) => {
+                    self.register_operand(RegisterForm::Number(class), encodedin, layout)
                 }
                 // A register a choice selects, where the encoding fixes the
                 // choice: the shifted-register byte forms' `<Xm>`, with

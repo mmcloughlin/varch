@@ -19,8 +19,8 @@ pub enum Description {
     Immediate(Immediate),
     /// A register written by its name, in one view.
     RegisterName(RegisterFile),
-    /// A general-purpose register written by its number, the name `ZR` at 31.
-    RegisterNumber,
+    /// A register written by its number.
+    RegisterNumber(RegisterClass),
     RegisterChoice(RegisterChoice),
     AmountPresence(AmountPresence),
 }
@@ -201,7 +201,7 @@ pub fn parse(prose: &str) -> Result<Option<Description>> {
 fn category_description(category: &Pair<'_, Rule>) -> Result<Description> {
     Ok(match category.as_rule() {
         Rule::register_name => Description::RegisterName(register_name(category)?),
-        Rule::register_number => Description::RegisterNumber,
+        Rule::register_number => Description::RegisterNumber(register_class(category)),
         Rule::register_choice => Description::RegisterChoice(register_choice(category)?),
         Rule::amount_presence => Description::AmountPresence(amount_presence(category)?),
         // A label states its range by its reach, with no word for its sign.
@@ -319,17 +319,23 @@ fn label(category: &Pair<'_, Rule>) -> Result<Label> {
     })
 }
 
-/// The register a name pair states: a SIMD&FP register, or a general-purpose
-/// one with the stack pointer at 31 where stated and the zero register
-/// otherwise.
-fn register_name(pair: &Pair<'_, Rule>) -> Result<RegisterFile> {
-    let class = if inner(pair, Rule::simd_fp).is_some() {
+/// The class of the register a name or number pair states.
+///
+/// A SIMD&FP register, or a general-purpose one with the stack pointer at 31
+/// where stated and the zero register otherwise.
+fn register_class(pair: &Pair<'_, Rule>) -> RegisterClass {
+    if inner(pair, Rule::simd_fp).is_some() {
         RegisterClass::SimdFp
     } else if inner(pair, Rule::stack_pointer).is_some() {
         RegisterClass::GprSp
     } else {
         RegisterClass::Gpr
-    };
+    }
+}
+
+/// The register a name pair states.
+fn register_name(pair: &Pair<'_, Rule>) -> Result<RegisterFile> {
+    let class = register_class(pair);
 
     // A SIMD&FP register stating no width is written as a vector: `v2`.
     let Some(width) = inner(pair, Rule::width) else {
@@ -811,7 +817,7 @@ mod tests {
                 r#"Is the number [0-30] of the second general-purpose source register or the name ZR (31), encoded in the "Rm" field."#
             )
             .unwrap(),
-            Some(Description::RegisterNumber)
+            Some(Description::RegisterNumber(RegisterClass::Gpr))
         );
 
         // `TBZ_only_testbranch`, a role after the register.
@@ -820,7 +826,16 @@ mod tests {
                 r#"Is the number [0-30] of the general-purpose register to be tested or the name ZR (31), encoded in the "Rt" field."#
             )
             .unwrap(),
-            Some(Description::RegisterNumber)
+            Some(Description::RegisterNumber(RegisterClass::Gpr))
+        );
+
+        // `ADDV_asimdall_only`.
+        assert_eq!(
+            parse(
+                r#"Is the number of the SIMD&FP destination register, encoded in the "Rd" field."#
+            )
+            .unwrap(),
+            Some(Description::RegisterNumber(RegisterClass::SimdFp))
         );
     }
 
