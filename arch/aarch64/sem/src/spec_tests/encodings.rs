@@ -8,14 +8,14 @@ use crate::{
         add_64_addsub_ext::ADD_64_addsub_ext, add_64_addsub_shift::ADD_64_addsub_shift,
         and_64_log_imm::AND_64_log_imm, b_only_branch_imm::B_only_branch_imm,
         b_only_condbranch::B_only_condbranch, clz_64_dp_1src::CLZ_64_dp_1src,
-        fmov_s32_float2int::FMOV_S32_float2int, ldaxr_lr64_ldstexclr::LDAXR_LR64_ldstexclr,
-        ldp_64_ldstpair_off::LDP_64_ldstpair_off, ldp_d_ldstpair_post::LDP_D_ldstpair_post,
-        ldr_64_ldst_immpre::LDR_64_ldst_immpre, ldr_64_ldst_regoff::LDR_64_ldst_regoff,
-        prfm_p_ldst_pos::PRFM_P_ldst_pos, rev_64_dp_1src::REV_64_dp_1src,
-        stlxp_sp64_ldstexclp::STLXP_SP64_ldstexclp, stp_64_ldstpair_off::STP_64_ldstpair_off,
-        stp_d_ldstpair_pre::STP_D_ldstpair_pre, str_64_ldst_immpre::STR_64_ldst_immpre,
-        stxr_sr64_ldstexclr::STXR_SR64_ldstexclr, tbz_only_testbranch::TBZ_only_testbranch,
-        udf_only_perm_undef::UDF_only_perm_undef,
+        cnt_asimdmisc_r::CNT_asimdmisc_R, fmov_s32_float2int::FMOV_S32_float2int,
+        ldaxr_lr64_ldstexclr::LDAXR_LR64_ldstexclr, ldp_64_ldstpair_off::LDP_64_ldstpair_off,
+        ldp_d_ldstpair_post::LDP_D_ldstpair_post, ldr_64_ldst_immpre::LDR_64_ldst_immpre,
+        ldr_64_ldst_regoff::LDR_64_ldst_regoff, prfm_p_ldst_pos::PRFM_P_ldst_pos,
+        rev_64_dp_1src::REV_64_dp_1src, stlxp_sp64_ldstexclp::STLXP_SP64_ldstexclp,
+        stp_64_ldstpair_off::STP_64_ldstpair_off, stp_d_ldstpair_pre::STP_D_ldstpair_pre,
+        str_64_ldst_immpre::STR_64_ldst_immpre, stxr_sr64_ldstexclr::STXR_SR64_ldstexclr,
+        tbz_only_testbranch::TBZ_only_testbranch, udf_only_perm_undef::UDF_only_perm_undef,
     },
     execution::{Execution, Outcome},
     machine::Machine,
@@ -357,6 +357,23 @@ proof fn test_clz_64_dp_1src(state: Machine, rn: Bits<5>, rd: Bits<5>)
         rn,
         rd,
     ).state.x::<64>(rd.uint()) == Bits::<64>::new(21)) by (compute);
+}
+
+/// `CNT` at any element size but a byte is undefined.
+proof fn test_cnt_asimdmisc_r_size(
+    state: Machine,
+    q: Bits<1>,
+    size: Bits<2>,
+    rn: Bits<5>,
+    rd: Bits<5>,
+)
+    requires
+        size != Bits::<2>::new(0),
+{
+    assert(CNT_asimdmisc_R(state, q, size, rn, rd) == Execution {
+        state,
+        outcome: Outcome::Undefined,
+    });
 }
 
 /// `FMOV` copies a general-purpose register's low word to a SIMD&FP register

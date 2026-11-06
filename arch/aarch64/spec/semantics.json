@@ -79,6 +79,7 @@
     "CMLE_asisdmisc_Z",
     "CMLT_asisdmisc_Z",
     "CMTST_asisdsame_only",
+    "CNT_asimdmisc_R",
     "CSDB_HI_hints",
     "CSEL_32_condsel",
     "CSEL_64_condsel",

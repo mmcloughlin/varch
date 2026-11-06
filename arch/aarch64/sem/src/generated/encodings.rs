@@ -79,6 +79,7 @@ pub mod cmhs_asisdsame_only;
 pub mod cmle_asisdmisc_z;
 pub mod cmlt_asisdmisc_z;
 pub mod cmtst_asisdsame_only;
+pub mod cnt_asimdmisc_r;
 pub mod csdb_hi_hints;
 pub mod csel_32_condsel;
 pub mod csel_64_condsel;

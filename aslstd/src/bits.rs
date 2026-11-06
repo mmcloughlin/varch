@@ -704,6 +704,24 @@ impl<const N: u64> Bits<N> {
         }
     }
 
+    /// The number of bits set (ASL's `BitCount`).
+    pub open spec fn bit_count(self) -> nat {
+        self.bit_count_below(N as nat)
+    }
+
+    /// The number of bits set below position `i`.
+    pub open spec fn bit_count_below(self, i: nat) -> nat
+        decreases i,
+    {
+        if i == 0 {
+            0
+        } else if self.bit((i - 1) as nat) == Bits::<1>::new(1) {
+            self.bit_count_below((i - 1) as nat) + 1
+        } else {
+            self.bit_count_below((i - 1) as nat)
+        }
+    }
+
     /// The position of the highest set bit (ASL's `HighestSetBit`), or -1 where
     /// none is set.
     pub open spec fn highest_set_bit(self) -> int {
@@ -1247,6 +1265,14 @@ mod spec_tests {
         assert(Bits::<4>::new(0x9).replicate::<32>().uint() == 0x9999_9999) by (compute_only);
         assert(Bits::<2>::new(0b01).replicate::<32>().uint() == 0x5555_5555) by (compute_only);
         assert(Bits::<1>::new(1).replicate::<32>().uint() == 0xffff_ffff) by (compute_only);
+    }
+
+    /// The count of bits set is the number of ones.
+    proof fn test_bit_count() {
+        assert(Bits::<8>::new(0).bit_count() == 0) by (compute_only);
+        assert(Bits::<8>::new(0xff).bit_count() == 8) by (compute_only);
+        assert(Bits::<8>::new(0xa5).bit_count() == 4) by (compute_only);
+        assert(Bits::<64>::new(0xffff_ffff_ffff_ffff).bit_count() == 64) by (compute_only);
     }
 
     /// The highest set bit is the position of the leftmost one, or -1 for zero.

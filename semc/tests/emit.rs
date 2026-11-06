@@ -24,7 +24,7 @@ use common::{Architecture, aarch64_spec_dir, asl_export_path, on_a_deep_stack, v
 const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// How many encodings emit a specification.
-const EXPECTED_EMITTED: usize = 468;
+const EXPECTED_EMITTED: usize = 469;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
@@ -508,6 +508,16 @@ fn call_cases() -> Vec<ExprCase> {
             printed: "v.is_zero()",
         },
         ExprCase {
+            shape: "the count of bits set",
+            expr: parameterized(
+                "BitCount",
+                &[8],
+                vec![var("v", Ty::Bits(8))],
+                Ty::int_range(0, 8),
+            ),
+            printed: "v.bit_count()",
+        },
+        ExprCase {
             shape: "the highest set bit",
             expr: parameterized(
                 "HighestSetBit",
@@ -624,8 +634,13 @@ fn expr_unsupported() -> Vec<ExprUnsupported> {
     vec![
         ExprUnsupported {
             shape: "a subprogram the library does not define",
-            expr: parameterized("BitCount", &[32], vec![var("v", Ty::Bits(32))], Ty::int()),
-            construct: Unsupported::Callee("BitCount".to_string()),
+            expr: parameterized(
+                "LowestSetBit",
+                &[32],
+                vec![var("v", Ty::Bits(32))],
+                Ty::int(),
+            ),
+            construct: Unsupported::Callee("LowestSetBit".to_string()),
         },
         ExprUnsupported {
             shape: "an overload the library does not define",
@@ -836,6 +851,11 @@ fn memory(address: Expr) -> Expr {
 /// The test for register 31, which is the condition a machine join turns on.
 fn is_sp() -> Expr {
     binop(Binop::Eq, var("d", nat()), Expr::int(31), Ty::Bool)
+}
+
+/// The test for an element size other than a byte, which `size` gives.
+fn size_is_not_byte() -> Expr {
+    binop(Binop::Ne, var("size", Ty::Bits(2)), bits(0, 2), Ty::Bool)
 }
 
 /// A write through an accessor.
@@ -1076,6 +1096,33 @@ fn conditional_cases() -> Vec<EncodingCase> {
                         Block::plain(Vec::new()),
                     ),
                     assign("X", vec![var("d", nat())], word("result")),
+                ]),
+            ),
+        },
+        EncodingCase {
+            name: "undefined_inner_arm",
+            shape: "an arm that is not an instruction, nested in an arm of another conditional",
+            semantics: encoding_with_fields(
+                vec![
+                    Field::new("Rd", Ty::Bits(5)),
+                    Field::new("size", Ty::Bits(2)),
+                ],
+                Block::plain(vec![
+                    let_index(),
+                    conditional(
+                        Vec::new(),
+                        is_sp(),
+                        Block::plain(vec![
+                            conditional(
+                                Vec::new(),
+                                size_is_not_byte(),
+                                Block::halting(vec![Stmt::Undefined]),
+                                Block::plain(Vec::new()),
+                            ),
+                            assign("X", vec![var("d", nat())], stack_pointer()),
+                        ]),
+                        Block::plain(vec![assign("X", vec![var("d", nat())], register("d"))]),
+                    ),
                 ]),
             ),
         },
