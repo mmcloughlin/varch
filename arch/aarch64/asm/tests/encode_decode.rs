@@ -1,12 +1,12 @@
 use aarch64_asm::Inst;
 use aarch64_asm::types::{
-    Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, Adds64AddsubShift, AddsubShift,
-    AdrOnlyPcreladdr, AdrpOnlyPcreladdr, And32LogImm, And32LogShift, And64LogImm, BOnlyBranchImm,
-    BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield, ByteArrangement, ByteIndexExtend,
-    Ccmp64CondcmpImm, CntAsimdmiscR, Cond, Csel64Condsel, Extend, Extr32Extract, Extr64Extract,
-    ImmShift, IndexAmount0, IndexAmount3, IndexExtend, Ldp64LdstpairOff, Ldp64LdstpairPost,
-    Ldr64LdstImmpost, Ldr64LdstImmpre, Ldr64LdstPos, Ldr64LdstRegoff, Ldrb32LdstPos,
-    Ldrb32bLdstRegoff, Ldrb32blLdstRegoff, Ldur64LdstUnscaled, LogicalImmediate32,
+    AcrossLanesArrangement, Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, Adds64AddsubShift,
+    AddsubShift, AddvAsimdallOnly, AdrOnlyPcreladdr, AdrpOnlyPcreladdr, And32LogImm, And32LogShift,
+    And64LogImm, BOnlyBranchImm, BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield, ByteArrangement,
+    ByteIndexExtend, Ccmp64CondcmpImm, CntAsimdmiscR, Cond, Csel64Condsel, Extend, Extr32Extract,
+    Extr64Extract, ImmShift, IndexAmount0, IndexAmount3, IndexExtend, Ldp64LdstpairOff,
+    Ldp64LdstpairPost, Ldr64LdstImmpost, Ldr64LdstImmpre, Ldr64LdstPos, Ldr64LdstRegoff,
+    Ldrb32LdstPos, Ldrb32bLdstRegoff, Ldrb32blLdstRegoff, Ldur64LdstUnscaled, LogicalImmediate32,
     LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide, PrefetchOpIr,
     PrefetchOpNamed, PrfmPLdstPos, PrfmPLdstRegoff, Shift, Stp64LdstpairPre, StpDLdstpairPre,
     Str64LdstImmpre, StxrSr64Ldstexclr, TbnzOnlyTestbranch, TbzOnlyTestbranch, UdfOnlyPermUndef,
@@ -738,6 +738,24 @@ fn cnt_asimdmisc_r() {
 
     // `size` outside `00` is reserved, so `01` decodes to nothing.
     assert_eq!(Inst::decode(0x0e605a22), None);
+}
+
+#[test]
+fn addv_asimdall_only() {
+    let inst = Inst::AddvAsimdallOnly(AddvAsimdallOnly {
+        d: simd_fp(31),
+        vn: simd_fp(1),
+        t: AcrossLanesArrangement::B16,
+    });
+    let bits = 0x4e31b83fu32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "addv b31, v1.16b");
+
+    // `size:Q` at `100` and `size` at `11` are reserved.
+    assert_eq!(Inst::decode(0x0eb1b800), None);
+    assert_eq!(Inst::decode(0x0ef1b800), None);
+    assert_eq!(Inst::decode(0x4ef1b800), None);
 }
 
 #[test]

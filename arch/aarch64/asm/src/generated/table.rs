@@ -12,6 +12,7 @@ macro_rules! for_each_inst {
             Adds64sAddsubExt adds_64s_addsub_ext;
             Adds64sAddsubImm adds_64s_addsub_imm;
             Adds64AddsubShift adds_64_addsub_shift;
+            AddvAsimdallOnly addv_asimdall_only;
             Add32AddsubExt add_32_addsub_ext;
             Add32AddsubImm add_32_addsub_imm;
             Add32AddsubShift add_32_addsub_shift;

@@ -49,6 +49,20 @@
       ]
     },
     {
+      "name": "simd_fp_b",
+      "ty": "SimdFp",
+      "index": "index",
+      "prefix": "b",
+      "names": []
+    },
+    {
+      "name": "simd_fp_h",
+      "ty": "SimdFp",
+      "index": "index",
+      "prefix": "h",
+      "names": []
+    },
+    {
       "name": "simd_fp_s",
       "ty": "SimdFp",
       "index": "index",
@@ -908,6 +922,99 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "ADDV_asimdall_only",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "addv "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "d",
+          "field": "d",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "table",
+              "field": "t",
+              "rows": [
+                {
+                  "variant": "B8",
+                  "file": "simd_fp_b"
+                },
+                {
+                  "variant": "B16",
+                  "file": "simd_fp_b"
+                },
+                {
+                  "variant": "H4",
+                  "file": "simd_fp_h"
+                },
+                {
+                  "variant": "H8",
+                  "file": "simd_fp_h"
+                },
+                {
+                  "variant": "S4",
+                  "file": "simd_fp_s"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Vn",
+          "field": "vn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "simd_fp_v"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "."
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "T",
+          "field": "t",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "B8",
+                "text": "8b"
+              },
+              {
+                "variant": "B16",
+                "text": "16b"
+              },
+              {
+                "variant": "H4",
+                "text": "4h"
+              },
+              {
+                "variant": "H8",
+                "text": "8h"
+              },
+              {
+                "variant": "S4",
+                "text": "4s"
+              }
+            ]
+          }
         }
       ]
     },

@@ -6,6 +6,8 @@ macro_rules! for_each_register_file {
             gpr_x Gpr index "x" { 31 => "xzr", }
             gpr_sp_w GprSp index "w" { 31 => "wsp", }
             gpr_sp_x GprSp index "x" { 31 => "sp", }
+            simd_fp_b SimdFp index "b" { }
+            simd_fp_h SimdFp index "h" { }
             simd_fp_s SimdFp index "s" { }
             simd_fp_d SimdFp index "d" { }
             simd_fp_v SimdFp index "v" { }
@@ -137,6 +139,25 @@ macro_rules! for_each_syntax {
                     Asr => "asr",
                 }),
                 amount: (value),
+            }
+            AddvAsimdallOnly SymAddvAsimdallOnly [
+                "addv " d ", " vn "." t
+            ] {
+                d: (register by t AcrossLanesArrangement {
+                    B8 => simd_fp_b,
+                    B16 => simd_fp_b,
+                    H4 => simd_fp_h,
+                    H8 => simd_fp_h,
+                    S4 => simd_fp_s,
+                }),
+                vn: (register simd_fp_v),
+                t: (table AcrossLanesArrangement {
+                    B8 => "8b",
+                    B16 => "16b",
+                    H4 => "4h",
+                    H8 => "8h",
+                    S4 => "4s",
+                }),
             }
             Add32AddsubExt SymAdd32AddsubExt [
                 "add " wd ", " wn ", " wm ", " extend " " "#" amount

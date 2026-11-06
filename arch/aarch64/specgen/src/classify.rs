@@ -212,14 +212,35 @@ impl TableKey {
     pub fn field_values(&self, value: u64) -> anyhow::Result<Vec<u64>> {
         // Split the value by column, then each column by its fields.
         let mut values = Vec::new();
+        for (column, bits) in self.column_values(value)? {
+            values.extend(column.field_values(bits)?);
+        }
+        Ok(values)
+    }
+
+    /// Each diagram field with the value it holds where the key holds `value`.
+    fn column_values(&self, value: u64) -> anyhow::Result<Vec<(&Segment, u64)>> {
+        let mut values = Vec::new();
         let mut low = self.pattern()?.width();
         for column in &self.columns {
             let width = column.pattern()?.width();
             low -= width;
-            let bits = (value >> low) & ((1 << width) - 1);
-            values.extend(column.field_values(bits)?);
+            values.push((column, (value >> low) & ((1 << width) - 1)));
         }
         Ok(values)
+    }
+
+    /// The value the diagram field `name` holds where the key holds `value`.
+    ///
+    /// For example, `ADDV_asimdall_only`'s `8H` is `0b011` over `size` and `Q`,
+    /// which is `0b01` in `size`.
+    fn column_value(&self, name: &str, value: u32) -> anyhow::Result<u32> {
+        for (column, bits) in self.column_values(value.into())? {
+            if column.name() == Some(name) {
+                return Ok(bits.try_into()?);
+            }
+        }
+        bail!("a value table key has no diagram field `{name}`");
     }
 
     /// A row's patterns as one over the key.
@@ -1436,7 +1457,7 @@ impl<'a> Classifier<'a> {
         // Choose by each variant of an enum, or by one bit of an immediate.
         match &owner.kind {
             OperandKind::Enum(enumerable) => Ok(FileChoice::Table(file_table(
-                table, register, owner, enumerable,
+                table, key, register, owner, enumerable,
             )?)),
             OperandKind::Immediate(immediate) => Ok(FileChoice::Bit(file_bit(
                 table, key, register, owner, immediate,
@@ -1777,6 +1798,7 @@ fn choice_symbol(symbol: &Symbol) -> Result<Symbol> {
 /// is keyed on.
 fn file_table(
     table: &Definition,
+    key: &str,
     register: &RegisterOperand,
     owner: &Operand,
     enumerable: &EnumOperand,
@@ -1793,7 +1815,8 @@ fn file_table(
     // Give each variant the file its row's width letter names.
     let mut rows = Vec::new();
     for variant in &enumerable.variants {
-        let file = row_file(table, register.class(), variant.value)?;
+        let value = enumerable.key.column_value(key, variant.value)?;
+        let file = row_file(table, register.class(), value)?;
         rows.push(FileRow {
             variant: variant.ident().to_string(),
             file: file.name(),
@@ -1996,6 +2019,10 @@ fn enum_type_name(link: &str) -> Option<&'static str> {
         // The arrangements of byte lanes, `8B` and `16B`, as `CNT_asimdmisc_R`
         // writes them.
         "T_option__21" => "ByteArrangement",
+        // The arrangements of `ADDV_asimdall_only` and its siblings span three
+        // element sizes. The name is Arm's for their class, "Advanced SIMD
+        // across lanes".
+        "T_option__3" => "AcrossLanesArrangement",
         _ => return None,
     })
 }

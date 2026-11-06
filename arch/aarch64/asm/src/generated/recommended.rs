@@ -22,6 +22,8 @@ macro_rules! for_each_recommended {
             }
             adds_64_addsub_shift EncAdds64AddsubShift EncdecAdds64AddsubShift lemma_recommended_adds_64_addsub_shift {
             }
+            addv_asimdall_only EncAddvAsimdallOnly EncdecAddvAsimdallOnly lemma_recommended_addv_asimdall_only {
+            }
             add_32_addsub_ext EncAdd32AddsubExt EncdecAdd32AddsubExt lemma_recommended_add_32_addsub_ext {
             }
             add_32_addsub_imm EncAdd32AddsubImm EncdecAdd32AddsubImm lemma_recommended_add_32_addsub_imm {

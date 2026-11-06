@@ -34,6 +34,14 @@ mapping encdec_addsub_shift (op: AddsubShift) <-> (shift: bits(2)) {
     AddsubShift::Asr <-> 0b10,
 }
 
+mapping encdec_across_lanes_arrangement_size_q (size_q: (bits(2), bits(1))) <-> (op: AcrossLanesArrangement) {
+    (0b00, 0b0) <-> AcrossLanesArrangement::B8,
+    (0b00, 0b1) <-> AcrossLanesArrangement::B16,
+    (0b01, 0b0) <-> AcrossLanesArrangement::H4,
+    (0b01, 0b1) <-> AcrossLanesArrangement::H8,
+    (0b10, 0b1) <-> AcrossLanesArrangement::S4,
+}
+
 mapping encdec_shift (op: Shift) <-> (shift: bits(2)) {
     Shift::Lsl <-> 0b00,
     Shift::Lsr <-> 0b01,

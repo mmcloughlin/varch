@@ -62,6 +62,12 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            addv_asimdall_only AddvAsimdallOnly (0xbf3ffc00u32, 0x0e31b800u32) guards [] {
+                (q, 30, b1, u8, 0x1),
+                (size, 22, b2, u8, 0x3),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
             add_32_addsub_ext Add32AddsubExt (0xffe00000u32, 0x0b200000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (option, 13, b3, u8, 0x7),
