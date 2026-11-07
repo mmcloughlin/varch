@@ -141,20 +141,15 @@ impl Primitive {
     }
 }
 
-/// The subprograms whose calls are split on one of their arguments.
+/// The subprograms whose calls are split on some of their arguments.
 const SPLIT: &[(&str, Split)] = &[
     // The extend type decides the width the register is read at.
-    (
-        "ExtendReg",
-        Split {
-            argument: "exttype",
-        },
-    ),
+    ("ExtendReg", Split::new(&["exttype"])),
     // `b5` decides the width the register is read at.
-    ("instr_tbz", Split { argument: "b5" }),
-    ("instr_tbnz", Split { argument: "b5" }),
+    ("instr_tbz", Split::new(&["b5"])),
+    ("instr_tbnz", Split::new(&["b5"])),
     // `Q` decides the width of the vector.
-    ("instr_cnt_advsimd", Split { argument: "Q" }),
+    ("instr_cnt_advsimd", Split::new(&["Q"])),
 ];
 
 /// What specialization does with a call.
@@ -168,20 +163,27 @@ pub enum Policy {
     Primitive(Primitive),
     /// Ordinary pseudocode, translated by inlining the callee's body.
     Inline,
-    /// Ordinary pseudocode whose widths depend on the value of one argument.
-    /// Where that argument is not known at the call, the body is inlined once
-    /// per value it can take.
+    /// Ordinary pseudocode whose widths depend on the values of some of its
+    /// arguments. Where they are not known at the call, the body is inlined
+    /// once per combination of the values they can take.
     Split(Split),
     /// The architecture's answer where an instruction is undefined.
     /// The call becomes a statement of its own, and the path ends there.
     Undefined,
 }
 
-/// The split of a subprogram's calls on one of its arguments.
+/// The split of a subprogram's calls on some of its arguments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Split {
-    /// The argument whose values the dispatch tests.
-    pub argument: &'static str,
+    /// The arguments whose values the dispatch tests, outermost first.
+    pub arguments: &'static [&'static str],
+}
+
+impl Split {
+    /// The split on the given arguments, outermost first.
+    pub const fn new(arguments: &'static [&'static str]) -> Split {
+        Split { arguments }
+    }
 }
 
 /// The configuration specialization consults at every call.

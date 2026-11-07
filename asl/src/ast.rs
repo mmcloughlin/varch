@@ -647,6 +647,13 @@ pub struct Func {
     pub override_info: Option<OverrideInfo>,
 }
 
+impl Func {
+    /// The argument of the given name.
+    pub fn arg(&self, name: &str) -> Option<&TypedIdentifier> {
+        self.args.iter().find(|arg| arg.name == name)
+    }
+}
+
 /// The keyword of a global storage declaration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]

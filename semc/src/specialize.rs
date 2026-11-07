@@ -46,10 +46,9 @@ const UNROLL_LIMIT: u32 = 256;
 // the native stack the traversal uses.
 const INLINE_DEPTH_LIMIT: usize = 64;
 
-// How many cases a split over a subprogram argument may have. The body is
-// specialized once per case, so many cases likely indicate a mistake in the
-// policy table.
-const SPLIT_LIMIT: usize = 16;
+// How many values one argument of a split may take. The body is specialized
+// once per value, so many values likely indicate a mistake in the policy table.
+const SPLIT_LIMIT: usize = 32;
 
 /// The outcome of specializing one encoding.
 #[derive(Debug)]
@@ -401,39 +400,15 @@ impl<'p> Specialization<'p> {
         })
     }
 
-    /// Specializes a call by splitting on one of its arguments.
+    /// Specializes a call by splitting on some of its arguments.
     ///
-    /// Dispatches on that argument, each arm traversing the callee's body with
-    /// it fixed. If the argument is known, this behaves like inlining.
+    /// Dispatches on each argument in turn, each nested in the one before. If
+    /// the arguments are known, this behaves like inlining.
     fn split(&mut self, invocation: Invocation, split: Split) -> Result<Flow> {
-        // Find the formal argument and the actual argument the call supplies.
         let func = self.declaration(&invocation)?;
-        let found = func
-            .args
-            .iter()
-            .zip_eq(&invocation.args)
-            .find(|(formal, _)| formal.name == split.argument);
-        let Some((formal, actual)) = found else {
-            fail!(
-                "split {} on {}: no such argument",
-                func.name,
-                split.argument
-            );
-        };
-        let actual = actual.clone();
-
-        // Inline as usual when the argument is known.
-        if actual.is_known() {
-            return self.inline(invocation);
-        }
-
-        // Traverse the body in a frame of its own, once per value.
-        let domain = self
-            .domain(&formal.ty)
-            .with_context(|| format!("split {} on {}", func.name, split.argument))?;
         self.frame(&func.name, |this| {
             this.bind_arguments(func, invocation);
-            this.dispatch(&func.body, split.argument, &actual, &domain)
+            this.dispatch(func, split.arguments)
         })
     }
 
@@ -476,11 +451,26 @@ impl<'p> Specialization<'p> {
         }
     }
 
+    /// The values an argument can take.
+    ///
+    /// Returns all values of the type that are consistent with the
+    /// partially-known actual argument value.
+    fn domain(&self, ty: &ast::Ty, actual: &Value) -> anyhow::Result<Vec<Value>> {
+        let mut admitted = Vec::new();
+        for value in self.values(ty)? {
+            let guard = eval::binop(Ty::Bool, Binop::Eq, actual.clone(), value.clone())?;
+            if guard.as_bool() != Some(false) {
+                admitted.push(value);
+            }
+        }
+        Ok(admitted)
+    }
+
     /// The values an argument of a type can take.
     ///
     /// An enumeration takes its labels in declaration order, and a bitvector of
     /// literal width every value from zero up. Other types are not supported.
-    fn domain(&self, ty: &ast::Ty) -> anyhow::Result<Vec<Value>> {
+    fn values(&self, ty: &ast::Ty) -> anyhow::Result<Vec<Value>> {
         match ty {
             ast::Ty::Named(enumeration) => {
                 let Some(labels) = self.specializer.program.enum_labels(enumeration) else {
@@ -526,31 +516,55 @@ impl<'p> Specialization<'p> {
         }
     }
 
-    /// Specializes a body with an argument pinned to each value in turn, the
-    /// last without a test.
-    fn dispatch(
+    /// Specializes a callee's body once for each combination of the arguments'
+    /// values, the first argument outermost.
+    fn dispatch(&mut self, func: &ast::Func, arguments: &[&str]) -> Result<Flow> {
+        let Some((argument, inner)) = arguments.split_first() else {
+            return self.subprogram(&func.body);
+        };
+
+        // Find the argument's type and the value the call bound it to.
+        let (Some(formal), Some(actual)) = (func.arg(argument), self.locals.get(argument)) else {
+            fail!("split {} on {argument}: no such argument", func.name);
+        };
+        let actual = actual.clone();
+
+        // Dispatch on the values it can take.
+        let values = self
+            .domain(&formal.ty, &actual)
+            .with_context(|| format!("split {} on {argument}", func.name))?;
+        self.dispatch_values(func, argument, &actual, &values, inner)
+    }
+
+    /// Dispatches on one argument's values.
+    ///
+    /// Each value but the last is tested in turn. The last is taken without a
+    /// test, since the values cover every case the call allows. Each arm then
+    /// dispatches on the remaining arguments.
+    fn dispatch_values(
         &mut self,
-        body: &ast::SubprogramBody,
+        func: &ast::Func,
         argument: &str,
-        subject: &Value,
-        domain: &[Value],
+        actual: &Value,
+        values: &[Value],
+        inner: &[&str],
     ) -> Result<Flow> {
-        let Some((value, rest)) = domain.split_first() else {
+        let Some((value, rest)) = values.split_first() else {
             fail!("split on {argument}: no values");
         };
         let case = |this: &mut Self| {
             this.locals.set(argument, value.clone());
-            let flow = this.subprogram(body)?;
+            let flow = this.dispatch(func, inner)?;
             // Undo the pin so it does not outlive the arm.
-            this.locals.set(argument, subject.clone());
+            this.locals.set(argument, actual.clone());
             Ok(flow)
         };
         if rest.is_empty() {
             return case(self);
         }
-        let guard = self.compare(Binop::Eq, subject.clone(), value.clone())?;
+        let guard = self.compare(Binop::Eq, actual.clone(), value.clone())?;
         self.conditional(guard, case, |this| {
-            this.dispatch(body, argument, subject, rest)
+            this.dispatch_values(func, argument, actual, rest, inner)
         })
     }
 
