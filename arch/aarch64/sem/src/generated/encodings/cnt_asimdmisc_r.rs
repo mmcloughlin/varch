@@ -56,74 +56,70 @@ pub open spec fn CNT_asimdmisc_R(
             );
             Execution { state, outcome: Outcome::Retired }
         }
+    } else if size != Bits::<2>::new(0) {
+        Execution { state, outcome: Outcome::Undefined }
     } else {
-        if size != Bits::<2>::new(0) {
-            Execution { state, outcome: Outcome::Undefined }
-        } else {
-            let d_1 = Rd.uint();
-            let n_1 = Rn.uint();
-            let operand_1 = state.v::<128>(n_1);
-            let count_8 = operand_1.slice::<0, 8>().bit_count();
-            let count_9 = operand_1.slice::<8, 8>().bit_count();
-            let count_10 = operand_1.slice::<16, 8>().bit_count();
-            let count_11 = operand_1.slice::<24, 8>().bit_count();
-            let count_12 = operand_1.slice::<32, 8>().bit_count();
-            let count_13 = operand_1.slice::<40, 8>().bit_count();
-            let count_14 = operand_1.slice::<48, 8>().bit_count();
-            let count_15 = operand_1.slice::<56, 8>().bit_count();
-            let count_16 = operand_1.slice::<64, 8>().bit_count();
-            let count_17 = operand_1.slice::<72, 8>().bit_count();
-            let count_18 = operand_1.slice::<80, 8>().bit_count();
-            let count_19 = operand_1.slice::<88, 8>().bit_count();
-            let count_20 = operand_1.slice::<96, 8>().bit_count();
-            let count_21 = operand_1.slice::<104, 8>().bit_count();
-            let count_22 = operand_1.slice::<112, 8>().bit_count();
-            let count_23 = operand_1.slice::<120, 8>().bit_count();
-            let state = state.set_v(
-                d_1,
-                Bits::<128>::concat::<8, 120>(
-                    Bits::<8>::int_slice::<0>(count_23 as int),
-                    Bits::<120>::concat::<8, 112>(
-                        Bits::<8>::int_slice::<0>(count_22 as int),
-                        Bits::<112>::concat::<8, 104>(
-                            Bits::<8>::int_slice::<0>(count_21 as int),
-                            Bits::<104>::concat::<8, 96>(
-                                Bits::<8>::int_slice::<0>(count_20 as int),
-                                Bits::<96>::concat::<8, 88>(
-                                    Bits::<8>::int_slice::<0>(count_19 as int),
-                                    Bits::<88>::concat::<8, 80>(
-                                        Bits::<8>::int_slice::<0>(count_18 as int),
-                                        Bits::<80>::concat::<8, 72>(
-                                            Bits::<8>::int_slice::<0>(count_17 as int),
-                                            Bits::<72>::concat::<8, 64>(
-                                                Bits::<8>::int_slice::<0>(count_16 as int),
-                                                Bits::<64>::concat::<8, 56>(
-                                                    Bits::<8>::int_slice::<0>(count_15 as int),
-                                                    Bits::<56>::concat::<8, 48>(
-                                                        Bits::<8>::int_slice::<0>(count_14 as int),
-                                                        Bits::<48>::concat::<8, 40>(
+        let d_1 = Rd.uint();
+        let n_1 = Rn.uint();
+        let operand_1 = state.v::<128>(n_1);
+        let count_8 = operand_1.slice::<0, 8>().bit_count();
+        let count_9 = operand_1.slice::<8, 8>().bit_count();
+        let count_10 = operand_1.slice::<16, 8>().bit_count();
+        let count_11 = operand_1.slice::<24, 8>().bit_count();
+        let count_12 = operand_1.slice::<32, 8>().bit_count();
+        let count_13 = operand_1.slice::<40, 8>().bit_count();
+        let count_14 = operand_1.slice::<48, 8>().bit_count();
+        let count_15 = operand_1.slice::<56, 8>().bit_count();
+        let count_16 = operand_1.slice::<64, 8>().bit_count();
+        let count_17 = operand_1.slice::<72, 8>().bit_count();
+        let count_18 = operand_1.slice::<80, 8>().bit_count();
+        let count_19 = operand_1.slice::<88, 8>().bit_count();
+        let count_20 = operand_1.slice::<96, 8>().bit_count();
+        let count_21 = operand_1.slice::<104, 8>().bit_count();
+        let count_22 = operand_1.slice::<112, 8>().bit_count();
+        let count_23 = operand_1.slice::<120, 8>().bit_count();
+        let state = state.set_v(
+            d_1,
+            Bits::<128>::concat::<8, 120>(
+                Bits::<8>::int_slice::<0>(count_23 as int),
+                Bits::<120>::concat::<8, 112>(
+                    Bits::<8>::int_slice::<0>(count_22 as int),
+                    Bits::<112>::concat::<8, 104>(
+                        Bits::<8>::int_slice::<0>(count_21 as int),
+                        Bits::<104>::concat::<8, 96>(
+                            Bits::<8>::int_slice::<0>(count_20 as int),
+                            Bits::<96>::concat::<8, 88>(
+                                Bits::<8>::int_slice::<0>(count_19 as int),
+                                Bits::<88>::concat::<8, 80>(
+                                    Bits::<8>::int_slice::<0>(count_18 as int),
+                                    Bits::<80>::concat::<8, 72>(
+                                        Bits::<8>::int_slice::<0>(count_17 as int),
+                                        Bits::<72>::concat::<8, 64>(
+                                            Bits::<8>::int_slice::<0>(count_16 as int),
+                                            Bits::<64>::concat::<8, 56>(
+                                                Bits::<8>::int_slice::<0>(count_15 as int),
+                                                Bits::<56>::concat::<8, 48>(
+                                                    Bits::<8>::int_slice::<0>(count_14 as int),
+                                                    Bits::<48>::concat::<8, 40>(
+                                                        Bits::<8>::int_slice::<0>(count_13 as int),
+                                                        Bits::<40>::concat::<8, 32>(
                                                             Bits::<8>::int_slice::<0>(
-                                                                count_13 as int,
+                                                                count_12 as int,
                                                             ),
-                                                            Bits::<40>::concat::<8, 32>(
+                                                            Bits::<32>::concat::<8, 24>(
                                                                 Bits::<8>::int_slice::<0>(
-                                                                    count_12 as int,
+                                                                    count_11 as int,
                                                                 ),
-                                                                Bits::<32>::concat::<8, 24>(
+                                                                Bits::<24>::concat::<8, 16>(
                                                                     Bits::<8>::int_slice::<0>(
-                                                                        count_11 as int,
+                                                                        count_10 as int,
                                                                     ),
-                                                                    Bits::<24>::concat::<8, 16>(
+                                                                    Bits::<16>::concat::<8, 8>(
                                                                         Bits::<8>::int_slice::<0>(
-                                                                            count_10 as int,
+                                                                            count_9 as int,
                                                                         ),
-                                                                        Bits::<16>::concat::<8, 8>(
-                                                                            Bits::<8>::int_slice::<
-                                                                                0,
-                                                                            >(count_9 as int),
-                                                                            Bits::<8>::int_slice::<
-                                                                                0,
-                                                                            >(count_8 as int),
+                                                                        Bits::<8>::int_slice::<0>(
+                                                                            count_8 as int,
                                                                         ),
                                                                     ),
                                                                 ),
@@ -139,9 +135,9 @@ pub open spec fn CNT_asimdmisc_R(
                         ),
                     ),
                 ),
-            );
-            Execution { state, outcome: Outcome::Retired }
-        }
+            ),
+        );
+        Execution { state, outcome: Outcome::Retired }
     }
 }
 

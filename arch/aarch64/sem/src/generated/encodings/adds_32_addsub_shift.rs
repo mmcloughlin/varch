@@ -17,95 +17,93 @@ pub open spec fn ADDS_32_addsub_shift(
 ) -> Execution {
     if shift == Bits::<2>::new(3) {
         Execution { state, outcome: Outcome::Undefined }
+    } else if imm6.slice::<5, 1>() == Bits::<1>::new(1) {
+        Execution { state, outcome: Outcome::Undefined }
     } else {
-        if imm6.slice::<5, 1>() == Bits::<1>::new(1) {
-            Execution { state, outcome: Outcome::Undefined }
+        let d = Rd.uint();
+        let n = Rn.uint();
+        let m = Rm.uint();
+        let DecodeShift_3 = if shift == Bits::<2>::new(0) {
+            ShiftType::Lsl
         } else {
-            let d = Rd.uint();
-            let n = Rn.uint();
-            let m = Rm.uint();
-            let DecodeShift_3 = if shift == Bits::<2>::new(0) {
-                ShiftType::Lsl
+            let DecodeShift_2 = if shift == Bits::<2>::new(1) {
+                ShiftType::Lsr
             } else {
-                let DecodeShift_2 = if shift == Bits::<2>::new(1) {
-                    ShiftType::Lsr
+                let DecodeShift_1 = if shift == Bits::<2>::new(2) {
+                    ShiftType::Asr
                 } else {
-                    let DecodeShift_1 = if shift == Bits::<2>::new(2) {
-                        ShiftType::Asr
+                    let DecodeShift = if shift == Bits::<2>::new(3) {
+                        ShiftType::Ror
                     } else {
-                        let DecodeShift = if shift == Bits::<2>::new(3) {
-                            ShiftType::Ror
-                        } else {
-                            unreachable()
-                        };
-                        DecodeShift
+                        unreachable()
                     };
-                    DecodeShift_1
+                    DecodeShift
                 };
-                DecodeShift_2
+                DecodeShift_1
             };
-            let shift_amount = imm6.uint();
-            let operand1 = state.x::<32>(n);
-            let result = state.x::<32>(m);
-            let result_8 = if DecodeShift_3 == ShiftType::Lsl {
-                let result_1 = result.lsl(shift_amount);
-                result_1
+            DecodeShift_2
+        };
+        let shift_amount = imm6.uint();
+        let operand1 = state.x::<32>(n);
+        let result = state.x::<32>(m);
+        let result_8 = if DecodeShift_3 == ShiftType::Lsl {
+            let result_1 = result.lsl(shift_amount);
+            result_1
+        } else {
+            let result_7 = if DecodeShift_3 == ShiftType::Lsr {
+                let result_2 = result.lsr(shift_amount);
+                result_2
             } else {
-                let result_7 = if DecodeShift_3 == ShiftType::Lsr {
-                    let result_2 = result.lsr(shift_amount);
-                    result_2
+                let result_6 = if DecodeShift_3 == ShiftType::Asr {
+                    let result_3 = result.asr(shift_amount);
+                    result_3
                 } else {
-                    let result_6 = if DecodeShift_3 == ShiftType::Asr {
-                        let result_3 = result.asr(shift_amount);
-                        result_3
+                    let result_5 = if DecodeShift_3 == ShiftType::Ror {
+                        let result_4 = result.ror(shift_amount);
+                        result_4
                     } else {
-                        let result_5 = if DecodeShift_3 == ShiftType::Ror {
-                            let result_4 = result.ror(shift_amount);
-                            result_4
-                        } else {
-                            unreachable()
-                        };
-                        result_5
+                        unreachable()
                     };
-                    result_6
+                    result_5
                 };
-                result_7
+                result_6
             };
-            let unsigned_sum = operand1.uint() + result_8.uint();
-            let signed_sum = operand1.sint() + result_8.sint();
-            let result_9 = Bits::<32>::int_slice::<0>(unsigned_sum as int);
-            let n_1 = result_9.slice::<31, 1>();
-            let chosen = if result_9.is_zero() {
-                Bits::<1>::new(1)
-            } else {
-                Bits::<1>::new(0)
-            };
-            let chosen_1 = if result_9.uint() == unsigned_sum {
-                Bits::<1>::new(0)
-            } else {
-                Bits::<1>::new(1)
-            };
-            let chosen_2 = if result_9.sint() == signed_sum {
-                Bits::<1>::new(0)
-            } else {
-                Bits::<1>::new(1)
-            };
-            let nzcv = Bits::<4>::concat::<1, 3>(
-                n_1,
-                Bits::<3>::concat::<1, 2>(chosen, Bits::<2>::concat::<1, 1>(chosen_1, chosen_2)),
-            );
-            let state = state.set_x(d, result_9);
-            let state = Machine {
-                pstate: Pstate {
-                    n: nzcv.slice::<3, 1>(),
-                    z: nzcv.slice::<2, 1>(),
-                    c: nzcv.slice::<1, 1>(),
-                    v: nzcv.slice::<0, 1>(),
-                },
-                ..state
-            };
-            Execution { state, outcome: Outcome::Retired }
-        }
+            result_7
+        };
+        let unsigned_sum = operand1.uint() + result_8.uint();
+        let signed_sum = operand1.sint() + result_8.sint();
+        let result_9 = Bits::<32>::int_slice::<0>(unsigned_sum as int);
+        let n_1 = result_9.slice::<31, 1>();
+        let chosen = if result_9.is_zero() {
+            Bits::<1>::new(1)
+        } else {
+            Bits::<1>::new(0)
+        };
+        let chosen_1 = if result_9.uint() == unsigned_sum {
+            Bits::<1>::new(0)
+        } else {
+            Bits::<1>::new(1)
+        };
+        let chosen_2 = if result_9.sint() == signed_sum {
+            Bits::<1>::new(0)
+        } else {
+            Bits::<1>::new(1)
+        };
+        let nzcv = Bits::<4>::concat::<1, 3>(
+            n_1,
+            Bits::<3>::concat::<1, 2>(chosen, Bits::<2>::concat::<1, 1>(chosen_1, chosen_2)),
+        );
+        let state = state.set_x(d, result_9);
+        let state = Machine {
+            pstate: Pstate {
+                n: nzcv.slice::<3, 1>(),
+                z: nzcv.slice::<2, 1>(),
+                c: nzcv.slice::<1, 1>(),
+                v: nzcv.slice::<0, 1>(),
+            },
+            ..state
+        };
+        Execution { state, outcome: Outcome::Retired }
     }
 }
 

@@ -421,7 +421,7 @@ impl<'a> Emitter<'a> {
         if ends_on_some_path(&node.then) || ends_on_some_path(&node.otherwise) {
             let then = self.continued_arm(&node.then, node, rest, tail)?;
             let otherwise = self.continued_arm(&node.otherwise, node, rest, tail)?;
-            let value = Expr::conditional(cond, then, Else::Block(otherwise));
+            let value = Expr::conditional(cond, then, else_branch(otherwise));
             return Ok(Emitted::Value(value));
         }
 
@@ -438,7 +438,7 @@ impl<'a> Emitter<'a> {
             value: Expr::conditional(
                 cond,
                 self.binding_arm(&node.then, &node.binds, joins)?,
-                Else::Block(self.binding_arm(&node.otherwise, &node.binds, joins)?),
+                else_branch(self.binding_arm(&node.otherwise, &node.binds, joins)?),
             ),
         }))
     }
@@ -982,6 +982,19 @@ fn bound_pattern(node: &ir::If, joins: Joins) -> Pat {
         1 => names.pop().expect("one name bound"),
         _ => Pat::Tuple(names),
     }
+}
+
+/// The `else` branch for a block.
+///
+/// Builds an `else if` when the block is only a conditional.
+fn else_branch(block: Block) -> Else {
+    if !block.locals.is_empty() {
+        return Else::Block(block);
+    }
+    let Expr::If(conditional) = *block.tail else {
+        return Else::Block(block);
+    };
+    Else::If(conditional)
 }
 
 /// Reports whether some path through a block ends the specification.
