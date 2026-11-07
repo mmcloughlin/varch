@@ -150,6 +150,11 @@ const SPLIT: &[(&str, Split)] = &[
     ("instr_tbnz", Split::new(&["b5"])),
     // `Q` decides the width of the vector.
     ("instr_cnt_advsimd", Split::new(&["Q"])),
+    // `Q` decides the width of the vector, and `size` the width of its elements.
+    ("instr_addv_advsimd", Split::new(&["Q", "size"])),
+    // `imm5` decides the width of the element and of the register it is read
+    // from.
+    ("instr_umov_advsimd", Split::new(&["imm5"])),
 ];
 
 /// What specialization does with a call.

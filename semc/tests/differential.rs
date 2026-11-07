@@ -15,7 +15,7 @@ mod common;
 use common::{Architecture, aslref_path, on_a_deep_stack, target_machine};
 
 /// Number of encodings that specialize.
-const EXPECTED_CASES: usize = 3810;
+const EXPECTED_CASES: usize = 3813;
 
 /// Number of instances sampled per encoding.
 const INSTANCES_PER_ENCODING: usize = 32;

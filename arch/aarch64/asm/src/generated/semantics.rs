@@ -130,6 +130,18 @@ impl Semantics for EncAdds64AddsubShift {
     }
 }
 
+impl Semantics for EncAddvAsimdallOnly {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::addv_asimdall_only::ADDV_asimdall_only(
+            state,
+            Bits::<1>::new(self.q@ as nat),
+            Bits::<2>::new(self.size@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncAdd32AddsubExt {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::add_32_addsub_ext::ADD_32_addsub_ext(
