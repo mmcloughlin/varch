@@ -16,6 +16,7 @@ use crate::{
         stp_64_ldstpair_off::STP_64_ldstpair_off, stp_d_ldstpair_pre::STP_D_ldstpair_pre,
         str_64_ldst_immpre::STR_64_ldst_immpre, stxr_sr64_ldstexclr::STXR_SR64_ldstexclr,
         tbz_only_testbranch::TBZ_only_testbranch, udf_only_perm_undef::UDF_only_perm_undef,
+        umov_asimdins_w_w::UMOV_asimdins_W_w, umov_asimdins_x_x::UMOV_asimdins_X_x,
     },
     execution::{Execution, Outcome},
     machine::Machine,
@@ -374,6 +375,39 @@ proof fn test_cnt_asimdmisc_r_size(
         state,
         outcome: Outcome::Undefined,
     });
+}
+
+/// `UMOV` with `imm5 = '00011'` moves byte 1 of `Rn` to a `W` register and
+/// zeroes the rest of the register.
+proof fn test_umov_asimdins_w_w(state: Machine, rn: Bits<5>, rd: Bits<5>)
+    requires
+        state.wf(),
+        rn.wf(),
+        rd.uint() < 31,
+{
+    lemma2_to64();
+    assert(UMOV_asimdins_W_w(
+        state.set_v(rn.uint(), Bits::<64>::new(0x0123_4567_89ab_cdef)),
+        Bits::<5>::new(0b00011),
+        rn,
+        rd,
+    ).state.x::<64>(rd.uint()) == Bits::<64>::new(0xcd)) by (compute);
+}
+
+/// `UMOV` to an `X` register reads the high doubleword at `imm5<4> = '1'`.
+proof fn test_umov_asimdins_x_x(state: Machine, rn: Bits<5>, rd: Bits<5>)
+    requires
+        state.wf(),
+        rn.wf(),
+        rd.uint() < 31,
+{
+    lemma2_to64();
+    assert(UMOV_asimdins_X_x(
+        state.set_v(rn.uint(), Bits::<128>::new(0x0011_2233_4455_6677_8899_aabb_ccdd_eeff)),
+        Bits::<1>::new(1),
+        rn,
+        rd,
+    ).state.x::<64>(rd.uint()) == Bits::<64>::new(0x0011_2233_4455_6677)) by (compute);
 }
 
 /// `FMOV` copies a general-purpose register's low word to a SIMD&FP register
