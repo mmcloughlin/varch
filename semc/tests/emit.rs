@@ -24,7 +24,7 @@ use common::{Architecture, aarch64_spec_dir, asl_export_path, on_a_deep_stack, v
 const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// How many encodings emit a specification.
-const EXPECTED_EMITTED: usize = 469;
+const EXPECTED_EMITTED: usize = 472;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
@@ -1123,6 +1123,28 @@ fn conditional_cases() -> Vec<EncodingCase> {
                         ]),
                         Block::plain(vec![assign("X", vec![var("d", nat())], register("d"))]),
                     ),
+                ]),
+            ),
+        },
+        EncodingCase {
+            name: "else_if",
+            shape: "an else arm holding only a conditional",
+            semantics: encoding_with_fields(
+                index_field(),
+                Block::plain(vec![
+                    let_index(),
+                    conditional(
+                        Vec::new(),
+                        is_sp(),
+                        Block::halting(vec![Stmt::Undefined]),
+                        Block::plain(vec![conditional(
+                            Vec::new(),
+                            binop(Binop::Eq, var("d", nat()), Expr::int(30), Ty::Bool),
+                            Block::halting(vec![Stmt::Undefined]),
+                            Block::plain(Vec::new()),
+                        )]),
+                    ),
+                    assign("X", vec![var("d", nat())], stack_pointer()),
                 ]),
             ),
         },

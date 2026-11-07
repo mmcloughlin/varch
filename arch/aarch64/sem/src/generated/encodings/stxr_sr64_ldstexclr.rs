@@ -20,23 +20,21 @@ pub open spec fn STXR_SR64_ldstexclr(
     let tagchecked = n != 31;
     if s == t {
         Execution { state, outcome: Outcome::Undefined }
+    } else if (s == n) && (n != 31) {
+        Execution { state, outcome: Outcome::Undefined }
     } else {
-        if (s == n) && (n != 31) {
-            Execution { state, outcome: Outcome::Undefined }
+        let accdesc = state.create_acc_desc_ex_ldst(MemOp::Store, false, tagchecked, false, t);
+        let address_2 = if n == 31 {
+            let address = state.sp::<64>();
+            address
         } else {
-            let accdesc = state.create_acc_desc_ex_ldst(MemOp::Store, false, tagchecked, false, t);
-            let address_2 = if n == 31 {
-                let address = state.sp::<64>();
-                address
-            } else {
-                let address_1 = state.x::<64>(n);
-                address_1
-            };
-            let data = state.x::<64>(t);
-            let state = state.set_mem(address_2, accdesc, data);
-            let state = state.set_x(s, Bits::<32>::new(0));
-            Execution { state, outcome: Outcome::Retired }
-        }
+            let address_1 = state.x::<64>(n);
+            address_1
+        };
+        let data = state.x::<64>(t);
+        let state = state.set_mem(address_2, accdesc, data);
+        let state = state.set_x(s, Bits::<32>::new(0));
+        Execution { state, outcome: Outcome::Retired }
     }
 }
 

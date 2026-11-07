@@ -21,9 +21,7 @@ fn test_checks_architecture() {
         assert_eq!(table.policy("UInt"), Policy::Primitive(Primitive::UInt));
         assert_eq!(
             table.policy("ExtendReg"),
-            Policy::Split(Split {
-                argument: "exttype"
-            })
+            Policy::Split(Split::new(&["exttype"]))
         );
         assert_eq!(table.policy("AddWithCarry"), Policy::Inline);
     });

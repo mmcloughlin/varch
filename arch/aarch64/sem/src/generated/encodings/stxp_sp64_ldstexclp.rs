@@ -21,33 +21,31 @@ pub open spec fn STXP_SP64_ldstexclp(
     let tagchecked = n != 31;
     if (s == t) || (s == t2) {
         Execution { state, outcome: Outcome::Undefined }
+    } else if (s == n) && (n != 31) {
+        Execution { state, outcome: Outcome::Undefined }
     } else {
-        if (s == n) && (n != 31) {
-            Execution { state, outcome: Outcome::Undefined }
+        let accdesc = state.create_acc_desc_ex_ldst_pair(
+            MemOp::Store,
+            false,
+            tagchecked,
+            false,
+            false,
+            t,
+            t2,
+        );
+        let address_2 = if n == 31 {
+            let address = state.sp::<64>();
+            address
         } else {
-            let accdesc = state.create_acc_desc_ex_ldst_pair(
-                MemOp::Store,
-                false,
-                tagchecked,
-                false,
-                false,
-                t,
-                t2,
-            );
-            let address_2 = if n == 31 {
-                let address = state.sp::<64>();
-                address
-            } else {
-                let address_1 = state.x::<64>(n);
-                address_1
-            };
-            let el1 = state.x::<64>(t);
-            let el2 = state.x::<64>(t2);
-            let data = Bits::<128>::concat::<64, 64>(el2, el1);
-            let state = state.set_mem(address_2, accdesc, data);
-            let state = state.set_x(s, Bits::<32>::new(0));
-            Execution { state, outcome: Outcome::Retired }
-        }
+            let address_1 = state.x::<64>(n);
+            address_1
+        };
+        let el1 = state.x::<64>(t);
+        let el2 = state.x::<64>(t2);
+        let data = Bits::<128>::concat::<64, 64>(el2, el1);
+        let state = state.set_mem(address_2, accdesc, data);
+        let state = state.set_x(s, Bits::<32>::new(0));
+        Execution { state, outcome: Outcome::Retired }
     }
 }
 

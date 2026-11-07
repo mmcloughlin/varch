@@ -23,44 +23,34 @@ pub open spec fn LDPSW_64_ldstpair_pre(
     );
     if ((t == n) || (t2 == n)) && (n != 31) {
         Execution { state, outcome: Outcome::Undefined }
+    } else if t == t2 {
+        Execution { state, outcome: Outcome::Undefined }
     } else {
-        if t == t2 {
-            Execution { state, outcome: Outcome::Undefined }
+        let accdesc = state.create_acc_desc_gpr_pair(MemOp::Load, false, false, true, true, t, t2);
+        let address_2 = if n == 31 {
+            let address = state.sp::<64>();
+            address
         } else {
-            let accdesc = state.create_acc_desc_gpr_pair(
-                MemOp::Load,
-                false,
-                false,
-                true,
-                true,
-                t,
-                t2,
-            );
-            let address_2 = if n == 31 {
-                let address = state.sp::<64>();
-                address
-            } else {
-                let address_1 = state.x::<64>(n);
-                address_1
-            };
-            let result = address_2.add(offset);
-            let previous_detection = address_2.slice::<55, 1>() != address_2.slice::<54, 1>();
-            let cpta_detected = (result.slice::<56, 8>() != address_2.slice::<56, 8>())
-                || previous_detection;
-            let data = state.mem::<64>(result, accdesc);
-            let data1 = data.slice::<0, 32>();
-            let data2 = data.slice::<32, 32>();
-            let state = state.set_x(t, data1.sign_extend::<64>());
-            let state = state.set_x(t2, data2.sign_extend::<64>());
-            let state = if n == 31 {
-                let state = state.set_sp(result);
-                state
-            } else {
-                let state = state.set_x(n, result);
-                state
-            };
-            Execution { state, outcome: Outcome::Retired }
-        }
+            let address_1 = state.x::<64>(n);
+            address_1
+        };
+        let result = address_2.add(offset);
+        let previous_detection = address_2.slice::<55, 1>() != address_2.slice::<54, 1>();
+        let cpta_detected = (result.slice::<56, 8>() != address_2.slice::<56, 8>())
+            || previous_detection;
+        let data = state.mem::<64>(result, accdesc);
+        let data1 = data.slice::<0, 32>();
+        let data2 = data.slice::<32, 32>();
+        let state = state.set_x(t, data1.sign_extend::<64>());
+        let state = state.set_x(t2, data2.sign_extend::<64>());
+        let state = if n == 31 {
+            let state = state.set_sp(result);
+            state
+        } else {
+            let state = state.set_x(n, result);
+            state
+        };
+        Execution { state, outcome: Outcome::Retired }
     }
 }
 
