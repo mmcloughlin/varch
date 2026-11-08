@@ -30,7 +30,10 @@ const CODE_GENERATION_WARNING: &str = concat!(
 /// it, as `output_dir` with the extension `rs`.  The `semantics` module is
 /// written only where the specification has encodings with derived
 /// semantics.
-pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
+///
+/// Each of `externs` declares items defined in Rust outside the tree. Every
+/// custom type the specification names has to be declared by one of them.
+pub fn emit_crate(store: &Store, output_dir: &Path, externs: &[generate::Extern]) -> Result<()> {
     let module = store.module()?;
     let specifications: BTreeSet<String> = store
         .semantics()?
@@ -42,22 +45,34 @@ pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
     }
     let mut tree = ModuleTree::new(output_dir);
 
+    // The headers of items defined outside the tree.
+    let mut bidsl_modules = generate::Crate::new();
+    for external in externs {
+        bidsl_modules.add_extern(module_name(&external.header)?, external)?;
+    }
+
+    // Check that a header declares each custom type.
+    for ty in &module.types {
+        if let isaspec::Type::Custom(custom) = ty
+            && bidsl_modules.extern_type_path(&custom.name).is_none()
+        {
+            bail!(
+                "no header declares custom type {} as an extern type",
+                custom.name
+            );
+        }
+    }
+
     // The bidsl-generated modules: the synthesized types and the parsed
     // mappings.
-    let mut generated = generate::Crate::new();
-    generated.add_ast(
+    bidsl_modules.add_ast(
         "types",
         synthesize_types(&module)?,
         PathBuf::from("types.rs"),
     )?;
     tree.declare("types", Visibility::Pub);
     for mapping in store.mapping_files()? {
-        let name = mapping
-            .path
-            .file_prefix()
-            .and_then(|p| p.to_str())
-            .with_context(|| format!("mapping path has no name: {}", mapping.path.display()))?
-            .to_string();
+        let name = module_name(&mapping.path)?.to_string();
         let dest = match mapping.role {
             MappingRole::Support => PathBuf::from(format!("{name}.rs")),
             MappingRole::Encoding => Path::new("encodings").join(format!("{name}.rs")),
@@ -65,9 +80,9 @@ pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
         if mapping.role == MappingRole::Support {
             tree.declare(&name, Visibility::Pub);
         }
-        generated.add_file(&name, mapping.path, dest)?;
+        bidsl_modules.add_file(&name, mapping.path, dest)?;
     }
-    let rendered = generated.render()?;
+    let rendered = bidsl_modules.render()?;
     rendered.write(output_dir)?;
     for name in rendered.extra_modules() {
         tree.declare(name, Visibility::Crate);
@@ -101,6 +116,13 @@ pub fn emit_crate(store: &Store, output_dir: &Path) -> Result<()> {
     tree.write_module_list()?;
 
     Ok(())
+}
+
+/// The module a bidsl file is added as, named by its file prefix.
+fn module_name(path: &Path) -> Result<&str> {
+    path.file_prefix()
+        .and_then(|p| p.to_str())
+        .with_context(|| format!("bidsl path has no name: {}", path.display()))
 }
 
 /// The module tree being written.
