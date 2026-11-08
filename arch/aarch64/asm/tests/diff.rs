@@ -14,9 +14,10 @@ use std::fmt;
 use std::path::PathBuf;
 
 use aarch64_asm::Inst;
+use aarch64_asm::imm::{LogicalImmediate32, LogicalImmediate64};
 use aarch64_asm::types::{
-    And32LogImm, And64LogImm, Ands32sLogImm, Ands64sLogImm, Eor32LogImm, Eor64LogImm,
-    LogicalImmediate32, LogicalImmediate64, Orr32LogImm, Orr64LogImm, PrefetchOpIr, PrfmPLdstPos,
+    And32LogImm, And64LogImm, Ands32sLogImm, Ands64sLogImm, Eor32LogImm, Eor64LogImm, Orr32LogImm,
+    Orr64LogImm, PrefetchOpIr, PrfmPLdstPos,
 };
 use anyhow::{Context, Result, ensure};
 use asmtest::EncodingSpace;
@@ -234,9 +235,6 @@ impl From<bool> for Status {
 /// A known way we and LLVM differ.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, VariantArray)]
 enum KnownDifference {
-    /// A logical immediate with no value is UNDEFINED. We decode it but should
-    /// not.
-    UndefinedLogicalImmediate,
     /// LLVM encodes a logical immediate's value as its canonical triple. We
     /// keep the triple we decoded.
     RedundantLogicalImmediate,
@@ -252,36 +250,30 @@ impl KnownDifference {
     /// The known difference an instruction falls in, if any.
     fn from_instruction(inst: Inst) -> Option<Self> {
         match inst {
-            // A 64-bit logical immediate is UNDEFINED with no value, and
-            // redundant where its value has another canonical encoding.
+            // A 64-bit logical immediate is redundant where its value has
+            // another canonical encoding.
             Inst::And64LogImm(And64LogImm { imm, .. })
             | Inst::Ands64sLogImm(Ands64sLogImm { imm, .. })
             | Inst::Eor64LogImm(Eor64LogImm { imm, .. })
-            | Inst::Orr64LogImm(Orr64LogImm { imm, .. }) => match imm.value() {
-                None => Some(KnownDifference::UndefinedLogicalImmediate),
-                Some(value) => {
-                    if LogicalImmediate64::from_u64(value) == Some(imm) {
-                        None
-                    } else {
-                        Some(KnownDifference::RedundantLogicalImmediate)
-                    }
+            | Inst::Orr64LogImm(Orr64LogImm { imm, .. }) => {
+                if LogicalImmediate64::from_u64(imm.value()) == Some(imm) {
+                    None
+                } else {
+                    Some(KnownDifference::RedundantLogicalImmediate)
                 }
-            },
+            }
 
             // The 32-bit forms, likewise.
             Inst::And32LogImm(And32LogImm { imm, .. })
             | Inst::Ands32sLogImm(Ands32sLogImm { imm, .. })
             | Inst::Eor32LogImm(Eor32LogImm { imm, .. })
-            | Inst::Orr32LogImm(Orr32LogImm { imm, .. }) => match imm.value() {
-                None => Some(KnownDifference::UndefinedLogicalImmediate),
-                Some(value) => {
-                    if LogicalImmediate32::from_u32(value) == Some(imm) {
-                        None
-                    } else {
-                        Some(KnownDifference::RedundantLogicalImmediate)
-                    }
+            | Inst::Orr32LogImm(Orr32LogImm { imm, .. }) => {
+                if LogicalImmediate32::from_u32(imm.value()) == Some(imm) {
+                    None
+                } else {
+                    Some(KnownDifference::RedundantLogicalImmediate)
                 }
-            },
+            }
 
             // The prefetch operation name LLVM 22 doesn't support.
             Inst::PrfmPLdstPos(PrfmPLdstPos {
@@ -335,8 +327,6 @@ impl KnownDifference {
     /// The checks that are expected to fail under this known difference.
     fn failed_checks(self) -> &'static [Check] {
         match self {
-            // We print no text for it and LLVM does not decode it.
-            KnownDifference::UndefinedLogicalImmediate => &[Check::Assembles, Check::Disassembles],
             KnownDifference::RedundantLogicalImmediate
             | KnownDifference::UnnamedPrefetch
             | KnownDifference::UnpredictableOverlap => &[Check::Assembles],

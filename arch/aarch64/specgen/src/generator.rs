@@ -5,14 +5,14 @@ use std::collections::BTreeSet;
 use anyhow::{Context, Result, bail};
 use heck::ToUpperCamelCase;
 use isaspec::{
-    Encoding, Entry, EnumType, Field, FieldType, Module, Specification, StructType, Syntax, Type,
-    WordWidth,
+    CustomType, Encoding, Entry, EnumType, Field, FieldType, Module, Specification, StructType,
+    Syntax, Type, WordWidth,
 };
 use mra::spec::Spec;
 
 use crate::classify::{
     Classification, EnumOperand, EnumVariant, ImmediateOperand, Operand, OperandKind, Operands,
-    SplitImmediate, encoding_field, part_name,
+    SplitImmediate, encoding_field,
 };
 use crate::decode_tree::build_decode_tree;
 use crate::mapping::Mappings;
@@ -116,15 +116,12 @@ impl<'a> Generator<'a> {
                 variants,
                 key: _,
             }) => enum_type(type_name, variants),
-            OperandKind::SplitImmediate(SplitImmediate { type_name, fields }) => {
-                Type::Struct(StructType {
-                    name: type_name.clone(),
-                    fields: fields
-                        .iter()
-                        .map(|field| split_part(layout, field))
-                        .collect::<Result<_>>()?,
-                })
-            }
+            OperandKind::SplitImmediate(SplitImmediate {
+                type_name,
+                fields: _,
+            }) => Type::Custom(CustomType {
+                name: type_name.clone(),
+            }),
             // An immediate takes the values the architecture states for it.
             OperandKind::Immediate(ImmediateOperand { values, .. }) => {
                 return Ok(FieldType::Primitive(values.clone()));
@@ -161,14 +158,6 @@ fn build_syntax(templates: Vec<isaspec::Template>) -> Syntax {
         register_files,
         templates,
     }
-}
-
-/// One part of a split immediate's struct.
-fn split_part(layout: &Encoding, field: &str) -> Result<Field> {
-    Ok(Field {
-        name: part_name(field),
-        ty: FieldType::bits(encoding_field(layout, field)?.value.width()),
-    })
 }
 
 fn enum_type(name: &str, variants: &[EnumVariant]) -> Type {

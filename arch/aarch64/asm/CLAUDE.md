@@ -5,6 +5,7 @@ Bidirectional assembler/disassembler for AArch64.
 ## Layout
 
 - `src/imm.rs` - handwritten immediate operand definitions.
+- `src/imm.bi` - bidsl declarations of the immediate operands.
 - `src/regs.rs` - handwritten register operands.
 - `src/generated.rs` - asmgen-emitted module list; do not edit by
   hand.

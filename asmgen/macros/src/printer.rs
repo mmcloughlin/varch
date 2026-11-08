@@ -158,8 +158,8 @@ macro_rules! symbol_type {
     ((value)) => {
         i64
     };
-    ((symbol $ty:ident)) => {
-        <types::$ty as ToSymbol>::Symbol
+    ((symbol $ty:path)) => {
+        <$ty as ToSymbol>::Symbol
     };
 }
 
@@ -199,7 +199,7 @@ macro_rules! symbol_value {
     ($inst:ident, $field:ident, (value)) => {
         i64::from($inst.$field.value())
     };
-    ($inst:ident, $field:ident, (symbol $ty:ident)) => {
+    ($inst:ident, $field:ident, (symbol $ty:path)) => {
         ToSymbol::to_symbol(&$inst.$field)?
     };
 }

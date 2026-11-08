@@ -11,8 +11,12 @@
 
 use super::super::operands::*;
 use super::super::types::*;
+use crate::imm::*;
 use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
+use prim::*;
 use vstd::prelude::*;
+
+const _: () = bidir::assert_bijection::<EncdecLogicalImmediate32, (b6, b6), LogicalImmediate32>();
 
 verus! {
 
@@ -27,11 +31,16 @@ impl SpecMapping for EncdecOrr32LogImm {
     #[verifier::opaque]
     open spec fn spec_forward(asm: Orr32LogImm) -> Option<EncOrr32LogImm> {
         match match asm {
-            Orr32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
-                match EncdecGpr::spec_forward(wn) {
-                    Some(rn) => {
-                        match EncdecGprSp::spec_forward(wd) {
-                            Some(rd) => { Some(EncOrr32LogImm { immr, imms, rn, rd }) },
+            Orr32LogImm { wd, wn, imm } => {
+                match EncdecLogicalImmediate32::spec_back(imm) {
+                    Some((immr, imms)) => {
+                        match EncdecGpr::spec_forward(wn) {
+                            Some(rn) => {
+                                match EncdecGprSp::spec_forward(wd) {
+                                    Some(rd) => { Some(EncOrr32LogImm { immr, imms, rn, rd }) },
+                                    _ => None,
+                                }
+                            },
                             _ => None,
                         }
                     },
@@ -52,7 +61,10 @@ impl SpecMapping for EncdecOrr32LogImm {
                     Some(wn) => {
                         match EncdecGprSp::spec_back(rd) {
                             Some(wd) => {
-                                Some(Orr32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } })
+                                match EncdecLogicalImmediate32::spec_forward((immr, imms)) {
+                                    Some(imm) => { Some(Orr32LogImm { wd, wn, imm }) },
+                                    _ => None,
+                                }
                             },
                             _ => None,
                         }
@@ -68,7 +80,8 @@ impl SpecMapping for EncdecOrr32LogImm {
 
     open spec fn preferred_left(asm: Orr32LogImm) -> bool {
         match asm {
-            Orr32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
+            Orr32LogImm { wd, wn, imm } => {
+                &&& EncdecLogicalImmediate32::preferred_right(imm)
                 &&& EncdecGpr::preferred_left(wn)
                 &&& EncdecGprSp::preferred_left(wd)
             },
@@ -78,6 +91,7 @@ impl SpecMapping for EncdecOrr32LogImm {
     open spec fn preferred_right(enc: EncOrr32LogImm) -> bool {
         match enc {
             EncOrr32LogImm { immr, imms, rn, rd } => {
+                &&& EncdecLogicalImmediate32::preferred_left((immr, imms))
                 &&& EncdecGpr::preferred_right(rn)
                 &&& EncdecGprSp::preferred_right(rd)
             },
@@ -89,7 +103,8 @@ impl Mapping for EncdecOrr32LogImm {
     fn forward(asm: Orr32LogImm) -> Option<EncOrr32LogImm> {
         reveal(<EncdecOrr32LogImm as SpecMapping>::spec_forward);
         let enc = match asm {
-            Orr32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
+            Orr32LogImm { wd, wn, imm } => {
+                let (immr, imms) = EncdecLogicalImmediate32::back(imm)?;
                 let rn = EncdecGpr::forward(wn)?;
                 let rd = EncdecGprSp::forward(wd)?;
                 Some(EncOrr32LogImm { immr, imms, rn, rd })
@@ -104,7 +119,8 @@ impl Mapping for EncdecOrr32LogImm {
             EncOrr32LogImm { immr, imms, rn, rd } => {
                 let wn = EncdecGpr::back(rn)?;
                 let wd = EncdecGprSp::back(rd)?;
-                Some(Orr32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } })
+                let imm = EncdecLogicalImmediate32::forward((immr, imms))?;
+                Some(Orr32LogImm { wd, wn, imm })
             },
         }?;
         Some(asm)
@@ -116,7 +132,8 @@ impl RoundTripLeft for EncdecOrr32LogImm {
         reveal(<EncdecOrr32LogImm as SpecMapping>::spec_forward);
         reveal(<EncdecOrr32LogImm as SpecMapping>::spec_back);
         match asm {
-            Orr32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
+            Orr32LogImm { wd, wn, imm } => {
+                EncdecLogicalImmediate32::round_trip_right(imm);
                 EncdecGpr::round_trip_left(wn);
                 EncdecGprSp::round_trip_left(wd);
             },
@@ -130,6 +147,7 @@ impl RoundTripRight for EncdecOrr32LogImm {
         reveal(<EncdecOrr32LogImm as SpecMapping>::spec_forward);
         match enc {
             EncOrr32LogImm { immr, imms, rn, rd } => {
+                EncdecLogicalImmediate32::round_trip_left((immr, imms));
                 EncdecGpr::round_trip_right(rn);
                 EncdecGprSp::round_trip_right(rd);
             },
@@ -141,7 +159,8 @@ impl LandsRight for EncdecOrr32LogImm {
     proof fn lands_right(asm: Orr32LogImm) {
         reveal(<EncdecOrr32LogImm as SpecMapping>::spec_forward);
         match asm {
-            Orr32LogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
+            Orr32LogImm { wd, wn, imm } => {
+                EncdecLogicalImmediate32::lands_left(imm);
                 EncdecGpr::lands_right(wn);
                 EncdecGprSp::lands_right(wd);
             },
@@ -154,6 +173,7 @@ impl LandsLeft for EncdecOrr32LogImm {
         reveal(<EncdecOrr32LogImm as SpecMapping>::spec_back);
         match enc {
             EncOrr32LogImm { immr, imms, rn, rd } => {
+                EncdecLogicalImmediate32::lands_right((immr, imms));
                 EncdecGpr::lands_left(rn);
                 EncdecGprSp::lands_left(rd);
             },

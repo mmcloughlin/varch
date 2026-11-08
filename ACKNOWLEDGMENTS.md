@@ -102,7 +102,7 @@ profile.
 
 ## AArch64 logical immediate algorithm
 
-The AArch64 logical (bitmask) immediate encode and decode algorithm
+The AArch64 logical (bitmask) immediate encoding algorithm
 in [`arch/aarch64/asm/src/imm.rs`](arch/aarch64/asm/src/imm.rs) is Dougall Johnson's,
 [released into the public domain](https://gist.github.com/dougallj/97d8621d4542ba31e004acc8075fac14#file-aarch64-logical-immediates-c-L3-L4):
 
