@@ -83,24 +83,8 @@
       ]
     },
     {
-      "kind": "struct",
-      "name": "LogicalImmediate32",
-      "fields": [
-        {
-          "name": "immr",
-          "type": {
-            "kind": "bits",
-            "width": 6
-          }
-        },
-        {
-          "name": "imms",
-          "type": {
-            "kind": "bits",
-            "width": 6
-          }
-        }
-      ]
+      "kind": "custom",
+      "name": "LogicalImmediate32"
     },
     {
       "kind": "enum",
@@ -113,31 +97,8 @@
       ]
     },
     {
-      "kind": "struct",
-      "name": "LogicalImmediate64",
-      "fields": [
-        {
-          "name": "n",
-          "type": {
-            "kind": "bits",
-            "width": 1
-          }
-        },
-        {
-          "name": "immr",
-          "type": {
-            "kind": "bits",
-            "width": 6
-          }
-        },
-        {
-          "name": "imms",
-          "type": {
-            "kind": "bits",
-            "width": 6
-          }
-        }
-      ]
+      "kind": "custom",
+      "name": "LogicalImmediate64"
     },
     {
       "kind": "enum",

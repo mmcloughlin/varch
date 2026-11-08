@@ -18,7 +18,7 @@ use itertools::zip_eq;
 
 use crate::classify::{
     Classification, EnumOperand, EnumVariant, ImmediateField, Operand, OperandKind, Representation,
-    TableKey, part_name,
+    TableKey,
 };
 
 const CODE_GENERATION_WARNING: &str = concat!(
@@ -416,20 +416,25 @@ fn operand_fields(operand: &Operand) -> Result<OperandFields> {
                     .collect(),
             }
         }
-        // The IR field is a struct of the fields:
-        // `imm: LogicalImmediate64 { n, immr, imms }`.
-        Representation::Parts { type_name, fields } => {
-            let parts = fields
+        // The fields hold the IR field through its type's mapping, as a tuple:
+        // `imm: encdec_logical_immediate64((n, immr, imms))`.
+        Representation::Custom { type_name, fields } => {
+            let elems = fields
                 .iter()
-                .map(|field| shorthand_field(&part_name(field)))
-                .collect();
-            let enc = fields
-                .iter()
-                .map(|field| struct_field(&enc_field_name(field), var(&part_name(field))))
+                .map(|field| var(&enc_field_name(field)))
                 .collect();
             OperandFields {
-                ir: struct_field(&ir, structure(type_name, parts)),
-                enc,
+                ir: struct_field(
+                    &ir,
+                    call(
+                        &type_mapping(type_name),
+                        Value::synthetic(ValueKind::Tuple(elems)),
+                    ),
+                ),
+                enc: fields
+                    .iter()
+                    .map(|field| shorthand_field(&enc_field_name(field)))
+                    .collect(),
             }
         }
     })

@@ -8,7 +8,7 @@ use std::ops::Range;
 use std::slice;
 
 use anyhow::{Context, bail};
-use heck::{ToSnakeCase, ToUpperCamelCase};
+use heck::ToUpperCamelCase;
 use isaspec::{
     Bit, BitPattern, Concat, Encoding, EncodingField, FileBit, FileChoice, FileRow, FileTable,
     FixedFile, FixedSlice, Optional, Primitive, RegisterSpelling, Segment, SegmentType, Slice,
@@ -376,10 +376,11 @@ impl ImmediateOperand {
     }
 }
 
-/// A struct grouping the parts of a split immediate.
+/// An immediate split across fields whose type is defined outside the
+/// specification.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SplitImmediate {
-    /// The name of the struct type the parts belong to.
+    /// The name of the custom type.
     pub type_name: String,
     pub fields: Vec<String>,
 }
@@ -437,7 +438,7 @@ impl Operand {
                 }
             },
             OperandKind::SplitImmediate(SplitImmediate { type_name, fields }) => {
-                Representation::Parts { type_name, fields }
+                Representation::Custom { type_name, fields }
             }
         }
     }
@@ -473,9 +474,9 @@ pub enum Representation<'a> {
         type_name: &'a str,
         key: &'a TableKey,
     },
-    /// The fields hold the named struct's parts, one each: the logical
-    /// immediate's `N`, `immr` and `imms`.
-    Parts {
+    /// The fields hold the value as its custom type represents it, as a
+    /// tuple: the logical immediate's `N`, `immr` and `imms`.
+    Custom {
         type_name: &'a str,
         fields: &'a [String],
     },
@@ -553,11 +554,6 @@ impl<'a> IntoIterator for &'a Operands {
     fn into_iter(self) -> Self::IntoIter {
         self.iter()
     }
-}
-
-/// The IR name of the split-immediate part occupying `field`.
-pub(crate) fn part_name(field: &str) -> String {
-    field.to_snake_case()
 }
 
 /// A classified encoding.

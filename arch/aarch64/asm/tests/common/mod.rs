@@ -27,5 +27,5 @@ pub(crate) fn simd_fp(index: u8) -> SimdFp {
 
 /// Print an instruction's assembly.
 pub(crate) fn assembly_text(inst: Inst) -> String {
-    inst.symbols().expect("instruction has symbols").to_string()
+    inst.symbols().to_string()
 }

@@ -9,6 +9,7 @@
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
 
+use crate::imm::*;
 use bidir::WellFormed;
 use prim::*;
 use vstd::prelude::*;
@@ -124,19 +125,6 @@ impl WellFormed for AcrossLanesArrangement {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct LogicalImmediate32 {
-    pub immr: b6,
-    pub imms: b6,
-}
-
-impl WellFormed for LogicalImmediate32 {
-    open spec fn wf(self) -> bool {
-        &&& self.immr.wf()
-        &&& self.imms.wf()
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shift {
     Lsl,
     Lsr,
@@ -150,21 +138,6 @@ impl Shift {
 
 impl WellFormed for Shift {
 
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct LogicalImmediate64 {
-    pub n: b1,
-    pub immr: b6,
-    pub imms: b6,
-}
-
-impl WellFormed for LogicalImmediate64 {
-    open spec fn wf(self) -> bool {
-        &&& self.n.wf()
-        &&& self.immr.wf()
-        &&& self.imms.wf()
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

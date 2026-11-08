@@ -1,4 +1,5 @@
 use aarch64_asm::Inst;
+use aarch64_asm::imm::{LogicalImmediate32, LogicalImmediate64};
 use aarch64_asm::types::{
     AcrossLanesArrangement, Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, Adds64AddsubShift,
     AddsubShift, AddvAsimdallOnly, AdrOnlyPcreladdr, AdrpOnlyPcreladdr, And32LogImm, And32LogShift,
@@ -6,11 +7,10 @@ use aarch64_asm::types::{
     ByteIndexExtend, Ccmp64CondcmpImm, CntAsimdmiscR, Cond, Csel64Condsel, Extend, Extr32Extract,
     Extr64Extract, ImmShift, IndexAmount0, IndexAmount3, IndexExtend, Ldp64LdstpairOff,
     Ldp64LdstpairPost, Ldr64LdstImmpost, Ldr64LdstImmpre, Ldr64LdstPos, Ldr64LdstRegoff,
-    Ldrb32LdstPos, Ldrb32bLdstRegoff, Ldrb32blLdstRegoff, Ldur64LdstUnscaled, LogicalImmediate32,
-    LogicalImmediate64, Madd64aDp3src, Movk32Movewide, Movk64Movewide, PrefetchOpIr,
-    PrefetchOpNamed, PrfmPLdstPos, PrfmPLdstRegoff, Shift, Stp64LdstpairPre, StpDLdstpairPre,
-    Str64LdstImmpre, StxrSr64Ldstexclr, TbnzOnlyTestbranch, TbzOnlyTestbranch, UdfOnlyPermUndef,
-    Umulh64Dp3src,
+    Ldrb32LdstPos, Ldrb32bLdstRegoff, Ldrb32blLdstRegoff, Ldur64LdstUnscaled, Madd64aDp3src,
+    Movk32Movewide, Movk64Movewide, PrefetchOpIr, PrefetchOpNamed, PrfmPLdstPos, PrfmPLdstRegoff,
+    Shift, Stp64LdstpairPre, StpDLdstpairPre, Str64LdstImmpre, StxrSr64Ldstexclr,
+    TbnzOnlyTestbranch, TbzOnlyTestbranch, UdfOnlyPermUndef, Umulh64Dp3src,
 };
 use prim::{
     BaseType, ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32,
@@ -95,10 +95,60 @@ fn and_64_log_imm() {
 
 #[test]
 fn and_64_log_imm_undefined() {
-    // N 0 and imms 63 leave the element size undefined, so the word decodes
-    // to an instruction with no symbols.
-    let inst = Inst::decode(0x9200fee0).expect("decodes");
-    assert!(inst.symbols().is_none());
+    // Each `N` and `imms` the decode makes UNDEFINED, at `immr` 0 and 63, in
+    // `and x0, x23, #imm`.
+    for (n, imms) in [
+        (1, 0b111111),
+        (0, 0b111111),
+        (0, 0b111110),
+        (0, 0b011111),
+        (0, 0b101111),
+        (0, 0b110111),
+        (0, 0b111011),
+        (0, 0b111101),
+    ] {
+        for immr in [0, 63] {
+            let bits = 0x9200_02e0 | (n << 22) | (immr << 16) | (imms << 10);
+            assert_eq!(Inst::decode(bits), None, "{bits:#010x}");
+        }
+    }
+}
+
+#[test]
+fn and_64_log_imm_element_sizes() {
+    // At each element size, the largest `imms` the decode defines: all but
+    // the top bit of each element set.
+    for (n, imms, mask) in [
+        (1, 0b111110, 0x7fff_ffff_ffff_ffffu64),
+        (0, 0b011110, 0x7fff_ffff_7fff_ffff),
+        (0, 0b101110, 0x7fff_7fff_7fff_7fff),
+        (0, 0b110110, 0x7f7f_7f7f_7f7f_7f7f),
+        (0, 0b111010, 0x7777_7777_7777_7777),
+        (0, 0b111100, 0x5555_5555_5555_5555),
+    ] {
+        let bits = 0x9200_02e0 | (n << 22) | (imms << 10);
+        assert_eq!(Inst::decode(bits).and_then(Inst::encode), Some(bits));
+        assert_eq!(
+            Inst::decode(bits).map(assembly_text),
+            Some(format!("and x0, x23, #{mask:#x}")),
+        );
+    }
+}
+
+#[test]
+fn and_64_log_imm_redundant() {
+    // In a 16-bit element, `immr` 011100 gives the same bitmask as 001100.
+    // The word keeps its own `immr`.
+    let bits = 0x921cb6e0;
+    assert_eq!(Inst::decode(bits).and_then(Inst::encode), Some(bits));
+    assert_eq!(
+        Inst::decode(bits).map(assembly_text).as_deref(),
+        Some("and x0, x23, #0xfff3fff3fff3fff3"),
+    );
+    assert_eq!(
+        Inst::decode(0x920cb6e0).map(assembly_text).as_deref(),
+        Some("and x0, x23, #0xfff3fff3fff3fff3"),
+    );
 }
 
 #[test]
@@ -112,6 +162,20 @@ fn and_32_log_imm() {
     assert_eq!(inst.encode(), Some(bits));
     assert_eq!(Inst::decode(bits), Some(inst));
     assert_eq!(assembly_text(inst), "and w1, w2, #0xff");
+}
+
+#[test]
+fn and_32_log_imm_undefined() {
+    // Each `imms` the decode makes UNDEFINED with `N` zero, at `immr` 0 and
+    // 63, in `and w0, w23, #imm`.
+    for imms in [
+        0b111111, 0b111110, 0b011111, 0b101111, 0b110111, 0b111011, 0b111101,
+    ] {
+        for immr in [0, 63] {
+            let bits = 0x1200_02e0 | (immr << 16) | (imms << 10);
+            assert_eq!(Inst::decode(bits), None, "{bits:#010x}");
+        }
+    }
 }
 
 #[test]

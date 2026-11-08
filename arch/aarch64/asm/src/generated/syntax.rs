@@ -269,7 +269,7 @@ macro_rules! for_each_syntax {
             ] {
                 wd: (register gpr_w),
                 wn: (register gpr_w),
-                imm: (symbol LogicalImmediate32),
+                imm: (symbol crate::imm::LogicalImmediate32),
             }
             Ands32LogShift SymAnds32LogShift [
                 "ands " wd ", " wn ", " wm ", " shift " #" amount
@@ -290,7 +290,7 @@ macro_rules! for_each_syntax {
             ] {
                 xd: (register gpr_x),
                 xn: (register gpr_x),
-                imm: (symbol LogicalImmediate64),
+                imm: (symbol crate::imm::LogicalImmediate64),
             }
             Ands64LogShift SymAnds64LogShift [
                 "ands " xd ", " xn ", " xm ", " shift " #" amount
@@ -311,7 +311,7 @@ macro_rules! for_each_syntax {
             ] {
                 wd: (register gpr_sp_w),
                 wn: (register gpr_w),
-                imm: (symbol LogicalImmediate32),
+                imm: (symbol crate::imm::LogicalImmediate32),
             }
             And32LogShift SymAnd32LogShift [
                 "and " wd ", " wn ", " wm ", " shift " #" amount
@@ -332,7 +332,7 @@ macro_rules! for_each_syntax {
             ] {
                 xd: (register gpr_sp_x),
                 xn: (register gpr_x),
-                imm: (symbol LogicalImmediate64),
+                imm: (symbol crate::imm::LogicalImmediate64),
             }
             And64LogShift SymAnd64LogShift [
                 "and " xd ", " xn ", " xm ", " shift " #" amount
@@ -968,7 +968,7 @@ macro_rules! for_each_syntax {
             ] {
                 wd: (register gpr_sp_w),
                 wn: (register gpr_w),
-                imm: (symbol LogicalImmediate32),
+                imm: (symbol crate::imm::LogicalImmediate32),
             }
             Eor32LogShift SymEor32LogShift [
                 "eor " wd ", " wn ", " wm ", " shift " #" amount
@@ -989,7 +989,7 @@ macro_rules! for_each_syntax {
             ] {
                 xd: (register gpr_sp_x),
                 xn: (register gpr_x),
-                imm: (symbol LogicalImmediate64),
+                imm: (symbol crate::imm::LogicalImmediate64),
             }
             Eor64LogShift SymEor64LogShift [
                 "eor " xd ", " xn ", " xm ", " shift " #" amount
@@ -1922,7 +1922,7 @@ macro_rules! for_each_syntax {
             ] {
                 wd: (register gpr_sp_w),
                 wn: (register gpr_w),
-                imm: (symbol LogicalImmediate32),
+                imm: (symbol crate::imm::LogicalImmediate32),
             }
             Orr32LogShift SymOrr32LogShift [
                 "orr " wd ", " wn ", " wm ", " shift " #" amount
@@ -1943,7 +1943,7 @@ macro_rules! for_each_syntax {
             ] {
                 xd: (register gpr_sp_x),
                 xn: (register gpr_x),
-                imm: (symbol LogicalImmediate64),
+                imm: (symbol crate::imm::LogicalImmediate64),
             }
             Orr64LogShift SymOrr64LogShift [
                 "orr " xd ", " xn ", " xm ", " shift " #" amount

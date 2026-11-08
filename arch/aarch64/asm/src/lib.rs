@@ -3,7 +3,7 @@
 #![forbid(unsafe_code)]
 
 mod generated;
-mod imm;
+pub mod imm;
 mod regs;
 #[cfg(verus_keep_ghost)]
 mod spec_tests;

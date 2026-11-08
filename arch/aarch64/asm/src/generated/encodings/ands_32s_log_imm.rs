@@ -11,8 +11,12 @@
 
 use super::super::operands::*;
 use super::super::types::*;
+use crate::imm::*;
 use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
+use prim::*;
 use vstd::prelude::*;
+
+const _: () = bidir::assert_bijection::<EncdecLogicalImmediate32, (b6, b6), LogicalImmediate32>();
 
 verus! {
 
@@ -27,11 +31,16 @@ impl SpecMapping for EncdecAnds32sLogImm {
     #[verifier::opaque]
     open spec fn spec_forward(asm: Ands32sLogImm) -> Option<EncAnds32sLogImm> {
         match match asm {
-            Ands32sLogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
-                match EncdecGpr::spec_forward(wn) {
-                    Some(rn) => {
-                        match EncdecGpr::spec_forward(wd) {
-                            Some(rd) => { Some(EncAnds32sLogImm { immr, imms, rn, rd }) },
+            Ands32sLogImm { wd, wn, imm } => {
+                match EncdecLogicalImmediate32::spec_back(imm) {
+                    Some((immr, imms)) => {
+                        match EncdecGpr::spec_forward(wn) {
+                            Some(rn) => {
+                                match EncdecGpr::spec_forward(wd) {
+                                    Some(rd) => { Some(EncAnds32sLogImm { immr, imms, rn, rd }) },
+                                    _ => None,
+                                }
+                            },
                             _ => None,
                         }
                     },
@@ -52,13 +61,10 @@ impl SpecMapping for EncdecAnds32sLogImm {
                     Some(wn) => {
                         match EncdecGpr::spec_back(rd) {
                             Some(wd) => {
-                                Some(
-                                    Ands32sLogImm {
-                                        wd,
-                                        wn,
-                                        imm: LogicalImmediate32 { immr, imms },
-                                    },
-                                )
+                                match EncdecLogicalImmediate32::spec_forward((immr, imms)) {
+                                    Some(imm) => { Some(Ands32sLogImm { wd, wn, imm }) },
+                                    _ => None,
+                                }
                             },
                             _ => None,
                         }
@@ -74,7 +80,8 @@ impl SpecMapping for EncdecAnds32sLogImm {
 
     open spec fn preferred_left(asm: Ands32sLogImm) -> bool {
         match asm {
-            Ands32sLogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
+            Ands32sLogImm { wd, wn, imm } => {
+                &&& EncdecLogicalImmediate32::preferred_right(imm)
                 &&& EncdecGpr::preferred_left(wn)
                 &&& EncdecGpr::preferred_left(wd)
             },
@@ -84,6 +91,7 @@ impl SpecMapping for EncdecAnds32sLogImm {
     open spec fn preferred_right(enc: EncAnds32sLogImm) -> bool {
         match enc {
             EncAnds32sLogImm { immr, imms, rn, rd } => {
+                &&& EncdecLogicalImmediate32::preferred_left((immr, imms))
                 &&& EncdecGpr::preferred_right(rn)
                 &&& EncdecGpr::preferred_right(rd)
             },
@@ -95,7 +103,8 @@ impl Mapping for EncdecAnds32sLogImm {
     fn forward(asm: Ands32sLogImm) -> Option<EncAnds32sLogImm> {
         reveal(<EncdecAnds32sLogImm as SpecMapping>::spec_forward);
         let enc = match asm {
-            Ands32sLogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
+            Ands32sLogImm { wd, wn, imm } => {
+                let (immr, imms) = EncdecLogicalImmediate32::back(imm)?;
                 let rn = EncdecGpr::forward(wn)?;
                 let rd = EncdecGpr::forward(wd)?;
                 Some(EncAnds32sLogImm { immr, imms, rn, rd })
@@ -110,7 +119,8 @@ impl Mapping for EncdecAnds32sLogImm {
             EncAnds32sLogImm { immr, imms, rn, rd } => {
                 let wn = EncdecGpr::back(rn)?;
                 let wd = EncdecGpr::back(rd)?;
-                Some(Ands32sLogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } })
+                let imm = EncdecLogicalImmediate32::forward((immr, imms))?;
+                Some(Ands32sLogImm { wd, wn, imm })
             },
         }?;
         Some(asm)
@@ -122,7 +132,8 @@ impl RoundTripLeft for EncdecAnds32sLogImm {
         reveal(<EncdecAnds32sLogImm as SpecMapping>::spec_forward);
         reveal(<EncdecAnds32sLogImm as SpecMapping>::spec_back);
         match asm {
-            Ands32sLogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
+            Ands32sLogImm { wd, wn, imm } => {
+                EncdecLogicalImmediate32::round_trip_right(imm);
                 EncdecGpr::round_trip_left(wn);
                 EncdecGpr::round_trip_left(wd);
             },
@@ -136,6 +147,7 @@ impl RoundTripRight for EncdecAnds32sLogImm {
         reveal(<EncdecAnds32sLogImm as SpecMapping>::spec_forward);
         match enc {
             EncAnds32sLogImm { immr, imms, rn, rd } => {
+                EncdecLogicalImmediate32::round_trip_left((immr, imms));
                 EncdecGpr::round_trip_right(rn);
                 EncdecGpr::round_trip_right(rd);
             },
@@ -147,7 +159,8 @@ impl LandsRight for EncdecAnds32sLogImm {
     proof fn lands_right(asm: Ands32sLogImm) {
         reveal(<EncdecAnds32sLogImm as SpecMapping>::spec_forward);
         match asm {
-            Ands32sLogImm { wd, wn, imm: LogicalImmediate32 { immr, imms } } => {
+            Ands32sLogImm { wd, wn, imm } => {
+                EncdecLogicalImmediate32::lands_left(imm);
                 EncdecGpr::lands_right(wn);
                 EncdecGpr::lands_right(wd);
             },
@@ -160,6 +173,7 @@ impl LandsLeft for EncdecAnds32sLogImm {
         reveal(<EncdecAnds32sLogImm as SpecMapping>::spec_back);
         match enc {
             EncAnds32sLogImm { immr, imms, rn, rd } => {
+                EncdecLogicalImmediate32::lands_right((immr, imms));
                 EncdecGpr::lands_left(rn);
                 EncdecGpr::lands_left(rd);
             },

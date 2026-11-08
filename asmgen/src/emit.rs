@@ -32,7 +32,7 @@ const CODE_GENERATION_WARNING: &str = concat!(
 /// semantics.
 ///
 /// Each of `externs` declares items defined in Rust outside the tree. Every
-/// custom type the specification names has to be declared by one of them.
+/// custom type in the specification has to be declared by one of them.
 pub fn emit_crate(store: &Store, output_dir: &Path, externs: &[generate::Extern]) -> Result<()> {
     let module = store.module()?;
     let specifications: BTreeSet<String> = store
@@ -103,7 +103,7 @@ pub fn emit_crate(store: &Store, output_dir: &Path, externs: &[generate::Extern]
         tree.write(
             "syntax",
             Visibility::Crate,
-            &syntax_table(&module, &syntax)?,
+            &syntax_table(&module, &syntax, &bidsl_modules)?,
         )?;
     }
 
@@ -435,7 +435,13 @@ fn recommended_row(entry: &Entry) -> Result<String> {
 }
 
 /// Emit the syntax tables each instruction's assembly text is built from.
-pub fn syntax_table(module: &Module, syntax: &Syntax) -> Result<String> {
+///
+/// A custom type is written as the Rust path its header gives it.
+pub fn syntax_table(
+    module: &Module,
+    syntax: &Syntax,
+    bidsl_modules: &generate::Crate,
+) -> Result<String> {
     // Write each register file's row.
     let mut files = String::new();
     for file in &syntax.register_files {
@@ -453,7 +459,7 @@ pub fn syntax_table(module: &Module, syntax: &Syntax) -> Result<String> {
         let template = templates
             .get(entry.name.as_str())
             .with_context(|| format!("entry {} has no syntax template", entry.name))?;
-        let row = syntax_row(entry, template)
+        let row = syntax_row(entry, template, bidsl_modules)
             .with_context(|| format!("syntax of entry {}", entry.name))?;
         rows.push_str(&row);
     }
@@ -488,7 +494,11 @@ fn register_file_row(file: &RegisterFile) -> Result<String> {
 /// The row pairs the entry's template with how each placeholder converts
 /// to its assembly representation. The optional groups are flattened,
 /// since the printer writes every group.
-fn syntax_row(entry: &Entry, template: &isaspec::Template) -> Result<String> {
+fn syntax_row(
+    entry: &Entry,
+    template: &isaspec::Template,
+    bidsl_modules: &generate::Crate,
+) -> Result<String> {
     let ir = &entry.ir.name;
     let mut out = String::new();
     writeln!(out, "            {ir} Sym{ir} [")?;
@@ -499,7 +509,7 @@ fn syntax_row(entry: &Entry, template: &isaspec::Template) -> Result<String> {
     )?;
     writeln!(out, "            ] {{")?;
     for placeholder in template.placeholders()? {
-        let symbol = placeholder_symbol(&entry.ir, placeholder)
+        let symbol = placeholder_symbol(&entry.ir, placeholder, bidsl_modules)
             .with_context(|| format!("placeholder `<{}>`", placeholder.symbol))?;
         out.push_str(&symbol);
     }
@@ -521,7 +531,11 @@ fn row_terms(terms: &[isaspec::Term]) -> Vec<String> {
 }
 
 /// A placeholder's assembly representation as written in a row.
-fn placeholder_symbol(ir: &StructType, placeholder: &isaspec::Placeholder) -> Result<String> {
+fn placeholder_symbol(
+    ir: &StructType,
+    placeholder: &isaspec::Placeholder,
+    bidsl_modules: &generate::Crate,
+) -> Result<String> {
     let field = &placeholder.field;
     let mut out = String::new();
     match &placeholder.spelling {
@@ -575,7 +589,12 @@ fn placeholder_symbol(ir: &StructType, placeholder: &isaspec::Placeholder) -> Re
         }
         Spelling::Value => match ir_field_type(ir, field)? {
             FieldType::Primitive(_) => writeln!(out, "                {field}: (value),")?,
-            FieldType::Named(name) => writeln!(out, "                {field}: (symbol {name}),")?,
+            FieldType::Named(name) => {
+                let path = bidsl_modules.extern_type_path(name).with_context(|| {
+                    format!("{name} is printed as its value but is not a custom type")
+                })?;
+                writeln!(out, "                {field}: (symbol {path}),")?;
+            }
         },
     }
     Ok(out)
