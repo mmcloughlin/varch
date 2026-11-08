@@ -611,16 +611,16 @@ impl fmt::Display for BitmaskSymbol {
 impl ToSymbol for LogicalImmediate64 {
     type Symbol = BitmaskSymbol;
 
-    fn to_symbol(&self) -> Option<BitmaskSymbol> {
-        Some(BitmaskSymbol(self.value()))
+    fn to_symbol(&self) -> BitmaskSymbol {
+        BitmaskSymbol(self.value())
     }
 }
 
 impl ToSymbol for LogicalImmediate32 {
     type Symbol = BitmaskSymbol;
 
-    fn to_symbol(&self) -> Option<BitmaskSymbol> {
-        Some(BitmaskSymbol(u64::from(self.value())))
+    fn to_symbol(&self) -> BitmaskSymbol {
+        BitmaskSymbol(u64::from(self.value()))
     }
 }
 

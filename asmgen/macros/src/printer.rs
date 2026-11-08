@@ -19,9 +19,8 @@ macro_rules! printer {
             pub(crate) trait ToSymbol {
                 type Symbol: fmt::Display + fmt::Debug;
 
-                /// The operand's assembly representation, or `None` where it
-                /// has none.
-                fn to_symbol(&self) -> Option<Self::Symbol>;
+                /// The operand's assembly representation.
+                fn to_symbol(&self) -> Self::Symbol;
             }
 
             /// A register's assembly representation.
@@ -93,12 +92,11 @@ macro_rules! printer_impl {
             }
 
             impl types::$ir {
-                /// The instruction's assembly representation, or `None`
-                /// where it has none.
-                pub fn symbols(&self) -> Option<$symbols> {
-                    Some($symbols {
+                /// The instruction's assembly representation.
+                pub fn symbols(&self) -> $symbols {
+                    $symbols {
                         $( $field: $crate::symbol_value!(self, $field, $kind), )*
-                    })
+                    }
                 }
             }
 
@@ -126,11 +124,10 @@ macro_rules! printer_impl {
         }
 
         impl crate::Inst {
-            /// The instruction's assembly representation, or `None` where
-            /// it has none.
-            pub fn symbols(&self) -> Option<Symbols> {
+            /// The instruction's assembly representation.
+            pub fn symbols(&self) -> Symbols {
                 match self {
-                    $( Self::$ir(inst) => inst.symbols().map(Symbols::$ir), )+
+                    $( Self::$ir(inst) => Symbols::$ir(inst.symbols()), )+
                 }
             }
         }
@@ -200,7 +197,7 @@ macro_rules! symbol_value {
         i64::from($inst.$field.value())
     };
     ($inst:ident, $field:ident, (symbol $ty:path)) => {
-        ToSymbol::to_symbol(&$inst.$field)?
+        ToSymbol::to_symbol(&$inst.$field)
     };
 }
 

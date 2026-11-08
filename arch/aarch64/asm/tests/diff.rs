@@ -47,20 +47,22 @@ struct Decoding {
 impl Decoding {
     /// Decode a word sampled from an encoding.
     fn new(encoding: &str, word: u32) -> Self {
-        let inst = Inst::decode(word);
-        let (reencoded, text) = match inst {
-            Some(inst) => (
-                inst.encode(),
-                inst.symbols().map(|symbols| symbols.to_string()),
-            ),
-            None => (None, None),
+        let encoding = encoding.to_string();
+        let Some(inst) = Inst::decode(word) else {
+            return Self {
+                encoding,
+                word,
+                inst: None,
+                reencoded: None,
+                text: None,
+            };
         };
         Self {
-            encoding: encoding.to_string(),
+            encoding,
             word,
-            inst,
-            reencoded,
-            text,
+            inst: Some(inst),
+            reencoded: inst.encode(),
+            text: Some(inst.symbols().to_string()),
         }
     }
 
