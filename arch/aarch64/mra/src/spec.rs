@@ -6,7 +6,7 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 
-use crate::encodedin::EncodedIn;
+use crate::expr::Expr;
 use crate::{schema, xml};
 
 #[derive(Debug, Clone)]
@@ -942,7 +942,7 @@ pub struct Explanation {
     pub link: String,
     /// Parsed `encodedin`. `None` if the placeholder is not tied to
     /// a bit field (the source carries an empty `encodedin`).
-    pub encodedin: Option<EncodedIn>,
+    pub encodedin: Option<Expr>,
     pub kind: ExplanationKind,
 }
 
@@ -1236,7 +1236,7 @@ impl TryFrom<&schema::Explanation> for Explanation {
     }
 }
 
-fn parse_encodedin(s: &str) -> Result<Option<EncodedIn>> {
+fn parse_encodedin(s: &str) -> Result<Option<Expr>> {
     if s.is_empty() {
         return Ok(None);
     }

@@ -1,0 +1,16 @@
+// MRA encodedin attribute grammar.
+// 
+// Covers bare identifiers, bit-slice subscripts, and `::`
+// concatenations. Mirrors the surface forms observed in the
+// AArch64 corpus.
+
+WHITESPACE = _{ " " | "\t" }
+
+text   =  { SOI ~ expr ~ EOI }
+expr   =  { concat | atom }
+concat =  { "(" ~ atom ~ ("::" ~ atom)+ ~ ")" }
+atom   =  { slice | ident }
+slice  =  { ident ~ "[" ~ range ~ "]" }
+range  =  { number ~ (":" ~ number)? }
+ident  = @{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")* }
+number = @{ ASCII_DIGIT+ }

@@ -7,7 +7,7 @@ use anyhow::{Result, bail};
 use quick_xml::{Reader, de::from_str, events::Event};
 
 use mra::{
-    encodedin::EncodedIn,
+    expr::Expr,
     schema::{Alphaindex, ConstraintTextMappings, Encodingindex, Instructionsection, Textsection},
     spec, xml,
 };
@@ -210,7 +210,7 @@ fn test_encodedin_round_trips() {
             let accounts = explanation.account.iter().map(|a| a.encodedin.as_str());
             let definitions = explanation.definition.iter().map(|d| d.encodedin.as_str());
             for source in accounts.chain(definitions).filter(|s| !s.is_empty()) {
-                let encodedin: EncodedIn = source.parse().unwrap();
+                let encodedin: Expr = source.parse().unwrap();
                 assert_eq!(encodedin.to_string(), source);
                 attributes += 1;
             }
