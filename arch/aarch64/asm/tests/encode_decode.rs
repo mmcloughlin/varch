@@ -4,13 +4,13 @@ use aarch64_asm::types::{
     AcrossLanesArrangement, Add64AddsubExt, Add64AddsubImm, Add64AddsubShift, Adds64AddsubShift,
     AddsubShift, AddvAsimdallOnly, AdrOnlyPcreladdr, AdrpOnlyPcreladdr, And32LogImm, And32LogShift,
     And64LogImm, BOnlyBranchImm, BOnlyCondbranch, Bfm32mBitfield, Bfm64mBitfield, ByteArrangement,
-    ByteIndexExtend, Ccmp64CondcmpImm, CntAsimdmiscR, Cond, Csel64Condsel, Extend, Extr32Extract,
-    Extr64Extract, ImmShift, IndexAmount0, IndexAmount3, IndexExtend, Ldp64LdstpairOff,
-    Ldp64LdstpairPost, Ldr64LdstImmpost, Ldr64LdstImmpre, Ldr64LdstPos, Ldr64LdstRegoff,
-    Ldrb32LdstPos, Ldrb32bLdstRegoff, Ldrb32blLdstRegoff, Ldur64LdstUnscaled, Madd64aDp3src,
-    Movk32Movewide, Movk64Movewide, PrefetchOpIr, PrefetchOpNamed, PrfmPLdstPos, PrfmPLdstRegoff,
-    Shift, Stp64LdstpairPre, StpDLdstpairPre, Str64LdstImmpre, StxrSr64Ldstexclr,
-    TbnzOnlyTestbranch, TbzOnlyTestbranch, UdfOnlyPermUndef, Umulh64Dp3src,
+    ByteIndexExtend, Ccmp64CondcmpImm, CntAsimdmiscR, Cond, Csel64Condsel, ElementBhs, Extend,
+    Extr32Extract, Extr64Extract, ImmShift, IndexAmount0, IndexAmount3, IndexExtend,
+    Ldp64LdstpairOff, Ldp64LdstpairPost, Ldr64LdstImmpost, Ldr64LdstImmpre, Ldr64LdstPos,
+    Ldr64LdstRegoff, Ldrb32LdstPos, Ldrb32bLdstRegoff, Ldrb32blLdstRegoff, Ldur64LdstUnscaled,
+    Madd64aDp3src, Movk32Movewide, Movk64Movewide, PrefetchOpIr, PrefetchOpNamed, PrfmPLdstPos,
+    PrfmPLdstRegoff, Shift, Stp64LdstpairPre, StpDLdstpairPre, Str64LdstImmpre, StxrSr64Ldstexclr,
+    TbnzOnlyTestbranch, TbzOnlyTestbranch, UdfOnlyPermUndef, UmovAsimdinsWW, Umulh64Dp3src,
 };
 use prim::{
     BaseType, ScaledU8InU8, ScaledU16InU16, SignedI16InU8, SignedI16InU16, SignedI32InU32,
@@ -820,6 +820,26 @@ fn addv_asimdall_only() {
     assert_eq!(Inst::decode(0x0eb1b800), None);
     assert_eq!(Inst::decode(0x0ef1b800), None);
     assert_eq!(Inst::decode(0x4ef1b800), None);
+}
+
+#[test]
+fn umov_asimdins_w_w() {
+    let inst = Inst::UmovAsimdinsWW(UmovAsimdinsWW {
+        wd: gpr(1),
+        vn: simd_fp(2),
+        ts: ElementBhs::S1,
+    });
+    let bits = 0x0e0c3c41u32;
+    assert_eq!(inst.encode(), Some(bits));
+    assert_eq!(Inst::decode(bits), Some(inst));
+    assert_eq!(assembly_text(inst), "umov w1, v2.s[1]");
+
+    // `imm5` at `xx000` is reserved: no element, or a doubleword in a 32-bit
+    // move.
+    assert_eq!(Inst::decode(0x0e003c00), None);
+    assert_eq!(Inst::decode(0x0e083c00), None);
+    assert_eq!(Inst::decode(0x0e103c00), None);
+    assert_eq!(Inst::decode(0x0e183c00), None);
 }
 
 #[test]
