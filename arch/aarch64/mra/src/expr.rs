@@ -1,4 +1,8 @@
-//! Parser for the MRA `encodedin` attribute.
+//! Expressions in the MRA's notation for fields and values.
+//!
+//! The MRA writes a field, or a value computed from fields, in a subset of
+//! ASL: an `encodedin` attribute as `(imms :: immr)`, a value-table cell as
+//! `UInt(imm5[4:1])`.
 
 use std::fmt;
 use std::slice;
@@ -10,25 +14,36 @@ use pest::iterators::Pair;
 use pest_derive::Parser;
 
 #[derive(Parser)]
-#[grammar = "src/encodedin.pest"]
-struct EncodedInParser;
+#[grammar = "src/expr.pest"]
+struct ExprParser;
 
-/// Parsed form of an MRA `encodedin` expression.
+/// An expression in the MRA's notation.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum EncodedIn {
+pub enum Expr {
     /// One part.
     Part(Part),
     /// Two or more parts from most significant to least.
     Concat(Vec<Part>),
+    /// A function applied to one argument: `UInt(imm5[4:1])`.
+    Call(Call),
 }
 
-impl EncodedIn {
+/// A function applied to one argument.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Call {
+    /// The function, such as `UInt`.
+    pub function: String,
+    pub argument: Box<Expr>,
+}
+
+impl Expr {
     /// The fields the expression names, most significant first, where it
     /// names only whole fields.
     pub fn fields(&self) -> Option<Vec<&str>> {
         let parts = match self {
-            EncodedIn::Part(part) => slice::from_ref(part),
-            EncodedIn::Concat(parts) => parts.as_slice(),
+            Expr::Part(part) => slice::from_ref(part),
+            Expr::Concat(parts) => parts.as_slice(),
+            Expr::Call(_) => return None,
         };
         let mut fields = Vec::new();
         for part in parts {
@@ -38,7 +53,7 @@ impl EncodedIn {
     }
 }
 
-/// A part of an `encodedin` expression.
+/// A part of an expression.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Part {
     /// Single field name.
@@ -110,11 +125,18 @@ impl fmt::Display for Part {
     }
 }
 
-impl fmt::Display for EncodedIn {
+impl fmt::Display for Call {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}({})", self.function, self.argument)
+    }
+}
+
+impl fmt::Display for Expr {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            EncodedIn::Part(part) => part.fmt(f),
-            EncodedIn::Concat(parts) => {
+            Expr::Part(part) => part.fmt(f),
+            Expr::Call(call) => call.fmt(f),
+            Expr::Concat(parts) => {
                 f.write_str("(")?;
                 for (i, part) in parts.iter().enumerate() {
                     if i > 0 {
@@ -128,21 +150,21 @@ impl fmt::Display for EncodedIn {
     }
 }
 
-impl FromStr for EncodedIn {
+impl FromStr for Expr {
     type Err = anyhow::Error;
 
     fn from_str(s: &str) -> Result<Self> {
-        let mut pairs = EncodedInParser::parse(Rule::encoded_in, s)?;
-        let top = pairs.next().expect("encoded_in always yields one pair");
+        let mut pairs = ExprParser::parse(Rule::text, s)?;
+        let top = pairs.next().expect("text always yields one pair");
         let expr = top
             .into_inner()
             .find(|p| p.as_rule() == Rule::expr)
-            .expect("encoded_in has an expr child");
+            .expect("text has an expr child");
         build_expr(expr)
     }
 }
 
-fn build_expr(pair: Pair<'_, Rule>) -> Result<EncodedIn> {
+fn build_expr(pair: Pair<'_, Rule>) -> Result<Expr> {
     let inner = pair.into_inner().next().expect("expr has one child");
     match inner.as_rule() {
         Rule::concat => {
@@ -150,11 +172,26 @@ fn build_expr(pair: Pair<'_, Rule>) -> Result<EncodedIn> {
                 .into_inner()
                 .map(build_part)
                 .collect::<Result<Vec<_>>>()?;
-            Ok(EncodedIn::Concat(parts))
+            Ok(Expr::Concat(parts))
         }
-        Rule::atom => Ok(EncodedIn::Part(build_part(inner)?)),
+        Rule::atom => Ok(Expr::Part(build_part(inner)?)),
+        Rule::call => Ok(Expr::Call(build_call(inner)?)),
         rule => unreachable!("unexpected rule under expr: {rule:?}"),
     }
+}
+
+fn build_call(pair: Pair<'_, Rule>) -> Result<Call> {
+    let mut inner = pair.into_inner();
+    let function = inner
+        .next()
+        .context("call has no function")?
+        .as_str()
+        .to_string();
+    let argument = build_expr(inner.next().context("call has no argument")?)?;
+    Ok(Call {
+        function,
+        argument: Box::new(argument),
+    })
 }
 
 fn build_part(pair: Pair<'_, Rule>) -> Result<Part> {
@@ -196,8 +233,8 @@ mod tests {
     #[test]
     fn parses_ident() {
         assert_eq!(
-            "imm12".parse::<EncodedIn>().unwrap(),
-            EncodedIn::Part(Part::Ident("imm12".into())),
+            "imm12".parse::<Expr>().unwrap(),
+            Expr::Part(Part::Ident("imm12".into())),
         );
     }
 
@@ -206,8 +243,8 @@ mod tests {
         // AND_64_log_imm's (N :: imms :: immr) -- exercises the
         // multi-atom concat path.
         assert_eq!(
-            "(N :: imms :: immr)".parse::<EncodedIn>().unwrap(),
-            EncodedIn::Concat(vec![
+            "(N :: imms :: immr)".parse::<Expr>().unwrap(),
+            Expr::Concat(vec![
                 Part::Ident("N".into()),
                 Part::Ident("imms".into()),
                 Part::Ident("immr".into()),
@@ -218,23 +255,23 @@ mod tests {
     #[test]
     fn parses_slice() {
         assert_eq!(
-            "size[0]".parse::<EncodedIn>().unwrap(),
-            EncodedIn::Part(Part::Slice(Slice {
+            "size[0]".parse::<Expr>().unwrap(),
+            Expr::Part(Part::Slice(Slice {
                 name: "size".into(),
                 bits: SliceBits::Bit(0),
             })),
         );
         assert_eq!(
-            "cmode[2:1]".parse::<EncodedIn>().unwrap(),
-            EncodedIn::Part(Part::Slice(Slice {
+            "cmode[2:1]".parse::<Expr>().unwrap(),
+            Expr::Part(Part::Slice(Slice {
                 name: "cmode".into(),
                 bits: SliceBits::Range { hi: 2, lo: 1 },
             })),
         );
         // [h:h] collapses to Bit so SliceBits::Range stays hi > lo.
         assert_eq!(
-            "imm[5:5]".parse::<EncodedIn>().unwrap(),
-            EncodedIn::Part(Part::Slice(Slice {
+            "imm[5:5]".parse::<Expr>().unwrap(),
+            Expr::Part(Part::Slice(Slice {
                 name: "imm".into(),
                 bits: SliceBits::Bit(5),
             })),
@@ -245,23 +282,43 @@ mod tests {
     fn lists_whole_fields() {
         // ADR_only_pcreladdr's label.
         assert_eq!(
-            "(immhi :: immlo)".parse::<EncodedIn>().unwrap().fields(),
+            "(immhi :: immlo)".parse::<Expr>().unwrap().fields(),
             Some(vec!["immhi", "immlo"]),
         );
         assert_eq!(
-            "imm12".parse::<EncodedIn>().unwrap().fields(),
+            "imm12".parse::<Expr>().unwrap().fields(),
             Some(vec!["imm12"]),
         );
+        assert_eq!("(size[0] :: Q)".parse::<Expr>().unwrap().fields(), None,);
+    }
+
+    #[test]
+    fn parses_call() {
+        // UMOV_asimdins_W_w's byte index, from its value table.
+        let expr: Expr = "UInt(imm5[4:1])".parse().unwrap();
         assert_eq!(
-            "(size[0] :: Q)".parse::<EncodedIn>().unwrap().fields(),
-            None,
+            expr,
+            Expr::Call(Call {
+                function: "UInt".into(),
+                argument: Box::new(Expr::Part(Part::Slice(Slice {
+                    name: "imm5".into(),
+                    bits: SliceBits::Range { hi: 4, lo: 1 },
+                }))),
+            }),
         );
+        assert_eq!(expr.fields(), None);
     }
 
     #[test]
     fn prints_as_parsed() {
-        for text in ["imm12", "(N :: imms :: immr)", "size[0]", "cmode[2:1]"] {
-            assert_eq!(text.parse::<EncodedIn>().unwrap().to_string(), text);
+        for text in [
+            "imm12",
+            "(N :: imms :: immr)",
+            "size[0]",
+            "cmode[2:1]",
+            "UInt(imm5[4:1])",
+        ] {
+            assert_eq!(text.parse::<Expr>().unwrap().to_string(), text);
         }
     }
 }

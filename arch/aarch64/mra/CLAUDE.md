@@ -4,8 +4,8 @@ Typed access to the Arm Machine Readable Architecture XML.
 
 ## Layout
 
-- `src/encodedin.pest` - pest grammar for the `encodedin` attribute.
-- `src/encodedin.rs` - typed `EncodedIn` AST and parser for the `encodedin` attribute.
+- `src/expr.pest` - pest grammar for the MRA's expression notation.
+- `src/expr.rs` - typed `Expr` AST and parser for the MRA's expression notation.
 - `src/schema.rs` - generated Rust types for deserializing the MRA XML.
 - `src/spec.rs` - consumer-facing typed view of the MRA contents.
 - `src/xml.rs` - loads MRA XML files into schema types.

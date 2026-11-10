@@ -15,7 +15,7 @@ use isaspec::{
     Spelling, SpellingRow, SpellingTable, Text,
 };
 use itertools::Itertools;
-use mra::encodedin::EncodedIn;
+use mra::expr::Expr;
 use mra::spec::{
     Case, CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting, FieldSettings,
     InstFormSect, Notation, Placeholder, Symbol,
@@ -1045,7 +1045,7 @@ impl<'a> Classifier<'a> {
         &self,
         symbol: &str,
         explanation: &Explanation,
-        encodedin: &EncodedIn,
+        encodedin: &Expr,
         layout: &Encoding,
     ) -> Result<OperandKind> {
         match &explanation.kind {
@@ -1089,7 +1089,7 @@ impl<'a> Classifier<'a> {
     fn register_operand(
         &self,
         form: RegisterForm,
-        encodedin: &EncodedIn,
+        encodedin: &Expr,
         layout: &Encoding,
     ) -> Result<OperandKind> {
         // Find the field holding the register's number.
@@ -1105,7 +1105,7 @@ impl<'a> Classifier<'a> {
     fn immediate_operand(
         &self,
         immediate: &prose::Immediate,
-        encodedin: &EncodedIn,
+        encodedin: &Expr,
         layout: &Encoding,
     ) -> Result<OperandKind> {
         // Find the field or fields holding the value: `imm12`, `hw_0` for
@@ -1185,7 +1185,7 @@ impl<'a> Classifier<'a> {
         symbol: &str,
         link: &str,
         presence: &prose::AmountPresence,
-        encodedin: &EncodedIn,
+        encodedin: &Expr,
         layout: &Encoding,
     ) -> Result<OperandKind> {
         // Check the sentence names the one-bit field the account is encoded in.
@@ -1217,7 +1217,7 @@ impl<'a> Classifier<'a> {
     ///
     /// Its encoding expression omits `N`. A variable `N` in the register
     /// diagram selects the 64-bit form.
-    fn logical_immediate(&self, encodedin: &EncodedIn, layout: &Encoding) -> Result<OperandKind> {
+    fn logical_immediate(&self, encodedin: &Expr, layout: &Encoding) -> Result<OperandKind> {
         // Check the curated override is still needed.
         if encodedin.to_string() != "(imms :: immr)" {
             fail!("found `{encodedin}` where the curated override expects `(imms :: immr)`");
@@ -1557,7 +1557,7 @@ pub(crate) fn encoding_field<'a>(
 }
 
 /// The one whole field a register or a value table is encoded in.
-fn one_field(encodedin: &EncodedIn) -> Result<&str> {
+fn one_field(encodedin: &Expr) -> Result<&str> {
     if let Some([field]) = encodedin.fields().as_deref() {
         return Ok(field);
     }
@@ -1566,7 +1566,7 @@ fn one_field(encodedin: &EncodedIn) -> Result<&str> {
 
 /// The whole fields an operand's encoding expression names, most
 /// significant first.
-fn encoded_fields(encodedin: &EncodedIn) -> Result<Vec<&str>> {
+fn encoded_fields(encodedin: &Expr) -> Result<Vec<&str>> {
     let Some(fields) = encodedin.fields() else {
         unsupported!(Shape::FieldExpression, "encoded in `{encodedin}`");
     };
