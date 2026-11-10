@@ -121,6 +121,10 @@ pub struct FlagSpecifier {
 pub enum TableIntro {
     /// The table chooses the view of the register number after it.
     WidthSpecifier,
+    /// The table gives a vector element's size.
+    ElementSize,
+    /// The table gives a vector element's index, as the bits holding it.
+    ElementIndex,
 }
 
 /// A recognised closing statement of a value table, by prose shape.
@@ -261,6 +265,8 @@ pub fn parse_table_intro(prose: &str) -> Option<TableIntro> {
     for pair in pairs.flatten() {
         return Some(match pair.as_rule() {
             Rule::width_specifier => TableIntro::WidthSpecifier,
+            Rule::element_size => TableIntro::ElementSize,
+            Rule::element_index => TableIntro::ElementIndex,
             // The intro itself.
             _ => continue,
         });
@@ -648,6 +654,18 @@ mod tests {
         assert_eq!(
             parse_table_intro("Is the width specifier for the general-purpose source register, "),
             Some(TableIntro::WidthSpecifier)
+        );
+
+        // `UMOV_asimdins_W_w`'s `<Ts>`.
+        assert_eq!(
+            parse_table_intro("Is an element size specifier, "),
+            Some(TableIntro::ElementSize)
+        );
+
+        // `UMOV_asimdins_W_w`'s `<index>`.
+        assert_eq!(
+            parse_table_intro(r#"For the "32-bit" variant: is the element index"#),
+            Some(TableIntro::ElementIndex)
         );
 
         // `ADDV_asimdall_only`'s `<T>`.
