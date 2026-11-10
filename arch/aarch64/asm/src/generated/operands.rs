@@ -2464,4 +2464,246 @@ impl LandsLeft for EncdecPrefetchOp {
     }
 }
 
+#[derive(Debug)]
+pub struct EncdecElementBhs;
+
+impl SpecMapping for EncdecElementBhs {
+    type Left = ElementBhs;
+
+    type Right = b5;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(op: ElementBhs) -> Option<b5> {
+        match match op {
+            ElementBhs::B0 => Some(b5::spec_new(0b00001).unwrap()),
+            ElementBhs::B1 => Some(b5::spec_new(0b00011).unwrap()),
+            ElementBhs::B2 => Some(b5::spec_new(0b00101).unwrap()),
+            ElementBhs::B3 => Some(b5::spec_new(0b00111).unwrap()),
+            ElementBhs::B4 => Some(b5::spec_new(0b01001).unwrap()),
+            ElementBhs::B5 => Some(b5::spec_new(0b01011).unwrap()),
+            ElementBhs::B6 => Some(b5::spec_new(0b01101).unwrap()),
+            ElementBhs::B7 => Some(b5::spec_new(0b01111).unwrap()),
+            ElementBhs::B8 => Some(b5::spec_new(0b10001).unwrap()),
+            ElementBhs::B9 => Some(b5::spec_new(0b10011).unwrap()),
+            ElementBhs::B10 => Some(b5::spec_new(0b10101).unwrap()),
+            ElementBhs::B11 => Some(b5::spec_new(0b10111).unwrap()),
+            ElementBhs::B12 => Some(b5::spec_new(0b11001).unwrap()),
+            ElementBhs::B13 => Some(b5::spec_new(0b11011).unwrap()),
+            ElementBhs::B14 => Some(b5::spec_new(0b11101).unwrap()),
+            ElementBhs::B15 => Some(b5::spec_new(0b11111).unwrap()),
+            ElementBhs::H0 => Some(b5::spec_new(0b00010).unwrap()),
+            ElementBhs::H1 => Some(b5::spec_new(0b00110).unwrap()),
+            ElementBhs::H2 => Some(b5::spec_new(0b01010).unwrap()),
+            ElementBhs::H3 => Some(b5::spec_new(0b01110).unwrap()),
+            ElementBhs::H4 => Some(b5::spec_new(0b10010).unwrap()),
+            ElementBhs::H5 => Some(b5::spec_new(0b10110).unwrap()),
+            ElementBhs::H6 => Some(b5::spec_new(0b11010).unwrap()),
+            ElementBhs::H7 => Some(b5::spec_new(0b11110).unwrap()),
+            ElementBhs::S0 => Some(b5::spec_new(0b00100).unwrap()),
+            ElementBhs::S1 => Some(b5::spec_new(0b01100).unwrap()),
+            ElementBhs::S2 => Some(b5::spec_new(0b10100).unwrap()),
+            ElementBhs::S3 => Some(b5::spec_new(0b11100).unwrap()),
+            _ => None,
+        } {
+            Some(imm5) => { Some(imm5) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(imm5: b5) -> Option<ElementBhs> {
+        match match imm5@ {
+            0b00001 => Some(ElementBhs::B0),
+            0b00011 => Some(ElementBhs::B1),
+            0b00101 => Some(ElementBhs::B2),
+            0b00111 => Some(ElementBhs::B3),
+            0b01001 => Some(ElementBhs::B4),
+            0b01011 => Some(ElementBhs::B5),
+            0b01101 => Some(ElementBhs::B6),
+            0b01111 => Some(ElementBhs::B7),
+            0b10001 => Some(ElementBhs::B8),
+            0b10011 => Some(ElementBhs::B9),
+            0b10101 => Some(ElementBhs::B10),
+            0b10111 => Some(ElementBhs::B11),
+            0b11001 => Some(ElementBhs::B12),
+            0b11011 => Some(ElementBhs::B13),
+            0b11101 => Some(ElementBhs::B14),
+            0b11111 => Some(ElementBhs::B15),
+            0b00010 => Some(ElementBhs::H0),
+            0b00110 => Some(ElementBhs::H1),
+            0b01010 => Some(ElementBhs::H2),
+            0b01110 => Some(ElementBhs::H3),
+            0b10010 => Some(ElementBhs::H4),
+            0b10110 => Some(ElementBhs::H5),
+            0b11010 => Some(ElementBhs::H6),
+            0b11110 => Some(ElementBhs::H7),
+            0b00100 => Some(ElementBhs::S0),
+            0b01100 => Some(ElementBhs::S1),
+            0b10100 => Some(ElementBhs::S2),
+            0b11100 => Some(ElementBhs::S3),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecElementBhs {
+    fn forward(op: ElementBhs) -> Option<b5> {
+        reveal(<EncdecElementBhs as SpecMapping>::spec_forward);
+        let imm5 = match op {
+            ElementBhs::B0 => Some(b5::new(0b00001)?),
+            ElementBhs::B1 => Some(b5::new(0b00011)?),
+            ElementBhs::B2 => Some(b5::new(0b00101)?),
+            ElementBhs::B3 => Some(b5::new(0b00111)?),
+            ElementBhs::B4 => Some(b5::new(0b01001)?),
+            ElementBhs::B5 => Some(b5::new(0b01011)?),
+            ElementBhs::B6 => Some(b5::new(0b01101)?),
+            ElementBhs::B7 => Some(b5::new(0b01111)?),
+            ElementBhs::B8 => Some(b5::new(0b10001)?),
+            ElementBhs::B9 => Some(b5::new(0b10011)?),
+            ElementBhs::B10 => Some(b5::new(0b10101)?),
+            ElementBhs::B11 => Some(b5::new(0b10111)?),
+            ElementBhs::B12 => Some(b5::new(0b11001)?),
+            ElementBhs::B13 => Some(b5::new(0b11011)?),
+            ElementBhs::B14 => Some(b5::new(0b11101)?),
+            ElementBhs::B15 => Some(b5::new(0b11111)?),
+            ElementBhs::H0 => Some(b5::new(0b00010)?),
+            ElementBhs::H1 => Some(b5::new(0b00110)?),
+            ElementBhs::H2 => Some(b5::new(0b01010)?),
+            ElementBhs::H3 => Some(b5::new(0b01110)?),
+            ElementBhs::H4 => Some(b5::new(0b10010)?),
+            ElementBhs::H5 => Some(b5::new(0b10110)?),
+            ElementBhs::H6 => Some(b5::new(0b11010)?),
+            ElementBhs::H7 => Some(b5::new(0b11110)?),
+            ElementBhs::S0 => Some(b5::new(0b00100)?),
+            ElementBhs::S1 => Some(b5::new(0b01100)?),
+            ElementBhs::S2 => Some(b5::new(0b10100)?),
+            ElementBhs::S3 => Some(b5::new(0b11100)?),
+            _ => None,
+        }?;
+        Some(imm5)
+    }
+
+    fn back(imm5: b5) -> Option<ElementBhs> {
+        reveal(<EncdecElementBhs as SpecMapping>::spec_back);
+        let op = match imm5.value() {
+            0b00001 => Some(ElementBhs::B0),
+            0b00011 => Some(ElementBhs::B1),
+            0b00101 => Some(ElementBhs::B2),
+            0b00111 => Some(ElementBhs::B3),
+            0b01001 => Some(ElementBhs::B4),
+            0b01011 => Some(ElementBhs::B5),
+            0b01101 => Some(ElementBhs::B6),
+            0b01111 => Some(ElementBhs::B7),
+            0b10001 => Some(ElementBhs::B8),
+            0b10011 => Some(ElementBhs::B9),
+            0b10101 => Some(ElementBhs::B10),
+            0b10111 => Some(ElementBhs::B11),
+            0b11001 => Some(ElementBhs::B12),
+            0b11011 => Some(ElementBhs::B13),
+            0b11101 => Some(ElementBhs::B14),
+            0b11111 => Some(ElementBhs::B15),
+            0b00010 => Some(ElementBhs::H0),
+            0b00110 => Some(ElementBhs::H1),
+            0b01010 => Some(ElementBhs::H2),
+            0b01110 => Some(ElementBhs::H3),
+            0b10010 => Some(ElementBhs::H4),
+            0b10110 => Some(ElementBhs::H5),
+            0b11010 => Some(ElementBhs::H6),
+            0b11110 => Some(ElementBhs::H7),
+            0b00100 => Some(ElementBhs::S0),
+            0b01100 => Some(ElementBhs::S1),
+            0b10100 => Some(ElementBhs::S2),
+            0b11100 => Some(ElementBhs::S3),
+            _ => None,
+        }?;
+        Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecElementBhs {
+    proof fn round_trip_left(op: ElementBhs) {
+        reveal(<EncdecElementBhs as SpecMapping>::spec_forward);
+        reveal(<EncdecElementBhs as SpecMapping>::spec_back);
+        b5::lemma_view_of_new(0b00001);
+        b5::lemma_view_of_new(0b00011);
+        b5::lemma_view_of_new(0b00101);
+        b5::lemma_view_of_new(0b00111);
+        b5::lemma_view_of_new(0b01001);
+        b5::lemma_view_of_new(0b01011);
+        b5::lemma_view_of_new(0b01101);
+        b5::lemma_view_of_new(0b01111);
+        b5::lemma_view_of_new(0b10001);
+        b5::lemma_view_of_new(0b10011);
+        b5::lemma_view_of_new(0b10101);
+        b5::lemma_view_of_new(0b10111);
+        b5::lemma_view_of_new(0b11001);
+        b5::lemma_view_of_new(0b11011);
+        b5::lemma_view_of_new(0b11101);
+        b5::lemma_view_of_new(0b11111);
+        b5::lemma_view_of_new(0b00010);
+        b5::lemma_view_of_new(0b00110);
+        b5::lemma_view_of_new(0b01010);
+        b5::lemma_view_of_new(0b01110);
+        b5::lemma_view_of_new(0b10010);
+        b5::lemma_view_of_new(0b10110);
+        b5::lemma_view_of_new(0b11010);
+        b5::lemma_view_of_new(0b11110);
+        b5::lemma_view_of_new(0b00100);
+        b5::lemma_view_of_new(0b01100);
+        b5::lemma_view_of_new(0b10100);
+        b5::lemma_view_of_new(0b11100);
+    }
+}
+
+impl RoundTripRight for EncdecElementBhs {
+    proof fn round_trip_right(imm5: b5) {
+        reveal(<EncdecElementBhs as SpecMapping>::spec_back);
+        reveal(<EncdecElementBhs as SpecMapping>::spec_forward);
+        imm5.lemma_new_of_view();
+    }
+}
+
+impl LandsRight for EncdecElementBhs {
+    proof fn lands_right(op: ElementBhs) {
+        reveal(<EncdecElementBhs as SpecMapping>::spec_forward);
+        b5::lemma_view_of_new(0b00001);
+        b5::lemma_view_of_new(0b00011);
+        b5::lemma_view_of_new(0b00101);
+        b5::lemma_view_of_new(0b00111);
+        b5::lemma_view_of_new(0b01001);
+        b5::lemma_view_of_new(0b01011);
+        b5::lemma_view_of_new(0b01101);
+        b5::lemma_view_of_new(0b01111);
+        b5::lemma_view_of_new(0b10001);
+        b5::lemma_view_of_new(0b10011);
+        b5::lemma_view_of_new(0b10101);
+        b5::lemma_view_of_new(0b10111);
+        b5::lemma_view_of_new(0b11001);
+        b5::lemma_view_of_new(0b11011);
+        b5::lemma_view_of_new(0b11101);
+        b5::lemma_view_of_new(0b11111);
+        b5::lemma_view_of_new(0b00010);
+        b5::lemma_view_of_new(0b00110);
+        b5::lemma_view_of_new(0b01010);
+        b5::lemma_view_of_new(0b01110);
+        b5::lemma_view_of_new(0b10010);
+        b5::lemma_view_of_new(0b10110);
+        b5::lemma_view_of_new(0b11010);
+        b5::lemma_view_of_new(0b11110);
+        b5::lemma_view_of_new(0b00100);
+        b5::lemma_view_of_new(0b01100);
+        b5::lemma_view_of_new(0b10100);
+        b5::lemma_view_of_new(0b11100);
+    }
+}
+
+impl LandsLeft for EncdecElementBhs {
+    proof fn lands_left(imm5: b5) {
+        reveal(<EncdecElementBhs as SpecMapping>::spec_back);
+    }
+}
+
 } // verus!

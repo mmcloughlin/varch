@@ -286,6 +286,40 @@
         "Prfop30",
         "Prfop31"
       ]
+    },
+    {
+      "kind": "enum",
+      "name": "ElementBhs",
+      "variants": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7",
+        "B8",
+        "B9",
+        "B10",
+        "B11",
+        "B12",
+        "B13",
+        "B14",
+        "B15",
+        "H0",
+        "H1",
+        "H2",
+        "H3",
+        "H4",
+        "H5",
+        "H6",
+        "H7",
+        "S0",
+        "S1",
+        "S2",
+        "S3"
+      ]
     }
   ],
   "entries": [
@@ -23785,6 +23819,86 @@
       }
     },
     {
+      "name": "UMOV_asimdins_W_w",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 31,
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 30,
+            "name": "Q",
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 29,
+            "name": "op",
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 21,
+            "value": "01110000"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "imm5",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 15,
+            "value": "0"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 11,
+            "name": "imm4",
+            "value": "0111"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 10,
+            "value": "1"
+          },
+          {
+            "kind": "field",
+            "lsb": 5,
+            "name": "Rn",
+            "value": "xxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 0,
+            "name": "Rd",
+            "value": "xxxxx"
+          }
+        ]
+      },
+      "ir": {
+        "name": "UmovAsimdinsWW",
+        "fields": [
+          {
+            "name": "wd",
+            "type": "Gpr"
+          },
+          {
+            "name": "vn",
+            "type": "SimdFp"
+          },
+          {
+            "name": "ts",
+            "type": "ElementBhs"
+          }
+        ]
+      }
+    },
+    {
       "name": "UMSUBL_64WA_dp_3src",
       "encoding": {
         "segments": [
@@ -26380,6 +26494,56 @@
                 }
               ],
               "edges": [
+                {
+                  "patterns": [
+                    "0xx0",
+                    "00",
+                    "00xx",
+                    "xxx0xxxx1"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "asimdins",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "Q",
+                          "lsb": 30,
+                          "width": 1
+                        },
+                        {
+                          "name": "op",
+                          "lsb": 29,
+                          "width": 1
+                        },
+                        {
+                          "name": "imm5",
+                          "lsb": 16,
+                          "width": 5
+                        },
+                        {
+                          "name": "imm4",
+                          "lsb": 11,
+                          "width": 4
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "0",
+                            "0",
+                            "xxxxx",
+                            "0111"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "UMOV_asimdins_W_w"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
                 {
                   "patterns": [
                     "0xx0",

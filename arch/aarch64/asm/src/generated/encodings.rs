@@ -277,5 +277,6 @@ pub mod udf_only_perm_undef;
 pub mod udiv_32_dp_2src;
 pub mod udiv_64_dp_2src;
 pub mod umaddl_64wa_dp_3src;
+pub mod umov_asimdins_w_w;
 pub mod umsubl_64wa_dp_3src;
 pub mod umulh_64_dp_3src;

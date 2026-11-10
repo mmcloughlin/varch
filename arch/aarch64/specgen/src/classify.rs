@@ -15,7 +15,7 @@ use isaspec::{
     Spelling, SpellingRow, SpellingTable, Text,
 };
 use itertools::Itertools;
-use mra::expr::Expr;
+use mra::expr::{Call, Expr, Part, SliceBits};
 use mra::spec::{
     Case, CaseSymbol, Definition, Explanation, ExplanationKind, FieldSetting, FieldSettings,
     InstFormSect, Notation, Placeholder, Symbol,
@@ -1008,6 +1008,11 @@ impl<'a> Classifier<'a> {
             return Ok(None);
         }
 
+        // Skip an element's index. The element's placeholder spells it.
+        if self.is_element_index(placeholder)? {
+            return Ok(None);
+        }
+
         // Classify from the curated link or the encoding expression.
         let Some(encodedin) = explanation.encodedin.as_ref() else {
             unsupported!(Shape::Unencoded, "not encoded in the word");
@@ -1143,6 +1148,9 @@ impl<'a> Classifier<'a> {
 
     /// An enumerable operand from its value-table definition, keyed on the
     /// diagram fields `columns`.
+    ///
+    /// A vector element's size table is read together with its index table.
+    /// Each size and index is one variant.
     fn enum_operand(
         &self,
         symbol: &str,
@@ -1151,19 +1159,12 @@ impl<'a> Classifier<'a> {
         columns: &[&str],
         layout: &Encoding,
     ) -> Result<OperandKind> {
-        // Read the value each row gives.
+        // Make a variant for each value the rows give.
         let key = TableKey::new(layout, columns)?;
-        let rows = row_values(definition, &key)?;
-
-        // Check the rows list every value the operand takes.
-        check_rows_complete(definition)?;
-
-        // Make each row a variant with its value and its text.
-        let mut variants = Vec::new();
-        for row in rows {
-            let spelling = row_spelling(&row.case.symbol)?;
-            variants.push(EnumVariant::new(symbol, row.value, spelling)?);
-        }
+        let variants = match self.element_indexes(definition, columns)? {
+            Some(indexes) => element_variants(symbol, definition, indexes, &key)?,
+            None => row_variants(symbol, definition, &key)?,
+        };
 
         // Name the type for the table's link.
         let Some(type_name) = enum_type_name(link) else {
@@ -1174,6 +1175,49 @@ impl<'a> Classifier<'a> {
             variants,
             key,
         }))
+    }
+
+    /// The index table paired with an element size table.
+    ///
+    /// Both are encoded in `columns`. `None` when the table does not give an
+    /// element's size, or when no index table is encoded in the same fields.
+    ///
+    /// `UMOV_asimdins_W_w`'s `<Ts>` and `<index>` are both encoded in `imm5`.
+    /// `MUL_asimdelem_R`'s `<Ts>` is an element size too, but its index is
+    /// encoded in other fields.
+    fn element_indexes(
+        &self,
+        sizes: &Definition,
+        columns: &[&str],
+    ) -> Result<Option<&'a Definition>> {
+        // Check the table gives an element's size.
+        if table_intro(sizes) != Some(prose::TableIntro::ElementSize) {
+            return Ok(None);
+        }
+
+        // Find the element index tables encoded in the same fields.
+        let mut found = Vec::new();
+        for &explanation in &self.explanations {
+            let (ExplanationKind::Definition(table), Some(encodedin)) =
+                (&explanation.kind, &explanation.encodedin)
+            else {
+                continue;
+            };
+            if table_intro(table) == Some(prose::TableIntro::ElementIndex)
+                && encodedin.fields().as_deref() == Some(columns)
+            {
+                found.push(table);
+            }
+        }
+        match found.as_slice() {
+            [] => Ok(None),
+            [indexes] => Ok(Some(*indexes)),
+            _ => unsupported!(
+                Shape::ValueTable,
+                "{} element index tables encoded in {columns:?}",
+                found.len()
+            ),
+        }
     }
 
     /// An amount whose presence the encoding records, as an enum.
@@ -1281,6 +1325,29 @@ impl<'a> Classifier<'a> {
                     isaspec::Term::Placeholder(
                         self.syntax_register_number(specifier, number, operands)
                             .within(*specifier)?,
+                    )
+                }
+                asmtemplate::Term::Placeholder(size) if self.is_element(size)? => {
+                    // Consume the `[<index>]` after an element's size. The
+                    // size's placeholder spells the whole element:
+                    // `<Ts>[<index>]` is the field `ts`, written `b[3]`.
+                    let (
+                        Some(asmtemplate::Term::Text("[")),
+                        Some(asmtemplate::Term::Placeholder(index)),
+                        Some(asmtemplate::Term::Text("]")),
+                    ) = (rest.next(), rest.next(), rest.next())
+                    else {
+                        fail!("no `[<index>]` follows the element `{}`", size.notation);
+                    };
+                    if !self.is_element_index(index)? {
+                        fail!(
+                            "`{}` after the element `{}` is not its index",
+                            index.notation,
+                            size.notation
+                        );
+                    }
+                    isaspec::Term::Placeholder(
+                        self.syntax_placeholder(size, operands).within(*size)?,
                     )
                 }
                 asmtemplate::Term::Placeholder(placeholder) => isaspec::Term::Placeholder(
@@ -1541,8 +1608,29 @@ impl<'a> Classifier<'a> {
         let ExplanationKind::Definition(table) = &self.explanation(placeholder)?.kind else {
             return Ok(false);
         };
-        let intro = prose::parse_table_intro(&table.intro.text());
-        Ok(intro == Some(prose::TableIntro::WidthSpecifier))
+        Ok(table_intro(table) == Some(prose::TableIntro::WidthSpecifier))
+    }
+
+    /// Reports whether a placeholder is an element's index.
+    fn is_element_index(&self, placeholder: &Placeholder) -> Result<bool> {
+        let ExplanationKind::Definition(table) = &self.explanation(placeholder)?.kind else {
+            return Ok(false);
+        };
+        Ok(table_intro(table) == Some(prose::TableIntro::ElementIndex))
+    }
+
+    /// Reports whether a placeholder is an element size that has an index
+    /// table.
+    fn is_element(&self, placeholder: &Placeholder) -> Result<bool> {
+        let explanation = self.explanation(placeholder)?;
+        let (ExplanationKind::Definition(sizes), Some(encodedin)) =
+            (&explanation.kind, &explanation.encodedin)
+        else {
+            return Ok(false);
+        };
+        Ok(self
+            .element_indexes(sizes, &encoded_fields(encodedin)?)?
+            .is_some())
     }
 }
 
@@ -1940,6 +2028,136 @@ fn row_values<'t>(table: &'t Definition, key: &TableKey) -> Result<Vec<RowValue<
     Ok(rows)
 }
 
+/// A variant for each row of a value table.
+fn row_variants(symbol: &str, table: &Definition, key: &TableKey) -> Result<Vec<EnumVariant>> {
+    // Read the value each row gives.
+    let rows = row_values(table, key)?;
+
+    // Check the rows list every value the operand takes.
+    check_rows_complete(table)?;
+
+    // Make each row a variant with its value and its text.
+    let mut variants = Vec::new();
+    for row in rows {
+        let spelling = row_spelling(&row.case.symbol)?;
+        variants.push(EnumVariant::new(symbol, row.value, spelling)?);
+    }
+    Ok(variants)
+}
+
+/// A variant for each size and index of a vector element written
+/// `<Ts>[<index>]`.
+///
+/// The size and index tables have the same rows. A size row leaves some bits
+/// free, and the matching index cell says those bits hold the index. In
+/// `UMOV_asimdins_W_w`, row `xx100` is `S` with index `UInt(imm5[4:3])`, giving
+/// `S0` to `S3`.
+fn element_variants(
+    symbol: &str,
+    sizes: &Definition,
+    indexes: &Definition,
+    key: &TableKey,
+) -> Result<Vec<EnumVariant>> {
+    // Check both tables list every value.
+    check_rows_complete(sizes)?;
+    check_rows_complete(indexes)?;
+
+    // Check the tables are keyed on the key's fields, with the same number of
+    // rows.
+    let columns = key.column_names()?;
+    if sizes.fields != columns || indexes.fields != columns {
+        fail!(
+            "element tables are keyed on {:?} and {:?}",
+            sizes.fields,
+            indexes.fields
+        );
+    }
+    if sizes.cases.len() != indexes.cases.len() {
+        fail!(
+            "element size and index tables have {} and {} rows",
+            sizes.cases.len(),
+            indexes.cases.len()
+        );
+    }
+    let key_pattern = key.pattern()?;
+    let mut variants: Vec<EnumVariant> = Vec::new();
+    for (size, index) in sizes.cases.iter().zip(&indexes.cases) {
+        let pattern = key.row_pattern(size)?;
+        let index_pattern = key.row_pattern(index)?;
+        if pattern != index_pattern {
+            fail!("element size row `{pattern}` and index row `{index_pattern}` differ");
+        }
+
+        // Leave out a row reserved in both.
+        match (&size.symbol, &index.symbol) {
+            (CaseSymbol::Reserved, CaseSymbol::Reserved) => continue,
+            (CaseSymbol::Reserved, _) | (_, CaseSymbol::Reserved) => {
+                fail!("element row `{pattern}` is reserved in one table only");
+            }
+            _ => {}
+        }
+
+        // Read the index bits and check they are the row's free bits.
+        let (high, low) = index_bits(&index.symbol, &columns)?;
+        let mask = ((1 << (high - low + 1)) - 1) << low;
+        let free = !pattern.mask() & ((1 << pattern.width()) - 1);
+        if mask != free {
+            fail!("index bits {mask:#b} are not the free bits of `{pattern}`");
+        }
+
+        // Make a variant for each index: `S[0]` to `S[3]`.
+        let letter = row_spelling(&size.symbol)?;
+        let fixed = u32::try_from(pattern.value()).context("element row wider than 32 bits")?;
+        for n in 0..1 << (high - low + 1) {
+            let value = fixed | (n << low);
+            if !key_pattern.matches(value.into()) {
+                unsupported!(
+                    Shape::PartlyFixedField,
+                    "element {value:#b} is not `{key_pattern}`"
+                );
+            }
+            if variants.iter().any(|seen| seen.value == value) {
+                fail!("element value {value:#b} appears twice");
+            }
+            variants.push(EnumVariant::new(symbol, value, &format!("{letter}[{n}]"))?);
+        }
+    }
+    Ok(variants)
+}
+
+/// The highest and lowest bit an element index cell gives.
+///
+/// `UInt(imm5[4:1])` gives 4 and 1. The slice must be of the field the table
+/// is keyed on.
+fn index_bits(symbol: &CaseSymbol, columns: &[&str]) -> Result<(u8, u8)> {
+    // Parse the cell and check it is `UInt` of one slice.
+    let CaseSymbol::Symbol(cell) = symbol else {
+        fail!("an element index cell is not one symbol");
+    };
+    let Ok(Expr::Call(Call { function, argument })) = cell.parse::<Expr>() else {
+        unsupported!(Shape::ValueTable, "index cell `{cell}`");
+    };
+    let (Expr::Part(Part::Slice(slice)), "UInt") = (argument.as_ref(), function.as_str()) else {
+        unsupported!(Shape::ValueTable, "index cell `{cell}`");
+    };
+
+    // Check it is in the field the tables are keyed on.
+    if [slice.name.as_str()] != columns {
+        fail!("index cell `{cell}` is not in {columns:?}");
+    }
+    match slice.bits {
+        SliceBits::Bit(bit) => Ok((bit, bit)),
+        SliceBits::Range { hi, lo } => Ok((hi, lo)),
+    }
+}
+
+/// The intro a value table opens with.
+///
+/// `None` for an intro the grammar does not recognise.
+fn table_intro(table: &Definition) -> Option<prose::TableIntro> {
+    prose::parse_table_intro(&table.intro.text())
+}
+
 /// The closing statement a value table's rows end with, if any.
 ///
 /// A statement the grammar does not recognise is unsupported, since it may
@@ -2019,6 +2237,9 @@ fn enum_type_name(link: &str) -> Option<&'static str> {
         // element sizes. The name is Arm's for their class, "Advanced SIMD
         // across lanes".
         "T_option__3" => "AcrossLanesArrangement",
+        // `UMOV_asimdins_W_w` moves a byte, halfword or word element to a
+        // 32-bit register. Each variant is a size and an index.
+        "Ts_option__3" => "ElementBhs",
         _ => return None,
     })
 }

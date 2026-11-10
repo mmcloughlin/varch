@@ -603,6 +603,8 @@ macro_rules! for_each_recommended {
             }
             umaddl_64wa_dp_3src EncUmaddl64waDp3src EncdecUmaddl64waDp3src lemma_recommended_umaddl_64wa_dp_3src {
             }
+            umov_asimdins_w_w EncUmovAsimdinsWW EncdecUmovAsimdinsWW lemma_recommended_umov_asimdins_w_w {
+            }
             umsubl_64wa_dp_3src EncUmsubl64waDp3src EncdecUmsubl64waDp3src lemma_recommended_umsubl_64wa_dp_3src {
             }
             umulh_64_dp_3src EncUmulh64Dp3src EncdecUmulh64Dp3src lemma_recommended_umulh_64_dp_3src {

@@ -20025,6 +20025,169 @@
       ]
     },
     {
+      "name": "UMOV_asimdins_W_w",
+      "terms": [
+        {
+          "kind": "text",
+          "text": "umov "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Wd",
+          "field": "wd",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "gpr_w"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": ", "
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Vn",
+          "field": "vn",
+          "spelling": {
+            "kind": "register",
+            "file": {
+              "kind": "fixed",
+              "file": "simd_fp_v"
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "text": "."
+        },
+        {
+          "kind": "placeholder",
+          "symbol": "Ts",
+          "field": "ts",
+          "spelling": {
+            "kind": "table",
+            "rows": [
+              {
+                "variant": "B0",
+                "text": "b[0]"
+              },
+              {
+                "variant": "B1",
+                "text": "b[1]"
+              },
+              {
+                "variant": "B2",
+                "text": "b[2]"
+              },
+              {
+                "variant": "B3",
+                "text": "b[3]"
+              },
+              {
+                "variant": "B4",
+                "text": "b[4]"
+              },
+              {
+                "variant": "B5",
+                "text": "b[5]"
+              },
+              {
+                "variant": "B6",
+                "text": "b[6]"
+              },
+              {
+                "variant": "B7",
+                "text": "b[7]"
+              },
+              {
+                "variant": "B8",
+                "text": "b[8]"
+              },
+              {
+                "variant": "B9",
+                "text": "b[9]"
+              },
+              {
+                "variant": "B10",
+                "text": "b[10]"
+              },
+              {
+                "variant": "B11",
+                "text": "b[11]"
+              },
+              {
+                "variant": "B12",
+                "text": "b[12]"
+              },
+              {
+                "variant": "B13",
+                "text": "b[13]"
+              },
+              {
+                "variant": "B14",
+                "text": "b[14]"
+              },
+              {
+                "variant": "B15",
+                "text": "b[15]"
+              },
+              {
+                "variant": "H0",
+                "text": "h[0]"
+              },
+              {
+                "variant": "H1",
+                "text": "h[1]"
+              },
+              {
+                "variant": "H2",
+                "text": "h[2]"
+              },
+              {
+                "variant": "H3",
+                "text": "h[3]"
+              },
+              {
+                "variant": "H4",
+                "text": "h[4]"
+              },
+              {
+                "variant": "H5",
+                "text": "h[5]"
+              },
+              {
+                "variant": "H6",
+                "text": "h[6]"
+              },
+              {
+                "variant": "H7",
+                "text": "h[7]"
+              },
+              {
+                "variant": "S0",
+                "text": "s[0]"
+              },
+              {
+                "variant": "S1",
+                "text": "s[1]"
+              },
+              {
+                "variant": "S2",
+                "text": "s[2]"
+              },
+              {
+                "variant": "S3",
+                "text": "s[3]"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "UMSUBL_64WA_dp_3src",
       "terms": [
         {

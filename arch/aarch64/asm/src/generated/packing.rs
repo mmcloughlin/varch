@@ -1564,6 +1564,11 @@ macro_rules! for_each_packing {
                 (rn, 5, b5, u8, 0x1f),
                 (rd, 0, b5, u8, 0x1f),
             }
+            umov_asimdins_w_w UmovAsimdinsWW (0xffe0fc00u32, 0x0e003c00u32) guards [] {
+                (imm5, 16, b5, u8, 0x1f),
+                (rn, 5, b5, u8, 0x1f),
+                (rd, 0, b5, u8, 0x1f),
+            }
             umsubl_64wa_dp_3src Umsubl64waDp3src (0xffe08000u32, 0x9ba08000u32) guards [] {
                 (rm, 16, b5, u8, 0x1f),
                 (ra, 10, b5, u8, 0x1f),

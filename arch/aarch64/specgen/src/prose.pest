@@ -279,8 +279,8 @@ width_specifier = {
 // Is an element size specifier,
 element_size = { ^"is an element size specifier" ~ "," }
 
-// A value table's intro stating a vector element's index, its cells the bits
-// that hold it.
+// A value table's intro stating a vector element's index. Its cells give the
+// bits that hold the index.
 // 
 // `UMOV_asimdins_W_w` states it as:
 // 

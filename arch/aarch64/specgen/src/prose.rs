@@ -123,7 +123,7 @@ pub enum TableIntro {
     WidthSpecifier,
     /// The table gives a vector element's size.
     ElementSize,
-    /// The table gives a vector element's index, as the bits holding it.
+    /// The table gives the bits that hold a vector element's index.
     ElementIndex,
 }
 
