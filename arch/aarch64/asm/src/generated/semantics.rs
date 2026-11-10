@@ -3240,6 +3240,17 @@ impl Semantics for EncUmaddl64waDp3src {
     }
 }
 
+impl Semantics for EncUmovAsimdinsWW {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::umov_asimdins_w_w::UMOV_asimdins_W_w(
+            state,
+            Bits::<5>::new(self.imm5@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rd@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncUmsubl64waDp3src {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::umsubl_64wa_dp_3src::UMSUBL_64WA_dp_3src(

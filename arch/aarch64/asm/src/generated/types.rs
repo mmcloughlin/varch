@@ -502,6 +502,75 @@ impl WellFormed for PrefetchOp {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ElementBhs {
+    B0,
+    B1,
+    B2,
+    B3,
+    B4,
+    B5,
+    B6,
+    B7,
+    B8,
+    B9,
+    B10,
+    B11,
+    B12,
+    B13,
+    B14,
+    B15,
+    H0,
+    H1,
+    H2,
+    H3,
+    H4,
+    H5,
+    H6,
+    H7,
+    S0,
+    S1,
+    S2,
+    S3,
+}
+
+impl ElementBhs {
+    pub const ALL: [Self; 28] = [
+        Self::B0,
+        Self::B1,
+        Self::B2,
+        Self::B3,
+        Self::B4,
+        Self::B5,
+        Self::B6,
+        Self::B7,
+        Self::B8,
+        Self::B9,
+        Self::B10,
+        Self::B11,
+        Self::B12,
+        Self::B13,
+        Self::B14,
+        Self::B15,
+        Self::H0,
+        Self::H1,
+        Self::H2,
+        Self::H3,
+        Self::H4,
+        Self::H5,
+        Self::H6,
+        Self::H7,
+        Self::S0,
+        Self::S1,
+        Self::S2,
+        Self::S3,
+    ];
+}
+
+impl WellFormed for ElementBhs {
+
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Adcs32AddsubCarry {
     pub wd: Gpr,
     pub wn: Gpr,
@@ -9396,6 +9465,36 @@ impl WellFormed for EncUmaddl64waDp3src {
     open spec fn wf(self) -> bool {
         &&& self.rm.wf()
         &&& self.ra.wf()
+        &&& self.rn.wf()
+        &&& self.rd.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UmovAsimdinsWW {
+    pub wd: Gpr,
+    pub vn: SimdFp,
+    pub ts: ElementBhs,
+}
+
+impl WellFormed for UmovAsimdinsWW {
+    open spec fn wf(self) -> bool {
+        &&& self.wd.wf()
+        &&& self.vn.wf()
+        &&& self.ts.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncUmovAsimdinsWW {
+    pub imm5: b5,
+    pub rn: b5,
+    pub rd: b5,
+}
+
+impl WellFormed for EncUmovAsimdinsWW {
+    open spec fn wf(self) -> bool {
+        &&& self.imm5.wf()
         &&& self.rn.wf()
         &&& self.rd.wf()
     }

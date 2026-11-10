@@ -280,6 +280,7 @@ macro_rules! for_each_inst {
             Udiv32Dp2src udiv_32_dp_2src;
             Udiv64Dp2src udiv_64_dp_2src;
             Umaddl64waDp3src umaddl_64wa_dp_3src;
+            UmovAsimdinsWW umov_asimdins_w_w;
             Umsubl64waDp3src umsubl_64wa_dp_3src;
             Umulh64Dp3src umulh_64_dp_3src;
         }

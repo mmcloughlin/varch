@@ -2931,6 +2931,42 @@ macro_rules! for_each_syntax {
                 wm: (register gpr_w),
                 xa: (register gpr_x),
             }
+            UmovAsimdinsWW SymUmovAsimdinsWW [
+                "umov " wd ", " vn "." ts
+            ] {
+                wd: (register gpr_w),
+                vn: (register simd_fp_v),
+                ts: (table ElementBhs {
+                    B0 => "b[0]",
+                    B1 => "b[1]",
+                    B2 => "b[2]",
+                    B3 => "b[3]",
+                    B4 => "b[4]",
+                    B5 => "b[5]",
+                    B6 => "b[6]",
+                    B7 => "b[7]",
+                    B8 => "b[8]",
+                    B9 => "b[9]",
+                    B10 => "b[10]",
+                    B11 => "b[11]",
+                    B12 => "b[12]",
+                    B13 => "b[13]",
+                    B14 => "b[14]",
+                    B15 => "b[15]",
+                    H0 => "h[0]",
+                    H1 => "h[1]",
+                    H2 => "h[2]",
+                    H3 => "h[3]",
+                    H4 => "h[4]",
+                    H5 => "h[5]",
+                    H6 => "h[6]",
+                    H7 => "h[7]",
+                    S0 => "s[0]",
+                    S1 => "s[1]",
+                    S2 => "s[2]",
+                    S3 => "s[3]",
+                }),
+            }
             Umsubl64waDp3src SymUmsubl64waDp3src [
                 "umsubl " xd ", " wn ", " wm ", " xa
             ] {

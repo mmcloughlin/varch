@@ -249,7 +249,7 @@ flag_specifier = {
 }
 
 // The prose before a value table's rows.
-table_intro = { SOI ~ width_specifier ~ EOI }
+table_intro = { SOI ~ (width_specifier | element_size | element_index) ~ EOI }
 
 // A value table's intro stating a width specifier.
 // 
@@ -271,6 +271,21 @@ table_intro = { SOI ~ width_specifier ~ EOI }
 width_specifier = {
     (^"is" ~ ("a" | "the destination" | "the source") ~ "width specifier" | ^"is the width specifier for the general-purpose source register") ~ ","
 }
+
+// A value table's intro stating a vector element's size.
+// 
+// `UMOV_asimdins_W_w` states it as:
+// 
+// Is an element size specifier,
+element_size = { ^"is an element size specifier" ~ "," }
+
+// A value table's intro stating a vector element's index. Its cells give the
+// bits that hold the index.
+// 
+// `UMOV_asimdins_W_w` states it as:
+// 
+// For the "32-bit" variant: is the element index
+element_index = { variant_prefix? ~ ^"is the element index" }
 
 // A value table's closing statement, the prose after its rows, one rule
 // per shape, parsed to its end.
