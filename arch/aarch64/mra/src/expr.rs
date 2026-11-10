@@ -1,4 +1,8 @@
-//! Parser for the MRA `encodedin` attribute.
+//! Expressions in the MRA's notation for fields and values.
+//!
+//! The MRA writes a field, or a value computed from fields, in a subset of
+//! ASL: an `encodedin` attribute as `(imms :: immr)`, a value-table cell as
+//! `UInt(imm5[4:1])`.
 
 use std::fmt;
 use std::slice;
@@ -13,13 +17,23 @@ use pest_derive::Parser;
 #[grammar = "src/expr.pest"]
 struct ExprParser;
 
-/// Parsed form of an MRA `encodedin` expression.
+/// An expression in the MRA's notation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Expr {
     /// One part.
     Part(Part),
     /// Two or more parts from most significant to least.
     Concat(Vec<Part>),
+    /// A function applied to one argument: `UInt(imm5[4:1])`.
+    Call(Call),
+}
+
+/// A function applied to one argument.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Call {
+    /// The function, such as `UInt`.
+    pub function: String,
+    pub argument: Box<Expr>,
 }
 
 impl Expr {
@@ -29,6 +43,7 @@ impl Expr {
         let parts = match self {
             Expr::Part(part) => slice::from_ref(part),
             Expr::Concat(parts) => parts.as_slice(),
+            Expr::Call(_) => return None,
         };
         let mut fields = Vec::new();
         for part in parts {
@@ -38,7 +53,7 @@ impl Expr {
     }
 }
 
-/// A part of an `encodedin` expression.
+/// A part of an expression.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Part {
     /// Single field name.
@@ -110,10 +125,17 @@ impl fmt::Display for Part {
     }
 }
 
+impl fmt::Display for Call {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}({})", self.function, self.argument)
+    }
+}
+
 impl fmt::Display for Expr {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Expr::Part(part) => part.fmt(f),
+            Expr::Call(call) => call.fmt(f),
             Expr::Concat(parts) => {
                 f.write_str("(")?;
                 for (i, part) in parts.iter().enumerate() {
@@ -153,8 +175,23 @@ fn build_expr(pair: Pair<'_, Rule>) -> Result<Expr> {
             Ok(Expr::Concat(parts))
         }
         Rule::atom => Ok(Expr::Part(build_part(inner)?)),
+        Rule::call => Ok(Expr::Call(build_call(inner)?)),
         rule => unreachable!("unexpected rule under expr: {rule:?}"),
     }
+}
+
+fn build_call(pair: Pair<'_, Rule>) -> Result<Call> {
+    let mut inner = pair.into_inner();
+    let function = inner
+        .next()
+        .context("call has no function")?
+        .as_str()
+        .to_string();
+    let argument = build_expr(inner.next().context("call has no argument")?)?;
+    Ok(Call {
+        function,
+        argument: Box::new(argument),
+    })
 }
 
 fn build_part(pair: Pair<'_, Rule>) -> Result<Part> {
@@ -256,8 +293,31 @@ mod tests {
     }
 
     #[test]
+    fn parses_call() {
+        // UMOV_asimdins_W_w's byte index, from its value table.
+        let expr: Expr = "UInt(imm5[4:1])".parse().unwrap();
+        assert_eq!(
+            expr,
+            Expr::Call(Call {
+                function: "UInt".into(),
+                argument: Box::new(Expr::Part(Part::Slice(Slice {
+                    name: "imm5".into(),
+                    bits: SliceBits::Range { hi: 4, lo: 1 },
+                }))),
+            }),
+        );
+        assert_eq!(expr.fields(), None);
+    }
+
+    #[test]
     fn prints_as_parsed() {
-        for text in ["imm12", "(N :: imms :: immr)", "size[0]", "cmode[2:1]"] {
+        for text in [
+            "imm12",
+            "(N :: imms :: immr)",
+            "size[0]",
+            "cmode[2:1]",
+            "UInt(imm5[4:1])",
+        ] {
             assert_eq!(text.parse::<Expr>().unwrap().to_string(), text);
         }
     }

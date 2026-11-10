@@ -1,13 +1,14 @@
-// MRA encodedin attribute grammar.
+// The MRA's expression notation, a subset of ASL.
 // 
-// Covers bare identifiers, bit-slice subscripts, and `::`
-// concatenations. Mirrors the surface forms observed in the
-// AArch64 corpus.
+// The MRA writes a field, or a value computed from fields, in this notation:
+// an `encodedin` attribute as `(imms :: immr)`, a value-table cell as
+// `UInt(imm5[4:1])`. Mirrors the forms observed in the AArch64 corpus.
 
 WHITESPACE = _{ " " | "\t" }
 
 text   =  { SOI ~ expr ~ EOI }
-expr   =  { concat | atom }
+expr   =  { call | concat | atom }
+call   =  { ident ~ "(" ~ expr ~ ")" }
 concat =  { "(" ~ atom ~ ("::" ~ atom)+ ~ ")" }
 atom   =  { slice | ident }
 slice  =  { ident ~ "[" ~ range ~ "]" }
