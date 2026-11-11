@@ -5,6 +5,10 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
@@ -12,12 +16,14 @@
 use super::operands::*;
 use crate::ordered::*;
 use bidir::{
-    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, WellFormed,
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward, WellFormed,
 };
 use prim::*;
 use vstd::prelude::*;
 
 const _: () = bidir::assert_bijection::<EncdecOrdered, (b2, b2), Ordered>();
+const _: () = bidir::assert_total_backward::<EncdecOrdered>();
 
 verus! {
 
@@ -187,6 +193,18 @@ impl LandsLeft for EncdecBounds {
             EncBounds { lo, hi, rn } => {
                 EncdecOrdered::lands_right((lo, hi));
                 EncdecGpr::lands_left(rn);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecBounds {
+    proof fn total_forward(asm: Bounds) {
+        reveal(<EncdecBounds as SpecMapping>::spec_forward);
+        match asm {
+            Bounds { o, r } => {
+                EncdecOrdered::total_backward(o);
+                EncdecGpr::total_forward(r);
             },
         }
     }

@@ -58,6 +58,13 @@ impl<'a, W: Write> Emitter<'a, W> {
         writeln!(self.out, "    reason = \"bidsl-generated code\"")?;
         writeln!(self.out, ")]")?;
         writeln!(self.out, "#![allow(")?;
+        writeln!(self.out, "    unused_imports,")?;
+        writeln!(
+            self.out,
+            "    reason = \"every law trait is imported whether or not the module uses it\""
+        )?;
+        writeln!(self.out, ")]")?;
+        writeln!(self.out, "#![allow(")?;
         writeln!(self.out, "    non_shorthand_field_patterns,")?;
         writeln!(
             self.out,
@@ -76,20 +83,35 @@ impl<'a, W: Write> Emitter<'a, W> {
         writeln!(self.out)?;
 
         // Assert that each extern mapping called here is an executable
-        // bijection between the ends its header declares.
+        // bijection between the ends its header declares and is total on each
+        // end marked total.
         let callees = derive::extern_callees(program, file)?;
         for callee in &callees {
             for side in Side::both() {
-                let param = callee.params.on(side);
+                let param = &callee.ends.on(side).param;
                 check_prim_type(&param.name, &param.ty)?;
             }
             writeln!(
                 self.out,
                 "const _: () = bidir::assert_bijection::<{}, {}, {}>();",
                 mapping_type_name(&callee.name),
-                ty(&callee.params.left.ty),
-                ty(&callee.params.right.ty),
+                ty(&callee.ends.left.param.ty),
+                ty(&callee.ends.right.param.ty),
             )?;
+            if callee.ends.left.total {
+                writeln!(
+                    self.out,
+                    "const _: () = bidir::assert_total_forward::<{}>();",
+                    mapping_type_name(&callee.name),
+                )?;
+            }
+            if callee.ends.right.total {
+                writeln!(
+                    self.out,
+                    "const _: () = bidir::assert_total_backward::<{}>();",
+                    mapping_type_name(&callee.name),
+                )?;
+            }
         }
         if !callees.is_empty() {
             writeln!(self.out)?;
@@ -205,12 +227,16 @@ impl<'a, W: Write> Emitter<'a, W> {
 
         writeln!(self.out, "impl SpecMapping for {name} {{")?;
         self.out.indent();
-        writeln!(self.out, "type Left = {};", ty(&mapping.sig.params.left.ty))?;
+        writeln!(
+            self.out,
+            "type Left = {};",
+            ty(&mapping.sig.ends.left.param.ty)
+        )?;
         writeln!(self.out)?;
         writeln!(
             self.out,
             "type Right = {};",
-            ty(&mapping.sig.params.right.ty)
+            ty(&mapping.sig.ends.right.param.ty)
         )?;
         writeln!(self.out)?;
         self.trait_func(&name, &fns.forward, Dir::Forward, Mode::Spec)?;
@@ -248,7 +274,7 @@ impl<'a, W: Write> Emitter<'a, W> {
         if arms.is_empty() {
             return Ok(());
         }
-        let param = mapping.sig.params.on(side);
+        let param = &mapping.sig.ends.on(side).param;
         writeln!(self.out)?;
         writeln!(
             self.out,
@@ -374,7 +400,7 @@ impl<'a, W: Write> Emitter<'a, W> {
     /// The impl proving the mapping's type satisfies one law.
     fn law(&mut self, mapping: &bi::DeclMapping, body: &derive::LawBody) -> Result<(), Error> {
         let law = body.law;
-        let subject = mapping.sig.params.on(law.subject());
+        let subject = &mapping.sig.ends.on(law.subject()).param;
         writeln!(
             self.out,
             "impl {} for {} {{",
@@ -425,10 +451,12 @@ impl<'a, W: Write> Emitter<'a, W> {
         law: Law,
         fact: &RefinedFact,
     ) -> Result<(), Error> {
-        let params = &mapping.sig.params;
+        let ends = &mapping.sig.ends;
         match fact {
             RefinedFact::ViewOfLiteral(literal) => {
-                let position = literal.at.ty_in(self.program, params.on(law.builds()))?;
+                let position = literal
+                    .at
+                    .ty_in(self.program, &ends.on(law.builds()).param)?;
                 writeln!(
                     self.out,
                     "{}::lemma_view_of_new({});",
@@ -437,7 +465,7 @@ impl<'a, W: Write> Emitter<'a, W> {
                 )?;
             }
             RefinedFact::ValueOfView(at) => {
-                let subject = &params.on(law.subject()).name;
+                let subject = &ends.on(law.subject()).param.name;
                 writeln!(self.out, "{subject}{at}.lemma_new_of_view();")?;
             }
         }
@@ -1122,7 +1150,7 @@ fn check_prim_types(file: &bi::File) -> Result<(), Error> {
             bi::DeclKind::Mapping(bi::DeclMapping { sig, .. })
             | bi::DeclKind::ExternMapping(sig) => {
                 for side in Side::both() {
-                    let param = sig.params.on(side);
+                    let param = &sig.ends.on(side).param;
                     check_prim_type(&param.name, &param.ty)?;
                 }
             }

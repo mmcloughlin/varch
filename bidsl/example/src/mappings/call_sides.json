@@ -97,7 +97,8 @@
         "ty": {
           "kind": "named",
           "value": "LdrPos32"
-        }
+        },
+        "total": true
       },
       "clauses": [
         {
@@ -191,7 +192,8 @@
         "ty": {
           "kind": "named",
           "value": "LdrPos32"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

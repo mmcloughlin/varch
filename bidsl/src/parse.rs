@@ -12,8 +12,9 @@ use pest_derive::Parser;
 
 use crate::bi::{
     self, Apply, BitsLit, Clause, Decl, DeclEnum, DeclExternType, DeclKind, DeclMapping,
-    DeclStruct, Ends, Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, Map, MappingParam,
-    Operation, Pos, Positioned, Signature, Value, ValueField, ValueKind, ValueStruct, Variant,
+    DeclStruct, Ends, Expr, ExprKind, Field, File, FileId, Ident, LineCol, Loc, Map, MappingEnd,
+    MappingParam, Operation, Pos, Positioned, Signature, Value, ValueField, ValueKind, ValueStruct,
+    Variant,
 };
 use crate::diag::{Error, Reported};
 use crate::source::{Files, Origin};
@@ -310,11 +311,27 @@ impl Parser {
     fn parse_signature(&self, pair: Pair<'_, Rule>) -> Result<Signature, Error> {
         let mut inner = pair.into_inner();
         let name = self.ident(&inner.next().unwrap());
-        let params = Ends {
-            left: self.parse_mapping_param(inner.next().unwrap())?,
-            right: self.parse_mapping_param(inner.next().unwrap())?,
+        let ends = Ends {
+            left: self.parse_end(inner.next().unwrap())?,
+            right: self.parse_end(inner.next().unwrap())?,
         };
-        Ok(Signature { name, params })
+        Ok(Signature { name, ends })
+    }
+
+    fn parse_end(&self, pair: Pair<'_, Rule>) -> Result<MappingEnd, Error> {
+        let mut param = None;
+        let mut total = false;
+        for inner in pair.into_inner() {
+            match inner.as_rule() {
+                Rule::mapping_param => param = Some(self.parse_mapping_param(inner)?),
+                Rule::total => total = true,
+                _ => unreachable!(),
+            }
+        }
+        Ok(MappingEnd {
+            param: param.unwrap(),
+            total,
+        })
     }
 
     fn parse_body(&self, pair: Pair<'_, Rule>) -> Result<Vec<Clause>, Error> {

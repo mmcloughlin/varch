@@ -5,13 +5,18 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
 
 use super::operands::*;
 use bidir::{
-    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, WellFormed,
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward, WellFormed,
 };
 use prim::*;
 use vstd::prelude::*;
@@ -160,6 +165,12 @@ impl LandsRight for EncdecAddAddsubShiftOp {
 impl LandsLeft for EncdecAddAddsubShiftOp {
     proof fn lands_left(shift: b2) {
         reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalForward for EncdecAddAddsubShiftOp {
+    proof fn total_forward(op: AddAddsubShiftOp) {
+        reveal(<EncdecAddAddsubShiftOp as SpecMapping>::spec_forward);
     }
 }
 
@@ -349,6 +360,20 @@ impl LandsLeft for EncdecAdd64AddsubShift {
                 EncdecGpr::lands_left(rm);
                 EncdecGpr::lands_left(rn);
                 EncdecGpr::lands_left(rd);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecAdd64AddsubShift {
+    proof fn total_forward(asm: Add64AddsubShift) {
+        reveal(<EncdecAdd64AddsubShift as SpecMapping>::spec_forward);
+        match asm {
+            Add64AddsubShift { xd, xn, xm, shift, amount } => {
+                EncdecAddAddsubShiftOp::total_forward(shift);
+                EncdecGpr::total_forward(xm);
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
             },
         }
     }

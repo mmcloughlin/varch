@@ -21,6 +21,7 @@ encdec_index_extend_x1x
         literal left.1 0b0
         literal left.0 0b1
         literal left.1 0b1
+    total_backward
 
 encdec_prfm_regoff
     preferred_left
@@ -41,3 +42,6 @@ encdec_prfm_regoff
     lands_left
         EncPrfmRegoff { rm: m, option_2, option_0 }
             callee encdec_index_extend_x1x lands_right (option_2, option_0)
+    total_forward
+        PrfmRegoff { m, extend: encdec_index_extend_x1x((option_2, option_0)) }
+            callee encdec_index_extend_x1x total_backward extend

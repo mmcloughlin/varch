@@ -6,7 +6,8 @@ use std::fmt;
 use anyhow::{Context, Result, bail, ensure};
 use bidsl::bi::{
     Apply, BitsLit, Cast, Clause, Decl, DeclKind, DeclMapping, Ends, Expr, ExprKind, File, Ident,
-    Map, MappingParam, Operation, Signature, Value, ValueField, ValueKind, ValueStruct, Variant,
+    Map, MappingEnd, MappingParam, Operation, Signature, Value, ValueField, ValueKind, ValueStruct,
+    Variant,
 };
 use bidsl::parse::Embedded;
 use bidsl::print;
@@ -171,11 +172,17 @@ fn field_table(
     Ok(DeclMapping {
         sig: Signature {
             name: ident(&type_mapping(type_name)),
-            params: Ends {
-                left: type_param(type_name),
-                right: MappingParam {
-                    name: ident(&enc_field_name(&field.name)),
-                    ty: table_field_type(field)?,
+            ends: Ends {
+                left: MappingEnd {
+                    param: type_param(type_name),
+                    total: false,
+                },
+                right: MappingEnd {
+                    param: MappingParam {
+                        name: ident(&enc_field_name(&field.name)),
+                        ty: table_field_type(field)?,
+                    },
+                    total: false,
                 },
             },
         },
@@ -216,12 +223,18 @@ fn tuple_table(type_name: &str, key: &TableKey, variants: &[EnumVariant]) -> Res
     Ok(DeclMapping {
         sig: Signature {
             name: ident(&tuple_mapping(type_name, key)?),
-            params: Ends {
-                left: MappingParam {
-                    name: ident(&key_param(key)?),
-                    ty: Type::Tuple(elems),
+            ends: Ends {
+                left: MappingEnd {
+                    param: MappingParam {
+                        name: ident(&key_param(key)?),
+                        ty: Type::Tuple(elems),
+                    },
+                    total: false,
                 },
-                right: type_param(type_name),
+                right: MappingEnd {
+                    param: type_param(type_name),
+                    total: false,
+                },
             },
         },
         clauses,
@@ -311,14 +324,20 @@ fn encoding_mapping(entry: &Entry, classification: &Classification) -> Result<Ma
     let mapping = DeclMapping {
         sig: Signature {
             name: ident(&name),
-            params: Ends {
-                left: MappingParam {
-                    name: ident("asm"),
-                    ty: Type::Named(ident(asm)),
+            ends: Ends {
+                left: MappingEnd {
+                    param: MappingParam {
+                        name: ident("asm"),
+                        ty: Type::Named(ident(asm)),
+                    },
+                    total: false,
                 },
-                right: MappingParam {
-                    name: ident("enc"),
-                    ty: Type::Named(ident(&enc)),
+                right: MappingEnd {
+                    param: MappingParam {
+                        name: ident("enc"),
+                        ty: Type::Named(ident(&enc)),
+                    },
+                    total: false,
                 },
             },
         },

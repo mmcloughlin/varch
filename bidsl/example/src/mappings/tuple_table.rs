@@ -5,12 +5,17 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
 
 use bidir::{
-    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, WellFormed,
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward, WellFormed,
 };
 use prim::*;
 use vstd::prelude::*;
@@ -137,6 +142,12 @@ impl LandsLeft for EncdecIndexExtendX1x {
         b1::lemma_view_of_new(0b0);
         b1::lemma_view_of_new(0b1);
         b1::lemma_view_of_new(0b1);
+    }
+}
+
+impl TotalBackward for EncdecIndexExtendX1x {
+    proof fn total_backward(op: IndexExtend) {
+        reveal(<EncdecIndexExtendX1x as SpecMapping>::spec_back);
     }
 }
 
@@ -288,6 +299,17 @@ impl LandsLeft for EncdecPrfmRegoff {
         match enc {
             EncPrfmRegoff { rm: m, option_2, option_0 } => {
                 EncdecIndexExtendX1x::lands_right((option_2, option_0));
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecPrfmRegoff {
+    proof fn total_forward(asm: PrfmRegoff) {
+        reveal(<EncdecPrfmRegoff as SpecMapping>::spec_forward);
+        match asm {
+            PrfmRegoff { m, extend } => {
+                EncdecIndexExtendX1x::total_backward(extend);
             },
         }
     }

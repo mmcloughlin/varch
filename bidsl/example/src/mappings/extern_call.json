@@ -76,7 +76,8 @@
         "ty": {
           "kind": "named",
           "value": "Bounds"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

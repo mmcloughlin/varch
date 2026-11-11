@@ -3,3 +3,5 @@ encdec_gpr
     round_trip_right
     lands_right
     lands_left
+    total_forward
+    total_backward

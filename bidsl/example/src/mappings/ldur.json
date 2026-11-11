@@ -90,7 +90,8 @@
         "ty": {
           "kind": "named",
           "value": "Ldur"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

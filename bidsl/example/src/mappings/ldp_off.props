@@ -35,3 +35,9 @@ encdec_ldp_off
             callee encdec_gpr lands_left rt2
             callee encdec_gpr lands_left rn
             callee encdec_gpr lands_left rt
+    total_forward
+        LdpOff { rt, rt2, rn, imm: sint(imm7) * 8 }
+            callee (sint(bits(7)) * 8 <-> i16(-512..504 by 8)) total_backward imm
+            callee encdec_gpr total_forward rt2
+            callee encdec_gpr total_forward rn
+            callee encdec_gpr total_forward rt

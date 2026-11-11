@@ -97,7 +97,8 @@
         "ty": {
           "kind": "named",
           "value": "Umulh64Dp3src"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

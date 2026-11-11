@@ -200,7 +200,8 @@
         "ty": {
           "kind": "named",
           "value": "Bitmask"
-        }
+        },
+        "total": true
       },
       "clauses": [
         {
@@ -252,7 +253,8 @@
         "ty": {
           "kind": "named",
           "value": "And64LogImm"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",
@@ -426,7 +428,8 @@
         "ty": {
           "kind": "named",
           "value": "Bitmask"
-        }
+        },
+        "total": true
       },
       "clauses": [
         {
@@ -481,7 +484,8 @@
         "ty": {
           "kind": "named",
           "value": "And64LogImm"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

@@ -160,14 +160,16 @@ pub enum Law {
     RoundTripRight,
     LandsRight,
     LandsLeft,
+    TotalForward,
+    TotalBackward,
 }
 
 impl Law {
     /// The end the law's value is taken from.
     pub fn subject(self) -> Side {
         match self {
-            Self::RoundTripLeft | Self::LandsRight => Side::Left,
-            Self::RoundTripRight | Self::LandsLeft => Side::Right,
+            Self::RoundTripLeft | Self::LandsRight | Self::TotalForward => Side::Left,
+            Self::RoundTripRight | Self::LandsLeft | Self::TotalBackward => Side::Right,
         }
     }
 
@@ -179,6 +181,8 @@ impl Law {
             Self::RoundTripRight => Self::RoundTripLeft,
             Self::LandsRight => Self::LandsLeft,
             Self::LandsLeft => Self::LandsRight,
+            Self::TotalForward => Self::TotalBackward,
+            Self::TotalBackward => Self::TotalForward,
         }
     }
 
@@ -195,8 +199,8 @@ impl Law {
     /// The end the law's body builds.
     pub fn builds(self) -> Side {
         match self {
-            Self::RoundTripLeft | Self::LandsRight => Side::Right,
-            Self::RoundTripRight | Self::LandsLeft => Side::Left,
+            Self::RoundTripLeft | Self::LandsRight | Self::TotalForward => Side::Right,
+            Self::RoundTripRight | Self::LandsLeft | Self::TotalBackward => Side::Left,
         }
     }
 
@@ -204,7 +208,17 @@ impl Law {
     pub fn round_trips(self) -> bool {
         match self {
             Self::RoundTripLeft | Self::RoundTripRight => true,
-            Self::LandsRight | Self::LandsLeft => false,
+            Self::LandsRight | Self::LandsLeft | Self::TotalForward | Self::TotalBackward => false,
+        }
+    }
+
+    /// Reports whether the law says a direction is total.
+    pub fn is_totality(self) -> bool {
+        match self {
+            Self::TotalForward | Self::TotalBackward => true,
+            Self::RoundTripLeft | Self::RoundTripRight | Self::LandsRight | Self::LandsLeft => {
+                false
+            }
         }
     }
 
@@ -215,8 +229,8 @@ impl Law {
         match self {
             Self::RoundTripLeft => &[Dir::Forward, Dir::Backward],
             Self::RoundTripRight => &[Dir::Backward, Dir::Forward],
-            Self::LandsRight => &[Dir::Forward],
-            Self::LandsLeft => &[Dir::Backward],
+            Self::LandsRight | Self::TotalForward => &[Dir::Forward],
+            Self::LandsLeft | Self::TotalBackward => &[Dir::Backward],
         }
     }
 }
@@ -296,6 +310,8 @@ impl Properties {
     }
 
     /// The body of each law's proof.
+    ///
+    /// A totality law is present only if the signature declares it.
     pub fn bodies(&self) -> &[LawBody] {
         &self.bodies
     }
@@ -336,7 +352,7 @@ pub fn extern_callees<'a>(
 
 /// The properties `mapping` is claimed to have.
 pub fn properties(program: &Program, mapping: &DeclMapping) -> Result<Properties, Error> {
-    Ok(clause_sites(program, mapping)?.laws(&mapping.sig.name))
+    Ok(clause_sites(program, mapping)?.laws(&mapping.sig))
 }
 
 /// Where each part of every clause of `mapping` sits.
@@ -360,14 +376,19 @@ struct MappingSites<'a> {
 }
 
 impl MappingSites<'_> {
-    /// The properties the clauses establish for the mapping `name`.
-    fn laws(self, name: &Ident) -> Properties {
+    /// The properties the clauses establish for the mapping `sig` declares.
+    fn laws(self, sig: &Signature) -> Properties {
+        let mut bodies = Vec::new();
+        for law in Law::VARIANTS {
+            // Skip a totality law the mapping does not declare.
+            if law.is_totality() && !sig.ends.on(law.subject()).total {
+                continue;
+            }
+            bodies.push(self.law_body(*law));
+        }
         Properties {
-            mapping: name.clone(),
-            bodies: Law::VARIANTS
-                .iter()
-                .map(|law| self.law_body(*law))
-                .collect(),
+            mapping: sig.name.clone(),
+            bodies,
             preferred: Ends {
                 left: self.preferred(Side::Left),
                 right: self.preferred(Side::Right),
@@ -409,7 +430,11 @@ impl MappingSites<'_> {
         for sites in &self.clauses {
             // Law depends upon relating any literals to their refined type
             // wrappers.
-            facts.extend(sites.literals(law.builds()).map(RefinedFact::ViewOfLiteral));
+            //
+            // Skip this for a totality law. It says only that a value is built.
+            if !law.is_totality() {
+                facts.extend(sites.literals(law.builds()).map(RefinedFact::ViewOfLiteral));
+            }
 
             // Cite the clause's callees in an arm matching its end.
             arms.push(Arm {
@@ -1673,5 +1698,38 @@ mod tests {
             ),
             "a call or arithmetic anywhere but a struct field's value is unsupported",
         );
+    }
+
+    /// The totality laws `mapping` has a body for.
+    fn totality_laws(mapping: &DeclMapping) -> Vec<Law> {
+        let properties = properties(&Program::new(), mapping).unwrap();
+        let mut laws = Vec::new();
+        for body in properties.bodies() {
+            if body.law.is_totality() {
+                laws.push(body.law);
+            }
+        }
+        laws
+    }
+
+    #[test]
+    fn test_declared_totality() {
+        let m = mapping(
+            "mapping m (asm: A) <-> total (enc: E) {
+                A { xd, xn } <-> E { rn: f(xn), rd: f(xd) },
+            }",
+        );
+
+        // Going from `enc` to `asm` runs `f` backward, from `rn` to `xn`.
+        assert_eq!(totality_laws(&m), [Law::TotalBackward]);
+        assert_eq!(
+            arms_of(&m, Law::TotalBackward),
+            "E { rn: f(xn), rd: f(xd) }\n  f total_backward rn\n  f total_backward rd",
+        );
+    }
+
+    #[test]
+    fn test_undeclared_totality() {
+        assert_eq!(totality_laws(&mapping(WIRING)), []);
     }
 }

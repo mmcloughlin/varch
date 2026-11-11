@@ -126,7 +126,8 @@
         "ty": {
           "kind": "named",
           "value": "Small"
-        }
+        },
+        "total": true
       },
       "clauses": [
         {
@@ -169,7 +170,8 @@
         "ty": {
           "kind": "named",
           "value": "Outer"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

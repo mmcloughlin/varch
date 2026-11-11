@@ -33,3 +33,8 @@ encdec_umulh_64_dp_3src
             callee encdec_gpr lands_left rm
             callee encdec_gpr lands_left rn
             callee encdec_gpr lands_left rd
+    total_forward
+        Umulh64Dp3src { xd, xn, xm }
+            callee encdec_gpr total_forward xm
+            callee encdec_gpr total_forward xn
+            callee encdec_gpr total_forward xd

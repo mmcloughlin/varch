@@ -17,7 +17,8 @@
         "ty": {
           "kind": "named",
           "value": "ByteIndexExtend"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "option",
@@ -162,7 +163,8 @@
         "ty": {
           "kind": "named",
           "value": "LdrbExtended"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

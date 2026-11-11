@@ -8,6 +8,7 @@ encdec_add_addsub_imm_shift_op
         literal right 0b0
         literal right 0b1
     lands_left
+    total_forward
 
 encdec_add_64_addsub_imm
     preferred_left
@@ -40,3 +41,8 @@ encdec_add_64_addsub_imm
             callee encdec_add_addsub_imm_shift_op lands_left sh
             callee encdec_gpr lands_left rn
             callee encdec_gpr lands_left rd
+    total_forward
+        Add64AddsubImm { xd, xn, imm: Imm12 { value: imm12 }, shift }
+            callee encdec_add_addsub_imm_shift_op total_forward shift
+            callee encdec_gpr total_forward xn
+            callee encdec_gpr total_forward xd

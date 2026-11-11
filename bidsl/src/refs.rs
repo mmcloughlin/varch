@@ -140,8 +140,8 @@ impl<'a> ReferenceWalk<'a> {
 
     /// Record the modules a mapping's ends reach.
     fn signature(&mut self, sig: &bi::Signature) -> Result<(), Error> {
-        self.ty(&sig.params.left.ty)?;
-        self.ty(&sig.params.right.ty)
+        self.ty(&sig.ends.left.param.ty)?;
+        self.ty(&sig.ends.right.param.ty)
     }
 
     fn ty(&mut self, ty: &types::Type) -> Result<(), Error> {

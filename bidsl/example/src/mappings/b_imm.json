@@ -48,7 +48,8 @@
         "ty": {
           "kind": "named",
           "value": "B"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

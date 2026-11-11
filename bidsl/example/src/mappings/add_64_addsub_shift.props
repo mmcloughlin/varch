@@ -10,6 +10,7 @@ encdec_add_addsub_shift_op
         literal right 0b01
         literal right 0b10
     lands_left
+    total_forward
 
 encdec_add_64_addsub_shift
     preferred_left
@@ -48,3 +49,9 @@ encdec_add_64_addsub_shift
             callee encdec_gpr lands_left rm
             callee encdec_gpr lands_left rn
             callee encdec_gpr lands_left rd
+    total_forward
+        Add64AddsubShift { xd, xn, xm, shift, amount }
+            callee encdec_add_addsub_shift_op total_forward shift
+            callee encdec_gpr total_forward xm
+            callee encdec_gpr total_forward xn
+            callee encdec_gpr total_forward xd

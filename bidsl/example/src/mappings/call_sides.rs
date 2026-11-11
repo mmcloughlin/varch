@@ -5,13 +5,18 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
 
 use super::operands::*;
 use bidir::{
-    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, WellFormed,
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward, WellFormed,
 };
 use prim::*;
 use vstd::prelude::*;
@@ -209,6 +214,19 @@ impl LandsLeft for EncdecLdrPos32EncLeft {
     }
 }
 
+impl TotalBackward for EncdecLdrPos32EncLeft {
+    proof fn total_backward(asm: LdrPos32) {
+        reveal(<EncdecLdrPos32EncLeft as SpecMapping>::spec_back);
+        match asm {
+            LdrPos32 { rt, rn, pimm } => {
+                EncdecGpr::total_forward(rn);
+                EncdecGpr::total_forward(rt);
+                ScaledU16InU16Repr::<4, 4095>::total_forward(pimm);
+            },
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecLdrPos32AsmLeft;
 
@@ -365,6 +383,19 @@ impl LandsLeft for EncdecLdrPos32AsmLeft {
                 ScaledU16InU16Repr::<4, 4095>::lands_left(imm12);
                 EncdecGpr::lands_left(rn);
                 EncdecGpr::lands_left(rt);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecLdrPos32AsmLeft {
+    proof fn total_forward(asm: LdrPos32) {
+        reveal(<EncdecLdrPos32AsmLeft as SpecMapping>::spec_forward);
+        match asm {
+            LdrPos32 { rt, rn, pimm } => {
+                ScaledU16InU16Repr::<4, 4095>::total_forward(pimm);
+                EncdecGpr::total_forward(rn);
+                EncdecGpr::total_forward(rt);
             },
         }
     }

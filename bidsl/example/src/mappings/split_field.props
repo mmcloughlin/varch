@@ -23,6 +23,10 @@ encdec_adr
         EncAdr { immlo, immhi, rd: encdec_gpr(xd) }
             callee (sint(bits(19) ++ bits(2)) <-> i32(-1048576..1048575 by 1)) lands_right (immhi, immlo)
             callee encdec_gpr lands_left rd
+    total_forward
+        Adr { xd, label: sint(immhi ++ immlo) }
+            callee (sint(bits(19) ++ bits(2)) <-> i32(-1048576..1048575 by 1)) total_backward label
+            callee encdec_gpr total_forward xd
 
 encdec_adrp
     preferred_left
@@ -49,6 +53,10 @@ encdec_adrp
         EncAdr { immlo, immhi, rd: encdec_gpr(xd) }
             callee (sint(bits(19) ++ bits(2)) * 4096 <-> i64(-4294967296..4294963200 by 4096)) lands_right (immhi, immlo)
             callee encdec_gpr lands_left rd
+    total_forward
+        Adrp { xd, label: sint(immhi ++ immlo) * 4096 }
+            callee (sint(bits(19) ++ bits(2)) * 4096 <-> i64(-4294967296..4294963200 by 4096)) total_backward label
+            callee encdec_gpr total_forward xd
 
 encdec_tbz
     preferred_left
@@ -81,3 +89,8 @@ encdec_tbz
             callee (bits(1) ++ bits(5) <-> bits(6)) lands_right (b5, b40)
             callee (sint(bits(14)) * 4 <-> i16(-32768..32764 by 4)) lands_right imm14
             callee encdec_gpr lands_left rt
+    total_forward
+        Tbz { rt, imm: b5 ++ b40, label: sint(imm14) * 4 }
+            callee (bits(1) ++ bits(5) <-> bits(6)) total_backward imm
+            callee (sint(bits(14)) * 4 <-> i16(-32768..32764 by 4)) total_backward label
+            callee encdec_gpr total_forward rt

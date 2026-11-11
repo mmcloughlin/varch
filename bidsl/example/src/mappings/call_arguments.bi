@@ -24,11 +24,11 @@ struct And64LogImm {
     imm: Bitmask,
 }
 
-mapping encdec_bitmask_tuple (fields: (bits(1), bits(6), bits(6))) <-> (imm: Bitmask) {
+mapping encdec_bitmask_tuple (fields: (bits(1), bits(6), bits(6))) <-> total (imm: Bitmask) {
     (n, immr, imms) <-> Bitmask { n, immr, imms },
 }
 
-mapping encdec_and_64_log_imm_tuple (asm: And64LogImm) <-> (enc: EncAnd64LogImm) {
+mapping encdec_and_64_log_imm_tuple (asm: And64LogImm) total <-> (enc: EncAnd64LogImm) {
     And64LogImm { xd, xn, imm: encdec_bitmask_tuple((n, immr, imms)) }
       <-> EncAnd64LogImm { n, immr, imms, rn: encdec_gpr(xn), rd: encdec_gpr(xd) },
 }
@@ -39,11 +39,11 @@ struct BitmaskFields {
     imms: bits(6),
 }
 
-mapping encdec_bitmask_struct (fields: BitmaskFields) <-> (imm: Bitmask) {
+mapping encdec_bitmask_struct (fields: BitmaskFields) <-> total (imm: Bitmask) {
     BitmaskFields { n, immr, imms } <-> Bitmask { n, immr, imms },
 }
 
-mapping encdec_and_64_log_imm_struct (asm: And64LogImm) <-> (enc: EncAnd64LogImm) {
+mapping encdec_and_64_log_imm_struct (asm: And64LogImm) total <-> (enc: EncAnd64LogImm) {
     And64LogImm { xd, xn, imm: encdec_bitmask_struct(BitmaskFields { n, immr, imms }) }
       <-> EncAnd64LogImm { n, immr, imms, rn: encdec_gpr(xn), rd: encdec_gpr(xd) },
 }

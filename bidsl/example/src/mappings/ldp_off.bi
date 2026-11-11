@@ -17,7 +17,7 @@ struct EncLdpOff {
     rt: bits(5),
 }
 
-mapping encdec_ldp_off (asm: LdpOff) <-> (enc: EncLdpOff) {
+mapping encdec_ldp_off (asm: LdpOff) total <-> (enc: EncLdpOff) {
     LdpOff { rt, rt2, rn, imm: sint(imm7) * 8 }
       <-> EncLdpOff { imm7, rt2: encdec_gpr(rt2), rn: encdec_gpr(rn), rt: encdec_gpr(rt) },
 }

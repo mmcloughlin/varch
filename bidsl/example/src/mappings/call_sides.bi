@@ -15,12 +15,12 @@ struct LdrPos32 {
     pimm: u16(0..16380 by 4),
 }
 
-mapping encdec_ldr_pos_32_enc_left (enc: EncLdrPos32) <-> (asm: LdrPos32) {
+mapping encdec_ldr_pos_32_enc_left (enc: EncLdrPos32) <-> total (asm: LdrPos32) {
     EncLdrPos32 { imm12, rn: encdec_gpr(rn), rt: encdec_gpr(rt) }
       <-> LdrPos32 { rt, rn, pimm: imm12 * 4 },
 }
 
-mapping encdec_ldr_pos_32_asm_left (asm: LdrPos32) <-> (enc: EncLdrPos32) {
+mapping encdec_ldr_pos_32_asm_left (asm: LdrPos32) total <-> (enc: EncLdrPos32) {
     LdrPos32 { rt, rn, pimm: imm12 * 4 }
       <-> EncLdrPos32 { imm12, rn: encdec_gpr(rn), rt: encdec_gpr(rt) },
 }

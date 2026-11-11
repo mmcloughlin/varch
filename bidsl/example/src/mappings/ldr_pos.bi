@@ -15,7 +15,7 @@ struct EncLdrPos {
     rt: bits(5),
 }
 
-mapping encdec_ldr_pos (asm: LdrPos) <-> (enc: EncLdrPos) {
+mapping encdec_ldr_pos (asm: LdrPos) total <-> (enc: EncLdrPos) {
     LdrPos { rt, rn, pimm }
       <-> EncLdrPos { imm12: pimm / 8, rn: encdec_gpr(rn), rt: encdec_gpr(rt) },
 }

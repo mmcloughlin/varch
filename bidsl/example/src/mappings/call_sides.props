@@ -29,6 +29,11 @@ encdec_ldr_pos_32_enc_left
             callee encdec_gpr lands_right rn
             callee encdec_gpr lands_right rt
             callee (bits(12) * 4 <-> u16(0..16380 by 4)) lands_left pimm
+    total_backward
+        LdrPos32 { rt, rn, pimm: imm12 * 4 }
+            callee encdec_gpr total_forward rn
+            callee encdec_gpr total_forward rt
+            callee (bits(12) * 4 <-> u16(0..16380 by 4)) total_backward pimm
 
 encdec_ldr_pos_32_asm_left
     preferred_left
@@ -61,3 +66,8 @@ encdec_ldr_pos_32_asm_left
             callee (bits(12) * 4 <-> u16(0..16380 by 4)) lands_right imm12
             callee encdec_gpr lands_left rn
             callee encdec_gpr lands_left rt
+    total_forward
+        LdrPos32 { rt, rn, pimm: imm12 * 4 }
+            callee (bits(12) * 4 <-> u16(0..16380 by 4)) total_backward pimm
+            callee encdec_gpr total_forward rn
+            callee encdec_gpr total_forward rt

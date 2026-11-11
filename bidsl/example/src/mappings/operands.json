@@ -28,7 +28,8 @@
         "ty": {
           "kind": "named",
           "value": "Gpr"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "r",
@@ -42,7 +43,8 @@
               "last_index": 31
             }
           }
-        }
+        },
+        "total": true
       },
       "clauses": [
         {

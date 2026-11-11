@@ -2,7 +2,8 @@
 //!
 //! Their bidsl declarations are in `ordered.bi`.
 use bidir::{
-    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, WellFormed,
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    WellFormed,
 };
 use prim::*;
 use vstd::prelude::*;
@@ -91,6 +92,11 @@ impl LandsRight for EncdecOrdered {
 
 impl LandsLeft for EncdecOrdered {
     proof fn lands_left(o: Ordered) {
+    }
+}
+
+impl TotalBackward for EncdecOrdered {
+    proof fn total_backward(o: Ordered) {
     }
 }
 
