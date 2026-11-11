@@ -290,69 +290,114 @@ macro_rules! for_each_route_node {
             }
             loadlit regions [] {
                 [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0)] => (leaf Ldr32Loadlit);
+                [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1)] => (leaf LdrSLoadlit);
                 [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0)] => (leaf Ldr64Loadlit);
+                [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1)] => (leaf LdrDLoadlit);
                 [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0)] => (leaf Ldrsw64Loadlit);
+                [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1)] => (leaf LdrQLoadlit);
                 [(opc, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0)] => (leaf PrfmPLoadlit);
             }
             ldstnapair_offs regions [] {
                 [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)] => (leaf Stnp32LdstnapairOffs);
                 [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)] => (leaf Ldnp32LdstnapairOffs);
+                [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)] => (leaf StnpSLdstnapairOffs);
+                [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)] => (leaf LdnpSLdstnapairOffs);
+                [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)] => (leaf StnpDLdstnapairOffs);
+                [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)] => (leaf LdnpDLdstnapairOffs);
                 [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)] => (leaf Stnp64LdstnapairOffs);
                 [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)] => (leaf Ldnp64LdstnapairOffs);
+                [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)] => (leaf StnpQLdstnapairOffs);
+                [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)] => (leaf LdnpQLdstnapairOffs);
             }
             ldstpair_post regions [] {
                 [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)] => (leaf Stp32LdstpairPost);
                 [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)] => (leaf Ldp32LdstpairPost);
+                [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)] => (leaf StpSLdstpairPost);
+                [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)] => (leaf LdpSLdstpairPost);
                 [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)] => (leaf Ldpsw64LdstpairPost);
+                [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)] => (leaf StpDLdstpairPost);
                 [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)] => (leaf LdpDLdstpairPost);
                 [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)] => (leaf Stp64LdstpairPost);
                 [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)] => (leaf Ldp64LdstpairPost);
+                [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)] => (leaf StpQLdstpairPost);
+                [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)] => (leaf LdpQLdstpairPost);
             }
             ldstpair_off regions [] {
                 [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)] => (leaf Stp32LdstpairOff);
                 [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)] => (leaf Ldp32LdstpairOff);
+                [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)] => (leaf StpSLdstpairOff);
+                [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)] => (leaf LdpSLdstpairOff);
                 [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)] => (leaf Ldpsw64LdstpairOff);
+                [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)] => (leaf StpDLdstpairOff);
+                [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)] => (leaf LdpDLdstpairOff);
                 [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)] => (leaf Stp64LdstpairOff);
                 [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)] => (leaf Ldp64LdstpairOff);
+                [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)] => (leaf StpQLdstpairOff);
+                [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)] => (leaf LdpQLdstpairOff);
             }
             ldstpair_pre regions [] {
                 [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)] => (leaf Stp32LdstpairPre);
                 [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)] => (leaf Ldp32LdstpairPre);
+                [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)] => (leaf StpSLdstpairPre);
+                [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)] => (leaf LdpSLdstpairPre);
                 [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)] => (leaf Ldpsw64LdstpairPre);
                 [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)] => (leaf StpDLdstpairPre);
+                [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)] => (leaf LdpDLdstpairPre);
                 [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)] => (leaf Stp64LdstpairPre);
                 [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)] => (leaf Ldp64LdstpairPre);
+                [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)] => (leaf StpQLdstpairPre);
+                [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)] => (leaf LdpQLdstpairPre);
             }
             ldst_unscaled regions [] {
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Sturb32LdstUnscaled);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldurb32LdstUnscaled);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldursb64LdstUnscaled);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldursb32LdstUnscaled);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf SturBLdstUnscaled);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdurBLdstUnscaled);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)] => (leaf SturQLdstUnscaled);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)] => (leaf LdurQLdstUnscaled);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Sturh32LdstUnscaled);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldurh32LdstUnscaled);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldursh64LdstUnscaled);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldursh32LdstUnscaled);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf SturHLdstUnscaled);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdurHLdstUnscaled);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Stur32LdstUnscaled);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldur32LdstUnscaled);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldursw64LdstUnscaled);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf SturSLdstUnscaled);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdurSLdstUnscaled);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Stur64LdstUnscaled);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldur64LdstUnscaled);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf PrfumPLdstUnscaled);
+                [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf SturDLdstUnscaled);
+                [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdurDLdstUnscaled);
             }
             ldst_immpost regions [] {
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Strb32LdstImmpost);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldrb32LdstImmpost);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsb64LdstImmpost);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldrsb32LdstImmpost);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrBLdstImmpost);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrBLdstImmpost);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)] => (leaf StrQLdstImmpost);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)] => (leaf LdrQLdstImmpost);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Strh32LdstImmpost);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldrh32LdstImmpost);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsh64LdstImmpost);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldrsh32LdstImmpost);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrHLdstImmpost);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrHLdstImmpost);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Str32LdstImmpost);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldr32LdstImmpost);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsw64LdstImmpost);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrSLdstImmpost);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrSLdstImmpost);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Str64LdstImmpost);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldr64LdstImmpost);
+                [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrDLdstImmpost);
+                [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrDLdstImmpost);
             }
             ldst_unpriv regions [] {
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Sttrb32LdstUnpriv);
@@ -374,15 +419,25 @@ macro_rules! for_each_route_node {
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldrb32LdstImmpre);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsb64LdstImmpre);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldrsb32LdstImmpre);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrBLdstImmpre);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrBLdstImmpre);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)] => (leaf StrQLdstImmpre);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)] => (leaf LdrQLdstImmpre);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Strh32LdstImmpre);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldrh32LdstImmpre);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsh64LdstImmpre);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldrsh32LdstImmpre);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrHLdstImmpre);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrHLdstImmpre);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Str32LdstImmpre);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldr32LdstImmpre);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsw64LdstImmpre);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrSLdstImmpre);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrSLdstImmpre);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Str64LdstImmpre);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldr64LdstImmpre);
+                [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrDLdstImmpre);
+                [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrDLdstImmpre);
             }
             ldst_regoff regions [] {
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)] => (leaf Strb32blLdstRegoff);
@@ -393,32 +448,54 @@ macro_rules! for_each_route_node {
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsb64bLdstRegoff);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)] => (leaf Ldrsb32blLdstRegoff);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldrsb32bLdstRegoff);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)] => (leaf StrBlLdstRegoff);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrBLdstRegoff);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)] => (leaf LdrBlLdstRegoff);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrBLdstRegoff);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)] => (leaf StrQLdstRegoff);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)] => (leaf LdrQLdstRegoff);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Strh32LdstRegoff);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldrh32LdstRegoff);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsh64LdstRegoff);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldrsh32LdstRegoff);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrHLdstRegoff);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrHLdstRegoff);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Str32LdstRegoff);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldr32LdstRegoff);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsw64LdstRegoff);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrSLdstRegoff);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrSLdstRegoff);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Str64LdstRegoff);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldr64LdstRegoff);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b010, 0b010)] => (leaf PrfmPLdstRegoff);
+                [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrDLdstRegoff);
+                [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrDLdstRegoff);
             }
             ldst_pos regions [] {
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Strb32LdstPos);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldrb32LdstPos);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsb64LdstPos);
                 [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldrsb32LdstPos);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrBLdstPos);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrBLdstPos);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)] => (leaf StrQLdstPos);
+                [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)] => (leaf LdrQLdstPos);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Strh32LdstPos);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldrh32LdstPos);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsh64LdstPos);
                 [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)] => (leaf Ldrsh32LdstPos);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrHLdstPos);
+                [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrHLdstPos);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Str32LdstPos);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldr32LdstPos);
                 [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf Ldrsw64LdstPos);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrSLdstPos);
+                [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrSLdstPos);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)] => (leaf Str64LdstPos);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)] => (leaf Ldr64LdstPos);
                 [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)] => (leaf PrfmPLdstPos);
+                [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)] => (leaf StrDLdstPos);
+                [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)] => (leaf LdrDLdstPos);
             }
         }
     };
@@ -4978,6 +5055,32 @@ macro_rules! for_each_route_leaf {
                     not []
                 }
             }
+            LdrSLoadlit lemma_route_ldr_s_loadlit (0xff000000u32, 0x1c000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0)],
+                    ]
+                }
+            }
             Ldr64Loadlit lemma_route_ldr_64_loadlit (0xff000000u32, 0x58000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
@@ -5001,6 +5104,35 @@ macro_rules! for_each_route_leaf {
                     take [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0)]
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdrDLoadlit lemma_route_ldr_d_loadlit (0xff000000u32, 0x5c000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0)],
                     ]
                 }
             }
@@ -5027,7 +5159,39 @@ macro_rules! for_each_route_leaf {
                     take [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0)]
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdrQLoadlit lemma_route_ldr_q_loadlit (0xff000000u32, 0x9c000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0)],
                     ]
                 }
             }
@@ -5054,8 +5218,11 @@ macro_rules! for_each_route_leaf {
                     take [(opc, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0)]
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1)],
                     ]
                 }
             }
@@ -5111,6 +5278,124 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            StnpSLdstnapairOffs lemma_route_stnp_s_ldstnapair_offs (0xffc00000u32, 0x2c000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdnpSLdstnapairOffs lemma_route_ldnp_s_ldstnapair_offs (0xffc00000u32, 0x2c400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                    ]
+                }
+            }
+            StnpDLdstnapairOffs lemma_route_stnp_d_ldstnapair_offs (0xffc00000u32, 0x6c000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdnpDLdstnapairOffs lemma_route_ldnp_d_ldstnapair_offs (0xffc00000u32, 0x6c400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                    ]
+                }
+            }
             Stnp64LdstnapairOffs lemma_route_stnp_64_ldstnapair_offs (0xffc00000u32, 0xa8000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
@@ -5136,6 +5421,10 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                     ]
                 }
             }
@@ -5164,7 +5453,80 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                    ]
+                }
+            }
+            StnpQLdstnapairOffs lemma_route_stnp_q_ldstnapair_offs (0xffc00000u32, 0xac000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdnpQLdstnapairOffs lemma_route_ldnp_q_ldstnapair_offs (0xffc00000u32, 0xac400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
                     ]
                 }
             }
@@ -5222,6 +5584,65 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            StpSLdstpairPost lemma_route_stp_s_ldstpair_post (0xffc00000u32, 0x2c800000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdpSLdstpairPost lemma_route_ldp_s_ldstpair_post (0xffc00000u32, 0x2cc00000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                    ]
+                }
+            }
             Ldpsw64LdstpairPost lemma_route_ldpsw_64_ldstpair_post (0xffc00000u32, 0x68c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
@@ -5248,6 +5669,40 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            StpDLdstpairPost lemma_route_stp_d_ldstpair_post (0xffc00000u32, 0x6c800000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
                     ]
                 }
             }
@@ -5277,7 +5732,10 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
                     ]
                 }
             }
@@ -5307,7 +5765,10 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                     ]
                 }
@@ -5338,9 +5799,85 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                    ]
+                }
+            }
+            StpQLdstpairPost lemma_route_stp_q_ldstpair_post (0xffc00000u32, 0xac800000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdpQLdstpairPost lemma_route_ldp_q_ldstpair_post (0xffc00000u32, 0xacc00000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
                     ]
                 }
             }
@@ -5400,6 +5937,67 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            StpSLdstpairOff lemma_route_stp_s_ldstpair_off (0xffc00000u32, 0x2d000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdpSLdstpairOff lemma_route_ldp_s_ldstpair_off (0xffc00000u32, 0x2d400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                    ]
+                }
+            }
             Ldpsw64LdstpairOff lemma_route_ldpsw_64_ldstpair_off (0xffc00000u32, 0x69400000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
@@ -5427,6 +6025,75 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            StpDLdstpairOff lemma_route_stp_d_ldstpair_off (0xffc00000u32, 0x6d000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdpDLdstpairOff lemma_route_ldp_d_ldstpair_off (0xffc00000u32, 0x6d400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
                     ]
                 }
             }
@@ -5457,7 +6124,11 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                     ]
                 }
             }
@@ -5488,8 +6159,87 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                    ]
+                }
+            }
+            StpQLdstpairOff lemma_route_stp_q_ldstpair_off (0xffc00000u32, 0xad000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdpQLdstpairOff lemma_route_ldp_q_ldstpair_off (0xffc00000u32, 0xad400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
                     ]
                 }
             }
@@ -5551,6 +6301,69 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            StpSLdstpairPre lemma_route_stp_s_ldstpair_pre (0xffc00000u32, 0x2d800000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdpSLdstpairPre lemma_route_ldp_s_ldstpair_pre (0xffc00000u32, 0x2dc00000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                    ]
+                }
+            }
             Ldpsw64LdstpairPre lemma_route_ldpsw_64_ldstpair_pre (0xffc00000u32, 0x69c00000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
@@ -5579,6 +6392,8 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                     ]
                 }
             }
@@ -5610,7 +6425,44 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdpDLdstpairPre lemma_route_ldp_d_ldstpair_pre (0xffc00000u32, 0x6dc00000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
                     ]
                 }
             }
@@ -5642,8 +6494,11 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                     ]
                 }
             }
@@ -5675,9 +6530,89 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
                         [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
                         [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                    ]
+                }
+            }
+            StpQLdstpairPre lemma_route_stp_q_ldstpair_pre (0xffc00000u32, 0xad800000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                    ]
+                }
+            }
+            LdpQLdstpairPre lemma_route_ldp_q_ldstpair_pre (0xffc00000u32, 0xadc00000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                    ]
+                }
+                {
+                    take [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)]
+                    not [
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b0)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (l, 22, 0b1, 0b1)],
+                        [(opc, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (l, 22, 0b1, 0b0)],
                     ]
                 }
             }
@@ -5806,6 +6741,148 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            SturBLdstUnscaled lemma_route_stur_b_ldst_unscaled (0xffe00c00u32, 0x3c000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                    ]
+                }
+            }
+            LdurBLdstUnscaled lemma_route_ldur_b_ldst_unscaled (0xffe00c00u32, 0x3c400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                    ]
+                }
+            }
+            SturQLdstUnscaled lemma_route_stur_q_ldst_unscaled (0xffe00c00u32, 0x3c800000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            LdurQLdstUnscaled lemma_route_ldur_q_ldst_unscaled (0xffe00c00u32, 0x3cc00000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
             Sturh32LdstUnscaled lemma_route_sturh_32_ldst_unscaled (0xffe00c00u32, 0x78000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
@@ -5837,6 +6914,10 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                     ]
                 }
             }
@@ -5871,6 +6952,10 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -5906,6 +6991,10 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                     ]
@@ -5942,9 +7031,98 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
+            SturHLdstUnscaled lemma_route_stur_h_ldst_unscaled (0xffe00c00u32, 0x7c000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                    ]
+                }
+            }
+            LdurHLdstUnscaled lemma_route_ldur_h_ldst_unscaled (0xffe00c00u32, 0x7c400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -5979,10 +7157,16 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
@@ -6017,10 +7201,16 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -6056,12 +7246,113 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            SturSLdstUnscaled lemma_route_stur_s_ldst_unscaled (0xffe00c00u32, 0xbc000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
+            LdurSLdstUnscaled lemma_route_ldur_s_ldst_unscaled (0xffe00c00u32, 0xbc400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -6096,13 +7387,21 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
@@ -6137,13 +7436,21 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -6179,15 +7486,128 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            SturDLdstUnscaled lemma_route_stur_d_ldst_unscaled (0xffe00c00u32, 0xfc000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
+            LdurDLdstUnscaled lemma_route_ldur_d_ldst_unscaled (0xffe00c00u32, 0xfc400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -6320,6 +7740,152 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            StrBLdstImmpost lemma_route_str_b_ldst_immpost (0xffe00c00u32, 0x3c000400u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                    ]
+                }
+            }
+            LdrBLdstImmpost lemma_route_ldr_b_ldst_immpost (0xffe00c00u32, 0x3c400400u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                    ]
+                }
+            }
+            StrQLdstImmpost lemma_route_str_q_ldst_immpost (0xffe00c00u32, 0x3c800400u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            LdrQLdstImmpost lemma_route_ldr_q_ldst_immpost (0xffe00c00u32, 0x3cc00400u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
             Strh32LdstImmpost lemma_route_strh_32_ldst_immpost (0xffe00c00u32, 0x78000400u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
@@ -6352,6 +7918,10 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                     ]
                 }
             }
@@ -6387,6 +7957,10 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -6423,6 +7997,10 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                     ]
@@ -6460,9 +8038,100 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
+            StrHLdstImmpost lemma_route_str_h_ldst_immpost (0xffe00c00u32, 0x7c000400u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                    ]
+                }
+            }
+            LdrHLdstImmpost lemma_route_ldr_h_ldst_immpost (0xffe00c00u32, 0x7c400400u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -6498,10 +8167,16 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
@@ -6537,10 +8212,16 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -6577,12 +8258,115 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            StrSLdstImmpost lemma_route_str_s_ldst_immpost (0xffe00c00u32, 0xbc000400u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
+            LdrSLdstImmpost lemma_route_ldr_s_ldst_immpost (0xffe00c00u32, 0xbc400400u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -6618,13 +8402,21 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
@@ -6660,14 +8452,127 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                    ]
+                }
+            }
+            StrDLdstImmpost lemma_route_str_d_ldst_immpost (0xffe00c00u32, 0xfc000400u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            LdrDLdstImmpost lemma_route_ldr_d_ldst_immpost (0xffe00c00u32, 0xfc400400u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -7301,6 +9206,160 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            StrBLdstImmpre lemma_route_str_b_ldst_immpre (0xffe00c00u32, 0x3c000c00u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                    ]
+                }
+            }
+            LdrBLdstImmpre lemma_route_ldr_b_ldst_immpre (0xffe00c00u32, 0x3c400c00u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                    ]
+                }
+            }
+            StrQLdstImmpre lemma_route_str_q_ldst_immpre (0xffe00c00u32, 0x3c800c00u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            LdrQLdstImmpre lemma_route_ldr_q_ldst_immpre (0xffe00c00u32, 0x3cc00c00u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
             Strh32LdstImmpre lemma_route_strh_32_ldst_immpre (0xffe00c00u32, 0x78000c00u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
@@ -7335,6 +9394,10 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                     ]
                 }
             }
@@ -7372,6 +9435,10 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -7410,6 +9477,10 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                     ]
@@ -7449,9 +9520,104 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
+            StrHLdstImmpre lemma_route_str_h_ldst_immpre (0xffe00c00u32, 0x7c000c00u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                    ]
+                }
+            }
+            LdrHLdstImmpre lemma_route_ldr_h_ldst_immpre (0xffe00c00u32, 0x7c400c00u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -7489,10 +9655,16 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
@@ -7530,10 +9702,16 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -7572,12 +9750,119 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            StrSLdstImmpre lemma_route_str_s_ldst_immpre (0xffe00c00u32, 0xbc000c00u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
+            LdrSLdstImmpre lemma_route_ldr_s_ldst_immpre (0xffe00c00u32, 0xbc400c00u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -7615,13 +9900,21 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
@@ -7659,14 +9952,131 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                    ]
+                }
+            }
+            StrDLdstImmpre lemma_route_str_d_ldst_immpre (0xffe00c00u32, 0xfc000c00u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            LdrDLdstImmpre lemma_route_ldr_d_ldst_immpre (0xffe00c00u32, 0xfc400c00u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -7969,6 +10379,273 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            StrBlLdstRegoff lemma_route_str_bl_ldst_regoff (0xffe0ec00u32, 0x3c206800u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                    ]
+                }
+            }
+            StrBLdstRegoff lemma_route_str_b_ldst_regoff (0xffe00c00u32, 0x3c200800u32) guards [(option, 13, 0b111, 0b011)] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                    ]
+                }
+            }
+            LdrBlLdstRegoff lemma_route_ldr_bl_ldst_regoff (0xffe0ec00u32, 0x3c606800u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                    ]
+                }
+            }
+            LdrBLdstRegoff lemma_route_ldr_b_ldst_regoff (0xffe00c00u32, 0x3c600800u32) guards [(option, 13, 0b111, 0b011)] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                    ]
+                }
+            }
+            StrQLdstRegoff lemma_route_str_q_ldst_regoff (0xffe00c00u32, 0x3ca00800u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            LdrQLdstRegoff lemma_route_ldr_q_ldst_regoff (0xffe00c00u32, 0x3ce00800u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
             Strh32LdstRegoff lemma_route_strh_32_ldst_regoff (0xffe00c00u32, 0x78200800u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
@@ -8008,6 +10685,12 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                     ]
                 }
             }
@@ -8050,6 +10733,12 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -8093,6 +10782,12 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                     ]
@@ -8137,9 +10832,120 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
+            StrHLdstRegoff lemma_route_str_h_ldst_regoff (0xffe00c00u32, 0x7c200800u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                    ]
+                }
+            }
+            LdrHLdstRegoff lemma_route_ldr_h_ldst_regoff (0xffe00c00u32, 0x7c600800u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -8182,10 +10988,18 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
@@ -8228,10 +11042,18 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -8275,12 +11097,135 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            StrSLdstRegoff lemma_route_str_s_ldst_regoff (0xffe00c00u32, 0xbc200800u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
+            LdrSLdstRegoff lemma_route_ldr_s_ldst_regoff (0xffe00c00u32, 0xbc600800u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -8323,13 +11268,23 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
@@ -8372,13 +11327,23 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -8422,15 +11387,150 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            StrDLdstRegoff lemma_route_str_d_ldst_regoff (0xffe00c00u32, 0xfc200800u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b010, 0b010)],
+                    ]
+                }
+            }
+            LdrDLdstRegoff lemma_route_ldr_d_ldst_regoff (0xffe00c00u32, 0xfc600800u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01), (option, 13, 0b111, 0b011)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10), (option, 13, 0b010, 0b010)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -8579,6 +11679,168 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            StrBLdstPos lemma_route_str_b_ldst_pos (0xffc00000u32, 0x3d000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                    ]
+                }
+            }
+            LdrBLdstPos lemma_route_ldr_b_ldst_pos (0xffc00000u32, 0x3d400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                    ]
+                }
+            }
+            StrQLdstPos lemma_route_str_q_ldst_pos (0xffc00000u32, 0x3d800000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            LdrQLdstPos lemma_route_ldr_q_ldst_pos (0xffc00000u32, 0x3dc00000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
             Strh32LdstPos lemma_route_strh_32_ldst_pos (0xffc00000u32, 0x79000000u32) guards [] {
                 {
                     take [(op1, 25, 0b0101, 0b0100)]
@@ -8615,6 +11877,10 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                     ]
                 }
             }
@@ -8654,6 +11920,10 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -8694,6 +11964,10 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                     ]
@@ -8735,9 +12009,108 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
+            StrHLdstPos lemma_route_str_h_ldst_pos (0xffc00000u32, 0x7d000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                    ]
+                }
+            }
+            LdrHLdstPos lemma_route_ldr_h_ldst_pos (0xffc00000u32, 0x7d400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -8777,10 +12150,16 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
@@ -8820,10 +12199,16 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -8864,12 +12249,123 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            StrSLdstPos lemma_route_str_s_ldst_pos (0xffc00000u32, 0xbd000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
+            LdrSLdstPos lemma_route_ldr_s_ldst_pos (0xffc00000u32, 0xbd400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }
@@ -8909,13 +12405,21 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                     ]
                 }
             }
@@ -8955,13 +12459,21 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                     ]
                 }
@@ -9002,15 +12514,138 @@ macro_rules! for_each_route_leaf {
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
                         [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
                         [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
                         [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                    ]
+                }
+            }
+            StrDLdstPos lemma_route_str_d_ldst_pos (0xffc00000u32, 0xfd000000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                    ]
+                }
+            }
+            LdrDLdstPos lemma_route_ldr_d_ldst_pos (0xffc00000u32, 0xfd400000u32) guards [] {
+                {
+                    take [(op1, 25, 0b0101, 0b0100)]
+                    not [
+                        [(op0, 31, 0b1, 0b0), (op1, 25, 0b1111, 0b0000)],
+                        [(op1, 25, 0b1110, 0b1000)],
+                        [(op1, 25, 0b1110, 0b1010)],
+                        [(op1, 25, 0b0111, 0b0101)],
+                        [(op1, 25, 0b0111, 0b0111)],
+                    ]
+                }
+                {
+                    take [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100000000000000, 0b100000000000000)]
+                    not [
+                        [(op0, 28, 0b1011, 0b1000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000100000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0000), (op1, 26, 0b1, 0b0), (op2, 10, 0b110100000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0001), (op2, 10, 0b100000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b010000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b100000000000000)],
+                        [(op0, 28, 0b0011, 0b0010), (op2, 10, 0b110000000000000, 0b110000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000000)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000001)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000010)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000000000000011)],
+                        [(op0, 28, 0b0011, 0b0011), (op2, 10, 0b100100000000011, 0b000100000000010)],
+                    ]
+                }
+                {
+                    take [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)]
+                    not [
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b00), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b11)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b01), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b10), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b00)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b01)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b0), (opc, 22, 0b11, 0b10)],
+                        [(size, 30, 0b11, 0b11), (vr, 26, 0b1, 0b1), (opc, 22, 0b11, 0b00)],
                     ]
                 }
             }

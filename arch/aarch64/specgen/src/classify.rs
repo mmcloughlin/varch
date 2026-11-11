@@ -2220,10 +2220,11 @@ fn enum_type_name(link: &str) -> Option<&'static str> {
         // The byte forms' index extend: `IndexExtend` with no `LSL` row.
         "extend_option" => "ByteIndexExtend",
         // The index amount tables differ only in their nonzero amount (`#1`,
-        // `#2`, `#3`), so we name each for it.
+        // `#2`, `#3`, `#4`), so we name each for it.
         "amount_option__2" => "IndexAmount1",
         "amount_option__4" => "IndexAmount2",
         "amount_option__6" => "IndexAmount3",
+        "amount_option" => "IndexAmount4",
         // The byte forms' amount is always `#0`, written or not.
         "amount" => "IndexAmount0",
         // The prefetch operation tables name the same values but for 24, which

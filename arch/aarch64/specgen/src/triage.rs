@@ -10,7 +10,7 @@ use strum::IntoStaticStr;
 use crate::classify::{Classification, Outcome, classify_encoding};
 use crate::support::Shape;
 
-/// Encodings in scope by name beyond the base.
+/// Encodings in scope by name beyond the class rules.
 const NAMED_ENCODINGS: &[&str] = &[
     // Needed for population count of a scalar integer.
     "FMOV_S32_float2int",
@@ -18,9 +18,6 @@ const NAMED_ENCODINGS: &[&str] = &[
     "CNT_asimdmisc_R",
     "ADDV_asimdall_only",
     "UMOV_asimdins_W_w",
-    // Needed for saving and restoring callee-saved SIMD&FP registers.
-    "STP_D_ldstpair_pre",
-    "LDP_D_ldstpair_post",
 ];
 
 /// The rule that takes an encoding into scope.
@@ -29,6 +26,8 @@ const NAMED_ENCODINGS: &[&str] = &[
 pub enum ScopeRule {
     /// The general-purpose instructions with no architectural feature.
     Base,
+    /// The SIMD&FP loads and stores of Armv8.0.
+    SimdFpLoadStore,
     /// The encodings listed by name.
     Named,
 }
@@ -48,19 +47,32 @@ fn in_scope(class: &Class, encoding: &Encoding) -> Result<Option<ScopeRule>> {
         return Ok(None);
     }
     let named = NAMED_ENCODINGS.contains(&encoding.name.as_str());
-    match (in_base_scope(class, encoding), named) {
-        (true, true) => bail!("`NAMED_ENCODINGS` lists base encoding `{}`", encoding.name),
-        (true, false) => Ok(Some(ScopeRule::Base)),
-        (false, true) => Ok(Some(ScopeRule::Named)),
-        (false, false) => Ok(None),
+    match (class_rule(class, encoding), named) {
+        (Some(rule), true) => bail!(
+            "`NAMED_ENCODINGS` lists `{}`, already in scope by rule `{}`",
+            encoding.name,
+            rule.label()
+        ),
+        (Some(rule), false) => Ok(Some(rule)),
+        (None, true) => Ok(Some(ScopeRule::Named)),
+        (None, false) => Ok(None),
     }
 }
 
-/// Reports whether an encoding is in the base scope.
-fn in_base_scope(class: &Class, encoding: &Encoding) -> bool {
-    class.instruction_class() == Some("general")
-        && class.arch_variant.is_none()
-        && encoding.arch_variant.is_none()
+/// The rule that takes an encoding into scope by its class, if any.
+fn class_rule(class: &Class, encoding: &Encoding) -> Option<ScopeRule> {
+    if encoding.arch_variant.is_some() {
+        return None;
+    }
+    let feature = class
+        .arch_variant
+        .as_ref()
+        .map(|variant| variant.feature.as_str());
+    match (class.instruction_class(), feature) {
+        (Some("general"), None) => Some(ScopeRule::Base),
+        (Some("fpsimd"), Some("FEAT_FP")) => Some(ScopeRule::SimdFpLoadStore),
+        _ => None,
+    }
 }
 
 /// A bucket grouping encodings by their triage outcome.

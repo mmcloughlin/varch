@@ -10,6 +10,7 @@ macro_rules! for_each_register_file {
             simd_fp_h SimdFp index "h" { }
             simd_fp_s SimdFp index "s" { }
             simd_fp_d SimdFp index "d" { }
+            simd_fp_q SimdFp index "q" { }
             simd_fp_v SimdFp index "v" { }
         }
     };
@@ -1111,6 +1112,30 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 imm: (value),
             }
+            LdnpDLdstnapairOffs SymLdnpDLdstnapairOffs [
+                "ldnp " dt1 ", " dt2 ", [" xn ", #" imm "]"
+            ] {
+                dt1: (register simd_fp_d),
+                dt2: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            LdnpQLdstnapairOffs SymLdnpQLdstnapairOffs [
+                "ldnp " qt1 ", " qt2 ", [" xn ", #" imm "]"
+            ] {
+                qt1: (register simd_fp_q),
+                qt2: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            LdnpSLdstnapairOffs SymLdnpSLdstnapairOffs [
+                "ldnp " st1 ", " st2 ", [" xn ", #" imm "]"
+            ] {
+                st1: (register simd_fp_s),
+                st2: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
             Ldpsw64LdstpairOff SymLdpsw64LdstpairOff [
                 "ldpsw " xt1 ", " xt2 ", [" xn ", #" imm "]"
             ] {
@@ -1183,11 +1208,75 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 imm: (value),
             }
+            LdpDLdstpairOff SymLdpDLdstpairOff [
+                "ldp " dt1 ", " dt2 ", [" xn ", #" imm "]"
+            ] {
+                dt1: (register simd_fp_d),
+                dt2: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
             LdpDLdstpairPost SymLdpDLdstpairPost [
                 "ldp " dt1 ", " dt2 ", [" xn "], #" imm
             ] {
                 dt1: (register simd_fp_d),
                 dt2: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            LdpDLdstpairPre SymLdpDLdstpairPre [
+                "ldp " dt1 ", " dt2 ", [" xn ", #" imm "]!"
+            ] {
+                dt1: (register simd_fp_d),
+                dt2: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            LdpQLdstpairOff SymLdpQLdstpairOff [
+                "ldp " qt1 ", " qt2 ", [" xn ", #" imm "]"
+            ] {
+                qt1: (register simd_fp_q),
+                qt2: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            LdpQLdstpairPost SymLdpQLdstpairPost [
+                "ldp " qt1 ", " qt2 ", [" xn "], #" imm
+            ] {
+                qt1: (register simd_fp_q),
+                qt2: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            LdpQLdstpairPre SymLdpQLdstpairPre [
+                "ldp " qt1 ", " qt2 ", [" xn ", #" imm "]!"
+            ] {
+                qt1: (register simd_fp_q),
+                qt2: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            LdpSLdstpairOff SymLdpSLdstpairOff [
+                "ldp " st1 ", " st2 ", [" xn ", #" imm "]"
+            ] {
+                st1: (register simd_fp_s),
+                st2: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            LdpSLdstpairPost SymLdpSLdstpairPost [
+                "ldp " st1 ", " st2 ", [" xn "], #" imm
+            ] {
+                st1: (register simd_fp_s),
+                st2: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            LdpSLdstpairPre SymLdpSLdstpairPre [
+                "ldp " st1 ", " st2 ", [" xn ", #" imm "]!"
+            ] {
+                st1: (register simd_fp_s),
+                st2: (register simd_fp_s),
                 xn: (register gpr_sp_x),
                 imm: (value),
             }
@@ -1623,6 +1712,248 @@ macro_rules! for_each_syntax {
                 xt: (register gpr_x),
                 label: (value),
             }
+            LdrBlLdstRegoff SymLdrBlLdstRegoff [
+                "ldr " bt ", [" xn ", " xm amount "]"
+            ] {
+                bt: (register simd_fp_b),
+                xn: (register gpr_sp_x),
+                xm: (register gpr_x),
+                amount: (table IndexAmount0 {
+                    Absent => "",
+                    Amount0 => ", lsl #0",
+                }),
+            }
+            LdrBLdstImmpost SymLdrBLdstImmpost [
+                "ldr " bt ", [" xn "], #" simm
+            ] {
+                bt: (register simd_fp_b),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdrBLdstImmpre SymLdrBLdstImmpre [
+                "ldr " bt ", [" xn ", #" simm "]!"
+            ] {
+                bt: (register simd_fp_b),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdrBLdstPos SymLdrBLdstPos [
+                "ldr " bt ", [" xn ", #" pimm "]"
+            ] {
+                bt: (register simd_fp_b),
+                xn: (register gpr_sp_x),
+                pimm: (value),
+            }
+            LdrBLdstRegoff SymLdrBLdstRegoff [
+                "ldr " bt ", [" xn ", " m ", " extend amount "]"
+            ] {
+                bt: (register simd_fp_b),
+                xn: (register gpr_sp_x),
+                m: (register by extend ByteIndexExtend {
+                    Uxtw => gpr_w,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table ByteIndexExtend {
+                    Uxtw => "uxtw",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount0 {
+                    Absent => "",
+                    Amount0 => " #0",
+                }),
+            }
+            LdrDLdstImmpost SymLdrDLdstImmpost [
+                "ldr " dt ", [" xn "], #" simm
+            ] {
+                dt: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdrDLdstImmpre SymLdrDLdstImmpre [
+                "ldr " dt ", [" xn ", #" simm "]!"
+            ] {
+                dt: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdrDLdstPos SymLdrDLdstPos [
+                "ldr " dt ", [" xn ", #" pimm "]"
+            ] {
+                dt: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                pimm: (value),
+            }
+            LdrDLdstRegoff SymLdrDLdstRegoff [
+                "ldr " dt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                dt: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount3 {
+                    Amount0 => "#0",
+                    Amount3 => "#3",
+                }),
+            }
+            LdrDLoadlit SymLdrDLoadlit [
+                "ldr " dt ", " label
+            ] {
+                dt: (register simd_fp_d),
+                label: (value),
+            }
+            LdrHLdstImmpost SymLdrHLdstImmpost [
+                "ldr " ht ", [" xn "], #" simm
+            ] {
+                ht: (register simd_fp_h),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdrHLdstImmpre SymLdrHLdstImmpre [
+                "ldr " ht ", [" xn ", #" simm "]!"
+            ] {
+                ht: (register simd_fp_h),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdrHLdstPos SymLdrHLdstPos [
+                "ldr " ht ", [" xn ", #" pimm "]"
+            ] {
+                ht: (register simd_fp_h),
+                xn: (register gpr_sp_x),
+                pimm: (value),
+            }
+            LdrHLdstRegoff SymLdrHLdstRegoff [
+                "ldr " ht ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                ht: (register simd_fp_h),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount1 {
+                    Amount0 => "#0",
+                    Amount1 => "#1",
+                }),
+            }
+            LdrQLdstImmpost SymLdrQLdstImmpost [
+                "ldr " qt ", [" xn "], #" simm
+            ] {
+                qt: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdrQLdstImmpre SymLdrQLdstImmpre [
+                "ldr " qt ", [" xn ", #" simm "]!"
+            ] {
+                qt: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdrQLdstPos SymLdrQLdstPos [
+                "ldr " qt ", [" xn ", #" pimm "]"
+            ] {
+                qt: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                pimm: (value),
+            }
+            LdrQLdstRegoff SymLdrQLdstRegoff [
+                "ldr " qt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                qt: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount4 {
+                    Amount0 => "#0",
+                    Amount4 => "#4",
+                }),
+            }
+            LdrQLoadlit SymLdrQLoadlit [
+                "ldr " qt ", " label
+            ] {
+                qt: (register simd_fp_q),
+                label: (value),
+            }
+            LdrSLdstImmpost SymLdrSLdstImmpost [
+                "ldr " st ", [" xn "], #" simm
+            ] {
+                st: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdrSLdstImmpre SymLdrSLdstImmpre [
+                "ldr " st ", [" xn ", #" simm "]!"
+            ] {
+                st: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdrSLdstPos SymLdrSLdstPos [
+                "ldr " st ", [" xn ", #" pimm "]"
+            ] {
+                st: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                pimm: (value),
+            }
+            LdrSLdstRegoff SymLdrSLdstRegoff [
+                "ldr " st ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                st: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount2 {
+                    Amount0 => "#0",
+                    Amount2 => "#2",
+                }),
+            }
+            LdrSLoadlit SymLdrSLoadlit [
+                "ldr " st ", " label
+            ] {
+                st: (register simd_fp_s),
+                label: (value),
+            }
             Ldtrb32LdstUnpriv SymLdtrb32LdstUnpriv [
                 "ldtrb " wt ", [" xn ", #" simm "]"
             ] {
@@ -1746,6 +2077,41 @@ macro_rules! for_each_syntax {
                 "ldur " xt ", [" xn ", #" simm "]"
             ] {
                 xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdurBLdstUnscaled SymLdurBLdstUnscaled [
+                "ldur " bt ", [" xn ", #" simm "]"
+            ] {
+                bt: (register simd_fp_b),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdurDLdstUnscaled SymLdurDLdstUnscaled [
+                "ldur " dt ", [" xn ", #" simm "]"
+            ] {
+                dt: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdurHLdstUnscaled SymLdurHLdstUnscaled [
+                "ldur " ht ", [" xn ", #" simm "]"
+            ] {
+                ht: (register simd_fp_h),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdurQLdstUnscaled SymLdurQLdstUnscaled [
+                "ldur " qt ", [" xn ", #" simm "]"
+            ] {
+                qt: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            LdurSLdstUnscaled SymLdurSLdstUnscaled [
+                "ldur " st ", [" xn ", #" simm "]"
+            ] {
+                st: (register simd_fp_s),
                 xn: (register gpr_sp_x),
                 simm: (value),
             }
@@ -2351,6 +2717,30 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 imm: (value),
             }
+            StnpDLdstnapairOffs SymStnpDLdstnapairOffs [
+                "stnp " dt1 ", " dt2 ", [" xn ", #" imm "]"
+            ] {
+                dt1: (register simd_fp_d),
+                dt2: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            StnpQLdstnapairOffs SymStnpQLdstnapairOffs [
+                "stnp " qt1 ", " qt2 ", [" xn ", #" imm "]"
+            ] {
+                qt1: (register simd_fp_q),
+                qt2: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            StnpSLdstnapairOffs SymStnpSLdstnapairOffs [
+                "stnp " st1 ", " st2 ", [" xn ", #" imm "]"
+            ] {
+                st1: (register simd_fp_s),
+                st2: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
             Stp32LdstpairOff SymStp32LdstpairOff [
                 "stp " wt1 ", " wt2 ", [" xn ", #" imm "]"
             ] {
@@ -2399,11 +2789,75 @@ macro_rules! for_each_syntax {
                 xn: (register gpr_sp_x),
                 imm: (value),
             }
+            StpDLdstpairOff SymStpDLdstpairOff [
+                "stp " dt1 ", " dt2 ", [" xn ", #" imm "]"
+            ] {
+                dt1: (register simd_fp_d),
+                dt2: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            StpDLdstpairPost SymStpDLdstpairPost [
+                "stp " dt1 ", " dt2 ", [" xn "], #" imm
+            ] {
+                dt1: (register simd_fp_d),
+                dt2: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
             StpDLdstpairPre SymStpDLdstpairPre [
                 "stp " dt1 ", " dt2 ", [" xn ", #" imm "]!"
             ] {
                 dt1: (register simd_fp_d),
                 dt2: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            StpQLdstpairOff SymStpQLdstpairOff [
+                "stp " qt1 ", " qt2 ", [" xn ", #" imm "]"
+            ] {
+                qt1: (register simd_fp_q),
+                qt2: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            StpQLdstpairPost SymStpQLdstpairPost [
+                "stp " qt1 ", " qt2 ", [" xn "], #" imm
+            ] {
+                qt1: (register simd_fp_q),
+                qt2: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            StpQLdstpairPre SymStpQLdstpairPre [
+                "stp " qt1 ", " qt2 ", [" xn ", #" imm "]!"
+            ] {
+                qt1: (register simd_fp_q),
+                qt2: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            StpSLdstpairOff SymStpSLdstpairOff [
+                "stp " st1 ", " st2 ", [" xn ", #" imm "]"
+            ] {
+                st1: (register simd_fp_s),
+                st2: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            StpSLdstpairPost SymStpSLdstpairPost [
+                "stp " st1 ", " st2 ", [" xn "], #" imm
+            ] {
+                st1: (register simd_fp_s),
+                st2: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                imm: (value),
+            }
+            StpSLdstpairPre SymStpSLdstpairPre [
+                "stp " st1 ", " st2 ", [" xn ", #" imm "]!"
+            ] {
+                st1: (register simd_fp_s),
+                st2: (register simd_fp_s),
                 xn: (register gpr_sp_x),
                 imm: (value),
             }
@@ -2588,6 +3042,230 @@ macro_rules! for_each_syntax {
                     Amount3 => "#3",
                 }),
             }
+            StrBlLdstRegoff SymStrBlLdstRegoff [
+                "str " bt ", [" xn ", " xm amount "]"
+            ] {
+                bt: (register simd_fp_b),
+                xn: (register gpr_sp_x),
+                xm: (register gpr_x),
+                amount: (table IndexAmount0 {
+                    Absent => "",
+                    Amount0 => ", lsl #0",
+                }),
+            }
+            StrBLdstImmpost SymStrBLdstImmpost [
+                "str " bt ", [" xn "], #" simm
+            ] {
+                bt: (register simd_fp_b),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            StrBLdstImmpre SymStrBLdstImmpre [
+                "str " bt ", [" xn ", #" simm "]!"
+            ] {
+                bt: (register simd_fp_b),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            StrBLdstPos SymStrBLdstPos [
+                "str " bt ", [" xn ", #" pimm "]"
+            ] {
+                bt: (register simd_fp_b),
+                xn: (register gpr_sp_x),
+                pimm: (value),
+            }
+            StrBLdstRegoff SymStrBLdstRegoff [
+                "str " bt ", [" xn ", " m ", " extend amount "]"
+            ] {
+                bt: (register simd_fp_b),
+                xn: (register gpr_sp_x),
+                m: (register by extend ByteIndexExtend {
+                    Uxtw => gpr_w,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table ByteIndexExtend {
+                    Uxtw => "uxtw",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount0 {
+                    Absent => "",
+                    Amount0 => " #0",
+                }),
+            }
+            StrDLdstImmpost SymStrDLdstImmpost [
+                "str " dt ", [" xn "], #" simm
+            ] {
+                dt: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            StrDLdstImmpre SymStrDLdstImmpre [
+                "str " dt ", [" xn ", #" simm "]!"
+            ] {
+                dt: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            StrDLdstPos SymStrDLdstPos [
+                "str " dt ", [" xn ", #" pimm "]"
+            ] {
+                dt: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                pimm: (value),
+            }
+            StrDLdstRegoff SymStrDLdstRegoff [
+                "str " dt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                dt: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount3 {
+                    Amount0 => "#0",
+                    Amount3 => "#3",
+                }),
+            }
+            StrHLdstImmpost SymStrHLdstImmpost [
+                "str " ht ", [" xn "], #" simm
+            ] {
+                ht: (register simd_fp_h),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            StrHLdstImmpre SymStrHLdstImmpre [
+                "str " ht ", [" xn ", #" simm "]!"
+            ] {
+                ht: (register simd_fp_h),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            StrHLdstPos SymStrHLdstPos [
+                "str " ht ", [" xn ", #" pimm "]"
+            ] {
+                ht: (register simd_fp_h),
+                xn: (register gpr_sp_x),
+                pimm: (value),
+            }
+            StrHLdstRegoff SymStrHLdstRegoff [
+                "str " ht ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                ht: (register simd_fp_h),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount1 {
+                    Amount0 => "#0",
+                    Amount1 => "#1",
+                }),
+            }
+            StrQLdstImmpost SymStrQLdstImmpost [
+                "str " qt ", [" xn "], #" simm
+            ] {
+                qt: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            StrQLdstImmpre SymStrQLdstImmpre [
+                "str " qt ", [" xn ", #" simm "]!"
+            ] {
+                qt: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            StrQLdstPos SymStrQLdstPos [
+                "str " qt ", [" xn ", #" pimm "]"
+            ] {
+                qt: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                pimm: (value),
+            }
+            StrQLdstRegoff SymStrQLdstRegoff [
+                "str " qt ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                qt: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount4 {
+                    Amount0 => "#0",
+                    Amount4 => "#4",
+                }),
+            }
+            StrSLdstImmpost SymStrSLdstImmpost [
+                "str " st ", [" xn "], #" simm
+            ] {
+                st: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            StrSLdstImmpre SymStrSLdstImmpre [
+                "str " st ", [" xn ", #" simm "]!"
+            ] {
+                st: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            StrSLdstPos SymStrSLdstPos [
+                "str " st ", [" xn ", #" pimm "]"
+            ] {
+                st: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                pimm: (value),
+            }
+            StrSLdstRegoff SymStrSLdstRegoff [
+                "str " st ", [" xn ", " m ", " extend " " amount "]"
+            ] {
+                st: (register simd_fp_s),
+                xn: (register gpr_sp_x),
+                m: (register by extend IndexExtend {
+                    Uxtw => gpr_w,
+                    Lsl => gpr_x,
+                    Sxtw => gpr_w,
+                    Sxtx => gpr_x,
+                }),
+                extend: (table IndexExtend {
+                    Uxtw => "uxtw",
+                    Lsl => "lsl",
+                    Sxtw => "sxtw",
+                    Sxtx => "sxtx",
+                }),
+                amount: (table IndexAmount2 {
+                    Amount0 => "#0",
+                    Amount2 => "#2",
+                }),
+            }
             Sttrb32LdstUnpriv SymSttrb32LdstUnpriv [
                 "sttrb " wt ", [" xn ", #" simm "]"
             ] {
@@ -2641,6 +3319,41 @@ macro_rules! for_each_syntax {
                 "stur " xt ", [" xn ", #" simm "]"
             ] {
                 xt: (register gpr_x),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            SturBLdstUnscaled SymSturBLdstUnscaled [
+                "stur " bt ", [" xn ", #" simm "]"
+            ] {
+                bt: (register simd_fp_b),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            SturDLdstUnscaled SymSturDLdstUnscaled [
+                "stur " dt ", [" xn ", #" simm "]"
+            ] {
+                dt: (register simd_fp_d),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            SturHLdstUnscaled SymSturHLdstUnscaled [
+                "stur " ht ", [" xn ", #" simm "]"
+            ] {
+                ht: (register simd_fp_h),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            SturQLdstUnscaled SymSturQLdstUnscaled [
+                "stur " qt ", [" xn ", #" simm "]"
+            ] {
+                qt: (register simd_fp_q),
+                xn: (register gpr_sp_x),
+                simm: (value),
+            }
+            SturSLdstUnscaled SymSturSLdstUnscaled [
+                "stur " st ", [" xn ", #" simm "]"
+            ] {
+                st: (register simd_fp_s),
                 xn: (register gpr_sp_x),
                 simm: (value),
             }

@@ -1663,6 +1663,98 @@ impl TotalForward for EncdecIndexAmount3 {
 }
 
 #[derive(Debug)]
+pub struct EncdecIndexAmount4;
+
+impl SpecMapping for EncdecIndexAmount4 {
+    type Left = IndexAmount4;
+
+    type Right = b1;
+
+    #[verifier::opaque]
+    open spec fn spec_forward(op: IndexAmount4) -> Option<b1> {
+        match match op {
+            IndexAmount4::Amount0 => Some(b1::spec_new(0b0).unwrap()),
+            IndexAmount4::Amount4 => Some(b1::spec_new(0b1).unwrap()),
+            _ => None,
+        } {
+            Some(s) => { Some(s) },
+            _ => None,
+        }
+    }
+
+    #[verifier::opaque]
+    open spec fn spec_back(s: b1) -> Option<IndexAmount4> {
+        match match s@ {
+            0b0 => Some(IndexAmount4::Amount0),
+            0b1 => Some(IndexAmount4::Amount4),
+            _ => None,
+        } {
+            Some(op) => { Some(op) },
+            _ => None,
+        }
+    }
+}
+
+impl Mapping for EncdecIndexAmount4 {
+    fn forward(op: IndexAmount4) -> Option<b1> {
+        reveal(<EncdecIndexAmount4 as SpecMapping>::spec_forward);
+        let s = match op {
+            IndexAmount4::Amount0 => Some(b1::new(0b0)?),
+            IndexAmount4::Amount4 => Some(b1::new(0b1)?),
+            _ => None,
+        }?;
+        Some(s)
+    }
+
+    fn back(s: b1) -> Option<IndexAmount4> {
+        reveal(<EncdecIndexAmount4 as SpecMapping>::spec_back);
+        let op = match s.value() {
+            0b0 => Some(IndexAmount4::Amount0),
+            0b1 => Some(IndexAmount4::Amount4),
+            _ => None,
+        }?;
+        Some(op)
+    }
+}
+
+impl RoundTripLeft for EncdecIndexAmount4 {
+    proof fn round_trip_left(op: IndexAmount4) {
+        reveal(<EncdecIndexAmount4 as SpecMapping>::spec_forward);
+        reveal(<EncdecIndexAmount4 as SpecMapping>::spec_back);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
+    }
+}
+
+impl RoundTripRight for EncdecIndexAmount4 {
+    proof fn round_trip_right(s: b1) {
+        reveal(<EncdecIndexAmount4 as SpecMapping>::spec_back);
+        reveal(<EncdecIndexAmount4 as SpecMapping>::spec_forward);
+        s.lemma_new_of_view();
+    }
+}
+
+impl LandsRight for EncdecIndexAmount4 {
+    proof fn lands_right(op: IndexAmount4) {
+        reveal(<EncdecIndexAmount4 as SpecMapping>::spec_forward);
+        b1::lemma_view_of_new(0b0);
+        b1::lemma_view_of_new(0b1);
+    }
+}
+
+impl LandsLeft for EncdecIndexAmount4 {
+    proof fn lands_left(s: b1) {
+        reveal(<EncdecIndexAmount4 as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalForward for EncdecIndexAmount4 {
+    proof fn total_forward(op: IndexAmount4) {
+        reveal(<EncdecIndexAmount4 as SpecMapping>::spec_forward);
+    }
+}
+
+#[derive(Debug)]
 pub struct EncdecPrefetchOpIr;
 
 impl SpecMapping for EncdecPrefetchOpIr {
