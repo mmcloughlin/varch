@@ -144,4 +144,15 @@ impl LandsLeft for EncdecAndKAlu {
     }
 }
 
+impl TotalForward for EncdecAndKAlu {
+    proof fn total_forward(asm: AndKAlu) {
+        reveal(<EncdecAndKAlu as SpecMapping>::spec_forward);
+        match asm {
+            AndKAlu { dst, imm } => {
+                EncdecReg::total_forward(dst);
+            },
+        }
+    }
+}
+
 } // verus!

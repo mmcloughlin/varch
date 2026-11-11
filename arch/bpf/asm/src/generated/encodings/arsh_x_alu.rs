@@ -166,4 +166,16 @@ impl LandsLeft for EncdecArshXAlu {
     }
 }
 
+impl TotalForward for EncdecArshXAlu {
+    proof fn total_forward(asm: ArshXAlu) {
+        reveal(<EncdecArshXAlu as SpecMapping>::spec_forward);
+        match asm {
+            ArshXAlu { dst, src } => {
+                EncdecReg::total_forward(src);
+                EncdecReg::total_forward(dst);
+            },
+        }
+    }
+}
+
 } // verus!

@@ -184,4 +184,17 @@ impl LandsLeft for EncdecAddvAsimdallOnly {
     }
 }
 
+impl TotalForward for EncdecAddvAsimdallOnly {
+    proof fn total_forward(asm: AddvAsimdallOnly) {
+        reveal(<EncdecAddvAsimdallOnly as SpecMapping>::spec_forward);
+        match asm {
+            AddvAsimdallOnly { d, vn, t } => {
+                EncdecAcrossLanesArrangementSizeQ::total_backward(t);
+                EncdecSimdFp::total_forward(vn);
+                EncdecSimdFp::total_forward(d);
+            },
+        }
+    }
+}
+
 } // verus!

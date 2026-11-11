@@ -185,4 +185,17 @@ impl LandsLeft for EncdecLdursb64LdstUnscaled {
     }
 }
 
+impl TotalForward for EncdecLdursb64LdstUnscaled {
+    proof fn total_forward(asm: Ldursb64LdstUnscaled) {
+        reveal(<EncdecLdursb64LdstUnscaled as SpecMapping>::spec_forward);
+        match asm {
+            Ldursb64LdstUnscaled { xt, xn, simm } => {
+                SignedI16InU16Repr::<1, 511>::total_forward(simm);
+                EncdecGprSp::total_forward(xn);
+                EncdecGpr::total_forward(xt);
+            },
+        }
+    }
+}
+
 } // verus!

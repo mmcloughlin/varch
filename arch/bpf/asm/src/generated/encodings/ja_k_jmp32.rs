@@ -95,4 +95,10 @@ impl LandsLeft for EncdecJaKJmp32 {
     }
 }
 
+impl TotalForward for EncdecJaKJmp32 {
+    proof fn total_forward(asm: JaKJmp32) {
+        reveal(<EncdecJaKJmp32 as SpecMapping>::spec_forward);
+    }
+}
+
 } // verus!

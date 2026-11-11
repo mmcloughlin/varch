@@ -216,4 +216,18 @@ impl LandsLeft for EncdecAdds32AddsubShift {
     }
 }
 
+impl TotalForward for EncdecAdds32AddsubShift {
+    proof fn total_forward(asm: Adds32AddsubShift) {
+        reveal(<EncdecAdds32AddsubShift as SpecMapping>::spec_forward);
+        match asm {
+            Adds32AddsubShift { wd, wn, wm, shift, amount } => {
+                EncdecAddsubShift::total_forward(shift);
+                EncdecGpr::total_forward(wm);
+                EncdecGpr::total_forward(wn);
+                EncdecGpr::total_forward(wd);
+            },
+        }
+    }
+}
+
 } // verus!

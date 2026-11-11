@@ -186,4 +186,17 @@ impl LandsLeft for EncdecMemWStx {
     }
 }
 
+impl TotalForward for EncdecMemWStx {
+    proof fn total_forward(asm: MemWStx) {
+        reveal(<EncdecMemWStx as SpecMapping>::spec_forward);
+        match asm {
+            MemWStx { dst, offset, src } => {
+                SignedI16InU16Repr::<1, 65535>::total_forward(offset);
+                EncdecReg::total_forward(src);
+                EncdecReg::total_forward(dst);
+            },
+        }
+    }
+}
+
 } // verus!

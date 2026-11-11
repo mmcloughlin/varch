@@ -185,4 +185,17 @@ impl LandsLeft for EncdecPrfumPLdstUnscaled {
     }
 }
 
+impl TotalForward for EncdecPrfumPLdstUnscaled {
+    proof fn total_forward(asm: PrfumPLdstUnscaled) {
+        reveal(<EncdecPrfumPLdstUnscaled as SpecMapping>::spec_forward);
+        match asm {
+            PrfumPLdstUnscaled { prfop, xn, simm } => {
+                SignedI16InU16Repr::<1, 511>::total_forward(simm);
+                EncdecGprSp::total_forward(xn);
+                EncdecPrefetchOp::total_forward(prfop);
+            },
+        }
+    }
+}
+
 } // verus!

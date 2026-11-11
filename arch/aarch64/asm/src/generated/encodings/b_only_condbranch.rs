@@ -167,4 +167,16 @@ impl LandsLeft for EncdecBOnlyCondbranch {
     }
 }
 
+impl TotalForward for EncdecBOnlyCondbranch {
+    proof fn total_forward(asm: BOnlyCondbranch) {
+        reveal(<EncdecBOnlyCondbranch as SpecMapping>::spec_forward);
+        match asm {
+            BOnlyCondbranch { cond, label } => {
+                SignedI32InU32Repr::<4, 524287>::total_forward(label);
+                EncdecCond::total_forward(cond);
+            },
+        }
+    }
+}
+
 } // verus!

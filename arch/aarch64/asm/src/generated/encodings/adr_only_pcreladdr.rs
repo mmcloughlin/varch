@@ -193,4 +193,18 @@ impl LandsLeft for EncdecAdrOnlyPcreladdr {
     }
 }
 
+impl TotalForward for EncdecAdrOnlyPcreladdr {
+    proof fn total_forward(asm: AdrOnlyPcreladdr) {
+        reveal(<EncdecAdrOnlyPcreladdr as SpecMapping>::spec_forward);
+        match asm {
+            AdrOnlyPcreladdr { xd, label } => {
+                bidir::then::Then::<SignedI32InU32Repr::<1, 2097151>, Split19x2>::total_forward(
+                    label,
+                );
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 } // verus!

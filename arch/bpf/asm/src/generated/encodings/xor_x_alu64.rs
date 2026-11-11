@@ -166,4 +166,16 @@ impl LandsLeft for EncdecXorXAlu64 {
     }
 }
 
+impl TotalForward for EncdecXorXAlu64 {
+    proof fn total_forward(asm: XorXAlu64) {
+        reveal(<EncdecXorXAlu64 as SpecMapping>::spec_forward);
+        match asm {
+            XorXAlu64 { dst, src } => {
+                EncdecReg::total_forward(src);
+                EncdecReg::total_forward(dst);
+            },
+        }
+    }
+}
+
 } // verus!

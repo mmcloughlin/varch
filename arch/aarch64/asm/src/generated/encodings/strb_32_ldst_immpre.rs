@@ -185,4 +185,17 @@ impl LandsLeft for EncdecStrb32LdstImmpre {
     }
 }
 
+impl TotalForward for EncdecStrb32LdstImmpre {
+    proof fn total_forward(asm: Strb32LdstImmpre) {
+        reveal(<EncdecStrb32LdstImmpre as SpecMapping>::spec_forward);
+        match asm {
+            Strb32LdstImmpre { wt, xn, simm } => {
+                SignedI16InU16Repr::<1, 511>::total_forward(simm);
+                EncdecGprSp::total_forward(xn);
+                EncdecGpr::total_forward(wt);
+            },
+        }
+    }
+}
+
 } // verus!

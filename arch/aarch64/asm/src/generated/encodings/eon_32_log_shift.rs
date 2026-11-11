@@ -214,4 +214,18 @@ impl LandsLeft for EncdecEon32LogShift {
     }
 }
 
+impl TotalForward for EncdecEon32LogShift {
+    proof fn total_forward(asm: Eon32LogShift) {
+        reveal(<EncdecEon32LogShift as SpecMapping>::spec_forward);
+        match asm {
+            Eon32LogShift { wd, wn, wm, shift, amount } => {
+                EncdecShift::total_forward(shift);
+                EncdecGpr::total_forward(wm);
+                EncdecGpr::total_forward(wn);
+                EncdecGpr::total_forward(wd);
+            },
+        }
+    }
+}
+
 } // verus!

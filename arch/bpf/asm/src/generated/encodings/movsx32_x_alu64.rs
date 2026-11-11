@@ -166,4 +166,16 @@ impl LandsLeft for EncdecMovsx32XAlu64 {
     }
 }
 
+impl TotalForward for EncdecMovsx32XAlu64 {
+    proof fn total_forward(asm: Movsx32XAlu64) {
+        reveal(<EncdecMovsx32XAlu64 as SpecMapping>::spec_forward);
+        match asm {
+            Movsx32XAlu64 { dst, src } => {
+                EncdecReg::total_forward(src);
+                EncdecReg::total_forward(dst);
+            },
+        }
+    }
+}
+
 } // verus!

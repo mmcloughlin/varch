@@ -207,4 +207,18 @@ impl LandsLeft for EncdecStpDLdstpairPre {
     }
 }
 
+impl TotalForward for EncdecStpDLdstpairPre {
+    proof fn total_forward(asm: StpDLdstpairPre) {
+        reveal(<EncdecStpDLdstpairPre as SpecMapping>::spec_forward);
+        match asm {
+            StpDLdstpairPre { dt1, dt2, xn, imm } => {
+                SignedI16InU8Repr::<8, 127>::total_forward(imm);
+                EncdecSimdFp::total_forward(dt2);
+                EncdecGprSp::total_forward(xn);
+                EncdecSimdFp::total_forward(dt1);
+            },
+        }
+    }
+}
+
 } // verus!

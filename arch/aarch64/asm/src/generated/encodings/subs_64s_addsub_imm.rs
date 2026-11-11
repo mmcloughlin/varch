@@ -186,4 +186,17 @@ impl LandsLeft for EncdecSubs64sAddsubImm {
     }
 }
 
+impl TotalForward for EncdecSubs64sAddsubImm {
+    proof fn total_forward(asm: Subs64sAddsubImm) {
+        reveal(<EncdecSubs64sAddsubImm as SpecMapping>::spec_forward);
+        match asm {
+            Subs64sAddsubImm { xd, xn, imm, shift } => {
+                EncdecImmShift::total_forward(shift);
+                EncdecGprSp::total_forward(xn);
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 } // verus!

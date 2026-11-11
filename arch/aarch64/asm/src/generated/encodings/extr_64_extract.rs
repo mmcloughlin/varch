@@ -185,4 +185,17 @@ impl LandsLeft for EncdecExtr64Extract {
     }
 }
 
+impl TotalForward for EncdecExtr64Extract {
+    proof fn total_forward(asm: Extr64Extract) {
+        reveal(<EncdecExtr64Extract as SpecMapping>::spec_forward);
+        match asm {
+            Extr64Extract { xd, xn, xm, lsb } => {
+                EncdecGpr::total_forward(xm);
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 } // verus!

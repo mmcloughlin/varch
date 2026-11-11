@@ -166,4 +166,16 @@ impl LandsLeft for EncdecSbfm64mBitfield {
     }
 }
 
+impl TotalForward for EncdecSbfm64mBitfield {
+    proof fn total_forward(asm: Sbfm64mBitfield) {
+        reveal(<EncdecSbfm64mBitfield as SpecMapping>::spec_forward);
+        match asm {
+            Sbfm64mBitfield { xd, xn, immr, imms } => {
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 } // verus!

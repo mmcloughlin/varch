@@ -207,4 +207,18 @@ impl LandsLeft for EncdecStp32LdstpairPost {
     }
 }
 
+impl TotalForward for EncdecStp32LdstpairPost {
+    proof fn total_forward(asm: Stp32LdstpairPost) {
+        reveal(<EncdecStp32LdstpairPost as SpecMapping>::spec_forward);
+        match asm {
+            Stp32LdstpairPost { wt1, wt2, xn, imm } => {
+                SignedI16InU8Repr::<4, 127>::total_forward(imm);
+                EncdecGpr::total_forward(wt2);
+                EncdecGprSp::total_forward(xn);
+                EncdecGpr::total_forward(wt1);
+            },
+        }
+    }
+}
+
 } // verus!

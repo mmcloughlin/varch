@@ -166,4 +166,16 @@ impl LandsLeft for EncdecMovXAlu {
     }
 }
 
+impl TotalForward for EncdecMovXAlu {
+    proof fn total_forward(asm: MovXAlu) {
+        reveal(<EncdecMovXAlu as SpecMapping>::spec_forward);
+        match asm {
+            MovXAlu { dst, src } => {
+                EncdecReg::total_forward(src);
+                EncdecReg::total_forward(dst);
+            },
+        }
+    }
+}
+
 } // verus!

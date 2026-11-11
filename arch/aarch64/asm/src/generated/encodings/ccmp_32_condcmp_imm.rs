@@ -166,4 +166,16 @@ impl LandsLeft for EncdecCcmp32CondcmpImm {
     }
 }
 
+impl TotalForward for EncdecCcmp32CondcmpImm {
+    proof fn total_forward(asm: Ccmp32CondcmpImm) {
+        reveal(<EncdecCcmp32CondcmpImm as SpecMapping>::spec_forward);
+        match asm {
+            Ccmp32CondcmpImm { wn, imm, nzcv, cond } => {
+                EncdecCond::total_forward(cond);
+                EncdecGpr::total_forward(wn);
+            },
+        }
+    }
+}
+
 } // verus!

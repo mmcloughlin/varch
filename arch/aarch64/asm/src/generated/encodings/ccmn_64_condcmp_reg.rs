@@ -185,4 +185,17 @@ impl LandsLeft for EncdecCcmn64CondcmpReg {
     }
 }
 
+impl TotalForward for EncdecCcmn64CondcmpReg {
+    proof fn total_forward(asm: Ccmn64CondcmpReg) {
+        reveal(<EncdecCcmn64CondcmpReg as SpecMapping>::spec_forward);
+        match asm {
+            Ccmn64CondcmpReg { xn, xm, nzcv, cond } => {
+                EncdecGpr::total_forward(xm);
+                EncdecCond::total_forward(cond);
+                EncdecGpr::total_forward(xn);
+            },
+        }
+    }
+}
+
 } // verus!

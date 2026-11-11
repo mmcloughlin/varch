@@ -184,4 +184,17 @@ impl LandsLeft for EncdecUmovAsimdinsWW {
     }
 }
 
+impl TotalForward for EncdecUmovAsimdinsWW {
+    proof fn total_forward(asm: UmovAsimdinsWW) {
+        reveal(<EncdecUmovAsimdinsWW as SpecMapping>::spec_forward);
+        match asm {
+            UmovAsimdinsWW { wd, vn, ts } => {
+                EncdecElementBhs::total_forward(ts);
+                EncdecSimdFp::total_forward(vn);
+                EncdecGpr::total_forward(wd);
+            },
+        }
+    }
+}
+
 } // verus!

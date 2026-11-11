@@ -243,4 +243,19 @@ impl LandsLeft for EncdecPrfmPLdstRegoff {
     }
 }
 
+impl TotalForward for EncdecPrfmPLdstRegoff {
+    proof fn total_forward(asm: PrfmPLdstRegoff) {
+        reveal(<EncdecPrfmPLdstRegoff as SpecMapping>::spec_forward);
+        match asm {
+            PrfmPLdstRegoff { prfop, xn, m, extend, amount } => {
+                EncdecIndexExtendX1x::total_backward(extend);
+                EncdecGpr::total_forward(m);
+                EncdecIndexAmount3::total_forward(amount);
+                EncdecGprSp::total_forward(xn);
+                EncdecPrefetchOpNamed::total_forward(prfop);
+            },
+        }
+    }
+}
+
 } // verus!

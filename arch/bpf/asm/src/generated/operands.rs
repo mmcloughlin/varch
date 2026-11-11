@@ -96,4 +96,10 @@ impl LandsLeft for EncdecReg {
     }
 }
 
+impl TotalForward for EncdecReg {
+    proof fn total_forward(reg: Reg) {
+        reveal(<EncdecReg as SpecMapping>::spec_forward);
+    }
+}
+
 } // verus!

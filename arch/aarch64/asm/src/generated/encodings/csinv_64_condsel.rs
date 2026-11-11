@@ -205,4 +205,18 @@ impl LandsLeft for EncdecCsinv64Condsel {
     }
 }
 
+impl TotalForward for EncdecCsinv64Condsel {
+    proof fn total_forward(asm: Csinv64Condsel) {
+        reveal(<EncdecCsinv64Condsel as SpecMapping>::spec_forward);
+        match asm {
+            Csinv64Condsel { xd, xn, xm, cond } => {
+                EncdecGpr::total_forward(xm);
+                EncdecCond::total_forward(cond);
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 } // verus!

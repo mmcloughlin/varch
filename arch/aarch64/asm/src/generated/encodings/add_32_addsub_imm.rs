@@ -185,4 +185,17 @@ impl LandsLeft for EncdecAdd32AddsubImm {
     }
 }
 
+impl TotalForward for EncdecAdd32AddsubImm {
+    proof fn total_forward(asm: Add32AddsubImm) {
+        reveal(<EncdecAdd32AddsubImm as SpecMapping>::spec_forward);
+        match asm {
+            Add32AddsubImm { wd, wn, imm, shift } => {
+                EncdecImmShift::total_forward(shift);
+                EncdecGprSp::total_forward(wn);
+                EncdecGprSp::total_forward(wd);
+            },
+        }
+    }
+}
+
 } // verus!

@@ -24,6 +24,7 @@ use prim::*;
 use vstd::prelude::*;
 
 const _: () = bidir::assert_bijection::<EncdecLogicalImmediate32, (b6, b6), LogicalImmediate32>();
+const _: () = bidir::assert_total_backward::<EncdecLogicalImmediate32>();
 
 verus! {
 
@@ -183,6 +184,19 @@ impl LandsLeft for EncdecEor32LogImm {
                 EncdecLogicalImmediate32::lands_right((immr, imms));
                 EncdecGpr::lands_left(rn);
                 EncdecGprSp::lands_left(rd);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecEor32LogImm {
+    proof fn total_forward(asm: Eor32LogImm) {
+        reveal(<EncdecEor32LogImm as SpecMapping>::spec_forward);
+        match asm {
+            Eor32LogImm { wd, wn, imm } => {
+                EncdecLogicalImmediate32::total_backward(imm);
+                EncdecGpr::total_forward(wn);
+                EncdecGprSp::total_forward(wd);
             },
         }
     }

@@ -167,4 +167,16 @@ impl LandsLeft for EncdecPrfmPLoadlit {
     }
 }
 
+impl TotalForward for EncdecPrfmPLoadlit {
+    proof fn total_forward(asm: PrfmPLoadlit) {
+        reveal(<EncdecPrfmPLoadlit as SpecMapping>::spec_forward);
+        match asm {
+            PrfmPLoadlit { prfop, label } => {
+                SignedI32InU32Repr::<4, 524287>::total_forward(label);
+                EncdecPrefetchOp::total_forward(prfop);
+            },
+        }
+    }
+}
+
 } // verus!

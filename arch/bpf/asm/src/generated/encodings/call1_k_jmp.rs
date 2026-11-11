@@ -95,4 +95,10 @@ impl LandsLeft for EncdecCall1KJmp {
     }
 }
 
+impl TotalForward for EncdecCall1KJmp {
+    proof fn total_forward(asm: Call1KJmp) {
+        reveal(<EncdecCall1KJmp as SpecMapping>::spec_forward);
+    }
+}
+
 } // verus!

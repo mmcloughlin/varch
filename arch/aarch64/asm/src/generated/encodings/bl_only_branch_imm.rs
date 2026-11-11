@@ -147,4 +147,15 @@ impl LandsLeft for EncdecBlOnlyBranchImm {
     }
 }
 
+impl TotalForward for EncdecBlOnlyBranchImm {
+    proof fn total_forward(asm: BlOnlyBranchImm) {
+        reveal(<EncdecBlOnlyBranchImm as SpecMapping>::spec_forward);
+        match asm {
+            BlOnlyBranchImm { label } => {
+                SignedI32InU32Repr::<4, 67108863>::total_forward(label);
+            },
+        }
+    }
+}
+
 } // verus!

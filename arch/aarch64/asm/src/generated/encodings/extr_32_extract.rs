@@ -185,4 +185,17 @@ impl LandsLeft for EncdecExtr32Extract {
     }
 }
 
+impl TotalForward for EncdecExtr32Extract {
+    proof fn total_forward(asm: Extr32Extract) {
+        reveal(<EncdecExtr32Extract as SpecMapping>::spec_forward);
+        match asm {
+            Extr32Extract { wd, wn, wm, lsb } => {
+                EncdecGpr::total_forward(wm);
+                EncdecGpr::total_forward(wn);
+                EncdecGpr::total_forward(wd);
+            },
+        }
+    }
+}
+
 } // verus!

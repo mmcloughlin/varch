@@ -187,4 +187,17 @@ impl LandsLeft for EncdecTbzOnlyTestbranch {
     }
 }
 
+impl TotalForward for EncdecTbzOnlyTestbranch {
+    proof fn total_forward(asm: TbzOnlyTestbranch) {
+        reveal(<EncdecTbzOnlyTestbranch as SpecMapping>::spec_forward);
+        match asm {
+            TbzOnlyTestbranch { t, imm, label } => {
+                Split1x5::total_forward(imm);
+                SignedI16InU16Repr::<4, 16383>::total_forward(label);
+                EncdecGpr::total_forward(t);
+            },
+        }
+    }
+}
+
 } // verus!

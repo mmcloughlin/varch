@@ -95,4 +95,10 @@ impl LandsLeft for EncdecExitKJmp {
     }
 }
 
+impl TotalForward for EncdecExitKJmp {
+    proof fn total_forward(asm: ExitKJmp) {
+        reveal(<EncdecExitKJmp as SpecMapping>::spec_forward);
+    }
+}
+
 } // verus!

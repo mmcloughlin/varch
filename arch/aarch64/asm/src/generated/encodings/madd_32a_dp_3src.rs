@@ -203,4 +203,18 @@ impl LandsLeft for EncdecMadd32aDp3src {
     }
 }
 
+impl TotalForward for EncdecMadd32aDp3src {
+    proof fn total_forward(asm: Madd32aDp3src) {
+        reveal(<EncdecMadd32aDp3src as SpecMapping>::spec_forward);
+        match asm {
+            Madd32aDp3src { wd, wn, wm, wa } => {
+                EncdecGpr::total_forward(wm);
+                EncdecGpr::total_forward(wa);
+                EncdecGpr::total_forward(wn);
+                EncdecGpr::total_forward(wd);
+            },
+        }
+    }
+}
+
 } // verus!

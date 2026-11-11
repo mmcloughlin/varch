@@ -206,4 +206,18 @@ impl LandsLeft for EncdecStlxpSp64Ldstexclp {
     }
 }
 
+impl TotalForward for EncdecStlxpSp64Ldstexclp {
+    proof fn total_forward(asm: StlxpSp64Ldstexclp) {
+        reveal(<EncdecStlxpSp64Ldstexclp as SpecMapping>::spec_forward);
+        match asm {
+            StlxpSp64Ldstexclp { ws, xt1, xt2, xn } => {
+                EncdecGpr::total_forward(ws);
+                EncdecGpr::total_forward(xt2);
+                EncdecGprSp::total_forward(xn);
+                EncdecGpr::total_forward(xt1);
+            },
+        }
+    }
+}
+
 } // verus!

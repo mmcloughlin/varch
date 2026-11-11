@@ -184,4 +184,17 @@ impl LandsLeft for EncdecSbc32AddsubCarry {
     }
 }
 
+impl TotalForward for EncdecSbc32AddsubCarry {
+    proof fn total_forward(asm: Sbc32AddsubCarry) {
+        reveal(<EncdecSbc32AddsubCarry as SpecMapping>::spec_forward);
+        match asm {
+            Sbc32AddsubCarry { wd, wn, wm } => {
+                EncdecGpr::total_forward(wm);
+                EncdecGpr::total_forward(wn);
+                EncdecGpr::total_forward(wd);
+            },
+        }
+    }
+}
+
 } // verus!

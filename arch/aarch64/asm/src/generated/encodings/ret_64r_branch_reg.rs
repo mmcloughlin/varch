@@ -144,4 +144,15 @@ impl LandsLeft for EncdecRet64rBranchReg {
     }
 }
 
+impl TotalForward for EncdecRet64rBranchReg {
+    proof fn total_forward(asm: Ret64rBranchReg) {
+        reveal(<EncdecRet64rBranchReg as SpecMapping>::spec_forward);
+        match asm {
+            Ret64rBranchReg { xn } => {
+                EncdecGpr::total_forward(xn);
+            },
+        }
+    }
+}
+
 } // verus!

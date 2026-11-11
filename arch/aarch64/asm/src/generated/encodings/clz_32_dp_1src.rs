@@ -166,4 +166,16 @@ impl LandsLeft for EncdecClz32Dp1src {
     }
 }
 
+impl TotalForward for EncdecClz32Dp1src {
+    proof fn total_forward(asm: Clz32Dp1src) {
+        reveal(<EncdecClz32Dp1src as SpecMapping>::spec_forward);
+        match asm {
+            Clz32Dp1src { wd, wn } => {
+                EncdecGpr::total_forward(wn);
+                EncdecGpr::total_forward(wd);
+            },
+        }
+    }
+}
+
 } // verus!

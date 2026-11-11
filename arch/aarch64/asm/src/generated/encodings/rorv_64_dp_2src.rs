@@ -184,4 +184,17 @@ impl LandsLeft for EncdecRorv64Dp2src {
     }
 }
 
+impl TotalForward for EncdecRorv64Dp2src {
+    proof fn total_forward(asm: Rorv64Dp2src) {
+        reveal(<EncdecRorv64Dp2src as SpecMapping>::spec_forward);
+        match asm {
+            Rorv64Dp2src { xd, xn, xm } => {
+                EncdecGpr::total_forward(xm);
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 } // verus!

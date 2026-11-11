@@ -175,7 +175,8 @@ fn field_table(
             ends: Ends {
                 left: MappingEnd {
                     param: type_param(type_name),
-                    total: false,
+                    // A clause for each variant makes the table total on its type.
+                    total: true,
                 },
                 right: MappingEnd {
                     param: MappingParam {
@@ -233,7 +234,8 @@ fn tuple_table(type_name: &str, key: &TableKey, variants: &[EnumVariant]) -> Res
                 },
                 right: MappingEnd {
                     param: type_param(type_name),
-                    total: false,
+                    // A clause for each variant makes the table total on its type.
+                    total: true,
                 },
             },
         },
@@ -330,7 +332,7 @@ fn encoding_mapping(entry: &Entry, classification: &Classification) -> Result<Ma
                         name: ident("asm"),
                         ty: Type::Named(ident(asm)),
                     },
-                    total: false,
+                    total: true,
                 },
                 right: MappingEnd {
                     param: MappingParam {

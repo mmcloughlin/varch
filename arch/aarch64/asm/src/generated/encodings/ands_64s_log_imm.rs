@@ -25,6 +25,7 @@ use vstd::prelude::*;
 
 const _: () =
     bidir::assert_bijection::<EncdecLogicalImmediate64, (b1, b6, b6), LogicalImmediate64>();
+const _: () = bidir::assert_total_backward::<EncdecLogicalImmediate64>();
 
 verus! {
 
@@ -185,6 +186,19 @@ impl LandsLeft for EncdecAnds64sLogImm {
                 EncdecLogicalImmediate64::lands_right((n, immr, imms));
                 EncdecGpr::lands_left(rn);
                 EncdecGpr::lands_left(rd);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecAnds64sLogImm {
+    proof fn total_forward(asm: Ands64sLogImm) {
+        reveal(<EncdecAnds64sLogImm as SpecMapping>::spec_forward);
+        match asm {
+            Ands64sLogImm { xd, xn, imm } => {
+                EncdecLogicalImmediate64::total_backward(imm);
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
             },
         }
     }

@@ -144,4 +144,15 @@ impl LandsLeft for EncdecSubKAlu64 {
     }
 }
 
+impl TotalForward for EncdecSubKAlu64 {
+    proof fn total_forward(asm: SubKAlu64) {
+        reveal(<EncdecSubKAlu64 as SpecMapping>::spec_forward);
+        match asm {
+            SubKAlu64 { dst, imm } => {
+                EncdecReg::total_forward(dst);
+            },
+        }
+    }
+}
+
 } // verus!

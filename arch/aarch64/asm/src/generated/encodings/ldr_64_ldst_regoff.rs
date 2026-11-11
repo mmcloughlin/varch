@@ -240,4 +240,19 @@ impl LandsLeft for EncdecLdr64LdstRegoff {
     }
 }
 
+impl TotalForward for EncdecLdr64LdstRegoff {
+    proof fn total_forward(asm: Ldr64LdstRegoff) {
+        reveal(<EncdecLdr64LdstRegoff as SpecMapping>::spec_forward);
+        match asm {
+            Ldr64LdstRegoff { xt, xn, m, extend, amount } => {
+                EncdecGpr::total_forward(m);
+                EncdecIndexExtend::total_forward(extend);
+                EncdecIndexAmount3::total_forward(amount);
+                EncdecGprSp::total_forward(xn);
+                EncdecGpr::total_forward(xt);
+            },
+        }
+    }
+}
+
 } // verus!

@@ -95,4 +95,10 @@ impl LandsLeft for EncdecUdfOnlyPermUndef {
     }
 }
 
+impl TotalForward for EncdecUdfOnlyPermUndef {
+    proof fn total_forward(asm: UdfOnlyPermUndef) {
+        reveal(<EncdecUdfOnlyPermUndef as SpecMapping>::spec_forward);
+    }
+}
+
 } // verus!

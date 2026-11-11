@@ -166,4 +166,16 @@ impl LandsLeft for EncdecRbit64Dp1src {
     }
 }
 
+impl TotalForward for EncdecRbit64Dp1src {
+    proof fn total_forward(asm: Rbit64Dp1src) {
+        reveal(<EncdecRbit64Dp1src as SpecMapping>::spec_forward);
+        match asm {
+            Rbit64Dp1src { xd, xn } => {
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 } // verus!

@@ -167,4 +167,16 @@ impl LandsLeft for EncdecJsleKJmp32 {
     }
 }
 
+impl TotalForward for EncdecJsleKJmp32 {
+    proof fn total_forward(asm: JsleKJmp32) {
+        reveal(<EncdecJsleKJmp32 as SpecMapping>::spec_forward);
+        match asm {
+            JsleKJmp32 { dst, imm, offset } => {
+                SignedI16InU16Repr::<1, 65535>::total_forward(offset);
+                EncdecReg::total_forward(dst);
+            },
+        }
+    }
+}
+
 } // verus!

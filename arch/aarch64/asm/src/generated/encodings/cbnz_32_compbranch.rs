@@ -167,4 +167,16 @@ impl LandsLeft for EncdecCbnz32Compbranch {
     }
 }
 
+impl TotalForward for EncdecCbnz32Compbranch {
+    proof fn total_forward(asm: Cbnz32Compbranch) {
+        reveal(<EncdecCbnz32Compbranch as SpecMapping>::spec_forward);
+        match asm {
+            Cbnz32Compbranch { wt, label } => {
+                SignedI32InU32Repr::<4, 524287>::total_forward(label);
+                EncdecGpr::total_forward(wt);
+            },
+        }
+    }
+}
+
 } // verus!

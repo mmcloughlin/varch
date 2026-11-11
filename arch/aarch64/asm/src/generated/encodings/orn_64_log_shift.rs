@@ -214,4 +214,18 @@ impl LandsLeft for EncdecOrn64LogShift {
     }
 }
 
+impl TotalForward for EncdecOrn64LogShift {
+    proof fn total_forward(asm: Orn64LogShift) {
+        reveal(<EncdecOrn64LogShift as SpecMapping>::spec_forward);
+        match asm {
+            Orn64LogShift { xd, xn, xm, shift, amount } => {
+                EncdecShift::total_forward(shift);
+                EncdecGpr::total_forward(xm);
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 } // verus!

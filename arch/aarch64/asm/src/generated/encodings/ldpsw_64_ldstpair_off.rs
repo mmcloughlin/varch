@@ -207,4 +207,18 @@ impl LandsLeft for EncdecLdpsw64LdstpairOff {
     }
 }
 
+impl TotalForward for EncdecLdpsw64LdstpairOff {
+    proof fn total_forward(asm: Ldpsw64LdstpairOff) {
+        reveal(<EncdecLdpsw64LdstpairOff as SpecMapping>::spec_forward);
+        match asm {
+            Ldpsw64LdstpairOff { xt1, xt2, xn, imm } => {
+                SignedI16InU8Repr::<4, 127>::total_forward(imm);
+                EncdecGpr::total_forward(xt2);
+                EncdecGprSp::total_forward(xn);
+                EncdecGpr::total_forward(xt1);
+            },
+        }
+    }
+}
+
 } // verus!

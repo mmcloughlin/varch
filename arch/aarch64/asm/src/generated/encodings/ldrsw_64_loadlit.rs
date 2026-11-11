@@ -167,4 +167,16 @@ impl LandsLeft for EncdecLdrsw64Loadlit {
     }
 }
 
+impl TotalForward for EncdecLdrsw64Loadlit {
+    proof fn total_forward(asm: Ldrsw64Loadlit) {
+        reveal(<EncdecLdrsw64Loadlit as SpecMapping>::spec_forward);
+        match asm {
+            Ldrsw64Loadlit { xt, label } => {
+                SignedI32InU32Repr::<4, 524287>::total_forward(label);
+                EncdecGpr::total_forward(xt);
+            },
+        }
+    }
+}
+
 } // verus!

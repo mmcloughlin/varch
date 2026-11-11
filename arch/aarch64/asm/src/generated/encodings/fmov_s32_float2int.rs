@@ -166,4 +166,16 @@ impl LandsLeft for EncdecFmovS32Float2int {
     }
 }
 
+impl TotalForward for EncdecFmovS32Float2int {
+    proof fn total_forward(asm: FmovS32Float2int) {
+        reveal(<EncdecFmovS32Float2int as SpecMapping>::spec_forward);
+        match asm {
+            FmovS32Float2int { sd, wn } => {
+                EncdecGpr::total_forward(wn);
+                EncdecSimdFp::total_forward(sd);
+            },
+        }
+    }
+}
+
 } // verus!

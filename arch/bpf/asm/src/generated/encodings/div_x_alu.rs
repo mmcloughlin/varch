@@ -166,4 +166,16 @@ impl LandsLeft for EncdecDivXAlu {
     }
 }
 
+impl TotalForward for EncdecDivXAlu {
+    proof fn total_forward(asm: DivXAlu) {
+        reveal(<EncdecDivXAlu as SpecMapping>::spec_forward);
+        match asm {
+            DivXAlu { dst, src } => {
+                EncdecReg::total_forward(src);
+                EncdecReg::total_forward(dst);
+            },
+        }
+    }
+}
+
 } // verus!

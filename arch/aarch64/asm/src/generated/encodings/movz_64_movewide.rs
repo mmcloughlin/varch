@@ -167,4 +167,16 @@ impl LandsLeft for EncdecMovz64Movewide {
     }
 }
 
+impl TotalForward for EncdecMovz64Movewide {
+    proof fn total_forward(asm: Movz64Movewide) {
+        reveal(<EncdecMovz64Movewide as SpecMapping>::spec_forward);
+        match asm {
+            Movz64Movewide { xd, imm, shift } => {
+                ScaledU8InU8Repr::<16, 3>::total_forward(shift);
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 } // verus!

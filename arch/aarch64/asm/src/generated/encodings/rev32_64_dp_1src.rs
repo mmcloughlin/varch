@@ -166,4 +166,16 @@ impl LandsLeft for EncdecRev3264Dp1src {
     }
 }
 
+impl TotalForward for EncdecRev3264Dp1src {
+    proof fn total_forward(asm: Rev3264Dp1src) {
+        reveal(<EncdecRev3264Dp1src as SpecMapping>::spec_forward);
+        match asm {
+            Rev3264Dp1src { xd, xn } => {
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 } // verus!

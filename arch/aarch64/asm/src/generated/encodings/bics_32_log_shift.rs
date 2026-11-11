@@ -214,4 +214,18 @@ impl LandsLeft for EncdecBics32LogShift {
     }
 }
 
+impl TotalForward for EncdecBics32LogShift {
+    proof fn total_forward(asm: Bics32LogShift) {
+        reveal(<EncdecBics32LogShift as SpecMapping>::spec_forward);
+        match asm {
+            Bics32LogShift { wd, wn, wm, shift, amount } => {
+                EncdecShift::total_forward(shift);
+                EncdecGpr::total_forward(wm);
+                EncdecGpr::total_forward(wn);
+                EncdecGpr::total_forward(wd);
+            },
+        }
+    }
+}
+
 } // verus!

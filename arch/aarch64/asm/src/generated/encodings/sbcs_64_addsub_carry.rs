@@ -184,4 +184,17 @@ impl LandsLeft for EncdecSbcs64AddsubCarry {
     }
 }
 
+impl TotalForward for EncdecSbcs64AddsubCarry {
+    proof fn total_forward(asm: Sbcs64AddsubCarry) {
+        reveal(<EncdecSbcs64AddsubCarry as SpecMapping>::spec_forward);
+        match asm {
+            Sbcs64AddsubCarry { xd, xn, xm } => {
+                EncdecGpr::total_forward(xm);
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 } // verus!

@@ -187,4 +187,17 @@ impl LandsLeft for EncdecJsleXJmp {
     }
 }
 
+impl TotalForward for EncdecJsleXJmp {
+    proof fn total_forward(asm: JsleXJmp) {
+        reveal(<EncdecJsleXJmp as SpecMapping>::spec_forward);
+        match asm {
+            JsleXJmp { dst, src, offset } => {
+                SignedI16InU16Repr::<1, 65535>::total_forward(offset);
+                EncdecReg::total_forward(src);
+                EncdecReg::total_forward(dst);
+            },
+        }
+    }
+}
+
 } // verus!

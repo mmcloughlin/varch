@@ -55,7 +55,7 @@ fn register_mapping() -> DeclMapping {
                         name: ident("reg"),
                         ty: Type::Named(ident(REGISTER_TYPE_NAME)),
                     },
-                    total: false,
+                    total: true,
                 },
                 right: MappingEnd {
                     param: MappingParam {
@@ -103,7 +103,7 @@ pub fn encoding_mapping(entry: &Entry, operands: &[Operand]) -> Result<Mapping> 
                         name: ident("asm"),
                         ty: Type::Named(ident(asm)),
                     },
-                    total: false,
+                    total: true,
                 },
                 right: MappingEnd {
                     param: MappingParam {

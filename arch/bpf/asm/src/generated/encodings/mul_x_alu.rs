@@ -166,4 +166,16 @@ impl LandsLeft for EncdecMulXAlu {
     }
 }
 
+impl TotalForward for EncdecMulXAlu {
+    proof fn total_forward(asm: MulXAlu) {
+        reveal(<EncdecMulXAlu as SpecMapping>::spec_forward);
+        match asm {
+            MulXAlu { dst, src } => {
+                EncdecReg::total_forward(src);
+                EncdecReg::total_forward(dst);
+            },
+        }
+    }
+}
+
 } // verus!

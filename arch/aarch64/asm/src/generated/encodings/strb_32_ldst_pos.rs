@@ -166,4 +166,16 @@ impl LandsLeft for EncdecStrb32LdstPos {
     }
 }
 
+impl TotalForward for EncdecStrb32LdstPos {
+    proof fn total_forward(asm: Strb32LdstPos) {
+        reveal(<EncdecStrb32LdstPos as SpecMapping>::spec_forward);
+        match asm {
+            Strb32LdstPos { wt, xn, pimm } => {
+                EncdecGprSp::total_forward(xn);
+                EncdecGpr::total_forward(wt);
+            },
+        }
+    }
+}
+
 } // verus!

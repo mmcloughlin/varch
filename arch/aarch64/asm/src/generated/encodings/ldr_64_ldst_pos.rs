@@ -185,4 +185,17 @@ impl LandsLeft for EncdecLdr64LdstPos {
     }
 }
 
+impl TotalForward for EncdecLdr64LdstPos {
+    proof fn total_forward(asm: Ldr64LdstPos) {
+        reveal(<EncdecLdr64LdstPos as SpecMapping>::spec_forward);
+        match asm {
+            Ldr64LdstPos { xt, xn, pimm } => {
+                ScaledU16InU16Repr::<8, 4095>::total_forward(pimm);
+                EncdecGprSp::total_forward(xn);
+                EncdecGpr::total_forward(xt);
+            },
+        }
+    }
+}
+
 } // verus!

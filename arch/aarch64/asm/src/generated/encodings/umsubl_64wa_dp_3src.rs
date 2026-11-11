@@ -205,4 +205,18 @@ impl LandsLeft for EncdecUmsubl64waDp3src {
     }
 }
 
+impl TotalForward for EncdecUmsubl64waDp3src {
+    proof fn total_forward(asm: Umsubl64waDp3src) {
+        reveal(<EncdecUmsubl64waDp3src as SpecMapping>::spec_forward);
+        match asm {
+            Umsubl64waDp3src { xd, wn, wm, xa } => {
+                EncdecGpr::total_forward(wm);
+                EncdecGpr::total_forward(xa);
+                EncdecGpr::total_forward(wn);
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 } // verus!

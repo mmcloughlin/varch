@@ -184,4 +184,17 @@ impl LandsLeft for EncdecCntAsimdmiscR {
     }
 }
 
+impl TotalForward for EncdecCntAsimdmiscR {
+    proof fn total_forward(asm: CntAsimdmiscR) {
+        reveal(<EncdecCntAsimdmiscR as SpecMapping>::spec_forward);
+        match asm {
+            CntAsimdmiscR { vd, t, vn } => {
+                EncdecByteArrangementSizeQ::total_backward(t);
+                EncdecSimdFp::total_forward(vn);
+                EncdecSimdFp::total_forward(vd);
+            },
+        }
+    }
+}
+
 } // verus!
