@@ -58,10 +58,12 @@ impl<M1: SpecMapping, M2: SpecMapping<Left = M1::Right>> SpecMapping for Then<M1
 }
 
 impl<M1: Mapping, M2: Mapping<Left = M1::Right>> Mapping for Then<M1, M2> {
+    #[inline]
     fn forward(l: M1::Left) -> Option<M2::Right> {
         M2::forward(M1::forward(l)?)
     }
 
+    #[inline]
     fn back(r: M2::Right) -> Option<M1::Left> {
         M1::back(M2::back(r)?)
     }

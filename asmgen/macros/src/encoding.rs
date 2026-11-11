@@ -265,6 +265,7 @@ macro_rules! encoding_impl {
         }
 
         impl Mapping for Embedding {
+            #[inline(always)]
             fn forward(inst: Inst) -> Option<Fields> {
                 proof {
                     reveal(<Embedding as SpecMapping>::spec_forward);
@@ -278,6 +279,7 @@ macro_rules! encoding_impl {
                 }
             }
 
+            #[inline(always)]
             fn back(f: Fields) -> Option<Inst> {
                 proof {
                     reveal(<Embedding as SpecMapping>::spec_back);
@@ -405,12 +407,14 @@ macro_rules! encoding_impl {
         }
 
         impl Mapping for Packing {
+            #[inline(always)]
             fn forward(f: Fields) -> Option<Word> {
                 match f {
                     $( Fields::$ir(e) => crate::packing::$packing::forward(e), )+
                 }
             }
 
+            #[inline(always)]
             fn back(w: Word) -> Option<Fields> {
                 unpack(w.0)
             }
