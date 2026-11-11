@@ -23,18 +23,13 @@ use prim::{
 };
 
 #[cfg(verus_keep_ghost)]
-use {crate::machine::num_regs, aarch64_sem::machine::num_gprs, bidir::WellFormed};
+use {
+    crate::{machine::num_regs, theorem::embed_reg_num},
+    aarch64_sem::machine::num_gprs,
+    bidir::WellFormed,
+};
 
 verus! {
-
-/// The AArch64 register number a BPF register number is embedded in.
-///
-/// BPF has fewer registers than the target, so we can use a fixed assignment.
-/// The AAPCS64 calling convention makes x0 through x10 caller-saved, so leaf
-/// functions are free to use them.
-pub open spec fn embed_reg_num(n: nat) -> nat {
-    n
-}
 
 /// The AArch64 register a BPF register is embedded in.
 pub open spec fn embed_reg(r: Reg) -> Gpr

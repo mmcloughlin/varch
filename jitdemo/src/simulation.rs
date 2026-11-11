@@ -15,21 +15,21 @@ use {
             lemma_step_stur_64_ldst_unscaled, lemma_step_sturb_32_ldst_unscaled,
             lemma_step_sturh_32_ldst_unscaled, step_encoded,
         },
-        execution::{Execution as BpfExecution, Outcome as BpfOutcome},
+        execution::Execution as BpfExecution,
         layout::Layout,
         lower::{
-            BranchLabel, embed_base_addr_reg, embed_reg, embed_reg_num,
-            lemma_scratch_reg_outside_embedding, spec_lower, spec_lower_add, spec_lower_goto,
-            spec_lower_ldx, spec_lower_mul, spec_lower_st, spec_lower_straight, spec_lower_stx,
-            spec_materialize_const, spec_scratch_reg, spec_store,
+            BranchLabel, embed_base_addr_reg, embed_reg, lemma_scratch_reg_outside_embedding,
+            spec_lower, spec_lower_add, spec_lower_goto, spec_lower_ldx, spec_lower_mul,
+            spec_lower_st, spec_lower_straight, spec_lower_stx, spec_materialize_const,
+            spec_scratch_reg, spec_store,
         },
         machine::{Machine as BpfMachine, num_regs},
         semantics::{
             ADD_X_ALU64, AccessSize, EXIT_K_JMP, JA_K_JMP, MEM_B_LDX, MEM_B_ST, MEM_B_STX,
             MEM_DW_LDX, MEM_DW_ST, MEM_DW_STX, MEM_H_LDX, MEM_H_ST, MEM_H_STX, MEM_W_LDX, MEM_W_ST,
-            MEM_W_STX, MOV_K_ALU64, MUL_X_ALU64, execute as bpf_execute, ldx, st, step as bpf_step,
-            store_value, stx,
+            MEM_W_STX, MOV_K_ALU64, MUL_X_ALU64, execute as bpf_execute, ldx, st, store_value, stx,
         },
+        theorem::{data_match, embed_reg_num, executions_match, states_match, step_simulates},
     },
     aarch64_asm::Inst as Aarch64Inst,
     aarch64_asm::encodings::{
@@ -66,32 +66,6 @@ use {
 };
 
 verus! {
-
-/// Reports whether BPF and AArch64 registers and memory match.
-///
-/// Lowering embeds BPF state into AArch64 state: each BPF register in an
-/// AArch64 register, and BPF memory as AArch64 memory at the same addresses.
-/// This predicate checks that the two states are equal on the embedding. It
-/// also requires that both machine states are well formed, but otherwise
-/// asserts nothing outside of the embedding.
-pub open spec fn data_match(bpf: BpfMachine, aarch64: Aarch64Machine) -> bool {
-    &&& bpf.wf()
-    &&& aarch64.wf()
-    &&& forall|n: nat|
-        n < num_regs() ==> (#[trigger] bpf.regs[n as int]) == aarch64.r[embed_reg_num(n) as int]
-    &&& bpf.memory == aarch64.memory
-}
-
-/// Reports whether BPF and AArch64 machine states match under `layout`.
-///
-/// This defines the simulation relation between BPF and AArch64 machine
-/// states: their registers and memory match, and the AArch64 program counter
-/// is at the compiled code of the instruction at the BPF program counter.
-pub open spec fn states_match(bpf: BpfMachine, aarch64: Aarch64Machine, layout: Layout) -> bool {
-    &&& data_match(bpf, aarch64)
-    &&& layout.contains(bpf.pc)
-    &&& aarch64.pc == layout.address(bpf.pc)
-}
 
 /// Matched machines hold the same value in a register.
 proof fn lemma_matched_read(bpf: BpfMachine, aarch64: Aarch64Machine, n: nat)
@@ -209,46 +183,6 @@ proof fn lemma_matched_write_outside(bpf: BpfMachine, aarch64: Aarch64Machine, n
     assert forall|m: nat| m < num_regs() implies (#[trigger] bpf.regs[m as int])
         == post.r[embed_reg_num(m) as int] by {
         assert(bpf.regs[m as int] == aarch64.r[embed_reg_num(m) as int]);
-    }
-}
-
-/// Reports whether a BPF execution and an AArch64 execution correspond under
-/// `layout`.
-pub open spec fn executions_match(
-    bpf: BpfExecution,
-    aarch64: Aarch64Execution,
-    layout: Layout,
-) -> bool {
-    &&& aarch64.outcome is Retired
-    &&& match bpf.outcome {
-        BpfOutcome::Retired => states_match(bpf.state, aarch64.state, layout),
-        // At program exit the AArch64 program counter is at the return address
-        // in the link register.
-        BpfOutcome::Exited => {
-            &&& data_match(bpf.state, aarch64.state)
-            &&& aarch64.state.pc == aarch64.state.x::<64>(Gpr::spec_lr().index@ as nat)
-        },
-    }
-}
-
-/// Reports whether running `i`'s compiled code from `aarch64` simulates
-/// stepping `i` from `bpf`.
-///
-/// Where `i` lowers, and spans as many words in `layout` as it lowers to, both
-/// run and their executions match under `layout`.
-pub open spec fn step_simulates(
-    bpf: BpfMachine,
-    aarch64: Aarch64Machine,
-    i: BpfInst,
-    layout: Layout,
-) -> bool {
-    spec_lower(i, layout.starts, bpf.pc) matches Some(block) ==> layout.inst_spans(
-        bpf.pc,
-        block.len(),
-    ) ==> {
-        &&& bpf_step(i, bpf) matches Some(b)
-        &&& aarch64_run(block, aarch64) matches Some(r)
-        &&& executions_match(b, r, layout)
     }
 }
 

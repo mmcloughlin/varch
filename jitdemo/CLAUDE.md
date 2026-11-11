@@ -11,7 +11,8 @@ A demonstration of a verified compiler from a small subset of BPF to AArch64.
 - `src/lower.rs` - lowering a BPF instruction to AArch64.
 - `src/aarch64.rs` - execution of the AArch64 instructions the lowering emits.
 - `src/compile.rs` - compiling a BPF program to AArch64 machine code.
-- `src/simulation.rs` - the per-instruction simulation theorem.
+- `src/theorem.rs` - what the per-instruction simulation theorem states.
+- `src/simulation.rs` - the theorem and its proof.
 - `tests/compile.rs` - test cases for compiling a program.
 - `conformance/` - runs the conformance programs the compiler compiles.
 
