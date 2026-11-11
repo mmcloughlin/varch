@@ -29,3 +29,8 @@ encdec_ldur
             callee (sint(bits(9)) <-> i16(-256..255 by 1)) lands_right imm9
             callee encdec_gpr lands_left rn
             callee encdec_gpr lands_left rt
+    total_forward
+        Ldur { rt, rn, simm: sint(imm9) }
+            callee (sint(bits(9)) <-> i16(-256..255 by 1)) total_backward simm
+            callee encdec_gpr total_forward rn
+            callee encdec_gpr total_forward rt

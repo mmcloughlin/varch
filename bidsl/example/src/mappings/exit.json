@@ -18,7 +18,8 @@
         "ty": {
           "kind": "named",
           "value": "Exit"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

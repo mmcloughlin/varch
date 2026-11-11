@@ -5,12 +5,17 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
 
 use bidir::{
-    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, WellFormed,
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward, WellFormed,
 };
 use prim::*;
 use vstd::prelude::*;
@@ -127,6 +132,12 @@ impl LandsRight for EncdecByteIndexExtend {
 impl LandsLeft for EncdecByteIndexExtend {
     proof fn lands_left(option: Refined<b3, Not<InRange<3, 3>>>) {
         reveal(<EncdecByteIndexExtend as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalForward for EncdecByteIndexExtend {
+    proof fn total_forward(op: ByteIndexExtend) {
+        reveal(<EncdecByteIndexExtend as SpecMapping>::spec_forward);
     }
 }
 
@@ -272,6 +283,17 @@ impl LandsLeft for EncdecLdrbExtended {
         match enc {
             EncLdrbExtended { rm: m, option } => {
                 EncdecByteIndexExtend::lands_left(option);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecLdrbExtended {
+    proof fn total_forward(asm: LdrbExtended) {
+        reveal(<EncdecLdrbExtended as SpecMapping>::spec_forward);
+        match asm {
+            LdrbExtended { m, extend } => {
+                EncdecByteIndexExtend::total_forward(extend);
             },
         }
     }

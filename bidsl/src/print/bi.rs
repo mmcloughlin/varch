@@ -72,15 +72,17 @@ impl<W: Write> Writer<W> {
     }
 
     fn signature(&mut self, sig: &bi::Signature) -> fmt::Result {
-        write!(self.out, "mapping {} (", sig.name)?;
-        write!(self.out, "{}: {}", sig.params.left.name, sig.params.left.ty)?;
-        write!(self.out, ") <-> (")?;
-        write!(
-            self.out,
-            "{}: {}",
-            sig.params.right.name, sig.params.right.ty
-        )?;
-        write!(self.out, ")")
+        let bi::Ends { left, right } = &sig.ends;
+        write!(self.out, "mapping {} ", sig.name)?;
+        write!(self.out, "({}: {})", left.param.name, left.param.ty)?;
+        if left.total {
+            write!(self.out, " total")?;
+        }
+        write!(self.out, " <-> ")?;
+        if right.total {
+            write!(self.out, "total ")?;
+        }
+        write!(self.out, "({}: {})", right.param.name, right.param.ty)
     }
 
     fn clause(&mut self, c: &bi::Clause) -> fmt::Result {

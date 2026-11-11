@@ -5,13 +5,20 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
 
 use super::super::operands::*;
 use super::super::types::*;
-use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
+use bidir::{
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward,
+};
 use vstd::prelude::*;
 
 verus! {
@@ -231,6 +238,21 @@ impl LandsLeft for EncdecPrfmPLdstRegoff {
                 EncdecIndexAmount3::lands_left(s);
                 EncdecGprSp::lands_left(rn);
                 EncdecPrefetchOpNamed::lands_left(rt);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecPrfmPLdstRegoff {
+    proof fn total_forward(asm: PrfmPLdstRegoff) {
+        reveal(<EncdecPrfmPLdstRegoff as SpecMapping>::spec_forward);
+        match asm {
+            PrfmPLdstRegoff { prfop, xn, m, extend, amount } => {
+                EncdecIndexExtendX1x::total_backward(extend);
+                EncdecGpr::total_forward(m);
+                EncdecIndexAmount3::total_forward(amount);
+                EncdecGprSp::total_forward(xn);
+                EncdecPrefetchOpNamed::total_forward(prfop);
             },
         }
     }

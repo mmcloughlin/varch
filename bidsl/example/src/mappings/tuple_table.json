@@ -48,7 +48,8 @@
         "ty": {
           "kind": "named",
           "value": "IndexExtend"
-        }
+        },
+        "total": true
       },
       "clauses": [
         {
@@ -224,7 +225,8 @@
         "ty": {
           "kind": "named",
           "value": "PrfmRegoff"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

@@ -4,8 +4,8 @@ use std::cmp::Reverse;
 
 use anyhow::{Context as _, Result};
 use bidsl::bi::{
-    Apply, Cast, Clause, Decl, DeclKind, DeclMapping, Ends, File, Ident, Map, MappingParam,
-    Operation, Signature, Value, ValueField, ValueKind, ValueStruct,
+    Apply, Cast, Clause, Decl, DeclKind, DeclMapping, Ends, File, Ident, Map, MappingEnd,
+    MappingParam, Operation, Signature, Value, ValueField, ValueKind, ValueStruct,
 };
 use bidsl::print;
 use bidsl::types::{BackingType, Int, Type};
@@ -49,14 +49,20 @@ fn register_mapping() -> DeclMapping {
     DeclMapping {
         sig: Signature {
             name: ident(REGISTER_MAPPING),
-            params: Ends {
-                left: MappingParam {
-                    name: ident("reg"),
-                    ty: Type::Named(ident(REGISTER_TYPE_NAME)),
+            ends: Ends {
+                left: MappingEnd {
+                    param: MappingParam {
+                        name: ident("reg"),
+                        ty: Type::Named(ident(REGISTER_TYPE_NAME)),
+                    },
+                    total: true,
                 },
-                right: MappingParam {
-                    name: ident("r"),
-                    ty: index,
+                right: MappingEnd {
+                    param: MappingParam {
+                        name: ident("r"),
+                        ty: index,
+                    },
+                    total: false,
                 },
             },
         },
@@ -91,14 +97,20 @@ pub fn encoding_mapping(entry: &Entry, operands: &[Operand]) -> Result<Mapping> 
     let mapping = DeclMapping {
         sig: Signature {
             name: ident(&format!("encdec_{}", entry.ident())),
-            params: Ends {
-                left: MappingParam {
-                    name: ident("asm"),
-                    ty: Type::Named(ident(asm)),
+            ends: Ends {
+                left: MappingEnd {
+                    param: MappingParam {
+                        name: ident("asm"),
+                        ty: Type::Named(ident(asm)),
+                    },
+                    total: true,
                 },
-                right: MappingParam {
-                    name: ident("enc"),
-                    ty: Type::Named(ident(&enc)),
+                right: MappingEnd {
+                    param: MappingParam {
+                        name: ident("enc"),
+                        ty: Type::Named(ident(&enc)),
+                    },
+                    total: false,
                 },
             },
         },

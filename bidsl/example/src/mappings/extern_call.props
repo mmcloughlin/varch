@@ -23,3 +23,7 @@ encdec_bounds
         EncBounds { lo, hi, rn: encdec_gpr(r) }
             callee encdec_ordered lands_right (lo, hi)
             callee encdec_gpr lands_left rn
+    total_forward
+        Bounds { o: encdec_ordered((lo, hi)), r }
+            callee encdec_ordered total_backward o
+            callee encdec_gpr total_forward r

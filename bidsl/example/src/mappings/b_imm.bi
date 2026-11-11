@@ -11,6 +11,6 @@ struct EncB {
     imm26: bits(26),
 }
 
-mapping encdec_b (asm: B) <-> (enc: EncB) {
+mapping encdec_b (asm: B) total <-> (enc: EncB) {
     B { label: sint(imm26) * 4 } <-> EncB { imm26 },
 }

@@ -5,12 +5,19 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
 
 use super::types::*;
-use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
+use bidir::{
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward,
+};
 use prim::*;
 use vstd::prelude::*;
 
@@ -89,6 +96,12 @@ impl LandsLeft for EncdecGpr {
     }
 }
 
+impl TotalForward for EncdecGpr {
+    proof fn total_forward(reg: Gpr) {
+        reveal(<EncdecGpr as SpecMapping>::spec_forward);
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecGprSp;
 
@@ -162,6 +175,12 @@ impl LandsLeft for EncdecGprSp {
     }
 }
 
+impl TotalForward for EncdecGprSp {
+    proof fn total_forward(reg: GprSp) {
+        reveal(<EncdecGprSp as SpecMapping>::spec_forward);
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecSimdFp;
 
@@ -232,6 +251,12 @@ impl LandsRight for EncdecSimdFp {
 impl LandsLeft for EncdecSimdFp {
     proof fn lands_left(r: b5) {
         reveal(<EncdecSimdFp as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalForward for EncdecSimdFp {
+    proof fn total_forward(reg: SimdFp) {
+        reveal(<EncdecSimdFp as SpecMapping>::spec_forward);
     }
 }
 
@@ -357,6 +382,12 @@ impl LandsLeft for EncdecExtend {
     }
 }
 
+impl TotalForward for EncdecExtend {
+    proof fn total_forward(op: Extend) {
+        reveal(<EncdecExtend as SpecMapping>::spec_forward);
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecImmShift;
 
@@ -440,6 +471,12 @@ impl LandsRight for EncdecImmShift {
 impl LandsLeft for EncdecImmShift {
     proof fn lands_left(sh: b1) {
         reveal(<EncdecImmShift as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalForward for EncdecImmShift {
+    proof fn total_forward(op: ImmShift) {
+        reveal(<EncdecImmShift as SpecMapping>::spec_forward);
     }
 }
 
@@ -532,6 +569,12 @@ impl LandsRight for EncdecAddsubShift {
 impl LandsLeft for EncdecAddsubShift {
     proof fn lands_left(shift: b2) {
         reveal(<EncdecAddsubShift as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalForward for EncdecAddsubShift {
+    proof fn total_forward(op: AddsubShift) {
+        reveal(<EncdecAddsubShift as SpecMapping>::spec_forward);
     }
 }
 
@@ -660,6 +703,12 @@ impl LandsLeft for EncdecAcrossLanesArrangementSizeQ {
     }
 }
 
+impl TotalBackward for EncdecAcrossLanesArrangementSizeQ {
+    proof fn total_backward(op: AcrossLanesArrangement) {
+        reveal(<EncdecAcrossLanesArrangementSizeQ as SpecMapping>::spec_back);
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecShift;
 
@@ -755,6 +804,12 @@ impl LandsRight for EncdecShift {
 impl LandsLeft for EncdecShift {
     proof fn lands_left(shift: b2) {
         reveal(<EncdecShift as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalForward for EncdecShift {
+    proof fn total_forward(op: Shift) {
+        reveal(<EncdecShift as SpecMapping>::spec_forward);
     }
 }
 
@@ -928,6 +983,12 @@ impl LandsLeft for EncdecCond {
     }
 }
 
+impl TotalForward for EncdecCond {
+    proof fn total_forward(op: Cond) {
+        reveal(<EncdecCond as SpecMapping>::spec_forward);
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecByteArrangementSizeQ;
 
@@ -1019,6 +1080,12 @@ impl LandsLeft for EncdecByteArrangementSizeQ {
     }
 }
 
+impl TotalBackward for EncdecByteArrangementSizeQ {
+    proof fn total_backward(op: ByteArrangement) {
+        reveal(<EncdecByteArrangementSizeQ as SpecMapping>::spec_back);
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecIndexAmount0;
 
@@ -1102,6 +1169,12 @@ impl LandsRight for EncdecIndexAmount0 {
 impl LandsLeft for EncdecIndexAmount0 {
     proof fn lands_left(s: b1) {
         reveal(<EncdecIndexAmount0 as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalForward for EncdecIndexAmount0 {
+    proof fn total_forward(op: IndexAmount0) {
+        reveal(<EncdecIndexAmount0 as SpecMapping>::spec_forward);
     }
 }
 
@@ -1203,6 +1276,12 @@ impl LandsLeft for EncdecByteIndexExtend {
     }
 }
 
+impl TotalForward for EncdecByteIndexExtend {
+    proof fn total_forward(op: ByteIndexExtend) {
+        reveal(<EncdecByteIndexExtend as SpecMapping>::spec_forward);
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecIndexExtend;
 
@@ -1301,6 +1380,12 @@ impl LandsLeft for EncdecIndexExtend {
     }
 }
 
+impl TotalForward for EncdecIndexExtend {
+    proof fn total_forward(op: IndexExtend) {
+        reveal(<EncdecIndexExtend as SpecMapping>::spec_forward);
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecIndexAmount1;
 
@@ -1384,6 +1469,12 @@ impl LandsRight for EncdecIndexAmount1 {
 impl LandsLeft for EncdecIndexAmount1 {
     proof fn lands_left(s: b1) {
         reveal(<EncdecIndexAmount1 as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalForward for EncdecIndexAmount1 {
+    proof fn total_forward(op: IndexAmount1) {
+        reveal(<EncdecIndexAmount1 as SpecMapping>::spec_forward);
     }
 }
 
@@ -1473,6 +1564,12 @@ impl LandsLeft for EncdecIndexAmount2 {
     }
 }
 
+impl TotalForward for EncdecIndexAmount2 {
+    proof fn total_forward(op: IndexAmount2) {
+        reveal(<EncdecIndexAmount2 as SpecMapping>::spec_forward);
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecIndexAmount3;
 
@@ -1556,6 +1653,12 @@ impl LandsRight for EncdecIndexAmount3 {
 impl LandsLeft for EncdecIndexAmount3 {
     proof fn lands_left(s: b1) {
         reveal(<EncdecIndexAmount3 as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalForward for EncdecIndexAmount3 {
+    proof fn total_forward(op: IndexAmount3) {
+        reveal(<EncdecIndexAmount3 as SpecMapping>::spec_forward);
     }
 }
 
@@ -1825,6 +1928,12 @@ impl LandsLeft for EncdecPrefetchOpIr {
     }
 }
 
+impl TotalForward for EncdecPrefetchOpIr {
+    proof fn total_forward(op: PrefetchOpIr) {
+        reveal(<EncdecPrefetchOpIr as SpecMapping>::spec_forward);
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecPrefetchOpNamed;
 
@@ -2091,6 +2200,12 @@ impl LandsLeft for EncdecPrefetchOpNamed {
     }
 }
 
+impl TotalForward for EncdecPrefetchOpNamed {
+    proof fn total_forward(op: PrefetchOpNamed) {
+        reveal(<EncdecPrefetchOpNamed as SpecMapping>::spec_forward);
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecIndexExtendX1x;
 
@@ -2195,6 +2310,12 @@ impl LandsLeft for EncdecIndexExtendX1x {
         b1::lemma_view_of_new(0b0);
         b1::lemma_view_of_new(0b1);
         b1::lemma_view_of_new(0b1);
+    }
+}
+
+impl TotalBackward for EncdecIndexExtendX1x {
+    proof fn total_backward(op: IndexExtend) {
+        reveal(<EncdecIndexExtendX1x as SpecMapping>::spec_back);
     }
 }
 
@@ -2464,6 +2585,12 @@ impl LandsLeft for EncdecPrefetchOp {
     }
 }
 
+impl TotalForward for EncdecPrefetchOp {
+    proof fn total_forward(op: PrefetchOp) {
+        reveal(<EncdecPrefetchOp as SpecMapping>::spec_forward);
+    }
+}
+
 #[derive(Debug)]
 pub struct EncdecElementBhs;
 
@@ -2703,6 +2830,12 @@ impl LandsRight for EncdecElementBhs {
 impl LandsLeft for EncdecElementBhs {
     proof fn lands_left(imm5: b5) {
         reveal(<EncdecElementBhs as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalForward for EncdecElementBhs {
+    proof fn total_forward(op: ElementBhs) {
+        reveal(<EncdecElementBhs as SpecMapping>::spec_forward);
     }
 }
 

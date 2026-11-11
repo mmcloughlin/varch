@@ -5,12 +5,19 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
 
 use super::super::types::*;
-use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
+use bidir::{
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward,
+};
 use vstd::prelude::*;
 
 verus! {
@@ -85,6 +92,12 @@ impl LandsRight for EncdecCall0KJmp {
 impl LandsLeft for EncdecCall0KJmp {
     proof fn lands_left(enc: EncCall0KJmp) {
         reveal(<EncdecCall0KJmp as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalForward for EncdecCall0KJmp {
+    proof fn total_forward(asm: Call0KJmp) {
+        reveal(<EncdecCall0KJmp as SpecMapping>::spec_forward);
     }
 }
 

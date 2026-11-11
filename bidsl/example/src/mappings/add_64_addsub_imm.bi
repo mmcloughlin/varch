@@ -26,12 +26,12 @@ struct EncAdd64AddsubImm {
     rd: bits(5),
 }
 
-mapping encdec_add_addsub_imm_shift_op (op: AddAddsubImmShiftOp) <-> (sh: bits(1)) {
+mapping encdec_add_addsub_imm_shift_op (op: AddAddsubImmShiftOp) total <-> (sh: bits(1)) {
     AddAddsubImmShiftOp::Lsl0 <-> 0b0,
     AddAddsubImmShiftOp::Lsl12 <-> 0b1,
 }
 
-mapping encdec_add_64_addsub_imm (asm: Add64AddsubImm) <-> (enc: EncAdd64AddsubImm) {
+mapping encdec_add_64_addsub_imm (asm: Add64AddsubImm) total <-> (enc: EncAdd64AddsubImm) {
     Add64AddsubImm { xd, xn, imm: Imm12 { value: imm12 }, shift }
       <-> EncAdd64AddsubImm {
               sh: encdec_add_addsub_imm_shift_op(shift),

@@ -76,12 +76,22 @@ pub struct MappingParam {
     pub ty: Type,
 }
 
+/// One end of a mapping's signature: `(l: L) total`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MappingEnd {
+    #[serde(flatten)]
+    pub param: MappingParam,
+    /// Whether the mapping is declared total on this end.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub total: bool,
+}
+
 /// A mapping's name and ends: `mapping m (l: L) <-> (r: R)`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Signature {
     pub name: Ident,
     #[serde(flatten)]
-    pub params: Ends<MappingParam>,
+    pub ends: Ends<MappingEnd>,
 }
 
 /// A mapping defined in bidsl: `mapping m (l: L) <-> (r: R) { ... }`.

@@ -14,6 +14,6 @@ struct EncBounds {
     rn: bits(5),
 }
 
-mapping encdec_bounds (asm: Bounds) <-> (enc: EncBounds) {
+mapping encdec_bounds (asm: Bounds) total <-> (enc: EncBounds) {
     Bounds { o: encdec_ordered((lo, hi)), r } <-> EncBounds { lo, hi, rn: encdec_gpr(r) },
 }

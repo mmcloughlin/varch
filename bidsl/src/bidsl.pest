@@ -43,7 +43,10 @@ comparison   = @{ "==" | "!=" | "<=" | ">=" | "<" | ">" }
 
 decl_mapping        = { signature ~ body }
 decl_extern_mapping = { "extern" ~ signature ~ ";" }
-signature           = { "mapping" ~ ident ~ "(" ~ mapping_param ~ ")" ~ "<->" ~ "(" ~ mapping_param ~ ")" }
+signature           = { "mapping" ~ ident ~ left_end ~ "<->" ~ right_end }
+left_end            = { "(" ~ mapping_param ~ ")" ~ total? }
+right_end           = { total? ~ "(" ~ mapping_param ~ ")" }
+total               = { "total" }
 
 mapping_param = { ident ~ ":" ~ ty }
 

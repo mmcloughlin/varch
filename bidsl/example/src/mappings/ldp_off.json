@@ -111,7 +111,8 @@
         "ty": {
           "kind": "named",
           "value": "LdpOff"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

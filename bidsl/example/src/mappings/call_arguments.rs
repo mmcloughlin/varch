@@ -5,13 +5,18 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
 
 use super::operands::*;
 use bidir::{
-    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, WellFormed,
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward, WellFormed,
 };
 use prim::*;
 use vstd::prelude::*;
@@ -136,6 +141,12 @@ impl LandsRight for EncdecBitmaskTuple {
 
 impl LandsLeft for EncdecBitmaskTuple {
     proof fn lands_left(imm: Bitmask) {
+        reveal(<EncdecBitmaskTuple as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalBackward for EncdecBitmaskTuple {
+    proof fn total_backward(imm: Bitmask) {
         reveal(<EncdecBitmaskTuple as SpecMapping>::spec_back);
     }
 }
@@ -301,6 +312,19 @@ impl LandsLeft for EncdecAnd64LogImmTuple {
     }
 }
 
+impl TotalForward for EncdecAnd64LogImmTuple {
+    proof fn total_forward(asm: And64LogImm) {
+        reveal(<EncdecAnd64LogImmTuple as SpecMapping>::spec_forward);
+        match asm {
+            And64LogImm { xd, xn, imm } => {
+                EncdecBitmaskTuple::total_backward(imm);
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BitmaskFields {
     pub n: b1,
@@ -385,6 +409,12 @@ impl LandsRight for EncdecBitmaskStruct {
 
 impl LandsLeft for EncdecBitmaskStruct {
     proof fn lands_left(imm: Bitmask) {
+        reveal(<EncdecBitmaskStruct as SpecMapping>::spec_back);
+    }
+}
+
+impl TotalBackward for EncdecBitmaskStruct {
+    proof fn total_backward(imm: Bitmask) {
         reveal(<EncdecBitmaskStruct as SpecMapping>::spec_back);
     }
 }
@@ -547,6 +577,19 @@ impl LandsLeft for EncdecAnd64LogImmStruct {
                 EncdecBitmaskStruct::lands_right(BitmaskFields { n, immr, imms });
                 EncdecGpr::lands_left(rn);
                 EncdecGpr::lands_left(rd);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecAnd64LogImmStruct {
+    proof fn total_forward(asm: And64LogImm) {
+        reveal(<EncdecAnd64LogImmStruct as SpecMapping>::spec_forward);
+        match asm {
+            And64LogImm { xd, xn, imm } => {
+                EncdecBitmaskStruct::total_backward(imm);
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
             },
         }
     }

@@ -26,13 +26,13 @@ struct EncAdd64AddsubShift {
     rd: bits(5),
 }
 
-mapping encdec_add_addsub_shift_op (op: AddAddsubShiftOp) <-> (shift: bits(2)) {
+mapping encdec_add_addsub_shift_op (op: AddAddsubShiftOp) total <-> (shift: bits(2)) {
     AddAddsubShiftOp::Lsl <-> 0b00,
     AddAddsubShiftOp::Lsr <-> 0b01,
     AddAddsubShiftOp::Asr <-> 0b10,
 }
 
-mapping encdec_add_64_addsub_shift (asm: Add64AddsubShift) <-> (enc: EncAdd64AddsubShift) {
+mapping encdec_add_64_addsub_shift (asm: Add64AddsubShift) total <-> (enc: EncAdd64AddsubShift) {
     Add64AddsubShift { xd, xn, xm, shift, amount }
       <-> EncAdd64AddsubShift {
               shift: encdec_add_addsub_shift_op(shift),

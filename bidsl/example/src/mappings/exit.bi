@@ -6,6 +6,6 @@ struct Exit {}
 
 struct EncExit {}
 
-mapping encdec_exit (asm: Exit) <-> (enc: EncExit) {
+mapping encdec_exit (asm: Exit) total <-> (enc: EncExit) {
     Exit {} <-> EncExit {},
 }

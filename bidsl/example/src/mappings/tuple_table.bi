@@ -10,7 +10,7 @@ enum IndexExtend {
     Sxtx,
 }
 
-mapping encdec_index_extend_x1x (option: (bits(1), bits(1))) <-> (op: IndexExtend) {
+mapping encdec_index_extend_x1x (option: (bits(1), bits(1))) <-> total (op: IndexExtend) {
     (0b0, 0b0) <-> IndexExtend::Uxtw,
     (0b0, 0b1) <-> IndexExtend::Lsl,
     (0b1, 0b0) <-> IndexExtend::Sxtw,
@@ -28,7 +28,7 @@ struct EncPrfmRegoff {
     option_0: bits(1),
 }
 
-mapping encdec_prfm_regoff (asm: PrfmRegoff) <-> (enc: EncPrfmRegoff) {
+mapping encdec_prfm_regoff (asm: PrfmRegoff) total <-> (enc: EncPrfmRegoff) {
     PrfmRegoff { m, extend: encdec_index_extend_x1x((option_2, option_0)) }
       <-> EncPrfmRegoff { rm: m, option_2, option_0 },
 }

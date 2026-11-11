@@ -90,7 +90,8 @@
         "ty": {
           "kind": "named",
           "value": "LdrPos"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

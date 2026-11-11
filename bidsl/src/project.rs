@@ -45,8 +45,8 @@ fn function(
     mapping: &bi::DeclMapping,
     dir: Dir,
 ) -> Result<uni::DeclFunc, Error> {
-    let input = mapping.sig.params.read_by(dir);
-    let output = mapping.sig.params.built_by(dir);
+    let input = &mapping.sig.ends.read_by(dir).param;
+    let output = &mapping.sig.ends.built_by(dir).param;
     let param = uni::FuncParam {
         name: input.name.clone(),
         ty: input.ty.clone(),
@@ -94,7 +94,7 @@ fn case(
 
     let walk = ExprWalk {
         program,
-        end: mapping.sig.params.built_by(dir),
+        end: &mapping.sig.ends.built_by(dir).param,
     };
     Ok(uni::MatchCase {
         pattern: value_pattern(clause.x.read_by(dir)),

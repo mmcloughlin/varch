@@ -141,7 +141,8 @@
         "ty": {
           "kind": "named",
           "value": "AddAddsubShiftOp"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "shift",
@@ -207,7 +208,8 @@
         "ty": {
           "kind": "named",
           "value": "Add64AddsubShift"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

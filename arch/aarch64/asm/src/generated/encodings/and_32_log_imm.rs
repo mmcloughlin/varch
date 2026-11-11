@@ -5,6 +5,10 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
@@ -12,11 +16,15 @@
 use super::super::operands::*;
 use super::super::types::*;
 use crate::imm::*;
-use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
+use bidir::{
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward,
+};
 use prim::*;
 use vstd::prelude::*;
 
 const _: () = bidir::assert_bijection::<EncdecLogicalImmediate32, (b6, b6), LogicalImmediate32>();
+const _: () = bidir::assert_total_backward::<EncdecLogicalImmediate32>();
 
 verus! {
 
@@ -176,6 +184,19 @@ impl LandsLeft for EncdecAnd32LogImm {
                 EncdecLogicalImmediate32::lands_right((immr, imms));
                 EncdecGpr::lands_left(rn);
                 EncdecGprSp::lands_left(rd);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecAnd32LogImm {
+    proof fn total_forward(asm: And32LogImm) {
+        reveal(<EncdecAnd32LogImm as SpecMapping>::spec_forward);
+        match asm {
+            And32LogImm { wd, wn, imm } => {
+                EncdecLogicalImmediate32::total_backward(imm);
+                EncdecGpr::total_forward(wn);
+                EncdecGprSp::total_forward(wd);
             },
         }
     }

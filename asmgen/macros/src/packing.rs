@@ -15,6 +15,7 @@ macro_rules! packing_module {
             use $crate::__private::{
                 bidir::{
                     LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping,
+                    TotalForward,
                 },
                 paste::paste,
                 prim::*,
@@ -36,8 +37,8 @@ macro_rules! packing_module {
 /// value)` tests a field for a value its type excludes. Each row defines a
 /// module
 /// holding a marker type that carries the mapping, its executable halves,
-/// and the four laws that make it a bijection on canonical values, and
-/// re-exports the marker beside it.
+/// the four laws that make it a bijection on canonical values and
+/// `TotalForward`, and re-exports the marker beside it.
 ///
 /// Packing is total: every field is bounded to fit its slot, so the word
 /// is always well defined. Unpacking rejects a word whose fixed bits do
@@ -167,6 +168,11 @@ macro_rules! packing_impl {
                 impl LandsLeft for $packing {
                     proof fn lands_left(w: Word) {
                         $( <$ty>::lemma_view_of_new(((w.0 >> $lsb) & $fmask) as $backing); )*
+                    }
+                }
+
+                impl TotalForward for $packing {
+                    proof fn total_forward(enc: types::$enc) {
                     }
                 }
 

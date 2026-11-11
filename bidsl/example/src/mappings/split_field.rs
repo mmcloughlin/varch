@@ -5,6 +5,10 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
@@ -12,7 +16,8 @@
 use super::builtins::*;
 use super::operands::*;
 use bidir::{
-    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, WellFormed,
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward, WellFormed,
 };
 use prim::*;
 use vstd::prelude::*;
@@ -215,6 +220,20 @@ impl LandsLeft for EncdecAdr {
     }
 }
 
+impl TotalForward for EncdecAdr {
+    proof fn total_forward(asm: Adr) {
+        reveal(<EncdecAdr as SpecMapping>::spec_forward);
+        match asm {
+            Adr { xd, label } => {
+                bidir::then::Then::<SignedI32InU32Repr::<1, 2097151>, Split19x2>::total_forward(
+                    label,
+                );
+                EncdecGpr::total_forward(xd);
+            },
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Adrp {
     pub xd: Gpr,
@@ -394,6 +413,20 @@ impl LandsLeft for EncdecAdrp {
                     (immhi, immlo),
                 );
                 EncdecGpr::lands_left(rd);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecAdrp {
+    proof fn total_forward(asm: Adrp) {
+        reveal(<EncdecAdrp as SpecMapping>::spec_forward);
+        match asm {
+            Adrp { xd, label } => {
+                bidir::then::Then::<SignedI64InU32Repr::<4096, 2097151>, Split19x2>::total_forward(
+                    label,
+                );
+                EncdecGpr::total_forward(xd);
             },
         }
     }
@@ -587,6 +620,19 @@ impl LandsLeft for EncdecTbz {
                 Split1x5::lands_left((b5, b40));
                 SignedI16InU16Repr::<4, 16383>::lands_left(imm14);
                 EncdecGpr::lands_left(rt);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecTbz {
+    proof fn total_forward(asm: Tbz) {
+        reveal(<EncdecTbz as SpecMapping>::spec_forward);
+        match asm {
+            Tbz { rt, imm, label } => {
+                Split1x5::total_forward(imm);
+                SignedI16InU16Repr::<4, 16383>::total_forward(label);
+                EncdecGpr::total_forward(rt);
             },
         }
     }

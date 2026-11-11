@@ -5,13 +5,20 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
 
 use super::super::operands::*;
 use super::super::types::*;
-use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
+use bidir::{
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward,
+};
 use prim::*;
 use vstd::prelude::*;
 
@@ -155,6 +162,18 @@ impl LandsLeft for EncdecCbnz32Compbranch {
             EncCbnz32Compbranch { imm19, rt } => {
                 SignedI32InU32Repr::<4, 524287>::lands_left(imm19);
                 EncdecGpr::lands_left(rt);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecCbnz32Compbranch {
+    proof fn total_forward(asm: Cbnz32Compbranch) {
+        reveal(<EncdecCbnz32Compbranch as SpecMapping>::spec_forward);
+        match asm {
+            Cbnz32Compbranch { wt, label } => {
+                SignedI32InU32Repr::<4, 524287>::total_forward(label);
+                EncdecGpr::total_forward(wt);
             },
         }
     }

@@ -10,6 +10,7 @@ encdec_byte_index_extend
         literal right 0b110
         literal right 0b111
     lands_left
+    total_forward
 
 encdec_ldrb_extended
     preferred_left
@@ -30,3 +31,6 @@ encdec_ldrb_extended
     lands_left
         EncLdrbExtended { rm: m, option: encdec_byte_index_extend(extend) }
             callee encdec_byte_index_extend lands_left option
+    total_forward
+        LdrbExtended { m, extend }
+            callee encdec_byte_index_extend total_forward extend

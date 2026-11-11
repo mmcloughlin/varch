@@ -5,13 +5,20 @@
     reason = "bidsl-generated code"
 )]
 #![allow(
+    unused_imports,
+    reason = "every law trait is imported whether or not the module uses it"
+)]
+#![allow(
     non_shorthand_field_patterns,
     reason = "verus! writes out each shorthand field of a let pattern"
 )]
 
 use super::super::operands::*;
 use super::super::types::*;
-use bidir::{LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping};
+use bidir::{
+    LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping, TotalBackward,
+    TotalForward,
+};
 use vstd::prelude::*;
 
 verus! {
@@ -193,6 +200,20 @@ impl LandsLeft for EncdecCsneg64Condsel {
                 EncdecCond::lands_left(cond);
                 EncdecGpr::lands_left(rn);
                 EncdecGpr::lands_left(rd);
+            },
+        }
+    }
+}
+
+impl TotalForward for EncdecCsneg64Condsel {
+    proof fn total_forward(asm: Csneg64Condsel) {
+        reveal(<EncdecCsneg64Condsel as SpecMapping>::spec_forward);
+        match asm {
+            Csneg64Condsel { xd, xn, xm, cond } => {
+                EncdecGpr::total_forward(xm);
+                EncdecCond::total_forward(cond);
+                EncdecGpr::total_forward(xn);
+                EncdecGpr::total_forward(xd);
             },
         }
     }

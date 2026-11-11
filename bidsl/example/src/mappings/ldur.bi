@@ -15,7 +15,7 @@ struct EncLdur {
     rt: bits(5),
 }
 
-mapping encdec_ldur (asm: Ldur) <-> (enc: EncLdur) {
+mapping encdec_ldur (asm: Ldur) total <-> (enc: EncLdur) {
     Ldur { rt, rn, simm: sint(imm9) }
       <-> EncLdur { imm9, rn: encdec_gpr(rn), rt: encdec_gpr(rt) },
 }

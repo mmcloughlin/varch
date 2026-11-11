@@ -14,7 +14,7 @@ struct EncAdr {
     rd: bits(5),
 }
 
-mapping encdec_adr (asm: Adr) <-> (enc: EncAdr) {
+mapping encdec_adr (asm: Adr) total <-> (enc: EncAdr) {
     Adr { xd, label: sint(immhi ++ immlo) }
       <-> EncAdr { immlo, immhi, rd: encdec_gpr(xd) },
 }
@@ -24,7 +24,7 @@ struct Adrp {
     label: i64(-4294967296..4294963200 by 4096),
 }
 
-mapping encdec_adrp (asm: Adrp) <-> (enc: EncAdr) {
+mapping encdec_adrp (asm: Adrp) total <-> (enc: EncAdr) {
     Adrp { xd, label: sint(immhi ++ immlo) * 4096 }
       <-> EncAdr { immlo, immhi, rd: encdec_gpr(xd) },
 }
@@ -42,7 +42,7 @@ struct EncTbz {
     rt: bits(5),
 }
 
-mapping encdec_tbz (asm: Tbz) <-> (enc: EncTbz) {
+mapping encdec_tbz (asm: Tbz) total <-> (enc: EncTbz) {
     Tbz { rt, imm: b5 ++ b40, label: sint(imm14) * 4 }
       <-> EncTbz { b5, b40, imm14, rt: encdec_gpr(rt) },
 }

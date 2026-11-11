@@ -29,3 +29,8 @@ encdec_ldr_pos
             callee (u16(0..32760 by 8) / 8 <-> bits(12)) lands_left imm12
             callee encdec_gpr lands_left rn
             callee encdec_gpr lands_left rt
+    total_forward
+        LdrPos { rt, rn, pimm }
+            callee (u16(0..32760 by 8) / 8 <-> bits(12)) total_forward pimm
+            callee encdec_gpr total_forward rn
+            callee encdec_gpr total_forward rt

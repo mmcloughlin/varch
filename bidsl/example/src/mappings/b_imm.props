@@ -17,3 +17,6 @@ encdec_b
     lands_left
         EncB { imm26 }
             callee (sint(bits(26)) * 4 <-> i32(-134217728..134217724 by 4)) lands_right imm26
+    total_forward
+        B { label: sint(imm26) * 4 }
+            callee (sint(bits(26)) * 4 <-> i32(-134217728..134217724 by 4)) total_backward label

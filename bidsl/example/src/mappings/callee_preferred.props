@@ -9,6 +9,7 @@ encdec_small
     lands_right
     lands_left
         literal left.0 0b0
+    total_backward
 
 encdec_outer
     preferred_left
@@ -35,3 +36,7 @@ encdec_outer
         EncOuter { pad, u, rn: encdec_gpr(r) }
             callee encdec_small lands_right (pad, u)
             callee encdec_gpr lands_left rn
+    total_forward
+        Outer { s: encdec_small((pad, u)), r }
+            callee encdec_small total_backward s
+            callee encdec_gpr total_forward r

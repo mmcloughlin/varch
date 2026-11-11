@@ -10,3 +10,4 @@ encdec_high_half
         literal right 0b110
         literal right 0b111
     lands_left
+    total_forward

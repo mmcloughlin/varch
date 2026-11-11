@@ -15,7 +15,7 @@ macro_rules! encoding_module {
             use $crate::__private::{
                 bidir::{
                     LandsLeft, LandsRight, Mapping, RoundTripLeft, RoundTripRight, SpecMapping,
-                    WellFormed,
+                    TotalForward, WellFormed,
                     then::{StableAtLeft, StableAtRight, Then},
                 },
                 paste::paste,
@@ -370,6 +370,20 @@ macro_rules! encoding_impl {
             }
         }
 
+        impl TotalForward for Embedding {
+            proof fn total_forward(inst: Inst) {
+                match inst {
+                    $(
+                        Inst::$ir(x) => {
+                            Inst::lemma_wf(Inst::$ir(x));
+                            Embedding::lemma_forward(Inst::$ir(x));
+                            crate::generated::encodings::$stem::$encdec::total_forward(x);
+                        },
+                    )+
+                }
+            }
+        }
+
         /// The mapping between an instruction word's fields and the word.
         #[derive(Debug)]
         pub struct Packing;
@@ -446,6 +460,19 @@ macro_rules! encoding_impl {
                         $( Fields::$ir(e) => crate::packing::$packing::lands_left(w), )+
                     },
                     None => {},
+                }
+            }
+        }
+
+        impl TotalForward for Packing {
+            proof fn total_forward(f: Fields) {
+                match f {
+                    $(
+                        Fields::$ir(e) => {
+                            Fields::lemma_wf(Fields::$ir(e));
+                            crate::packing::$packing::total_forward(e);
+                        },
+                    )+
                 }
             }
         }

@@ -132,7 +132,8 @@
         "ty": {
           "kind": "named",
           "value": "AddAddsubImmShiftOp"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "sh",
@@ -185,7 +186,8 @@
         "ty": {
           "kind": "named",
           "value": "Add64AddsubImm"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",

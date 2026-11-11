@@ -9,7 +9,7 @@ enum ByteIndexExtend {
     Sxtx,
 }
 
-mapping encdec_byte_index_extend (op: ByteIndexExtend) <-> (option: bits(3) where != 0b011) {
+mapping encdec_byte_index_extend (op: ByteIndexExtend) total <-> (option: bits(3) where != 0b011) {
     ByteIndexExtend::Uxtw <-> 0b010,
     ByteIndexExtend::Sxtw <-> 0b110,
     ByteIndexExtend::Sxtx <-> 0b111,
@@ -25,6 +25,6 @@ struct EncLdrbExtended {
     option: bits(3) where != 0b011,
 }
 
-mapping encdec_ldrb_extended (asm: LdrbExtended) <-> (enc: EncLdrbExtended) {
+mapping encdec_ldrb_extended (asm: LdrbExtended) total <-> (enc: EncLdrbExtended) {
     LdrbExtended { m, extend } <-> EncLdrbExtended { rm: m, option: encdec_byte_index_extend(extend) },
 }

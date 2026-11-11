@@ -1,0 +1,128 @@
+{
+  "decls": [
+    {
+      "kind": "extern_mapping",
+      "name": "encdec_opaque",
+      "left": {
+        "name": "x",
+        "ty": {
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 3
+            }
+          }
+        }
+      },
+      "right": {
+        "name": "y",
+        "ty": {
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 3
+            }
+          }
+        },
+        "total": true
+      }
+    },
+    {
+      "kind": "mapping",
+      "name": "total_left",
+      "left": {
+        "name": "a",
+        "ty": {
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 255
+            }
+          }
+        },
+        "total": true
+      },
+      "right": {
+        "name": "b",
+        "ty": {
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 255
+            }
+          }
+        }
+      },
+      "clauses": [
+        {
+          "left": {
+            "kind": "var",
+            "value": "a"
+          },
+          "right": {
+            "kind": "var",
+            "value": "b"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mapping",
+      "name": "total_both",
+      "left": {
+        "name": "a",
+        "ty": {
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 255
+            }
+          }
+        },
+        "total": true
+      },
+      "right": {
+        "name": "b",
+        "ty": {
+          "kind": "int",
+          "value": {
+            "backing": "u8",
+            "refinement": {
+              "min": 0,
+              "stride": 1,
+              "last_index": 255
+            }
+          }
+        },
+        "total": true
+      },
+      "clauses": [
+        {
+          "left": {
+            "kind": "var",
+            "value": "a"
+          },
+          "right": {
+            "kind": "var",
+            "value": "b"
+          }
+        }
+      ]
+    }
+  ]
+}

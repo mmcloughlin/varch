@@ -17,7 +17,8 @@
         "ty": {
           "kind": "named",
           "value": "HighHalf"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "v",

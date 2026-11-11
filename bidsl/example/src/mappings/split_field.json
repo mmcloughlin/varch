@@ -83,7 +83,8 @@
         "ty": {
           "kind": "named",
           "value": "Adr"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",
@@ -215,7 +216,8 @@
         "ty": {
           "kind": "named",
           "value": "Adrp"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",
@@ -435,7 +437,8 @@
         "ty": {
           "kind": "named",
           "value": "Tbz"
-        }
+        },
+        "total": true
       },
       "right": {
         "name": "enc",
