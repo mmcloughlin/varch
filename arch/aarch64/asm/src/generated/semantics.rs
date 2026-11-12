@@ -1035,6 +1035,42 @@ impl Semantics for EncLdnp64LdstnapairOffs {
     }
 }
 
+impl Semantics for EncLdnpDLdstnapairOffs {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldnp_d_ldstnapair_offs::LDNP_D_ldstnapair_offs(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdnpQLdstnapairOffs {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldnp_q_ldstnapair_offs::LDNP_Q_ldstnapair_offs(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdnpSLdstnapairOffs {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldnp_s_ldstnapair_offs::LDNP_S_ldstnapair_offs(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncLdpsw64LdstpairOff {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ldpsw_64_ldstpair_off::LDPSW_64_ldstpair_off(
@@ -1143,9 +1179,105 @@ impl Semantics for EncLdp64LdstpairPre {
     }
 }
 
+impl Semantics for EncLdpDLdstpairOff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_d_ldstpair_off::LDP_D_ldstpair_off(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncLdpDLdstpairPost {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ldp_d_ldstpair_post::LDP_D_ldstpair_post(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdpDLdstpairPre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_d_ldstpair_pre::LDP_D_ldstpair_pre(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdpQLdstpairOff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_q_ldstpair_off::LDP_Q_ldstpair_off(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdpQLdstpairPost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_q_ldstpair_post::LDP_Q_ldstpair_post(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdpQLdstpairPre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_q_ldstpair_pre::LDP_Q_ldstpair_pre(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdpSLdstpairOff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_s_ldstpair_off::LDP_S_ldstpair_off(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdpSLdstpairPost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_s_ldstpair_post::LDP_S_ldstpair_post(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdpSLdstpairPre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldp_s_ldstpair_pre::LDP_S_ldstpair_pre(
             state,
             Bits::<7>::new(self.imm7@ as nat),
             Bits::<5>::new(self.rt2@ as nat),
@@ -1635,6 +1767,278 @@ impl Semantics for EncLdr64Loadlit {
     }
 }
 
+impl Semantics for EncLdrBlLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_bl_ldst_regoff::LDR_BL_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrBLdstImmpost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_b_ldst_immpost::LDR_B_ldst_immpost(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrBLdstImmpre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_b_ldst_immpre::LDR_B_ldst_immpre(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrBLdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_b_ldst_pos::LDR_B_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrBLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_b_ldst_regoff::LDR_B_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrDLdstImmpost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_d_ldst_immpost::LDR_D_ldst_immpost(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrDLdstImmpre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_d_ldst_immpre::LDR_D_ldst_immpre(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrDLdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_d_ldst_pos::LDR_D_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrDLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_d_ldst_regoff::LDR_D_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrDLoadlit {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_d_loadlit::LDR_D_loadlit(
+            state,
+            Bits::<19>::new(self.imm19@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrHLdstImmpost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_h_ldst_immpost::LDR_H_ldst_immpost(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrHLdstImmpre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_h_ldst_immpre::LDR_H_ldst_immpre(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrHLdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_h_ldst_pos::LDR_H_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrHLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_h_ldst_regoff::LDR_H_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrQLdstImmpost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_q_ldst_immpost::LDR_Q_ldst_immpost(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrQLdstImmpre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_q_ldst_immpre::LDR_Q_ldst_immpre(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrQLdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_q_ldst_pos::LDR_Q_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrQLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_q_ldst_regoff::LDR_Q_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrQLoadlit {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_q_loadlit::LDR_Q_loadlit(
+            state,
+            Bits::<19>::new(self.imm19@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrSLdstImmpost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_s_ldst_immpost::LDR_S_ldst_immpost(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrSLdstImmpre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_s_ldst_immpre::LDR_S_ldst_immpre(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrSLdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_s_ldst_pos::LDR_S_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrSLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_s_ldst_regoff::LDR_S_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdrSLoadlit {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldr_s_loadlit::LDR_S_loadlit(
+            state,
+            Bits::<19>::new(self.imm19@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncLdtrb32LdstUnpriv {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ldtrb_32_ldst_unpriv::LDTRB_32_ldst_unpriv(
@@ -1825,6 +2229,61 @@ impl Semantics for EncLdur32LdstUnscaled {
 impl Semantics for EncLdur64LdstUnscaled {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::ldur_64_ldst_unscaled::LDUR_64_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdurBLdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldur_b_ldst_unscaled::LDUR_B_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdurDLdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldur_d_ldst_unscaled::LDUR_D_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdurHLdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldur_h_ldst_unscaled::LDUR_H_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdurQLdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldur_q_ldst_unscaled::LDUR_Q_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncLdurSLdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::ldur_s_ldst_unscaled::LDUR_S_ldst_unscaled(
             state,
             Bits::<9>::new(self.imm9@ as nat),
             Bits::<5>::new(self.rn@ as nat),
@@ -2557,6 +3016,42 @@ impl Semantics for EncStnp64LdstnapairOffs {
     }
 }
 
+impl Semantics for EncStnpDLdstnapairOffs {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stnp_d_ldstnapair_offs::STNP_D_ldstnapair_offs(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStnpQLdstnapairOffs {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stnp_q_ldstnapair_offs::STNP_Q_ldstnapair_offs(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStnpSLdstnapairOffs {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stnp_s_ldstnapair_offs::STNP_S_ldstnapair_offs(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncStp32LdstpairOff {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::stp_32_ldstpair_off::STP_32_ldstpair_off(
@@ -2629,9 +3124,105 @@ impl Semantics for EncStp64LdstpairPre {
     }
 }
 
+impl Semantics for EncStpDLdstpairOff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_d_ldstpair_off::STP_D_ldstpair_off(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStpDLdstpairPost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_d_ldstpair_post::STP_D_ldstpair_post(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncStpDLdstpairPre {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::stp_d_ldstpair_pre::STP_D_ldstpair_pre(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStpQLdstpairOff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_q_ldstpair_off::STP_Q_ldstpair_off(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStpQLdstpairPost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_q_ldstpair_post::STP_Q_ldstpair_post(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStpQLdstpairPre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_q_ldstpair_pre::STP_Q_ldstpair_pre(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStpSLdstpairOff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_s_ldstpair_off::STP_S_ldstpair_off(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStpSLdstpairPost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_s_ldstpair_post::STP_S_ldstpair_post(
+            state,
+            Bits::<7>::new(self.imm7@ as nat),
+            Bits::<5>::new(self.rt2@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStpSLdstpairPre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stp_s_ldstpair_pre::STP_S_ldstpair_pre(
             state,
             Bits::<7>::new(self.imm7@ as nat),
             Bits::<5>::new(self.rt2@ as nat),
@@ -2837,6 +3428,248 @@ impl Semantics for EncStr64LdstRegoff {
     }
 }
 
+impl Semantics for EncStrBlLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_bl_ldst_regoff::STR_BL_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrBLdstImmpost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_b_ldst_immpost::STR_B_ldst_immpost(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrBLdstImmpre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_b_ldst_immpre::STR_B_ldst_immpre(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrBLdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_b_ldst_pos::STR_B_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrBLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_b_ldst_regoff::STR_B_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrDLdstImmpost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_d_ldst_immpost::STR_D_ldst_immpost(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrDLdstImmpre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_d_ldst_immpre::STR_D_ldst_immpre(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrDLdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_d_ldst_pos::STR_D_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrDLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_d_ldst_regoff::STR_D_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrHLdstImmpost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_h_ldst_immpost::STR_H_ldst_immpost(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrHLdstImmpre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_h_ldst_immpre::STR_H_ldst_immpre(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrHLdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_h_ldst_pos::STR_H_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrHLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_h_ldst_regoff::STR_H_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrQLdstImmpost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_q_ldst_immpost::STR_Q_ldst_immpost(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrQLdstImmpre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_q_ldst_immpre::STR_Q_ldst_immpre(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrQLdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_q_ldst_pos::STR_Q_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrQLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_q_ldst_regoff::STR_Q_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrSLdstImmpost {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_s_ldst_immpost::STR_S_ldst_immpost(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrSLdstImmpre {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_s_ldst_immpre::STR_S_ldst_immpre(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrSLdstPos {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_s_ldst_pos::STR_S_ldst_pos(
+            state,
+            Bits::<12>::new(self.imm12@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncStrSLdstRegoff {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::str_s_ldst_regoff::STR_S_ldst_regoff(
+            state,
+            Bits::<5>::new(self.rm@ as nat),
+            Bits::<3>::new(self.option@ as nat),
+            Bits::<1>::new(self.s@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
 impl Semantics for EncSttrb32LdstUnpriv {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::sttrb_32_ldst_unpriv::STTRB_32_ldst_unpriv(
@@ -2917,6 +3750,61 @@ impl Semantics for EncStur32LdstUnscaled {
 impl Semantics for EncStur64LdstUnscaled {
     open spec fn execute(self, state: Machine) -> Execution {
         aarch64_sem::encodings::stur_64_ldst_unscaled::STUR_64_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSturBLdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stur_b_ldst_unscaled::STUR_B_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSturDLdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stur_d_ldst_unscaled::STUR_D_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSturHLdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stur_h_ldst_unscaled::STUR_H_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSturQLdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stur_q_ldst_unscaled::STUR_Q_ldst_unscaled(
+            state,
+            Bits::<9>::new(self.imm9@ as nat),
+            Bits::<5>::new(self.rn@ as nat),
+            Bits::<5>::new(self.rt@ as nat),
+        )
+    }
+}
+
+impl Semantics for EncSturSLdstUnscaled {
+    open spec fn execute(self, state: Machine) -> Execution {
+        aarch64_sem::encodings::stur_s_ldst_unscaled::STUR_S_ldst_unscaled(
             state,
             Bits::<9>::new(self.imm9@ as nat),
             Bits::<5>::new(self.rn@ as nat),

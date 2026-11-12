@@ -291,6 +291,20 @@ impl WellFormed for IndexAmount3 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IndexAmount4 {
+    Amount0,
+    Amount4,
+}
+
+impl IndexAmount4 {
+    pub const ALL: [Self; 2] = [Self::Amount0, Self::Amount4];
+}
+
+impl WellFormed for IndexAmount4 {
+
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PrefetchOpIr {
     Pldl1keep,
     Pldl1strm,
@@ -3395,6 +3409,108 @@ impl WellFormed for EncLdnp64LdstnapairOffs {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdnpDLdstnapairOffs {
+    pub dt1: SimdFp,
+    pub dt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<8, 127>,
+}
+
+impl WellFormed for LdnpDLdstnapairOffs {
+    open spec fn wf(self) -> bool {
+        &&& self.dt1.wf()
+        &&& self.dt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdnpDLdstnapairOffs {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdnpDLdstnapairOffs {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdnpQLdstnapairOffs {
+    pub qt1: SimdFp,
+    pub qt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<16, 127>,
+}
+
+impl WellFormed for LdnpQLdstnapairOffs {
+    open spec fn wf(self) -> bool {
+        &&& self.qt1.wf()
+        &&& self.qt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdnpQLdstnapairOffs {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdnpQLdstnapairOffs {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdnpSLdstnapairOffs {
+    pub st1: SimdFp,
+    pub st2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<4, 127>,
+}
+
+impl WellFormed for LdnpSLdstnapairOffs {
+    open spec fn wf(self) -> bool {
+        &&& self.st1.wf()
+        &&& self.st2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdnpSLdstnapairOffs {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdnpSLdstnapairOffs {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ldpsw64LdstpairOff {
     pub xt1: Gpr,
     pub xt2: Gpr,
@@ -3701,6 +3817,40 @@ impl WellFormed for EncLdp64LdstpairPre {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdpDLdstpairOff {
+    pub dt1: SimdFp,
+    pub dt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<8, 127>,
+}
+
+impl WellFormed for LdpDLdstpairOff {
+    open spec fn wf(self) -> bool {
+        &&& self.dt1.wf()
+        &&& self.dt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdpDLdstpairOff {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdpDLdstpairOff {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LdpDLdstpairPost {
     pub dt1: SimdFp,
     pub dt2: SimdFp,
@@ -3726,6 +3876,244 @@ pub struct EncLdpDLdstpairPost {
 }
 
 impl WellFormed for EncLdpDLdstpairPost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdpDLdstpairPre {
+    pub dt1: SimdFp,
+    pub dt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<8, 127>,
+}
+
+impl WellFormed for LdpDLdstpairPre {
+    open spec fn wf(self) -> bool {
+        &&& self.dt1.wf()
+        &&& self.dt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdpDLdstpairPre {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdpDLdstpairPre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdpQLdstpairOff {
+    pub qt1: SimdFp,
+    pub qt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<16, 127>,
+}
+
+impl WellFormed for LdpQLdstpairOff {
+    open spec fn wf(self) -> bool {
+        &&& self.qt1.wf()
+        &&& self.qt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdpQLdstpairOff {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdpQLdstpairOff {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdpQLdstpairPost {
+    pub qt1: SimdFp,
+    pub qt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<16, 127>,
+}
+
+impl WellFormed for LdpQLdstpairPost {
+    open spec fn wf(self) -> bool {
+        &&& self.qt1.wf()
+        &&& self.qt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdpQLdstpairPost {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdpQLdstpairPost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdpQLdstpairPre {
+    pub qt1: SimdFp,
+    pub qt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<16, 127>,
+}
+
+impl WellFormed for LdpQLdstpairPre {
+    open spec fn wf(self) -> bool {
+        &&& self.qt1.wf()
+        &&& self.qt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdpQLdstpairPre {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdpQLdstpairPre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdpSLdstpairOff {
+    pub st1: SimdFp,
+    pub st2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<4, 127>,
+}
+
+impl WellFormed for LdpSLdstpairOff {
+    open spec fn wf(self) -> bool {
+        &&& self.st1.wf()
+        &&& self.st2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdpSLdstpairOff {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdpSLdstpairOff {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdpSLdstpairPost {
+    pub st1: SimdFp,
+    pub st2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<4, 127>,
+}
+
+impl WellFormed for LdpSLdstpairPost {
+    open spec fn wf(self) -> bool {
+        &&& self.st1.wf()
+        &&& self.st2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdpSLdstpairPost {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdpSLdstpairPost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdpSLdstpairPre {
+    pub st1: SimdFp,
+    pub st2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<4, 127>,
+}
+
+impl WellFormed for LdpSLdstpairPre {
+    open spec fn wf(self) -> bool {
+        &&& self.st1.wf()
+        &&& self.st2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdpSLdstpairPre {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdpSLdstpairPre {
     open spec fn wf(self) -> bool {
         &&& self.imm7.wf()
         &&& self.rt2.wf()
@@ -5067,6 +5455,758 @@ impl WellFormed for EncLdr64Loadlit {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrBlLdstRegoff {
+    pub bt: SimdFp,
+    pub xn: GprSp,
+    pub xm: Gpr,
+    pub amount: IndexAmount0,
+}
+
+impl WellFormed for LdrBlLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.bt.wf()
+        &&& self.xn.wf()
+        &&& self.xm.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrBlLdstRegoff {
+    pub rm: b5,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrBlLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrBLdstImmpost {
+    pub bt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdrBLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.bt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrBLdstImmpost {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrBLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrBLdstImmpre {
+    pub bt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdrBLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.bt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrBLdstImmpre {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrBLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrBLdstPos {
+    pub bt: SimdFp,
+    pub xn: GprSp,
+    pub pimm: b12,
+}
+
+impl WellFormed for LdrBLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.bt.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrBLdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrBLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrBLdstRegoff {
+    pub bt: SimdFp,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: ByteIndexExtend,
+    pub amount: IndexAmount0,
+}
+
+impl WellFormed for LdrBLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.bt.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrBLdstRegoff {
+    pub rm: b5,
+    pub option: Refined<b3, Not<InRange<3, 3>>>,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrBLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrDLdstImmpost {
+    pub dt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdrDLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.dt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrDLdstImmpost {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrDLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrDLdstImmpre {
+    pub dt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdrDLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.dt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrDLdstImmpre {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrDLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrDLdstPos {
+    pub dt: SimdFp,
+    pub xn: GprSp,
+    pub pimm: ScaledU16InU16<8, 4095>,
+}
+
+impl WellFormed for LdrDLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.dt.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrDLdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrDLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrDLdstRegoff {
+    pub dt: SimdFp,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: IndexExtend,
+    pub amount: IndexAmount3,
+}
+
+impl WellFormed for LdrDLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.dt.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrDLdstRegoff {
+    pub rm: b5,
+    pub option: b3,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrDLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrDLoadlit {
+    pub dt: SimdFp,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for LdrDLoadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.dt.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrDLoadlit {
+    pub imm19: b19,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrDLoadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrHLdstImmpost {
+    pub ht: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdrHLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.ht.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrHLdstImmpost {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrHLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrHLdstImmpre {
+    pub ht: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdrHLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.ht.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrHLdstImmpre {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrHLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrHLdstPos {
+    pub ht: SimdFp,
+    pub xn: GprSp,
+    pub pimm: ScaledU16InU16<2, 4095>,
+}
+
+impl WellFormed for LdrHLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.ht.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrHLdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrHLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrHLdstRegoff {
+    pub ht: SimdFp,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: IndexExtend,
+    pub amount: IndexAmount1,
+}
+
+impl WellFormed for LdrHLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.ht.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrHLdstRegoff {
+    pub rm: b5,
+    pub option: b3,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrHLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrQLdstImmpost {
+    pub qt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdrQLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.qt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrQLdstImmpost {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrQLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrQLdstImmpre {
+    pub qt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdrQLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.qt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrQLdstImmpre {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrQLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrQLdstPos {
+    pub qt: SimdFp,
+    pub xn: GprSp,
+    pub pimm: ScaledU16InU16<16, 4095>,
+}
+
+impl WellFormed for LdrQLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.qt.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrQLdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrQLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrQLdstRegoff {
+    pub qt: SimdFp,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: IndexExtend,
+    pub amount: IndexAmount4,
+}
+
+impl WellFormed for LdrQLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.qt.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrQLdstRegoff {
+    pub rm: b5,
+    pub option: b3,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrQLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrQLoadlit {
+    pub qt: SimdFp,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for LdrQLoadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.qt.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrQLoadlit {
+    pub imm19: b19,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrQLoadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrSLdstImmpost {
+    pub st: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdrSLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.st.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrSLdstImmpost {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrSLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrSLdstImmpre {
+    pub st: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdrSLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.st.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrSLdstImmpre {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrSLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrSLdstPos {
+    pub st: SimdFp,
+    pub xn: GprSp,
+    pub pimm: ScaledU16InU16<4, 4095>,
+}
+
+impl WellFormed for LdrSLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.st.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrSLdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrSLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrSLdstRegoff {
+    pub st: SimdFp,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: IndexExtend,
+    pub amount: IndexAmount2,
+}
+
+impl WellFormed for LdrSLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.st.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrSLdstRegoff {
+    pub rm: b5,
+    pub option: b3,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrSLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdrSLoadlit {
+    pub st: SimdFp,
+    pub label: SignedI32InU32<4, 524287>,
+}
+
+impl WellFormed for LdrSLoadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.st.wf()
+        &&& self.label.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdrSLoadlit {
+    pub imm19: b19,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdrSLoadlit {
+    open spec fn wf(self) -> bool {
+        &&& self.imm19.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ldtrb32LdstUnpriv {
     pub wt: Gpr,
     pub xn: GprSp,
@@ -5599,6 +6739,156 @@ pub struct EncLdur64LdstUnscaled {
 }
 
 impl WellFormed for EncLdur64LdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdurBLdstUnscaled {
+    pub bt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdurBLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.bt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdurBLdstUnscaled {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdurBLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdurDLdstUnscaled {
+    pub dt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdurDLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.dt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdurDLdstUnscaled {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdurDLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdurHLdstUnscaled {
+    pub ht: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdurHLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.ht.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdurHLdstUnscaled {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdurHLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdurQLdstUnscaled {
+    pub qt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdurQLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.qt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdurQLdstUnscaled {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdurQLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LdurSLdstUnscaled {
+    pub st: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for LdurSLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.st.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncLdurSLdstUnscaled {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncLdurSLdstUnscaled {
     open spec fn wf(self) -> bool {
         &&& self.imm9.wf()
         &&& self.rn.wf()
@@ -7567,6 +8857,108 @@ impl WellFormed for EncStnp64LdstnapairOffs {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StnpDLdstnapairOffs {
+    pub dt1: SimdFp,
+    pub dt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<8, 127>,
+}
+
+impl WellFormed for StnpDLdstnapairOffs {
+    open spec fn wf(self) -> bool {
+        &&& self.dt1.wf()
+        &&& self.dt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStnpDLdstnapairOffs {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStnpDLdstnapairOffs {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StnpQLdstnapairOffs {
+    pub qt1: SimdFp,
+    pub qt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<16, 127>,
+}
+
+impl WellFormed for StnpQLdstnapairOffs {
+    open spec fn wf(self) -> bool {
+        &&& self.qt1.wf()
+        &&& self.qt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStnpQLdstnapairOffs {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStnpQLdstnapairOffs {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StnpSLdstnapairOffs {
+    pub st1: SimdFp,
+    pub st2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<4, 127>,
+}
+
+impl WellFormed for StnpSLdstnapairOffs {
+    open spec fn wf(self) -> bool {
+        &&& self.st1.wf()
+        &&& self.st2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStnpSLdstnapairOffs {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStnpSLdstnapairOffs {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Stp32LdstpairOff {
     pub wt1: Gpr,
     pub wt2: Gpr,
@@ -7771,6 +9163,74 @@ impl WellFormed for EncStp64LdstpairPre {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StpDLdstpairOff {
+    pub dt1: SimdFp,
+    pub dt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<8, 127>,
+}
+
+impl WellFormed for StpDLdstpairOff {
+    open spec fn wf(self) -> bool {
+        &&& self.dt1.wf()
+        &&& self.dt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStpDLdstpairOff {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStpDLdstpairOff {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StpDLdstpairPost {
+    pub dt1: SimdFp,
+    pub dt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<8, 127>,
+}
+
+impl WellFormed for StpDLdstpairPost {
+    open spec fn wf(self) -> bool {
+        &&& self.dt1.wf()
+        &&& self.dt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStpDLdstpairPost {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStpDLdstpairPost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StpDLdstpairPre {
     pub dt1: SimdFp,
     pub dt2: SimdFp,
@@ -7796,6 +9256,210 @@ pub struct EncStpDLdstpairPre {
 }
 
 impl WellFormed for EncStpDLdstpairPre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StpQLdstpairOff {
+    pub qt1: SimdFp,
+    pub qt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<16, 127>,
+}
+
+impl WellFormed for StpQLdstpairOff {
+    open spec fn wf(self) -> bool {
+        &&& self.qt1.wf()
+        &&& self.qt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStpQLdstpairOff {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStpQLdstpairOff {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StpQLdstpairPost {
+    pub qt1: SimdFp,
+    pub qt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<16, 127>,
+}
+
+impl WellFormed for StpQLdstpairPost {
+    open spec fn wf(self) -> bool {
+        &&& self.qt1.wf()
+        &&& self.qt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStpQLdstpairPost {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStpQLdstpairPost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StpQLdstpairPre {
+    pub qt1: SimdFp,
+    pub qt2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<16, 127>,
+}
+
+impl WellFormed for StpQLdstpairPre {
+    open spec fn wf(self) -> bool {
+        &&& self.qt1.wf()
+        &&& self.qt2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStpQLdstpairPre {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStpQLdstpairPre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StpSLdstpairOff {
+    pub st1: SimdFp,
+    pub st2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<4, 127>,
+}
+
+impl WellFormed for StpSLdstpairOff {
+    open spec fn wf(self) -> bool {
+        &&& self.st1.wf()
+        &&& self.st2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStpSLdstpairOff {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStpSLdstpairOff {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StpSLdstpairPost {
+    pub st1: SimdFp,
+    pub st2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<4, 127>,
+}
+
+impl WellFormed for StpSLdstpairPost {
+    open spec fn wf(self) -> bool {
+        &&& self.st1.wf()
+        &&& self.st2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStpSLdstpairPost {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStpSLdstpairPost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm7.wf()
+        &&& self.rt2.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StpSLdstpairPre {
+    pub st1: SimdFp,
+    pub st2: SimdFp,
+    pub xn: GprSp,
+    pub imm: SignedI16InU8<4, 127>,
+}
+
+impl WellFormed for StpSLdstpairPre {
+    open spec fn wf(self) -> bool {
+        &&& self.st1.wf()
+        &&& self.st2.wf()
+        &&& self.xn.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStpSLdstpairPre {
+    pub imm7: b7,
+    pub rt2: b5,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStpSLdstpairPre {
     open spec fn wf(self) -> bool {
         &&& self.imm7.wf()
         &&& self.rt2.wf()
@@ -8351,6 +10015,680 @@ impl WellFormed for EncStr64LdstRegoff {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrBlLdstRegoff {
+    pub bt: SimdFp,
+    pub xn: GprSp,
+    pub xm: Gpr,
+    pub amount: IndexAmount0,
+}
+
+impl WellFormed for StrBlLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.bt.wf()
+        &&& self.xn.wf()
+        &&& self.xm.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrBlLdstRegoff {
+    pub rm: b5,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrBlLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrBLdstImmpost {
+    pub bt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for StrBLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.bt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrBLdstImmpost {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrBLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrBLdstImmpre {
+    pub bt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for StrBLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.bt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrBLdstImmpre {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrBLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrBLdstPos {
+    pub bt: SimdFp,
+    pub xn: GprSp,
+    pub pimm: b12,
+}
+
+impl WellFormed for StrBLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.bt.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrBLdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrBLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrBLdstRegoff {
+    pub bt: SimdFp,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: ByteIndexExtend,
+    pub amount: IndexAmount0,
+}
+
+impl WellFormed for StrBLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.bt.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrBLdstRegoff {
+    pub rm: b5,
+    pub option: Refined<b3, Not<InRange<3, 3>>>,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrBLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrDLdstImmpost {
+    pub dt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for StrDLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.dt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrDLdstImmpost {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrDLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrDLdstImmpre {
+    pub dt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for StrDLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.dt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrDLdstImmpre {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrDLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrDLdstPos {
+    pub dt: SimdFp,
+    pub xn: GprSp,
+    pub pimm: ScaledU16InU16<8, 4095>,
+}
+
+impl WellFormed for StrDLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.dt.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrDLdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrDLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrDLdstRegoff {
+    pub dt: SimdFp,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: IndexExtend,
+    pub amount: IndexAmount3,
+}
+
+impl WellFormed for StrDLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.dt.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrDLdstRegoff {
+    pub rm: b5,
+    pub option: b3,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrDLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrHLdstImmpost {
+    pub ht: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for StrHLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.ht.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrHLdstImmpost {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrHLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrHLdstImmpre {
+    pub ht: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for StrHLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.ht.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrHLdstImmpre {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrHLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrHLdstPos {
+    pub ht: SimdFp,
+    pub xn: GprSp,
+    pub pimm: ScaledU16InU16<2, 4095>,
+}
+
+impl WellFormed for StrHLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.ht.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrHLdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrHLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrHLdstRegoff {
+    pub ht: SimdFp,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: IndexExtend,
+    pub amount: IndexAmount1,
+}
+
+impl WellFormed for StrHLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.ht.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrHLdstRegoff {
+    pub rm: b5,
+    pub option: b3,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrHLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrQLdstImmpost {
+    pub qt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for StrQLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.qt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrQLdstImmpost {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrQLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrQLdstImmpre {
+    pub qt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for StrQLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.qt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrQLdstImmpre {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrQLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrQLdstPos {
+    pub qt: SimdFp,
+    pub xn: GprSp,
+    pub pimm: ScaledU16InU16<16, 4095>,
+}
+
+impl WellFormed for StrQLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.qt.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrQLdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrQLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrQLdstRegoff {
+    pub qt: SimdFp,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: IndexExtend,
+    pub amount: IndexAmount4,
+}
+
+impl WellFormed for StrQLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.qt.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrQLdstRegoff {
+    pub rm: b5,
+    pub option: b3,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrQLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrSLdstImmpost {
+    pub st: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for StrSLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.st.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrSLdstImmpost {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrSLdstImmpost {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrSLdstImmpre {
+    pub st: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for StrSLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.st.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrSLdstImmpre {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrSLdstImmpre {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrSLdstPos {
+    pub st: SimdFp,
+    pub xn: GprSp,
+    pub pimm: ScaledU16InU16<4, 4095>,
+}
+
+impl WellFormed for StrSLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.st.wf()
+        &&& self.xn.wf()
+        &&& self.pimm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrSLdstPos {
+    pub imm12: b12,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrSLdstPos {
+    open spec fn wf(self) -> bool {
+        &&& self.imm12.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrSLdstRegoff {
+    pub st: SimdFp,
+    pub xn: GprSp,
+    pub m: Gpr,
+    pub extend: IndexExtend,
+    pub amount: IndexAmount2,
+}
+
+impl WellFormed for StrSLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.st.wf()
+        &&& self.xn.wf()
+        &&& self.m.wf()
+        &&& self.extend.wf()
+        &&& self.amount.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncStrSLdstRegoff {
+    pub rm: b5,
+    pub option: b3,
+    pub s: b1,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncStrSLdstRegoff {
+    open spec fn wf(self) -> bool {
+        &&& self.rm.wf()
+        &&& self.option.wf()
+        &&& self.s.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Sttrb32LdstUnpriv {
     pub wt: Gpr,
     pub xn: GprSp,
@@ -8583,6 +10921,156 @@ pub struct EncStur64LdstUnscaled {
 }
 
 impl WellFormed for EncStur64LdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SturBLdstUnscaled {
+    pub bt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for SturBLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.bt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncSturBLdstUnscaled {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncSturBLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SturDLdstUnscaled {
+    pub dt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for SturDLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.dt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncSturDLdstUnscaled {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncSturDLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SturHLdstUnscaled {
+    pub ht: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for SturHLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.ht.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncSturHLdstUnscaled {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncSturHLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SturQLdstUnscaled {
+    pub qt: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for SturQLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.qt.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncSturQLdstUnscaled {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncSturQLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.imm9.wf()
+        &&& self.rn.wf()
+        &&& self.rt.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SturSLdstUnscaled {
+    pub st: SimdFp,
+    pub xn: GprSp,
+    pub simm: SignedI16InU16<1, 511>,
+}
+
+impl WellFormed for SturSLdstUnscaled {
+    open spec fn wf(self) -> bool {
+        &&& self.st.wf()
+        &&& self.xn.wf()
+        &&& self.simm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncSturSLdstUnscaled {
+    pub imm9: b9,
+    pub rn: b5,
+    pub rt: b5,
+}
+
+impl WellFormed for EncSturSLdstUnscaled {
     open spec fn wf(self) -> bool {
         &&& self.imm9.wf()
         &&& self.rn.wf()

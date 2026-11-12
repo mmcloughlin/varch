@@ -106,6 +106,11 @@ mapping encdec_index_amount3 (op: IndexAmount3) total <-> (s: bits(1)) {
     IndexAmount3::Amount3 <-> 0b1,
 }
 
+mapping encdec_index_amount4 (op: IndexAmount4) total <-> (s: bits(1)) {
+    IndexAmount4::Amount0 <-> 0b0,
+    IndexAmount4::Amount4 <-> 0b1,
+}
+
 mapping encdec_prefetch_op_ir (op: PrefetchOpIr) total <-> (rt: bits(5)) {
     PrefetchOpIr::Pldl1keep <-> 0b00000,
     PrefetchOpIr::Pldl1strm <-> 0b00001,
