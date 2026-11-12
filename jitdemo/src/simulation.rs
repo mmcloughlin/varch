@@ -833,6 +833,7 @@ spec fn spec_sign_extend_32(n: u32) -> u64 {
 
 /// Running the instructions that materialize a 32-bit constant is equivalent to
 /// writing the sign-extended value to `xd`.
+#[verifier::spinoff_prover]
 proof fn lemma_materialize_const(xd: Gpr, n: u32, state: Aarch64Machine)
     requires
         xd.wf(),
