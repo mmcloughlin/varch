@@ -2,6 +2,7 @@
 macro_rules! for_each_inst {
     ($mac:path) => {
         $mac! {
+            ImmWLd imm_w_ld;
             AddKAlu add_k_alu;
             JaKJmp ja_k_jmp;
             JaKJmp32 ja_k_jmp32;
@@ -12,18 +13,28 @@ macro_rules! for_each_inst {
             JeqKJmp jeq_k_jmp;
             JeqKJmp32 jeq_k_jmp32;
             SubKAlu64 sub_k_alu64;
+            Imm0DwLd imm0_dw_ld;
+            Imm1DwLd imm1_dw_ld;
+            Imm2DwLd imm2_dw_ld;
+            Imm3DwLd imm3_dw_ld;
+            Imm4DwLd imm4_dw_ld;
+            Imm5DwLd imm5_dw_ld;
+            Imm6DwLd imm6_dw_ld;
             SubXAlu sub_x_alu;
             JeqXJmp jeq_x_jmp;
             JeqXJmp32 jeq_x_jmp32;
             SubXAlu64 sub_x_alu64;
+            AbsWLd abs_w_ld;
             MulKAlu mul_k_alu;
             JgtKJmp jgt_k_jmp;
             JgtKJmp32 jgt_k_jmp32;
             MulKAlu64 mul_k_alu64;
+            AbsHLd abs_h_ld;
             MulXAlu mul_x_alu;
             JgtXJmp jgt_x_jmp;
             JgtXJmp32 jgt_x_jmp32;
             MulXAlu64 mul_x_alu64;
+            AbsBLd abs_b_ld;
             DivKAlu div_k_alu;
             SdivKAlu sdiv_k_alu;
             JgeKJmp jge_k_jmp;
@@ -36,14 +47,17 @@ macro_rules! for_each_inst {
             JgeXJmp32 jge_x_jmp32;
             DivXAlu64 div_x_alu64;
             SdivXAlu64 sdiv_x_alu64;
+            IndWLd ind_w_ld;
             OrKAlu or_k_alu;
             JsetKJmp jset_k_jmp;
             JsetKJmp32 jset_k_jmp32;
             OrKAlu64 or_k_alu64;
+            IndHLd ind_h_ld;
             OrXAlu or_x_alu;
             JsetXJmp jset_x_jmp;
             JsetXJmp32 jset_x_jmp32;
             OrXAlu64 or_x_alu64;
+            IndBLd ind_b_ld;
             AndKAlu and_k_alu;
             JneKJmp jne_k_jmp;
             JneKJmp32 jne_k_jmp32;

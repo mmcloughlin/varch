@@ -5,8 +5,9 @@
 //! and 'class' = ALU". In the common case, an entry's name is that triple with
 //! the braces and commas turned into underscores: `ADD_X_ALU`. Section 5.1
 //! writes a load or store the same way, `{MEM, <size>, STX}`, so `MEM_W_STX`.
-//! Where rows share a triple, the operation carries the value that differs: the
-//! offset in `MOVSX8_X_ALU64`, the source register in `CALL1_K_JMP`.
+//! Where rows share a triple, the value that tells them apart is fused to the
+//! operation: the offset in `MOVSX8_X_ALU64`, the source register in
+//! `CALL1_K_JMP` and `IMM2_DW_LD`.
 
 use anyhow::{Context as _, Result, bail};
 use bpf_iana::spec::{Constraint, Instruction};
@@ -182,7 +183,7 @@ impl Tables {
                 Some(self.jump_name(value, instruction.src_reg)?)
             }
             Field::CODE => self.arithmetic_name(value, instruction)?,
-            Field::MODE => self.mode_name(value)?,
+            Field::MODE => self.mode_name(value, instruction)?,
             _ => self.field_value_name(part, value)?.map(str::to_string),
         })
     }
@@ -226,16 +227,34 @@ impl Tables {
         })
     }
 
-    /// The name of a load or store mode, where the specification covers it.
-    fn mode_name(&self, value: u64) -> Result<Option<String>> {
+    /// The name of a load or store mode, with the value that tells apart rows
+    /// sharing its triple.
+    fn mode_name(&self, value: u64, instruction: &Instruction) -> Result<Option<String>> {
         let mode = self.find_mode(value)?;
 
-        // Load and store modes other than `MEM` (regular loads and stores) are not handled.
-        if mode.name != "MEM" {
+        // Atomic operations are not handled.
+        if mode.name == "ATOMIC" {
             return Ok(None);
         }
 
+        // Section 5.4: "The following table defines a set of {IMM, DW, LD}
+        // instructions with opcode subtypes in the 'src_reg' field".
+        if mode.name == "IMM" && self.size_of(instruction)?.name == "DW" {
+            let Constraint::Fixed(subtype) = instruction.src_reg else {
+                bail!(
+                    "wide load {:#04x} leaves its subtype free",
+                    instruction.opcode
+                );
+            };
+            return Ok(Some(format!("{}{subtype}", mode.name)));
+        }
+
         Ok(Some(mode.name.clone()))
+    }
+
+    /// The access size an instruction's opcode selects.
+    fn size_of(&self, instruction: &Instruction) -> Result<&Size> {
+        self.find_size(Field::SIZE.extract(u64::from(instruction.opcode)))
     }
 
     /// The RFC's name for a value of the field, where it gives one.

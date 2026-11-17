@@ -18,6 +18,67 @@
   ],
   "entries": [
     {
+      "name": "IMM_W_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "ImmWLd",
+        "fields": [
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "ADD_K_ALU",
       "encoding": {
         "segments": [
@@ -724,6 +785,496 @@
       }
     },
     {
+      "name": "IMM0_DW_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "kind": "field",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Imm0DwLd",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "IMM1_DW_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0001"
+          },
+          {
+            "kind": "field",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Imm1DwLd",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "IMM2_DW_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0010"
+          },
+          {
+            "kind": "field",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Imm2DwLd",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "IMM3_DW_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0011"
+          },
+          {
+            "kind": "field",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Imm3DwLd",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "IMM4_DW_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0100"
+          },
+          {
+            "kind": "field",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Imm4DwLd",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "IMM5_DW_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0101"
+          },
+          {
+            "kind": "field",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Imm5DwLd",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "IMM6_DW_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0110"
+          },
+          {
+            "kind": "field",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "11"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "Imm6DwLd",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "SUB_X_ALU",
       "encoding": {
         "segments": [
@@ -1030,6 +1581,67 @@
       }
     },
     {
+      "name": "ABS_W_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "001"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AbsWLd",
+        "fields": [
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "MUL_K_ALU",
       "encoding": {
         "segments": [
@@ -1317,6 +1929,67 @@
             "name": "dst",
             "type": "Reg"
           },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ABS_H_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "001"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AbsHLd",
+        "fields": [
           {
             "name": "imm",
             "type": {
@@ -1629,6 +2302,67 @@
           {
             "name": "src",
             "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ABS_B_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "0000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "001"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "AbsBLd",
+        "fields": [
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
           }
         ]
       }
@@ -2522,6 +3256,76 @@
       }
     },
     {
+      "name": "IND_W_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "field",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "010"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "IndWLd",
+        "fields": [
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "OR_K_ALU",
       "encoding": {
         "segments": [
@@ -2807,6 +3611,76 @@
         "fields": [
           {
             "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "IND_H_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "field",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "010"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "IndHLd",
+        "fields": [
+          {
+            "name": "src",
             "type": "Reg"
           },
           {
@@ -3121,6 +3995,76 @@
           {
             "name": "src",
             "type": "Reg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "IND_B_LD",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "field",
+            "lsb": 32,
+            "name": "imm",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 16,
+            "name": "offset",
+            "value": "0000000000000000"
+          },
+          {
+            "kind": "field",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "0000"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "010"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "000"
+          }
+        ]
+      },
+      "ir": {
+        "name": "IndBLd",
+        "fields": [
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "imm",
+            "type": {
+              "kind": "bits",
+              "width": 32
+            }
           }
         ]
       }
@@ -9334,6 +10278,232 @@
         }
       ],
       "edges": [
+        {
+          "patterns": [
+            "000"
+          ],
+          "child": {
+            "kind": "region",
+            "name": "LD",
+            "node": {
+              "fields": [
+                {
+                  "name": "mode",
+                  "lsb": 5,
+                  "width": 3
+                }
+              ],
+              "edges": [
+                {
+                  "patterns": [
+                    "000"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "LD_IMM",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "size",
+                          "lsb": 3,
+                          "width": 2
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "IMM_W_LD"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "11"
+                          ],
+                          "child": {
+                            "kind": "region",
+                            "name": "LD_IMM_DW",
+                            "node": {
+                              "fields": [
+                                {
+                                  "name": "src_reg",
+                                  "lsb": 12,
+                                  "width": 4
+                                }
+                              ],
+                              "edges": [
+                                {
+                                  "patterns": [
+                                    "0000"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "IMM0_DW_LD"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0001"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "IMM1_DW_LD"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0010"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "IMM2_DW_LD"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0011"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "IMM3_DW_LD"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0100"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "IMM4_DW_LD"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0101"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "IMM5_DW_LD"
+                                  }
+                                },
+                                {
+                                  "patterns": [
+                                    "0110"
+                                  ],
+                                  "child": {
+                                    "kind": "leaf",
+                                    "entry": "IMM6_DW_LD"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "001"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "LD_ABS",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "size",
+                          "lsb": 3,
+                          "width": 2
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ABS_W_LD"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ABS_H_LD"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "ABS_B_LD"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "patterns": [
+                    "010"
+                  ],
+                  "child": {
+                    "kind": "region",
+                    "name": "LD_IND",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "size",
+                          "lsb": 3,
+                          "width": 2
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "IND_W_LD"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "IND_H_LD"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "IND_B_LD"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
         {
           "patterns": [
             "100"

@@ -151,13 +151,40 @@ const NAME_CASES: &[NameCase] = &[
         offset: Constraint::Any,
         name: Some("MEM_DW_STX"),
     },
-    // Rows outside the covered modes: a wide load and an atomic.
+    // The registry lists a wide load's first word once per source register.
     NameCase {
         opcode: 0x18,
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
-        name: None,
+        name: Some("IMM0_DW_LD"),
     },
+    NameCase {
+        opcode: 0x18,
+        src_reg: Constraint::Fixed(6),
+        offset: Constraint::Fixed(0),
+        name: Some("IMM6_DW_LD"),
+    },
+    // It lists the second word once.
+    NameCase {
+        opcode: 0x00,
+        src_reg: Constraint::Fixed(0),
+        offset: Constraint::Fixed(0),
+        name: Some("IMM_W_LD"),
+    },
+    // The legacy packet loads.
+    NameCase {
+        opcode: 0x20,
+        src_reg: Constraint::Fixed(0),
+        offset: Constraint::Fixed(0),
+        name: Some("ABS_W_LD"),
+    },
+    NameCase {
+        opcode: 0x50,
+        src_reg: Constraint::Any,
+        offset: Constraint::Fixed(0),
+        name: Some("IND_B_LD"),
+    },
+    // Rows outside the covered modes: an atomic.
     NameCase {
         opcode: 0xc3,
         src_reg: Constraint::Any,
@@ -193,7 +220,7 @@ fn test_name_cases() {
 fn test_derives_covered_classes() {
     let module = module();
     assert_eq!(module.word_width.bits(), 64);
-    assert_eq!(module.entries.len(), 125);
+    assert_eq!(module.entries.len(), 139);
 }
 
 #[test]
@@ -330,7 +357,8 @@ fn entry_cases() -> Vec<EntryCase> {
             value: 0x0000_0000_0000_0005,
             ir: ir("JaKJmp", vec![signed("offset", 16)]),
         },
-        // The operand of a call described in English is its one free field.
+        // A registry row whose description is a note, `call helper function
+        // by static ID`, takes its one free field as its operand.
         EntryCase {
             name: "CALL0_K_JMP",
             mask: 0x0000_0000_ffff_ffff,
@@ -377,6 +405,39 @@ fn entry_cases() -> Vec<EntryCase> {
                 vec![register("dst"), signed("offset", 16), bits("imm", 32)],
             ),
         },
+        EntryCase {
+            name: "IMM0_DW_LD",
+            mask: 0x0000_0000_ffff_f0ff,
+            value: 0x0000_0000_0000_0018,
+            ir: ir("Imm0DwLd", vec![register("dst"), bits("imm", 32)]),
+        },
+        EntryCase {
+            name: "IMM6_DW_LD",
+            mask: 0x0000_0000_ffff_f0ff,
+            value: 0x0000_0000_0000_6018,
+            ir: ir("Imm6DwLd", vec![register("dst"), bits("imm", 32)]),
+        },
+        EntryCase {
+            name: "IMM_W_LD",
+            mask: 0x0000_0000_ffff_ffff,
+            value: 0x0000_0000_0000_0000,
+            ir: ir("ImmWLd", vec![bits("imm", 32)]),
+        },
+        EntryCase {
+            name: "ABS_W_LD",
+            mask: 0x0000_0000_ffff_ffff,
+            value: 0x0000_0000_0000_0020,
+            ir: ir("AbsWLd", vec![bits("imm", 32)]),
+        },
+        // A registry row whose description is a note, `(deprecated,
+        // implementation-specific)`, takes its free fields in layout order,
+        // least significant first.
+        EntryCase {
+            name: "IND_W_LD",
+            mask: 0x0000_0000_ffff_0fff,
+            value: 0x0000_0000_0000_0040,
+            ir: ir("IndWLd", vec![register("src"), bits("imm", 32)]),
+        },
     ]
 }
 
@@ -393,5 +454,41 @@ fn test_entry_cases() {
         assert_eq!(fixed.mask, case.mask, "{name}: mask");
         assert_eq!(fixed.value, case.value, "{name}: value");
         assert_eq!(entry.ir, case.ir, "{name}");
+    }
+}
+
+/// Words that no entry should match.
+///
+/// Each takes a valid instruction and sets one field to a value the RFC does
+/// not allow. The description lists the word's bytes in memory order, lowest
+/// first.
+const UNMATCHED_WORDS: &[(u64, &str)] = &[
+    // Section 5.5: "a size modifier of W, H, or B".
+    (0x0000_0004_0000_0038, "ABS at DW, 38 00 00 00 04 00 00 00"),
+    // Section 5.5: "The 'dst_reg' and 'offset' fields were set to zero".
+    (
+        0x0000_0004_0000_0120,
+        "ABS with a destination, 20 01 00 00 04 00 00 00",
+    ),
+    // Table 12 lists subtypes 0x0 to 0x6.
+    (
+        0x0000_0005_0000_7118,
+        "a wide load of subtype 7, 18 71 00 00 05 00 00 00",
+    ),
+];
+
+#[test]
+fn test_unmatched_words() {
+    let module = module();
+    for (word, what) in UNMATCHED_WORDS {
+        for entry in &module.entries {
+            let fixed = entry.encoding.fixed().unwrap();
+            assert_ne!(
+                word & fixed.mask,
+                fixed.value,
+                "{what} matches {}",
+                entry.name
+            );
+        }
     }
 }

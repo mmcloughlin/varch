@@ -2,8 +2,9 @@
 //!
 //! Each registry row the tables name becomes an entry. Its encoding has one
 //! segment per field, fixed where the row fixes the field and variable where
-//! it does not, and its IR has one operand per variable field, in the order
-//! the row's description names them.
+//! it does not, and its IR has one operand per variable field. The operands
+//! come in the order the row's statement names them, or in layout order where
+//! the row is described by a note.
 
 use anyhow::{Context as _, Result, bail};
 use bpf_iana::spec::{Constraint, Description, Instruction};
@@ -203,7 +204,7 @@ fn variable_segment(field: &Field) -> Result<Segment> {
 }
 
 /// The operands of one registry row, one per variable field, in the order
-/// its description names them.
+/// its description gives them.
 fn operands(instruction: &Instruction) -> Result<Vec<Operand>> {
     // The fields the row leaves free, `dst` by its description.
     let free: Vec<Field> = constrained_fields(instruction)
@@ -215,15 +216,10 @@ fn operands(instruction: &Instruction) -> Result<Vec<Operand>> {
     // Order the free fields by the description.
     //
     // A statement must name every free field and no other. A note names none,
-    // so it can order at most one.
+    // so its free fields come in layout order, least significant first.
     let ordered: Vec<Field> = match &instruction.description {
         Description::Statement(stmt) => stmt.fields().into_iter().map(layout_field).collect(),
-        Description::Note(_) if free.len() <= 1 => free.clone(),
-        Description::Note(note) => bail!(
-            "the note {:?} names no field, so its free fields {:?} have no order",
-            note.text(),
-            field_names(&free)
-        ),
+        Description::Note(_) => free.clone(),
     };
     if ordered.len() != free.len() || ordered.iter().any(|field| !free.contains(field)) {
         bail!(

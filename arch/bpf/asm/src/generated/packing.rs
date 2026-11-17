@@ -2,6 +2,9 @@
 macro_rules! for_each_packing {
     ($mac:path) => {
         $mac! {
+            imm_w_ld ImmWLd (0x00000000ffffffffu64, 0x0000000000000000u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+            }
             add_k_alu AddKAlu (0x00000000fffff0ffu64, 0x0000000000000004u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -42,6 +45,34 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            imm0_dw_ld Imm0DwLd (0x00000000fffff0ffu64, 0x0000000000000018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            imm1_dw_ld Imm1DwLd (0x00000000fffff0ffu64, 0x0000000000001018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            imm2_dw_ld Imm2DwLd (0x00000000fffff0ffu64, 0x0000000000002018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            imm3_dw_ld Imm3DwLd (0x00000000fffff0ffu64, 0x0000000000003018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            imm4_dw_ld Imm4DwLd (0x00000000fffff0ffu64, 0x0000000000004018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            imm5_dw_ld Imm5DwLd (0x00000000fffff0ffu64, 0x0000000000005018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            imm6_dw_ld Imm6DwLd (0x00000000fffff0ffu64, 0x0000000000006018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             sub_x_alu SubXAlu (0xffffffffffff00ffu64, 0x000000000000001cu64) guards [] {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -59,6 +90,9 @@ macro_rules! for_each_packing {
             sub_x_alu64 SubXAlu64 (0xffffffffffff00ffu64, 0x000000000000001fu64) guards [] {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            abs_w_ld AbsWLd (0x00000000ffffffffu64, 0x0000000000000020u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
             }
             mul_k_alu MulKAlu (0x00000000fffff0ffu64, 0x0000000000000024u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
@@ -78,6 +112,9 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            abs_h_ld AbsHLd (0x00000000ffffffffu64, 0x0000000000000028u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+            }
             mul_x_alu MulXAlu (0xffffffffffff00ffu64, 0x000000000000002cu64) guards [] {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -95,6 +132,9 @@ macro_rules! for_each_packing {
             mul_x_alu64 MulXAlu64 (0xffffffffffff00ffu64, 0x000000000000002fu64) guards [] {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            abs_b_ld AbsBLd (0x00000000ffffffffu64, 0x0000000000000030u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
             }
             div_k_alu DivKAlu (0x00000000fffff0ffu64, 0x0000000000000034u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
@@ -148,6 +188,10 @@ macro_rules! for_each_packing {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            ind_w_ld IndWLd (0x00000000ffff0fffu64, 0x0000000000000040u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+            }
             or_k_alu OrKAlu (0x00000000fffff0ffu64, 0x0000000000000044u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -166,6 +210,10 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            ind_h_ld IndHLd (0x00000000ffff0fffu64, 0x0000000000000048u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+            }
             or_x_alu OrXAlu (0xffffffffffff00ffu64, 0x000000000000004cu64) guards [] {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -183,6 +231,10 @@ macro_rules! for_each_packing {
             or_x_alu64 OrXAlu64 (0xffffffffffff00ffu64, 0x000000000000004fu64) guards [] {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            ind_b_ld IndBLd (0x00000000ffff0fffu64, 0x0000000000000050u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
             }
             and_k_alu AndKAlu (0x00000000fffff0ffu64, 0x0000000000000054u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
