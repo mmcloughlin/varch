@@ -138,14 +138,14 @@ BIASM_BPF_CONFORMANCE_PATH="${BIASM_BPF_BUILD_DIR}/conformance.jsonl"
 # documentation service API at
 # https://documentation-service.arm.com/documentation/<docid>/<version>.
 
-# Architecture Specification Language Reference (docid ddi0626, version 00eac2).
-BIASM_ASL_REFERENCE_RESOURCE_ID="6a5fe5e3232dfa7a5117f4f4"
-BIASM_ASL_REFERENCE_SHA256="f0bc7db337e89cb8e5559132c32a49929fc9f508a326cb80ab00dccce0493d63"
+# Architecture Specification Language Reference (docid ddi0626, version 00eac3).
+BIASM_ASL_REFERENCE_RESOURCE_ID="6afc3d99c989957452741fbb"
+BIASM_ASL_REFERENCE_SHA256="83ab12dc2e6c43b53c47af1105f456b07a3450ff633755263cb0afe828624a43"
 BIASM_ASL_REFERENCE_PATH="${BIASM_DOC_DIR}/asl-reference.pdf"
 
-# Architecture Specification Language Readers' Guide (docid 111069, version ba).
-BIASM_ASL_READERS_GUIDE_RESOURCE_ID="6a9a7cc912eca449e8068e38"
-BIASM_ASL_READERS_GUIDE_SHA256="58fc5f893e1ceea04e733341de1a3e47a50d15dd7575e2ee2c4180407e8d0f13"
+# Architecture Specification Language Readers' Guide (docid 111069, version ca).
+BIASM_ASL_READERS_GUIDE_RESOURCE_ID="6afc3d33c989957452741fb1"
+BIASM_ASL_READERS_GUIDE_SHA256="6c7bcb5575e3da0bf762212149458c89e77ac4d0fd679ea908cc4c1f4bfc6e12"
 BIASM_ASL_READERS_GUIDE_PATH="${BIASM_DOC_DIR}/asl-readers-guide.pdf"
 
 # The typed tree exported from the ASL bundle.
