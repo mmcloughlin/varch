@@ -5,7 +5,7 @@
 
 use std::fmt::{self, Display};
 
-use crate::{Atomicity, Expr, Place, Stmt, Type, UnOp};
+use crate::{Atomicity, Base, Expr, Lit, Place, Stmt, Type, UnOp};
 
 impl Display for Stmt {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -39,7 +39,7 @@ impl Display for Expr {
         match self {
             Expr::Field(field) => write!(f, "{field}"),
             Expr::Ident(ident) => f.write_str(ident),
-            Expr::Lit(value) => write!(f, "{value}"),
+            Expr::Lit(lit) => write!(f, "{lit}"),
             Expr::Unary(unary) => write!(f, "{}{}", unary.op.token(), Nested(&unary.expr)),
             Expr::Binary(binary) => write!(
                 f,
@@ -66,6 +66,15 @@ impl Display for Expr {
                 Nested(&conditional.then_branch),
                 Nested(&conditional.else_branch)
             ),
+        }
+    }
+}
+
+impl Display for Lit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.base {
+            Base::Decimal => write!(f, "{}", self.value),
+            Base::Hexadecimal => write!(f, "{:#x}", self.value),
         }
     }
 }

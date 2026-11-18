@@ -91,8 +91,8 @@ pub enum Expr {
     Field(Field),
     /// A name: `next_imm`, `r0`.
     Ident(String),
-    /// An integer literal: `32`.
-    Lit(u64),
+    /// An integer literal: `32`, `0xe0`.
+    Lit(Lit),
     Unary(ExprUnary),
     Binary(ExprBinary),
     Cast(ExprCast),
@@ -116,6 +116,30 @@ impl Expr {
                 conditional.else_branch.field_uses(),
             ]
             .concat(),
+        }
+    }
+}
+
+/// An integer literal: `32`, `0xe0`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Lit {
+    pub value: u64,
+    pub base: Base,
+}
+
+/// The base a literal is written in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Base {
+    Decimal,
+    Hexadecimal,
+}
+
+impl Base {
+    /// The radix its digits are read in.
+    pub fn radix(self) -> u32 {
+        match self {
+            Base::Decimal => 10,
+            Base::Hexadecimal => 16,
         }
     }
 }

@@ -31,6 +31,28 @@ impl WellFormed for Reg {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ImmWLd {
+    pub imm: b32,
+}
+
+impl WellFormed for ImmWLd {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncImmWLd {
+    pub imm: b32,
+}
+
+impl WellFormed for EncImmWLd {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AddKAlu {
     pub dst: Reg,
     pub imm: b32,
@@ -291,6 +313,188 @@ impl WellFormed for EncSubKAlu64 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Imm0DwLd {
+    pub dst: Reg,
+    pub imm: b32,
+}
+
+impl WellFormed for Imm0DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncImm0DwLd {
+    pub imm: b32,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncImm0DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Imm1DwLd {
+    pub dst: Reg,
+    pub imm: b32,
+}
+
+impl WellFormed for Imm1DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncImm1DwLd {
+    pub imm: b32,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncImm1DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Imm2DwLd {
+    pub dst: Reg,
+    pub imm: b32,
+}
+
+impl WellFormed for Imm2DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncImm2DwLd {
+    pub imm: b32,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncImm2DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Imm3DwLd {
+    pub dst: Reg,
+    pub imm: b32,
+}
+
+impl WellFormed for Imm3DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncImm3DwLd {
+    pub imm: b32,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncImm3DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Imm4DwLd {
+    pub dst: Reg,
+    pub imm: b32,
+}
+
+impl WellFormed for Imm4DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncImm4DwLd {
+    pub imm: b32,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncImm4DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Imm5DwLd {
+    pub dst: Reg,
+    pub imm: b32,
+}
+
+impl WellFormed for Imm5DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncImm5DwLd {
+    pub imm: b32,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncImm5DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Imm6DwLd {
+    pub dst: Reg,
+    pub imm: b32,
+}
+
+impl WellFormed for Imm6DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncImm6DwLd {
+    pub imm: b32,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncImm6DwLd {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SubXAlu {
     pub dst: Reg,
     pub src: Reg,
@@ -399,6 +603,28 @@ impl WellFormed for EncSubXAlu64 {
     open spec fn wf(self) -> bool {
         &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AbsWLd {
+    pub imm: b32,
+}
+
+impl WellFormed for AbsWLd {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAbsWLd {
+    pub imm: b32,
+}
+
+impl WellFormed for EncAbsWLd {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
     }
 }
 
@@ -515,6 +741,28 @@ impl WellFormed for EncMulKAlu64 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AbsHLd {
+    pub imm: b32,
+}
+
+impl WellFormed for AbsHLd {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAbsHLd {
+    pub imm: b32,
+}
+
+impl WellFormed for EncAbsHLd {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MulXAlu {
     pub dst: Reg,
     pub src: Reg,
@@ -623,6 +871,28 @@ impl WellFormed for EncMulXAlu64 {
     open spec fn wf(self) -> bool {
         &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AbsBLd {
+    pub imm: b32,
+}
+
+impl WellFormed for AbsBLd {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAbsBLd {
+    pub imm: b32,
+}
+
+impl WellFormed for EncAbsBLd {
+    open spec fn wf(self) -> bool {
+        self.imm.wf()
     }
 }
 
@@ -955,6 +1225,32 @@ impl WellFormed for EncSdivXAlu64 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IndWLd {
+    pub src: Reg,
+    pub imm: b32,
+}
+
+impl WellFormed for IndWLd {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncIndWLd {
+    pub imm: b32,
+    pub src_reg: U8Max<10>,
+}
+
+impl WellFormed for EncIndWLd {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.src_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OrKAlu {
     pub dst: Reg,
     pub imm: b32,
@@ -1067,6 +1363,32 @@ impl WellFormed for EncOrKAlu64 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IndHLd {
+    pub src: Reg,
+    pub imm: b32,
+}
+
+impl WellFormed for IndHLd {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncIndHLd {
+    pub imm: b32,
+    pub src_reg: U8Max<10>,
+}
+
+impl WellFormed for EncIndHLd {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.src_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OrXAlu {
     pub dst: Reg,
     pub src: Reg,
@@ -1175,6 +1497,32 @@ impl WellFormed for EncOrXAlu64 {
     open spec fn wf(self) -> bool {
         &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IndBLd {
+    pub src: Reg,
+    pub imm: b32,
+}
+
+impl WellFormed for IndBLd {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.imm.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncIndBLd {
+    pub imm: b32,
+    pub src_reg: U8Max<10>,
+}
+
+impl WellFormed for EncIndBLd {
+    open spec fn wf(self) -> bool {
+        &&& self.imm.wf()
+        &&& self.src_reg.wf()
     }
 }
 
@@ -3121,6 +3469,306 @@ impl WellFormed for EncMovsx32XAlu64 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicAddWStx {
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+    pub src: Reg,
+}
+
+impl WellFormed for AtomicAddWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicAddWStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicAddWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicFetchAddWStx {
+    pub src: Reg,
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for AtomicFetchAddWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicFetchAddWStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicFetchAddWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicOrWStx {
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+    pub src: Reg,
+}
+
+impl WellFormed for AtomicOrWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicOrWStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicOrWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicFetchOrWStx {
+    pub src: Reg,
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for AtomicFetchOrWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicFetchOrWStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicFetchOrWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicAndWStx {
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+    pub src: Reg,
+}
+
+impl WellFormed for AtomicAndWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicAndWStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicAndWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicFetchAndWStx {
+    pub src: Reg,
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for AtomicFetchAndWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicFetchAndWStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicFetchAndWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicXorWStx {
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+    pub src: Reg,
+}
+
+impl WellFormed for AtomicXorWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicXorWStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicXorWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicFetchXorWStx {
+    pub src: Reg,
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for AtomicFetchXorWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicFetchXorWStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicFetchXorWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicXchgWStx {
+    pub src: Reg,
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for AtomicXchgWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicXchgWStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicXchgWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicCmpxchgWStx {
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+    pub src: Reg,
+}
+
+impl WellFormed for AtomicCmpxchgWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicCmpxchgWStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicCmpxchgWStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ArshKAlu {
     pub dst: Reg,
     pub imm: b32,
@@ -3345,6 +3993,72 @@ impl WellFormed for EncArshXAlu64 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End16LeAlu {
+    pub dst: Reg,
+}
+
+impl WellFormed for End16LeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd16LeAlu {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd16LeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End32LeAlu {
+    pub dst: Reg,
+}
+
+impl WellFormed for End32LeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd32LeAlu {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd32LeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End64LeAlu {
+    pub dst: Reg,
+}
+
+impl WellFormed for End64LeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd64LeAlu {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd64LeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct JsleKJmp {
     pub dst: Reg,
     pub imm: b32,
@@ -3401,6 +4115,438 @@ impl WellFormed for EncJsleKJmp32 {
         &&& self.imm.wf()
         &&& self.offset.wf()
         &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End16ToAlu64 {
+    pub dst: Reg,
+}
+
+impl WellFormed for End16ToAlu64 {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd16ToAlu64 {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd16ToAlu64 {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End32ToAlu64 {
+    pub dst: Reg,
+}
+
+impl WellFormed for End32ToAlu64 {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd32ToAlu64 {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd32ToAlu64 {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End64ToAlu64 {
+    pub dst: Reg,
+}
+
+impl WellFormed for End64ToAlu64 {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd64ToAlu64 {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd64ToAlu64 {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicAddDwStx {
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+    pub src: Reg,
+}
+
+impl WellFormed for AtomicAddDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicAddDwStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicAddDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicFetchAddDwStx {
+    pub src: Reg,
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for AtomicFetchAddDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicFetchAddDwStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicFetchAddDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicOrDwStx {
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+    pub src: Reg,
+}
+
+impl WellFormed for AtomicOrDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicOrDwStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicOrDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicFetchOrDwStx {
+    pub src: Reg,
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for AtomicFetchOrDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicFetchOrDwStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicFetchOrDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicAndDwStx {
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+    pub src: Reg,
+}
+
+impl WellFormed for AtomicAndDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicAndDwStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicAndDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicFetchAndDwStx {
+    pub src: Reg,
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for AtomicFetchAndDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicFetchAndDwStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicFetchAndDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicXorDwStx {
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+    pub src: Reg,
+}
+
+impl WellFormed for AtomicXorDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicXorDwStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicXorDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicFetchXorDwStx {
+    pub src: Reg,
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for AtomicFetchXorDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicFetchXorDwStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicFetchXorDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicXchgDwStx {
+    pub src: Reg,
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for AtomicXchgDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.src.wf()
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicXchgDwStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicXchgDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicCmpxchgDwStx {
+    pub dst: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+    pub src: Reg,
+}
+
+impl WellFormed for AtomicCmpxchgDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.offset.wf()
+        &&& self.src.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncAtomicCmpxchgDwStx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncAtomicCmpxchgDwStx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End16BeAlu {
+    pub dst: Reg,
+}
+
+impl WellFormed for End16BeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd16BeAlu {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd16BeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End32BeAlu {
+    pub dst: Reg,
+}
+
+impl WellFormed for End32BeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd32BeAlu {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd32BeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End64BeAlu {
+    pub dst: Reg,
+}
+
+impl WellFormed for End64BeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd64BeAlu {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd64BeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
     }
 }
 

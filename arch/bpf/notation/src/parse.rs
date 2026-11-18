@@ -2,14 +2,14 @@
 
 use std::str::FromStr;
 
-use anyhow::Result;
+use anyhow::{Context as _, Result};
 use pest::Parser as _;
 use pest::iterators::Pair;
 use pest_derive::Parser;
 
 use crate::{
-    Atomicity, Expr, ExprBinary, ExprCall, ExprCast, ExprConditional, ExprUnary, Place, Stmt,
-    StmtAssign, StmtBranch, Type, UnOp,
+    Atomicity, Base, Expr, ExprBinary, ExprCall, ExprCast, ExprConditional, ExprUnary, Lit, Place,
+    Stmt, StmtAssign, StmtBranch, Type, UnOp,
 };
 
 #[derive(Parser)]
@@ -27,6 +27,29 @@ impl FromStr for Stmt {
             .next()
             .expect("text has a statement");
         build_stmt(stmt)
+    }
+}
+
+impl FromStr for Expr {
+    type Err = anyhow::Error;
+
+    fn from_str(text: &str) -> Result<Self> {
+        let expr = NotationParser::parse(Rule::expr_text, text)?
+            .next()
+            .expect("parse has an expression text pair")
+            .into_inner()
+            .next()
+            .expect("expression text has an expression");
+        build_expr(expr)
+    }
+}
+
+impl Lit {
+    /// A literal from its digits in a base.
+    fn from_str_base(digits: &str, base: Base) -> Result<Self> {
+        let value = u64::from_str_radix(digits, base.radix())
+            .with_context(|| format!("literal {digits:?} in base {}", base.radix()))?;
+        Ok(Lit { value, base })
     }
 }
 
@@ -96,7 +119,11 @@ fn build_expr(pair: Pair<'_, Rule>) -> Result<Expr> {
     Ok(match pair.as_rule() {
         Rule::field => Expr::Field(pair.as_str().parse()?),
         Rule::ident => Expr::Ident(pair.as_str().to_string()),
-        Rule::number => Expr::Lit(pair.as_str().parse()?),
+        Rule::decimal => Expr::Lit(Lit::from_str_base(pair.as_str(), Base::Decimal)?),
+        Rule::hexadecimal => {
+            let digits = pair.into_inner().next().expect("hexadecimal has digits");
+            Expr::Lit(Lit::from_str_base(digits.as_str(), Base::Hexadecimal)?)
+        }
         Rule::negate => Expr::Unary(build_unary(UnOp::Neg, pair)?),
         Rule::deref => Expr::Unary(build_unary(UnOp::Deref, pair)?),
         Rule::binary => Expr::Binary(build_binary(pair)?),

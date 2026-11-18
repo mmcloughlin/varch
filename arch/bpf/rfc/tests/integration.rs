@@ -1,4 +1,5 @@
 use bpf_iana::spec::Description;
+use bpf_notation::{BinOp, Expr};
 use bpf_rfc::{
     spec::{Constraint, Document},
     xml,
@@ -30,9 +31,15 @@ fn test_read_all_tables() {
     assert_eq!(document.classes().expect("classes").len(), 8);
     assert_eq!(document.sources().expect("sources").len(), 2);
     assert_eq!(document.arithmetic().expect("arithmetic").len(), 17);
+    assert_eq!(document.byte_swaps().expect("byte swaps").len(), 3);
     assert_eq!(document.jumps().expect("jumps").len(), 17);
     assert_eq!(document.modes().expect("modes").len(), 6);
     assert_eq!(document.sizes().expect("sizes").len(), 4);
+    assert_eq!(document.simple_atomics().expect("simple atomics").len(), 4);
+    assert_eq!(
+        document.complex_atomics().expect("complex atomics").len(),
+        3
+    );
     assert_eq!(
         document.initial_instructions().expect("appendix").len(),
         168
@@ -78,6 +85,20 @@ fn test_read_arithmetic() {
 }
 
 #[test]
+fn test_read_byte_swap() {
+    let swaps = document().byte_swaps().expect("byte swaps");
+
+    // The 64-bit class leaves the source bit unused.
+    let alu64 = swaps
+        .iter()
+        .find(|swap| swap.class == "ALU64")
+        .expect("ALU64");
+    assert_eq!(alu64.source, "Reserved");
+    assert_eq!(alu64.value, 0);
+    assert_eq!(alu64.description, "do byte swap unconditionally");
+}
+
+#[test]
 fn test_read_jump() {
     let jumps = document().jumps().expect("jumps");
 
@@ -104,6 +125,34 @@ fn test_read_size() {
     let dw = sizes.iter().find(|s| s.name == "DW").expect("DW");
     assert_eq!(dw.value, 3);
     assert_eq!(dw.description, "double word (8 bytes)");
+}
+
+#[test]
+fn test_read_simple_atomic() {
+    let atomics = document().simple_atomics().expect("simple atomics");
+    let xor = atomics.iter().find(|op| op.name == "XOR").expect("XOR");
+    assert_eq!(xor.value, 0xa0);
+    assert_eq!(xor.description, "atomic xor");
+}
+
+#[test]
+fn test_read_complex_atomic() {
+    let atomics = document().complex_atomics().expect("complex atomics");
+
+    // The modifier is a literal, and a complex operation's value refers to it
+    // by name.
+    let fetch = atomics.iter().find(|op| op.name == "FETCH").expect("FETCH");
+    let Expr::Lit(lit) = &fetch.value else {
+        panic!("FETCH's value is not a literal: {}", fetch.value);
+    };
+    assert_eq!(lit.value, 0x01);
+    let xchg = atomics.iter().find(|op| op.name == "XCHG").expect("XCHG");
+    let Expr::Binary(binary) = &xchg.value else {
+        panic!("XCHG's value is not a binary expression: {}", xchg.value);
+    };
+    assert_eq!(binary.op, BinOp::Or);
+    assert_eq!(xchg.value.to_string(), "0xe0 | FETCH");
+    assert_eq!(xchg.description, "atomic exchange");
 }
 
 #[test]

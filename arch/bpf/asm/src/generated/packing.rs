@@ -2,6 +2,9 @@
 macro_rules! for_each_packing {
     ($mac:path) => {
         $mac! {
+            imm_w_ld ImmWLd (0x00000000ffffffffu64, 0x0000000000000000u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+            }
             add_k_alu AddKAlu (0x00000000fffff0ffu64, 0x0000000000000004u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -42,6 +45,34 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            imm0_dw_ld Imm0DwLd (0x00000000fffff0ffu64, 0x0000000000000018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            imm1_dw_ld Imm1DwLd (0x00000000fffff0ffu64, 0x0000000000001018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            imm2_dw_ld Imm2DwLd (0x00000000fffff0ffu64, 0x0000000000002018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            imm3_dw_ld Imm3DwLd (0x00000000fffff0ffu64, 0x0000000000003018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            imm4_dw_ld Imm4DwLd (0x00000000fffff0ffu64, 0x0000000000004018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            imm5_dw_ld Imm5DwLd (0x00000000fffff0ffu64, 0x0000000000005018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            imm6_dw_ld Imm6DwLd (0x00000000fffff0ffu64, 0x0000000000006018u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             sub_x_alu SubXAlu (0xffffffffffff00ffu64, 0x000000000000001cu64) guards [] {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -59,6 +90,9 @@ macro_rules! for_each_packing {
             sub_x_alu64 SubXAlu64 (0xffffffffffff00ffu64, 0x000000000000001fu64) guards [] {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            abs_w_ld AbsWLd (0x00000000ffffffffu64, 0x0000000000000020u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
             }
             mul_k_alu MulKAlu (0x00000000fffff0ffu64, 0x0000000000000024u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
@@ -78,6 +112,9 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            abs_h_ld AbsHLd (0x00000000ffffffffu64, 0x0000000000000028u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+            }
             mul_x_alu MulXAlu (0xffffffffffff00ffu64, 0x000000000000002cu64) guards [] {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -95,6 +132,9 @@ macro_rules! for_each_packing {
             mul_x_alu64 MulXAlu64 (0xffffffffffff00ffu64, 0x000000000000002fu64) guards [] {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            abs_b_ld AbsBLd (0x00000000ffffffffu64, 0x0000000000000030u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
             }
             div_k_alu DivKAlu (0x00000000fffff0ffu64, 0x0000000000000034u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
@@ -148,6 +188,10 @@ macro_rules! for_each_packing {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            ind_w_ld IndWLd (0x00000000ffff0fffu64, 0x0000000000000040u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+            }
             or_k_alu OrKAlu (0x00000000fffff0ffu64, 0x0000000000000044u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -166,6 +210,10 @@ macro_rules! for_each_packing {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            ind_h_ld IndHLd (0x00000000ffff0fffu64, 0x0000000000000048u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+            }
             or_x_alu OrXAlu (0xffffffffffff00ffu64, 0x000000000000004cu64) guards [] {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -183,6 +231,10 @@ macro_rules! for_each_packing {
             or_x_alu64 OrXAlu64 (0xffffffffffff00ffu64, 0x000000000000004fu64) guards [] {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            ind_b_ld IndBLd (0x00000000ffff0fffu64, 0x0000000000000050u64) guards [] {
+                (imm, 32, b32, u32, 0xffffffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
             }
             and_k_alu AndKAlu (0x00000000fffff0ffu64, 0x0000000000000054u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
@@ -493,6 +545,56 @@ macro_rules! for_each_packing {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            atomic_add_w_stx AtomicAddWStx (0xffffffff000000ffu64, 0x00000000000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_add_w_stx AtomicFetchAddWStx (0xffffffff000000ffu64, 0x00000001000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_or_w_stx AtomicOrWStx (0xffffffff000000ffu64, 0x00000040000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_or_w_stx AtomicFetchOrWStx (0xffffffff000000ffu64, 0x00000041000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_and_w_stx AtomicAndWStx (0xffffffff000000ffu64, 0x00000050000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_and_w_stx AtomicFetchAndWStx (0xffffffff000000ffu64, 0x00000051000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_xor_w_stx AtomicXorWStx (0xffffffff000000ffu64, 0x000000a0000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_xor_w_stx AtomicFetchXorWStx (0xffffffff000000ffu64, 0x000000a1000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_xchg_w_stx AtomicXchgWStx (0xffffffff000000ffu64, 0x000000e1000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_cmpxchg_w_stx AtomicCmpxchgWStx (0xffffffff000000ffu64, 0x000000f1000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             arsh_k_alu ArshKAlu (0x00000000fffff0ffu64, 0x00000000000000c4u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -529,6 +631,15 @@ macro_rules! for_each_packing {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            end16_le_alu End16LeAlu (0xfffffffffffff0ffu64, 0x00000010000000d4u64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end32_le_alu End32LeAlu (0xfffffffffffff0ffu64, 0x00000020000000d4u64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end64_le_alu End64LeAlu (0xfffffffffffff0ffu64, 0x00000040000000d4u64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             jsle_k_jmp JsleKJmp (0x000000000000f0ffu64, 0x00000000000000d5u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
                 (offset, 16, b16, u16, 0xffff),
@@ -537,6 +648,74 @@ macro_rules! for_each_packing {
             jsle_k_jmp32 JsleKJmp32 (0x000000000000f0ffu64, 0x00000000000000d6u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
                 (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end16_to_alu64 End16ToAlu64 (0xfffffffffffff0ffu64, 0x00000010000000d7u64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end32_to_alu64 End32ToAlu64 (0xfffffffffffff0ffu64, 0x00000020000000d7u64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end64_to_alu64 End64ToAlu64 (0xfffffffffffff0ffu64, 0x00000040000000d7u64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_add_dw_stx AtomicAddDwStx (0xffffffff000000ffu64, 0x00000000000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_add_dw_stx AtomicFetchAddDwStx (0xffffffff000000ffu64, 0x00000001000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_or_dw_stx AtomicOrDwStx (0xffffffff000000ffu64, 0x00000040000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_or_dw_stx AtomicFetchOrDwStx (0xffffffff000000ffu64, 0x00000041000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_and_dw_stx AtomicAndDwStx (0xffffffff000000ffu64, 0x00000050000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_and_dw_stx AtomicFetchAndDwStx (0xffffffff000000ffu64, 0x00000051000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_xor_dw_stx AtomicXorDwStx (0xffffffff000000ffu64, 0x000000a0000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_xor_dw_stx AtomicFetchXorDwStx (0xffffffff000000ffu64, 0x000000a1000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_xchg_dw_stx AtomicXchgDwStx (0xffffffff000000ffu64, 0x000000e1000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_cmpxchg_dw_stx AtomicCmpxchgDwStx (0xffffffff000000ffu64, 0x000000f1000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end16_be_alu End16BeAlu (0xfffffffffffff0ffu64, 0x00000010000000dcu64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end32_be_alu End32BeAlu (0xfffffffffffff0ffu64, 0x00000020000000dcu64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end64_be_alu End64BeAlu (0xfffffffffffff0ffu64, 0x00000040000000dcu64) guards [] {
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             jsle_x_jmp JsleXJmp (0xffffffff000000ffu64, 0x00000000000000ddu64) guards [] {

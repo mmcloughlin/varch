@@ -5,16 +5,28 @@
 //! and 'class' = ALU". In the common case, an entry's name is that triple with
 //! the braces and commas turned into underscores: `ADD_X_ALU`. Section 5.1
 //! writes a load or store the same way, `{MEM, <size>, STX}`, so `MEM_W_STX`.
-//! Where rows share a triple, the operation carries the value that differs: the
-//! offset in `MOVSX8_X_ALU64`, the source register in `CALL1_K_JMP`.
+//! Where rows share a triple, the value that tells them apart is fused to the
+//! operation: the offset in `MOVSX8_X_ALU64`, the source register in
+//! `CALL1_K_JMP` and `IMM2_DW_LD`. An atomic operation takes the name its
+//! immediate selects: `ATOMIC_FETCH_ADD_W_STX`.
 
 use anyhow::{Context as _, Result, bail};
 use bpf_iana::spec::{Constraint, Instruction};
-use bpf_rfc::spec::{ArithmeticOp, Class, Document, JumpOp, Mode, Size, Source};
+use bpf_notation::{BinOp, Expr};
+use bpf_rfc::spec::{
+    ArithmeticOp, ByteSwap, Class, ComplexAtomicOp, Document, JumpOp, Mode, SimpleAtomicOp, Size,
+    Source,
+};
 
 use crate::layout::{self, Field};
 
-/// The tables naming what an opcode's parts select.
+/// The name of Table 5's byte swap operation, `END`.
+const BYTE_SWAP_OPERATION: &str = "END";
+
+/// The name of Table 11's modifier row, "return old value".
+const FETCH_MODIFIER: &str = "FETCH";
+
+/// The tables naming what an instruction's opcode and fields select.
 #[derive(Debug)]
 pub struct Tables {
     /// Table 3, "Instruction Class".
@@ -73,6 +85,26 @@ pub struct Tables {
     /// share one with the move, so finding a row takes the offset as well as
     /// the code.
     arithmetic: Vec<ArithmeticOp>,
+    /// Table 6, "Byte Swap Instructions".
+    ///
+    /// ```text
+    /// +=======+==========+=======+===========================+
+    /// | class | source   | Value | Description               |
+    /// +=======+==========+=======+===========================+
+    /// | ALU   | LE       | 0     | convert between host byte |
+    /// |       |          |       | order and little endian   |
+    /// +-------+----------+-------+---------------------------+
+    /// | ALU   | BE       | 1     | convert between host byte |
+    /// |       |          |       | order and big endian      |
+    /// +-------+----------+-------+---------------------------+
+    /// | ALU64 | Reserved | 0     | do byte swap              |
+    /// |       |          |       | unconditionally           |
+    /// +-------+----------+-------+---------------------------+
+    /// ```
+    ///
+    /// The source bit of a byte swap selects a byte order from this table
+    /// rather than an operand from Table 4.
+    byte_swaps: Vec<ByteSwap>,
     /// Table 7, "Jump Instructions".
     ///
     /// ```text
@@ -132,6 +164,34 @@ pub struct Tables {
     ///   ...
     /// ```
     sizes: Vec<Size>,
+    /// Table 10, "Simple Atomic Operations".
+    ///
+    /// ```text
+    /// +=====+=======+=============+
+    /// | imm | Value | Description |
+    /// +=====+=======+=============+
+    /// | ADD | 0x00  | atomic add  |
+    /// +-----+-------+-------------+
+    ///   ...
+    /// +-----+-------+-------------+
+    /// | XOR | 0xa0  | atomic xor  |
+    /// +-----+-------+-------------+
+    /// ```
+    simple_atomics: Vec<SimpleAtomicOp>,
+    /// Table 11, "Complex Atomic Operations and a Modifier".
+    ///
+    /// ```text
+    /// +=========+==============+=============================+
+    /// | imm     | Value        | Description                 |
+    /// +=========+==============+=============================+
+    /// | FETCH   | 0x01         | modifier: return old value  |
+    /// +---------+--------------+-----------------------------+
+    /// | XCHG    | 0xe0 | FETCH | atomic exchange             |
+    /// +---------+--------------+-----------------------------+
+    /// | CMPXCHG | 0xf0 | FETCH | atomic compare and exchange |
+    /// +---------+--------------+-----------------------------+
+    /// ```
+    complex_atomics: Vec<ComplexAtomicOp>,
 }
 
 impl Tables {
@@ -141,25 +201,25 @@ impl Tables {
             classes: document.classes()?,
             sources: document.sources()?,
             arithmetic: document.arithmetic()?,
+            byte_swaps: document.byte_swaps()?,
             jumps: document.jumps()?,
             modes: document.modes()?,
             sizes: document.sizes()?,
+            simple_atomics: document.simple_atomics()?,
+            complex_atomics: document.complex_atomics()?,
         })
     }
 
     /// Derive the name of an instruction from the tables.
-    pub fn encoding_name(&self, instruction: &Instruction) -> Result<Option<String>> {
+    pub fn encoding_name(&self, instruction: &Instruction) -> Result<String> {
         // Name each part of the opcode, most significant first, by the RFC's
         // table for it.
         let class = self.class_of(instruction)?;
         let mut names = Vec::new();
         for part in layout::opcode_parts(&class.name)? {
-            let Some(name) = self.part_name(&class.name, part, instruction)? else {
-                return Ok(None);
-            };
-            names.push(name);
+            names.push(self.part_name(&class.name, part, instruction)?);
         }
-        Ok(Some(names.join("_")))
+        Ok(names.join("_"))
     }
 
     /// The class an instruction's opcode selects.
@@ -168,28 +228,29 @@ impl Tables {
     }
 
     /// The RFC's name for the value an instruction's opcode gives a part.
-    ///
-    /// Nothing where the specification leaves the value out.
-    fn part_name(
-        &self,
-        class: &str,
-        part: &Field,
-        instruction: &Instruction,
-    ) -> Result<Option<String>> {
+    fn part_name(&self, class: &str, part: &Field, instruction: &Instruction) -> Result<String> {
         let value = part.extract(u64::from(instruction.opcode));
         Ok(match *part {
             Field::CODE if matches!(class, "JMP" | "JMP32") => {
-                Some(self.jump_name(value, instruction.src_reg)?)
+                self.jump_name(value, instruction.src_reg)?
             }
             Field::CODE => self.arithmetic_name(value, instruction)?,
-            Field::MODE => self.mode_name(value)?,
-            _ => self.field_value_name(part, value)?.map(str::to_string),
+            Field::SOURCE if self.swaps_bytes(class, instruction) => {
+                self.byte_order_name(class, value)?
+            }
+            Field::MODE => self.mode_name(value, instruction)?,
+            _ => {
+                let Some(name) = self.field_value_name(part, value)? else {
+                    bail!("no table for the {} part", part.name);
+                };
+                name.to_string()
+            }
         })
     }
 
     /// The arithmetic operation a code selects, with the offset the row fixes
     /// fused where the table lists several.
-    fn arithmetic_name(&self, code: u64, instruction: &Instruction) -> Result<Option<String>> {
+    fn arithmetic_name(&self, code: u64, instruction: &Instruction) -> Result<String> {
         let Constraint::Fixed(offset) = instruction.offset else {
             bail!(
                 "arithmetic opcode {:#04x} leaves its offset free",
@@ -198,16 +259,52 @@ impl Tables {
         };
         let operation = self.find_operation(code, offset)?;
 
-        // Arithmetic instructions `END` (endian, for byte swaps) are not handled.
-        if operation.name == "END" {
-            return Ok(None);
+        // Section 4.2: "The 'imm' field encodes the width of the swap
+        // operations."
+        if operation.name == BYTE_SWAP_OPERATION {
+            let Constraint::Fixed(width) = instruction.imm else {
+                bail!(
+                    "byte swap {:#04x} leaves its width free",
+                    instruction.opcode
+                );
+            };
+            return Ok(format!("{}{width}", operation.name));
         }
 
-        Ok(Some(if operation.offsets.len() > 1 {
+        Ok(if operation.offsets.len() > 1 {
             format!("{}{offset}", operation.name)
         } else {
             operation.name.clone()
-        }))
+        })
+    }
+
+    /// Reports whether an instruction is a byte swap, whose source bit
+    /// selects a byte order rather than an operand.
+    fn swaps_bytes(&self, class: &str, instruction: &Instruction) -> bool {
+        // Table 6 lists the classes with byte swaps.
+        if !self.byte_swaps.iter().any(|swap| swap.class == class) {
+            return false;
+        }
+        let code = Field::CODE.extract(u64::from(instruction.opcode));
+        self.arithmetic
+            .iter()
+            .any(|op| op.name == BYTE_SWAP_OPERATION && u64::from(op.code) == code)
+    }
+
+    /// The byte order a byte swap's source bit selects, from Table 6.
+    ///
+    /// The 64-bit class's row reads `Reserved`, the bit being unused there,
+    /// and Section 4.2 writes that swap `{END, TO, ALU64}`.
+    fn byte_order_name(&self, class: &str, value: u64) -> Result<String> {
+        let swap = self
+            .byte_swaps
+            .iter()
+            .find(|swap| swap.class == class && u64::from(swap.value) == value)
+            .with_context(|| format!("no byte order for class {class} at source {value}"))?;
+        if swap.source == "Reserved" {
+            return Ok("TO".to_string());
+        }
+        Ok(swap.source.clone())
     }
 
     /// The jump operation a code selects, with the source register the row
@@ -226,16 +323,84 @@ impl Tables {
         })
     }
 
-    /// The name of a load or store mode, where the specification covers it.
-    fn mode_name(&self, value: u64) -> Result<Option<String>> {
+    /// The name of a load or store mode, with the value that tells apart rows
+    /// sharing its triple.
+    fn mode_name(&self, value: u64, instruction: &Instruction) -> Result<String> {
         let mode = self.find_mode(value)?;
 
-        // Load and store modes other than `MEM` (regular loads and stores) are not handled.
-        if mode.name != "MEM" {
-            return Ok(None);
+        // Section 5.3: "The 'imm' field is used to encode the actual atomic
+        // operation."
+        if mode.name == "ATOMIC" {
+            let Constraint::Fixed(imm) = instruction.imm else {
+                bail!(
+                    "atomic {:#04x} leaves its operation free",
+                    instruction.opcode
+                );
+            };
+            return Ok(format!("{}_{}", mode.name, self.atomic_name(imm)?));
         }
 
-        Ok(Some(mode.name.clone()))
+        // Section 5.4: "The following table defines a set of {IMM, DW, LD}
+        // instructions with opcode subtypes in the 'src_reg' field".
+        if mode.name == "IMM" && self.size_of(instruction)?.name == "DW" {
+            let Constraint::Fixed(subtype) = instruction.src_reg else {
+                bail!(
+                    "wide load {:#04x} leaves its subtype free",
+                    instruction.opcode
+                );
+            };
+            return Ok(format!("{}{subtype}", mode.name));
+        }
+
+        Ok(mode.name.clone())
+    }
+
+    /// The atomic operation an immediate selects, from Tables 10 and 11.
+    ///
+    /// Section 5.3: "The FETCH modifier is optional for simple atomic
+    /// operations and is always set for the complex atomic operations." A
+    /// simple operation with the modifier takes it first, as the registry's
+    /// `atomic_fetch_add_32` does.
+    fn atomic_name(&self, imm: u32) -> Result<String> {
+        // A complex operation, whose value includes the modifier.
+        for op in &self.complex_atomics {
+            if op.name != FETCH_MODIFIER && self.complex_atomic_value(op)? == imm {
+                return Ok(op.name.clone());
+            }
+        }
+
+        // A simple operation, with or without the modifier.
+        let fetch = self.complex_atomic_value(self.find_complex_atomic(FETCH_MODIFIER)?)?;
+        let op = self.find_simple_atomic(imm & !fetch)?;
+        if imm & fetch == 0 {
+            return Ok(op.name.clone());
+        }
+        Ok(format!("{FETCH_MODIFIER}_{}", op.name))
+    }
+
+    /// The immediate a row of Table 11 gives.
+    fn complex_atomic_value(&self, op: &ComplexAtomicOp) -> Result<u32> {
+        self.atomic_expr_value(&op.value)
+    }
+
+    /// The value of an expression in Table 11's value column.
+    ///
+    /// A name stands for the value of the row it names.
+    fn atomic_expr_value(&self, expr: &Expr) -> Result<u32> {
+        match expr {
+            Expr::Lit(lit) => Ok(u32::try_from(lit.value)?),
+            Expr::Ident(name) => self.complex_atomic_value(self.find_complex_atomic(name)?),
+            Expr::Binary(binary) if binary.op == BinOp::Or => Ok(self
+                .atomic_expr_value(&binary.left)?
+                | self.atomic_expr_value(&binary.right)?),
+            // No other expression appears in the table.
+            _ => bail!("unsupported atomic value {expr}"),
+        }
+    }
+
+    /// The access size an instruction's opcode selects.
+    fn size_of(&self, instruction: &Instruction) -> Result<&Size> {
+        self.find_size(Field::SIZE.extract(u64::from(instruction.opcode)))
     }
 
     /// The RFC's name for a value of the field, where it gives one.
@@ -279,6 +444,22 @@ impl Tables {
             .iter()
             .find(|size| u64::from(size.value) == value)
             .with_context(|| format!("size {value} selects nothing"))
+    }
+
+    /// The simple atomic operation an immediate selects.
+    fn find_simple_atomic(&self, value: u32) -> Result<&SimpleAtomicOp> {
+        self.simple_atomics
+            .iter()
+            .find(|op| u32::from(op.value) == value)
+            .with_context(|| format!("atomic immediate {value:#04x} selects nothing"))
+    }
+
+    /// The row of the complex atomic operations table with the given name.
+    fn find_complex_atomic(&self, name: &str) -> Result<&ComplexAtomicOp> {
+        self.complex_atomics
+            .iter()
+            .find(|op| op.name == name)
+            .with_context(|| format!("no atomic operation {name}"))
     }
 
     /// The arithmetic operation a code selects at an offset.
