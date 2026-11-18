@@ -38,7 +38,7 @@ struct NameCase {
     src_reg: Constraint,
     offset: Constraint,
     imm: Constraint,
-    name: Option<&'static str>,
+    name: &'static str,
 }
 
 const NAME_CASES: &[NameCase] = &[
@@ -48,7 +48,7 @@ const NAME_CASES: &[NameCase] = &[
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(0),
         imm: Constraint::Fixed(0),
-        name: Some("ADD_X_ALU"),
+        name: "ADD_X_ALU",
     },
     // Two operations on one code, told apart by the offset.
     NameCase {
@@ -56,14 +56,14 @@ const NAME_CASES: &[NameCase] = &[
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(0),
         imm: Constraint::Fixed(0),
-        name: Some("DIV_X_ALU64"),
+        name: "DIV_X_ALU64",
     },
     NameCase {
         opcode: 0x3f,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(1),
         imm: Constraint::Fixed(0),
-        name: Some("SDIV_X_ALU64"),
+        name: "SDIV_X_ALU64",
     },
     // Source K.
     NameCase {
@@ -71,7 +71,7 @@ const NAME_CASES: &[NameCase] = &[
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
         imm: Constraint::Fixed(0),
-        name: Some("NEG_K_ALU64"),
+        name: "NEG_K_ALU64",
     },
     // MOV and MOVSX share a code; the offset selects, and the name carries it.
     NameCase {
@@ -79,21 +79,21 @@ const NAME_CASES: &[NameCase] = &[
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(0),
         imm: Constraint::Fixed(0),
-        name: Some("MOV_X_ALU64"),
+        name: "MOV_X_ALU64",
     },
     NameCase {
         opcode: 0xbf,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(16),
         imm: Constraint::Fixed(0),
-        name: Some("MOVSX16_X_ALU64"),
+        name: "MOVSX16_X_ALU64",
     },
     NameCase {
         opcode: 0xbf,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(32),
         imm: Constraint::Fixed(0),
-        name: Some("MOVSX32_X_ALU64"),
+        name: "MOVSX32_X_ALU64",
     },
     // The sign-extending moves of the 32-bit class.
     NameCase {
@@ -101,14 +101,14 @@ const NAME_CASES: &[NameCase] = &[
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(8),
         imm: Constraint::Fixed(0),
-        name: Some("MOVSX8_X_ALU"),
+        name: "MOVSX8_X_ALU",
     },
     NameCase {
         opcode: 0xbc,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(16),
         imm: Constraint::Fixed(0),
-        name: Some("MOVSX16_X_ALU"),
+        name: "MOVSX16_X_ALU",
     },
     // The jump classes.
     NameCase {
@@ -116,14 +116,14 @@ const NAME_CASES: &[NameCase] = &[
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
         imm: Constraint::Fixed(0),
-        name: Some("EXIT_K_JMP"),
+        name: "EXIT_K_JMP",
     },
     NameCase {
         opcode: 0x06,
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
         imm: Constraint::Any,
-        name: Some("JA_K_JMP32"),
+        name: "JA_K_JMP32",
     },
     // Three calls share a code and differ by source register.
     NameCase {
@@ -131,21 +131,21 @@ const NAME_CASES: &[NameCase] = &[
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
         imm: Constraint::Any,
-        name: Some("CALL0_K_JMP"),
+        name: "CALL0_K_JMP",
     },
     NameCase {
         opcode: 0x85,
         src_reg: Constraint::Fixed(1),
         offset: Constraint::Fixed(0),
         imm: Constraint::Any,
-        name: Some("CALL1_K_JMP"),
+        name: "CALL1_K_JMP",
     },
     NameCase {
         opcode: 0x85,
         src_reg: Constraint::Fixed(2),
         offset: Constraint::Fixed(0),
         imm: Constraint::Any,
-        name: Some("CALL2_K_JMP"),
+        name: "CALL2_K_JMP",
     },
     // The load and store classes, named by mode and size.
     NameCase {
@@ -153,21 +153,21 @@ const NAME_CASES: &[NameCase] = &[
         src_reg: Constraint::Any,
         offset: Constraint::Any,
         imm: Constraint::Fixed(0),
-        name: Some("MEM_W_LDX"),
+        name: "MEM_W_LDX",
     },
     NameCase {
         opcode: 0x72,
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Any,
         imm: Constraint::Any,
-        name: Some("MEM_B_ST"),
+        name: "MEM_B_ST",
     },
     NameCase {
         opcode: 0x7b,
         src_reg: Constraint::Any,
         offset: Constraint::Any,
         imm: Constraint::Fixed(0),
-        name: Some("MEM_DW_STX"),
+        name: "MEM_DW_STX",
     },
     // The registry lists a wide load's first word once per source register.
     NameCase {
@@ -175,14 +175,14 @@ const NAME_CASES: &[NameCase] = &[
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
         imm: Constraint::Any,
-        name: Some("IMM0_DW_LD"),
+        name: "IMM0_DW_LD",
     },
     NameCase {
         opcode: 0x18,
         src_reg: Constraint::Fixed(6),
         offset: Constraint::Fixed(0),
         imm: Constraint::Any,
-        name: Some("IMM6_DW_LD"),
+        name: "IMM6_DW_LD",
     },
     // It lists the second word once.
     NameCase {
@@ -190,7 +190,7 @@ const NAME_CASES: &[NameCase] = &[
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
         imm: Constraint::Any,
-        name: Some("IMM_W_LD"),
+        name: "IMM_W_LD",
     },
     // The legacy packet loads.
     NameCase {
@@ -198,14 +198,14 @@ const NAME_CASES: &[NameCase] = &[
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
         imm: Constraint::Any,
-        name: Some("ABS_W_LD"),
+        name: "ABS_W_LD",
     },
     NameCase {
         opcode: 0x50,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(0),
         imm: Constraint::Any,
-        name: Some("IND_B_LD"),
+        name: "IND_B_LD",
     },
     // An atomic takes the operation its immediate selects.
     NameCase {
@@ -213,43 +213,57 @@ const NAME_CASES: &[NameCase] = &[
         src_reg: Constraint::Any,
         offset: Constraint::Any,
         imm: Constraint::Fixed(0x00),
-        name: Some("ATOMIC_ADD_W_STX"),
+        name: "ATOMIC_ADD_W_STX",
     },
     NameCase {
         opcode: 0xdb,
         src_reg: Constraint::Any,
         offset: Constraint::Any,
         imm: Constraint::Fixed(0x01),
-        name: Some("ATOMIC_FETCH_ADD_DW_STX"),
+        name: "ATOMIC_FETCH_ADD_DW_STX",
     },
     NameCase {
         opcode: 0xc3,
         src_reg: Constraint::Any,
         offset: Constraint::Any,
         imm: Constraint::Fixed(0xa1),
-        name: Some("ATOMIC_FETCH_XOR_W_STX"),
+        name: "ATOMIC_FETCH_XOR_W_STX",
     },
     NameCase {
         opcode: 0xdb,
         src_reg: Constraint::Any,
         offset: Constraint::Any,
         imm: Constraint::Fixed(0xe1),
-        name: Some("ATOMIC_XCHG_DW_STX"),
+        name: "ATOMIC_XCHG_DW_STX",
     },
     NameCase {
         opcode: 0xc3,
         src_reg: Constraint::Any,
         offset: Constraint::Any,
         imm: Constraint::Fixed(0xf1),
-        name: Some("ATOMIC_CMPXCHG_W_STX"),
+        name: "ATOMIC_CMPXCHG_W_STX",
     },
-    // Rows outside the covered operations: a byte swap.
+    // A byte swap takes its width, and a byte order where the class has one.
     NameCase {
         opcode: 0xd4,
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
         imm: Constraint::Fixed(0x10),
-        name: None,
+        name: "END16_LE_ALU",
+    },
+    NameCase {
+        opcode: 0xdc,
+        src_reg: Constraint::Fixed(0),
+        offset: Constraint::Fixed(0),
+        imm: Constraint::Fixed(0x20),
+        name: "END32_BE_ALU",
+    },
+    NameCase {
+        opcode: 0xd7,
+        src_reg: Constraint::Fixed(0),
+        offset: Constraint::Fixed(0),
+        imm: Constraint::Fixed(0x40),
+        name: "END64_TO_ALU64",
     },
 ];
 
@@ -269,7 +283,7 @@ fn test_name_cases() {
             })
             .unwrap_or_else(|| panic!("no row at {:#04x}", case.opcode));
         assert_eq!(
-            tables.encoding_name(row).unwrap().as_deref(),
+            tables.encoding_name(row).unwrap(),
             case.name,
             "{:#04x}",
             case.opcode
@@ -278,10 +292,10 @@ fn test_name_cases() {
 }
 
 #[test]
-fn test_derives_covered_classes() {
+fn test_derives_every_row() {
     let module = module();
     assert_eq!(module.word_width.bits(), 64);
-    assert_eq!(module.entries.len(), 159);
+    assert_eq!(module.entries.len(), 168);
 }
 
 #[test]
@@ -527,6 +541,18 @@ fn entry_cases() -> Vec<EntryCase> {
                 vec![register("dst"), signed("offset", 16), register("src")],
             ),
         },
+        EntryCase {
+            name: "END16_LE_ALU",
+            mask: 0xffff_ffff_ffff_f0ff,
+            value: 0x0000_0010_0000_00d4,
+            ir: ir("End16LeAlu", vec![register("dst")]),
+        },
+        EntryCase {
+            name: "END64_TO_ALU64",
+            mask: 0xffff_ffff_ffff_f0ff,
+            value: 0x0000_0040_0000_00d7,
+            ir: ir("End64ToAlu64", vec![register("dst")]),
+        },
     ]
 }
 
@@ -574,6 +600,21 @@ const UNMATCHED_WORDS: &[(u64, &str)] = &[
     (
         0x0000_0002_0004_21db,
         "an atomic of immediate 0x02, db 21 04 00 02 00 00 00",
+    ),
+    // Section 4.2: "The following widths are supported: 16, 32, and 64."
+    (
+        0x0000_0008_0000_01d4,
+        "a byte swap of width 8, d4 01 00 00 08 00 00 00",
+    ),
+    (
+        0x0000_0080_0000_01d7,
+        "a byte swap of width 128, d7 01 00 00 80 00 00 00",
+    ),
+    // Section 4.2: "For ALU64, the 1-bit source operand field in the opcode
+    // is reserved and MUST be set to 0."
+    (
+        0x0000_0010_0000_01df,
+        "an ALU64 byte swap with its source bit set, df 01 00 00 10 00 00 00",
     ),
 ];
 

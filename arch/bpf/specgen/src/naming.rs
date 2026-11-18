@@ -14,10 +14,14 @@ use anyhow::{Context as _, Result, bail};
 use bpf_iana::spec::{Constraint, Instruction};
 use bpf_notation::{BinOp, Expr};
 use bpf_rfc::spec::{
-    ArithmeticOp, Class, ComplexAtomicOp, Document, JumpOp, Mode, SimpleAtomicOp, Size, Source,
+    ArithmeticOp, ByteSwap, Class, ComplexAtomicOp, Document, JumpOp, Mode, SimpleAtomicOp, Size,
+    Source,
 };
 
 use crate::layout::{self, Field};
+
+/// The name of Table 5's byte swap operation, `END`.
+const BYTE_SWAP_OPERATION: &str = "END";
 
 /// The name of Table 11's modifier row, "return old value".
 const FETCH_MODIFIER: &str = "FETCH";
@@ -81,6 +85,26 @@ pub struct Tables {
     /// share one with the move, so finding a row takes the offset as well as
     /// the code.
     arithmetic: Vec<ArithmeticOp>,
+    /// Table 6, "Byte Swap Instructions".
+    ///
+    /// ```text
+    /// +=======+==========+=======+===========================+
+    /// | class | source   | Value | Description               |
+    /// +=======+==========+=======+===========================+
+    /// | ALU   | LE       | 0     | convert between host byte |
+    /// |       |          |       | order and little endian   |
+    /// +-------+----------+-------+---------------------------+
+    /// | ALU   | BE       | 1     | convert between host byte |
+    /// |       |          |       | order and big endian      |
+    /// +-------+----------+-------+---------------------------+
+    /// | ALU64 | Reserved | 0     | do byte swap              |
+    /// |       |          |       | unconditionally           |
+    /// +-------+----------+-------+---------------------------+
+    /// ```
+    ///
+    /// The source bit of a byte swap selects a byte order from this table
+    /// rather than an operand from Table 4.
+    byte_swaps: Vec<ByteSwap>,
     /// Table 7, "Jump Instructions".
     ///
     /// ```text
@@ -177,6 +201,7 @@ impl Tables {
             classes: document.classes()?,
             sources: document.sources()?,
             arithmetic: document.arithmetic()?,
+            byte_swaps: document.byte_swaps()?,
             jumps: document.jumps()?,
             modes: document.modes()?,
             sizes: document.sizes()?,
@@ -186,18 +211,15 @@ impl Tables {
     }
 
     /// Derive the name of an instruction from the tables.
-    pub fn encoding_name(&self, instruction: &Instruction) -> Result<Option<String>> {
+    pub fn encoding_name(&self, instruction: &Instruction) -> Result<String> {
         // Name each part of the opcode, most significant first, by the RFC's
         // table for it.
         let class = self.class_of(instruction)?;
         let mut names = Vec::new();
         for part in layout::opcode_parts(&class.name)? {
-            let Some(name) = self.part_name(&class.name, part, instruction)? else {
-                return Ok(None);
-            };
-            names.push(name);
+            names.push(self.part_name(&class.name, part, instruction)?);
         }
-        Ok(Some(names.join("_")))
+        Ok(names.join("_"))
     }
 
     /// The class an instruction's opcode selects.
@@ -206,28 +228,29 @@ impl Tables {
     }
 
     /// The RFC's name for the value an instruction's opcode gives a part.
-    ///
-    /// Nothing where the specification leaves the value out.
-    fn part_name(
-        &self,
-        class: &str,
-        part: &Field,
-        instruction: &Instruction,
-    ) -> Result<Option<String>> {
+    fn part_name(&self, class: &str, part: &Field, instruction: &Instruction) -> Result<String> {
         let value = part.extract(u64::from(instruction.opcode));
         Ok(match *part {
             Field::CODE if matches!(class, "JMP" | "JMP32") => {
-                Some(self.jump_name(value, instruction.src_reg)?)
+                self.jump_name(value, instruction.src_reg)?
             }
             Field::CODE => self.arithmetic_name(value, instruction)?,
-            Field::MODE => Some(self.mode_name(value, instruction)?),
-            _ => self.field_value_name(part, value)?.map(str::to_string),
+            Field::SOURCE if self.swaps_bytes(class, instruction) => {
+                self.byte_order_name(class, value)?
+            }
+            Field::MODE => self.mode_name(value, instruction)?,
+            _ => {
+                let Some(name) = self.field_value_name(part, value)? else {
+                    bail!("no table for the {} part", part.name);
+                };
+                name.to_string()
+            }
         })
     }
 
     /// The arithmetic operation a code selects, with the offset the row fixes
     /// fused where the table lists several.
-    fn arithmetic_name(&self, code: u64, instruction: &Instruction) -> Result<Option<String>> {
+    fn arithmetic_name(&self, code: u64, instruction: &Instruction) -> Result<String> {
         let Constraint::Fixed(offset) = instruction.offset else {
             bail!(
                 "arithmetic opcode {:#04x} leaves its offset free",
@@ -236,16 +259,52 @@ impl Tables {
         };
         let operation = self.find_operation(code, offset)?;
 
-        // Arithmetic instructions `END` (endian, for byte swaps) are not handled.
-        if operation.name == "END" {
-            return Ok(None);
+        // Section 4.2: "The 'imm' field encodes the width of the swap
+        // operations."
+        if operation.name == BYTE_SWAP_OPERATION {
+            let Constraint::Fixed(width) = instruction.imm else {
+                bail!(
+                    "byte swap {:#04x} leaves its width free",
+                    instruction.opcode
+                );
+            };
+            return Ok(format!("{}{width}", operation.name));
         }
 
-        Ok(Some(if operation.offsets.len() > 1 {
+        Ok(if operation.offsets.len() > 1 {
             format!("{}{offset}", operation.name)
         } else {
             operation.name.clone()
-        }))
+        })
+    }
+
+    /// Reports whether an instruction is a byte swap, whose source bit
+    /// selects a byte order rather than an operand.
+    fn swaps_bytes(&self, class: &str, instruction: &Instruction) -> bool {
+        // Table 6 lists the classes with byte swaps.
+        if !self.byte_swaps.iter().any(|swap| swap.class == class) {
+            return false;
+        }
+        let code = Field::CODE.extract(u64::from(instruction.opcode));
+        self.arithmetic
+            .iter()
+            .any(|op| op.name == BYTE_SWAP_OPERATION && u64::from(op.code) == code)
+    }
+
+    /// The byte order a byte swap's source bit selects, from Table 6.
+    ///
+    /// The 64-bit class's row reads `Reserved`, the bit being unused there,
+    /// and Section 4.2 writes that swap `{END, TO, ALU64}`.
+    fn byte_order_name(&self, class: &str, value: u64) -> Result<String> {
+        let swap = self
+            .byte_swaps
+            .iter()
+            .find(|swap| swap.class == class && u64::from(swap.value) == value)
+            .with_context(|| format!("no byte order for class {class} at source {value}"))?;
+        if swap.source == "Reserved" {
+            return Ok("TO".to_string());
+        }
+        Ok(swap.source.clone())
     }
 
     /// The jump operation a code selects, with the source register the row

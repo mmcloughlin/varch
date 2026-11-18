@@ -631,6 +631,15 @@ macro_rules! for_each_packing {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            end16_le_alu End16LeAlu (0xfffffffffffff0ffu64, 0x00000010000000d4u64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end32_le_alu End32LeAlu (0xfffffffffffff0ffu64, 0x00000020000000d4u64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end64_le_alu End64LeAlu (0xfffffffffffff0ffu64, 0x00000040000000d4u64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             jsle_k_jmp JsleKJmp (0x000000000000f0ffu64, 0x00000000000000d5u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
                 (offset, 16, b16, u16, 0xffff),
@@ -639,6 +648,15 @@ macro_rules! for_each_packing {
             jsle_k_jmp32 JsleKJmp32 (0x000000000000f0ffu64, 0x00000000000000d6u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
                 (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end16_to_alu64 End16ToAlu64 (0xfffffffffffff0ffu64, 0x00000010000000d7u64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end32_to_alu64 End32ToAlu64 (0xfffffffffffff0ffu64, 0x00000020000000d7u64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end64_to_alu64 End64ToAlu64 (0xfffffffffffff0ffu64, 0x00000040000000d7u64) guards [] {
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             atomic_add_dw_stx AtomicAddDwStx (0xffffffff000000ffu64, 0x00000000000000dbu64) guards [] {
@@ -689,6 +707,15 @@ macro_rules! for_each_packing {
             atomic_cmpxchg_dw_stx AtomicCmpxchgDwStx (0xffffffff000000ffu64, 0x000000f1000000dbu64) guards [] {
                 (offset, 16, b16, u16, 0xffff),
                 (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end16_be_alu End16BeAlu (0xfffffffffffff0ffu64, 0x00000010000000dcu64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end32_be_alu End32BeAlu (0xfffffffffffff0ffu64, 0x00000020000000dcu64) guards [] {
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            end64_be_alu End64BeAlu (0xfffffffffffff0ffu64, 0x00000040000000dcu64) guards [] {
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             jsle_x_jmp JsleXJmp (0xffffffff000000ffu64, 0x00000000000000ddu64) guards [] {

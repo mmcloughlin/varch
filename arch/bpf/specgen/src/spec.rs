@@ -1,6 +1,6 @@
 //! The ISA specification derived from the standards.
 //!
-//! Each registry row the tables name becomes an entry. Its encoding has one
+//! Each registry row becomes an entry. Its encoding has one
 //! segment per field, fixed where the row fixes the field and variable where
 //! it does not, and its IR has one operand per variable field. The operands
 //! come in the order the row's statement names them, or in layout order where
@@ -41,13 +41,12 @@ pub fn build(standards: &Standards) -> Result<Specification> {
     let mut entries = Vec::new();
     let mut mappings = vec![mapping::support_mappings()?];
     for instruction in &standards.registry {
-        if let Some(name) = tables.encoding_name(instruction)? {
-            let operands = operands(instruction).with_context(|| format!("entry {name}"))?;
-            let class = &tables.class_of(instruction)?.name;
-            let entry = compose_entry(name, instruction, class, &operands)?;
-            mappings.push(mapping::encoding_mapping(&entry, &operands)?);
-            entries.push(entry);
-        }
+        let name = tables.encoding_name(instruction)?;
+        let operands = operands(instruction).with_context(|| format!("entry {name}"))?;
+        let class = &tables.class_of(instruction)?.name;
+        let entry = compose_entry(name, instruction, class, &operands)?;
+        mappings.push(mapping::encoding_mapping(&entry, &operands)?);
+        entries.push(entry);
     }
     let decode_tree = build_decode_tree(&entries, &tables)?;
     let module = Module {

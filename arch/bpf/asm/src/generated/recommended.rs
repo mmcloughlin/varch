@@ -292,9 +292,21 @@ macro_rules! for_each_recommended {
             }
             arsh_x_alu64 EncArshXAlu64 EncdecArshXAlu64 lemma_recommended_arsh_x_alu64 {
             }
+            end16_le_alu EncEnd16LeAlu EncdecEnd16LeAlu lemma_recommended_end16_le_alu {
+            }
+            end32_le_alu EncEnd32LeAlu EncdecEnd32LeAlu lemma_recommended_end32_le_alu {
+            }
+            end64_le_alu EncEnd64LeAlu EncdecEnd64LeAlu lemma_recommended_end64_le_alu {
+            }
             jsle_k_jmp EncJsleKJmp EncdecJsleKJmp lemma_recommended_jsle_k_jmp {
             }
             jsle_k_jmp32 EncJsleKJmp32 EncdecJsleKJmp32 lemma_recommended_jsle_k_jmp32 {
+            }
+            end16_to_alu64 EncEnd16ToAlu64 EncdecEnd16ToAlu64 lemma_recommended_end16_to_alu64 {
+            }
+            end32_to_alu64 EncEnd32ToAlu64 EncdecEnd32ToAlu64 lemma_recommended_end32_to_alu64 {
+            }
+            end64_to_alu64 EncEnd64ToAlu64 EncdecEnd64ToAlu64 lemma_recommended_end64_to_alu64 {
             }
             atomic_add_dw_stx EncAtomicAddDwStx EncdecAtomicAddDwStx lemma_recommended_atomic_add_dw_stx {
             }
@@ -315,6 +327,12 @@ macro_rules! for_each_recommended {
             atomic_xchg_dw_stx EncAtomicXchgDwStx EncdecAtomicXchgDwStx lemma_recommended_atomic_xchg_dw_stx {
             }
             atomic_cmpxchg_dw_stx EncAtomicCmpxchgDwStx EncdecAtomicCmpxchgDwStx lemma_recommended_atomic_cmpxchg_dw_stx {
+            }
+            end16_be_alu EncEnd16BeAlu EncdecEnd16BeAlu lemma_recommended_end16_be_alu {
+            }
+            end32_be_alu EncEnd32BeAlu EncdecEnd32BeAlu lemma_recommended_end32_be_alu {
+            }
+            end64_be_alu EncEnd64BeAlu EncdecEnd64BeAlu lemma_recommended_end64_be_alu {
             }
             jsle_x_jmp EncJsleXJmp EncdecJsleXJmp lemma_recommended_jsle_x_jmp {
             }

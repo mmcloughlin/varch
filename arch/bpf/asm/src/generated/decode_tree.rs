@@ -44,7 +44,7 @@ macro_rules! for_each_route_node {
                 [(source, 3, 0b1, 0b0)] => (region alu_k);
                 [(source, 3, 0b1, 0b1)] => (region alu_x);
             }
-            alu_k regions [alu_k_code_3 alu_k_code_9] {
+            alu_k regions [alu_k_code_3 alu_k_code_9 alu_k_code_13] {
                 [(code, 4, 0b1111, 0b0000)] => (leaf AddKAlu);
                 [(code, 4, 0b1111, 0b0001)] => (leaf SubKAlu);
                 [(code, 4, 0b1111, 0b0010)] => (leaf MulKAlu);
@@ -58,6 +58,7 @@ macro_rules! for_each_route_node {
                 [(code, 4, 0b1111, 0b1010)] => (leaf XorKAlu);
                 [(code, 4, 0b1111, 0b1011)] => (leaf MovKAlu);
                 [(code, 4, 0b1111, 0b1100)] => (leaf ArshKAlu);
+                [(code, 4, 0b1111, 0b1101)] => (region alu_k_code_13);
             }
             alu_k_code_3 regions [] {
                 [(offset, 16, 0b1111111111111111, 0b0000000000000000)] => (leaf DivKAlu);
@@ -67,7 +68,12 @@ macro_rules! for_each_route_node {
                 [(offset, 16, 0b1111111111111111, 0b0000000000000000)] => (leaf ModKAlu);
                 [(offset, 16, 0b1111111111111111, 0b0000000000000001)] => (leaf SmodKAlu);
             }
-            alu_x regions [alu_x_code_3 alu_x_code_9 alu_x_code_11] {
+            alu_k_code_13 regions [] {
+                [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000010000)] => (leaf End16LeAlu);
+                [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000100000)] => (leaf End32LeAlu);
+                [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000001000000)] => (leaf End64LeAlu);
+            }
+            alu_x regions [alu_x_code_3 alu_x_code_9 alu_x_code_11 alu_x_code_13] {
                 [(code, 4, 0b1111, 0b0000)] => (leaf AddXAlu);
                 [(code, 4, 0b1111, 0b0001)] => (leaf SubXAlu);
                 [(code, 4, 0b1111, 0b0010)] => (leaf MulXAlu);
@@ -80,6 +86,7 @@ macro_rules! for_each_route_node {
                 [(code, 4, 0b1111, 0b1010)] => (leaf XorXAlu);
                 [(code, 4, 0b1111, 0b1011)] => (region alu_x_code_11);
                 [(code, 4, 0b1111, 0b1100)] => (leaf ArshXAlu);
+                [(code, 4, 0b1111, 0b1101)] => (region alu_x_code_13);
             }
             alu_x_code_3 regions [] {
                 [(offset, 16, 0b1111111111111111, 0b0000000000000000)] => (leaf DivXAlu);
@@ -93,6 +100,11 @@ macro_rules! for_each_route_node {
                 [(offset, 16, 0b1111111111111111, 0b0000000000000000)] => (leaf MovXAlu);
                 [(offset, 16, 0b1111111111111111, 0b0000000000001000)] => (leaf Movsx8XAlu);
                 [(offset, 16, 0b1111111111111111, 0b0000000000010000)] => (leaf Movsx16XAlu);
+            }
+            alu_x_code_13 regions [] {
+                [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000010000)] => (leaf End16BeAlu);
+                [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000100000)] => (leaf End32BeAlu);
+                [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000001000000)] => (leaf End64BeAlu);
             }
             jmp regions [jmp_k jmp_x] {
                 [(source, 3, 0b1, 0b0)] => (region jmp_k);
@@ -167,7 +179,7 @@ macro_rules! for_each_route_node {
                 [(source, 3, 0b1, 0b0)] => (region alu64_k);
                 [(source, 3, 0b1, 0b1)] => (region alu64_x);
             }
-            alu64_k regions [alu64_k_code_3 alu64_k_code_9] {
+            alu64_k regions [alu64_k_code_3 alu64_k_code_9 alu64_k_code_13] {
                 [(code, 4, 0b1111, 0b0000)] => (leaf AddKAlu64);
                 [(code, 4, 0b1111, 0b0001)] => (leaf SubKAlu64);
                 [(code, 4, 0b1111, 0b0010)] => (leaf MulKAlu64);
@@ -181,6 +193,7 @@ macro_rules! for_each_route_node {
                 [(code, 4, 0b1111, 0b1010)] => (leaf XorKAlu64);
                 [(code, 4, 0b1111, 0b1011)] => (leaf MovKAlu64);
                 [(code, 4, 0b1111, 0b1100)] => (leaf ArshKAlu64);
+                [(code, 4, 0b1111, 0b1101)] => (region alu64_k_code_13);
             }
             alu64_k_code_3 regions [] {
                 [(offset, 16, 0b1111111111111111, 0b0000000000000000)] => (leaf DivKAlu64);
@@ -189,6 +202,11 @@ macro_rules! for_each_route_node {
             alu64_k_code_9 regions [] {
                 [(offset, 16, 0b1111111111111111, 0b0000000000000000)] => (leaf ModKAlu64);
                 [(offset, 16, 0b1111111111111111, 0b0000000000000001)] => (leaf SmodKAlu64);
+            }
+            alu64_k_code_13 regions [] {
+                [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000010000)] => (leaf End16ToAlu64);
+                [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000100000)] => (leaf End32ToAlu64);
+                [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000001000000)] => (leaf End64ToAlu64);
             }
             alu64_x regions [alu64_x_code_3 alu64_x_code_9 alu64_x_code_11] {
                 [(code, 4, 0b1111, 0b0000)] => (leaf AddXAlu64);
@@ -930,6 +948,113 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
             }
+            End16LeAlu lemma_route_end16_le_alu (0xfffffffffffff0ffu64, 0x00000010000000d4u64) guards [] {
+                {
+                    take [(class, 0, 0b111, 0b100)]
+                    not [
+                        [(class, 0, 0b111, 0b000)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not []
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+                {
+                    take [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000010000)]
+                    not []
+                }
+            }
+            End32LeAlu lemma_route_end32_le_alu (0xfffffffffffff0ffu64, 0x00000020000000d4u64) guards [] {
+                {
+                    take [(class, 0, 0b111, 0b100)]
+                    not [
+                        [(class, 0, 0b111, 0b000)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not []
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+                {
+                    take [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000100000)]
+                    not [
+                        [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000010000)],
+                    ]
+                }
+            }
+            End64LeAlu lemma_route_end64_le_alu (0xfffffffffffff0ffu64, 0x00000040000000d4u64) guards [] {
+                {
+                    take [(class, 0, 0b111, 0b100)]
+                    not [
+                        [(class, 0, 0b111, 0b000)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not []
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+                {
+                    take [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000001000000)]
+                    not [
+                        [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000010000)],
+                        [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000100000)],
+                    ]
+                }
+            }
             AddXAlu lemma_route_add_x_alu (0xffffffffffff00ffu64, 0x000000000000000cu64) guards [] {
                 {
                     take [(class, 0, 0b111, 0b100)]
@@ -1364,6 +1489,116 @@ macro_rules! for_each_route_leaf {
                     not [
                         [(offset, 16, 0b1111111111111111, 0b0000000000000000)],
                         [(offset, 16, 0b1111111111111111, 0b0000000000001000)],
+                    ]
+                }
+            }
+            End16BeAlu lemma_route_end16_be_alu (0xfffffffffffff0ffu64, 0x00000010000000dcu64) guards [] {
+                {
+                    take [(class, 0, 0b111, 0b100)]
+                    not [
+                        [(class, 0, 0b111, 0b000)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+                {
+                    take [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000010000)]
+                    not []
+                }
+            }
+            End32BeAlu lemma_route_end32_be_alu (0xfffffffffffff0ffu64, 0x00000020000000dcu64) guards [] {
+                {
+                    take [(class, 0, 0b111, 0b100)]
+                    not [
+                        [(class, 0, 0b111, 0b000)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+                {
+                    take [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000100000)]
+                    not [
+                        [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000010000)],
+                    ]
+                }
+            }
+            End64BeAlu lemma_route_end64_be_alu (0xfffffffffffff0ffu64, 0x00000040000000dcu64) guards [] {
+                {
+                    take [(class, 0, 0b111, 0b100)]
+                    not [
+                        [(class, 0, 0b111, 0b000)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b1)]
+                    not [
+                        [(source, 3, 0b1, 0b0)],
+                    ]
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+                {
+                    take [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000001000000)]
+                    not [
+                        [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000010000)],
+                        [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000100000)],
                     ]
                 }
             }
@@ -3036,6 +3271,122 @@ macro_rules! for_each_route_leaf {
                     take [(offset, 16, 0b1111111111111111, 0b0000000000000001)]
                     not [
                         [(offset, 16, 0b1111111111111111, 0b0000000000000000)],
+                    ]
+                }
+            }
+            End16ToAlu64 lemma_route_end16_to_alu64 (0xfffffffffffff0ffu64, 0x00000010000000d7u64) guards [] {
+                {
+                    take [(class, 0, 0b111, 0b111)]
+                    not [
+                        [(class, 0, 0b111, 0b000)],
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not []
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+                {
+                    take [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000010000)]
+                    not []
+                }
+            }
+            End32ToAlu64 lemma_route_end32_to_alu64 (0xfffffffffffff0ffu64, 0x00000020000000d7u64) guards [] {
+                {
+                    take [(class, 0, 0b111, 0b111)]
+                    not [
+                        [(class, 0, 0b111, 0b000)],
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not []
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+                {
+                    take [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000100000)]
+                    not [
+                        [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000010000)],
+                    ]
+                }
+            }
+            End64ToAlu64 lemma_route_end64_to_alu64 (0xfffffffffffff0ffu64, 0x00000040000000d7u64) guards [] {
+                {
+                    take [(class, 0, 0b111, 0b111)]
+                    not [
+                        [(class, 0, 0b111, 0b000)],
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
+                    ]
+                }
+                {
+                    take [(source, 3, 0b1, 0b0)]
+                    not []
+                }
+                {
+                    take [(code, 4, 0b1111, 0b1101)]
+                    not [
+                        [(code, 4, 0b1111, 0b0000)],
+                        [(code, 4, 0b1111, 0b0001)],
+                        [(code, 4, 0b1111, 0b0010)],
+                        [(code, 4, 0b1111, 0b0011)],
+                        [(code, 4, 0b1111, 0b0100)],
+                        [(code, 4, 0b1111, 0b0101)],
+                        [(code, 4, 0b1111, 0b0110)],
+                        [(code, 4, 0b1111, 0b0111)],
+                        [(code, 4, 0b1111, 0b1000)],
+                        [(code, 4, 0b1111, 0b1001)],
+                        [(code, 4, 0b1111, 0b1010)],
+                        [(code, 4, 0b1111, 0b1011)],
+                        [(code, 4, 0b1111, 0b1100)],
+                    ]
+                }
+                {
+                    take [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000001000000)]
+                    not [
+                        [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000010000)],
+                        [(imm, 32, 0b11111111111111111111111111111111, 0b00000000000000000000000000100000)],
                     ]
                 }
             }

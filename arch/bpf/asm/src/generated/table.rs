@@ -147,8 +147,14 @@ macro_rules! for_each_inst {
             JsltXJmp jslt_x_jmp;
             JsltXJmp32 jslt_x_jmp32;
             ArshXAlu64 arsh_x_alu64;
+            End16LeAlu end16_le_alu;
+            End32LeAlu end32_le_alu;
+            End64LeAlu end64_le_alu;
             JsleKJmp jsle_k_jmp;
             JsleKJmp32 jsle_k_jmp32;
+            End16ToAlu64 end16_to_alu64;
+            End32ToAlu64 end32_to_alu64;
+            End64ToAlu64 end64_to_alu64;
             AtomicAddDwStx atomic_add_dw_stx;
             AtomicFetchAddDwStx atomic_fetch_add_dw_stx;
             AtomicOrDwStx atomic_or_dw_stx;
@@ -159,6 +165,9 @@ macro_rules! for_each_inst {
             AtomicFetchXorDwStx atomic_fetch_xor_dw_stx;
             AtomicXchgDwStx atomic_xchg_dw_stx;
             AtomicCmpxchgDwStx atomic_cmpxchg_dw_stx;
+            End16BeAlu end16_be_alu;
+            End32BeAlu end32_be_alu;
+            End64BeAlu end64_be_alu;
             JsleXJmp jsle_x_jmp;
             JsleXJmp32 jsle_x_jmp32;
         }

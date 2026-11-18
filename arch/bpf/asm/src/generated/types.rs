@@ -3993,6 +3993,72 @@ impl WellFormed for EncArshXAlu64 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End16LeAlu {
+    pub dst: Reg,
+}
+
+impl WellFormed for End16LeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd16LeAlu {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd16LeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End32LeAlu {
+    pub dst: Reg,
+}
+
+impl WellFormed for End32LeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd32LeAlu {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd32LeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End64LeAlu {
+    pub dst: Reg,
+}
+
+impl WellFormed for End64LeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd64LeAlu {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd64LeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct JsleKJmp {
     pub dst: Reg,
     pub imm: b32,
@@ -4049,6 +4115,72 @@ impl WellFormed for EncJsleKJmp32 {
         &&& self.imm.wf()
         &&& self.offset.wf()
         &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End16ToAlu64 {
+    pub dst: Reg,
+}
+
+impl WellFormed for End16ToAlu64 {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd16ToAlu64 {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd16ToAlu64 {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End32ToAlu64 {
+    pub dst: Reg,
+}
+
+impl WellFormed for End32ToAlu64 {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd32ToAlu64 {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd32ToAlu64 {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End64ToAlu64 {
+    pub dst: Reg,
+}
+
+impl WellFormed for End64ToAlu64 {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd64ToAlu64 {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd64ToAlu64 {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
     }
 }
 
@@ -4349,6 +4481,72 @@ impl WellFormed for EncAtomicCmpxchgDwStx {
         &&& self.offset.wf()
         &&& self.src_reg.wf()
         &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End16BeAlu {
+    pub dst: Reg,
+}
+
+impl WellFormed for End16BeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd16BeAlu {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd16BeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End32BeAlu {
+    pub dst: Reg,
+}
+
+impl WellFormed for End32BeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd32BeAlu {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd32BeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End64BeAlu {
+    pub dst: Reg,
+}
+
+impl WellFormed for End64BeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncEnd64BeAlu {
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncEnd64BeAlu {
+    open spec fn wf(self) -> bool {
+        self.dst_reg.wf()
     }
 }
 
