@@ -545,6 +545,56 @@ macro_rules! for_each_packing {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            atomic_add_w_stx AtomicAddWStx (0xffffffff000000ffu64, 0x00000000000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_add_w_stx AtomicFetchAddWStx (0xffffffff000000ffu64, 0x00000001000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_or_w_stx AtomicOrWStx (0xffffffff000000ffu64, 0x00000040000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_or_w_stx AtomicFetchOrWStx (0xffffffff000000ffu64, 0x00000041000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_and_w_stx AtomicAndWStx (0xffffffff000000ffu64, 0x00000050000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_and_w_stx AtomicFetchAndWStx (0xffffffff000000ffu64, 0x00000051000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_xor_w_stx AtomicXorWStx (0xffffffff000000ffu64, 0x000000a0000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_xor_w_stx AtomicFetchXorWStx (0xffffffff000000ffu64, 0x000000a1000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_xchg_w_stx AtomicXchgWStx (0xffffffff000000ffu64, 0x000000e1000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_cmpxchg_w_stx AtomicCmpxchgWStx (0xffffffff000000ffu64, 0x000000f1000000c3u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
             arsh_k_alu ArshKAlu (0x00000000fffff0ffu64, 0x00000000000000c4u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
@@ -589,6 +639,56 @@ macro_rules! for_each_packing {
             jsle_k_jmp32 JsleKJmp32 (0x000000000000f0ffu64, 0x00000000000000d6u64) guards [] {
                 (imm, 32, b32, u32, 0xffffffff),
                 (offset, 16, b16, u16, 0xffff),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_add_dw_stx AtomicAddDwStx (0xffffffff000000ffu64, 0x00000000000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_add_dw_stx AtomicFetchAddDwStx (0xffffffff000000ffu64, 0x00000001000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_or_dw_stx AtomicOrDwStx (0xffffffff000000ffu64, 0x00000040000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_or_dw_stx AtomicFetchOrDwStx (0xffffffff000000ffu64, 0x00000041000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_and_dw_stx AtomicAndDwStx (0xffffffff000000ffu64, 0x00000050000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_and_dw_stx AtomicFetchAndDwStx (0xffffffff000000ffu64, 0x00000051000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_xor_dw_stx AtomicXorDwStx (0xffffffff000000ffu64, 0x000000a0000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_fetch_xor_dw_stx AtomicFetchXorDwStx (0xffffffff000000ffu64, 0x000000a1000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_xchg_dw_stx AtomicXchgDwStx (0xffffffff000000ffu64, 0x000000e1000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            atomic_cmpxchg_dw_stx AtomicCmpxchgDwStx (0xffffffff000000ffu64, 0x000000f1000000dbu64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
             jsle_x_jmp JsleXJmp (0xffffffff000000ffu64, 0x00000000000000ddu64) guards [] {

@@ -37,6 +37,7 @@ struct NameCase {
     opcode: u8,
     src_reg: Constraint,
     offset: Constraint,
+    imm: Constraint,
     name: Option<&'static str>,
 }
 
@@ -46,6 +47,7 @@ const NAME_CASES: &[NameCase] = &[
         opcode: 0x0c,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(0),
+        imm: Constraint::Fixed(0),
         name: Some("ADD_X_ALU"),
     },
     // Two operations on one code, told apart by the offset.
@@ -53,12 +55,14 @@ const NAME_CASES: &[NameCase] = &[
         opcode: 0x3f,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(0),
+        imm: Constraint::Fixed(0),
         name: Some("DIV_X_ALU64"),
     },
     NameCase {
         opcode: 0x3f,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(1),
+        imm: Constraint::Fixed(0),
         name: Some("SDIV_X_ALU64"),
     },
     // Source K.
@@ -66,6 +70,7 @@ const NAME_CASES: &[NameCase] = &[
         opcode: 0x87,
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
+        imm: Constraint::Fixed(0),
         name: Some("NEG_K_ALU64"),
     },
     // MOV and MOVSX share a code; the offset selects, and the name carries it.
@@ -73,18 +78,21 @@ const NAME_CASES: &[NameCase] = &[
         opcode: 0xbf,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(0),
+        imm: Constraint::Fixed(0),
         name: Some("MOV_X_ALU64"),
     },
     NameCase {
         opcode: 0xbf,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(16),
+        imm: Constraint::Fixed(0),
         name: Some("MOVSX16_X_ALU64"),
     },
     NameCase {
         opcode: 0xbf,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(32),
+        imm: Constraint::Fixed(0),
         name: Some("MOVSX32_X_ALU64"),
     },
     // The sign-extending moves of the 32-bit class.
@@ -92,12 +100,14 @@ const NAME_CASES: &[NameCase] = &[
         opcode: 0xbc,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(8),
+        imm: Constraint::Fixed(0),
         name: Some("MOVSX8_X_ALU"),
     },
     NameCase {
         opcode: 0xbc,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(16),
+        imm: Constraint::Fixed(0),
         name: Some("MOVSX16_X_ALU"),
     },
     // The jump classes.
@@ -105,12 +115,14 @@ const NAME_CASES: &[NameCase] = &[
         opcode: 0x95,
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
+        imm: Constraint::Fixed(0),
         name: Some("EXIT_K_JMP"),
     },
     NameCase {
         opcode: 0x06,
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
+        imm: Constraint::Any,
         name: Some("JA_K_JMP32"),
     },
     // Three calls share a code and differ by source register.
@@ -118,18 +130,21 @@ const NAME_CASES: &[NameCase] = &[
         opcode: 0x85,
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
+        imm: Constraint::Any,
         name: Some("CALL0_K_JMP"),
     },
     NameCase {
         opcode: 0x85,
         src_reg: Constraint::Fixed(1),
         offset: Constraint::Fixed(0),
+        imm: Constraint::Any,
         name: Some("CALL1_K_JMP"),
     },
     NameCase {
         opcode: 0x85,
         src_reg: Constraint::Fixed(2),
         offset: Constraint::Fixed(0),
+        imm: Constraint::Any,
         name: Some("CALL2_K_JMP"),
     },
     // The load and store classes, named by mode and size.
@@ -137,18 +152,21 @@ const NAME_CASES: &[NameCase] = &[
         opcode: 0x61,
         src_reg: Constraint::Any,
         offset: Constraint::Any,
+        imm: Constraint::Fixed(0),
         name: Some("MEM_W_LDX"),
     },
     NameCase {
         opcode: 0x72,
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Any,
+        imm: Constraint::Any,
         name: Some("MEM_B_ST"),
     },
     NameCase {
         opcode: 0x7b,
         src_reg: Constraint::Any,
         offset: Constraint::Any,
+        imm: Constraint::Fixed(0),
         name: Some("MEM_DW_STX"),
     },
     // The registry lists a wide load's first word once per source register.
@@ -156,12 +174,14 @@ const NAME_CASES: &[NameCase] = &[
         opcode: 0x18,
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
+        imm: Constraint::Any,
         name: Some("IMM0_DW_LD"),
     },
     NameCase {
         opcode: 0x18,
         src_reg: Constraint::Fixed(6),
         offset: Constraint::Fixed(0),
+        imm: Constraint::Any,
         name: Some("IMM6_DW_LD"),
     },
     // It lists the second word once.
@@ -169,6 +189,7 @@ const NAME_CASES: &[NameCase] = &[
         opcode: 0x00,
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
+        imm: Constraint::Any,
         name: Some("IMM_W_LD"),
     },
     // The legacy packet loads.
@@ -176,19 +197,58 @@ const NAME_CASES: &[NameCase] = &[
         opcode: 0x20,
         src_reg: Constraint::Fixed(0),
         offset: Constraint::Fixed(0),
+        imm: Constraint::Any,
         name: Some("ABS_W_LD"),
     },
     NameCase {
         opcode: 0x50,
         src_reg: Constraint::Any,
         offset: Constraint::Fixed(0),
+        imm: Constraint::Any,
         name: Some("IND_B_LD"),
     },
-    // Rows outside the covered modes: an atomic.
+    // An atomic takes the operation its immediate selects.
     NameCase {
         opcode: 0xc3,
         src_reg: Constraint::Any,
         offset: Constraint::Any,
+        imm: Constraint::Fixed(0x00),
+        name: Some("ATOMIC_ADD_W_STX"),
+    },
+    NameCase {
+        opcode: 0xdb,
+        src_reg: Constraint::Any,
+        offset: Constraint::Any,
+        imm: Constraint::Fixed(0x01),
+        name: Some("ATOMIC_FETCH_ADD_DW_STX"),
+    },
+    NameCase {
+        opcode: 0xc3,
+        src_reg: Constraint::Any,
+        offset: Constraint::Any,
+        imm: Constraint::Fixed(0xa1),
+        name: Some("ATOMIC_FETCH_XOR_W_STX"),
+    },
+    NameCase {
+        opcode: 0xdb,
+        src_reg: Constraint::Any,
+        offset: Constraint::Any,
+        imm: Constraint::Fixed(0xe1),
+        name: Some("ATOMIC_XCHG_DW_STX"),
+    },
+    NameCase {
+        opcode: 0xc3,
+        src_reg: Constraint::Any,
+        offset: Constraint::Any,
+        imm: Constraint::Fixed(0xf1),
+        name: Some("ATOMIC_CMPXCHG_W_STX"),
+    },
+    // Rows outside the covered operations: a byte swap.
+    NameCase {
+        opcode: 0xd4,
+        src_reg: Constraint::Fixed(0),
+        offset: Constraint::Fixed(0),
+        imm: Constraint::Fixed(0x10),
         name: None,
     },
 ];
@@ -205,6 +265,7 @@ fn test_name_cases() {
                 row.opcode == case.opcode
                     && row.src_reg == case.src_reg
                     && row.offset == case.offset
+                    && row.imm == case.imm
             })
             .unwrap_or_else(|| panic!("no row at {:#04x}", case.opcode));
         assert_eq!(
@@ -220,7 +281,7 @@ fn test_name_cases() {
 fn test_derives_covered_classes() {
     let module = module();
     assert_eq!(module.word_width.bits(), 64);
-    assert_eq!(module.entries.len(), 139);
+    assert_eq!(module.entries.len(), 159);
 }
 
 #[test]
@@ -438,6 +499,34 @@ fn entry_cases() -> Vec<EntryCase> {
             value: 0x0000_0000_0000_0040,
             ir: ir("IndWLd", vec![register("src"), bits("imm", 32)]),
         },
+        EntryCase {
+            name: "ATOMIC_ADD_W_STX",
+            mask: 0xffff_ffff_0000_00ff,
+            value: 0x0000_0000_0000_00c3,
+            ir: ir(
+                "AtomicAddWStx",
+                vec![register("dst"), signed("offset", 16), register("src")],
+            ),
+        },
+        // A fetching atomic's statement writes `src` first.
+        EntryCase {
+            name: "ATOMIC_FETCH_ADD_DW_STX",
+            mask: 0xffff_ffff_0000_00ff,
+            value: 0x0000_0001_0000_00db,
+            ir: ir(
+                "AtomicFetchAddDwStx",
+                vec![register("src"), register("dst"), signed("offset", 16)],
+            ),
+        },
+        EntryCase {
+            name: "ATOMIC_CMPXCHG_DW_STX",
+            mask: 0xffff_ffff_0000_00ff,
+            value: 0x0000_00f1_0000_00db,
+            ir: ir(
+                "AtomicCmpxchgDwStx",
+                vec![register("dst"), signed("offset", 16), register("src")],
+            ),
+        },
     ]
 }
 
@@ -474,6 +563,17 @@ const UNMATCHED_WORDS: &[(u64, &str)] = &[
     (
         0x0000_0005_0000_7118,
         "a wide load of subtype 7, 18 71 00 00 05 00 00 00",
+    ),
+    // Section 5.3: "The FETCH modifier ... is always set for the complex
+    // atomic operations".
+    (
+        0x0000_00e0_0004_21db,
+        "XCHG without FETCH, db 21 04 00 e0 00 00 00",
+    ),
+    // Tables 10 and 11 give no operation for 0x02.
+    (
+        0x0000_0002_0004_21db,
+        "an atomic of immediate 0x02, db 21 04 00 02 00 00 00",
     ),
 ];
 

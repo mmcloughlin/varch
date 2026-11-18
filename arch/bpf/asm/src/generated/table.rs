@@ -129,6 +129,16 @@ macro_rules! for_each_inst {
             Movsx8XAlu64 movsx8_x_alu64;
             Movsx16XAlu64 movsx16_x_alu64;
             Movsx32XAlu64 movsx32_x_alu64;
+            AtomicAddWStx atomic_add_w_stx;
+            AtomicFetchAddWStx atomic_fetch_add_w_stx;
+            AtomicOrWStx atomic_or_w_stx;
+            AtomicFetchOrWStx atomic_fetch_or_w_stx;
+            AtomicAndWStx atomic_and_w_stx;
+            AtomicFetchAndWStx atomic_fetch_and_w_stx;
+            AtomicXorWStx atomic_xor_w_stx;
+            AtomicFetchXorWStx atomic_fetch_xor_w_stx;
+            AtomicXchgWStx atomic_xchg_w_stx;
+            AtomicCmpxchgWStx atomic_cmpxchg_w_stx;
             ArshKAlu arsh_k_alu;
             JsltKJmp jslt_k_jmp;
             JsltKJmp32 jslt_k_jmp32;
@@ -139,6 +149,16 @@ macro_rules! for_each_inst {
             ArshXAlu64 arsh_x_alu64;
             JsleKJmp jsle_k_jmp;
             JsleKJmp32 jsle_k_jmp32;
+            AtomicAddDwStx atomic_add_dw_stx;
+            AtomicFetchAddDwStx atomic_fetch_add_dw_stx;
+            AtomicOrDwStx atomic_or_dw_stx;
+            AtomicFetchOrDwStx atomic_fetch_or_dw_stx;
+            AtomicAndDwStx atomic_and_dw_stx;
+            AtomicFetchAndDwStx atomic_fetch_and_dw_stx;
+            AtomicXorDwStx atomic_xor_dw_stx;
+            AtomicFetchXorDwStx atomic_fetch_xor_dw_stx;
+            AtomicXchgDwStx atomic_xchg_dw_stx;
+            AtomicCmpxchgDwStx atomic_cmpxchg_dw_stx;
             JsleXJmp jsle_x_jmp;
             JsleXJmp32 jsle_x_jmp32;
         }

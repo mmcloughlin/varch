@@ -256,6 +256,26 @@ macro_rules! for_each_recommended {
             }
             movsx32_x_alu64 EncMovsx32XAlu64 EncdecMovsx32XAlu64 lemma_recommended_movsx32_x_alu64 {
             }
+            atomic_add_w_stx EncAtomicAddWStx EncdecAtomicAddWStx lemma_recommended_atomic_add_w_stx {
+            }
+            atomic_fetch_add_w_stx EncAtomicFetchAddWStx EncdecAtomicFetchAddWStx lemma_recommended_atomic_fetch_add_w_stx {
+            }
+            atomic_or_w_stx EncAtomicOrWStx EncdecAtomicOrWStx lemma_recommended_atomic_or_w_stx {
+            }
+            atomic_fetch_or_w_stx EncAtomicFetchOrWStx EncdecAtomicFetchOrWStx lemma_recommended_atomic_fetch_or_w_stx {
+            }
+            atomic_and_w_stx EncAtomicAndWStx EncdecAtomicAndWStx lemma_recommended_atomic_and_w_stx {
+            }
+            atomic_fetch_and_w_stx EncAtomicFetchAndWStx EncdecAtomicFetchAndWStx lemma_recommended_atomic_fetch_and_w_stx {
+            }
+            atomic_xor_w_stx EncAtomicXorWStx EncdecAtomicXorWStx lemma_recommended_atomic_xor_w_stx {
+            }
+            atomic_fetch_xor_w_stx EncAtomicFetchXorWStx EncdecAtomicFetchXorWStx lemma_recommended_atomic_fetch_xor_w_stx {
+            }
+            atomic_xchg_w_stx EncAtomicXchgWStx EncdecAtomicXchgWStx lemma_recommended_atomic_xchg_w_stx {
+            }
+            atomic_cmpxchg_w_stx EncAtomicCmpxchgWStx EncdecAtomicCmpxchgWStx lemma_recommended_atomic_cmpxchg_w_stx {
+            }
             arsh_k_alu EncArshKAlu EncdecArshKAlu lemma_recommended_arsh_k_alu {
             }
             jslt_k_jmp EncJsltKJmp EncdecJsltKJmp lemma_recommended_jslt_k_jmp {
@@ -275,6 +295,26 @@ macro_rules! for_each_recommended {
             jsle_k_jmp EncJsleKJmp EncdecJsleKJmp lemma_recommended_jsle_k_jmp {
             }
             jsle_k_jmp32 EncJsleKJmp32 EncdecJsleKJmp32 lemma_recommended_jsle_k_jmp32 {
+            }
+            atomic_add_dw_stx EncAtomicAddDwStx EncdecAtomicAddDwStx lemma_recommended_atomic_add_dw_stx {
+            }
+            atomic_fetch_add_dw_stx EncAtomicFetchAddDwStx EncdecAtomicFetchAddDwStx lemma_recommended_atomic_fetch_add_dw_stx {
+            }
+            atomic_or_dw_stx EncAtomicOrDwStx EncdecAtomicOrDwStx lemma_recommended_atomic_or_dw_stx {
+            }
+            atomic_fetch_or_dw_stx EncAtomicFetchOrDwStx EncdecAtomicFetchOrDwStx lemma_recommended_atomic_fetch_or_dw_stx {
+            }
+            atomic_and_dw_stx EncAtomicAndDwStx EncdecAtomicAndDwStx lemma_recommended_atomic_and_dw_stx {
+            }
+            atomic_fetch_and_dw_stx EncAtomicFetchAndDwStx EncdecAtomicFetchAndDwStx lemma_recommended_atomic_fetch_and_dw_stx {
+            }
+            atomic_xor_dw_stx EncAtomicXorDwStx EncdecAtomicXorDwStx lemma_recommended_atomic_xor_dw_stx {
+            }
+            atomic_fetch_xor_dw_stx EncAtomicFetchXorDwStx EncdecAtomicFetchXorDwStx lemma_recommended_atomic_fetch_xor_dw_stx {
+            }
+            atomic_xchg_dw_stx EncAtomicXchgDwStx EncdecAtomicXchgDwStx lemma_recommended_atomic_xchg_dw_stx {
+            }
+            atomic_cmpxchg_dw_stx EncAtomicCmpxchgDwStx EncdecAtomicCmpxchgDwStx lemma_recommended_atomic_cmpxchg_dw_stx {
             }
             jsle_x_jmp EncJsleXJmp EncdecJsleXJmp lemma_recommended_jsle_x_jmp {
             }

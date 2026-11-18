@@ -7,15 +7,22 @@
 //! writes a load or store the same way, `{MEM, <size>, STX}`, so `MEM_W_STX`.
 //! Where rows share a triple, the value that tells them apart is fused to the
 //! operation: the offset in `MOVSX8_X_ALU64`, the source register in
-//! `CALL1_K_JMP` and `IMM2_DW_LD`.
+//! `CALL1_K_JMP` and `IMM2_DW_LD`. An atomic operation takes the name its
+//! immediate selects: `ATOMIC_FETCH_ADD_W_STX`.
 
 use anyhow::{Context as _, Result, bail};
 use bpf_iana::spec::{Constraint, Instruction};
-use bpf_rfc::spec::{ArithmeticOp, Class, Document, JumpOp, Mode, Size, Source};
+use bpf_notation::{BinOp, Expr};
+use bpf_rfc::spec::{
+    ArithmeticOp, Class, ComplexAtomicOp, Document, JumpOp, Mode, SimpleAtomicOp, Size, Source,
+};
 
 use crate::layout::{self, Field};
 
-/// The tables naming what an opcode's parts select.
+/// The name of Table 11's modifier row, "return old value".
+const FETCH_MODIFIER: &str = "FETCH";
+
+/// The tables naming what an instruction's opcode and fields select.
 #[derive(Debug)]
 pub struct Tables {
     /// Table 3, "Instruction Class".
@@ -133,6 +140,34 @@ pub struct Tables {
     ///   ...
     /// ```
     sizes: Vec<Size>,
+    /// Table 10, "Simple Atomic Operations".
+    ///
+    /// ```text
+    /// +=====+=======+=============+
+    /// | imm | Value | Description |
+    /// +=====+=======+=============+
+    /// | ADD | 0x00  | atomic add  |
+    /// +-----+-------+-------------+
+    ///   ...
+    /// +-----+-------+-------------+
+    /// | XOR | 0xa0  | atomic xor  |
+    /// +-----+-------+-------------+
+    /// ```
+    simple_atomics: Vec<SimpleAtomicOp>,
+    /// Table 11, "Complex Atomic Operations and a Modifier".
+    ///
+    /// ```text
+    /// +=========+==============+=============================+
+    /// | imm     | Value        | Description                 |
+    /// +=========+==============+=============================+
+    /// | FETCH   | 0x01         | modifier: return old value  |
+    /// +---------+--------------+-----------------------------+
+    /// | XCHG    | 0xe0 | FETCH | atomic exchange             |
+    /// +---------+--------------+-----------------------------+
+    /// | CMPXCHG | 0xf0 | FETCH | atomic compare and exchange |
+    /// +---------+--------------+-----------------------------+
+    /// ```
+    complex_atomics: Vec<ComplexAtomicOp>,
 }
 
 impl Tables {
@@ -145,6 +180,8 @@ impl Tables {
             jumps: document.jumps()?,
             modes: document.modes()?,
             sizes: document.sizes()?,
+            simple_atomics: document.simple_atomics()?,
+            complex_atomics: document.complex_atomics()?,
         })
     }
 
@@ -183,7 +220,7 @@ impl Tables {
                 Some(self.jump_name(value, instruction.src_reg)?)
             }
             Field::CODE => self.arithmetic_name(value, instruction)?,
-            Field::MODE => self.mode_name(value, instruction)?,
+            Field::MODE => Some(self.mode_name(value, instruction)?),
             _ => self.field_value_name(part, value)?.map(str::to_string),
         })
     }
@@ -229,12 +266,19 @@ impl Tables {
 
     /// The name of a load or store mode, with the value that tells apart rows
     /// sharing its triple.
-    fn mode_name(&self, value: u64, instruction: &Instruction) -> Result<Option<String>> {
+    fn mode_name(&self, value: u64, instruction: &Instruction) -> Result<String> {
         let mode = self.find_mode(value)?;
 
-        // Atomic operations are not handled.
+        // Section 5.3: "The 'imm' field is used to encode the actual atomic
+        // operation."
         if mode.name == "ATOMIC" {
-            return Ok(None);
+            let Constraint::Fixed(imm) = instruction.imm else {
+                bail!(
+                    "atomic {:#04x} leaves its operation free",
+                    instruction.opcode
+                );
+            };
+            return Ok(format!("{}_{}", mode.name, self.atomic_name(imm)?));
         }
 
         // Section 5.4: "The following table defines a set of {IMM, DW, LD}
@@ -246,10 +290,53 @@ impl Tables {
                     instruction.opcode
                 );
             };
-            return Ok(Some(format!("{}{subtype}", mode.name)));
+            return Ok(format!("{}{subtype}", mode.name));
         }
 
-        Ok(Some(mode.name.clone()))
+        Ok(mode.name.clone())
+    }
+
+    /// The atomic operation an immediate selects, from Tables 10 and 11.
+    ///
+    /// Section 5.3: "The FETCH modifier is optional for simple atomic
+    /// operations and is always set for the complex atomic operations." A
+    /// simple operation with the modifier takes it first, as the registry's
+    /// `atomic_fetch_add_32` does.
+    fn atomic_name(&self, imm: u32) -> Result<String> {
+        // A complex operation, whose value includes the modifier.
+        for op in &self.complex_atomics {
+            if op.name != FETCH_MODIFIER && self.complex_atomic_value(op)? == imm {
+                return Ok(op.name.clone());
+            }
+        }
+
+        // A simple operation, with or without the modifier.
+        let fetch = self.complex_atomic_value(self.find_complex_atomic(FETCH_MODIFIER)?)?;
+        let op = self.find_simple_atomic(imm & !fetch)?;
+        if imm & fetch == 0 {
+            return Ok(op.name.clone());
+        }
+        Ok(format!("{FETCH_MODIFIER}_{}", op.name))
+    }
+
+    /// The immediate a row of Table 11 gives.
+    fn complex_atomic_value(&self, op: &ComplexAtomicOp) -> Result<u32> {
+        self.atomic_expr_value(&op.value)
+    }
+
+    /// The value of an expression in Table 11's value column.
+    ///
+    /// A name stands for the value of the row it names.
+    fn atomic_expr_value(&self, expr: &Expr) -> Result<u32> {
+        match expr {
+            Expr::Lit(lit) => Ok(u32::try_from(lit.value)?),
+            Expr::Ident(name) => self.complex_atomic_value(self.find_complex_atomic(name)?),
+            Expr::Binary(binary) if binary.op == BinOp::Or => Ok(self
+                .atomic_expr_value(&binary.left)?
+                | self.atomic_expr_value(&binary.right)?),
+            // No other expression appears in the table.
+            _ => bail!("unsupported atomic value {expr}"),
+        }
     }
 
     /// The access size an instruction's opcode selects.
@@ -298,6 +385,22 @@ impl Tables {
             .iter()
             .find(|size| u64::from(size.value) == value)
             .with_context(|| format!("size {value} selects nothing"))
+    }
+
+    /// The simple atomic operation an immediate selects.
+    fn find_simple_atomic(&self, value: u32) -> Result<&SimpleAtomicOp> {
+        self.simple_atomics
+            .iter()
+            .find(|op| u32::from(op.value) == value)
+            .with_context(|| format!("atomic immediate {value:#04x} selects nothing"))
+    }
+
+    /// The row of the complex atomic operations table with the given name.
+    fn find_complex_atomic(&self, name: &str) -> Result<&ComplexAtomicOp> {
+        self.complex_atomics
+            .iter()
+            .find(|op| op.name == name)
+            .with_context(|| format!("no atomic operation {name}"))
     }
 
     /// The arithmetic operation a code selects at an offset.
