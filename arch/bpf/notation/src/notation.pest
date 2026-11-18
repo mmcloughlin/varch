@@ -3,14 +3,16 @@
 // RFC 9669 Section 2: "this document refers to families of types using a
 // shorthand syntax and refers to several expository, mnemonic functions
 // when describing the semantics of instructions." The registry describes
-// each instruction in it, `0x0c` as `dst = (u32)((u32)dst + (u32)src)`.
+// each instruction in it, `0x0c` as `dst = (u32)((u32)dst + (u32)src)`, and
+// the RFC writes some table cells in it, such as `0xe0 | FETCH`.
 // 
-// Only supports syntax seen in the registry. All operations use parentheses, so
-// we do not handle precedence.
+// Only supports syntax seen in the registry and the RFC's tables. All
+// operations use parentheses, so we do not handle precedence.
 
 WHITESPACE = _{ " " }
 
-text = { SOI ~ stmt ~ EOI }
+text      = { SOI ~ stmt ~ EOI }
+expr_text = { SOI ~ expr ~ EOI }
 
 // Statements
 stmt        = _{ return_stmt | goto | branch | call | assign }
@@ -60,8 +62,11 @@ binary_op   = @{
 }
 
 // Terminals
-field      = @{ ("dst" | "src" | "offset" | "imm") ~ !ident_char }
-ident      = @{ (ASCII_ALPHA | "_") ~ ident_char* }
-ident_char = _{ ASCII_ALPHANUMERIC | "_" }
-int_type   = @{ ("u" | "s") ~ ("8" | "16" | "32" | "64") ~ !ident_char }
-number     = @{ ASCII_DIGIT+ }
+field       = @{ ("dst" | "src" | "offset" | "imm") ~ !ident_char }
+ident       = @{ (ASCII_ALPHA | "_") ~ ident_char* }
+ident_char  = _{ ASCII_ALPHANUMERIC | "_" }
+int_type    = @{ ("u" | "s") ~ ("8" | "16" | "32" | "64") ~ !ident_char }
+number      = _{ hexadecimal | decimal }
+hexadecimal = ${ "0x" ~ hex_digits }
+hex_digits  = @{ ASCII_HEX_DIGIT+ }
+decimal     = @{ ASCII_DIGIT+ }

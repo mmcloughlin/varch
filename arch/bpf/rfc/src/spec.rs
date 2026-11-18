@@ -1,6 +1,7 @@
 use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
+use bpf_notation::Expr;
 
 use crate::schema;
 
@@ -409,6 +410,21 @@ tables! {
         fn arithmetic;
     }
 
+    "Byte Swap Instructions" {
+        /// One row of the byte swap instruction table.
+        struct ByteSwap {
+            class: String = text("class"),
+            /// The byte order the source bit selects, or `Reserved` where the
+            /// class leaves the bit unused.
+            source: String = text("source"),
+            value: u8 = parse("Value"),
+            description: String = text("Description"),
+        }
+
+        /// What the source bit selects in each class's END operation.
+        fn byte_swaps;
+    }
+
     "Jump Instructions" {
         /// One row of the jump instruction table.
         ///
@@ -448,6 +464,33 @@ tables! {
 
         /// The access sizes of the LD, LDX, ST and STX classes.
         fn sizes;
+    }
+
+    "Simple Atomic Operations" {
+        /// One row of the simple atomic operations table.
+        struct SimpleAtomicOp {
+            name: String = text("imm"),
+            value: u8 = hex_byte("Value"),
+            description: String = text("Description"),
+        }
+
+        /// The simple operations of the ATOMIC mode, which the immediate selects.
+        fn simple_atomics;
+    }
+
+    "Complex Atomic Operations and a Modifier" {
+        /// One row of the complex atomic operations table.
+        struct ComplexAtomicOp {
+            name: String = text("imm"),
+            /// The immediate, as an expression in the RFC's notation.
+            ///
+            /// Complex operations refer to the modifier's row: `0xe0 | FETCH`.
+            value: Expr = parse("Value"),
+            description: String = text("Description"),
+        }
+
+        /// The complex operations of the ATOMIC mode, and the modifier.
+        fn complex_atomics;
     }
 
     "Initial BPF Instruction Set Values" {
