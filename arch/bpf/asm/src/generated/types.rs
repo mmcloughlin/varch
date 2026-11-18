@@ -4610,4 +4610,94 @@ impl WellFormed for EncJsleXJmp32 {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemsxBLdx {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for MemsxBLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemsxBLdx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemsxBLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemsxHLdx {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for MemsxHLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemsxHLdx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemsxHLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemsxWLdx {
+    pub dst: Reg,
+    pub src: Reg,
+    pub offset: SignedI16InU16<1, 65535>,
+}
+
+impl WellFormed for MemsxWLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.dst.wf()
+        &&& self.src.wf()
+        &&& self.offset.wf()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EncMemsxWLdx {
+    pub offset: b16,
+    pub src_reg: U8Max<10>,
+    pub dst_reg: U8Max<10>,
+}
+
+impl WellFormed for EncMemsxWLdx {
+    open spec fn wf(self) -> bool {
+        &&& self.offset.wf()
+        &&& self.src_reg.wf()
+        &&& self.dst_reg.wf()
+    }
+}
+
 } // verus!

@@ -338,6 +338,12 @@ macro_rules! for_each_recommended {
             }
             jsle_x_jmp32 EncJsleXJmp32 EncdecJsleXJmp32 lemma_recommended_jsle_x_jmp32 {
             }
+            memsx_b_ldx EncMemsxBLdx EncdecMemsxBLdx lemma_recommended_memsx_b_ldx {
+            }
+            memsx_h_ldx EncMemsxHLdx EncdecMemsxHLdx lemma_recommended_memsx_h_ldx {
+            }
+            memsx_w_ldx EncMemsxWLdx EncdecMemsxWLdx lemma_recommended_memsx_w_ldx {
+            }
         }
     };
 }

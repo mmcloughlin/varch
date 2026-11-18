@@ -1,10 +1,10 @@
 //! The ISA specification derived from the standards.
 //!
-//! Each registry row becomes an entry. Its encoding has one
-//! segment per field, fixed where the row fixes the field and variable where
-//! it does not, and its IR has one operand per variable field. The operands
-//! come in the order the row's statement names them, or in layout order where
-//! the row is described by a note.
+//! Each instruction becomes an entry. Its encoding has one segment per field,
+//! fixed where the instruction fixes the field and variable where it does not,
+//! and its IR has one operand per variable field. The operands come in the
+//! order the instruction's statement names them, or in layout order where its
+//! description is a note.
 
 use anyhow::{Context as _, Result, bail};
 use bpf_iana::spec::{Constraint, Description, Instruction};
@@ -19,6 +19,7 @@ use crate::layout::{self, Field, FieldKind};
 use crate::mapping;
 use crate::naming::Tables;
 use crate::standards::Standards;
+use crate::transcribed;
 
 /// The name of the register operand type.
 pub(crate) const REGISTER_TYPE_NAME: &str = "Reg";
@@ -26,7 +27,7 @@ pub(crate) const REGISTER_TYPE_NAME: &str = "Reg";
 /// The name of the register type's one field.
 pub(crate) const REGISTER_INDEX_NAME: &str = "index";
 
-/// A field the row leaves free, and the operand that fills it.
+/// A field the instruction leaves free, and the operand that fills it.
 #[derive(Debug)]
 pub struct Operand {
     pub field: Field,
@@ -40,7 +41,7 @@ pub fn build(standards: &Standards) -> Result<Specification> {
     let tables = Tables::from_document(&standards.document)?;
     let mut entries = Vec::new();
     let mut mappings = vec![mapping::support_mappings()?];
-    for instruction in &standards.registry {
+    for instruction in &instructions(standards, &tables)? {
         let name = tables.encoding_name(instruction)?;
         let operands = operands(instruction).with_context(|| format!("entry {name}"))?;
         let class = &tables.class_of(instruction)?.name;
@@ -62,6 +63,14 @@ pub fn build(standards: &Standards) -> Result<Specification> {
     })
 }
 
+/// Every instruction the standards define: those the registry lists, then
+/// those RFC 9669 defines outside its appendix.
+fn instructions(standards: &Standards, tables: &Tables) -> Result<Vec<Instruction>> {
+    let mut instructions = standards.registry.clone();
+    instructions.extend(transcribed::sign_extending_loads(tables)?);
+    Ok(instructions)
+}
+
 /// The type a register operand takes.
 fn register_type() -> Result<Type> {
     Ok(Type::Struct(StructType {
@@ -78,7 +87,7 @@ fn register_index_type() -> Result<Bounded> {
     Bounded::new(Field::SRC_REG.width, layout::MAX_REGISTER)
 }
 
-/// Compose the entry for one registry row.
+/// Compose the entry for one instruction.
 fn compose_entry(
     name: String,
     instruction: &Instruction,
@@ -126,7 +135,7 @@ struct ConstrainedField {
 
 /// The four registry-constrained fields, least significant first.
 ///
-/// The registry has no column for `dst_reg`, so the row's description
+/// The registry has no column for `dst_reg`, so the instruction's description
 /// decides it: free where the statement names `dst`, and zero otherwise, as
 /// in `goto +offset`.
 fn constrained_fields(instruction: &Instruction) -> [ConstrainedField; 4] {
@@ -158,7 +167,7 @@ fn constrained_fields(instruction: &Instruction) -> [ConstrainedField; 4] {
     ]
 }
 
-/// The instruction word's layout for one registry row.
+/// The layout of an instruction's word.
 ///
 /// Most significant first: the four fields, then the opcode's parts as its
 /// class divides them.
@@ -202,10 +211,10 @@ fn variable_segment(field: &Field) -> Result<Segment> {
     }))
 }
 
-/// The operands of one registry row, one per variable field, in the order
-/// its description gives them.
+/// The operands of one instruction, one per variable field, in the order its
+/// description gives them.
 fn operands(instruction: &Instruction) -> Result<Vec<Operand>> {
-    // The fields the row leaves free, `dst` by its description.
+    // The fields the instruction leaves free, `dst` by its description.
     let free: Vec<Field> = constrained_fields(instruction)
         .into_iter()
         .filter(|constrained| constrained.constraint == Constraint::Any)
@@ -222,7 +231,7 @@ fn operands(instruction: &Instruction) -> Result<Vec<Operand>> {
     };
     if ordered.len() != free.len() || ordered.iter().any(|field| !free.contains(field)) {
         bail!(
-            "the description names {:?} where the row leaves {:?} free",
+            "the description names {:?} where the instruction leaves {:?} free",
             field_names(&ordered),
             field_names(&free)
         );

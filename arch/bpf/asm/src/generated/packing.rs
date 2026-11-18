@@ -728,6 +728,21 @@ macro_rules! for_each_packing {
                 (src_reg, 12, U8Max<10>, u8, 0xf),
                 (dst_reg, 8, U8Max<10>, u8, 0xf),
             }
+            memsx_b_ldx MemsxBLdx (0xffffffff000000ffu64, 0x0000000000000091u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            memsx_h_ldx MemsxHLdx (0xffffffff000000ffu64, 0x0000000000000089u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
+            memsx_w_ldx MemsxWLdx (0xffffffff000000ffu64, 0x0000000000000081u64) guards [] {
+                (offset, 16, b16, u16, 0xffff),
+                (src_reg, 12, U8Max<10>, u8, 0xf),
+                (dst_reg, 8, U8Max<10>, u8, 0xf),
+            }
         }
     };
 }
