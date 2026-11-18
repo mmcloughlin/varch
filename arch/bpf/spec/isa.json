@@ -12453,6 +12453,249 @@
           }
         ]
       }
+    },
+    {
+      "name": "MEMSX_B_LDX",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "field",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "100"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "10"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "001"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemsxBLdx",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "progression",
+              "min": -32768,
+              "stride": 1,
+              "max": 32767
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MEMSX_H_LDX",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "field",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "100"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "01"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "001"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemsxHLdx",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "progression",
+              "min": -32768,
+              "stride": 1,
+              "max": 32767
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MEMSX_W_LDX",
+      "encoding": {
+        "segments": [
+          {
+            "kind": "fixed",
+            "lsb": 32,
+            "name": "imm",
+            "value": "00000000000000000000000000000000"
+          },
+          {
+            "kind": "field",
+            "lsb": 16,
+            "name": "offset",
+            "value": "xxxxxxxxxxxxxxxx"
+          },
+          {
+            "kind": "field",
+            "lsb": 12,
+            "name": "src_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "field",
+            "lsb": 8,
+            "name": "dst_reg",
+            "value": "xxxx",
+            "ty": {
+              "kind": "bounded",
+              "width": 4,
+              "max": 10
+            }
+          },
+          {
+            "kind": "fixed",
+            "lsb": 5,
+            "name": "mode",
+            "value": "100"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 3,
+            "name": "size",
+            "value": "00"
+          },
+          {
+            "kind": "fixed",
+            "lsb": 0,
+            "name": "class",
+            "value": "001"
+          }
+        ]
+      },
+      "ir": {
+        "name": "MemsxWLdx",
+        "fields": [
+          {
+            "name": "dst",
+            "type": "Reg"
+          },
+          {
+            "name": "src",
+            "type": "Reg"
+          },
+          {
+            "name": "offset",
+            "type": {
+              "kind": "progression",
+              "min": -32768,
+              "stride": 1,
+              "max": 32767
+            }
+          }
+        ]
+      }
     }
   ],
   "decode_tree": {
@@ -14319,46 +14562,113 @@
             "node": {
               "fields": [
                 {
-                  "name": "size",
-                  "lsb": 3,
-                  "width": 2
+                  "name": "mode",
+                  "lsb": 5,
+                  "width": 3
                 }
               ],
               "edges": [
                 {
                   "patterns": [
-                    "00"
+                    "011"
                   ],
                   "child": {
-                    "kind": "leaf",
-                    "entry": "MEM_W_LDX"
+                    "kind": "region",
+                    "name": "LDX_MEM",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "size",
+                          "lsb": 3,
+                          "width": 2
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MEM_W_LDX"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MEM_H_LDX"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "10"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MEM_B_LDX"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "11"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MEM_DW_LDX"
+                          }
+                        }
+                      ]
+                    }
                   }
                 },
                 {
                   "patterns": [
-                    "01"
+                    "100"
                   ],
                   "child": {
-                    "kind": "leaf",
-                    "entry": "MEM_H_LDX"
-                  }
-                },
-                {
-                  "patterns": [
-                    "10"
-                  ],
-                  "child": {
-                    "kind": "leaf",
-                    "entry": "MEM_B_LDX"
-                  }
-                },
-                {
-                  "patterns": [
-                    "11"
-                  ],
-                  "child": {
-                    "kind": "leaf",
-                    "entry": "MEM_DW_LDX"
+                    "kind": "region",
+                    "name": "LDX_MEMSX",
+                    "node": {
+                      "fields": [
+                        {
+                          "name": "size",
+                          "lsb": 3,
+                          "width": 2
+                        }
+                      ],
+                      "edges": [
+                        {
+                          "patterns": [
+                            "10"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MEMSX_B_LDX"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "01"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MEMSX_H_LDX"
+                          }
+                        },
+                        {
+                          "patterns": [
+                            "00"
+                          ],
+                          "child": {
+                            "kind": "leaf",
+                            "entry": "MEMSX_W_LDX"
+                          }
+                        }
+                      ]
+                    }
                   }
                 }
               ]

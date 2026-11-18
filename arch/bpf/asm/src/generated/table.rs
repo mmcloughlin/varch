@@ -170,6 +170,9 @@ macro_rules! for_each_inst {
             End64BeAlu end64_be_alu;
             JsleXJmp jsle_x_jmp;
             JsleXJmp32 jsle_x_jmp32;
+            MemsxBLdx memsx_b_ldx;
+            MemsxHLdx memsx_h_ldx;
+            MemsxWLdx memsx_w_ldx;
         }
     };
 }

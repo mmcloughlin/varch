@@ -5,8 +5,8 @@
 //! and 'class' = ALU". In the common case, an entry's name is that triple with
 //! the braces and commas turned into underscores: `ADD_X_ALU`. Section 5.1
 //! writes a load or store the same way, `{MEM, <size>, STX}`, so `MEM_W_STX`.
-//! Where rows share a triple, the value that tells them apart is fused to the
-//! operation: the offset in `MOVSX8_X_ALU64`, the source register in
+//! Where instructions share a triple, the value that tells them apart is fused
+//! to the operation: the offset in `MOVSX8_X_ALU64`, the source register in
 //! `CALL1_K_JMP` and `IMM2_DW_LD`. An atomic operation takes the name its
 //! immediate selects: `ATOMIC_FETCH_ADD_W_STX`.
 
@@ -227,6 +227,19 @@ impl Tables {
         self.find_class(Field::CLASS.extract(u64::from(instruction.opcode)))
     }
 
+    /// The opcode of a load or store, from the RFC's names for its mode, size
+    /// and class.
+    pub fn load_store_opcode(&self, mode: &str, size: &str, class: &str) -> Result<u8> {
+        let class = self.find_class_named(class)?;
+        if layout::opcode_parts(&class.name)? != [Field::MODE, Field::SIZE, Field::CLASS] {
+            bail!("class {} is not a load or store", class.name);
+        }
+        let opcode = Field::MODE.place(u64::from(self.find_mode_named(mode)?.value))?
+            | Field::SIZE.place(u64::from(self.find_size_named(size)?.value))?
+            | Field::CLASS.place(u64::from(class.value))?;
+        Ok(u8::try_from(opcode)?)
+    }
+
     /// The RFC's name for the value an instruction's opcode gives a part.
     fn part_name(&self, class: &str, part: &Field, instruction: &Instruction) -> Result<String> {
         let value = part.extract(u64::from(instruction.opcode));
@@ -323,8 +336,8 @@ impl Tables {
         })
     }
 
-    /// The name of a load or store mode, with the value that tells apart rows
-    /// sharing its triple.
+    /// The name of a load or store mode, with the value that tells apart
+    /// instructions sharing its triple.
     fn mode_name(&self, value: u64, instruction: &Instruction) -> Result<String> {
         let mode = self.find_mode(value)?;
 
@@ -422,6 +435,14 @@ impl Tables {
             .with_context(|| format!("class {value:#x} selects nothing"))
     }
 
+    /// The class with the given name.
+    fn find_class_named(&self, name: &str) -> Result<&Class> {
+        self.classes
+            .iter()
+            .find(|class| class.name == name)
+            .with_context(|| format!("no class {name}"))
+    }
+
     /// The source the opcode's source bit selects.
     fn find_source(&self, value: u64) -> Result<&Source> {
         self.sources
@@ -438,12 +459,28 @@ impl Tables {
             .with_context(|| format!("mode {value} selects nothing"))
     }
 
+    /// The mode with the given name.
+    fn find_mode_named(&self, name: &str) -> Result<&Mode> {
+        self.modes
+            .iter()
+            .find(|mode| mode.name == name)
+            .with_context(|| format!("no mode {name}"))
+    }
+
     /// The access size the opcode's size part selects.
     fn find_size(&self, value: u64) -> Result<&Size> {
         self.sizes
             .iter()
             .find(|size| u64::from(size.value) == value)
             .with_context(|| format!("size {value} selects nothing"))
+    }
+
+    /// The access size with the given name.
+    fn find_size_named(&self, name: &str) -> Result<&Size> {
+        self.sizes
+            .iter()
+            .find(|size| size.name == name)
+            .with_context(|| format!("no size {name}"))
     }
 
     /// The simple atomic operation an immediate selects.

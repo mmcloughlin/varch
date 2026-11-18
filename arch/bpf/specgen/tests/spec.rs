@@ -295,7 +295,7 @@ fn test_name_cases() {
 fn test_derives_every_row() {
     let module = module();
     assert_eq!(module.word_width.bits(), 64);
-    assert_eq!(module.entries.len(), 168);
+    assert_eq!(module.entries.len(), 171);
 }
 
 #[test]
@@ -480,6 +480,25 @@ fn entry_cases() -> Vec<EntryCase> {
                 vec![register("dst"), signed("offset", 16), bits("imm", 32)],
             ),
         },
+        // A sign-extending load, which the RFC defines outside its appendix.
+        EntryCase {
+            name: "MEMSX_B_LDX",
+            mask: 0xffff_ffff_0000_00ff,
+            value: 0x0000_0000_0000_0091,
+            ir: ir(
+                "MemsxBLdx",
+                vec![register("dst"), register("src"), signed("offset", 16)],
+            ),
+        },
+        EntryCase {
+            name: "MEMSX_W_LDX",
+            mask: 0xffff_ffff_0000_00ff,
+            value: 0x0000_0000_0000_0081,
+            ir: ir(
+                "MemsxWLdx",
+                vec![register("dst"), register("src"), signed("offset", 16)],
+            ),
+        },
         EntryCase {
             name: "IMM0_DW_LD",
             mask: 0x0000_0000_ffff_f0ff,
@@ -615,6 +634,11 @@ const UNMATCHED_WORDS: &[(u64, &str)] = &[
     (
         0x0000_0010_0000_01df,
         "an ALU64 byte swap with its source bit set, df 01 00 00 10 00 00 00",
+    ),
+    // Section 5.2: "Where '<size>' is one of: B, H, or W".
+    (
+        0x0000_0000_0004_2199,
+        "MEMSX at DW, 99 21 04 00 00 00 00 00",
     ),
 ];
 

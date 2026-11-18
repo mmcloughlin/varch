@@ -236,11 +236,20 @@ macro_rules! for_each_route_node {
                 [(offset, 16, 0b1111111111111111, 0b0000000000010000)] => (leaf Movsx16XAlu64);
                 [(offset, 16, 0b1111111111111111, 0b0000000000100000)] => (leaf Movsx32XAlu64);
             }
-            ldx regions [] {
+            ldx regions [ldx_mem ldx_memsx] {
+                [(mode, 5, 0b111, 0b011)] => (region ldx_mem);
+                [(mode, 5, 0b111, 0b100)] => (region ldx_memsx);
+            }
+            ldx_mem regions [] {
                 [(size, 3, 0b11, 0b00)] => (leaf MemWLdx);
                 [(size, 3, 0b11, 0b01)] => (leaf MemHLdx);
                 [(size, 3, 0b11, 0b10)] => (leaf MemBLdx);
                 [(size, 3, 0b11, 0b11)] => (leaf MemDwLdx);
+            }
+            ldx_memsx regions [] {
+                [(size, 3, 0b11, 0b10)] => (leaf MemsxBLdx);
+                [(size, 3, 0b11, 0b01)] => (leaf MemsxHLdx);
+                [(size, 3, 0b11, 0b00)] => (leaf MemsxWLdx);
             }
             st regions [] {
                 [(size, 3, 0b11, 0b00)] => (leaf MemWSt);
@@ -3927,6 +3936,10 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
                 {
+                    take [(mode, 5, 0b111, 0b011)]
+                    not []
+                }
+                {
                     take [(size, 3, 0b11, 0b00)]
                     not []
                 }
@@ -3941,6 +3954,10 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
+                }
+                {
+                    take [(mode, 5, 0b111, 0b011)]
+                    not []
                 }
                 {
                     take [(size, 3, 0b11, 0b01)]
@@ -3959,6 +3976,10 @@ macro_rules! for_each_route_leaf {
                         [(class, 0, 0b111, 0b110)],
                         [(class, 0, 0b111, 0b111)],
                     ]
+                }
+                {
+                    take [(mode, 5, 0b111, 0b011)]
+                    not []
                 }
                 {
                     take [(size, 3, 0b11, 0b10)]
@@ -3980,11 +4001,86 @@ macro_rules! for_each_route_leaf {
                     ]
                 }
                 {
+                    take [(mode, 5, 0b111, 0b011)]
+                    not []
+                }
+                {
                     take [(size, 3, 0b11, 0b11)]
                     not [
                         [(size, 3, 0b11, 0b00)],
                         [(size, 3, 0b11, 0b01)],
                         [(size, 3, 0b11, 0b10)],
+                    ]
+                }
+            }
+            MemsxBLdx lemma_route_memsx_b_ldx (0xffffffff000000ffu64, 0x0000000000000091u64) guards [] {
+                {
+                    take [(class, 0, 0b111, 0b001)]
+                    not [
+                        [(class, 0, 0b111, 0b000)],
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(mode, 5, 0b111, 0b100)]
+                    not [
+                        [(mode, 5, 0b111, 0b011)],
+                    ]
+                }
+                {
+                    take [(size, 3, 0b11, 0b10)]
+                    not []
+                }
+            }
+            MemsxHLdx lemma_route_memsx_h_ldx (0xffffffff000000ffu64, 0x0000000000000089u64) guards [] {
+                {
+                    take [(class, 0, 0b111, 0b001)]
+                    not [
+                        [(class, 0, 0b111, 0b000)],
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(mode, 5, 0b111, 0b100)]
+                    not [
+                        [(mode, 5, 0b111, 0b011)],
+                    ]
+                }
+                {
+                    take [(size, 3, 0b11, 0b01)]
+                    not [
+                        [(size, 3, 0b11, 0b10)],
+                    ]
+                }
+            }
+            MemsxWLdx lemma_route_memsx_w_ldx (0xffffffff000000ffu64, 0x0000000000000081u64) guards [] {
+                {
+                    take [(class, 0, 0b111, 0b001)]
+                    not [
+                        [(class, 0, 0b111, 0b000)],
+                        [(class, 0, 0b111, 0b100)],
+                        [(class, 0, 0b111, 0b101)],
+                        [(class, 0, 0b111, 0b110)],
+                        [(class, 0, 0b111, 0b111)],
+                    ]
+                }
+                {
+                    take [(mode, 5, 0b111, 0b100)]
+                    not [
+                        [(mode, 5, 0b111, 0b011)],
+                    ]
+                }
+                {
+                    take [(size, 3, 0b11, 0b00)]
+                    not [
+                        [(size, 3, 0b11, 0b10)],
+                        [(size, 3, 0b11, 0b01)],
                     ]
                 }
             }

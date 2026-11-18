@@ -97,6 +97,14 @@ impl Field {
         (word >> self.lsb) & self.mask()
     }
 
+    /// A word holding the value at the field's bits.
+    pub fn place(self, value: u64) -> Result<u64> {
+        if value > self.mask() {
+            bail!("{} {value} is wider than {} bits", self.name, self.width);
+        }
+        Ok(value << self.lsb)
+    }
+
     /// A mask of the field's width.
     pub fn mask(self) -> u64 {
         // A right shift, since a left shift by the word width overflows.
@@ -145,6 +153,18 @@ mod tests {
         assert_eq!(Field::SRC_REG.extract(word), 0);
         assert_eq!(Field::OFFSET.extract(word), 0);
         assert_eq!(Field::IMM.extract(word), 0x1122_3344);
+    }
+
+    #[test]
+    fn test_place_inverts_extract() {
+        let word = Field::SIZE.place(3).unwrap();
+        assert_eq!(word, 0x18);
+        assert_eq!(Field::SIZE.extract(word), 3);
+    }
+
+    #[test]
+    fn test_rejects_wide_value() {
+        assert!(Field::SIZE.place(4).is_err());
     }
 
     /// The bits the fields cover.

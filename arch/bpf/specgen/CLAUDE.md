@@ -14,16 +14,18 @@ and RFC 9669.
 - `src/spec.rs` - the ISA specification derived from the standards.
 - `src/standards.rs` - the standards the specification is derived
   from.
+- `src/transcribed.rs` - instructions RFC 9669 defines outside its
+  appendix, transcribed from its text.
 - `src/main.rs` - generates the ISA specification from the standards.
 - `tests/spec.rs` - the ISA specification derived from the pinned
   standards.
 
 ## Rules
 
-- **Names are the RFC's triple, made unique where rows share one.**
-  `{ADD, X, ALU64}` is `ADD_X_ALU64`. Where rows share a triple, the operation
-  carries the value that differs: the offset in `MOVSX8_X_ALU64`, the source
-  register in `CALL1_K_JMP`.
-- **Read everything from the standards; hand-write only the layout.**
-  The registry lists the instructions, the RFC names them and places the
-  fields. Nothing is copied from an assembler.
+- **Names are the RFC's triple, made unique where instructions share one.**
+  `{ADD, X, ALU64}` is `ADD_X_ALU64`. Where instructions share a triple, the
+  operation carries the value that differs: the offset in `MOVSX8_X_ALU64`,
+  the source register in `CALL1_K_JMP`.
+- **Everything comes from the standards.** Never copy from an assembler.
+- **Extract structured data; transcribe prose.** Read the registry and the
+  RFC's tables, and transcribe what only the prose says rather than parse it.
