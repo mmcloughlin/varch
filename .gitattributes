@@ -18,14 +18,8 @@
 # aslstate
 /asl/profile/sources/state.asl linguist-generated
 
-# aarch64-specgen, bpf-specgen
-/arch/*/spec/isa.json linguist-generated
-/arch/*/spec/mappings/** linguist-generated
-/arch/*/spec/syntax.json linguist-generated
-
 # semc
 /arch/aarch64/sem/src/generated/** linguist-generated
-/arch/aarch64/spec/semantics.json linguist-generated
 
 # asmgen
 /arch/*/asm/src/generated.rs linguist-generated
