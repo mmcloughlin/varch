@@ -54,6 +54,7 @@ BIASM_BUILD_DIR="${BIASM_BUILD_DIR:-${BIASM_SHARED_DIR}/build/${BIASM_CHECKOUT_I
 
 BIASM_ASL_DIR="${BIASM_BUILD_DIR}/asl"
 BIASM_BPF_BUILD_DIR="${BIASM_BUILD_DIR}/bpf"
+BIASM_SPEC_DIR="${BIASM_BUILD_DIR}/spec"
 BIASM_TMP_DIR="${BIASM_BUILD_DIR}/tmp"
 
 # Install prefix for internal tools.
@@ -154,10 +155,9 @@ BIASM_ASL_EXPORT_PATH="${BIASM_ASL_DIR}/export.jsonl"
 # The target machine profile.
 BIASM_ASL_PROFILE_DIR="${BIASM_REPO_ROOT}/asl/profile"
 
-# Target architecture directories.
-BIASM_ARCH_DIR="${BIASM_REPO_ROOT}/arch"
-BIASM_AARCH64_SPEC_DIR="${BIASM_ARCH_DIR}/aarch64/spec"
-BIASM_BPF_SPEC_DIR="${BIASM_ARCH_DIR}/bpf/spec"
+# Target architecture specifications.
+BIASM_AARCH64_SPEC_DIR="${BIASM_SPEC_DIR}/aarch64"
+BIASM_BPF_SPEC_DIR="${BIASM_SPEC_DIR}/bpf"
 
 # Exported configuration.
 export BIASM_STRICT
