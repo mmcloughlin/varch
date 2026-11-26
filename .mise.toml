@@ -15,6 +15,7 @@ VERUS_VERSION = "{{ vars.verus_version }}"
 [tools]
 actionlint = "1.7.12"
 cargo-deny = "0.21.0"
+fastfetch = "2.71.0"
 opam = "2.6.1"
 python = "3.13.13"
 rumdl = "0.3.4"
