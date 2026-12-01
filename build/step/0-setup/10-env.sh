@@ -84,5 +84,6 @@ show_version pestfmt
 show_version rumdl
 show_version rulesync
 show_version actionlint
+show_version fastfetch
 show_version python3
 require_version opam "${BIASM_OPAM_VERSION}"
