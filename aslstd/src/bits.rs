@@ -1113,13 +1113,14 @@ mod spec_tests {
         assert(Bits::<4>::new(0b1100).xor(Bits::<4>::new(0b1010)).uint() == 0b0110);
     }
 
-    /// Bitwise and keeps the bits both operands have at 64 bits.
-    proof fn test_and_at_64() {
-        assert((0x0f0f_0f0f_0f0f_0f0fu128 & 0x00ff_00ff_00ff_00ffu128) == 0x000f_000f_000f_000fu128)
-            by (compute_only);
-        assert(Bits::<64>::new(0x0f0f_0f0f_0f0f_0f0f).and(
-            Bits::<64>::new(0x00ff_00ff_00ff_00ff),
-        ).uint() == 0x000f_000f_000f_000f);
+    /// Bitwise and keeps the bits both operands have at 128 bits.
+    proof fn test_and_at_128() {
+        assert((0x0f0f_0f0f_0f0f_0f0f_0f0f_0f0f_0f0f_0f0fu128
+            & 0x00ff_00ff_00ff_00ff_00ff_00ff_00ff_00ffu128)
+            == 0x000f_000f_000f_000f_000f_000f_000f_000fu128) by (compute_only);
+        assert(Bits::<128>::new(0x0f0f_0f0f_0f0f_0f0f_0f0f_0f0f_0f0f_0f0f).and(
+            Bits::<128>::new(0x00ff_00ff_00ff_00ff_00ff_00ff_00ff_00ff),
+        ).uint() == 0x000f_000f_000f_000f_000f_000f_000f_000f);
     }
 
     /// Bitwise and is idempotent.
