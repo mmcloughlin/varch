@@ -780,7 +780,7 @@ impl<'a> Emitter<'a> {
                 width,
             });
         }
-        concatenated(segments)
+        Ok(concatenated(segments)?.value)
     }
 
     /// A read of machine state.
@@ -798,7 +798,7 @@ impl<'a> Emitter<'a> {
                         width: field.width(),
                     })
                     .collect();
-                concatenated(segments)
+                Ok(concatenated(segments)?.value)
             }
             // Anything else accesses state the machine does not model.
             (ir::Access::Whole, Some(Modelled::Fields(_)) | None)
@@ -836,22 +836,18 @@ struct Segment {
 }
 
 /// Bitvectors concatenated into one value, most significant first.
-fn concatenated(segments: Vec<Segment>) -> Result<Expr> {
-    // Each segment goes above what the ones after it are concatenated into, so
-    // calls nest to the right and every `hi` argument is a segment itself.
-    let mut segments = segments.into_iter().rev();
-    let Some(mut low) = segments.next() else {
-        fail!("a concatenation has no parts");
-    };
-    for high in segments {
-        let path = library::bits_concat(high.width, low.width);
-        let width = high.width + low.width;
-        low = Segment {
-            value: Expr::call(path, vec![high.value, low.value]),
-            width,
-        };
+fn concatenated(mut segments: Vec<Segment>) -> Result<Segment> {
+    if segments.len() < 2 {
+        return Ok(segments.pop().context("concatenation of no parts")?);
     }
-    Ok(low.value)
+    // Recurse into halves to limit nesting depth.
+    let low = concatenated(segments.split_off(segments.len() / 2))?;
+    let high = concatenated(segments)?;
+    let path = library::bits_concat(high.width, low.width);
+    Ok(Segment {
+        value: Expr::call(path, vec![high.value, low.value]),
+        width: high.width + low.width,
+    })
 }
 
 /// The Verus type a value of an ASL type takes.

@@ -15,26 +15,20 @@ pub open spec fn REV32_64_dp_1src(state: Machine, Rn: Bits<5>, Rd: Bits<5>) -> E
     let container_1 = operand.slice::<32, 32>();
     let state = state.set_x(
         d,
-        Bits::<64>::concat::<8, 56>(
-            container_1.slice::<0, 8>(),
-            Bits::<56>::concat::<8, 48>(
-                container_1.slice::<8, 8>(),
-                Bits::<48>::concat::<8, 40>(
-                    container_1.slice::<16, 8>(),
-                    Bits::<40>::concat::<8, 32>(
-                        container_1.slice::<24, 8>(),
-                        Bits::<32>::concat::<8, 24>(
-                            container.slice::<0, 8>(),
-                            Bits::<24>::concat::<8, 16>(
-                                container.slice::<8, 8>(),
-                                Bits::<16>::concat::<8, 8>(
-                                    container.slice::<16, 8>(),
-                                    container.slice::<24, 8>(),
-                                ),
-                            ),
-                        ),
-                    ),
+        Bits::<64>::concat::<32, 32>(
+            Bits::<32>::concat::<16, 16>(
+                Bits::<16>::concat::<8, 8>(
+                    container_1.slice::<0, 8>(),
+                    container_1.slice::<8, 8>(),
                 ),
+                Bits::<16>::concat::<8, 8>(
+                    container_1.slice::<16, 8>(),
+                    container_1.slice::<24, 8>(),
+                ),
+            ),
+            Bits::<32>::concat::<16, 16>(
+                Bits::<16>::concat::<8, 8>(container.slice::<0, 8>(), container.slice::<8, 8>()),
+                Bits::<16>::concat::<8, 8>(container.slice::<16, 8>(), container.slice::<24, 8>()),
             ),
         ),
     );

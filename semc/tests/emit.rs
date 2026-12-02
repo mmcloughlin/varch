@@ -344,9 +344,9 @@ fn state_cases() -> Vec<ExprCase> {
         ExprCase {
             shape: "the four condition flags",
             expr: read("PSTATE", fields(&["N", "Z", "C", "V"]), Ty::Bits(4)),
-            printed: "Bits::<4>::concat::<1, 3>(state.pstate.n, \
-                      Bits::<3>::concat::<1, 2>(state.pstate.z, \
-                      Bits::<2>::concat::<1, 1>(state.pstate.c, state.pstate.v)))",
+            printed: "Bits::<4>::concat::<2, 2>(\
+                      Bits::<2>::concat::<1, 1>(state.pstate.n, state.pstate.z), \
+                      Bits::<2>::concat::<1, 1>(state.pstate.c, state.pstate.v))",
         },
         ExprCase {
             shape: "the program counter",
