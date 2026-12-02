@@ -46,9 +46,9 @@ pub open spec fn SUBS_32S_addsub_imm(
     } else {
         Bits::<1>::new(1)
     };
-    let nzcv = Bits::<4>::concat::<1, 3>(
-        n_1,
-        Bits::<3>::concat::<1, 2>(chosen_2, Bits::<2>::concat::<1, 1>(chosen_3, chosen_4)),
+    let nzcv = Bits::<4>::concat::<2, 2>(
+        Bits::<2>::concat::<1, 1>(n_1, chosen_2),
+        Bits::<2>::concat::<1, 1>(chosen_3, chosen_4),
     );
     let state = state.set_x(d, result);
     let state = Machine {

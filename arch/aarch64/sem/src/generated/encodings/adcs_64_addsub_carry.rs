@@ -37,9 +37,9 @@ pub open spec fn ADCS_64_addsub_carry(
     } else {
         Bits::<1>::new(1)
     };
-    let nzcv = Bits::<4>::concat::<1, 3>(
-        n_1,
-        Bits::<3>::concat::<1, 2>(chosen, Bits::<2>::concat::<1, 1>(chosen_1, chosen_2)),
+    let nzcv = Bits::<4>::concat::<2, 2>(
+        Bits::<2>::concat::<1, 1>(n_1, chosen),
+        Bits::<2>::concat::<1, 1>(chosen_1, chosen_2),
     );
     let state = state.set_x(d, result);
     let state = Machine {

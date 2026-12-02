@@ -20,29 +20,14 @@ pub open spec fn FMOV_asimdimm_D2_d(
     Rd: Bits<5>,
 ) -> Execution {
     let rd = Rd.uint();
-    let imm64 = Bits::<64>::concat::<1, 63>(
-        a,
-        Bits::<63>::concat::<1, 62>(
-            b.not(),
-            Bits::<62>::concat::<8, 54>(
-                b.replicate::<8>(),
-                Bits::<54>::concat::<1, 53>(
-                    c,
-                    Bits::<53>::concat::<1, 52>(
-                        d,
-                        Bits::<52>::concat::<1, 51>(
-                            e,
-                            Bits::<51>::concat::<1, 50>(
-                                f,
-                                Bits::<50>::concat::<1, 49>(
-                                    g,
-                                    Bits::<49>::concat::<1, 48>(h, Bits::<48>::new(0)),
-                                ),
-                            ),
-                        ),
-                    ),
-                ),
-            ),
+    let imm64 = Bits::<64>::concat::<12, 52>(
+        Bits::<12>::concat::<2, 10>(
+            Bits::<2>::concat::<1, 1>(a, b.not()),
+            Bits::<10>::concat::<8, 2>(b.replicate::<8>(), Bits::<2>::concat::<1, 1>(c, d)),
+        ),
+        Bits::<52>::concat::<2, 50>(
+            Bits::<2>::concat::<1, 1>(e, f),
+            Bits::<50>::concat::<1, 49>(g, Bits::<49>::concat::<1, 48>(h, Bits::<48>::new(0))),
         ),
     );
     let imm = imm64.replicate::<128>();

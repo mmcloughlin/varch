@@ -13,216 +13,80 @@ pub open spec fn RBIT_32_dp_1src(state: Machine, Rn: Bits<5>, Rd: Bits<5>) -> Ex
     let operand = state.x::<32>(n);
     let state = state.set_x(
         d,
-        Bits::<32>::concat::<1, 31>(
-            operand.slice::<0, 1>(),
-            Bits::<31>::concat::<1, 30>(
-                operand.slice::<1, 1>(),
-                Bits::<30>::concat::<1, 29>(
-                    operand.slice::<2, 1>(),
-                    Bits::<29>::concat::<1, 28>(
-                        operand.slice::<3, 1>(),
-                        Bits::<28>::concat::<1, 27>(
-                            operand.slice::<4, 1>(),
-                            Bits::<27>::concat::<1, 26>(
-                                operand.slice::<5, 1>(),
-                                Bits::<26>::concat::<1, 25>(
-                                    operand.slice::<6, 1>(),
-                                    Bits::<25>::concat::<1, 24>(
-                                        operand.slice::<7, 1>(),
-                                        Bits::<24>::concat::<1, 23>(
-                                            operand.slice::<8, 1>(),
-                                            Bits::<23>::concat::<1, 22>(
-                                                operand.slice::<9, 1>(),
-                                                Bits::<22>::concat::<1, 21>(
-                                                    operand.slice::<10, 1>(),
-                                                    Bits::<21>::concat::<1, 20>(
-                                                        operand.slice::<11, 1>(),
-                                                        Bits::<20>::concat::<1, 19>(
-                                                            operand.slice::<12, 1>(),
-                                                            Bits::<19>::concat::<1, 18>(
-                                                                operand.slice::<13, 1>(),
-                                                                Bits::<18>::concat::<1, 17>(
-                                                                    operand.slice::<14, 1>(),
-                                                                    Bits::<17>::concat::<1, 16>(
-                                                                        operand.slice::<15, 1>(),
-                                                                        Bits::<16>::concat::<1, 15>(
-                                                                            operand.slice::<
-                                                                                16,
-                                                                                1,
-                                                                            >(),
-                                                                            Bits::<15>::concat::<
-                                                                                1,
-                                                                                14,
-                                                                            >(
-                                                                                operand.slice::<
-                                                                                    17,
-                                                                                    1,
-                                                                                >(),
-                                                                                Bits::<
-                                                                                    14,
-                                                                                >::concat::<1, 13>(
-                                                                                    operand.slice::<
-                                                                                        18,
-                                                                                        1,
-                                                                                    >(),
-                                                                                    Bits::<
-                                                                                        13,
-                                                                                    >::concat::<
-                                                                                        1,
-                                                                                        12,
-                                                                                    >(
-                                                                                        operand.slice::<
-                                                                                            19,
-                                                                                            1,
-                                                                                        >(),
-                                                                                        Bits::<
-                                                                                            12,
-                                                                                        >::concat::<
-                                                                                            1,
-                                                                                            11,
-                                                                                        >(
-                                                                                            operand.slice::<
-                                                                                                20,
-                                                                                                1,
-                                                                                            >(),
-                                                                                            Bits::<
-                                                                                                11,
-                                                                                            >::concat::<
-                                                                                                1,
-                                                                                                10,
-                                                                                            >(
-                                                                                                operand.slice::<
-                                                                                                    21,
-                                                                                                    1,
-                                                                                                >(),
-                                                                                                Bits::<
-                                                                                                    10,
-                                                                                                >::concat::<
-                                                                                                    1,
-                                                                                                    9,
-                                                                                                >(
-                                                                                                    operand.slice::<
-                                                                                                        22,
-                                                                                                        1,
-                                                                                                    >(),
-                                                                                                    Bits::<
-                                                                                                        9,
-                                                                                                    >::concat::<
-                                                                                                        1,
-                                                                                                        8,
-                                                                                                    >(
-
-                                                                                                        operand.slice::<
-                                                                                                            23,
-                                                                                                            1,
-                                                                                                        >(),
-                                                                                                        Bits::<
-                                                                                                            8,
-                                                                                                        >::concat::<
-                                                                                                            1,
-                                                                                                            7,
-                                                                                                        >(
-
-                                                                                                            operand.slice::<
-                                                                                                                24,
-                                                                                                                1,
-                                                                                                            >(),
-                                                                                                            Bits::<
-                                                                                                                7,
-                                                                                                            >::concat::<
-                                                                                                                1,
-                                                                                                                6,
-                                                                                                            >(
-
-                                                                                                                operand.slice::<
-                                                                                                                    25,
-                                                                                                                    1,
-                                                                                                                >(),
-                                                                                                                Bits::<
-                                                                                                                    6,
-                                                                                                                >::concat::<
-                                                                                                                    1,
-                                                                                                                    5,
-                                                                                                                >(
-
-                                                                                                                    operand.slice::<
-                                                                                                                        26,
-                                                                                                                        1,
-                                                                                                                    >(),
-                                                                                                                    Bits::<
-                                                                                                                        5,
-                                                                                                                    >::concat::<
-                                                                                                                        1,
-                                                                                                                        4,
-                                                                                                                    >(
-
-                                                                                                                        operand.slice::<
-                                                                                                                            27,
-                                                                                                                            1,
-                                                                                                                        >(),
-                                                                                                                        Bits::<
-                                                                                                                            4,
-                                                                                                                        >::concat::<
-                                                                                                                            1,
-                                                                                                                            3,
-                                                                                                                        >(
-
-                                                                                                                            operand.slice::<
-                                                                                                                                28,
-                                                                                                                                1,
-                                                                                                                            >(),
-                                                                                                                            Bits::<
-                                                                                                                                3,
-                                                                                                                            >::concat::<
-                                                                                                                                1,
-                                                                                                                                2,
-                                                                                                                            >(
-
-                                                                                                                                operand.slice::<
-                                                                                                                                    29,
-                                                                                                                                    1,
-                                                                                                                                >(),
-                                                                                                                                Bits::<
-                                                                                                                                    2,
-                                                                                                                                >::concat::<
-                                                                                                                                    1,
-                                                                                                                                    1,
-                                                                                                                                >(
-
-                                                                                                                                    operand.slice::<
-                                                                                                                                        30,
-                                                                                                                                        1,
-                                                                                                                                    >(),
-                                                                                                                                    operand.slice::<
-                                                                                                                                        31,
-                                                                                                                                        1,
-                                                                                                                                    >(),
-                                                                                                                                ),
-                                                                                                                            ),
-                                                                                                                        ),
-                                                                                                                    ),
-                                                                                                                ),
-                                                                                                            ),
-                                                                                                        ),
-                                                                                                    ),
-                                                                                                ),
-                                                                                            ),
-                                                                                        ),
-                                                                                    ),
-                                                                                ),
-                                                                            ),
-                                                                        ),
-                                                                    ),
-                                                                ),
-                                                            ),
-                                                        ),
-                                                    ),
-                                                ),
-                                            ),
-                                        ),
-                                    ),
-                                ),
-                            ),
+        Bits::<32>::concat::<16, 16>(
+            Bits::<16>::concat::<8, 8>(
+                Bits::<8>::concat::<4, 4>(
+                    Bits::<4>::concat::<2, 2>(
+                        Bits::<2>::concat::<1, 1>(operand.slice::<0, 1>(), operand.slice::<1, 1>()),
+                        Bits::<2>::concat::<1, 1>(operand.slice::<2, 1>(), operand.slice::<3, 1>()),
+                    ),
+                    Bits::<4>::concat::<2, 2>(
+                        Bits::<2>::concat::<1, 1>(operand.slice::<4, 1>(), operand.slice::<5, 1>()),
+                        Bits::<2>::concat::<1, 1>(operand.slice::<6, 1>(), operand.slice::<7, 1>()),
+                    ),
+                ),
+                Bits::<8>::concat::<4, 4>(
+                    Bits::<4>::concat::<2, 2>(
+                        Bits::<2>::concat::<1, 1>(operand.slice::<8, 1>(), operand.slice::<9, 1>()),
+                        Bits::<2>::concat::<1, 1>(
+                            operand.slice::<10, 1>(),
+                            operand.slice::<11, 1>(),
+                        ),
+                    ),
+                    Bits::<4>::concat::<2, 2>(
+                        Bits::<2>::concat::<1, 1>(
+                            operand.slice::<12, 1>(),
+                            operand.slice::<13, 1>(),
+                        ),
+                        Bits::<2>::concat::<1, 1>(
+                            operand.slice::<14, 1>(),
+                            operand.slice::<15, 1>(),
+                        ),
+                    ),
+                ),
+            ),
+            Bits::<16>::concat::<8, 8>(
+                Bits::<8>::concat::<4, 4>(
+                    Bits::<4>::concat::<2, 2>(
+                        Bits::<2>::concat::<1, 1>(
+                            operand.slice::<16, 1>(),
+                            operand.slice::<17, 1>(),
+                        ),
+                        Bits::<2>::concat::<1, 1>(
+                            operand.slice::<18, 1>(),
+                            operand.slice::<19, 1>(),
+                        ),
+                    ),
+                    Bits::<4>::concat::<2, 2>(
+                        Bits::<2>::concat::<1, 1>(
+                            operand.slice::<20, 1>(),
+                            operand.slice::<21, 1>(),
+                        ),
+                        Bits::<2>::concat::<1, 1>(
+                            operand.slice::<22, 1>(),
+                            operand.slice::<23, 1>(),
+                        ),
+                    ),
+                ),
+                Bits::<8>::concat::<4, 4>(
+                    Bits::<4>::concat::<2, 2>(
+                        Bits::<2>::concat::<1, 1>(
+                            operand.slice::<24, 1>(),
+                            operand.slice::<25, 1>(),
+                        ),
+                        Bits::<2>::concat::<1, 1>(
+                            operand.slice::<26, 1>(),
+                            operand.slice::<27, 1>(),
+                        ),
+                    ),
+                    Bits::<4>::concat::<2, 2>(
+                        Bits::<2>::concat::<1, 1>(
+                            operand.slice::<28, 1>(),
+                            operand.slice::<29, 1>(),
+                        ),
+                        Bits::<2>::concat::<1, 1>(
+                            operand.slice::<30, 1>(),
+                            operand.slice::<31, 1>(),
                         ),
                     ),
                 ),

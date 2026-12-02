@@ -28,23 +28,14 @@ pub open spec fn MOVI_asimdimm_D2_d(
     let imm8f = f.replicate::<8>();
     let imm8g = g.replicate::<8>();
     let imm8h = h.replicate::<8>();
-    let imm64 = Bits::<64>::concat::<8, 56>(
-        imm8a,
-        Bits::<56>::concat::<8, 48>(
-            imm8b,
-            Bits::<48>::concat::<8, 40>(
-                imm8c,
-                Bits::<40>::concat::<8, 32>(
-                    imm8d,
-                    Bits::<32>::concat::<8, 24>(
-                        imm8e,
-                        Bits::<24>::concat::<8, 16>(
-                            imm8f,
-                            Bits::<16>::concat::<8, 8>(imm8g, imm8h),
-                        ),
-                    ),
-                ),
-            ),
+    let imm64 = Bits::<64>::concat::<32, 32>(
+        Bits::<32>::concat::<16, 16>(
+            Bits::<16>::concat::<8, 8>(imm8a, imm8b),
+            Bits::<16>::concat::<8, 8>(imm8c, imm8d),
+        ),
+        Bits::<32>::concat::<16, 16>(
+            Bits::<16>::concat::<8, 8>(imm8e, imm8f),
+            Bits::<16>::concat::<8, 8>(imm8g, imm8h),
         ),
     );
     let imm = imm64.replicate::<128>();

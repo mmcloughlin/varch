@@ -13,12 +13,9 @@ pub open spec fn REV_32_dp_1src(state: Machine, Rn: Bits<5>, Rd: Bits<5>) -> Exe
     let operand = state.x::<32>(n);
     let state = state.set_x(
         d,
-        Bits::<32>::concat::<8, 24>(
-            operand.slice::<0, 8>(),
-            Bits::<24>::concat::<8, 16>(
-                operand.slice::<8, 8>(),
-                Bits::<16>::concat::<8, 8>(operand.slice::<16, 8>(), operand.slice::<24, 8>()),
-            ),
+        Bits::<32>::concat::<16, 16>(
+            Bits::<16>::concat::<8, 8>(operand.slice::<0, 8>(), operand.slice::<8, 8>()),
+            Bits::<16>::concat::<8, 8>(operand.slice::<16, 8>(), operand.slice::<24, 8>()),
         ),
     );
     Execution { state, outcome: Outcome::Retired }
