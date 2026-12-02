@@ -23,7 +23,7 @@ use crate::verus::{Path, PathSegment, Type, Use};
 
 /// The width the library defines its bitwise operations at, by casting to a
 /// machine word.
-pub const NATIVE_WIDTH: u32 = 64;
+pub const NATIVE_WIDTH: u32 = 128;
 
 /// A global the machine models.
 #[derive(Debug, Clone, PartialEq, Eq)]
