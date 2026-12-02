@@ -24,11 +24,10 @@ use common::{Architecture, aarch64_spec_dir, asl_export_path, on_a_deep_stack, v
 const EXPECTED_PATH: &str = "tests/data/emit";
 
 /// How many encodings emit a specification.
-const EXPECTED_EMITTED: usize = 472;
+const EXPECTED_EMITTED: usize = 520;
 
 /// The unsupported encoding counts, grouped by reason.
 const EXPECTED_UNSUPPORTED: &[(&str, usize)] = &[
-    ("width: 128", 48),
     ("operator: >>", 8),
     ("state: _FPCR", 4),
     ("callee: Unimplemented", 4),
@@ -670,11 +669,11 @@ fn expr_unsupported() -> Vec<ExprUnsupported> {
             shape: "a bitwise operation above the native width",
             expr: binop(
                 Binop::And,
-                var("a", Ty::Bits(128)),
-                var("b", Ty::Bits(128)),
-                Ty::Bits(128),
+                var("a", Ty::Bits(256)),
+                var("b", Ty::Bits(256)),
+                Ty::Bits(256),
             ),
-            construct: Unsupported::Width(128),
+            construct: Unsupported::Width(256),
         },
         ExprUnsupported {
             shape: "a field of a record",

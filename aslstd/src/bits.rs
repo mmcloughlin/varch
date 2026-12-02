@@ -34,11 +34,12 @@ use vstd::{
         lemma_u16_shl_is_mul,
         lemma_u32_pow2_no_overflow,
         lemma_u32_shl_is_mul,
-        lemma_u64_low_bits_mask_is_mod,
+        lemma_u128_low_bits_mask_is_mod,
         lemma_u64_pow2_no_overflow,
         lemma_u64_shl_is_mul,
         lemma_u8_pow2_no_overflow,
         lemma_u8_shl_is_mul,
+        lemma_unsigned_int_max_is_pow2_minus_1,
         low_bits_mask,
     },
 };
@@ -245,102 +246,102 @@ impl<const N: u64> Bits<N> {
 
     /// Bitwise and (ASL's `AND`). Computes `self & b`.
     ///
-    /// Faithful only up to 64 bits, the width of the native operation this
+    /// Faithful only up to 128 bits, the width of the native operation this
     /// casts to.
     pub open spec fn and(self, b: Bits<N>) -> Bits<N>
         recommends
-            N <= 64,
+            N <= 128,
             self.wf(),
             b.wf(),
     {
-        Bits::<N>::new(((self.x as u64) & (b.x as u64)) as nat)
+        Bits::<N>::new(((self.x as u128) & (b.x as u128)) as nat)
     }
 
     /// Bitwise and is well formed.
     pub proof fn lemma_and_wf(self, b: Bits<N>)
         requires
-            N <= 64,
+            N <= 128,
             self.wf(),
             b.wf(),
         ensures
             self.and(b).wf(),
     {
-        lemma2_to64();
-        if N < 64 {
-            let x = self.x as u64;
-            let y = b.x as u64;
-            let m = low_bits_mask(N as nat) as u64;
+        lemma_unsigned_int_max_is_pow2_minus_1();
+        if N < 128 {
+            let x = self.x as u128;
+            let y = b.x as u128;
+            let m = low_bits_mask(N as nat) as u128;
             lemma_mask_is_identity(self.x, N);
             lemma_mask_is_identity(b.x, N);
-            lemma_u64_low_bits_mask_is_mod(x & y, N as nat);
+            lemma_u128_low_bits_mask_is_mod(x & y, N as nat);
             assert(((x & y) & m) == ((x & m) & (y & m))) by (bit_vector);
         }
     }
 
     /// Bitwise or (ASL's `OR`). Computes `self | b`.
     ///
-    /// Faithful only up to 64 bits, the width of the native operation this
+    /// Faithful only up to 128 bits, the width of the native operation this
     /// casts to.
     pub open spec fn or(self, b: Bits<N>) -> Bits<N>
         recommends
-            N <= 64,
+            N <= 128,
             self.wf(),
             b.wf(),
     {
-        Bits::<N>::new(((self.x as u64) | (b.x as u64)) as nat)
+        Bits::<N>::new(((self.x as u128) | (b.x as u128)) as nat)
     }
 
     /// Bitwise or is well formed.
     pub proof fn lemma_or_wf(self, b: Bits<N>)
         requires
-            N <= 64,
+            N <= 128,
             self.wf(),
             b.wf(),
         ensures
             self.or(b).wf(),
     {
-        lemma2_to64();
-        if N < 64 {
-            let x = self.x as u64;
-            let y = b.x as u64;
-            let m = low_bits_mask(N as nat) as u64;
+        lemma_unsigned_int_max_is_pow2_minus_1();
+        if N < 128 {
+            let x = self.x as u128;
+            let y = b.x as u128;
+            let m = low_bits_mask(N as nat) as u128;
             lemma_mask_is_identity(self.x, N);
             lemma_mask_is_identity(b.x, N);
-            lemma_u64_low_bits_mask_is_mod(x | y, N as nat);
+            lemma_u128_low_bits_mask_is_mod(x | y, N as nat);
             assert(((x | y) & m) == ((x & m) | (y & m))) by (bit_vector);
         }
     }
 
     /// Bitwise exclusive or (ASL's `XOR`). Computes `self ^ b`.
     ///
-    /// Faithful only up to 64 bits, the width of the native operation this
+    /// Faithful only up to 128 bits, the width of the native operation this
     /// casts to.
     pub open spec fn xor(self, b: Bits<N>) -> Bits<N>
         recommends
-            N <= 64,
+            N <= 128,
             self.wf(),
             b.wf(),
     {
-        Bits::<N>::new(((self.x as u64) ^ (b.x as u64)) as nat)
+        Bits::<N>::new(((self.x as u128) ^ (b.x as u128)) as nat)
     }
 
     /// Bitwise exclusive or is well formed.
     pub proof fn lemma_xor_wf(self, b: Bits<N>)
         requires
-            N <= 64,
+            N <= 128,
             self.wf(),
             b.wf(),
         ensures
             self.xor(b).wf(),
     {
-        lemma2_to64();
-        if N < 64 {
-            let x = self.x as u64;
-            let y = b.x as u64;
-            let m = low_bits_mask(N as nat) as u64;
+        lemma_unsigned_int_max_is_pow2_minus_1();
+        if N < 128 {
+            let x = self.x as u128;
+            let y = b.x as u128;
+            let m = low_bits_mask(N as nat) as u128;
             lemma_mask_is_identity(self.x, N);
             lemma_mask_is_identity(b.x, N);
-            lemma_u64_low_bits_mask_is_mod(x ^ y, N as nat);
+            lemma_u128_low_bits_mask_is_mod(x ^ y, N as nat);
             assert(((x ^ y) & m) == ((x & m) ^ (y & m))) by (bit_vector);
         }
     }
@@ -746,14 +747,14 @@ impl<const N: u64> Bits<N> {
 /// Masking a value that fits the width leaves it unchanged.
 proof fn lemma_mask_is_identity(x: nat, n: u64)
     requires
-        n < 64,
+        n < 128,
         x < pow2(n as nat),
     ensures
-        ((x as u64) & (low_bits_mask(n as nat) as u64)) == (x as u64),
+        ((x as u128) & (low_bits_mask(n as nat) as u128)) == (x as u128),
 {
-    lemma2_to64();
-    lemma_pow2_strictly_increases(n as nat, 64);
-    lemma_u64_low_bits_mask_is_mod(x as u64, n as nat);
+    lemma_unsigned_int_max_is_pow2_minus_1();
+    lemma_pow2_strictly_increases(n as nat, 128);
+    lemma_u128_low_bits_mask_is_mod(x as u128, n as nat);
     lemma_small_mod(x, pow2(n as nat));
 }
 
@@ -1096,29 +1097,30 @@ mod spec_tests {
 
     /// Bitwise and keeps the bits both operands have.
     proof fn test_and() {
-        assert((0b1100u64 & 0b1010u64) == 0b1000u64) by (compute_only);
+        assert((0b1100u128 & 0b1010u128) == 0b1000u128) by (compute_only);
         assert(Bits::<4>::new(0b1100).and(Bits::<4>::new(0b1010)).uint() == 0b1000);
     }
 
     /// Bitwise or keeps the bits either operand has.
     proof fn test_or() {
-        assert((0b1100u64 | 0b1010u64) == 0b1110u64) by (compute_only);
+        assert((0b1100u128 | 0b1010u128) == 0b1110u128) by (compute_only);
         assert(Bits::<4>::new(0b1100).or(Bits::<4>::new(0b1010)).uint() == 0b1110);
     }
 
     /// Bitwise exclusive or keeps the bits exactly one operand has.
     proof fn test_xor() {
-        assert((0b1100u64 ^ 0b1010u64) == 0b0110u64) by (compute_only);
+        assert((0b1100u128 ^ 0b1010u128) == 0b0110u128) by (compute_only);
         assert(Bits::<4>::new(0b1100).xor(Bits::<4>::new(0b1010)).uint() == 0b0110);
     }
 
-    /// Bitwise and keeps the bits both operands have at 64 bits.
-    proof fn test_and_at_64() {
-        assert((0x0f0f_0f0f_0f0f_0f0fu64 & 0x00ff_00ff_00ff_00ffu64) == 0x000f_000f_000f_000fu64)
-            by (compute_only);
-        assert(Bits::<64>::new(0x0f0f_0f0f_0f0f_0f0f).and(
-            Bits::<64>::new(0x00ff_00ff_00ff_00ff),
-        ).uint() == 0x000f_000f_000f_000f);
+    /// Bitwise and keeps the bits both operands have at 128 bits.
+    proof fn test_and_at_128() {
+        assert((0x0f0f_0f0f_0f0f_0f0f_0f0f_0f0f_0f0f_0f0fu128
+            & 0x00ff_00ff_00ff_00ff_00ff_00ff_00ff_00ffu128)
+            == 0x000f_000f_000f_000f_000f_000f_000f_000fu128) by (compute_only);
+        assert(Bits::<128>::new(0x0f0f_0f0f_0f0f_0f0f_0f0f_0f0f_0f0f_0f0f).and(
+            Bits::<128>::new(0x00ff_00ff_00ff_00ff_00ff_00ff_00ff_00ff),
+        ).uint() == 0x000f_000f_000f_000f_000f_000f_000f_000f);
     }
 
     /// Bitwise and is idempotent.
@@ -1127,7 +1129,7 @@ mod spec_tests {
             a.wf(),
     {
         lemma2_to64();
-        assert(((a.x as u64) & (a.x as u64)) == (a.x as u64)) by (bit_vector);
+        assert(((a.x as u128) & (a.x as u128)) == (a.x as u128)) by (bit_vector);
         assert(a.and(a) == a);
     }
 
