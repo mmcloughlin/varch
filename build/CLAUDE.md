@@ -10,6 +10,7 @@ Shell-driven build pipeline.
 - `lib/` - library functions for build steps.
 - `lint/` - standalone repo linters invoked from step scripts.
 - `step/` - pipeline steps, grouped into phase directories.
+- `tools/` - helper programs the build runs.
 
 ## Rules
 
@@ -47,6 +48,8 @@ Shell-driven build pipeline.
   A new one belongs under the shared root only if its contents are a
   function of the pins alone; otherwise it is derived, and private to
   the checkout.
+- **Write build reports to `BIASM_REPORTS_DIR`.**
+  Reports describe a build rather than its outputs.
 - **Tools built from source live under `${BIASM_SHARED_DIR}/tools`.**
   One directory per pinned tool, holding its source and install trees.
 - **The build mutates the tree, then asserts it stays clean.**

@@ -18,6 +18,9 @@ BIASM_TAR="$(command -v gtar || echo tar)"
 BIASM_SHA256SUM="$(command -v gsha256sum || echo sha256sum)"
 BIASM_MKTEMP="$(command -v gmktemp || echo mktemp)"
 
+# Helper programs for the build.
+export PATH="${BIASM_REPO_ROOT}/build/tools:${PATH}"
+
 # SDK for Clang on macOS.
 #
 # Unlike Apple's Clang, a stock LLVM release Clang does not find the SDK
@@ -56,6 +59,7 @@ BIASM_ASL_DIR="${BIASM_BUILD_DIR}/asl"
 BIASM_BPF_BUILD_DIR="${BIASM_BUILD_DIR}/bpf"
 BIASM_SPEC_DIR="${BIASM_BUILD_DIR}/spec"
 BIASM_TMP_DIR="${BIASM_BUILD_DIR}/tmp"
+BIASM_REPORTS_DIR="${BIASM_BUILD_DIR}/reports"
 
 # Install prefix for internal tools.
 BIASM_PREFIX="${BIASM_BUILD_DIR}/prefix"
@@ -181,6 +185,7 @@ export BIASM_ASL_REFERENCE_PATH
 export BIASM_ASL_READERS_GUIDE_PATH
 export BIASM_AARCH64_SPEC_DIR
 export BIASM_BPF_SPEC_DIR
+export BIASM_REPORTS_DIR
 
 # Dedicated opam root for this project.
 export OPAMROOT="${BIASM_OPAM_ROOT}"

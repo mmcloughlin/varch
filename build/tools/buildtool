@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+
+"""Build pipeline utility tool."""
+
+import argparse
+import json
+import os
+import re
+import resource
+import shutil
+import subprocess
+import sys
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+EVENTS_FILE = "events.jsonl"
+
+
+def reports_dir() -> Path:
+    value = os.environ.get("BIASM_REPORTS_DIR")
+    if not value:
+        sys.exit("error: BIASM_REPORTS_DIR is not set")
+    return Path(value)
+
+
+@dataclass
+class ResourceUsage:
+    """Resource usage statistics."""
+
+    # Largest process's peak memory.
+    peak_memory_bytes: int
+
+    # CPU time (user and system).
+    cpu_seconds: float
+
+
+def maxrss_bytes(maxrss: int) -> int:
+    """Convert getrusage's ru_maxrss to bytes."""
+    # getrusage(2) gives ru_maxrss in kilobytes on Linux and in bytes on macOS.
+    match sys.platform:
+        case "linux":
+            return maxrss * 1024
+        case "darwin":
+            return maxrss
+        case unsupported:
+            sys.exit(f"error: no unit known for ru_maxrss on {unsupported}")
+
+
+def resource_usage_children() -> ResourceUsage:
+    """Measure resource usage of child processes."""
+    usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return ResourceUsage(
+        peak_memory_bytes=maxrss_bytes(usage.ru_maxrss),
+        cpu_seconds=round(usage.ru_utime + usage.ru_stime, 3),
+    )
+
+
+@dataclass
+class Event:
+    """An event in the build's record."""
+
+    @classmethod
+    def name(cls) -> str:
+        """The event's name in the record: StepEnd is step-end."""
+        return re.sub(r"(?<=[a-z])(?=[A-Z])", "-", cls.__name__).lower()
+
+
+@dataclass
+class BuildStart(Event):
+    pass
+
+
+@dataclass
+class StepStart(Event):
+    step: str
+
+
+@dataclass
+class StepEnd(Event):
+    step: str
+    status: int
+    usage: ResourceUsage
+
+
+@dataclass
+class BuildEnd(Event):
+    status: int
+
+
+def record_event(reports: Path, event: Event) -> None:
+    path = reports / EVENTS_FILE
+    if not path.is_file():
+        sys.exit(f"error: no build started in {reports}; run build/build.sh")
+    time = datetime.now(UTC).isoformat()
+    record = {"time": time, "event": event.name(), **asdict(event)}
+    with path.open("a") as f:
+        f.write(json.dumps(record) + "\n")
+
+
+def record_build_start(reports: Path, args: argparse.Namespace) -> int:
+    if reports.exists():
+        shutil.rmtree(reports)
+    reports.mkdir(parents=True)
+    (reports / EVENTS_FILE).touch()
+    record_event(reports, BuildStart())
+    return 0
+
+
+def record_build_end(reports: Path, args: argparse.Namespace) -> int:
+    record_event(reports, BuildEnd(status=args.status))
+    return 0
+
+
+def shell_exit_status(returncode: int) -> int:
+    """Convert Popen's returncode to the exit status a shell reports.
+
+    Popen gives -N for a process killed by signal N (subprocess docs), and
+    bash gives 128+N (bash(1), EXIT STATUS).
+    """
+    if returncode < 0:
+        return 128 - returncode
+    return returncode
+
+
+def run_step(reports: Path, args: argparse.Namespace) -> int:
+    record_event(reports, StepStart(step=args.step))
+    try:
+        process = subprocess.Popen(args.command)
+    except OSError as error:
+        sys.exit(f"error: cannot run step {args.step}: {error}")
+    status = shell_exit_status(process.wait())
+    usage = resource_usage_children()
+    record_event(reports, StepEnd(step=args.step, status=status, usage=usage))
+    return status
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    subcommands = parser.add_subparsers(required=True)
+
+    record_parser = subcommands.add_parser("record", help="record a build event")
+    events = record_parser.add_subparsers(required=True)
+
+    build_start_parser = events.add_parser("build-start", help="start the build record")
+    build_start_parser.set_defaults(handler=record_build_start)
+
+    build_end_parser = events.add_parser("build-end", help="end the build record")
+    build_end_parser.add_argument("status", type=int, help="build exit status")
+    build_end_parser.set_defaults(handler=record_build_end)
+
+    run_parser = subcommands.add_parser(
+        "run", help="run a step and record its outcome and usage"
+    )
+    run_parser.add_argument("step", help="step name in the record")
+    run_parser.add_argument("command", nargs="+", help="command to run")
+    run_parser.set_defaults(handler=run_step)
+
+    args = parser.parse_args()
+    return args.handler(reports_dir(), args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
