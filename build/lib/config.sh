@@ -110,16 +110,18 @@ BIASM_BPF_RFC_TEXT_PATH="${BIASM_BPF_DATA_DIR}/rfc9669.txt"
 
 # Tools dependencies.
 #
-# The opam root is keyed by version, since an upgrade can change the root
-# format that older versions then refuse.
+# The opam root and everything built with it share one directory, keyed by
+# the opam and OCaml versions, since a change to either can make what is
+# built there unusable.
 BIASM_OPAM_VERSION="2.6.1"
-BIASM_OPAM_ROOT="${BIASM_TOOLS_DIR}/opam-${BIASM_OPAM_VERSION}"
-BIASM_OCAML_VERSION="5.3.0"
+BIASM_OCAML_VERSION="5.4.1"
+BIASM_OCAML_TOOLS_DIR="${BIASM_TOOLS_DIR}/ocaml-${BIASM_OCAML_VERSION}-opam-${BIASM_OPAM_VERSION}"
+BIASM_OPAM_ROOT="${BIASM_OCAML_TOOLS_DIR}/opam"
 
 # herdtools7, providing the ASL reference implementation in asllib.
 BIASM_HERDTOOLS7_SHA="4101bc614642b3456f1ca9e3f5fd1c39f538c561"
 BIASM_HERDTOOLS7_SHA256="b515096296007559853ea087403f8f800f1756e9b523a22276bc8d737d883dae"
-BIASM_HERDTOOLS7_DIR="${BIASM_TOOLS_DIR}/herdtools7-${BIASM_HERDTOOLS7_SHA}"
+BIASM_HERDTOOLS7_DIR="${BIASM_OCAML_TOOLS_DIR}/herdtools7-${BIASM_HERDTOOLS7_SHA}"
 BIASM_HERDTOOLS7_SRC="${BIASM_HERDTOOLS7_DIR}/src"
 BIASM_HERDTOOLS7_PREFIX="${BIASM_HERDTOOLS7_DIR}/prefix"
 BIASM_ASLREF_PATH="${BIASM_HERDTOOLS7_PREFIX}/bin/aslref"
