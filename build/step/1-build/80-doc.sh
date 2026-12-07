@@ -7,4 +7,4 @@ shopt -s inherit_errexit
 
 source build/lib/config.sh
 
-build/doc/verusdocgen
+verusdocgen

@@ -8,7 +8,6 @@ Shell-driven build pipeline.
 - `ci.sh` - CI entry point invoking the pipeline.
 - `doc/` - the workspace documentation site.
 - `lib/` - library functions for build steps.
-- `lint/` - standalone repo linters invoked from step scripts.
 - `step/` - pipeline steps, grouped into phase directories.
 - `tools/` - helper programs the build runs.
 

@@ -5,4 +5,6 @@
 set -euo pipefail
 shopt -s inherit_errexit
 
-build/lint/verusversionlint
+source build/lib/config.sh
+
+verusversionlint

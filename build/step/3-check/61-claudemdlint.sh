@@ -5,6 +5,7 @@
 set -euo pipefail
 shopt -s inherit_errexit
 
+source build/lib/config.sh
 source build/lib/lib.sh
 
 # Report notes outside CI only.
@@ -13,4 +14,4 @@ if in_ci; then
     min_level="error"
 fi
 
-build/lint/claudemdlint --min-level "${min_level}"
+claudemdlint --min-level "${min_level}"
