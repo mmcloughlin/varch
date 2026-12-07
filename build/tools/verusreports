@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+
+"""Extract Verus's report for each package from its JSON output."""
+
+import argparse
+import json
+import subprocess
+import sys
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Package:
+    """A workspace package."""
+
+    name: str
+
+    # Name of the library crate.
+    crate_name: str
+
+
+def verified_packages() -> list[Package]:
+    output = subprocess.check_output(
+        ["cargo", "metadata", "--format-version", "1", "--no-deps", "--locked"],
+        text=True,
+    )
+    packages = []
+    for package in json.loads(output)["packages"]:
+        verus = (package["metadata"] or {}).get("verus", {})
+        if not verus.get("verify", False):
+            continue
+        for target in package["targets"]:
+            if set(target["kind"]) & {"lib", "rlib", "proc-macro"}:
+                packages.append(
+                    Package(name=package["name"], crate_name=target["name"])
+                )
+    return packages
+
+
+def log(message: str) -> None:
+    """Print to the log, on stderr with the errors so the two stay in order."""
+    print(message, file=sys.stderr)
+
+
+def read_json_documents(stream: Path) -> Iterator[dict]:
+    """Yield the JSON documents in a stream and log its other lines."""
+    text = stream.read_text()
+    decoder = json.JSONDecoder()
+    start = 0
+    while start < len(text):
+        if text.startswith("{", start):
+            try:
+                document, end = decoder.raw_decode(text, start)
+            except json.JSONDecodeError as error:
+                sys.exit(f"error: invalid JSON in {stream}: {error}")
+            yield document
+        else:
+            end = text.find("\n", start)
+            if end == -1:
+                end = len(text)
+            log(text[start:end])
+        start = end + 1
+
+
+def report_crate_name(stream: Path, report: dict) -> str:
+    """Find a report's crate name, the root of every function it timed."""
+    modules = report["times-ms"]["smt"]["smt-run-module-times"]
+    roots = {
+        function["function"].partition("::")[0]
+        for module in modules
+        for function in module["function-breakdown"]
+    }
+    if len(roots) != 1:
+        sys.exit(
+            f"error: report with unexpected function roots {sorted(roots)} in {stream}"
+        )
+    return roots.pop()
+
+
+def report_summary(package: Package, report: dict) -> str:
+    """Summarize a package's report in one line."""
+    results = report["verification-results"]
+    times = report["times-ms"]
+    verified = results["verified"]
+    errors = results["errors"]
+    seconds = times["total"] / 1000
+    rlimit = times["smt"]["rlimit-run"]
+    threads = times["num-threads"]
+    return (
+        f"{package.name}: {verified:,} verified, {errors} errors, "
+        f"{seconds:.1f} s, {rlimit:,} rlimit, {threads} threads"
+    )
+
+
+def extract_reports(stream: Path, packages: list[Package]) -> dict[Package, dict]:
+    """Extract each package's report from a stream."""
+    packages_by_crate_name = {package.crate_name: package for package in packages}
+    reports = {}
+    for report in read_json_documents(stream):
+        crate_name = report_crate_name(stream, report)
+        if crate_name not in packages_by_crate_name:
+            sys.exit(f"error: report for unexpected crate {crate_name} in {stream}")
+        package = packages_by_crate_name[crate_name]
+        if package in reports:
+            sys.exit(f"error: duplicate report for {package.name} in {stream}")
+        reports[package] = report
+    return reports
+
+
+def process_reports(stream: Path, directory: Path) -> None:
+    """Save each package's report in a stream to a directory, and summarize them."""
+    packages = verified_packages()
+    reports = extract_reports(stream, packages)
+
+    # Write the reports.
+    directory.mkdir(parents=True, exist_ok=True)
+    for package, report in reports.items():
+        path = directory / f"{package.name}.json"
+        path.write_text(json.dumps(report, indent=2) + "\n")
+
+    # Summarize them.
+    for package, report in reports.items():
+        log(report_summary(package, report))
+
+    # Note the packages without one.
+    missing = sorted(package.name for package in packages if package not in reports)
+    if missing:
+        log(f"info: no report for {', '.join(missing)}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "stream", type=Path, help="output of cargo verus verify --output-json"
+    )
+    parser.add_argument(
+        "directory", type=Path, help="directory for each package's report"
+    )
+    args = parser.parse_args()
+    process_reports(args.stream, args.directory)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

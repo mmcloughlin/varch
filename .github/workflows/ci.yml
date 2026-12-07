@@ -46,7 +46,15 @@ jobs:
           path: ${{ env.BIASM_SHARED_DIR }}/tools
           key: tools-${{ runner.os }}-${{ hashFiles('build/lib/config.sh', 'build/step/0-setup/6*.sh', '**/*.opam') }}
       - name: Build
+        id: build
         run: ./build/build.sh
+      - name: Upload Reports
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: ${{ env.BIASM_REPORTS_DIR }}
+          if-no-files-found: error
       - name: Upload Documentation
         uses: actions/upload-artifact@v7
         with:
