@@ -5,8 +5,10 @@
 set -euo pipefail
 shopt -s inherit_errexit
 
-build/lint/verusfmtall
+source build/lib/config.sh
+
+verusfmtall
 cargo fmt
 shfmt --indent 4 --write .
-build/lint/pestfmtall
-build/lint/clangformatall
+pestfmtall
+clangformatall
