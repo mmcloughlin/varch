@@ -150,8 +150,21 @@ const SPLIT: &[(&str, Split)] = &[
     ("instr_tbnz", Split::new(&["b5"])),
     // `Q` decides the width of the vector.
     ("instr_cnt_advsimd", Split::new(&["Q"])),
+    ("instr_eor_advsimd", Split::new(&["Q"])),
     // `Q` decides the width of the vector, and `size` the width of its elements.
     ("instr_addv_advsimd", Split::new(&["Q", "size"])),
+    (
+        "instr_ld1_advsimd_mult_iclass_no_offset",
+        Split::new(&["Q", "size"]),
+    ),
+    (
+        "instr_st1_advsimd_mult_iclass_no_offset",
+        Split::new(&["Q", "size"]),
+    ),
+    ("instr_trn1_advsimd", Split::new(&["Q", "size"])),
+    ("instr_trn2_advsimd", Split::new(&["Q", "size"])),
+    // `Q` decides the width of the vector, and `imm5` the width of the element.
+    ("instr_dup_advsimd_gen", Split::new(&["Q", "imm5"])),
     // `imm5` decides the width of the element and of the register it is read
     // from.
     ("instr_umov_advsimd", Split::new(&["imm5"])),

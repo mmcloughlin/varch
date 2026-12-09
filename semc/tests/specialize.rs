@@ -19,11 +19,11 @@ const EXPECTED_SEMANTICS_PATH: &str = "tests/data/specialize";
 
 /// What the architecture specializes to, by outcome.
 const EXPECTED_OUTCOME_COUNTS: &[(Bucket, usize)] = &[
-    (Bucket::Semantics, 736),
+    (Bucket::Semantics, 748),
     (Bucket::Undefined, 3069),
     (Bucket::Declined(Construct::MixedReturn), 7),
     (Bucket::Declined(Construct::DynamicLoop), 27),
-    (Bucket::Declined(Construct::DynamicWidth), 360),
+    (Bucket::Declined(Construct::DynamicWidth), 348),
     (Bucket::Declined(Construct::RecordValue), 1),
     (Bucket::Declined(Construct::UnhandledType), 130),
     (Bucket::Declined(Construct::UnhandledStatement), 2),
