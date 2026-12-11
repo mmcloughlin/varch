@@ -8,8 +8,8 @@ derived from the third-party sources below, which have their own terms.
 Parts of the AArch64 target are derived from Arm's
 [A-profile machine-readable architecture (MRA) data](https://developer.arm.com/Architectures/A-Profile%20Architecture#Downloads).
 Arm publishes most of this data under its Non-Confidential Proprietary Notice.
-Generated files state in their header comment when they are derived from Arm's
-MRA data.
+Generated files under `arch/aarch64/`, and some test fixtures, are derived
+from this data.
 
 We also quote Arm's documents in a few test fixtures and comments. Quoted
 text remains Arm's and is not covered by our license.
@@ -31,8 +31,8 @@ and/or elsewhere.
 Parts of the BPF target are generated from [RFC
 9669](https://www.rfc-editor.org/rfc/rfc9669) and the [IANA BPF Instructions
 registry](https://www.iana.org/assignments/bpf-instructions/). Generated files
-state in their header comment when they are derived from these sources. The
-registry is dedicated to the public domain under [CC0
+under `arch/bpf/` are derived from them. The registry is dedicated to the
+public domain under [CC0
 1.0](https://creativecommons.org/publicdomain/zero/1.0/legalcode).
 
 The BPF encoder's opcodes and names come from tables in RFC 9669, which the
