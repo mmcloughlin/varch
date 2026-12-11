@@ -160,7 +160,7 @@ impl<'a> ModuleTree<'a> {
     fn write_module(&mut self, declaration: Declaration, contents: &str) -> Result<()> {
         write_file(
             &self.root.join(format!("{}.rs", declaration.name)),
-            contents,
+            &format!("{CODE_GENERATION_WARNING}\n\n{contents}"),
         )?;
         self.modules.push(declaration);
         Ok(())
@@ -270,8 +270,6 @@ pub fn table(module: &Module) -> Result<String> {
     }
 
     let mut out = String::new();
-    writeln!(out, "{CODE_GENERATION_WARNING}")?;
-    writeln!(out)?;
     out.push_str(&table_macro("for_each_inst", &rows)?);
     Ok(out)
 }
@@ -279,8 +277,6 @@ pub fn table(module: &Module) -> Result<String> {
 /// Declare the per-entry encoding submodules.
 pub fn encodings(module: &Module) -> Result<String> {
     let mut out = String::new();
-    writeln!(out, "{CODE_GENERATION_WARNING}")?;
-    writeln!(out)?;
     for entry in &module.entries {
         writeln!(out, "pub mod {};", entry.ident())?;
     }
@@ -296,8 +292,6 @@ pub fn packing(module: &Module) -> Result<String> {
     }
 
     let mut out = String::new();
-    writeln!(out, "{CODE_GENERATION_WARNING}")?;
-    writeln!(out)?;
     out.push_str(&table_macro("for_each_packing", &rows)?);
     Ok(out)
 }
@@ -349,8 +343,6 @@ fn packing_row(entry: &Entry, width: WordWidth) -> Result<String> {
 /// Emit the alias for the integer type that holds an instruction word.
 fn word(module: &Module) -> Result<String> {
     let mut out = String::new();
-    writeln!(out, "{CODE_GENERATION_WARNING}")?;
-    writeln!(out)?;
     writeln!(
         out,
         "/// The unsigned integer type that holds an instruction word."
@@ -385,8 +377,6 @@ pub fn recommended(module: &Module) -> Result<String> {
     }
 
     let mut out = String::new();
-    writeln!(out, "{CODE_GENERATION_WARNING}")?;
-    writeln!(out)?;
     out.push_str(&table_macro("for_each_recommended", &rows)?);
     Ok(out)
 }
@@ -466,8 +456,6 @@ pub fn syntax_table(
 
     // Write the two tables.
     let mut out = String::new();
-    writeln!(out, "{CODE_GENERATION_WARNING}")?;
-    writeln!(out)?;
     out.push_str(&table_macro("for_each_register_file", &files)?);
     writeln!(out)?;
     out.push_str(&table_macro("for_each_syntax", &rows)?);
@@ -618,8 +606,6 @@ fn ir_field_type_name<'t>(ir: &'t StructType, name: &str) -> Result<&'t str> {
 /// derived for.
 pub fn semantics(module: &Module, specifications: &BTreeSet<String>) -> Result<String> {
     let mut out = String::new();
-    writeln!(out, "{CODE_GENERATION_WARNING}")?;
-    writeln!(out)?;
     writeln!(out, "use vstd::prelude::*;")?;
     writeln!(out)?;
     writeln!(out, "use aslstd::bits::Bits;")?;
@@ -686,8 +672,6 @@ pub fn decode_tree(module: &Module) -> Result<String> {
     emitter.emit_node(&module.decode_tree.root, ROOT_NODE_NAME, &[])?;
 
     let mut out = String::new();
-    writeln!(out, "{CODE_GENERATION_WARNING}")?;
-    writeln!(out)?;
     out.push_str(&table_macro("for_each_route_node", &emitter.nodes)?);
     writeln!(out)?;
     out.push_str(&table_macro("for_each_route_leaf", &emitter.leaves)?);
