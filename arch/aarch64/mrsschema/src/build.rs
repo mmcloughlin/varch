@@ -8,7 +8,7 @@ use std::{
 
 use anyhow::{Context, Result, bail, format_err};
 use heck::{ToSnakeCase, ToUpperCamelCase};
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 
 use crate::{
     jsonschema::{File, ItemsSchema, PrimitiveType, Schema, SchemaOrBool, TypeTag},
@@ -41,6 +41,14 @@ pub fn build(
     schema_root: &Path,
     options: &BuildOptions,
 ) -> Result<Module> {
+    let copyrights = copyrights(files);
+    if copyrights.is_empty() {
+        bail!(
+            "no copyright line in the schema files under {}",
+            schema_root.display()
+        );
+    }
+
     let entry_key = entry_file_key(entry, schema_root, files)?;
     let mut builder = Builder::new(files, options);
     builder.enqueue(SchemaRef::FileRoot(entry_key));
@@ -51,7 +59,19 @@ pub fn build(
     Ok(Module {
         schemas: builder.schema_mappings(),
         types: builder.defs,
+        copyrights,
     })
+}
+
+/// The copyright lines of `files`' license blocks, each once, in file order.
+fn copyrights(files: &FileMap) -> Vec<String> {
+    let mut lines = IndexSet::new();
+    for file in files.values() {
+        if let Some(line) = file.copyright() {
+            lines.insert(line.to_string());
+        }
+    }
+    lines.into_iter().collect()
 }
 
 fn entry_file_key(entry: &Path, schema_root: &Path, files: &FileMap) -> Result<String> {

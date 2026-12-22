@@ -13,6 +13,8 @@ pub struct Module {
     /// Every schema known to the builder, keyed by its dotted path
     /// (e.g. `"Parameters.Boolean"`).
     pub schemas: HashMap<String, Mapping>,
+    /// The schema files' copyright lines, each once, in file order.
+    pub copyrights: Vec<String>,
 }
 
 /// How a schema corresponds (or not) to a generated type.
