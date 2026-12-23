@@ -28,8 +28,8 @@ function generate_assembler() {
 }
 
 # AArch64 assembler.
-generate_assembler "${BIASM_AARCH64_SPEC_DIR}" arch/aarch64/asm aarch64-asm \
+generate_assembler "${VARCH_AARCH64_SPEC_DIR}" arch/aarch64/asm aarch64-asm \
     --extern crate::imm=arch/aarch64/asm/src/imm.bi
 
 # BPF assembler.
-generate_assembler "${BIASM_BPF_SPEC_DIR}" arch/bpf/asm bpf-asm
+generate_assembler "${VARCH_BPF_SPEC_DIR}" arch/bpf/asm bpf-asm

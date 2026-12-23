@@ -57,7 +57,7 @@ function bundled_mismatches() {
     for entry in "${bundled[@]}"; do
         read -r name sha256 <<<"${entry}"
 
-        path="${BIASM_ASL_DIR}/${name}"
+        path="${VARCH_ASL_DIR}/${name}"
         if [[ ! -f "${path}" ]]; then
             echo "${name}"
             continue
@@ -71,8 +71,8 @@ function bundled_mismatches() {
 }
 
 # Scratch space, holding the per-instruction file and the bundler's build tree.
-mkdir -p "${BIASM_TMP_DIR}"
-scratch="$("${BIASM_MKTEMP}" -d --tmpdir="${BIASM_TMP_DIR}" aslbundle.XXXXXX)"
+mkdir -p "${VARCH_TMP_DIR}"
+scratch="$("${VARCH_MKTEMP}" -d --tmpdir="${VARCH_TMP_DIR}" aslbundle.XXXXXX)"
 trap 'rm -rf "${scratch}"' EXIT
 
 # Generate the per-instruction file before deciding whether to bundle.
@@ -80,17 +80,17 @@ trap 'rm -rf "${scratch}"' EXIT
 # Generating costs seconds where type checking the result costs minutes, so it
 # is cheap to produce first and compare against what is already on disk.
 log_info "generating ${instructions}"
-cargo run --quiet --bin aslgen -- --mra-path "${BIASM_ISA_DATA_PATH}" \
+cargo run --quiet --bin aslgen -- --mra-path "${VARCH_ISA_DATA_PATH}" \
     >"${scratch}/${instructions}"
 
 # Stamp file recording what produced the bundle.
 #
 # Everything deciding what the bundle holds is listed here, so that editing any
 # of it invalidates the bundle the way bumping a pin does.
-stamp="${BIASM_ASL_DIR}/.generated"
+stamp="${VARCH_ASL_DIR}/.generated"
 deciding=(
-    "herdtools7=${BIASM_HERDTOOLS7_SHA}"
-    "release=${BIASM_SPEC_RELEASE}"
+    "herdtools7=${VARCH_HERDTOOLS7_SHA}"
+    "release=${VARCH_SPEC_RELEASE}"
     "ignored=${ignored_regs_list}"
 )
 stamp_content="${deciding[*]}"
@@ -103,19 +103,19 @@ stamp_content="${deciding[*]}"
 # compared directly.
 if [[ -f "${stamp}" && "$(cat "${stamp}")" == "${stamp_content}" ]] &&
     [[ -z "$(bundled_mismatches)" ]] &&
-    cmp -s "${scratch}/${instructions}" "${BIASM_ASL_DIR}/${instructions}"; then
+    cmp -s "${scratch}/${instructions}" "${VARCH_ASL_DIR}/${instructions}"; then
     log_info "asl bundle up to date"
     exit 0
 fi
 
-pseudocode_dir="${BIASM_HERDTOOLS7_SRC}/herd/libdir/asl-pseudocode"
+pseudocode_dir="${VARCH_HERDTOOLS7_SRC}/herd/libdir/asl-pseudocode"
 
 # Refuse to bundle a release other than the one we pin.
 #
 # The bundler hardcodes its release, and downloads that release itself when the
 # data is absent.
-if ! grep -Fxq "ARCHITECTURE_RELEASE = ${BIASM_SPEC_RELEASE}" "${pseudocode_dir}/Makefile"; then
-    log_fatal "bundler does not target ${BIASM_SPEC_RELEASE}: ${pseudocode_dir}/Makefile"
+if ! grep -Fxq "ARCHITECTURE_RELEASE = ${VARCH_SPEC_RELEASE}" "${pseudocode_dir}/Makefile"; then
+    log_fatal "bundler does not target ${VARCH_SPEC_RELEASE}: ${pseudocode_dir}/Makefile"
 fi
 
 # The bundler's build tree, and our file where it would have written its own.
@@ -131,13 +131,13 @@ cp "${scratch}/${instructions}" "${build_dir}/${instructions}"
 # with an archive present make unpacks it over the staged directory, because
 # extraction preserves archive mtimes and so the directory looks older.
 staged=(
-    "${BIASM_ISA_SPEC_NAME}"
-    "${BIASM_SYSREG_SPEC_NAME}"
-    "${BIASM_FEATURES_SPEC_NAME}/Features.json"
+    "${VARCH_ISA_SPEC_NAME}"
+    "${VARCH_SYSREG_SPEC_NAME}"
+    "${VARCH_FEATURES_SPEC_NAME}/Features.json"
 )
-ln -sfn "${BIASM_ISA_DATA_PATH}" "${build_dir}/${BIASM_ISA_SPEC_NAME}"
-ln -sfn "${BIASM_SYSREG_DATA_PATH}" "${build_dir}/${BIASM_SYSREG_SPEC_NAME}"
-ln -sfn "${BIASM_FEATURES_DATA_PATH}" "${build_dir}/${BIASM_FEATURES_SPEC_NAME}"
+ln -sfn "${VARCH_ISA_DATA_PATH}" "${build_dir}/${VARCH_ISA_SPEC_NAME}"
+ln -sfn "${VARCH_SYSREG_DATA_PATH}" "${build_dir}/${VARCH_SYSREG_SPEC_NAME}"
+ln -sfn "${VARCH_FEATURES_DATA_PATH}" "${build_dir}/${VARCH_FEATURES_SPEC_NAME}"
 
 # Verify that all staged inputs are present.
 for name in "${staged[@]}"; do
@@ -158,18 +158,18 @@ for name in "${staged[@]}"; do
 done
 
 LC_ALL=C make -C "${build_dir}" type-check \
-    ASLREF="${BIASM_ASLREF_PATH}" \
+    ASLREF="${VARCH_ASLREF_PATH}" \
     BUNDLER_JOBS="--jobs 1" \
     IGNORE_REGS="${ignored_regs_list}" \
     "${old_files[@]}"
 
 # Copy out exactly the files aslref type-checks together.
-rm -rf "${BIASM_ASL_DIR}"
-mkdir -p "${BIASM_ASL_DIR}"
-cp "${build_dir}/${instructions}" "${BIASM_ASL_DIR}/"
+rm -rf "${VARCH_ASL_DIR}"
+mkdir -p "${VARCH_ASL_DIR}"
+cp "${build_dir}/${instructions}" "${VARCH_ASL_DIR}/"
 for entry in "${bundled[@]}"; do
     read -r name _ <<<"${entry}"
-    cp "${build_dir}/${name}" "${BIASM_ASL_DIR}/"
+    cp "${build_dir}/${name}" "${VARCH_ASL_DIR}/"
 done
 
 # Check what we produced against the expected digests.
@@ -185,7 +185,7 @@ if [[ -n "${mismatched}" ]]; then
     fi
 
     while read -r name; do
-        actual="$(canonical_sha256 "${BIASM_ASL_DIR}/${name}")"
+        actual="$(canonical_sha256 "${VARCH_ASL_DIR}/${name}")"
         echo "    \"${name} ${actual}\"" >&2
     done <<<"${mismatched}"
 

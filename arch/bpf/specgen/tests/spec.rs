@@ -12,8 +12,8 @@ use isaspec::{Bounded, Field, FieldType, Module, Primitive, StructType, Type};
 /// The pinned standards the build downloaded.
 fn standards() -> Standards {
     Standards::read(
-        &path_from_env("BIASM_BPF_REGISTRY_PATH"),
-        &path_from_env("BIASM_BPF_RFC_XML_PATH"),
+        &path_from_env("VARCH_BPF_REGISTRY_PATH"),
+        &path_from_env("VARCH_BPF_RFC_XML_PATH"),
     )
     .unwrap_or_else(|err| panic!("{err:#}"))
 }

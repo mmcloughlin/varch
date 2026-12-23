@@ -18,9 +18,9 @@ EVENTS_FILE = "events.jsonl"
 
 
 def reports_dir() -> Path:
-    value = os.environ.get("BIASM_REPORTS_DIR")
+    value = os.environ.get("VARCH_REPORTS_DIR")
     if not value:
-        sys.exit("error: BIASM_REPORTS_DIR is not set")
+        sys.exit("error: VARCH_REPORTS_DIR is not set")
     return Path(value)
 
 

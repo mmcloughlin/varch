@@ -51,6 +51,6 @@ Run the build:
 
 The first run downloads Arm's architecture data and builds third-party tools
 from source, and takes 20 minutes or more. The build keeps its working files
-under `BIASM_SHARED_DIR`, which defaults to `biasm` in the [XDG cache
+under `VARCH_SHARED_DIR`, which defaults to `varch` in the [XDG cache
 directory](https://specifications.freedesktop.org/basedir/), usually
-`~/.cache/biasm`.
+`~/.cache/varch`.

@@ -10,7 +10,7 @@ source build/lib/config.sh
 source build/lib/lib.sh
 
 exporter_source="arch/bpf/conformance/export/conformance_export.cc"
-suite_lib="${BIASM_BPF_CONFORMANCE_SRC}/lib"
+suite_lib="${VARCH_BPF_CONFORMANCE_SRC}/lib"
 
 # Digest the export is expected to have.
 #
@@ -18,8 +18,8 @@ suite_lib="${BIASM_BPF_CONFORMANCE_SRC}/lib"
 expected_sha256="eecfc5ffcc06dc047a855872422e0a69f0327d655acc5649a7cb6e0361309db2"
 
 # Scratch space for the exporter and its output.
-mkdir -p "${BIASM_TMP_DIR}"
-scratch="$("${BIASM_MKTEMP}" -d --tmpdir="${BIASM_TMP_DIR}" bpf-conformance.XXXXXX)"
+mkdir -p "${VARCH_TMP_DIR}"
+scratch="$("${VARCH_MKTEMP}" -d --tmpdir="${VARCH_TMP_DIR}" bpf-conformance.XXXXXX)"
 trap 'rm -rf "${scratch}"' EXIT
 
 # Compiler flags.
@@ -38,9 +38,9 @@ clang++ "${flags[@]}" -I "${suite_lib}/include" -o "${exporter}" \
 #
 # Sorting by the locale would make the export vary between machines.
 LC_ALL="C"
-tests=("${BIASM_BPF_CONFORMANCE_SRC}/tests"/*.data)
+tests=("${VARCH_BPF_CONFORMANCE_SRC}/tests"/*.data)
 if [[ "${#tests[@]}" -eq 0 ]]; then
-    log_fatal "no conformance tests in ${BIASM_BPF_CONFORMANCE_SRC}/tests"
+    log_fatal "no conformance tests in ${VARCH_BPF_CONFORMANCE_SRC}/tests"
 fi
 
 # Export the tests.
@@ -50,11 +50,11 @@ export_path="${scratch}/conformance.jsonl"
 "${exporter}" "${export_path}" "${tests[@]}"
 
 # Check the export against its expected digest.
-actual_sha256="$("${BIASM_SHA256SUM}" "${export_path}" | cut -d ' ' -f 1)"
+actual_sha256="$("${VARCH_SHA256SUM}" "${export_path}" | cut -d ' ' -f 1)"
 if [[ "${actual_sha256}" != "${expected_sha256}" ]]; then
     fail_if_strict "bpf conformance export digest changed: expected ${expected_sha256}, got ${actual_sha256}"
 fi
 
 # Move the export to its final location.
-mkdir -p "${BIASM_BPF_BUILD_DIR}"
-mv "${export_path}" "${BIASM_BPF_CONFORMANCE_PATH}"
+mkdir -p "${VARCH_BPF_BUILD_DIR}"
+mv "${export_path}" "${VARCH_BPF_CONFORMANCE_PATH}"

@@ -19,8 +19,8 @@ const RUNNER: [&str; 3] = ["qemu-aarch64", "-cpu", "cortex-a57"];
 
 fn main() -> Result<()> {
     let arguments = Arguments::from_args();
-    let path = env::var_os("BIASM_BPF_CONFORMANCE_PATH")
-        .context("BIASM_BPF_CONFORMANCE_PATH is not set")?;
+    let path = env::var_os("VARCH_BPF_CONFORMANCE_PATH")
+        .context("VARCH_BPF_CONFORMANCE_PATH is not set")?;
     let suite = Suite::read(path)?;
 
     // One test per program.
@@ -34,7 +34,7 @@ fn main() -> Result<()> {
 
 /// Reports whether strict mode is enabled.
 fn in_strict_mode() -> bool {
-    env::var_os("BIASM_STRICT").is_some_and(|value| !value.is_empty())
+    env::var_os("VARCH_STRICT").is_some_and(|value| !value.is_empty())
 }
 
 /// Check a conformance program.

@@ -12,7 +12,7 @@ use asl::profile::{Profile, TargetState};
 #[command(version, about = "Writes the state the target machine runs in as ASL.")]
 struct Options {
     /// The target machine profile.
-    #[arg(long = "profile-dir", env = "BIASM_ASL_PROFILE_DIR")]
+    #[arg(long = "profile-dir", env = "VARCH_ASL_PROFILE_DIR")]
     profile_dir: PathBuf,
 }
 

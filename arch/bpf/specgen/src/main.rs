@@ -10,13 +10,13 @@ use clap::Parser;
 #[command(version, about)]
 struct Options {
     /// The IANA BPF Instructions registry XML.
-    #[arg(long = "registry-path", env = "BIASM_BPF_REGISTRY_PATH")]
+    #[arg(long = "registry-path", env = "VARCH_BPF_REGISTRY_PATH")]
     registry_path: PathBuf,
     /// RFC 9669 as the RFC Editor's XML.
-    #[arg(long = "rfc-path", env = "BIASM_BPF_RFC_XML_PATH")]
+    #[arg(long = "rfc-path", env = "VARCH_BPF_RFC_XML_PATH")]
     rfc_path: PathBuf,
     /// The directory the specification is written into.
-    #[arg(long = "spec-dir", env = "BIASM_BPF_SPEC_DIR")]
+    #[arg(long = "spec-dir", env = "VARCH_BPF_SPEC_DIR")]
     spec_dir: PathBuf,
 }
 

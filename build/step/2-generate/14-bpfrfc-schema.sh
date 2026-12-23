@@ -14,7 +14,7 @@ source build/lib/config.sh
 cargo run --quiet --bin xmlschema -- \
     --rename type=ty \
     --rename abstract=summary \
-    "${BIASM_BPF_RFC_XML_PATH}" \
+    "${VARCH_BPF_RFC_XML_PATH}" \
     >arch/bpf/rfc/src/schema.rs
 
 # Format generated code.

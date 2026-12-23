@@ -6,13 +6,13 @@ use bpf_rfc::{
 };
 
 fn document() -> Document {
-    let path = std::env::var("BIASM_BPF_RFC_XML_PATH").expect("BIASM_BPF_RFC_XML_PATH");
+    let path = std::env::var("VARCH_BPF_RFC_XML_PATH").expect("VARCH_BPF_RFC_XML_PATH");
     let rfc = xml::read(path).expect("read rfc");
     Document::from_xml(&rfc).expect("collect tables")
 }
 
 fn registry() -> Vec<bpf_iana::spec::Instruction> {
-    let path = std::env::var("BIASM_BPF_REGISTRY_PATH").expect("BIASM_BPF_REGISTRY_PATH");
+    let path = std::env::var("VARCH_BPF_REGISTRY_PATH").expect("VARCH_BPF_REGISTRY_PATH");
     let registry = bpf_iana::xml::read(path).expect("read registry");
     bpf_iana::spec::instructions(&registry).expect("lift instructions")
 }

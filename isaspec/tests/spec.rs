@@ -7,12 +7,12 @@ use serde::de::DeserializeOwned;
 
 #[test]
 fn round_trip_aarch64() {
-    round_trip("BIASM_AARCH64_SPEC_DIR");
+    round_trip("VARCH_AARCH64_SPEC_DIR");
 }
 
 #[test]
 fn round_trip_bpf() {
-    round_trip("BIASM_BPF_SPEC_DIR");
+    round_trip("VARCH_BPF_SPEC_DIR");
 }
 
 fn round_trip(spec_dir_var: &str) {

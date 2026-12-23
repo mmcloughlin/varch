@@ -1,4 +1,4 @@
-# biasm
+# varch
 
 Verified bidirectional assemblers and disassemblers with instruction
 semantics, for high-assurance code generation.

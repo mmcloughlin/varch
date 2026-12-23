@@ -9,8 +9,8 @@ source build/lib/config.sh
 source build/lib/lib.sh
 
 # Scratch space for one specification per derivation.
-mkdir -p "${BIASM_TMP_DIR}"
-scratch="$("${BIASM_MKTEMP}" -d --tmpdir="${BIASM_TMP_DIR}" specrepro.XXXXXX)"
+mkdir -p "${VARCH_TMP_DIR}"
+scratch="$("${VARCH_MKTEMP}" -d --tmpdir="${VARCH_TMP_DIR}" specrepro.XXXXXX)"
 trap 'rm -rf "${scratch}"' EXIT
 
 # Derive the specification twice.

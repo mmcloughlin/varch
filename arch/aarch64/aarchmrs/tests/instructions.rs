@@ -4,7 +4,7 @@ use aarchmrs::instructions::InstructionInstructions;
 use assert_json_diff::assert_json_eq;
 
 fn aarchmrs_root() -> PathBuf {
-    PathBuf::from(std::env::var("BIASM_AARCHMRS_DATA_PATH").expect("BIASM_AARCHMRS_DATA_PATH"))
+    PathBuf::from(std::env::var("VARCH_AARCHMRS_DATA_PATH").expect("VARCH_AARCHMRS_DATA_PATH"))
 }
 
 fn load_instructions() -> InstructionInstructions {

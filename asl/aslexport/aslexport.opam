@@ -3,8 +3,8 @@ synopsis: "Export the ASL reference implementation's typed tree as JSON"
 maintainer: "Michael McLoughlin <mcloughlin@cmu.edu>"
 authors: "Michael McLoughlin <mcloughlin@cmu.edu>"
 license: "MIT"
-homepage: "https://github.com/mmcloughlin/biasm"
-bug-reports: "https://github.com/mmcloughlin/biasm/issues"
+homepage: "https://github.com/mmcloughlin/varch"
+bug-reports: "https://github.com/mmcloughlin/varch/issues"
 # The reference implementation comes from a pinned checkout, not opam.
 depends: [
   "dune" {>= "3.11.0"}

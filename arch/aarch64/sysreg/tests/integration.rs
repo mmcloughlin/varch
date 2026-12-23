@@ -11,7 +11,7 @@ use sysreg::{
 };
 
 fn spec() -> Spec {
-    let root = std::env::var("BIASM_SYSREG_DATA_PATH").unwrap();
+    let root = std::env::var("VARCH_SYSREG_DATA_PATH").unwrap();
     Spec::new(PathBuf::from(root))
 }
 

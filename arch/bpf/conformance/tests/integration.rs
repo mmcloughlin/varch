@@ -4,7 +4,7 @@ use bpf_conformance::Suite;
 use itertools::Itertools as _;
 
 fn path() -> String {
-    std::env::var("BIASM_BPF_CONFORMANCE_PATH").expect("BIASM_BPF_CONFORMANCE_PATH")
+    std::env::var("VARCH_BPF_CONFORMANCE_PATH").expect("VARCH_BPF_CONFORMANCE_PATH")
 }
 
 fn suite() -> Suite {

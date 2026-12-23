@@ -12,7 +12,7 @@ use mra::{spec, xml};
 const EXPECTED: &str = "tests/expected";
 
 fn funcs() -> Vec<Func> {
-    let root = PathBuf::from(std::env::var("BIASM_ISA_DATA_PATH").unwrap());
+    let root = PathBuf::from(std::env::var("VARCH_ISA_DATA_PATH").unwrap());
     let xml_spec = xml::Spec::new(root);
     let spec = spec::Spec::from_xml(&xml_spec).unwrap();
     aslgen::generator::funcs(&spec)

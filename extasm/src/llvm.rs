@@ -298,8 +298,8 @@ mod tests {
     use crate::{Assembler, Disassembler};
 
     fn extasm_llvm_path() -> PathBuf {
-        std::env::var_os("BIASM_EXTASM_LLVM_PATH")
-            .expect("BIASM_EXTASM_LLVM_PATH is not set")
+        std::env::var_os("VARCH_EXTASM_LLVM_PATH")
+            .expect("VARCH_EXTASM_LLVM_PATH is not set")
             .into()
     }
 
