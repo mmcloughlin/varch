@@ -42,7 +42,7 @@ VARCH_CHECKOUT_ID="${VARCH_CHECKOUT_NAME}-${VARCH_CHECKOUT_HASH:0:8}"
 #
 # These are downloaded or built from pinned sources, so they hold the same
 # bytes wherever they are built from.
-VARCH_SHARED_DIR="${VARCH_SHARED_DIR:-${XDG_CACHE_HOME:-${HOME}/.cache}/biasm}"
+VARCH_SHARED_DIR="${VARCH_SHARED_DIR:-${XDG_CACHE_HOME:-${HOME}/.cache}/varch}"
 
 VARCH_CACHE_DIR="${VARCH_SHARED_DIR}/cache"
 VARCH_DATA_DIR="${VARCH_SHARED_DIR}/data"

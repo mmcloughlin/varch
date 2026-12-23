@@ -31,7 +31,7 @@ jobs:
           large-packages: false
           docker-images: false
       - name: Configure Shared Directory
-        run: echo "VARCH_SHARED_DIR=${RUNNER_TEMP}/biasm" >> "${GITHUB_ENV}"
+        run: echo "VARCH_SHARED_DIR=${RUNNER_TEMP}/varch" >> "${GITHUB_ENV}"
       - name: Install Rust
         run: rustup toolchain install
       - name: Install Tools
