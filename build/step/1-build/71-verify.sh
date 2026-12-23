@@ -7,7 +7,7 @@ shopt -s inherit_errexit
 
 source build/lib/config.sh
 
-reports="${BIASM_REPORTS_DIR}/verus"
+reports="${VARCH_REPORTS_DIR}/verus"
 
 # Clean workspace.
 rm -rf "${reports}"

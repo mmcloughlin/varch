@@ -10,8 +10,8 @@ source build/lib/config.sh
 harness_dir="jitdemo/conformance/harness"
 
 # Scratch space for intermediate files.
-mkdir -p "${BIASM_TMP_DIR}"
-scratch="$("${BIASM_MKTEMP}" -d --tmpdir="${BIASM_TMP_DIR}" jitdemo-conformance-harness.XXXXXX)"
+mkdir -p "${VARCH_TMP_DIR}"
+scratch="$("${VARCH_MKTEMP}" -d --tmpdir="${VARCH_TMP_DIR}" jitdemo-conformance-harness.XXXXXX)"
 trap 'rm -rf "${scratch}"' EXIT
 
 # Assemble and link a static AArch64 Linux executable.

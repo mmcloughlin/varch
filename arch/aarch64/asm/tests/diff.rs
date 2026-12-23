@@ -415,7 +415,7 @@ fn test_decodes_every_encoding() -> Result<()> {
 
 /// The specification of every encoding the assembler covers.
 fn aarch64_module() -> Result<Module> {
-    Store::new(path_from_env("BIASM_AARCH64_SPEC_DIR")?).module()
+    Store::new(path_from_env("VARCH_AARCH64_SPEC_DIR")?).module()
 }
 
 /// Sample words at random from every encoding and decode each.
@@ -431,7 +431,7 @@ fn decode_random_words(seed: u64) -> Result<Vec<Decoding>> {
 
 /// Put every word and every text we print to LLVM in one batch each way.
 fn run_llvm(decodings: Vec<Decoding>) -> Result<Vec<Case>> {
-    let llvm = Llvm::new(path_from_env("BIASM_EXTASM_LLVM_PATH")?, Target::Aarch64);
+    let llvm = Llvm::new(path_from_env("VARCH_EXTASM_LLVM_PATH")?, Target::Aarch64);
 
     // Disassemble every word.
     let disassemblies =

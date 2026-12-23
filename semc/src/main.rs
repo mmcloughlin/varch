@@ -52,13 +52,13 @@ enum CoverageCommand {
 #[derive(Args, Debug)]
 struct Inputs {
     /// Root directory of the unpacked Arm MRA XML corpus.
-    #[arg(long = "mra-path", env = "BIASM_ISA_DATA_PATH")]
+    #[arg(long = "mra-path", env = "VARCH_ISA_DATA_PATH")]
     mra: PathBuf,
     /// The typed tree exported from the ASL bundle.
-    #[arg(long = "asl-export-path", env = "BIASM_ASL_EXPORT_PATH")]
+    #[arg(long = "asl-export-path", env = "VARCH_ASL_EXPORT_PATH")]
     asl_export: PathBuf,
     /// The target machine profile.
-    #[arg(long = "profile-dir", env = "BIASM_ASL_PROFILE_DIR")]
+    #[arg(long = "profile-dir", env = "VARCH_ASL_PROFILE_DIR")]
     profile_dir: PathBuf,
 }
 
@@ -104,7 +104,7 @@ struct EmitOptions {
     #[arg(long = "output-dir")]
     output_dir: PathBuf,
     /// The target's specification tree.
-    #[arg(long = "spec-dir", env = "BIASM_AARCH64_SPEC_DIR")]
+    #[arg(long = "spec-dir", env = "VARCH_AARCH64_SPEC_DIR")]
     spec_dir: PathBuf,
     /// Remove the output directory before writing it.
     #[arg(long)]

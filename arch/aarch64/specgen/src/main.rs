@@ -43,7 +43,7 @@ enum CoverageCommand {
 #[derive(Args, Debug)]
 struct Inputs {
     /// Root directory of the unpacked Arm MRA XML corpus.
-    #[arg(long = "mra-path", env = "BIASM_ISA_DATA_PATH")]
+    #[arg(long = "mra-path", env = "VARCH_ISA_DATA_PATH")]
     mra: PathBuf,
 }
 
@@ -59,7 +59,7 @@ struct GenerateOptions {
     #[command(flatten)]
     inputs: Inputs,
     /// The specification the module is written into.
-    #[arg(long = "spec-dir", env = "BIASM_AARCH64_SPEC_DIR")]
+    #[arg(long = "spec-dir", env = "VARCH_AARCH64_SPEC_DIR")]
     spec_dir: PathBuf,
 }
 

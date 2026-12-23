@@ -6,7 +6,7 @@ use bpf_iana::{
 use bpf_notation::{Field, Stmt};
 
 fn registry() -> Registry {
-    let path = std::env::var("BIASM_BPF_REGISTRY_PATH").expect("BIASM_BPF_REGISTRY_PATH");
+    let path = std::env::var("VARCH_BPF_REGISTRY_PATH").expect("VARCH_BPF_REGISTRY_PATH");
     xml::read(path).expect("read registry")
 }
 

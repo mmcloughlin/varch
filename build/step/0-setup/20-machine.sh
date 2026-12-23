@@ -14,5 +14,5 @@ options=(--config none --structure OS:Kernel:CPU:Memory:Swap:Disk)
 fastfetch "${options[@]}" --pipe --logo none
 
 # Save the report as JSON.
-mkdir -p "${BIASM_REPORTS_DIR}"
-fastfetch "${options[@]}" --format json >"${BIASM_REPORTS_DIR}/machine.json"
+mkdir -p "${VARCH_REPORTS_DIR}"
+fastfetch "${options[@]}" --format json >"${VARCH_REPORTS_DIR}/machine.json"

@@ -11,17 +11,17 @@ instruction set, system registers, and features.
 
 All four are produced by the build.
 
-- **The ISA XML, at `BIASM_ISA_DATA_PATH`.**
+- **The ISA XML, at `VARCH_ISA_DATA_PATH`.**
   A file per instruction group: register diagram, assembly template, operand
   explanations, ASL pseudocode. Decoding tree in `encodingindex.xml`.
   Pseudocode library functions in `shared_pseudocode.xml`.
-- **The AARCHMRS JSON, at `BIASM_AARCHMRS_DATA_PATH`.**
+- **The AARCHMRS JSON, at `VARCH_AARCHMRS_DATA_PATH`.**
   Instructions, registers and features as JSON, including the assembly
   grammar the XML lacks. Schema under `schema/`, rendered under `docs/`.
-- **The features JSON, at `BIASM_FEATURES_DATA_PATH`.**
+- **The features JSON, at `VARCH_FEATURES_DATA_PATH`.**
   The same features with the titles and descriptions the open-source
   package omits. Required by the ASL bundler.
-- **The system register XML, at `BIASM_SYSREG_DATA_PATH`.**
+- **The system register XML, at `VARCH_SYSREG_DATA_PATH`.**
   The system registers and system instructions.
 
 ## Rules

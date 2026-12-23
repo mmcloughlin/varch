@@ -14,7 +14,7 @@ function in_ci() {
 
 # Reports whether strict mode is enabled.
 function in_strict_mode() {
-    [[ -n "${BIASM_STRICT:-}" ]]
+    [[ -n "${VARCH_STRICT:-}" ]]
 }
 
 function in_github_actions() {
@@ -87,7 +87,7 @@ function check_sha256() {
     local path="${1}"
     local sha256="${2}"
 
-    echo "${sha256}  ${path}" | "${BIASM_SHA256SUM}" --check --quiet >&2
+    echo "${sha256}  ${path}" | "${VARCH_SHA256SUM}" --check --quiet >&2
 }
 
 # Place a verified file in the hash-addressed download cache and print its path.
@@ -142,7 +142,7 @@ function extract_archive() {
     # The pax option drops the extended attributes and file flags some
     # archives carry. They are not part of the contents, and tar warns each
     # time it meets a keyword it does not recognise.
-    "${BIASM_TAR}" -xzf "${archive}" -C "${dest}" --strip-components "${strip}" \
+    "${VARCH_TAR}" -xzf "${archive}" -C "${dest}" --strip-components "${strip}" \
         --pax-option="delete=LIBARCHIVE.xattr.*,delete=SCHILY.fflags"
 }
 
@@ -152,10 +152,10 @@ function extract_archive() {
 # produced the same content. A digest over the bytes as written would move
 # with them.
 function canonical_sha256() {
-    LC_ALL=C sort "${@}" | "${BIASM_SHA256SUM}" | cut -d ' ' -f 1
+    LC_ALL=C sort "${@}" | "${VARCH_SHA256SUM}" | cut -d ' ' -f 1
 }
 
 # Digest over the given files' paths and contents, in the order given.
 function files_sha256() {
-    "${BIASM_SHA256SUM}" "${@}" | "${BIASM_SHA256SUM}" | cut -d ' ' -f 1
+    "${VARCH_SHA256SUM}" "${@}" | "${VARCH_SHA256SUM}" | cut -d ' ' -f 1
 }

@@ -18,8 +18,8 @@ exporter_dir="asl/aslexport"
 expected_decls=27925
 
 # Scratch space for the exporter's build tree and its output.
-mkdir -p "${BIASM_TMP_DIR}"
-scratch="$("${BIASM_MKTEMP}" -d --tmpdir="${BIASM_TMP_DIR}" aslexport.XXXXXX)"
+mkdir -p "${VARCH_TMP_DIR}"
+scratch="$("${VARCH_MKTEMP}" -d --tmpdir="${VARCH_TMP_DIR}" aslexport.XXXXXX)"
 trap 'rm -rf "${scratch}"' EXIT
 
 # Build the exporter against the installed reference library.
@@ -27,16 +27,16 @@ trap 'rm -rf "${scratch}"' EXIT
 # The build tree goes to scratch: a cold compile is under a second, so
 # nothing is worth keeping between runs.
 opam install "${exporter_dir}/aslexport.opam" \
-    --switch "${BIASM_OCAML_VERSION}" --deps-only --yes
-OCAMLPATH="${BIASM_HERDTOOLS7_PREFIX}/lib" \
-    opam exec --switch "${BIASM_OCAML_VERSION}" -- \
+    --switch "${VARCH_OCAML_VERSION}" --deps-only --yes
+OCAMLPATH="${VARCH_HERDTOOLS7_PREFIX}/lib" \
+    opam exec --switch "${VARCH_OCAML_VERSION}" -- \
     dune build --root "${exporter_dir}" --build-dir "${scratch}/build" \
     ./aslexport.exe
 exporter="${scratch}/build/default/aslexport.exe"
 
-bundle=("${BIASM_ASL_DIR}"/*.asl)
+bundle=("${VARCH_ASL_DIR}"/*.asl)
 if [[ "${#bundle[@]}" -eq 0 ]]; then
-    log_fatal "no ASL bundle in ${BIASM_ASL_DIR}"
+    log_fatal "no ASL bundle in ${VARCH_ASL_DIR}"
 fi
 
 # The exporter's inputs: the bundle and the profile's sources, then its
@@ -45,8 +45,8 @@ fi
 # A patch replaces declarations in the tree built from the files named before
 # it, where an `implementation` function stands beside the `impdef` it
 # overrides and so has to be a source.
-inputs=("${bundle[@]}" "${BIASM_ASL_PROFILE_DIR}"/sources/*.asl)
-for patch in "${BIASM_ASL_PROFILE_DIR}"/{patches,overrides}/*.asl; do
+inputs=("${bundle[@]}" "${VARCH_ASL_PROFILE_DIR}"/sources/*.asl)
+for patch in "${VARCH_ASL_PROFILE_DIR}"/{patches,overrides}/*.asl; do
     inputs+=(--patch "${patch}")
 done
 
@@ -58,14 +58,14 @@ done
 # since the generator producing part of it can move while every pin stays put.
 # The profile is digested with its paths, since a file's directory decides how
 # the export reads it.
-stamp="${BIASM_ASL_DIR}/.exported"
-exporter_sha256="$("${BIASM_SHA256SUM}" "${exporter}" | cut -d ' ' -f 1)"
-profile_sha256="$(files_sha256 "${BIASM_ASL_PROFILE_DIR}"/*/*.asl)"
+stamp="${VARCH_ASL_DIR}/.exported"
+exporter_sha256="$("${VARCH_SHA256SUM}" "${exporter}" | cut -d ' ' -f 1)"
+profile_sha256="$(files_sha256 "${VARCH_ASL_PROFILE_DIR}"/*/*.asl)"
 bundle_sha256="$(canonical_sha256 "${bundle[@]}")"
-stamp_content="release=${BIASM_SPEC_RELEASE} aslexport=${exporter_sha256} profile=${profile_sha256} bundle=${bundle_sha256}"
+stamp_content="release=${VARCH_SPEC_RELEASE} aslexport=${exporter_sha256} profile=${profile_sha256} bundle=${bundle_sha256}"
 
 # Skip if the export came from the current pins and bundle.
-if [[ -s "${BIASM_ASL_EXPORT_PATH}" && -f "${stamp}" ]] &&
+if [[ -s "${VARCH_ASL_EXPORT_PATH}" && -f "${stamp}" ]] &&
     [[ "$(cat "${stamp}")" == "${stamp_content}" ]]; then
     log_info "asl export up to date"
     exit 0
@@ -92,5 +92,5 @@ if [[ "${decls}" -ne "${expected_decls}" ]]; then
 fi
 
 # Move the export to its final location and record the stamp.
-mv "${export_path}" "${BIASM_ASL_EXPORT_PATH}"
+mv "${export_path}" "${VARCH_ASL_EXPORT_PATH}"
 echo "${stamp_content}" >"${stamp}"

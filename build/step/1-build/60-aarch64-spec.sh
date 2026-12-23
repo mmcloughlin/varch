@@ -8,5 +8,5 @@ shopt -s inherit_errexit
 source build/lib/config.sh
 
 cargo run --quiet --bin aarch64-specgen -- generate \
-    --mra-path "${BIASM_ISA_DATA_PATH}" \
-    --spec-dir "${BIASM_AARCH64_SPEC_DIR}"
+    --mra-path "${VARCH_ISA_DATA_PATH}" \
+    --spec-dir "${VARCH_AARCH64_SPEC_DIR}"

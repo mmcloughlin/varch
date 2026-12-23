@@ -58,9 +58,9 @@ function require_gnu() {
 }
 
 show_version bash
-require_gnu "${BIASM_TAR}" gnu-tar
-require_gnu "${BIASM_SHA256SUM}" coreutils
-require_gnu "${BIASM_MKTEMP}" coreutils
+require_gnu "${VARCH_TAR}" gnu-tar
+require_gnu "${VARCH_SHA256SUM}" coreutils
+require_gnu "${VARCH_MKTEMP}" coreutils
 show_version wget
 show_version make
 show_version rustc
@@ -86,4 +86,4 @@ show_version rulesync
 show_version actionlint
 show_version fastfetch
 show_version python3
-require_version opam "${BIASM_OPAM_VERSION}"
+require_version opam "${VARCH_OPAM_VERSION}"

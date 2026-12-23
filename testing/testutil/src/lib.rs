@@ -5,12 +5,12 @@ use std::env::VarError;
 use anyhow::{Context, Result, bail};
 
 /// The environment variable a seed is replayed from.
-const TEST_SEED_ENV_VAR: &str = "BIASM_TEST_SEED";
+const TEST_SEED_ENV_VAR: &str = "VARCH_TEST_SEED";
 
 /// The random seed a test draws its values from, printed as it runs.
 ///
 /// Drawn afresh by default, so runs explore new values over time, and read
-/// from `BIASM_TEST_SEED` to replay one that failed.
+/// from `VARCH_TEST_SEED` to replay one that failed.
 pub fn seed() -> Result<u64> {
     let seed = match std::env::var(TEST_SEED_ENV_VAR) {
         Ok(value) => value

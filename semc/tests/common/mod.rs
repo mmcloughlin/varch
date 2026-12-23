@@ -41,12 +41,12 @@ impl Architecture {
 
 /// The exported ASL program.
 pub(crate) fn asl_export_path() -> PathBuf {
-    file_from_env("BIASM_ASL_EXPORT_PATH")
+    file_from_env("VARCH_ASL_EXPORT_PATH")
 }
 
 /// The `aslref` binary.
 pub(crate) fn aslref_path() -> PathBuf {
-    file_from_env("BIASM_ASLREF_PATH")
+    file_from_env("VARCH_ASLREF_PATH")
 }
 
 /// The target machine, as the reference implementation runs it.
@@ -59,17 +59,17 @@ pub(crate) fn target_machine() -> Machine {
 
 /// The target machine profile.
 pub(crate) fn profile() -> Profile {
-    Profile::new(directory_from_env("BIASM_ASL_PROFILE_DIR"))
+    Profile::new(directory_from_env("VARCH_ASL_PROFILE_DIR"))
 }
 
 /// The MRA the architecture is read from.
 pub(crate) fn isa_data_path() -> PathBuf {
-    directory_from_env("BIASM_ISA_DATA_PATH")
+    directory_from_env("VARCH_ISA_DATA_PATH")
 }
 
 /// The specification the AArch64 assembler is generated from.
 pub(crate) fn aarch64_spec_dir() -> PathBuf {
-    directory_from_env("BIASM_AARCH64_SPEC_DIR")
+    directory_from_env("VARCH_AARCH64_SPEC_DIR")
 }
 
 /// The ASL files `aslref` type checks together, which is the whole bundle.
@@ -77,7 +77,7 @@ pub(crate) fn aarch64_spec_dir() -> PathBuf {
 /// The reference takes its inputs in order, and the bundle's own build gives
 /// no significance to which, so they are sorted.
 pub(crate) fn asl_bundle_paths() -> Vec<PathBuf> {
-    let dir = directory_from_env("BIASM_ASL_DIR");
+    let dir = directory_from_env("VARCH_ASL_DIR");
     let entries =
         std::fs::read_dir(&dir).unwrap_or_else(|err| panic!("reading {}: {err}", dir.display()));
     let mut files: Vec<PathBuf> = entries

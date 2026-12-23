@@ -10,4 +10,4 @@ source build/lib/config.sh
 # Build the driver and install it in the checkout's prefix.
 #
 # Always build on every run, since Make does not detect an LLVM update.
-make -C extasm/tools/llvm --always-make PREFIX="${BIASM_PREFIX}" install
+make -C extasm/tools/llvm --always-make PREFIX="${VARCH_PREFIX}" install

@@ -10,7 +10,7 @@ use mra::xml;
 
 /// The architecture the build downloaded.
 fn spec() -> Spec {
-    Spec::from_xml(&xml::Spec::new(path_from_env("BIASM_ISA_DATA_PATH")))
+    Spec::from_xml(&xml::Spec::new(path_from_env("VARCH_ISA_DATA_PATH")))
         .unwrap_or_else(|err| panic!("{err:#}"))
 }
 

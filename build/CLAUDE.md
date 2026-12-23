@@ -38,18 +38,18 @@ Shell-driven build pipeline.
   `lib.sh` defines helpers.
   Steps source the file they need explicitly.
 - **Configuration comes from the environment.**
-  `BIASM_SHARED_DIR`, `BIASM_BUILD_DIR` and any future build config is
+  `VARCH_SHARED_DIR`, `VARCH_BUILD_DIR` and any future build config is
   read from env.
   No hardcoded workspace paths.
-- **`BIASM_SHARED_DIR` and `BIASM_BUILD_DIR` locate the working
+- **`VARCH_SHARED_DIR` and `VARCH_BUILD_DIR` locate the working
   directories.**
   Their subdirectories are declared together in `lib/config.sh`.
   A new one belongs under the shared root only if its contents are a
   function of the pins alone; otherwise it is derived, and private to
   the checkout.
-- **Write build reports to `BIASM_REPORTS_DIR`.**
+- **Write build reports to `VARCH_REPORTS_DIR`.**
   Reports describe a build rather than its outputs.
-- **Tools built from source live under `${BIASM_SHARED_DIR}/tools`.**
+- **Tools built from source live under `${VARCH_SHARED_DIR}/tools`.**
   One directory per pinned tool, holding its source and install trees.
 - **The build mutates the tree, then asserts it stays clean.**
   `generate` phase regenerates committed files and formats source in place.
@@ -60,7 +60,7 @@ Shell-driven build pipeline.
   A new tool dependency adds a line here; the build doesn't install tools.
 - **The build runs on Linux and macOS.**
   Written for GNU bash and GNU tools; macOS supplies them with Homebrew.
-  Call tar, sha256sum and mktemp through `BIASM_<TOOL>`.
+  Call tar, sha256sum and mktemp through `VARCH_<TOOL>`.
 - **Auxiliary build tools pinned in `.mise.toml`.**
   Linters, formatters, and other tools the build steps invoke get a
   version-pinned entry there. The Rust toolchain is managed separately

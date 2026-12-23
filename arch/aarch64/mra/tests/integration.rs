@@ -13,7 +13,7 @@ use mra::{
 };
 
 fn mra_root() -> Result<PathBuf> {
-    let path = std::env::var("BIASM_ISA_DATA_PATH")?;
+    let path = std::env::var("VARCH_ISA_DATA_PATH")?;
     Ok(PathBuf::from(path))
 }
 

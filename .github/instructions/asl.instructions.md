@@ -8,12 +8,12 @@ applyTo: asl/**,aslstd/**,arch/aarch64/aslgen/**,semc/**
 
 All three are produced by the build.
 
-- **The ASL Reference, at `BIASM_ASL_REFERENCE_PATH`.**
+- **The ASL Reference, at `VARCH_ASL_REFERENCE_PATH`.**
   Arm's authoritative definition of the language. Extract with `pdftotext`
   and grep; it runs to 1000+ pages.
-- **The ASL Readers' Guide, at `BIASM_ASL_READERS_GUIDE_PATH`.**
+- **The ASL Readers' Guide, at `VARCH_ASL_READERS_GUIDE_PATH`.**
   Arm's informal guide to the pseudocode.
-- **`aslref`, at `BIASM_ASLREF_PATH`.**
+- **`aslref`, at `VARCH_ASLREF_PATH`.**
   The reference implementation, built from pinned herdtools7 sources.
 
 ## Rules
