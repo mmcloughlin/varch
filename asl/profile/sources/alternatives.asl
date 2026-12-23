@@ -23,13 +23,14 @@ begin
     elsif imms[2] == '0' then levels = '000011';
     else levels = '000001'; end;
 
-    // For logical immediates an all-ones value of s is reserved
-    // since it would generate a useless all-ones result (many times)
+    // Arm's DecodeBitMasks notes that "for logical immediates an all-ones
+    // value of s is reserved since it would generate a useless all-ones
+    // result (many times)".
     if immediate && (imms AND levels) == levels then Undefined(); end;
 
     let s : integer{} = UInt(imms AND levels);
     let r : integer{} = UInt(immr AND levels);
-    let diff : integer{} = s - r;    // 6-bit subtract with borrow
+    let diff : integer{} = s - r;    // Arm's "6-bit subtract with borrow"
     let d : bits(6) = diff[5:0] AND levels;
 
     // One case per element size.

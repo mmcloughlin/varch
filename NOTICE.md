@@ -11,7 +11,8 @@ Arm publishes most of this data under its Non-Confidential Proprietary Notice.
 Generated files under `arch/aarch64/`, and some test fixtures, are derived
 from this data.
 
-We also quote Arm's documents in a few test fixtures and comments. Quoted
+We also quote Arm's documents in a few
+[test fixtures](arch/aarch64/aslgen/tests/expected) and comments. Quoted
 text remains Arm's and is not covered by our license.
 
 The [`aarchmrs`](arch/aarch64/aarchmrs) crate is generated from the schema of

@@ -1,6 +1,7 @@
 //! Generating the per-instruction ASL from the real MRA corpus.
 
 use std::collections::HashMap;
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -33,6 +34,9 @@ fn test_expected_functions() {
     let mut checked = 0;
     for entry in fs::read_dir(Path::new(EXPECTED)).unwrap() {
         let path = entry.unwrap().path();
+        if path.extension() != Some(OsStr::new("asl")) {
+            continue;
+        }
         let name = path.file_stem().unwrap().to_str().unwrap();
         let expected = fs::read_to_string(&path).unwrap();
         let got = rendered
