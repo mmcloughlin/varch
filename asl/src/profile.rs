@@ -247,6 +247,8 @@ const HEADER_COMMENT: &str = "\
 //
 // Specializing instruction pseudocode into semantics assumes this state, and
 // the differential test harness runs this function before every comparison.
+//
+// Each comment opens with Arm's own description.
 ";
 
 /// The function the generated ASL declares, which the harness prelude calls by

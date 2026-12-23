@@ -1,5 +1,29 @@
 # Acknowledgments
 
+## Arm Architecture Data
+
+The AArch64 target is derived from Arm's [A-profile machine-readable
+architecture (MRA)
+data](https://developer.arm.com/Architectures/A-Profile%20Architecture#Downloads).
+We derive encoding formats and syntax from the instruction set XML data, and
+semantics from the ASL pseudocode in the instruction set and system registers.
+Arm publishes this data under its Non-Confidential Proprietary Notice, included
+in each package.
+
+The [`aarchmrs`](arch/aarch64/aarchmrs) types are [derived from the
+schema](arch/aarch64/mrsschema) of Arm's open-source AARCHMRS JSON, released under
+BSD-3-Clause.
+
+See [NOTICE](NOTICE.md) for more on our use of Arm's specifications.
+
+## BPF's RFC 9669 and IANA registry
+
+The BPF target is derived from [RFC 9669](https://www.rfc-editor.org/rfc/rfc9669),
+edited by Dave Thaler, and its [IANA BPF Instructions
+registry](https://www.iana.org/assignments/bpf-instructions/). See
+[NOTICE](NOTICE.md) for more on our use of these sources and their license
+terms.
+
 ## Bidirectional ARM Assembly Syntax Specifications
 
 Alastair Reid's article [Bidirectional ARM Assembly Syntax

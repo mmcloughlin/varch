@@ -4,6 +4,8 @@
 //
 // Specializing instruction pseudocode into semantics assumes this state, and
 // the differential test harness runs this function before every comparison.
+//
+// Each comment opens with Arm's own description.
 func EnterTargetState()
 begin
     // Process state

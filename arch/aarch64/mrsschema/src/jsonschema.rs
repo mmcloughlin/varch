@@ -16,6 +16,14 @@ pub struct File {
     pub root: Schema,
 }
 
+impl File {
+    /// The copyright line of the file's license block, if it has one.
+    pub fn copyright(&self) -> Option<&str> {
+        let license = self.license.as_ref()?;
+        license.copyright.as_deref()
+    }
+}
+
 /// A per-file license block.
 #[derive(Debug, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
