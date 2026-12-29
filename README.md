@@ -21,7 +21,7 @@ data](https://developer.arm.com/Architectures/A-Profile%20Architecture#Downloads
 ## Status
 
 In development.
-Prioritizes the base general-purpose subset of AArch64.
+Covers the general-purpose instructions of the AArch64 base architecture.
 
 ## License
 
