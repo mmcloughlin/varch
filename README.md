@@ -5,8 +5,8 @@ Verified ISA encodings and semantics for [Verus](https://github.com/verus-lang/v
 `varch` is a library for verified machine-code programming in Rust. It provides
 a safe Rust API for ISA instructions, encoding and decoding of their machine
 code, and semantics in Verus to reason about instruction behavior. `varch` is
-substantially code-generated from official vendor ISA specifications, such as
-Arm's [machine-readable architecture
+substantially code-generated from official ISA specifications, such as Arm's
+[machine-readable architecture
 data](https://developer.arm.com/Architectures/A-Profile%20Architecture#Downloads).
 
 - **Safe instruction API.**
@@ -26,5 +26,5 @@ Prioritizes the base general-purpose subset of AArch64.
 ## License
 
 `varch` is available under the [MIT License](LICENSE).
-This project relies on code generation from vendor data sources:
+This project relies on code generation from external data sources:
 see [third-party notices](NOTICE.md) for their license terms.
