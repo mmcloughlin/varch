@@ -12,11 +12,9 @@ data](https://developer.arm.com/Architectures/A-Profile%20Architecture#Downloads
 - **Safe instruction API.**
   Invalid operands cannot be constructed.
 - **Verified encoding and decoding.**
-  Encoders and decoders are verified in Verus to round-trip (on canonical
-  forms).
+  Proved in Verus to round-trip (on canonical forms).
 - **Instruction semantics.**
-  AArch64 instruction semantics as Verus specifications, derived from Arm's ASL
-  pseudocode.
+  Verus specifications for AArch64, derived from Arm's ASL pseudocode.
 
 ## Status
 
